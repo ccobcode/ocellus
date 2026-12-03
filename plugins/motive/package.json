@@ -1,0 +1,27 @@
+{
+    "name": "@ocellus/motive",
+    "version": "1.1.2",
+    "private": true,
+    "type": "module",
+    "description": "Motive — Ocellus 的目标驱动黑板插件 (多智能体协作)",
+    "engines": {
+        "node": ">=22.18"
+    },
+    "scripts": {
+        "test": "node --test 'test/**/*.test.js'",
+        "build:web": "node web/build.mjs",
+        "pack:plugin": "node web/build.mjs && node pack.mjs"
+    },
+    "devDependencies": {
+        "@ocellus/design": "workspace:*",
+        "@tailwindcss/postcss": "4.3.2",
+        "esbuild": "^0.28.2",
+        "lucide-react": "1.61.0",
+        "postcss": "8.5.16",
+        "tailwindcss": "4.1.5"
+    },
+    "dependencies": {
+        "pg": "8.23.1",
+        "yaml": "2.9.1"
+    }
+}

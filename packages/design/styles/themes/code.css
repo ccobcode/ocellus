@@ -1,0 +1,210 @@
+/*
+ * 代码主题: 代码表面 (聊天里的代码块, 文件改动, 编辑器与差异) 的底色, 字色, 行号色, 语法色与差异的增删底色, 和界面主题分开选.
+ * 没选 (跟随界面) 时用界面主题给的 --syn-* 与 --diff-*, 代码块是界面底色上加 3% 前景色的淡底, 编辑器透明; 选了时根节点的 data-code-theme
+ * 是主题的 id, 下面那一套整体换上. 代码主题不分亮暗: 每一套自带底色, 放在哪种界面上都一样.
+ * --code-surface 是代码块与文件改动的底, --code-pane 是编辑器与差异整块的底, --code-gutter 是编辑器行号栏的实底 (横向滚动时代码不从它底下透出来),
+ * --code-ink 是正文, --code-dim 是行号与次要字.
+ * --code-block 是 Markdown 代码块正文的底 (--code-fade 是它收起时渐隐的起始色): 跟随界面时不垫底, 同工具调用的输出直接落在页面上;
+ * 选了代码主题时是主题的代码表面.
+ */
+:root,
+[data-code-theme="ui"] {
+    --code-block: transparent;
+    --code-fade: var(--bg);
+    --code-surface: color-mix(in oklab, var(--fg) 3%, var(--bg));
+    --code-pane: transparent;
+    --code-gutter: var(--bg);
+    --code-ink: var(--fg);
+    --code-dim: var(--fg-subtle);
+}
+
+[data-code-theme]:not([data-code-theme="ui"]) {
+    --code-block: var(--code-surface);
+    --code-fade: var(--code-surface);
+}
+
+[data-code-theme="github-light"] {
+    --code-surface: #f6f8fa;
+    --code-pane: #ffffff;
+    --code-gutter: #ffffff;
+    --code-ink: #24292f;
+    --code-dim: #8c959f;
+    --diff-add: #dafbe1;
+    --diff-del: #ffebe9;
+    --syn-keyword: #cf222e;
+    --syn-atom: #0550ae;
+    --syn-number: #0550ae;
+    --syn-string: #0a3069;
+    --syn-property: #0550ae;
+    --syn-comment: #6e7781;
+    --syn-tag: #116329;
+    --syn-attribute: #0550ae;
+    --syn-function: #8250df;
+    --syn-regexp: #0a3069;
+    --syn-definition: #953800;
+    --syn-local: #24292f;
+    --syn-type: #953800;
+    --syn-class: #953800;
+    --syn-macro: #8250df;
+    --syn-meta: #6e7781;
+    --syn-heading: #0550ae;
+    --syn-link: #0a3069;
+    --syn-inserted: #116329;
+    --syn-deleted: #82071e;
+    --syn-invalid: #cf222e;
+}
+
+[data-code-theme="solarized-light"] {
+    --code-surface: #fdf6e3;
+    --code-pane: #fdf6e3;
+    --code-gutter: #fdf6e3;
+    --code-ink: #586e75;
+    --code-dim: #93a1a1;
+    --diff-add: #ebeac6;
+    --diff-del: #f8dccf;
+    --syn-keyword: #859900;
+    --syn-atom: #2aa198;
+    --syn-number: #d33682;
+    --syn-string: #2aa198;
+    --syn-property: #268bd2;
+    --syn-comment: #93a1a1;
+    --syn-tag: #268bd2;
+    --syn-attribute: #b58900;
+    --syn-function: #268bd2;
+    --syn-regexp: #dc322f;
+    --syn-definition: #b58900;
+    --syn-local: #586e75;
+    --syn-type: #b58900;
+    --syn-class: #cb4b16;
+    --syn-macro: #6c71c4;
+    --syn-meta: #93a1a1;
+    --syn-heading: #cb4b16;
+    --syn-link: #6c71c4;
+    --syn-inserted: #859900;
+    --syn-deleted: #dc322f;
+    --syn-invalid: #dc322f;
+}
+
+[data-code-theme="github-dark"] {
+    --code-surface: #0d1117;
+    --code-pane: #0d1117;
+    --code-gutter: #0d1117;
+    --code-ink: #e6edf3;
+    --code-dim: #6e7681;
+    --diff-add: #12261e;
+    --diff-del: #2d1517;
+    --syn-keyword: #ff7b72;
+    --syn-atom: #79c0ff;
+    --syn-number: #79c0ff;
+    --syn-string: #a5d6ff;
+    --syn-property: #79c0ff;
+    --syn-comment: #8b949e;
+    --syn-tag: #7ee787;
+    --syn-attribute: #79c0ff;
+    --syn-function: #d2a8ff;
+    --syn-regexp: #a5d6ff;
+    --syn-definition: #ffa657;
+    --syn-local: #e6edf3;
+    --syn-type: #ffa657;
+    --syn-class: #ffa657;
+    --syn-macro: #d2a8ff;
+    --syn-meta: #8b949e;
+    --syn-heading: #79c0ff;
+    --syn-link: #a5d6ff;
+    --syn-inserted: #7ee787;
+    --syn-deleted: #ffa198;
+    --syn-invalid: #f85149;
+}
+
+[data-code-theme="one-dark"] {
+    --code-surface: #282c34;
+    --code-pane: #282c34;
+    --code-gutter: #282c34;
+    --code-ink: #abb2bf;
+    --code-dim: #636d83;
+    --diff-add: #2f3b31;
+    --diff-del: #3f2d33;
+    --syn-keyword: #c678dd;
+    --syn-atom: #d19a66;
+    --syn-number: #d19a66;
+    --syn-string: #98c379;
+    --syn-property: #e06c75;
+    --syn-comment: #7f848e;
+    --syn-tag: #e06c75;
+    --syn-attribute: #d19a66;
+    --syn-function: #61afef;
+    --syn-regexp: #56b6c2;
+    --syn-definition: #e5c07b;
+    --syn-local: #e06c75;
+    --syn-type: #e5c07b;
+    --syn-class: #e5c07b;
+    --syn-macro: #c678dd;
+    --syn-meta: #abb2bf;
+    --syn-heading: #e06c75;
+    --syn-link: #61afef;
+    --syn-inserted: #98c379;
+    --syn-deleted: #e06c75;
+    --syn-invalid: #f44747;
+}
+
+[data-code-theme="dracula"] {
+    --code-surface: #282a36;
+    --code-pane: #282a36;
+    --code-gutter: #282a36;
+    --code-ink: #f8f8f2;
+    --code-dim: #6272a4;
+    --diff-add: #2f4639;
+    --diff-del: #4a3138;
+    --syn-keyword: #ff79c6;
+    --syn-atom: #bd93f9;
+    --syn-number: #bd93f9;
+    --syn-string: #f1fa8c;
+    --syn-property: #8be9fd;
+    --syn-comment: #6272a4;
+    --syn-tag: #ff79c6;
+    --syn-attribute: #50fa7b;
+    --syn-function: #50fa7b;
+    --syn-regexp: #ff5555;
+    --syn-definition: #50fa7b;
+    --syn-local: #f8f8f2;
+    --syn-type: #8be9fd;
+    --syn-class: #8be9fd;
+    --syn-macro: #ff79c6;
+    --syn-meta: #f8f8f2;
+    --syn-heading: #bd93f9;
+    --syn-link: #8be9fd;
+    --syn-inserted: #50fa7b;
+    --syn-deleted: #ff5555;
+    --syn-invalid: #ff5555;
+}
+
+[data-code-theme="monokai"] {
+    --code-surface: #272822;
+    --code-pane: #272822;
+    --code-gutter: #272822;
+    --code-ink: #f8f8f2;
+    --code-dim: #75715e;
+    --diff-add: #39442a;
+    --diff-del: #4a2a33;
+    --syn-keyword: #f92672;
+    --syn-atom: #ae81ff;
+    --syn-number: #ae81ff;
+    --syn-string: #e6db74;
+    --syn-property: #66d9ef;
+    --syn-comment: #75715e;
+    --syn-tag: #f92672;
+    --syn-attribute: #a6e22e;
+    --syn-function: #a6e22e;
+    --syn-regexp: #e6db74;
+    --syn-definition: #a6e22e;
+    --syn-local: #f8f8f2;
+    --syn-type: #66d9ef;
+    --syn-class: #a6e22e;
+    --syn-macro: #f92672;
+    --syn-meta: #f8f8f2;
+    --syn-heading: #a6e22e;
+    --syn-link: #66d9ef;
+    --syn-inserted: #a6e22e;
+    --syn-deleted: #f92672;
+    --syn-invalid: #f92672;
+}

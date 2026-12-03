@@ -1,0 +1,15 @@
+{
+    "name": "ocellus",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Ocellus: a security assessment and continuous adversarial platform where a team of AI experts works each target organization's workspace.",
+    "packageManager": "pnpm@12.4.2",
+    "engines": {
+        "node": ">=22.18"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.5.15",
+        "prettier": "^3.9.10"
+    }
+}

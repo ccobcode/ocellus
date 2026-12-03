@@ -1,0 +1,7 @@
+{
+    "id": "sd",
+    "name": "Switch demo",
+    "version": "1.0.0",
+    "protocol": 8,
+    "entry": "index.js"
+}

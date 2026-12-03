@@ -1,0 +1,135 @@
+// Package pgdb 管理 Ocellus (public schema) 的 PostgreSQL 连接池, 嵌入迁移与通用分页/邻接查询.
+package pgdb
+
+import (
+	"context"
+	"database/sql"
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
+
+	"github.com/ccobcode/ocellus/runtime/httpx"
+)
+
+//go:embed migrations/*.sql
+var migrations embed.FS
+
+// Open 连接数据库并执行嵌入迁移; 固定 search_path=public, 避免 "$user" 或其他 schema 遮蔽 Ocellus 表.
+func Open(ctx context.Context, dsn string) (*sql.DB, error) {
+	cfg, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		return nil, fmt.Errorf("parse the database URL: %w", err)
+	}
+	cfg.RuntimeParams["search_path"] = "public"
+	db := stdlib.OpenDB(*cfg)
+	db.SetMaxOpenConns(24)
+	db.SetMaxIdleConns(8)
+	db.SetConnMaxLifetime(30 * time.Minute)
+
+	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := db.PingContext(pingCtx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("ping postgres: %w", err)
+	}
+	if err := Migrate(ctx, db); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return db, nil
+}
+
+// Migrate 经 goose 会话锁串行执行嵌入迁移 (版本记于 public.goose_db_version), 库版本高于当前构建时拒绝执行.
+func Migrate(ctx context.Context, db *sql.DB) error {
+	fsys, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		return err
+	}
+	locker, err := lock.NewPostgresSessionLocker()
+	if err != nil {
+		return err
+	}
+	p, err := goose.NewProvider(goose.DialectPostgres, db, fsys, goose.WithSessionLocker(locker), goose.WithAllowOutofOrder(true))
+	if err != nil {
+		return fmt.Errorf("load postgres migrations: %w", err)
+	}
+	current, latest, err := p.GetVersions(ctx)
+	if err != nil {
+		return fmt.Errorf("read the postgres migration version: %w", err)
+	}
+	if current > latest {
+		return fmt.Errorf("the database is at migration version %d, newer than the latest migration %d; it was written by a newer build", current, latest)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		return fmt.Errorf("apply postgres migrations: %w", err)
+	}
+	return nil
+}
+
+func IsUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
+// Filter 构造列表 WHERE 条件: Conds 仅接收代码常量片段 (AND 拼接), 参数经 Args 绑定.
+type Filter struct {
+	Conds []string
+	Args  []any
+}
+
+// Add 加一条条件: cond 里的 %d (或 %[1]d) 填 v 的占位符编号.
+func (f *Filter) Add(cond string, v any) {
+	f.Args = append(f.Args, v)
+	f.Conds = append(f.Conds, fmt.Sprintf(cond, len(f.Args)))
+}
+
+// Order 按白名单 keys 生成 ORDER BY 片段 (前缀 "-" 为倒序, 未知键回落 id DESC, 附加 id DESC 保证翻页稳定).
+func Order(sort string, keys map[string]string, id string) string {
+	col, ok := keys[strings.TrimPrefix(sort, "-")]
+	if !ok {
+		return id + " DESC"
+	}
+	dir := " ASC"
+	if strings.HasPrefix(sort, "-") {
+		dir = " DESC"
+	}
+	return col + dir + " NULLS LAST, " + id + " DESC"
+}
+
+// List 执行分页查询 (默认 50, 上限 200); cols, from 与 order 必须为调用方代码常量.
+func List[T any](ctx context.Context, db *sql.DB, cols, from string, f Filter, order string, limit, offset int, scan func(func(...any) error) (T, error)) (httpx.Page[T], error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	where := ""
+	if len(f.Conds) > 0 {
+		where = " WHERE " + strings.Join(f.Conds, " AND ")
+	}
+	page := httpx.Page[T]{Items: []T{}}
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM "+from+where, f.Args...).Scan(&page.Total); err != nil {
+		return httpx.Page[T]{}, err
+	}
+	rows, err := db.QueryContext(ctx, fmt.Sprintf("SELECT %s FROM %s%s ORDER BY %s LIMIT $%d OFFSET $%d", cols, from, where, order, len(f.Args)+1, len(f.Args)+2),
+		append(f.Args, min(limit, 200), max(offset, 0))...)
+	if err != nil {
+		return httpx.Page[T]{}, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		item, err := scan(rows.Scan)
+		if err != nil {
+			return httpx.Page[T]{}, err
+		}
+		page.Items = append(page.Items, item)
+	}
+	return page, rows.Err()
+}

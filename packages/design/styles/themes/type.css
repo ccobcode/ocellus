@@ -1,0 +1,71 @@
+/*
+ * 字体规格: 界面字一套字号 (--text-2xs 到 --text-lg), 代码字一个字号 (--text-code) 与它的行高; 缺省值见 ../preset.css.
+ * 代码表面 (代码块, 文件改动, 工具输出, 编辑器, 差异, 终端) 都用代码字号, 行高是字号的 1.5 倍取整 (同 VS Code).
+ * 外观页的设置标在 <html> 上 (见 window/lib/typography): data-ui-font="inter" 界面字体换 Inter (缺省是系统界面字体, 用系统缺省的字形平滑),
+ * data-ui-size 让界面字号整体小 1px 或 2px, data-code-font 时代码字体用 --code-font-family 写的那一款 (装了才有, 没装落回缺省),
+ * data-code-size 换代码字号.
+ */
+body {
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+}
+
+:root[data-ui-font="inter"] {
+    --font-sans:
+        "Anthropic Sans", "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "PingFang TC",
+        "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans", "Apple SD Gothic Neo", sans-serif;
+}
+
+:root[data-ui-font="inter"] body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-ui-size="12"] {
+    --text-2xs: 10px;
+    --text-2xs--line-height: 15px;
+    --text-xs: 11px;
+    --text-xs--line-height: 14px;
+    --text-sm: 12px;
+    --text-sm--line-height: 18px;
+    --text-base: 13px;
+    --text-base--line-height: 19px;
+    --text-md: 14px;
+    --text-md--line-height: 20px;
+    --text-lg: 15px;
+    --text-lg--line-height: 21px;
+}
+
+:root[data-ui-size="13"] {
+    --text-2xs: 11px;
+    --text-2xs--line-height: 17px;
+    --text-xs: 12px;
+    --text-xs--line-height: 15px;
+    --text-sm: 13px;
+    --text-sm--line-height: 19px;
+    --text-base: 14px;
+    --text-base--line-height: 20px;
+    --text-md: 15px;
+    --text-md--line-height: 21px;
+    --text-lg: 16px;
+    --text-lg--line-height: 22px;
+}
+
+:root[data-code-font] {
+    --font-mono:
+        var(--code-font-family), "Anthropic Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+}
+
+:root[data-code-size="11"] {
+    --text-code: 11px;
+    --text-code--line-height: 17px;
+}
+:root[data-code-size="12"] {
+    --text-code: 12px;
+    --text-code--line-height: 18px;
+}
+:root[data-code-size="13"] {
+    --text-code: 13px;
+    --text-code--line-height: 20px;
+}

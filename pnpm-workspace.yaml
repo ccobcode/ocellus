@@ -1,0 +1,8 @@
+packages:
+    - "apps/*"
+    - "packages/*"
+    - "plugins/*"
+
+# 依赖里要跑构建脚本的只放行这几个
+allowBuilds:
+    esbuild: true

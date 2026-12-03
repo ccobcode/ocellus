@@ -1,0 +1,356 @@
+/* ocellus-preset-version: 15
+ * @ocellus/design 的视觉契约 (Tailwind preset): 自定义 variant + 尺度 token (@theme) + 颜色映射 (@theme inline) + 共享 @utility.
+ * 宿主 globals.css 与插件样式表在各自的 Tailwind v4 构建里 @import 这一份 (位于 @import "tailwindcss" 之后).
+ * raw token 值 (--bg 等) 由宿主主题定义在 :root 上, 插件在运行时经 DOM cascade 继承. */
+
+@custom-variant dark (&:where([data-theme-kind="dark"], [data-theme-kind="dark"] *));
+
+/* 参考 Claude Code Desktop 的紧凑尺度: 常规控件 6px, 输入区外框 12px. */
+@theme static {
+    --radius-2xs: 1px;
+    --radius-xs: 2px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius-2xl: 16px;
+    --radius-3xl: 24px;
+}
+
+/* 缺省排版: 系统界面字体, 界面正文 14/20, 等宽代码 14/21; 外观页的其他选择见 themes/type.css. */
+@theme static {
+    --font-sans:
+        system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "PingFang TC",
+        "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans", "Apple SD Gothic Neo", sans-serif;
+    --font-mono:
+        "Anthropic Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+        "Courier New", monospace;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 580;
+    --font-weight-bold: 600;
+    --text-2xs: 12px;
+    --text-2xs--line-height: 18px;
+    --text-xs: 13px;
+    --text-xs--line-height: 17px;
+    --text-sm: 14px;
+    --text-sm--line-height: 20px;
+    --text-base: 15px;
+    --text-base--line-height: 22px;
+    --text-md: 16px;
+    --text-md--line-height: 23px;
+    --text-lg: 17px;
+    --text-lg--line-height: 24px;
+    --text-xl: 20px;
+    --text-xl--line-height: 25px;
+    --text-2xl: 24px;
+    --text-2xl--line-height: 32px;
+    --text-3xl: 32px;
+    --text-3xl--line-height: 38px;
+    --text-code: 14px;
+    --text-code--line-height: 21px;
+}
+
+@layer theme {
+    :root[data-theme-kind="dark"] {
+        --font-weight-normal: 360;
+        --font-weight-medium: 460;
+        --font-weight-semibold: 540;
+        --font-weight-bold: 560;
+    }
+}
+
+@theme {
+    /* 界面是平的: 不投影, 层次只靠底色深浅与发丝线. 投影刻度清空, shadow-* 与 drop-shadow-* 不出样式 */
+    --shadow-*: initial;
+    --drop-shadow-*: initial;
+    /* 弹簧曲线: spring 带一点回弹, 给新出现的内容; spring-soft 几乎不回弹, 给展开收起 */
+    --ease-spring: linear(
+        0,
+        0.0281,
+        0.0992,
+        0.1964,
+        0.3066,
+        0.42,
+        0.5296,
+        0.6308,
+        0.7208,
+        0.7981,
+        0.8627,
+        0.9148,
+        0.9556,
+        0.9863,
+        1.0084,
+        1.0234,
+        1.0325,
+        1.0372,
+        1.0384,
+        1.0372,
+        1.0345,
+        1.0307,
+        1.0265,
+        1.0221,
+        1.0179,
+        1.014,
+        1.0106,
+        1.0076,
+        1.0052,
+        1.0032,
+        1.0016,
+        1.0005,
+        0.9996,
+        0.9991,
+        0.9987,
+        0.9986,
+        0.9985,
+        0.9986,
+        0.9987,
+        0.9988,
+        1
+    );
+    --ease-spring-soft: linear(
+        0,
+        0.0211,
+        0.0745,
+        0.148,
+        0.2323,
+        0.3207,
+        0.4083,
+        0.492,
+        0.5696,
+        0.64,
+        0.7026,
+        0.7574,
+        0.8047,
+        0.8449,
+        0.8786,
+        0.9066,
+        0.9295,
+        0.9481,
+        0.9629,
+        0.9745,
+        0.9835,
+        0.9903,
+        0.9954,
+        0.999,
+        1.0016,
+        1.0033,
+        1.0043,
+        1.0048,
+        1.005,
+        1.0049,
+        1.0047,
+        1.0043,
+        1.0039,
+        1.0035,
+        1.003,
+        1.0026,
+        1.0022,
+        1.0019,
+        1.0015,
+        1.0013,
+        1
+    );
+    /* 思考中的羽毛笔 (ThinkingFeather): 绕笔尖轻摆, 一道光沿羽枝升到翎梢 */
+    --animate-feather-sway: feather-sway 2.4s ease-in-out infinite;
+    --animate-feather-shimmer: feather-shimmer 1.8s ease-in-out infinite;
+    @keyframes feather-sway {
+        0%,
+        100% {
+            transform: rotate(-9deg);
+        }
+        50% {
+            transform: rotate(7deg);
+        }
+    }
+    @keyframes feather-shimmer {
+        0%,
+        60%,
+        100% {
+            opacity: 0.3;
+        }
+        30% {
+            opacity: 1;
+        }
+    }
+    /* 翎眼 (components/eye.tsx): 运行中的瞳孔 4 秒一息, 外圈刻线绕瞳孔转 (scan) 或随呼吸明暗 (barbs); 只给正在跑的东西 */
+    --animate-eye-pupil: eye-pupil 4s ease-in-out infinite;
+    --animate-eye-barbs: eye-barbs 4s ease-in-out infinite;
+    --animate-eye-scan: eye-scan 1.6s linear infinite;
+    @keyframes eye-scan {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    @keyframes eye-pupil {
+        0%,
+        100% {
+            transform: scale(0.84);
+        }
+        50% {
+            transform: scale(1);
+        }
+    }
+    @keyframes eye-barbs {
+        0%,
+        100% {
+            opacity: 0.55;
+        }
+        50% {
+            opacity: 1;
+        }
+    }
+    /* 印 (SeverityBadge, 仪表盘的新风险): 新确认的风险整枚盖下去, 放大略转后落定; 风险刻线的新线从上面落进来. 只播一次 */
+    --animate-seal-stamp: seal-stamp 0.7s var(--ease-spring) both;
+    --animate-tick-drop: tick-drop 0.8s var(--ease-spring) both;
+    @keyframes seal-stamp {
+        0% {
+            transform: scale(2) rotate(-14deg);
+            opacity: 0;
+        }
+        55% {
+            transform: scale(0.94) rotate(-1deg);
+            opacity: 1;
+        }
+        100% {
+            transform: none;
+            opacity: 1;
+        }
+    }
+    @keyframes tick-drop {
+        0% {
+            transform: translateY(-16px);
+            opacity: 0;
+        }
+        60% {
+            opacity: 1;
+        }
+        100% {
+            transform: none;
+            opacity: 1;
+        }
+    }
+}
+
+/* 组件认的名字 → 语义 token */
+@theme inline {
+    --color-background: var(--bg);
+    --color-foreground: var(--fg);
+    --color-card: var(--bg-raised);
+    --color-card-foreground: var(--fg);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--fg);
+    --color-primary: var(--accent);
+    --color-primary-foreground: var(--accent-fg);
+    --color-secondary: var(--bg-muted);
+    --color-secondary-foreground: var(--fg);
+    --color-muted: var(--bg-muted);
+    --color-muted-foreground: var(--fg-muted);
+    --color-accent: var(--bg-muted);
+    --color-accent-foreground: var(--fg);
+    --color-destructive: var(--danger);
+    --color-border: var(--border);
+    --color-input: var(--border-strong);
+    --color-border-strong: var(--border-strong);
+    --color-ring: var(--accent);
+    --color-sidebar: var(--bg-subtle);
+    --color-sidebar-foreground: var(--fg);
+    --color-sidebar-border: var(--border);
+    --color-sidebar-accent: var(--bg-muted);
+    --color-sidebar-accent-foreground: var(--fg);
+    --color-emphasis: var(--bg-emphasis);
+    /* 文字只有两级: 主色与次级灰. 元信息 (时间, 计数, 说明) 与次级文字同一种灰, 靠字号与字重分层 */
+    --color-subtle-foreground: var(--fg-muted);
+    --color-inverse: var(--bg-inverse);
+    --color-inverse-foreground: var(--fg-on-inverse);
+    /* 反相底上的状态色: 状态色朝反相底的字色拉一段, 浅底上变深, 深底上变浅, 对比够用 */
+    --color-danger-on-inverse: color-mix(in oklab, var(--danger) 60%, var(--fg-on-inverse));
+    --color-warning-on-inverse: color-mix(in oklab, var(--warning) 60%, var(--fg-on-inverse));
+    --color-brand: var(--accent);
+    --color-brand-text: var(--accent-text);
+    --color-brand-subtle: var(--accent-subtle);
+    --color-brand-line: var(--accent-line);
+    --color-live: var(--live);
+    --color-live-subtle: color-mix(in oklab, var(--live) 9%, var(--bg));
+    /* 重要度的坡 (见 themes/*.css): 风险条, 风险刻线, 印 */
+    --color-sev-critical: var(--sev-critical);
+    --color-sev-high: var(--sev-high);
+    --color-sev-medium: var(--sev-medium);
+    --color-sev-low: var(--sev-low);
+    --color-sev-seal: var(--sev-seal);
+    --color-success: var(--success);
+    --color-success-solid: var(--success-solid);
+    --color-success-subtle: var(--success-subtle);
+    --color-success-line: var(--success-line);
+    --color-warning: var(--warning);
+    --color-warning-solid: var(--warning-solid);
+    --color-warning-subtle: var(--warning-subtle);
+    --color-warning-line: var(--warning-line);
+    --color-danger: var(--danger);
+    --color-danger-solid: var(--danger-solid);
+    --color-danger-subtle: var(--danger-subtle);
+    --color-danger-line: var(--danger-line);
+    --color-info: var(--info);
+    --color-info-solid: var(--info-solid);
+    --color-info-subtle: var(--info-subtle);
+    --color-info-line: var(--info-line);
+    --color-critical: var(--danger);
+    --color-link: var(--accent-text);
+    --color-syn-property: var(--syn-property);
+    --color-syn-string: var(--syn-string);
+    --color-syn-number: var(--syn-number);
+    --color-syn-atom: var(--syn-atom);
+    --color-syn-keyword: var(--syn-keyword);
+    --color-syn-comment: var(--syn-comment);
+    --color-syn-tag: var(--syn-tag);
+    --color-syn-attribute: var(--syn-attribute);
+    --color-syn-function: var(--syn-function);
+    --color-syntax-keyword: var(--syn-keyword);
+    --color-syntax-string: var(--syn-string);
+    --color-syntax-number: var(--syn-number);
+    --color-syntax-comment: var(--syn-comment);
+    --color-syntax-name: var(--syn-property);
+    --color-syntax-attr: var(--syn-attribute);
+    /* diff 加上与删掉的行的底色 (时间线里的文件改动) */
+    --color-code-surface: var(--code-surface);
+    --color-code-pane: var(--code-pane);
+    --color-code-ink: var(--code-ink);
+    --color-code-dim: var(--code-dim);
+    --color-diff-add: var(--diff-add);
+    --color-diff-del: var(--diff-del);
+    /*
+     * 前景叠层: 三档填充, 代替散落的 bg-foreground/[0.0x].
+     * subtle 给大块悬停 (表格行, 卡片, 折叠头), fill 给列表项/小控件悬停与分组底色/轨道/胶囊, strong 给选中;
+     * 悬停不用实底的 bg-muted. 边框同理只有 border 与 border-subtle 两档.
+     */
+    --color-fill-subtle: color-mix(in oklab, var(--fg) 3%, transparent);
+    /* 表格行的悬停底: 与 fill 同色 (同列表条目的悬停) 但不透明, 吸附的首列盖得住横向滚过去的内容 */
+    --color-row-hover: color-mix(in oklab, var(--fg) 5%, var(--bg));
+    --color-fill: color-mix(in oklab, var(--fg) 5%, transparent);
+    --color-fill-strong: color-mix(in oklab, var(--fg) 9%, transparent);
+    --color-border-subtle: color-mix(in oklab, var(--border) 60%, transparent);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+}
+
+/* 浮层材质 (菜单/弹出层/提示/窄屏抽屉): 实底 + 一圈发丝边, 不投影不模糊; --popover 与 --popover-border 由宿主 :root 提供. 发丝边用 box-shadow 画, 不叠 ring */
+@utility popover-surface {
+    background-color: var(--popover);
+    box-shadow: inset 0 0 0 1px var(--popover-border);
+}
+
+@utility chat-text {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-weight: var(--chat-weight, 450);
+}
+@layer theme {
+    :root {
+        --chat-weight: 450;
+    }
+    :root[data-theme-kind="dark"] {
+        --chat-weight: 400;
+    }
+}

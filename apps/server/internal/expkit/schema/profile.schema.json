@@ -1,0 +1,170 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ocellus expkit rule profile",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["version", "id", "name", "description", "entrypoint", "target"],
+    "$defs": {
+        "text": {
+            "type": "string",
+            "pattern": "\\S"
+        }
+    },
+    "properties": {
+        "version": {
+            "const": 2
+        },
+        "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+            "not": {
+                "enum": ["list", "info", "help"]
+            }
+        },
+        "name": {
+            "$ref": "#/$defs/text"
+        },
+        "description": {
+            "$ref": "#/$defs/text"
+        },
+        "severity": {
+            "enum": ["critical", "high", "medium", "low"]
+        },
+        "category": {
+            "enum": [
+                "broken-access-control",
+                "security-misconfiguration",
+                "supply-chain-failures",
+                "cryptographic-failures",
+                "injection",
+                "insecure-design",
+                "authentication-failures",
+                "integrity-failures",
+                "logging-alerting-failures",
+                "exceptional-conditions",
+                "other"
+            ]
+        },
+        "tags": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+            }
+        },
+        "fingerprint": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/text"
+                },
+                {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "$ref": "#/$defs/text"
+                    }
+                }
+            ]
+        },
+        "image": {
+            "type": "string",
+            "format": "versioned-container-image"
+        },
+        "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "description"],
+            "properties": {
+                "type": {
+                    "const": "url"
+                },
+                "description": {
+                    "$ref": "#/$defs/text"
+                },
+                "literal": {
+                    "type": "string",
+                    "format": "target-url"
+                },
+                "schemes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9+.-]*$"
+                    }
+                }
+            }
+        },
+        "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["description"],
+            "properties": {
+                "description": {
+                    "$ref": "#/$defs/text"
+                },
+                "required": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "schema": {
+                    "type": "object"
+                }
+            }
+        },
+        "ports": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "protocol"],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                    },
+                    "protocol": {
+                        "enum": ["tcp", "udp"]
+                    },
+                    "port": {
+                        "type": ["integer", "null"],
+                        "minimum": 1,
+                        "maximum": 65535
+                    }
+                }
+            }
+        },
+        "timeout": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400,
+            "default": 60
+        },
+        "env": {
+            "type": "object",
+            "propertyNames": {
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+            },
+            "additionalProperties": {
+                "type": ["string", "null"]
+            }
+        },
+        "entrypoint": {
+            "type": "array",
+            "minItems": 1,
+            "prefixItems": [
+                {
+                    "$ref": "#/$defs/text"
+                }
+            ],
+            "items": {
+                "type": "string"
+            }
+        }
+    }
+}

@@ -1,0 +1,659 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Motive team template",
+    "description": "Motive team template declaration (template.yaml).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["label", "roles"],
+    "properties": {
+        "label": {
+            "$ref": "#/definitions/nonEmptyLocalizedText",
+            "description": "Team display name, either a single string or a localized { en, zh-CN } map."
+        },
+        "description": {
+            "$ref": "#/definitions/localizedText",
+            "description": "Optional one-line team description, either a single string or a localized { en, zh-CN } map."
+        },
+        "roles": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Ordered team roster. Must include at least one planner, one executor, and one reviewer. The first role in each slot is the default.",
+            "items": {
+                "$ref": "#/definitions/role"
+            },
+            "allOf": [
+                {
+                    "contains": {
+                        "type": "object",
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "const": "planner"
+                            }
+                        }
+                    }
+                },
+                {
+                    "contains": {
+                        "type": "object",
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "const": "executor"
+                            }
+                        }
+                    }
+                },
+                {
+                    "contains": {
+                        "type": "object",
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "const": "reviewer"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "planner": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Optional planner prompt overrides per push kind.",
+            "properties": {
+                "baseline": {
+                    "type": "string",
+                    "pattern": "(^\\s*$|\\{\\{\\s*cursor\\s*\\}\\})",
+                    "description": "Initial, reopened, and post-compaction planner prompt. Must include {{cursor}} when non-empty."
+                },
+                "continuation": {
+                    "type": "string",
+                    "not": {
+                        "pattern": "\\{\\{[^{}]*\\}\\}"
+                    },
+                    "description": "Prompt used to continue an interrupted reasoning batch. Accepts no placeholders."
+                },
+                "retry": {
+                    "type": "string",
+                    "description": "Prompt used after an abnormal round failure. Supports the optional {{error}} placeholder."
+                }
+            }
+        }
+    },
+    "definitions": {
+        "nonEmptyText": {
+            "type": "string",
+            "pattern": "\\S"
+        },
+        "nonEmptyLocalizedText": {
+            "oneOf": [
+                {
+                    "$ref": "#/definitions/nonEmptyText"
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                        "en": {
+                            "$ref": "#/definitions/nonEmptyText"
+                        },
+                        "zh-CN": {
+                            "$ref": "#/definitions/nonEmptyText"
+                        }
+                    }
+                }
+            ]
+        },
+        "localizedText": {
+            "oneOf": [
+                {
+                    "type": "string"
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                        "en": {
+                            "type": "string"
+                        },
+                        "zh-CN": {
+                            "type": "string"
+                        }
+                    }
+                }
+            ]
+        },
+        "nonMotiveToolRef": {
+            "type": "string",
+            "anyOf": [
+                {
+                    "pattern": "^([a-z][a-z0-9-]*|mcp\\.[A-Za-z0-9_-]{1,32})\\.\\*$",
+                    "description": "Tool group wildcard (such as motive.*, ocellus.*, mcp.*, or mcp.<server>.*)."
+                },
+                {
+                    "pattern": "^[A-Z][A-Za-z]*$",
+                    "description": "Host built-in tool name (such as Read, Glob, Grep, Write, Edit, Bash, SendMessage)."
+                },
+                {
+                    "pattern": "^SessionSpawn\\([^()]*\\)$",
+                    "description": "Role-scoped SessionSpawn tool."
+                },
+                {
+                    "pattern": "^mcp__[A-Za-z0-9_-]{1,32}__[A-Za-z0-9_-]+$",
+                    "description": "Full MCP tool name (mcp__<server>__<tool>)."
+                },
+                {
+                    "pattern": "^[a-z][a-z0-9-]*__[a-z][a-z0-9_]*$",
+                    "not": {
+                        "pattern": "^motive__"
+                    },
+                    "description": "Full tool name from another plugin (such as ocellus__host_list)."
+                }
+            ]
+        },
+        "commonMotiveTool": {
+            "type": "string",
+            "enum": [
+                "goal_list",
+                "graph_chain",
+                "node_get",
+                "digest_get",
+                "event_list",
+                "goal_search",
+                "goal_get",
+                "knowledge_search",
+                "knowledge_get",
+                "log_search",
+                "log_get",
+                "hypothesis_search",
+                "hypothesis_get",
+                "task_search",
+                "task_get",
+                "motive__goal_list",
+                "motive__graph_chain",
+                "motive__node_get",
+                "motive__digest_get",
+                "motive__event_list",
+                "motive__goal_search",
+                "motive__goal_get",
+                "motive__knowledge_search",
+                "motive__knowledge_get",
+                "motive__log_search",
+                "motive__log_get",
+                "motive__hypothesis_search",
+                "motive__hypothesis_get",
+                "motive__task_search",
+                "motive__task_get"
+            ]
+        },
+        "plannerExtraMotiveTool": {
+            "type": "string",
+            "enum": [
+                "goal_create",
+                "goal_finish",
+                "asset_link",
+                "hypothesis_create",
+                "task_create",
+                "task_hands",
+                "task_retry",
+                "task_withdraw",
+                "motive__goal_create",
+                "motive__goal_finish",
+                "motive__asset_link",
+                "motive__hypothesis_create",
+                "motive__task_create",
+                "motive__task_hands",
+                "motive__task_retry",
+                "motive__task_withdraw"
+            ]
+        },
+        "executionExtraMotiveTool": {
+            "type": "string",
+            "enum": [
+                "task_finish",
+                "asset_link",
+                "knowledge_create",
+                "knowledge_supersede",
+                "knowledge_invalidate",
+                "log_create",
+                "motive__task_finish",
+                "motive__asset_link",
+                "motive__knowledge_create",
+                "motive__knowledge_supersede",
+                "motive__knowledge_invalidate",
+                "motive__log_create"
+            ]
+        },
+        "reviewerExtraMotiveTool": {
+            "type": "string",
+            "enum": ["goal_review_submit", "asset_link", "motive__goal_review_submit", "motive__asset_link"]
+        },
+        "curatorExtraMotiveTool": {
+            "type": "string",
+            "enum": [
+                "knowledge_merge",
+                "node_remove",
+                "events_clear",
+                "motive__knowledge_merge",
+                "motive__node_remove",
+                "motive__events_clear"
+            ]
+        },
+        "plannerMotiveTool": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/commonMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/plannerExtraMotiveTool"
+                }
+            ]
+        },
+        "executionMotiveTool": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/commonMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/executionExtraMotiveTool"
+                }
+            ]
+        },
+        "reviewerMotiveTool": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/commonMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/reviewerExtraMotiveTool"
+                }
+            ]
+        },
+        "curatorMotiveTool": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/commonMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/curatorExtraMotiveTool"
+                }
+            ]
+        },
+        "writerMotiveTool": {
+            "$ref": "#/definitions/commonMotiveTool"
+        },
+        "anyMotiveTool": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/commonMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/plannerExtraMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/executionExtraMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/reviewerExtraMotiveTool"
+                },
+                {
+                    "$ref": "#/definitions/curatorExtraMotiveTool"
+                }
+            ]
+        },
+        "toolContract": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Inline contract override for a Motive tool on this role.",
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "description": "Replacement description for this tool."
+                },
+                "params": {
+                    "type": "object",
+                    "description": "Replacement parameter descriptions keyed by dot-separated parameter path.",
+                    "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+                    },
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "anyToolEntry": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/nonMotiveToolRef"
+                },
+                {
+                    "$ref": "#/definitions/anyMotiveTool"
+                },
+                {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "propertyNames": {
+                        "$ref": "#/definitions/anyMotiveTool"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/definitions/toolContract"
+                    }
+                }
+            ]
+        },
+        "plannerToolEntry": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/nonMotiveToolRef"
+                },
+                {
+                    "$ref": "#/definitions/plannerMotiveTool"
+                },
+                {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "propertyNames": {
+                        "$ref": "#/definitions/plannerMotiveTool"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/definitions/toolContract"
+                    }
+                }
+            ]
+        },
+        "executionToolEntry": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/nonMotiveToolRef"
+                },
+                {
+                    "$ref": "#/definitions/executionMotiveTool"
+                },
+                {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "propertyNames": {
+                        "$ref": "#/definitions/executionMotiveTool"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/definitions/toolContract"
+                    }
+                }
+            ]
+        },
+        "reviewerToolEntry": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/nonMotiveToolRef"
+                },
+                {
+                    "$ref": "#/definitions/reviewerMotiveTool"
+                },
+                {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "propertyNames": {
+                        "$ref": "#/definitions/reviewerMotiveTool"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/definitions/toolContract"
+                    }
+                }
+            ]
+        },
+        "curatorToolEntry": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/nonMotiveToolRef"
+                },
+                {
+                    "$ref": "#/definitions/curatorMotiveTool"
+                },
+                {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "propertyNames": {
+                        "$ref": "#/definitions/curatorMotiveTool"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/definitions/toolContract"
+                    }
+                }
+            ]
+        },
+        "writerToolEntry": {
+            "anyOf": [
+                {
+                    "$ref": "#/definitions/nonMotiveToolRef"
+                },
+                {
+                    "$ref": "#/definitions/writerMotiveTool"
+                },
+                {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "propertyNames": {
+                        "$ref": "#/definitions/writerMotiveTool"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/definitions/toolContract"
+                    }
+                }
+            ]
+        },
+        "role": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "function"],
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "description": "Globally unique role name (lowercase letters, digits, hyphens; matches optional <name>.md overlay file)."
+                },
+                "function": {
+                    "type": "string",
+                    "enum": ["planner", "recon", "executor", "reviewer", "curator", "writer"],
+                    "description": "Role slot defining base prompts, icon, lifecycle constraints, and allowed Motive tools."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Optional one-line summary of the role's responsibilities."
+                },
+                "lifecycle": {
+                    "type": "string",
+                    "enum": ["resident", "oneshot"],
+                    "description": "Session lifecycle. Planner is always resident; reviewer, curator, and writer are always oneshot; recon and executor default to oneshot."
+                },
+                "overwrite": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "When true, <name>.md replaces the function base prompt instead of appending to it."
+                },
+                "tools": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "Explicit tool allowlist (tool names, groups like motive.*, or single-key Motive tool contract overrides). Defaults to the slot's standard toolset when omitted.",
+                    "items": {
+                        "$ref": "#/definitions/anyToolEntry"
+                    }
+                },
+                "skills": {
+                    "type": "array",
+                    "description": "Plugin-domain Skills this role can load, by full name (e.g. ocellus:browser, motive:contract).",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "allOf": [
+                {
+                    "if": {
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "const": "planner"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "lifecycle": {
+                                "const": "resident"
+                            },
+                            "tools": {
+                                "items": {
+                                    "$ref": "#/definitions/plannerToolEntry"
+                                },
+                                "contains": {
+                                    "anyOf": [
+                                        {
+                                            "enum": ["motive.*", "task_create", "motive__task_create"]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": ["task_create"]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": ["motive__task_create"]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "enum": ["recon", "executor"]
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "tools": {
+                                "items": {
+                                    "$ref": "#/definitions/executionToolEntry"
+                                },
+                                "contains": {
+                                    "anyOf": [
+                                        {
+                                            "enum": ["motive.*", "task_finish", "motive__task_finish"]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": ["task_finish"]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": ["motive__task_finish"]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "const": "reviewer"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "lifecycle": {
+                                "const": "oneshot"
+                            },
+                            "tools": {
+                                "items": {
+                                    "$ref": "#/definitions/reviewerToolEntry"
+                                },
+                                "contains": {
+                                    "anyOf": [
+                                        {
+                                            "enum": ["motive.*", "goal_review_submit", "motive__goal_review_submit"]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": ["goal_review_submit"]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": ["motive__goal_review_submit"]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "const": "curator"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "lifecycle": {
+                                "const": "oneshot"
+                            },
+                            "tools": {
+                                "items": {
+                                    "$ref": "#/definitions/curatorToolEntry"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": ["function"],
+                        "properties": {
+                            "function": {
+                                "const": "writer"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "lifecycle": {
+                                "const": "oneshot"
+                            },
+                            "tools": {
+                                "items": {
+                                    "$ref": "#/definitions/writerToolEntry"
+                                },
+                                "contains": {
+                                    "const": "ocellus__finding_update"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,450 @@
+// Package sandbox 管理工作空间执行环境: docker 模式维护独立常驻容器 (目录原位挂载, 闲置自动停止), local 模式在宿主机执行.
+package sandbox
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	cerrdefs "github.com/containerd/errdefs"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
+
+	"github.com/ccobcode/ocellus/runtime/internal/editor/layout"
+	"github.com/ccobcode/ocellus/runtime/procenv"
+)
+
+type Mode string
+
+const (
+	ModeDocker Mode = "docker"
+	ModeLocal  Mode = "local"
+)
+
+type Config struct {
+	Mode         Mode
+	Dir          string   // 默认工作目录
+	ExtraDirs    []string // 附加工作目录
+	OcellusDir   string   // 工作空间数据目录, 原位及 /root/.ocellus 挂载, 检查点只读
+	ReadOnlyDirs []string // 只读原位挂载的宿主机目录 (如 Skill 目录), 缺失项跳过
+	Name         string   // 容器名
+	WorkspaceID  int64
+	Instance     string // 区分共享 Docker 的多实例标签
+	Image        string
+	Network      bool
+	DockerSocket string
+	Env          func() []string // 每条命令执行前动态求值的附加环境变量
+	Bridge       *BridgeHooks    // 可选宿主统一网桥中继 (127.0.0.1:1080); strict 模式强制 --network=none
+	Changed      func()          // 命令结束或输出静默 Quiet 后触发文件变更通知 (Exec 不触发)
+}
+
+const dockerShell = "bash"
+
+const Quiet = time.Second
+
+type Exec struct {
+	Command string
+	// Marks 注入进程环境的回收标记 (子孙进程继承), 首个标记用于取消回收.
+	Marks []string
+	// Out 接收合流的 stdout 与 stderr, 不可为 nil.
+	Out io.Writer
+}
+
+// Result 为命令结果; 未取得退出码时 ExitCode 为 -1 且 Err 非空.
+type Result struct {
+	ExitCode int
+	Err      error
+}
+
+type Box struct {
+	cfg    Config
+	api    *dockerAPI
+	settle settle
+	// 命令与终端持读锁, StopWhenIdle 抢写锁确保无活动再停容器
+	gate sync.RWMutex
+	last atomic.Int64
+	// installed 标记辅助程序已装入当前容器; blockedRun 记录已执行宿主路由隔离的容器运行实例 (重启后须重挡); install 串行化初始化
+	installed  atomic.Bool
+	blockedRun atomic.Value
+	install    sync.Mutex
+	relayMu    sync.Mutex
+	relay      *activeRelay
+}
+
+func (b *Box) Remove(ctx context.Context) error {
+	if b == nil || b.cfg.Mode != ModeDocker || b.api == nil {
+		return nil
+	}
+	b.stopRelay()
+	return b.api.remove(ctx, b.cfg.Name)
+}
+
+// New 按 cfg 构造执行环境 (Mode 为 docker 或 local, 空串返回 nil).
+func New(cfg Config) (*Box, error) {
+	switch cfg.Mode {
+	case "":
+		return nil, nil
+	case ModeDocker, ModeLocal:
+	default:
+		return nil, fmt.Errorf("sandbox: unsupported execution mode %q (only %s or %s)", cfg.Mode, ModeDocker, ModeLocal)
+	}
+	if strings.TrimSpace(cfg.Dir) == "" {
+		return nil, fmt.Errorf("sandbox: workspace dir is required")
+	}
+	if abs, err := filepath.Abs(cfg.Dir); err == nil {
+		cfg.Dir = abs
+	}
+	b := &Box{cfg: cfg}
+	b.settle.fn = cfg.Changed
+	b.touch()
+	if cfg.Mode == ModeDocker {
+		api, err := newDockerAPI(cfg.DockerSocket)
+		if err != nil {
+			return nil, err
+		}
+		b.api = api
+	}
+	return b, nil
+}
+
+// Ensure 确保沙箱容器运行: 联网非 strict 容器首次进入前强制阻断宿主机路由 (失败则拒绝执行), 按需启动 bridge-relay.
+func (b *Box) Ensure(ctx context.Context) error {
+	if b == nil || b.cfg.Mode != ModeDocker {
+		return nil
+	}
+	strict := b.effectiveStrict(ctx)
+	created, run, err := b.ensureContainer(ctx, strict)
+	if created {
+		b.installed.Store(false)
+	}
+	if err != nil {
+		return err
+	}
+	if b.cfg.Network && !strict && b.blockedRun.Load() != run {
+		b.install.Lock()
+		if b.blockedRun.Load() != run {
+			if berr := b.block(ctx); berr != nil {
+				b.install.Unlock()
+				return berr
+			}
+			b.blockedRun.Store(run)
+		}
+		b.install.Unlock()
+	}
+	if err := b.ensureBridgeRelay(ctx, run); err != nil {
+		return err
+	}
+	return nil
+}
+
+// ensureContainer 确保容器配置匹配并运行, 返回是否新建及本次运行标识 (ID@StartedAt).
+func (b *Box) ensureContainer(ctx context.Context, strict bool) (created bool, run string, err error) {
+	cfg := b.cfg
+	if strict {
+		cfg.Network = false
+	}
+	imageID, err := b.api.ensureImage(ctx, cfg.Image)
+	if err != nil {
+		return false, "", err
+	}
+	info, err := b.api.inspect(ctx, cfg.Name)
+	if err == nil {
+		if !containerMatches(info, cfg, imageID) {
+			b.stopRelay()
+			if err := b.api.remove(ctx, cfg.Name); err != nil {
+				return false, "", err
+			}
+		} else {
+			if info.State.Running {
+				return false, runOf(info), nil
+			}
+			return b.started(ctx, false, b.api.start(ctx, cfg.Name))
+		}
+	}
+	if err != nil && !cerrdefs.IsNotFound(err) {
+		return false, "", err
+	}
+	if err := b.api.create(ctx, cfg); err != nil {
+		if cerrdefs.IsConflict(err) {
+			return b.started(ctx, true, b.api.start(ctx, cfg.Name))
+		}
+		return false, "", explainMount(err)
+	}
+	return b.started(ctx, true, b.api.start(ctx, cfg.Name))
+}
+
+func (b *Box) started(ctx context.Context, created bool, err error) (bool, string, error) {
+	if err != nil {
+		return created, "", explainMount(err)
+	}
+	info, err := b.api.inspect(ctx, b.cfg.Name)
+	if err != nil {
+		return created, "", err
+	}
+	return created, runOf(info), nil
+}
+
+func runOf(info *container.InspectResponse) string {
+	if info.State == nil {
+		return info.ID
+	}
+	return info.ID + "@" + info.State.StartedAt
+}
+
+// Run 流式执行命令至结束; 取消时 docker 模式按首标记回收容器进程, local 模式先 TERM 后 KILL 整个进程组.
+func (b *Box) Run(ctx context.Context, e Exec) Result {
+	if b == nil {
+		return Result{ExitCode: -1, Err: errors.New("the current workspace has no execution environment")}
+	}
+	if b.cfg.Changed != nil {
+		e.Out = settlingWriter{e.Out, &b.settle}
+		defer b.cfg.Changed()
+	}
+	b.gate.RLock()
+	defer b.gate.RUnlock()
+	b.touch()
+	defer b.touch()
+	if b.cfg.Mode == ModeDocker {
+		if err := b.Ensure(ctx); err != nil {
+			return Result{ExitCode: -1, Err: err}
+		}
+		// 伪终端退出会发送 HUP, 提前忽略 HUP 并关闭 onlcr; 残留进程由 Reap 按标记回收
+		code, err := b.api.exec(ctx, b.cfg.Name, []string{dockerShell, "-lc", "trap '' HUP\nstty -onlcr 2>/dev/null\n" + e.Command}, append(b.env(), e.Marks...), e.Out)
+		if err != nil {
+			if ctx.Err() != nil && len(e.Marks) > 0 {
+				b.reapCancelled(ctx, e.Marks[0])
+			}
+			return Result{ExitCode: -1, Err: err}
+		}
+		return Result{ExitCode: code}
+	}
+
+	shell, err := localShell()
+	if err != nil {
+		return Result{ExitCode: -1, Err: err}
+	}
+	cmd := exec.Command(shell, "-lc", e.Command)
+	cmd.Dir = b.cfg.Dir
+	cmd.Env = append(os.Environ(), append(b.env(), e.Marks...)...)
+	cmd.Stdout = e.Out
+	cmd.Stderr = e.Out
+	cmd.WaitDelay = killGrace // 防止子孙进程持有输出管道导致 Wait 无限阻塞
+	// 独立进程组, 取消时连同派生进程整组回收
+	cmd.SysProcAttr = procenv.GroupAttr()
+	if err := cmd.Start(); err != nil {
+		return Result{ExitCode: -1, Err: err}
+	}
+	finished := make(chan struct{})
+	grace := killGrace
+	go func() {
+		select {
+		case <-finished:
+			return
+		case <-ctx.Done():
+		}
+		procenv.TermGroup(cmd.Process.Pid)
+		select {
+		case <-finished:
+		case <-time.After(grace):
+			procenv.KillGroup(cmd.Process.Pid)
+		}
+	}()
+	err = cmd.Wait()
+	close(finished)
+	if err == nil || errors.Is(err, exec.ErrWaitDelay) {
+		return Result{}
+	}
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		return Result{ExitCode: ee.ExitCode()}
+	}
+	return Result{ExitCode: -1, Err: err}
+}
+
+func (b *Box) touch() { b.last.Store(time.Now().UnixNano()) }
+
+func (b *Box) env() []string {
+	var out []string
+	if be := b.bridgeEnv(); len(be) > 0 {
+		out = append(out, be...)
+	}
+	if b.cfg.Env != nil {
+		out = append(out, b.cfg.Env()...)
+	}
+	return out
+}
+
+// StopWhenIdle 在无活跃命令与终端, 闲置超过 idle 且容器内仅有常驻进程时停止容器 (保留容器与文件系统).
+func (b *Box) StopWhenIdle(ctx context.Context, idle time.Duration) (bool, error) {
+	if b == nil || b.cfg.Mode != ModeDocker {
+		return false, nil
+	}
+	if !b.gate.TryLock() {
+		return false, nil
+	}
+	defer b.gate.Unlock()
+	if time.Since(time.Unix(0, b.last.Load())) < idle {
+		return false, nil
+	}
+	procs, err := b.api.top(ctx, b.cfg.Name)
+	if cerrdefs.IsNotFound(err) || cerrdefs.IsConflict(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	for _, cmd := range procs {
+		if !resident(cmd) {
+			return false, nil
+		}
+	}
+	b.stopRelay()
+	if err := b.api.stop(ctx, b.cfg.Name); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// resident 判断容器内进程是否为固有常驻进程: init, sleep infinity 或网桥中继.
+func resident(cmd string) bool {
+	cmd = strings.TrimSpace(cmd)
+	return cmd == "sleep infinity" ||
+		strings.HasPrefix(cmd, "/sbin/docker-init") ||
+		strings.HasPrefix(cmd, "docker-init") ||
+		strings.Contains(cmd, "ocellus-workspace bridge-relay")
+}
+
+func RunningWorkspaces(ctx context.Context, socket, instance string) ([]int64, error) {
+	api, err := newDockerAPI(socket)
+	if err != nil {
+		return nil, err
+	}
+	defer api.Close()
+	return api.runningWorkspaces(ctx, instance)
+}
+
+// killGrace 为回收进程时 TERM 到 KILL 的宽限期 (测试可覆写).
+var killGrace = 2 * time.Second
+
+// Reap 在 docker 模式下扫描容器 /proc/*/environ, 对携带 mark 的全部进程先 TERM 后 KILL (覆盖 setsid/nohup 子孙).
+func (b *Box) Reap(ctx context.Context, mark string) error {
+	if b == nil || b.cfg.Mode != ModeDocker {
+		return nil
+	}
+	_, err := b.api.exec(ctx, b.cfg.Name, []string{dockerShell, "-c", reapScript(mark, killGrace)}, nil, io.Discard)
+	if cerrdefs.IsNotFound(err) || cerrdefs.IsConflict(err) {
+		return nil
+	}
+	return err
+}
+
+func reapScript(mark string, grace time.Duration) string {
+	return fmt.Sprintf(`m=%s; l() { grep -lzxF -- "$m" /proc/[0-9]*/environ 2>/dev/null | sed 's|/proc/||; s|/environ||'; }; p=$(l); [ -n "$p" ] || exit 0; kill -TERM $p 2>/dev/null; i=0; while [ $i -lt %d ]; do sleep 0.2; p=$(l); [ -n "$p" ] || exit 0; i=$((i+1)); done; kill -KILL $p 2>/dev/null; exit 0`,
+		shellQuote(mark), max(1, int(grace/(200*time.Millisecond))))
+}
+
+// reapCancelled 使用独立超时上下文回收被取消的容器命令, 避免复用已取消 ctx.
+func (b *Box) reapCancelled(ctx context.Context, mark string) {
+	kctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), killGrace+10*time.Second)
+	defer cancel()
+	if err := b.Reap(kctx, mark); err != nil {
+		slog.Warn("sandbox: reap processes in the container after a cancelled command", "container", b.cfg.Name, "err", err)
+	}
+}
+
+// WorkspaceMountPath 保留目录绝对路径; Windows 盘符在 Linux 容器中作为顶层目录.
+func WorkspaceMountPath(dir string) string {
+	target := filepath.ToSlash(dir)
+	if len(target) > 1 && target[1] == ':' {
+		target = "/" + target
+	}
+	return target
+}
+
+// containerMatches 检查既有容器的镜像 ID, 工作目录, 挂载, 网络模式与 CapDrop 是否与配置一致.
+func containerMatches(info *container.InspectResponse, cfg Config, imageID string) bool {
+	if info == nil || info.Config == nil || info.HostConfig == nil || info.Image != imageID || info.Config.WorkingDir != WorkspaceMountPath(cfg.Dir) ||
+		info.HostConfig.NetworkMode != cfg.networkMode() || !dropsAll(info.HostConfig.CapDrop) {
+		return false
+	}
+	type bind struct {
+		source string
+		rw     bool
+	}
+	mounts := make(map[string]bind, len(info.Mounts))
+	for _, m := range info.Mounts {
+		if m.Type == mount.TypeBind {
+			mounts[m.Destination] = bind{m.Source, m.RW}
+		}
+	}
+	want := cfg.binds()
+	if len(mounts) != len(want) {
+		return false
+	}
+	for _, w := range want {
+		if got, ok := mounts[w.Target]; !ok || filepath.Clean(got.source) != filepath.Clean(w.Source) || got.rw == w.ReadOnly {
+			return false
+		}
+	}
+	return true
+}
+
+// binds 组装容器绑定挂载: 工作目录与数据目录原位可写 (数据目录另挂 /root/.ocellus, 检查点只读), 存在的 ReadOnlyDirs 只读挂载.
+func (cfg Config) binds() []mount.Mount {
+	var out []mount.Mount
+	for _, dir := range append([]string{cfg.Dir}, cfg.ExtraDirs...) {
+		if cfg.OcellusDir != "" && Within(dir, cfg.OcellusDir) {
+			continue
+		}
+		out = append(out, mount.Mount{Type: mount.TypeBind, Source: dir, Target: WorkspaceMountPath(dir)})
+	}
+	if cfg.OcellusDir != "" {
+		checkpoints := filepath.Join(cfg.OcellusDir, layout.Checkpoints)
+		targets := []string{WorkspaceMountPath(cfg.OcellusDir)}
+		if t := targets[0]; t != layout.ContainerDir && !strings.HasPrefix(t, layout.ContainerDir+"/") {
+			targets = append(targets, layout.ContainerDir)
+		}
+		for _, target := range targets {
+			out = append(out, mount.Mount{Type: mount.TypeBind, Source: cfg.OcellusDir, Target: target},
+				mount.Mount{Type: mount.TypeBind, Source: checkpoints, Target: target + "/" + layout.Checkpoints, ReadOnly: true})
+		}
+	}
+	for _, dir := range cfg.ReadOnlyDirs {
+		if st, err := os.Stat(dir); err == nil && st.IsDir() {
+			out = append(out, mount.Mount{Type: mount.TypeBind, Source: dir, Target: WorkspaceMountPath(dir), ReadOnly: true})
+		}
+	}
+	return out
+}
+
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+func dropsAll(dropped []string) bool {
+	have := map[string]bool{}
+	for _, c := range dropped {
+		have[strings.TrimPrefix(strings.ToUpper(c), "CAP_")] = true
+	}
+	for _, c := range capDrop {
+		if !have[c] {
+			return false
+		}
+	}
+	return true
+}
+
+// Within 按词法判断 dir 是否等于或位于 parent 之下 (不解引用符号链接).
+func Within(dir, parent string) bool {
+	rel, err := filepath.Rel(parent, dir)
+	return err == nil && filepath.IsLocal(rel)
+}

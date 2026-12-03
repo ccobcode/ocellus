@@ -1,0 +1,130 @@
+/*
+ * 浅色主题的颜色 token, 也是未设 data-theme 时的默认值. 中性的冷灰 (同一个色相 OKLCH h=250, 彩度不超过 0.016), 与品牌色孔雀蓝同一个冷暖:
+ * 窗口底 (侧栏) 是浅灰, 内容面板近白, 卡片纯白, 层次靠这三档与发丝线. 品牌色是孔雀蓝 (Ocellus 是眼点, 取孔雀尾羽眼斑的蓝绿);
+ * 状态色另成一组, 运行中是陶土红. 正文在面板上约 16:1, 次要文字约 7.4:1, 最弱的说明在最深的填充上也不低于 4.5:1.
+ */
+:root,
+[data-theme="light"] {
+    color-scheme: light;
+    --bg: #fbfcfe;
+    --bg-subtle: #f6f8fa;
+    /* 卡片: 比面板深半档的实底, 不画边框也不投影, 只靠底色与面板分开 */
+    --bg-raised: #f3f5f8;
+    --bg-muted: #e7ebef; /* 比窗口底色 (--app-bg) 深一档: 分段轨道与填充不和侧栏同色 */
+    --bg-emphasis: #dee2e7;
+    --bg-inverse: #191f25;
+    --overlay: rgba(17, 22, 28, 0.42);
+
+    /* 浮层 (菜单, 弹出层, 提示, 对话框): 白的实底 + 一道发丝边 */
+    --popover: #ffffff;
+    --popover-border: #ccd1d7;
+
+    /* 窗口底色: 浅冷灰, 侧栏直接落在上面, 内容面板是一张更亮的面 */
+    --app-bg: #eff3f6;
+
+    --border: #e1e5e9;
+    --border-strong: #ccd1d7;
+    --fg: #191f25;
+    --fg-muted: #4d555d;
+    --fg-subtle: #616871;
+    --fg-on-inverse: #fbfcfe;
+
+    /* 品牌色 孔雀蓝: 主按钮 (白字, 5:1), 当前导航, 焦点环, 链接与图表的第一个序列 */
+    --accent: #007a8c;
+    --accent-hover: #006a7a;
+    --accent-fg: #ffffff;
+    --accent-text: #006f80;
+    --accent-subtle: #e2f1f3;
+    --accent-line: rgba(0, 122, 140, 0.32);
+
+    --success: #16794a;
+    --success-solid: #1e9e5e;
+    --success-subtle: #e8f6ee;
+    --success-line: #bfe3cd;
+
+    --warning: #9a4d00;
+    --warning-solid: #d97706;
+    --warning-subtle: #fff4e2;
+    --warning-line: #f3d29a;
+
+    --danger: #be2a1f;
+    --danger-solid: #dc3b2f;
+    --danger-subtle: #fdedec;
+    --danger-line: #f2c2be;
+
+    /* 运行中的强调色 (陶土红, 同 Claude Code 的主题色): 全站只给正在跑的东西 (状态词表里的运行中, 会话的实时行);
+       浅色主题深一档, 小字在面板与淡底上都够清楚 */
+    --live: #a8502f;
+
+    /* 重要度: 只给风险用 (风险条, 刻线, 印), 不借给别的状态. 浅底上越重越深, 明度单调: 极高 → 高 → 中 → 低;
+       严重与运行中的陶土红拉开 (OKLab ΔE 8.8). seal 是印章底色, 上面压白字 */
+    --sev-critical: #a71b14;
+    --sev-high: #dc3b2f;
+    --sev-medium: #d97706;
+    --sev-low: #a4aab1;
+    --sev-seal: #a71b14;
+
+    --info: #1f5bb8;
+    --info-solid: #2563c9;
+    --info-subtle: #ebf2fc;
+    --info-line: #c2d5f2;
+
+    --diff-add: #e6f6ec;
+    --diff-del: #fdecec;
+
+    /*
+     * 终端 (xterm) 自己的一套主题, 按视觉语言配: 浅底深字, 颜色只表意 (见 tokens.css). 红绿黄蓝就是界面的危险, 成功, 警告与信息色.
+     * 品红与青界面里没有对应的状态, 取低彩度的胭脂与花青. 黑白是灰阶.
+     * 浅底上 "亮" 是更浓: 亮色比常色更深. 光标是运行中的陶土红 (终端这一刻活着), 选区是淡的品牌色.
+     * 字色在底色上都不低于 4.5:1, 终端的自动调色 (minimumContrastRatio) 不会改动它们.
+     */
+    --term-bg: var(--bg);
+    --term-fg: var(--fg);
+    --term-cursor: var(--live);
+    --term-selection: var(--accent-line);
+    --term-black: var(--fg);
+    --term-red: var(--danger);
+    --term-green: var(--success);
+    --term-yellow: var(--warning);
+    --term-blue: var(--info);
+    --term-magenta: #9a2c66;
+    --term-cyan: #13697a;
+    --term-white: var(--fg-muted);
+    --term-bright-black: var(--fg-subtle);
+    --term-bright-red: var(--sev-critical);
+    --term-bright-green: #0f6640;
+    --term-bright-yellow: #844000;
+    --term-bright-blue: #1a4c9e;
+    --term-bright-magenta: #82214f;
+    --term-bright-cyan: #0d5a69;
+    --term-bright-white: #2e343a;
+
+    /* 语法高亮 (JSON / HTTP 视图), 取自 CodeMirror 浅色配色 */
+    --syn-keyword: #770088;
+    --syn-atom: #221199;
+    --syn-number: #116644;
+    --syn-string: #aa1111;
+    --syn-property: #0550ae;
+    --syn-comment: #994400;
+    --syn-tag: #116677;
+    --syn-attribute: #0550ae;
+    --syn-function: #0000ff;
+    --syn-regexp: #ee4400;
+    --syn-definition: #0000ff;
+    --syn-local: #3300aa;
+    --syn-type: #008855;
+    --syn-class: #116677;
+    --syn-macro: #225566;
+    --syn-meta: #404740;
+    --syn-heading: currentColor;
+    --syn-link: currentColor;
+    --syn-inserted: #116644;
+    --syn-deleted: #aa1111;
+    --syn-invalid: #ff0000;
+
+    /* 数据色: 分类的四个色相, 顺序固定 (孔雀蓝, 紫, 玫红, 蓝), 不借状态色; 已按卡片底色 #ffffff 校验 (明度带, 彩度, 相邻两色的色盲区分 ΔE ≥ 9, 对比 3:1) */
+    --chart-1: #008c9f;
+    --chart-2: #6a52d6;
+    --chart-3: #c2467f;
+    --chart-4: #2f62c8;
+}

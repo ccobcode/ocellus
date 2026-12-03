@@ -1,0 +1,14 @@
+/*
+ * 文件装饰的 git 颜色 (文件树, 编辑器标签与页头, 源代码管理): 名字与状态字母按 git 状态着色, 同 VS Code 的 gitDecoration.*.
+ * 缺省取当前主题的状态色, 某个主题要另调时在自己的文件里覆盖. 文件图标走文件图标主题, 自带颜色 (见 components/file-icon).
+ * 编辑器左边的改动标记 (git-gutter) 同 VS Code 另有一套 (改动是蓝条), 不在这里.
+ */
+:root {
+    --git-modified: var(--warning);
+    --git-added: var(--success);
+    --git-renamed: var(--success);
+    --git-deleted: var(--danger);
+    --git-conflict: var(--danger);
+    /* 被忽略的比文件栏的次要字色淡一档 (同 VS Code), 在次要灰上再透一层, 什么底色上都适用 */
+    --git-ignored: color-mix(in oklab, var(--fg-subtle) 60%, transparent);
+}

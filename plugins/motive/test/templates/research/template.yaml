@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../../schema/template.schema.json
+label: 调研团队
+description: "调研一个主题: 通用执行, 搜集, 精读三位执行专家; 规划与执行各带调研的一层."
+roles:
+    - name: res-planner
+      function: planner
+      description: "规划一项调研: 沿关联链推理, 派发搜集与精读任务."
+    - name: res-assignee
+      function: executor
+      description: "执行调研中的一般任务: 交附原文的知识库与回执, 在知识库上写明支持或反驳哪个假设."
+    - name: res-scout
+      function: recon
+      description: 搜集与主题相关的来源, 把来源与观察写成有出处的知识库.
+    - name: res-reader
+      function: executor
+      description: 逐字精读文档与代码, 把带出处的结论写成附原文的知识库; 只读.
+      tools: [Read, Glob, Grep, Bash, SendMessage, SessionList, SessionTrace, motive.*]
+    - name: res-reviewer
+      function: reviewer
+      description: "在全新上下文中独立审查: 验收审查只依据目标与知识库判能不能验收; 目标审查判要不要放弃并给出全部剩余路线. 只提交审查."

@@ -1,0 +1,39 @@
+# 每次推送 main 与每个 PR: 格式检查与 make test 全套 (PostgreSQL 由 make test-db 经 deploy/compose.yaml 起在 runner 的 Docker 里).
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-go@v7
+              with:
+                  go-version-file: apps/server/go.mod
+                  cache-dependency-path: apps/server/go.sum
+            - uses: pnpm/action-setup@v6
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+                  cache: pnpm
+            - name: Install
+              run: pnpm install --frozen-lockfile
+            - name: Format
+              run: make format-check
+            # 沙箱辅助程序与 Motive 构建产物: 前者由服务端嵌入, 后者供全链路 Motive 用例加载
+            - name: Build
+              run: make workspace-helper motive-ready
+            - name: Test
+              run: make test

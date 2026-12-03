@@ -1,0 +1,28 @@
+name: ocellus
+
+services:
+    postgres:
+        image: postgres:18-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER:-ocellus}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+            POSTGRES_DB: ${POSTGRES_DB:-ocellus}
+        ports:
+            - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+        volumes:
+            - ./data:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-ocellus} -d $${POSTGRES_DB:-ocellus}"]
+            interval: 2s
+            timeout: 3s
+            retries: 15
+
+    # 唯一的容器镜像 (Kali): 工作空间沙箱, expkit 规则容器与组织浏览器容器共用; 只构建不常驻运行 (scale 0),
+    # 由同进程沙箱提供器按工作空间, 由 Ocellus 经 internal/docker 按规则与按组织按需拉起.
+    sandbox-image:
+        build:
+            context: ./docker/sandbox
+            dockerfile: Dockerfile
+        image: ocellus-sandbox:latest
+        scale: 0

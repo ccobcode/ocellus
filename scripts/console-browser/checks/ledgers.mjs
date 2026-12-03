@@ -1,0 +1,215 @@
+// - every list page (the console's, an organization's section, a settings section, a Motive pane) lays out its controls one
+//   way, each in the slot of its kind (@ocellus/design's LedgerLayout): a page's header holds search, Graph, refresh,
+//   other actions and create (last), its filter row the switches on the left and the dropdown filters on the right; an
+//   organization's section has its root page's header and filter row, less the organization filter, and a graph's header
+//   (GraphHeadRow) is laid out the same; every page of the sidebars is in the check's table;
+import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fixture } from "../fixtures/ocellus.mjs";
+import { origin } from "../server.mjs";
+
+export default async function ({ evaluate, wait, open, resize }) {
+    // Every list page lays out its controls one way (@docs/internals/console.md, 视觉; @ocellus/design's LedgerLayout marks
+    // each control's place with data-ledger-slot). The header holds, after its title, the search, the asset Graph entry,
+    // refresh, one other action, the More menu for the rest and create, last; the filter row under it holds the switches on
+    // the left and the dropdown filters (organization first) and a selection's actions on the right. An organization's
+    // section is its root page laid out the same way, less the organization filter (and the networks kind tabs: an
+    // organization's few planes need no filter); a plugin's pane and a graph's header
+    // (GraphHeadRow) keep to the same places. Every control sits in the slot of its kind, and the actions slot shows at most
+    // one control. Each page of the left sidebars (the console's, an organization's, the settings layer's) is in this table,
+    // so a new page has to be added: its slots in reading order ("header | row start | row end", a trailing ? marks a slot
+    // the fixture may leave empty), or null for a page without a list toolbar.
+    const ORG = "/organizations/101";
+    const toolbars = {
+        "/overview": null,
+        "/organizations": "search refresh create",
+        "/findings": "search graph refresh create | tabs | organization filters",
+        "/usage": "refresh | tabs | organization filters",
+        "/sessions": null,
+        "/networks": "search graph refresh menu? create | tabs | organization",
+        "/hosts": "search graph refresh create | tabs | organization filters?",
+        "/assets": "search graph refresh create | tabs | organization filters?",
+        "/resources": "search graph refresh create | tabs | organization filters selection?",
+        "/paths": "search refresh create | | organization filters",
+        "/surveys": "search refresh actions create | tabs | organization",
+        "/probes": "search refresh actions | tabs | organization filters",
+        "/exclusions": "search refresh actions menu create | tabs | organization filters",
+        "/fingerprints": "search refresh actions create | tabs | filters",
+        "/learning/fingerprints": "search refresh create | tabs |",
+        "/probe-rules": "search refresh create | tabs | filters",
+        "/expkit": "search refresh actions | tabs | filters?",
+        "/learning/expkit": "search refresh create | tabs |",
+        "/nodes": "refresh create",
+        "/bridges": "search graph refresh create | tabs | organization",
+        "/browser-sessions": "search refresh create? | tabs | organization filters?",
+        "/docker": "search refresh create | tabs | filters?",
+        [ORG]: null,
+        [`${ORG}/sessions`]: null,
+        "/graph": "actions | tabs | organization",
+        [`${ORG}/findings`]: "search graph refresh create | tabs | filters",
+        [`${ORG}/usage`]: "refresh | tabs | filters",
+        [`${ORG}/networks`]: "search graph refresh menu? create",
+        [`${ORG}/hosts`]: "search graph refresh create | tabs | filters?",
+        [`${ORG}/assets`]: "search graph refresh create | tabs | filters?",
+        [`${ORG}/paths`]: "search refresh create | | filters",
+        [`${ORG}/resources`]: "search graph refresh create | tabs | filters selection?",
+        [`${ORG}/recon`]: null,
+        [`${ORG}/surveys`]: "search refresh actions create | tabs |",
+        [`${ORG}/probes`]: "search refresh actions | tabs | filters",
+        [`${ORG}/exclusions`]: "search refresh actions menu create | tabs | filters",
+        [`${ORG}/bridges`]: "search graph refresh create | tabs |",
+        [`${ORG}/browser-sessions`]: "search refresh create | tabs | filters?",
+        [`${ORG}/settings`]: null,
+        [`${ORG}?tab=motive/goals`]: "search create | tabs | filters?",
+        [`${ORG}?tab=motive/workbench`]: "search create? | tabs |",
+        [`${ORG}?tab=motive/graph`]: "search actions menu | tabs | filters?",
+        "/settings": null,
+        "/settings/appearance": null,
+        "/settings/notifications": null,
+        "/settings/shortcuts": null,
+        "/settings/sessions": "| tabs | selection?",
+        "/settings/providers": "refresh create",
+        "/settings/runtime": null,
+        "/settings/sandbox": null,
+        "/settings/mcp-servers": "refresh create",
+        "/settings/plugins": "refresh create",
+        "/settings/automators": null,
+        "/settings/teams": "| tabs? |",
+        "/settings/roles": "search refresh | tabs |",
+        "/settings/memories": "search refresh create | tabs | organization filters?",
+        "/settings/skills": "search refresh create | tabs |",
+        "/settings/failed-requests": "refresh | tabs | organization filters",
+        "/settings/bug-reports": "refresh | tabs | filters",
+    };
+    // The places in reading order: every page's toolbar keeps to them, whatever its table row says
+    const order = {
+        head: ["search", "graph", "refresh", "actions", "menu", "create"],
+        start: ["tabs"],
+        end: ["organization", "filters", "selection"],
+    };
+    const visible = `(e)=>e.getClientRects().length>0`;
+    // The sidebars' pages: the console's, an organization's (its own pages, not its sessions) and the settings layer's
+    const route = (href) => {
+        const u = new URL(href, origin);
+        return decodeURIComponent(u.pathname + u.search);
+    };
+    const linked = new Set();
+    for (const [at, links] of [
+        ["/hosts", `[data-left-sidebar] a[href]`],
+        [ORG, `[data-left-sidebar] a[href^="${ORG}"]`],
+        ["/settings/appearance", `a[href^="/settings/"]`],
+    ]) {
+        await open(at);
+        await wait(`[...document.querySelectorAll('${links}')].some(${visible})`, `the sidebar of ${at}`);
+        const hrefs = await evaluate(
+            `[...document.querySelectorAll('${links}')].filter(${visible}).map((a)=>a.getAttribute('href'))`,
+        );
+        for (const href of hrefs) linked.add(route(href));
+    }
+    assert.deepEqual(
+        [...linked].filter((r) => !(r in toolbars)),
+        [],
+        "every page of the sidebars is in the toolbar table (add a new page with its slots, or null)",
+    );
+
+    const read = `(()=>{
+            const shown=${visible};
+            const main=[...document.querySelectorAll('[data-main-surface]')].filter(shown).pop();
+            if(!main)return null;
+            const head=[...main.querySelectorAll('[data-page-header]')].find(shown);
+            const row=[...main.querySelectorAll('[data-filter-row]')].find(shown);
+            // A slot counts when it holds something on screen (a slot is display: contents, its children are the boxes)
+            const slots=(el)=>el?[...el.querySelectorAll('[data-ledger-slot]')]
+                .filter((s)=>[...s.querySelectorAll('*')].some(shown)).map((s)=>s.dataset.ledgerSlot):[];
+            const misplaced=[];
+            for(const zone of [head,row].filter(Boolean)){
+                const title=zone.querySelector('h1');
+                for(const el of zone.querySelectorAll('input:not([type=checkbox]):not([type=file]):not([type=hidden]),fieldset,[data-slot=select-trigger],[role=combobox],button,a')){
+                    if(!shown(el))continue;
+                    // a switch's or a select's own parts, a search's clear button
+                    if(!el.matches('fieldset')&&el.closest('fieldset'))continue;
+                    if(!el.matches('[data-slot=select-trigger],[role=combobox]')&&el.closest('[data-slot=select-trigger],[role=combobox]'))continue;
+                    if(el.matches('button')&&el.closest('form'))continue;
+                    // what comes before a header's title (the menu button, the back pill) is not the toolbar's
+                    if(title&&title.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_PRECEDING)continue;
+                    const slot=el.closest('[data-ledger-slot]')?.dataset.ledgerSlot??'';
+                    const kind=el.matches('input')?'search':el.matches('fieldset')?'switch':el.matches('[data-slot=select-trigger],[role=combobox]')?'select':el.getAttribute('data-variant')==='default'?'solid':'action';
+                    const ok={search:['search'],switch:['tabs'],select:['organization','filters'],solid:['create','selection']}[kind]?.includes(slot)??slot!=='';
+                    if(!ok)misplaced.push(kind+' in '+(slot||'no slot')+': '+(el.getAttribute('aria-label')||el.textContent).trim().slice(0,30));
+                }
+            }
+            // one other action stays out, the rest go into the More menu
+            const crowded=[head,row].filter(Boolean).flatMap((zone)=>[...zone.querySelectorAll('[data-ledger-slot="actions"]')])
+                .map((s)=>[...s.querySelectorAll('button,a')].filter(shown).length).filter((n)=>n>1);
+            return {
+                head:slots(head),
+                start:slots(row?.querySelector('[data-filter-row-start]')),
+                end:slots(row?.querySelector('[data-filter-row-end]')),
+                misplaced,
+                crowded,
+            };
+        })()`;
+    // The observed slots match the table's: in its order, every slot without ? there
+    const matches = (seen, spec) => {
+        let i = 0;
+        for (const token of spec.split(/\s+/).filter(Boolean)) {
+            const name = token.replace(/\?$/, "");
+            if (seen[i] === name) i++;
+            else if (!token.endsWith("?")) return false;
+        }
+        return i === seen.length;
+    };
+    const inOrder = (seen, places) =>
+        seen.every((s, i) => places.includes(s) && (i === 0 || places.indexOf(seen[i - 1]) < places.indexOf(s)));
+    const wrong = [];
+    for (const [path, spec] of Object.entries(toolbars)) {
+        if (spec === null) continue;
+        fixture.realMotive = path.includes("tab=motive/");
+        await open(path);
+        const [head = "", start = "", end = ""] = spec.split("|");
+        const fits = (seen) => {
+            if (!seen) return false;
+            return (
+                matches(seen.head, head) &&
+                matches(seen.start, start) &&
+                matches(seen.end, end) &&
+                inOrder(seen.head, order.head) &&
+                inOrder(seen.start, order.start) &&
+                inOrder(seen.end, order.end) &&
+                seen.misplaced.length === 0 &&
+                seen.crowded.length === 0
+            );
+        };
+        // the page's data (and a plugin's bundle) arrive after the frame: look again until it fits or time is up
+        let seen = null;
+        for (let i = 0; i < 50 && !fits(seen); i++) {
+            if (i) await sleep(100);
+            seen = await evaluate(read);
+        }
+        if (!fits(seen)) wrong.push(`${path}: ${JSON.stringify(seen)} (expected "${spec}")`);
+    }
+    fixture.realMotive = false;
+    assert.deepEqual(wrong, [], "every list page lays its toolbar out one way, each control in the slot of its kind");
+    // A header with more secondary actions than one keeps to one line at 1440px: the exclusions' test target stays out,
+    // batch import goes into More
+    await resize(1440, 900);
+    await open("/exclusions");
+    await wait(
+        `!![...document.querySelectorAll('[data-main-surface] [data-page-header] [data-ledger-slot="menu"] button')].find(${visible})`,
+        "the exclusions header",
+    );
+    const exclusionsHead = await evaluate(`(()=>{
+            const shown=${visible};
+            const head=[...document.querySelectorAll('[data-main-surface] [data-page-header]')].find(shown);
+            const mids=[head.querySelector('h1'),...head.querySelectorAll('input,button,a')].filter((e)=>e&&shown(e))
+                .map((e)=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2;});
+            return {
+                spread:Math.round(Math.max(...mids)-Math.min(...mids)),
+                actions:[...head.querySelectorAll('[data-ledger-slot="actions"] button')].filter(shown).map((b)=>b.textContent.trim()),
+            };
+        })()`);
+    assert.ok(
+        exclusionsHead.spread <= 4 && JSON.stringify(exclusionsHead.actions) === JSON.stringify(["Test Target"]),
+        `the exclusions header fits one line at 1440px, one secondary action out and the rest in More (${JSON.stringify(exclusionsHead)})`,
+    );
+}

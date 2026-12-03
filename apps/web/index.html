@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title id="ocellus-title">Ocellus</title>
+        <meta name="description" content="Ocellus" />
+        <link rel="icon" href="/brand/ocellus-icon-light.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-icon.png" />
+        <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+        <script type="importmap">
+            {
+                "imports": {
+                    "react": "/plugin-runtime/react.js",
+                    "react/jsx-runtime": "/plugin-runtime/react-jsx-runtime.js",
+                    "sonner": "/plugin-runtime/sonner.js",
+                    "@ocellus/design": "/plugin-runtime/design.js",
+                    "@ocellus/runtime": "/plugin-runtime/runtime.js"
+                }
+            }
+        </script>
+    </head>
+    <body class="min-h-dvh bg-background font-sans text-sm text-foreground selection:bg-brand/20">
+        <div id="root"></div>
+        <script type="module" src="/src/main.tsx"></script>
+    </body>
+</html>

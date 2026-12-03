@@ -1,0 +1,205 @@
+/*
+ * Markdown 正文的样子 (会话, 报告, 文档共用), 同 GitHub 的 markdown-body: 管线产出原样的 HTML (见 lib/markdown-pipeline),
+ * 这里按元素定样式; HTML 自带的属性 (align, width) 留在元素上由浏览器认, 组件只给改行为的元素 (见 components/markdown).
+ * 容器是 .md; 嵌在正文里的组件 (代码块, 引用标签, 事件列表, frontmatter) 带 .not-md, @scope 到它为止, 它里面再嵌的 .md 照样吃这里的规则.
+ * 只用线, 不铺底; 一二级标题后接发丝线; 无序列表用短横 (圆点在这套界面里表示状态).
+ */
+
+/*
+ * 字号档写在容器的 data-md-size 上: 正文的字号与行高, 再用 --md-* 定 h1, h2 与表格的字号, 都取全站字号阶.
+ * 各档只换字号: h1 比正文大两级, h2 大一级, 其余标题同正文字号; 表格小一级, 不小于 text-xs; 代码块用代码字号.
+ * base 用在阅读面 (报告, 目标页), sm 用在文档 (Role 提示词, Skill, 记忆, 编辑器预览), xs 用在检视器里条目详情与事件卡片的正文; 不写时跟着外层的字 (会话流).
+ */
+@layer components {
+    .md[data-md-size="base"] {
+        @apply chat-text;
+        --md-h1: var(--text-lg);
+        --md-h2: var(--text-md);
+        --md-table: var(--text-sm);
+    }
+    .md[data-md-size="sm"] {
+        @apply text-sm;
+        --md-h1: var(--text-md);
+        --md-h2: var(--text-base);
+        --md-table: var(--text-xs);
+    }
+    .md[data-md-size="xs"] {
+        @apply text-xs leading-normal;
+        --md-h1: var(--text-base);
+        --md-h2: var(--text-sm);
+        --md-table: var(--text-xs);
+    }
+
+    @scope (.md) to (.not-md) {
+        :scope {
+            @apply min-w-0 wrap-break-word select-text;
+        }
+        :is(th, td) > :first-child,
+        :scope > :first-child {
+            @apply mt-0;
+        }
+        :is(th, td) > :last-child,
+        :scope > :last-child {
+            @apply mb-0;
+        }
+
+        p {
+            @apply my-2 text-pretty;
+        }
+        :is(th, td) p {
+            text-wrap: wrap;
+        }
+        :scope[data-md-variant="user"] p {
+            @apply whitespace-pre-wrap;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            @apply mt-5 mb-2 leading-5 font-medium;
+        }
+        h1 {
+            @apply mb-2.5 text-[length:var(--md-h1,var(--text-lg))];
+        }
+        h2 {
+            @apply text-[length:var(--md-h2,var(--text-md))];
+        }
+        h3,
+        h4 {
+            @apply mt-4;
+        }
+        h5,
+        h6 {
+            @apply mt-4 text-muted-foreground;
+        }
+        /* 一二级标题后接发丝线 (伸到行尾); HTML 写的标题带着 align 时照作者的对齐, 不接线 */
+        :is(h1, h2):not([align]) {
+            @apply overflow-hidden;
+        }
+        :is(h1, h2):not([align])::after {
+            @apply ml-3 -mr-[100%] inline-block h-px w-full bg-border align-middle content-[''];
+        }
+
+        a {
+            @apply font-medium text-brand-text underline decoration-brand-line underline-offset-3 hover:decoration-current;
+        }
+        strong {
+            @apply font-semibold;
+        }
+        em {
+            @apply italic;
+        }
+        code {
+            @apply rounded-xs bg-muted px-1.5 py-0.5 font-mono text-[0.88em];
+        }
+        :scope[data-md-variant="user"] code {
+            @apply bg-background;
+        }
+
+        ul,
+        ol {
+            @apply my-2 space-y-1;
+        }
+        li > :is(ul, ol) {
+            @apply my-1;
+        }
+        ul {
+            @apply list-none pl-1;
+        }
+        ol {
+            @apply list-decimal pl-6 marker:text-subtle-foreground marker:tabular-nums;
+        }
+        ol > li,
+        .contains-task-list > li {
+            @apply pl-1;
+        }
+        ul:not(.contains-task-list) > li {
+            @apply relative pl-5 before:absolute before:top-[0.8em] before:left-1 before:h-[1.5px] before:w-[7px] before:bg-subtle-foreground before:content-[''];
+        }
+
+        blockquote {
+            @apply my-2 border-l-2 border-border-strong pl-4 text-muted-foreground;
+        }
+        hr {
+            @apply my-6 h-px border-0 bg-border;
+        }
+        img {
+            @apply inline max-w-full;
+        }
+        details {
+            @apply my-2;
+        }
+        summary {
+            @apply cursor-pointer;
+        }
+
+        /* 按原生 min/max-content 分配列宽, 各列都能换行; 不用字数猜宽度, 也不把表格变成等宽的网格. */
+        .md-table {
+            @apply my-3 min-w-0 max-w-full;
+        }
+        table {
+            @apply table-auto border-collapse text-left text-[length:var(--md-table,var(--text-sm))] tabular-nums;
+        }
+        table:not([width]) {
+            @apply w-full;
+        }
+        th,
+        td {
+            @apply border-b border-border-subtle px-3 py-2.5 align-top leading-normal whitespace-normal;
+            text-align: inherit;
+            word-break: normal;
+        }
+        th {
+            @apply font-semibold;
+        }
+        thead th {
+            @apply border-border-strong;
+        }
+        tbody tr:last-child > :is(th, td) {
+            @apply border-b-0;
+        }
+        /* URL 与标识符可在列内折行; 普通文字保留单词的最小宽度, 真正过宽的表格由外层滚动. */
+        :is(th, td) :is(a, code) {
+            @apply wrap-anywhere;
+        }
+    }
+
+    /*
+     * 稿纸 (漏洞详情的正文): .md 的父元素带 data-md-sections 时, 二级标题按先后编号, 中文界面写一二三, 其余写 1 2 3.
+     * 所在容器宽于 48rem 时左边留一条页边, 号码挂在页边里与段头左对齐, 正文左缘不被打断; 更窄时号码排在标题前.
+     * 稿纸上的表格每列至少 6rem 宽, 放不下时表格在自己的框里横向滚动.
+     */
+    [data-md-sections] > .md {
+        counter-reset: md-section;
+    }
+    [data-md-sections] > .md > h2 {
+        counter-increment: md-section;
+    }
+    [data-md-sections] > .md > h2::before {
+        @apply mr-3 font-medium text-subtle-foreground tabular-nums;
+        content: counter(md-section);
+    }
+    :lang(zh) [data-md-sections] > .md > h2::before {
+        content: counter(md-section, simp-chinese-informal);
+    }
+    [data-md-sections] > .md :is(th, td) {
+        @apply min-w-24;
+    }
+    @container (width >= 48rem) {
+        [data-md-sections] {
+            @apply pl-10;
+        }
+        [data-md-sections] > .md > h2 {
+            @apply relative flex items-center gap-3 overflow-visible;
+        }
+        [data-md-sections] > .md > h2::before {
+            @apply absolute -left-10 m-0;
+        }
+        [data-md-sections] > .md > h2::after {
+            @apply m-0 w-auto flex-1;
+        }
+    }
+}

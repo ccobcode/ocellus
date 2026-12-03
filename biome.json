@@ -1,0 +1,158 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "includes": ["apps/web/src/**", "packages/design/src/**", "plugins/motive/web/**"]
+    },
+    "css": {
+        "parser": {
+            "tailwindDirectives": true
+        }
+    },
+    "overrides": [
+        {
+            "includes": ["plugins/motive/web/**"],
+            "linter": {
+                "domains": {
+                    "react": "recommended"
+                }
+            }
+        },
+        {
+            "includes": ["apps/web/src/app/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "paths": {
+                                    "@/lib/api": "Pages must not request directly: lists use useList, other reads useFetch, writes saveRow/deleteRow."
+                                },
+                                "patterns": [
+                                    {
+                                        "group": ["**/lib/api", "**/lib/api.ts"],
+                                        "message": "Pages must not request directly: use the hooks in lib."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "includes": [
+                "apps/web/src/components/**",
+                "apps/web/src/lib/**",
+                "apps/web/src/keyboard/**",
+                "apps/web/src/i18n/**",
+                "apps/web/src/navigation/**"
+            ],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "patterns": [
+                                    {
+                                        "group": ["@/app/**"],
+                                        "message": "Shared modules must not depend on route-private modules."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["apps/web/src/ocellus/app/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "paths": {
+                                    "@/ocellus/lib/api": "Pages must not call ocellus/lib/api directly; use @/ocellus/lib/client."
+                                },
+                                "patterns": [
+                                    {
+                                        "group": ["**/lib/api", "**/lib/api.ts"],
+                                        "message": "Pages must not call lib/api directly; use client hooks."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "includes": [
+                "apps/web/src/ocellus/components/**",
+                "apps/web/src/ocellus/lib/**",
+                "apps/web/src/ocellus/messages/**",
+                "apps/web/src/ocellus/window/**"
+            ],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedImports": {
+                            "level": "error",
+                            "options": {
+                                "patterns": [
+                                    {
+                                        "group": ["@/ocellus/app/**"],
+                                        "message": "Shared modules must not depend on route-private modules."
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "linter": {
+        "rules": {
+            "style": {
+                "noRestrictedGlobals": {
+                    "level": "error",
+                    "options": {
+                        "deniedGlobals": {
+                            "blur": "A bare browser global usually means a missing variable; declare it, or write window.blur.",
+                            "close": "A bare browser global usually means a missing variable; declare it, or write window.close.",
+                            "closed": "A bare browser global usually means a missing variable; declare it, or write window.closed.",
+                            "event": "A bare browser global usually means a missing variable; declare it, or write window.event.",
+                            "external": "A bare browser global usually means a missing variable; declare it, or write window.external.",
+                            "find": "A bare browser global usually means a missing variable; declare it, or write window.find.",
+                            "focus": "A bare browser global usually means a missing variable; declare it, or write window.focus.",
+                            "frames": "A bare browser global usually means a missing variable; declare it, or write window.frames.",
+                            "length": "A bare browser global usually means a missing variable; declare it, or write window.length.",
+                            "name": "A bare browser global usually means a missing variable; declare it, or write window.name.",
+                            "open": "A bare browser global usually means a missing variable; declare it, or write window.open.",
+                            "opener": "A bare browser global usually means a missing variable; declare it, or write window.opener.",
+                            "origin": "A bare browser global usually means a missing variable; declare it, or write window.origin.",
+                            "parent": "A bare browser global usually means a missing variable; declare it, or write window.parent.",
+                            "print": "A bare browser global usually means a missing variable; declare it, or write window.print.",
+                            "screen": "A bare browser global usually means a missing variable; declare it, or write window.screen.",
+                            "scroll": "A bare browser global usually means a missing variable; declare it, or write window.scroll.",
+                            "self": "A bare browser global usually means a missing variable; declare it, or write window.self.",
+                            "status": "A bare browser global usually means a missing variable; declare it, or write window.status.",
+                            "stop": "A bare browser global usually means a missing variable; declare it, or write window.stop.",
+                            "top": "A bare browser global usually means a missing variable; declare it, or write window.top."
+                        }
+                    }
+                }
+            },
+            "preset": "recommended"
+        }
+    }
+}

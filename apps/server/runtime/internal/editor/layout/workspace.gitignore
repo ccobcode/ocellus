@@ -1,0 +1,28 @@
+# 系统和编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 环境变量和密钥
+.env
+.env.*
+!.env.example
+
+# 依赖
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# 构建产物
+dist/
+build/
+out/
+.next/
+target/
+coverage/
+
+# 日志
+*.log

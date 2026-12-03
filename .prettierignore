@@ -1,0 +1,9 @@
+node_modules/
+dist/
+apps/server/tmp/
+pnpm-lock.yaml
+*.sql
+# 提示词与团队模板里专家的 md 是给模型的正文 (含 XML 段落标签), 不做格式化
+plugins/motive/prompts/
+plugins/motive/templates/**/*.md
+plugins/motive/test/templates/**/*.md

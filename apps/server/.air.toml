@@ -1,0 +1,15 @@
+#:schema https://www.schemastore.org/any.json
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ../../deploy/bin/ocellus ./cmd/ocellus"
+  entrypoint = ["../../deploy/bin/ocellus"]
+  include_ext = ["go", "sql"]
+  exclude_dir = ["tmp"]
+  exclude_regex = ["_test\\.go$"]
+  delay = 300
+
+# 只留 "<文件> has changed", 编译输出与后端日志; 不逐个打印监听的目录.
+[log]
+  main_only = true

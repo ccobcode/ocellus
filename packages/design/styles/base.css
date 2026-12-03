@@ -1,0 +1,357 @@
+/* Host stylesheet for Ocellus Design: tokens, Tailwind v4 preset, markdown styles, etched utilities, and base rules. */
+@import "./tokens.css";
+@import "./preset.css";
+@import "./markdown.css";
+
+@source "../src";
+
+@keyframes text-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: -100% 0;
+    }
+}
+
+@utility text-shimmer {
+    background: linear-gradient(
+            90deg,
+            var(--shimmer-base, var(--color-muted-foreground)) 35%,
+            var(--shimmer-peak, var(--color-brand)) 50%,
+            var(--shimmer-base, var(--color-muted-foreground)) 65%
+        )
+        0 0 / 200% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: text-shimmer 2.4s linear infinite;
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        background: none;
+        color: var(--shimmer-base, var(--color-muted-foreground));
+    }
+}
+
+@utility shimmer-live {
+    --shimmer-base: var(--color-live);
+    --shimmer-peak: color-mix(in oklab, var(--color-live) 45%, var(--color-foreground));
+}
+
+@utility app-bg {
+    background: var(--app-bg);
+}
+
+/*
+ * Bands (src/components/band.tsx): one vertical rhythm for a page's sections.
+ * - Bands stacks sections; each section starts with a hairline across the content width, 32px of white above it and 16px
+ *   under it to the section's header. A band body is its content; only while bands sit side by side in BandColumns does
+ *   it keep three band rows (40px each), so the columns' bottoms line up.
+ * - Plain bands (data-bands="plain", a record's detail page) drop the hairlines: 40px of white and the section header
+ *   part the sections, so the lines left on the page are the rows of its tables and lists.
+ * - BandColumns sets sections side by side: a 40px gutter with a hairline at its centre between columns. Narrower, the
+ *   columns wrap; every column below the first row gets the stack's rule and white instead (32px above, 16px under).
+ *   Column counts per container width come from data-narrow (< 36rem), data-mid (36-56rem) and data-wide (>= 56rem).
+ * - Card bands (data-bands="cards", the dashboards: overview, organization overview, usage) set each section on a card:
+ *   a tonal surface (--color-card) with no border and no shadow, 14px corners, 20px padding, 16px between cards, and no
+ *   row dividers inside. A BandColumns row straight in the stack is a row of cards, one per column; columns inside a
+ *   card keep their centre hairlines.
+ */
+@layer components {
+    :root {
+        --band-gap: 2rem;
+        --band-gap-plain: 2.5rem;
+        --band-pad: 1rem;
+        --band-gutter: 2.5rem;
+        --band-row: 2.5rem;
+    }
+    [data-bands] {
+        display: flex;
+        flex-direction: column;
+        gap: var(--band-gap);
+    }
+    [data-bands] > * {
+        border-top: 1px solid var(--color-border);
+        padding-top: var(--band-pad);
+    }
+    [data-bands="plain"] {
+        gap: var(--band-gap-plain);
+    }
+    [data-bands="plain"] > * {
+        border-top: 0;
+        padding-top: 0;
+    }
+    [data-band-columns] {
+        display: grid;
+        column-gap: var(--band-gutter);
+        row-gap: var(--band-gap);
+    }
+    [data-band-columns] > * {
+        position: relative;
+        min-width: 0;
+    }
+    [data-band-columns] > ::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        left: calc(var(--band-gutter) / -2);
+        width: 1px;
+        background: var(--color-border);
+        display: none;
+    }
+    /* Narrow: one or two columns */
+    [data-band-columns][data-narrow="1"] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    [data-band-columns][data-narrow="2"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    [data-band-columns][data-narrow="1"] > :nth-child(n + 2),
+    [data-band-columns][data-narrow="2"] > :nth-child(n + 3) {
+        border-top: 1px solid var(--color-border);
+        padding-top: var(--band-pad);
+    }
+    [data-band-columns][data-narrow="2"] > :nth-child(even)::before {
+        display: block;
+    }
+    [data-band-columns][data-narrow="2"] > [data-band] > [data-band-body] {
+        min-height: calc(3 * var(--band-row));
+    }
+    /* Mid: reset, then one, two or three columns */
+    @container (width >= 36rem) {
+        [data-band-columns][data-mid] > :nth-child(n) {
+            border-top: 0;
+            padding-top: 0;
+        }
+        [data-band-columns][data-mid] > :nth-child(n)::before {
+            display: none;
+        }
+        [data-band-columns][data-mid="1"] {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        [data-band-columns][data-mid="2"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        [data-band-columns][data-mid="3"] {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        [data-band-columns][data-mid="1"] > :nth-child(n + 2),
+        [data-band-columns][data-mid="2"] > :nth-child(n + 3),
+        [data-band-columns][data-mid="3"] > :nth-child(n + 4) {
+            border-top: 1px solid var(--color-border);
+            padding-top: var(--band-pad);
+        }
+        [data-band-columns][data-mid="2"] > :nth-child(even)::before,
+        [data-band-columns][data-mid="3"] > :not(:nth-child(3n + 1))::before {
+            display: block;
+        }
+        [data-band-columns]:not([data-mid="1"]) > [data-band] > [data-band-body] {
+            min-height: calc(3 * var(--band-row));
+        }
+    }
+    /* Wide: reset, then two to five columns */
+    @container (width >= 56rem) {
+        [data-band-columns][data-wide] > :nth-child(n) {
+            border-top: 0;
+            padding-top: 0;
+        }
+        [data-band-columns][data-wide] > :nth-child(n)::before {
+            display: none;
+        }
+        [data-band-columns][data-wide="2"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        [data-band-columns][data-wide="3"] {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        [data-band-columns][data-wide="4"] {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        [data-band-columns][data-wide="5"] {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+        [data-band-columns][data-wide="2"] > :nth-child(n + 3),
+        [data-band-columns][data-wide="3"] > :nth-child(n + 4),
+        [data-band-columns][data-wide="4"] > :nth-child(n + 5),
+        [data-band-columns][data-wide="5"] > :nth-child(n + 6) {
+            border-top: 1px solid var(--color-border);
+            padding-top: var(--band-pad);
+        }
+        [data-band-columns][data-wide="2"] > :nth-child(even)::before,
+        [data-band-columns][data-wide="3"] > :not(:nth-child(3n + 1))::before,
+        [data-band-columns][data-wide="4"] > :not(:nth-child(4n + 1))::before,
+        [data-band-columns][data-wide="5"] > :not(:nth-child(5n + 1))::before {
+            display: block;
+        }
+        [data-band-columns] > [data-band] > [data-band-body] {
+            min-height: calc(3 * var(--band-row));
+        }
+    }
+    /* Cards: after the column rules so a card's own border and padding win over the wrapped-column rule */
+    [data-bands="cards"] {
+        gap: 1rem;
+    }
+    [data-bands="cards"] > :not([data-band-columns]),
+    [data-bands="cards"] > [data-band-columns] > :nth-child(n) {
+        border: 0;
+        border-radius: 0.875rem;
+        background: var(--color-card);
+        padding: 1.25rem;
+    }
+    [data-bands="cards"] > [data-band-columns] {
+        border-top: 0;
+        padding-top: 0;
+        gap: 1rem;
+    }
+    [data-bands="cards"] > [data-band-columns] > :nth-child(n)::before {
+        display: none;
+    }
+}
+
+/* A card is one surface: its list rows drop their dividers. Unlayered, so it wins over the rows' own border utilities. */
+[data-bands="cards"] [data-list-line],
+[data-bands="cards"] [data-list-line] > * {
+    border-color: transparent;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        overscroll-behavior: none;
+    }
+    body {
+        @apply bg-background text-foreground font-sans font-normal wrap-break-word;
+    }
+    b,
+    strong {
+        @apply font-bold;
+    }
+    input,
+    textarea {
+        min-width: 0;
+        max-width: 100%;
+        text-overflow: ellipsis;
+    }
+    button,
+    [role="button"],
+    [role="treeitem"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    input[type="button"],
+    input[type="submit"],
+    input[type="reset"] {
+        cursor: pointer;
+    }
+    button:disabled,
+    [role="button"][aria-disabled="true"],
+    button[disabled] {
+        cursor: not-allowed;
+    }
+    :where(
+        pre,
+        [class*="overflow-auto"],
+        [class*="overflow-x-auto"],
+        [class*="overflow-y-auto"],
+        [class*="scroll-y"]
+    ):focus-visible {
+        outline: 2px solid color-mix(in oklab, var(--color-brand) 40%, transparent);
+        outline-offset: -2px;
+    }
+}
+
+@utility focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-brand/40;
+}
+
+@utility skeleton {
+    @apply block animate-pulse rounded-xs bg-fill-strong;
+}
+
+@utility scroll-y {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+@utility scroll-y-center {
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
+}
+
+/* 浮动通知 (Toaster 的 .toast-region 固定在右上): 一条一块反相的墨, 按顺序排队, 条与条之间留缝; 只有通知本身接收点击. */
+.toast-region [data-sonner-toaster] {
+    position: static !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    transform: none !important;
+    width: 100% !important;
+    --width: 100%;
+    --gap: 8px;
+}
+.toast-region [data-sonner-toaster]:not(:has([data-sonner-toast]:not([data-removed="true"]))) {
+    display: none;
+}
+.toast-region [data-sonner-toast] {
+    position: relative !important;
+    transform: none !important;
+    width: 100% !important;
+}
+.toast-region [data-sonner-toaster] [data-sonner-toast][data-mounted] {
+    pointer-events: auto;
+    inset: auto;
+    height: auto;
+    margin: 0;
+    touch-action: auto;
+}
+.toast-region [data-sonner-toaster] [data-sonner-toast][data-removed="true"] {
+    display: none;
+}
+.toast-region [data-sonner-toaster] [data-sonner-toast]::before,
+.toast-region [data-sonner-toaster] [data-sonner-toast]::after {
+    content: none;
+}
+
+:root {
+    --scrollbar-thumb: color-mix(in oklab, var(--fg) 13%, transparent);
+    --scrollbar-thumb-hover: color-mix(in oklab, var(--fg) 26%, transparent);
+    --scrollbar-thumb-active: color-mix(in oklab, var(--fg) 34%, transparent);
+    interpolate-size: allow-keywords;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    min-width: 40px;
+    min-height: 40px;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    background-color: transparent;
+}
+[data-scrolling]::-webkit-scrollbar-thumb,
+[data-slot="dialog-body"]::-webkit-scrollbar-thumb,
+[data-dialog-pane]::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+}
+::-webkit-scrollbar-thumb:hover {
+    border-width: 1px;
+    background-color: var(--scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-thumb:active {
+    border-width: 1px;
+    background-color: var(--scrollbar-thumb-active);
+}
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+}

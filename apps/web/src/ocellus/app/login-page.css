@@ -1,0 +1,108 @@
+/* Login-specific animations and ink captcha/eye treatments; tokens & controls come from [data-theme="ink"] + @ocellus/design. */
+.ocellus-login input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 40px var(--bg) inset;
+    -webkit-text-fill-color: var(--fg);
+    caret-color: var(--fg);
+}
+
+.ocellus-login-eye-btn {
+    --cut: var(--bg);
+}
+.ocellus-login-eye-btn:hover {
+    --cut: color-mix(in oklab, var(--fg) 9%, var(--bg));
+}
+.ocellus-login-eye .pupil {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.ocellus-login-eye .cut,
+.ocellus-login-eye .slash {
+    stroke-dasharray: 26;
+    stroke-dashoffset: 26;
+    transition: stroke-dashoffset 0.22s ease;
+}
+.ocellus-login-eye .cut {
+    stroke: var(--cut);
+    stroke-width: 5;
+}
+.ocellus-login-eye-btn[aria-pressed="true"] .ocellus-login-eye .pupil {
+    transform: scale(0.6);
+}
+.ocellus-login-eye-btn[aria-pressed="true"] .ocellus-login-eye .cut,
+.ocellus-login-eye-btn[aria-pressed="true"] .ocellus-login-eye .slash {
+    stroke-dashoffset: 0;
+}
+
+.ocellus-login-captcha > * {
+    grid-area: 1 / 1;
+}
+.ocellus-login-captcha img {
+    filter: grayscale(1) invert(1) contrast(1.1);
+    transition: opacity 0.2s;
+}
+.ocellus-login-captcha svg {
+    place-self: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.ocellus-login-captcha:hover img,
+.ocellus-login-captcha:focus-visible img,
+.ocellus-login-captcha.loading img {
+    opacity: 0.18;
+}
+.ocellus-login-captcha:hover svg,
+.ocellus-login-captcha:focus-visible svg,
+.ocellus-login-captcha.loading svg {
+    opacity: 1;
+}
+
+.ocellus-login-form > * {
+    animation: ocellus-login-rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.ocellus-login-form > :nth-child(2) {
+    animation-delay: 0.06s;
+}
+.ocellus-login-form > :nth-child(3) {
+    animation-delay: 0.12s;
+}
+.ocellus-login-form > :nth-child(4) {
+    animation-delay: 0.18s;
+}
+.ocellus-login-form > :nth-child(5),
+.ocellus-login-form > :nth-child(6) {
+    animation-delay: 0.24s;
+}
+.ocellus-login-form > .ocellus-login-error {
+    animation: ocellus-login-shake 0.4s ease;
+}
+
+@keyframes ocellus-login-rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+@keyframes ocellus-login-shake {
+    20%,
+    60% {
+        transform: translateX(-4px);
+    }
+    40%,
+    80% {
+        transform: translateX(4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ocellus-login .ocellus-login-form > *,
+    .ocellus-login .ocellus-login-error,
+    .ocellus-login .ocellus-login-captcha img,
+    .ocellus-login .ocellus-login-captcha svg,
+    .ocellus-login .ocellus-login-eye .pupil,
+    .ocellus-login .ocellus-login-eye .cut,
+    .ocellus-login .ocellus-login-eye .slash {
+        animation: none;
+        transition: none;
+    }
+}

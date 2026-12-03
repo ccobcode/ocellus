@@ -1,0 +1,17 @@
+/*
+ * 语义颜色 token: 组件只用这些名字 (--bg, --fg, --accent, --success ...), 不直接写具体色值.
+ * 按用途分四层, 互不借用, 改一层不牵动另一层:
+ * - 界面: --bg / --fg / --border / --accent / --popover. 底与字是灰阶 (浅色冷灰, 深色暖墨), --accent 是品牌色孔雀蓝 (主按钮, 当前导航, 焦点, 链接).
+ *   界面不投影: 层次靠底色深浅 (窗口 --app-bg, 面板 --bg, 卡片 --bg-raised) 与发丝线.
+ * - 状态: --success / --warning / --danger / --info, 只表示状态 (运行中, 失败 ...), 配图标或文字使用.
+ *   风险的重要度单独一组 --sev-critical / high / medium / low / seal, 是一条单调的坡 (浅色越重越深, 深色越重越亮越艳).
+ * - 数据: --chart-1..4, 分类的四个色相 (孔雀蓝, 紫, 玫红, 蓝), 按这个顺序分给序列, 不借状态色; 顺序是校验过的 (相邻两色色盲也分得开).
+ * - 功能: --syn-* 语法高亮, --diff-* 差异对比, --term-* 终端自己的主题 (底色, 字, 光标, 选区与 ANSI 16 色, 红绿黄蓝引用状态色).
+ * 浅色在 themes/light.css, 深色在 themes/ink.css (墨). 根节点的 data-theme 决定用哪套.
+ * 代码表面 (--code-*, 以及 --syn-* 与 --diff-*) 另有代码主题, 根节点的 data-code-theme 决定, 没有时跟随界面 (见 themes/code.css).
+ */
+@import "./themes/light.css";
+@import "./themes/ink.css";
+@import "./themes/code.css";
+@import "./themes/files.css";
+@import "./themes/type.css";
