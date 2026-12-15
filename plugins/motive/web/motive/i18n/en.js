@@ -137,7 +137,6 @@ export const en = {
     // 详情
     "content.description": "Description",
     "content.body": "Body",
-    "findings.col.severity": "Importance",
     "detail.openInOcellus": "Open in Ocellus",
     "detail.fact.id": "ID",
     "detail.field.conclusion": "Conclusion",
@@ -159,7 +158,6 @@ export const en = {
     "detail.field.statement": "Statement",
     "detail.field.statusReason": "Status reason",
     "detail.field.summary": "Summary",
-    "detail.field.artifactRef": "Raw artifact",
     "detail.field.claim": "Claim",
     "detail.field.reason": "Reason",
     "detail.field.category": "Category",

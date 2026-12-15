@@ -3,38 +3,26 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { copyTemplate, deleteTemplate, getTemplate, saveTemplate, templatesInUse } from "../src/template-edit.js";
+import { copyTemplate, deleteTemplate, getTemplate, saveTemplate } from "../src/template-edit.js";
 import { registry, reloadTemplates } from "../src/templates.js";
 import { roles } from "../src/roles.js";
 import { AUTOMATOR } from "../src/automator.js";
-import { open, openStores } from "../src/db.js";
-import { freshDatabase } from "./pg.js";
 
-/** 每个测试一个临时的插件数据目录与黑板库 (不碰真实的运行时目录), 结束时还原环境与注册表. */
+/** 每个测试一个临时的插件数据目录 (不碰真实的运行时目录), 结束时还原环境与注册表. */
 async function dataDir(t) {
     const dir = mkdtempSync(path.join(tmpdir(), "motive-teams-"));
-    const before = { dir: process.env.OCELLUS_PLUGIN_DATA_DIR, db: process.env.OCELLUS_PLUGIN_DATABASE_URL };
+    const before = process.env.OCELLUS_PLUGIN_DATA_DIR;
     process.env.OCELLUS_PLUGIN_DATA_DIR = dir;
-    process.env.OCELLUS_PLUGIN_DATABASE_URL = await freshDatabase();
     reloadTemplates();
     t.after(() => {
-        for (const [key, value] of [
-            ["OCELLUS_PLUGIN_DATA_DIR", before.dir],
-            ["OCELLUS_PLUGIN_DATABASE_URL", before.db],
-        ])
-            if (value === undefined) delete process.env[key];
-            else process.env[key] = value;
+        if (before === undefined) delete process.env.OCELLUS_PLUGIN_DATA_DIR;
+        else process.env.OCELLUS_PLUGIN_DATA_DIR = before;
         reloadTemplates();
         rmSync(dir, { recursive: true, force: true });
     });
     return dir;
 }
 /** 黑板库里的一个工作空间, 选用模板 template. */
-async function workspaceUsing(id, template) {
-    const store = await open(process.env.OCELLUS_PLUGIN_DATABASE_URL, id);
-    await store.setTemplateID(template);
-    await store.close();
-}
 const shortNames = (view) => view.roles.map((role) => role.name.replace(/^motive:/, ""));
 
 test("copy team: bundled ones are read-only and copy into a new user team (id derived from the original, name suffixed with 'copy'), expert names prefixed with the new id; written to the runtime directory, manifest roles and dispatchable roles update accordingly", async (t) => {
@@ -219,20 +207,9 @@ test("save team: rename, add and remove experts, change functions and bodies; se
     assert.equal(readFileSync(path.join(home, "template.yaml"), "utf8"), yaml);
 });
 
-test("delete team: not deleted while workspaces still use it, listing them (a workspace cannot switch teams once created); after all its workspaces are deleted it moves to the trash directory and its experts leave the manifest; bundled ones cannot be deleted", async (t) => {
+test("delete team: a user team moves to the trash directory and its experts leave the manifest; bundled ones cannot be deleted (the host refuses teams still in use)", async (t) => {
     const dir = await dataDir(t);
     await copyTemplate({ from: "cyber-proactive", id: "temp" });
-    await workspaceUsing(3, "temp");
-    await workspaceUsing(5, "cyber-proactive");
-    assert.deepEqual((await templatesInUse()).get("temp"), [3]);
-    assert.equal((await getTemplate({ template: "temp" })).template.used_by[0], 3);
-    await assert.rejects(
-        async () => await deleteTemplate({ template: "temp" }),
-        /工作团队 temp 还有工作空间在用 \(工作空间 3\); 工作空间建好后不能换团队/,
-    );
-    const stores = await openStores(process.env.OCELLUS_PLUGIN_DATABASE_URL);
-    await stores.drop(3);
-    await stores.close();
     const deleted = await deleteTemplate({ template: "temp" });
     assert.equal(deleted.manifest_changed, true);
     assert.ok(deleted.trash.includes(path.join("trash")) && existsSync(path.join(deleted.trash, "template.yaml")));
@@ -243,7 +220,7 @@ test("delete team: not deleted while workspaces still use it, listing them (a wo
     await assert.rejects(async () => await deleteTemplate({ template: "temp" }), /没有名为 temp 的工作团队/);
 });
 
-test("team editing errors carry status codes (the host relays them to the console): invalid 400, missing 404, bundled read-only or still in use 409", async (t) => {
+test("team editing errors carry status codes (the host relays them to the console): invalid 400, missing 404, bundled read-only 409", async (t) => {
     await dataDir(t);
     const code = async (fn) => {
         try {
@@ -264,8 +241,6 @@ test("team editing errors carry status codes (the host relays them to the consol
         "改自带的团先答只读, 不管交来的形状",
     );
     assert.equal(await code(async () => await deleteTemplate({ template: "cyber-proactive" })), 409);
-    await workspaceUsing(9, "codes");
-    assert.equal(await code(async () => await deleteTemplate({ template: "codes" })), 409);
     assert.equal(await code(async () => await getTemplate({ template: "nope" })), 404);
 });
 

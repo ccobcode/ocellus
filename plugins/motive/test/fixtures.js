@@ -201,7 +201,6 @@ export async function fixtureFinding(store, opts = {}) {
                 category: String(opts.category ?? ""),
                 severity: String(opts.severity ?? ""),
                 derivation_reason: String(opts.derivationReason ?? ""),
-                ...(opts.importance != null ? { importance: opts.importance } : {}),
             },
             links: (opts.assetIDs ?? []).map((id) => ({ kind: "asset_ref", source: id, target: nodeID })),
             origin: { actor, refs: { basis: opts.basisKnowledgeIDs ?? opts.knowledge_refs ?? [], concludes: [] } },

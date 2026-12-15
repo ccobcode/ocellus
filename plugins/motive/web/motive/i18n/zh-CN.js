@@ -20,7 +20,7 @@ export const zhCN = {
     // 节点的种类
     "kind.goal": "目标",
     "kind.knowledge": "知识库",
-    "kind.finding": "发现",
+    "kind.finding": "漏洞",
     "kind.resource": "资源",
     "kind.log": "日志",
     "kind.hypothesis": "假设",
@@ -104,7 +104,7 @@ export const zhCN = {
     "cat.tried.abandoned": "放弃的目标",
     "cat.known.met": "达成的目标",
     "cat.known.hyp-valid": "有效的假设",
-    "cat.known.findings": "发现",
+    "cat.known.findings": "漏洞",
     "cat.known.relied": "被依赖的知识库",
 
     // 事件流
@@ -112,7 +112,7 @@ export const zhCN = {
     "verb.hypothesis": "提出假设",
     "verb.task": "创建任务",
     "verb.knowledge": "登记知识库",
-    "verb.finding": "登记发现",
+    "verb.finding": "登记漏洞",
     "verb.resource": "登记资源",
     "verb.goal_review": "审查目标",
     "verb.log": "记下日志",
@@ -135,7 +135,6 @@ export const zhCN = {
     // 详情
     "content.description": "描述",
     "content.body": "正文",
-    "findings.col.severity": "重要度",
     "detail.openInOcellus": "在Ocellus中查看",
     "detail.fact.id": "编号",
     "detail.field.conclusion": "结论",
@@ -157,7 +156,6 @@ export const zhCN = {
     "detail.field.statement": "陈述",
     "detail.field.statusReason": "状态理由",
     "detail.field.summary": "摘要",
-    "detail.field.artifactRef": "原始产物",
     "detail.field.claim": "主张",
     "detail.field.reason": "理由",
     "detail.field.category": "类别",
@@ -247,7 +245,7 @@ export const zhCN = {
     "legend.lines": "线: 箭头顺着推理的先后",
     "legend.flow": "知识库 -> 任务 -> 产出的知识库 -> 目标",
     "legend.solid": "产出, 结论, 检验, 推翻, 取代, 包含主机或资产, 解析到",
-    "legend.dashed": "任务与发现的依据, 调查, 关联主机与资产",
+    "legend.dashed": "任务与漏洞的依据, 调查, 关联主机与资产",
     "legend.dashedSelected": "前置, 上下文, 其余的依据",
     "legend.whenSelected": "选中时画",
     "graph.searchNodes": "搜索节点",

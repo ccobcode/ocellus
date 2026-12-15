@@ -612,6 +612,8 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
     "errors.skill.notFound": "Skill不存在",
     "errors.skill.readOnly": "Skill {name} 随插件发布, 只读",
     "errors.team.callFailed": "插件未响应团队调用",
+    "errors.team.templateInUse":
+        "工作团队 {template} 还有工作空间在用 (工作空间 {workspaces}), 工作空间建好后不能换团队, 先删掉这些工作空间再删它",
     "errors.toolCalls.badCursor": "after不是工具调用记录给出的cursor",
     "errors.workspace.required": "需要工作空间",
     "errors.workspace.unknown": "工作空间不存在",

@@ -76,7 +76,7 @@ const cut = { end_reason: "stop", stop_reason: "stop" };
 async function workspace(t) {
     const store = await freshStore();
     t.after(async () => await store.close());
-    await store.setTemplateID("crew");
+    store.activeTemplate = "crew";
     const goalID = await createGoal(store, { title: "目标", remark: "- X 为真" });
     assert.deepEqual(keys(await decide(store, { event: { source: "wake" }, sessions: [] })), ["start_session planner"]);
     await eventPage(store, { after: await store.eventCursor(), limit: 100 }, { planner: true }); // planner 照首轮的游标读完事件

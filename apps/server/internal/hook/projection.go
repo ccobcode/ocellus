@@ -1060,7 +1060,7 @@ func assetItem(a asset.Asset, op string) motiveItem {
 
 func resourceItem(c resource.Resource, o *motiveOrigin) motiveItem {
 	it := stub("upsert", "resource", c.ID, c.DisplayLabel(), c.Status, "ocellus__resource_get", map[string]any{
-		"kind": c.Kind, "title": c.Title, "address": c.Address, "username": c.Username, "has_secret": c.HasSecret,
+		"ocellus_id": c.ID, "kind": c.Kind, "title": c.Title, "address": c.Address, "username": c.Username, "has_secret": c.HasSecret,
 		"source": c.Source, "source_method": c.SourceMethod,
 	})
 	var hosts []int64

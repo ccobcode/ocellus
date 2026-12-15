@@ -1,6 +1,6 @@
 // 执行角色 (recon / executor) 与审查角色 (reviewer) 的工具集.
 import { resolveInput } from "../codes.js";
-import { duplicateExecutionSubmission, executionSubmissionHash, logBody, submissionSchema } from "../submission.js";
+import { executionSubmissionHash, submissionSchema } from "../submission.js";
 import { changedFiles, sessionCalls } from "../tool-records.js";
 import { AUTOMATOR } from "../automator.js";
 import { nodeID, nodeIDs, dispatchScope, toolScope } from "./scope.js";
@@ -34,10 +34,13 @@ async function executionSessions(store, dispatchID, sessionID) {
     const dispatch = await store.dispatchByID(dispatchID);
     return [dispatch?.sessionID, dispatch?.residentSessionID, sessionID].filter((id) => Number(id) > 0);
 }
-async function callsOf(ctx, store, identity) {
+async function callsOf(ctx, store, identity, dispatch) {
     if (typeof ctx.call !== "function") return null;
     try {
-        return await sessionCalls(ctx, await executionSessions(store, identity.dispatchID, identity.sessionID));
+        const calls = await sessionCalls(ctx, await executionSessions(store, identity.dispatchID, identity.sessionID));
+        // 常驻专家会话串行承接多项派发, 只取本次派发开始之后的调用.
+        const since = dispatch?.residentSessionID && dispatch.startedAt ? dispatch.startedAt * 1000 : 0;
+        return since ? calls.filter((call) => (Date.parse(call.at) || 0) >= since) : calls;
     } catch {
         return null;
     }
@@ -57,27 +60,10 @@ async function usageOf(ctx, store, dispatch, identity) {
     }
 }
 
-/** 日志正文先存成宿主 Artifact, 再整笔归并; 重复提交返回原回执. */
-export async function commit(ctx, store, identity, input, { notes = [], usage = null } = {}) {
+/** 整笔归并一次提交 (日志正文完整存于日志节点); 重复提交返回原回执. */
+export async function commit(store, identity, input, { notes = [], usage = null } = {}) {
     const submission = { ...input, submission_id: "pending" };
     submission.submission_id = `${identity.dispatchID}:${executionSubmissionHash(identity, submission)}`;
-    const hosted = typeof ctx.call === "function";
-    const resent = await duplicateExecutionSubmission(
-        store,
-        { ...identity, submissionID: submission.submission_id },
-        submission,
-    );
-    if (hosted && !resent)
-        for (const log of submission.logs ?? []) {
-            if (!log.body) continue;
-            const artifact = await ctx.call("artifact.create", {
-                media_type: log.media_type || "text/plain",
-                source: `motive:dispatch:${identity.dispatchID}:submission:${submission.submission_id}`,
-                content: Buffer.from(logBody(log)).toString("base64"),
-            });
-            log.artifact_ref = artifact?.ref ?? null;
-            log.hash = artifact?.sha256 ?? "";
-        }
     return await store.reduceSubmission({ ...identity, submissionID: submission.submission_id }, submission, {
         notes,
         usage,
@@ -370,7 +356,7 @@ function writebackTools(stores) {
                 ({ submission, notes } = normalizeRecords({ [field]: [entry] }));
                 if (supersede) submission.knowledge[0].supersede_required = true;
             }
-            const receipt = await commit(ctx, store, identity, submission, { notes });
+            const receipt = await commit(store, identity, submission, { notes });
             const result = finishReceipt(receipt);
             if (supersede) {
                 const newKnowledgeID = receipt.ids.knowledge[0];
@@ -439,14 +425,14 @@ export function executionTools(stores) {
                             note: "The previous submission completed the task. No further finish is required.",
                         });
                 }
-                const calls = domain ? await callsOf(ctx, store, identity) : null;
+                const calls = domain ? await callsOf(ctx, store, identity, dispatch) : null;
                 const { submission, notes } = normalizeFinish(await resolveInput(store, FINISH_SCHEMA, input), {
                     domain,
                 });
                 if (domain) submission.files = changedFiles(calls);
                 const usage =
                     domain && submission.status === "succeeded" ? await usageOf(ctx, store, dispatch, identity) : null;
-                const receipt = await commit(ctx, store, identity, submission, { notes, usage });
+                const receipt = await commit(store, identity, submission, { notes, usage });
                 const output = JSON.stringify(finishReceipt(receipt));
                 const finished = domain && submission.status === "succeeded" && !receipt.supplement;
                 return receipt.created && finished ? { output, wake: AUTOMATOR.id } : output;
@@ -479,7 +465,7 @@ export function executionTools(stores) {
                             reason: text(entry.reason) || text(entry.action),
                         })),
                 };
-                const receipt = await commit(ctx, store, identity, {
+                const receipt = await commit(store, identity, {
                     status: "succeeded",
                     summary: text(source.summary),
                     goal_reviews: [review],

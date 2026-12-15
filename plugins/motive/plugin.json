@@ -4,7 +4,7 @@
     "version": "1.1.2",
     "description": {
         "en": "Goal-driven teamwork for the AI: set a security goal for an organization and the AI team splits it into tasks and works them, reasons over what it finds and suspects on a shared blackboard, and draws how goals, findings, hosts and resources connect on the Graph.",
-        "zh-CN": "目标驱动的AI团队协作: 为组织定下安全目标, AI团队把它拆成任务分头去做, 在共享的黑板上围绕发现与假设推理, 并在Graph上画出目标, 漏洞, 主机与资源之间的关联."
+        "zh-CN": "目标驱动的AI团队协作: 为组织定下安全目标, AI团队把它拆成任务分头去做, 在共享的黑板上围绕知识库与假设推理, 并在Graph上画出目标, 漏洞, 主机与资源之间的关联."
     },
     "protocol": 8,
     "entry": "src/index.js",

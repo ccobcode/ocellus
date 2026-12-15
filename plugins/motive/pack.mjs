@@ -2,15 +2,17 @@
 // 运行时文件含库迁移 (migrations/*.sql): 宿主装插件时见到 migrations/ 就在 plugin.json 里登记, 启动边车前执行.
 import { build } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const R = (p) => resolve(dirname(fileURLToPath(import.meta.url)), p);
 const b64 = (b) => Buffer.from(b).toString("base64");
+/** 系统生成的目录元数据 (Finder 的 .DS_Store 等) 不进插件包. */
+const JUNK = new Set([".DS_Store", "Thumbs.db"]);
 const listFiles = (dir) =>
     existsSync(R(dir))
         ? readdirSync(R(dir), { recursive: true })
-              .filter((rel) => statSync(R(`${dir}/${rel}`)).isFile())
+              .filter((rel) => !JUNK.has(basename(rel)) && statSync(R(`${dir}/${rel}`)).isFile())
               .map((rel) => `${dir}/${rel}`)
         : [];
 

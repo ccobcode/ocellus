@@ -441,7 +441,7 @@ export async function decide(store, request = {}) {
     return [
         ...actions,
         ...(await consolidationActions(store, byLabel)),
-        ...(await writingActions(store, request, byLabel)),
+        ...(await writingActions(store, byLabel)),
         ...(await orphanSessionActions(store, sessions)),
         ...(await sessionMetaActions(store, sessions)),
         ...(await retryPlanActions(store, sessions)),
@@ -481,20 +481,23 @@ async function consolidationActions(store, byLabel) {
 
 const WRITING_LABEL = /^write:(.+?)(?::\d+)?$/;
 
-/** 发现成稿对账: 停止已删发现的成稿会话, 为归属本团队的草稿发现派发并照看 writer 会话. */
-async function writingActions(store, request, byLabel) {
+/** 漏洞成稿对账: 停止已删或已离开草稿态 (成稿或人工定论) 漏洞的成稿会话, 为归属本团队的草稿漏洞派发并照看 writer 会话. */
+async function writingActions(store, byLabel) {
     const actions = [];
     for (const session of byLabel.values()) {
         const label = String(session?.label ?? "");
         if (!LIVE_SESSION.has(session?.status) || !label.startsWith("write:")) continue;
         const rest = label.slice("write:".length);
         const candidates = [rest, WRITING_LABEL.exec(label)?.[1]].filter(Boolean);
-        if (!(await someSerial(candidates, async (id) => (await store.nodeByID(id))?.nodeType === "finding")))
-            actions.push(stop(label));
+        const drafting = async (id) => {
+            const node = await store.nodeByID(id);
+            return node?.nodeType === "finding" && node.status === "draft";
+        };
+        if (!(await someSerial(candidates, drafting))) actions.push(stop(label));
     }
     const writerRole = await store.slotRole("writer");
     if (!writerRole) return actions;
-    const drafts = await store.draftFindingsForTeam(request.team);
+    const drafts = await store.claimDraftFindings();
     for (const finding of drafts) {
         let round = 1;
         while (round <= MAX_NUDGES && byLabel.get(writingLabel(finding.nodeID, round))?.status === "deleted") {

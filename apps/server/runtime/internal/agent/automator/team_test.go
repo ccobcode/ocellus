@@ -56,6 +56,14 @@ func (f *fakeTeam) port() *automator.TeamPort {
 			out := f.roster
 			return &out, nil
 		},
+		Edit: func(_ context.Context, op string, params map[string]any) (json.RawMessage, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if err := call("%s %v", op, params["template"]); err != nil {
+				return nil, err
+			}
+			return json.RawMessage(`{}`), nil
+		},
 	}
 	if f.skills != nil {
 		p.Skills = func(_ context.Context, template string) (*automator.TeamSkills, error) {
@@ -148,7 +156,7 @@ func (p teamProbe) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 同一工作空间自动拥有所有模板对应的团队; TeamTemplates 汇总实际跑过会话的 UsedBy.
+// 同一工作空间自动拥有所有模板对应的团队; TeamTemplates 汇总实际跑过会话的 UsedBy, 在用的模板不能删除.
 func TestWorkspaceTemplateTeamsAndUsedBy(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	team := &fakeTeam{roster: teamRoster("tp"), skills: map[string]automator.TeamSkills{}}
@@ -168,6 +176,19 @@ func TestWorkspaceTemplateTeamsAndUsedBy(t *testing.T) {
 	tpls, err = eng.TeamTemplates(ctx, "tp:flow")
 	if err != nil || !slices.Equal(tpls.Templates[0].UsedBy, []int64{7}) || len(tpls.Templates[1].UsedBy) != 0 {
 		t.Fatalf("有会话后 UsedBy 汇总该工作空间: %+v %v", tpls, err)
+	}
+	_, err = eng.TeamTemplateCall(ctx, "tp:flow", "delete", map[string]any{"template": "a"})
+	var keyed interface {
+		ErrorKey() (string, map[string]any)
+	}
+	if !errors.Is(err, automator.ErrTemplateInUse) || !errors.As(err, &keyed) || slices.Contains(team.calls, "delete a") {
+		t.Fatalf("在用的模板不交给插件删除: %v %v", err, team.calls)
+	}
+	if key, args := keyed.ErrorKey(); key != "team.templateInUse" || args["template"] != "a" || args["workspaces"] != "7" {
+		t.Errorf("错误键与参数: %s %v", key, args)
+	}
+	if _, err := eng.TeamTemplateCall(ctx, "tp:flow", "delete", map[string]any{"template": "b"}); err != nil || !slices.Contains(team.calls, "delete b") {
+		t.Fatalf("没有团队在用的模板交给插件删除: %v %v", err, team.calls)
 	}
 }
 

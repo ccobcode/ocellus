@@ -273,7 +273,6 @@ test("a workspace that never used Motive reads empty everywhere and gets no rows
         [[], [], [], [], []],
     );
     assert.equal(await unused.templateID(), "cyber-proactive");
-    assert.equal(await unused.chosenTemplateID(), null);
     assert.equal((await buildGraphData(unused, 3, 100)).nodes.length, 0);
     assert.equal((await eventPage(unused, { limit: 10 })).events.length, 0);
     assert.deepEqual([await changes(), await rows(3)], [before, 0], "读不写库");

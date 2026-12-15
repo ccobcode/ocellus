@@ -19,7 +19,6 @@ var tableOwners = map[string]string{
 	"agent_user_questions": "store", "agent_usage": "store", "agent_tool_calls": "store", "agent_failed_requests": "store",
 	"agent_bug_reports": "store", "agent_settings": "store", "agent_preferences": "store", "agent_providers": "store",
 	"agent_mcp_servers": "store", "agent_workspaces": "store",
-	"agent_artifacts": "store",
 	// Automator 一侧 (多 Teams 实例与归属)
 	"agent_teams": "runstore", "agent_team_sessions": "runstore", "agent_team_sends": "runstore", "agent_timers": "runstore",
 }

@@ -214,7 +214,7 @@ function TemplateDetail({
     const t = useT();
     const mine = tpl.source === "user";
     const full = useAutomatorTemplate(automator, tpl.id).data?.template;
-    const usedBy = (mine && full?.used_by) || [];
+    const usedBy = (mine && tpl.used_by) || [];
     const texts = full?.planner_texts ?? [];
     const order = new Map(functions.map((f, i) => [f.id, i]));
     const label = new Map(functions.map((f) => [f.id, f.label]));

@@ -37,7 +37,7 @@ func startDemo(t *testing.T) *demo {
 	}
 	t.Cleanup(p.Close)
 	d := &demo{st: st, db: db, mux: http.NewServeMux(), sidecar: p}
-	opts := Options{Host: &contrib.EngineHost{Engine: func() *automator.Engine { return d.eng }, Artifacts: st}}
+	opts := Options{Host: &contrib.EngineHost{Engine: func() *automator.Engine { return d.eng }}}
 	reg := registry(t)
 	cat, automators, err := AssembleWith(opts, reg, p)
 	if err != nil {

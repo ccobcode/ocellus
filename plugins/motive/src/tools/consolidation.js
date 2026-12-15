@@ -1,6 +1,7 @@
 // 整合工具 (knowledge_merge / node_remove / events_clear, 归属 curator): 单事务内提交改动与事件.
 import { json, nodeIDs, toolScope } from "./scope.js";
 import { refs, text } from "./execution.js";
+import { AUTOMATOR } from "../automator.js";
 
 const actorOf = (scope) => ({ kind: "session", id: scope.sessionID, ...(scope.role ? { role: scope.role } : {}) });
 
@@ -33,12 +34,14 @@ export function consolidationTools(stores) {
                     reason: text(input.reason),
                     createdBy: actorOf(scope),
                 });
-                return json({
+                const output = json({
                     knowledge_id: result.knowledgeID,
                     merged: result.merged,
                     ...(result.unchanged ? { note: "Only one valid record remains. No new record was created." } : {}),
                     ...(result.notes.length ? { notes: result.notes } : {}),
                 });
+                // 合并与删除写入了给 planner 的事件, 唤醒 Automator 及时推送与收口.
+                return result.unchanged ? output : { output, wake: AUTOMATOR.id };
             },
         },
         {
@@ -62,7 +65,7 @@ export function consolidationTools(stores) {
                     reason: text(input.reason),
                     createdBy: actorOf(scope),
                 });
-                return json({
+                const output = json({
                     removed: result.removed.map((node) => node.id),
                     ...(result.folded.length ? { folded_to_goal: result.folded.map((edge) => edge.nodeID) } : {}),
                     ...(result.dropped.length
@@ -74,6 +77,7 @@ export function consolidationTools(stores) {
                         : {}),
                     ...(result.missing.length ? { missing: result.missing } : {}),
                 });
+                return result.removed.length ? { output, wake: AUTOMATOR.id } : output;
             },
         },
         {

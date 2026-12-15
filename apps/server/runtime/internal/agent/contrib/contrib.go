@@ -53,7 +53,6 @@ type Host interface {
 	// Owner 返回会话所属团队与顶层会话标签; 无归属时返回 nil.
 	Owner(ctx context.Context, sessionID int64) (*automator.Owner, error)
 	Wake(ctx context.Context, automatorID string, workspaceID, teamID int64) error
-	CreateArtifact(ctx context.Context, a *Artifact) error
 	DataChanged(pluginID string, workspaceID int64)
 }
 

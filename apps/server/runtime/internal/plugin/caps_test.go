@@ -25,15 +25,8 @@ func (p *captureRegistrar) Register(r *Registrar) error {
 
 // recordingHost records capability calls in memory.
 type recordingHost struct {
-	artifacts []contrib.Artifact
-	wakes     []string
-	changed   []string
-}
-
-func (h *recordingHost) CreateArtifact(_ context.Context, a *contrib.Artifact) error {
-	a.ID, a.Ref = int64(len(h.artifacts)+1), fmt.Sprintf("artifact:%d", len(h.artifacts)+1)
-	h.artifacts = append(h.artifacts, *a)
-	return nil
+	wakes   []string
+	changed []string
 }
 
 func (h *recordingHost) Owner(context.Context, int64) (*contrib.Owner, error) { return nil, nil }
@@ -74,13 +67,6 @@ func TestCapabilitiesDispatchToTheHostPortInTheCallsWorkspace(t *testing.T) {
 	r, ctx := capture.r, context.Background()
 	inTool := toolScope(r, capabilityEnv{workspaceID: 7}, nil)
 
-	created, err := inTool.Call(ctx, "artifact.create", json.RawMessage(`{"workspace_id":99,"media_type":"text/plain","source":"tool:1","content":"aGVsbG8="}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if a := created.(*contrib.Artifact); a.WorkspaceID != 7 || a.Ref != "artifact:1" || len(a.Content) != 0 || string(host.artifacts[0].Content) != "hello" {
-		t.Fatalf("产物存在调用所在的工作空间, 回答不带内容: %+v / %+v", a, host.artifacts)
-	}
 	if _, err := inTool.Call(ctx, "automator.wake", json.RawMessage(`{"automator":"flow","workspace_id":99}`)); err != nil || len(host.wakes) != 1 || host.wakes[0] != "capture:flow@7" {
 		t.Fatalf("automator.wake works in tool calls: %v %v", err, host.wakes)
 	}
@@ -98,9 +84,6 @@ func TestCapabilitiesDispatchToTheHostPortInTheCallsWorkspace(t *testing.T) {
 	if _, err := inInvoke.Call(ctx, "session.notify", json.RawMessage(`{"session_id":1,"text":"hi"}`)); err == nil || !strings.Contains(err.Error(), "automator.invoke") {
 		t.Fatalf("session.notify refused inside automator.invoke: %v", err)
 	}
-	if _, err := workspaceScope(r, 0).Call(ctx, "artifact.create", json.RawMessage(`{}`)); err == nil {
-		t.Fatal("没有调用工作空间上下文时不能自报工作空间")
-	}
 	if _, err := inTool.Call(ctx, "data.changed", json.RawMessage(`{"workspace_id":99}`)); err != nil || len(host.changed) != 1 || host.changed[0] != "capture@7" {
 		t.Fatalf("data.changed 报调用所在的工作空间: %v %v", err, host.changed)
 	}
@@ -108,7 +91,7 @@ func TestCapabilitiesDispatchToTheHostPortInTheCallsWorkspace(t *testing.T) {
 		t.Fatal("没有工作空间的调用里 data.changed 报错")
 	}
 	for _, gone := range []string{"goal.create", "goal.get", "task.create", "task.get", "toolCalls", "toolCall", "goal", "task", "wake",
-		"workspace.get", "artifact.get", "editor.read", "git.status", "session.data.get", "session.data.patch", "session", "history", "historyBefore", "complete", "audit.createFact"} {
+		"workspace.get", "artifact.create", "artifact.get", "editor.read", "git.status", "session.data.get", "session.data.patch", "session", "history", "historyBefore", "complete", "audit.createFact"} {
 		if _, err := inTool.Call(ctx, gone, json.RawMessage(`{}`)); err == nil || !strings.Contains(err.Error(), "unknown host capability") {
 			t.Errorf("%s 不是宿主能力: %v", gone, err)
 		}
@@ -117,7 +100,7 @@ func TestCapabilitiesDispatchToTheHostPortInTheCallsWorkspace(t *testing.T) {
 
 // Every capability name is <domain>.<action> and dispatches without reporting unknown host capability.
 func TestEveryCapabilityNameIsDomainDotAction(t *testing.T) {
-	want := []string{"artifact.create", "automator.wake", "data.changed", "session.get", "session.history", "session.notify", "session.stop", "session.usage", "team.list", "tool_call.get", "tool_call.list"}
+	want := []string{"automator.wake", "data.changed", "session.get", "session.history", "session.notify", "session.stop", "session.usage", "team.list", "tool_call.get", "tool_call.list"}
 	if got := slices.Sorted(maps.Keys(capabilities)); !slices.Equal(got, want) {
 		t.Fatalf("能力表 = %v", got)
 	}

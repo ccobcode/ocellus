@@ -31,9 +31,11 @@ import { KIND_ICON, Shape, StatusCell } from "./node-mark";
 import { PAGE_SIZE } from "./workbench-model";
 import { t } from "./i18n";
 
-/** 新建目标页头主操作与弹框 (目标台账与组织概览共用). */
-export function NewGoalAction({ workspaceID, onCreated }) {
-    const [open, setOpen] = React.useState(false);
+/** 新建目标页头主操作与弹框 (目标台账与组织概览共用); 传入 open/onOpenChange 时由调用方控制弹框 (如空态按钮). */
+export function NewGoalAction({ workspaceID, onCreated, open: shown, onOpenChange }) {
+    const [own, setOwn] = React.useState(false);
+    const open = shown ?? own;
+    const setOpen = onOpenChange ?? setOwn;
     return (
         <>
             <HeaderAction primary icon={Plus} data-goal-new="" onClick={() => setOpen(true)}>
@@ -309,6 +311,7 @@ export function GoalsPane({ workspaceID, openTab }) {
     const [finishing, setFinishing] = React.useState(null);
     const [abandoning, setAbandoning] = React.useState(null);
     const [tasking, setTasking] = React.useState(null);
+    const [creating, setCreating] = React.useState(false);
     const [busyID, setBusyID] = React.useState("");
     const searchRef = React.useRef(null);
 
@@ -424,7 +427,14 @@ export function GoalsPane({ workspaceID, openTab }) {
                         />
                     ) : null
                 }
-                create={<NewGoalAction workspaceID={workspaceID} onCreated={() => resource.reload()} />}
+                create={
+                    <NewGoalAction
+                        workspaceID={workspaceID}
+                        open={creating}
+                        onOpenChange={setCreating}
+                        onCreated={() => resource.reload()}
+                    />
+                }
             >
                 <section aria-label={t("goals.title")} className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <DataTable

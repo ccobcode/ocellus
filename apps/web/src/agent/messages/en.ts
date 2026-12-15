@@ -683,6 +683,8 @@ export const agentEn = {
     "errors.skill.notFound": "No such skill",
     "errors.skill.readOnly": "Skill {name} comes with a plugin and is read-only",
     "errors.team.callFailed": "The plugin couldn't answer for the team",
+    "errors.team.templateInUse":
+        "Team {template} is still used by workspaces {workspaces}. A workspace can't switch teams once created, so delete those workspaces first.",
     "errors.toolCalls.badCursor": "Invalid cursor for the tool call records",
     "errors.workspace.required": "A workspace is required",
     "errors.workspace.unknown": "The workspace doesn't exist",

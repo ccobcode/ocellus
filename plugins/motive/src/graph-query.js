@@ -52,11 +52,12 @@ export async function queryGraph(store, input = {}) {
         outgoingDepth,
     );
     if (input.overview) for (const row of rows) selected.add(row.node_id);
-    const nodes = await Array.fromAsync([...selected], async (id) => {
+    const codes = await store.codes();
+    const nodes = [...selected].map((id) => {
         const row = byID.get(id);
         return {
             id,
-            short_id: await store.codeOf(id),
+            short_id: codes.get(id) ?? null,
             node_type: row.node_type,
             summary: row.summary,
             status: row.status,

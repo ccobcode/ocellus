@@ -111,22 +111,16 @@ test("team.skills: resolves a template's skills directory (absolute path) withou
     );
 });
 
-test("role.layers: the function layer lists base prompts under prompts/; the expert layer is the expert md body with declared tools", async (t) => {
+test("role.layers: the function layer lists base prompts under prompts/; the expert layer is the expert md body with declared tools; an overwriting expert has no function layer; titles follow the host locale", async (t) => {
     const plugin = await startPlugin(t);
     const manifest = await plugin.request("plugin.manifest");
-    const layers = async (role) => (await plugin.request("role.layers", { workspace_id: 7, role })).layers;
+    const layers = async (role, locale) =>
+        (await plugin.request("role.layers", { workspace_id: 7, role, ...(locale ? { locale } : {}) })).layers;
 
     const curator = await layers("motive:cp-curator");
     assert.deepEqual(
         curator.map(({ text, ...rest }) => rest),
         [
-            {
-                key: "function",
-                title: "职能 · curator",
-                source: "prompts/curator.md",
-                editable: false,
-                edit_hint: "随 Motive 插件发布, 界面上不能改",
-            },
             {
                 key: "expert",
                 title: "专家领域",
@@ -142,6 +136,9 @@ test("role.layers: the function layer lists base prompts under prompts/; the exp
                     "ocellus__host_list",
                     "ocellus__asset_search",
                     "ocellus__host_get",
+                    "ocellus__graph_get",
+                    "ocellus__survey_list",
+                    "ocellus__survey_get",
                     "ocellus__asset_get",
                     "ocellus__path_search",
                     "ocellus__path_get",
@@ -229,7 +226,15 @@ test("role.layers: the function layer lists base prompts under prompts/; the exp
             .join("\n\n");
         assert.equal(text, role.prompt, role.name);
     }
+    assert.deepEqual(
+        (await layers("motive:res-reader", "en")).map(({ title, edit_hint }) => [title, edit_hint]),
+        [
+            ["Function · executor", "Ships with the Motive plugin and cannot be edited here"],
+            ["Expert", "Edit this expert's prompt here; new sessions use it after saving"],
+        ],
+    );
     await assert.rejects(layers("motive:无此角色"), /Motive 没有角色 motive:无此角色/);
+    await assert.rejects(layers("motive:nope", "en"), /Motive has no role motive:nope/);
     await assert.rejects(layers("planner"), /Motive 没有角色 planner/, "要写完整名");
 });
 

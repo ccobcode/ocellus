@@ -444,11 +444,17 @@ export const eventMethods = {
             )
         ).map((row) => ({ key: row.send_key, fromSeq: row.from_seq, toSeq: row.to_seq }));
     },
-    /** 作废开启中的批次并保持游标不变, 留待新 planner 重新消费. */
+    /** 作废开启中的批次并保持游标不变, 留待新 planner 重新消费; 批次内已写的关系保留, 仅解除批次血缘. */
     async cancelReasoning(batchID) {
         await this._transaction(async () => {
+            const open = await this._get(
+                "SELECT 1 FROM reasoning_batches WHERE workspace_id=$ws AND batch_id=? AND status='open'",
+                batchID,
+            );
+            if (!open) return;
+            await this.patch("relations", { source_reasoning_batch_id: batchID }, { source_reasoning_batch_id: null });
             await this.drop("reasoning_sends", { batch_id: batchID });
-            await this.drop("reasoning_batches", { batch_id: batchID, status: "open" });
+            await this.drop("reasoning_batches", { batch_id: batchID });
         });
     },
     /** 标记批次完成; send 批次同步推进游标至 to_seq, start 批次保留 planner 自主读到的游标位置. */
@@ -465,7 +471,8 @@ export const eventMethods = {
     },
     /**
      * 清理 planner 已消费事件正文 (events_clear): 先写入 events.cleared 再删除 seq<=through 的正文以保持序号单调递增,
-     * event_keys 保留用于长期去重.
+     * event_keys 保留用于长期去重. 本团队私有事件按本团队游标清理; 共享事件须全部团队 planner 均已读过
+     * (各团队游标与开启批次起点的最小值), 其他团队的私有事件不动.
      */
     async clearEvents({ createdBy }) {
         return await this._transaction(async () => {
@@ -473,12 +480,25 @@ export const eventMethods = {
             // 开启批次覆盖 (fromSeq, toSeq], 故 fromSeq 本身已消费.
             const through = Math.min(await this.eventCursor(), open ? Number(open.fromSeq ?? 0) : Infinity);
             if (!(through > 0)) return { cleared: 0, through: 0 };
-            const cleared = (
-                await this._get("SELECT COUNT(*) n FROM reasoning_queue WHERE workspace_id=$ws AND seq<=?", through)
-            ).n;
+            const readers = await this._get(
+                `SELECT (SELECT MIN(seq) FROM event_cursors WHERE workspace_id=$ws AND reader LIKE 'planner%') cursor,
+                        (SELECT MIN(from_seq) FROM reasoning_batches WHERE workspace_id=$ws AND status='open') batch`,
+            );
+            const shared = Math.min(through, Number(readers.cursor ?? through), Number(readers.batch ?? through));
+            const cleared = Number(
+                (
+                    await this._get(
+                        "SELECT COUNT(*) n FROM reasoning_queue WHERE workspace_id=$ws AND ((team_id IS NULL AND seq<=?) OR (team_id=? AND seq<=?))",
+                        shared,
+                        this.teamID,
+                        through,
+                    )
+                ).n,
+            );
             if (!cleared) return { cleared: 0, through };
             await this.emit("events.cleared", null, null, { cleared, through }, createdBy);
-            await this.drop("reasoning_queue", { seq: { lte: through } });
+            await this.drop("reasoning_queue", { team_id: null, seq: { lte: shared } });
+            if (this.teamID > 0) await this.drop("reasoning_queue", { team_id: this.teamID, seq: { lte: through } });
             return { cleared, through };
         });
     },

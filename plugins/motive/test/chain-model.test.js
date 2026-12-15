@@ -136,7 +136,7 @@ test("finding: belongs to goals via the knowledge entries it is based on; the de
             node("goal", "g", { state: "open" }),
             node("task", "t", { meta: { spec: JSON.stringify({ goalID: "g" }) } }),
             node("knowledge", "i", { state: "valid", meta: {} }),
-            node("finding", "f", { state: "confirmed", meta: { summary: "摘要", importance: 8 } }),
+            node("finding", "f", { state: "confirmed", meta: { summary: "摘要" } }),
             node("finding", "old", { state: "false_positive" }),
         ],
         edges: [
@@ -146,7 +146,6 @@ test("finding: belongs to goals via the knowledge entries it is based on; the de
     });
     assert.equal(g.lane.get("f"), "g");
     assert.equal(g.nodes.get("f").summary, "摘要");
-    assert.equal(g.nodes.get("f").importance, 8);
     assert.equal(noteOf(g, g.nodes.get("f")), "依据 1 条知识库");
     assert.ok(lensCards(g, "known").has("f"));
     assert.ok(lensCards(g, "tried").has("old"));

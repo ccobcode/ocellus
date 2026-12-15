@@ -106,7 +106,7 @@ test("a team writes bodies per kind under planner in template.yaml: this workspa
     await store.emit("task.completed", null, "task.completed:a");
     await store.emit("task.completed", null, "task.completed:b");
     const as = async (id, render) => {
-        await store.setTemplateID(id);
+        store.activeTemplate = id;
         return render();
     };
     const both = async (render) => [await as("cyber-proactive", render), await as("custom", render)];

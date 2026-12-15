@@ -141,7 +141,7 @@ func New(ctx context.Context, d Deps) (*Module, error) {
 		return h.Complete(ctx, harness.Completion{SessionID: sessionID, Kind: webfetch.UsageKind, Prompt: prompt})
 	}
 	// rebuild 基于插件来源重建工具注册表, 目录与 Automator, 供启动与原地重装配复用.
-	services := contrib.Services{Host: &contrib.EngineHost{Changes: d.Changes, Engine: func() *automator.Engine { return engine }, Artifacts: st},
+	services := contrib.Services{Host: &contrib.EngineHost{Changes: d.Changes, Engine: func() *automator.Engine { return engine }},
 		ExternalSkills: skill.At(os.DirFS(c.Home), c.Home), ProjectSkills: func(workspaceID int64) fs.FS { return projectSkills(ws.OcellusDir(workspaceID)) }}
 	rebuild := func(src contrib.Source) (*tool.Registry, contrib.Catalog, []automator.Automator, error) {
 		reg := tool.NewRegistry()

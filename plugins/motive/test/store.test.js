@@ -117,9 +117,8 @@ const callOf = (session, output, extra = {}) => ({
     cursor: "1",
     ...extra,
 });
-/** 工具调用期间的宿主能力: 执行会话的工具调用记录 (tool_call.list, 按会话与 cursor 过滤) 与 Artifact 的写入. */
+/** 工具调用期间的宿主能力: 执行会话的工具调用记录 (tool_call.list, 按会话与 cursor 过滤). */
 const hostCtx = (records = []) => {
-    let artifacts = 0;
     return {
         call: async (name, args) => {
             if (name === "tool_call.list")
@@ -127,7 +126,6 @@ const hostCtx = (records = []) => {
                     (record) =>
                         record.session_id === args.session_id && Number(record.cursor) > Number(args.after || 0),
                 );
-            if (name === "artifact.create") return { ref: `artifact:${++artifacts}`, sha256: "h" };
             throw new Error(`本次调用不提供宿主能力 ${name}`);
         },
     };
@@ -1567,7 +1565,7 @@ test("knowledge entry supersession forms a two-way version chain, notifying the 
     assert.deepEqual(await store.pendingTriggers(), beforeRetry);
 });
 
-test("write-back tools resending the same write (model retry after timeout): dedup before creating log artifacts, the resend creates nothing and returns the original write", async (t) => {
+test("write-back tools resending the same write (model retry after timeout): the resend creates nothing and returns the original write; the log keeps its full body", async (t) => {
     const { store, dispatch } = await fixture(t);
     const work = await dispatch();
     const tools = toolsOf(store);
@@ -1576,12 +1574,12 @@ test("write-back tools resending the same write (model retry after timeout): ded
     const result = await tools.knowledge_create.call(ctx, input, dispatchEnv(work));
     const first = JSON.parse(result.output ?? result);
     assert.equal(first.persisted, true);
-    const created = ctx.seen.filter((name) => name === "artifact.create").length;
-    assert.ok(created >= 1, "第一次建了日志的产物");
+    const logs = await store.logs();
+    assert.ok(logs.length >= 1 && logs.every((log) => log.body), "第一次建了带正文的日志");
     const again = JSON.parse(await tools.knowledge_create.call(ctx, input, dispatchEnv(work)));
     assert.equal(again.duplicate, true);
     assert.equal(again.submissionID, first.submissionID);
-    assert.equal(ctx.seen.filter((name) => name === "artifact.create").length, created, "重发的没有再建");
+    assert.equal((await store.logs()).length, logs.length, "重发的没有再建日志");
 });
 
 test("the event list is append-only: sequence numbers increase, each thing recorded once; a batch is a sequence range, the cursor advances on completion and stays on void, and cutting into a running round only extends the range", async (t) => {

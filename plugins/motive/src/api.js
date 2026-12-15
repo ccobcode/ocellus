@@ -54,7 +54,7 @@ export function nodeView(node, shortID = null) {
             [detail, state] = [node.finishSummary || node.closedReason || node.remark, node.status];
             break;
         case "log":
-            detail = node.body || node.artifactRef;
+            detail = node.body;
             break;
         case "knowledge":
             [detail, state] = [node.statusReason, node.status];
@@ -312,18 +312,49 @@ export async function goalView(store, goal, allGoals = null) {
     };
 }
 
-export async function taskView(store, task) {
-    const dispatches = await store.dispatchesOf(task.nodeID);
+/** 批量装配任务视图的整表索引 (关系, 短编号, 派发, 目标), 代替逐个任务查库; 语义同 store.relatedIDs, codeOf, dispatchesOf 与 goalByID. */
+export async function taskLookup(store) {
+    const bySource = new Map();
+    for (const relation of await store.relations()) {
+        const key = `${relation.sourceNodeID}\n${relation.kind}`;
+        const list = bySource.get(key);
+        if (list) list.push(relation);
+        else bySource.set(key, [relation]);
+    }
+    for (const list of bySource.values()) list.sort((a, b) => a.position - b.position);
+    const dispatchesByTask = new Map();
+    for (const dispatch of await store.dispatches()) {
+        const list = dispatchesByTask.get(dispatch.taskID);
+        if (list) list.push(dispatch);
+        else dispatchesByTask.set(dispatch.taskID, [dispatch]);
+    }
+    for (const list of dispatchesByTask.values()) list.sort((a, b) => a.dispatchSeq - b.dispatchSeq);
+    const goals = new Map((await store.goals()).map((goal) => [goal.nodeID, goal]));
+    const codes = await store.codes();
+    return {
+        relatedIDs: (source, kind, targetNodeType = null) =>
+            (bySource.get(`${source}\n${kind}`) ?? [])
+                .filter((relation) => !targetNodeType || relation.targetNodeType === targetNodeType)
+                .map((relation) => relation.targetNodeID),
+        codeOf: (ref) => codes.get(ref) ?? null,
+        dispatchesOf: (taskID) => dispatchesByTask.get(taskID) ?? [],
+        goalByID: (id) => goals.get(id) ?? null,
+    };
+}
+
+export async function taskView(store, task, lookup = null) {
+    const from = lookup ?? store;
+    const dispatches = await from.dispatchesOf(task.nodeID);
     const dispatch = dispatches.at(-1) ?? null;
     const submission = dispatch ? await store.submissionForDispatch(dispatch.nodeID) : null;
     const spec = specOf(task.spec);
     const goalID = dispatch?.goalID ?? spec.goalID ?? null;
-    const goal = goalID ? await store.goalByID(goalID) : null;
-    const { hypotheses } = await store.targetsOf(task.nodeID);
+    const goal = goalID ? await from.goalByID(goalID) : null;
+    const hypotheses = await from.relatedIDs(task.nodeID, "targets", "hypothesis");
     return {
         id: task.nodeID,
         task_id: task.nodeID,
-        code: await store.codeOf(task.nodeID),
+        code: await from.codeOf(task.nodeID),
         team_id: dispatch?.teamID ?? task.teamID ?? 0,
         source_kind: task.sourceKind || "team",
         source_session_id: task.sourceSessionID ?? null,
@@ -348,8 +379,8 @@ export async function taskView(store, task) {
         result: dispatch?.result || task.result || submission?.summary || "",
         error: dispatch?.error ?? "",
         end_reason: dispatch?.endReason || dispatch?.error || "",
-        blocked_by: await store.taskDependencies(task.nodeID),
-        knowledge_refs: await store.taskBasisKnowledgeIDs(task.nodeID),
+        blocked_by: await from.relatedIDs(task.nodeID, "blocked_by"),
+        knowledge_refs: await from.relatedIDs(task.nodeID, "basis", "knowledge"),
         session_id: store.sessionOfDispatch(dispatch),
         dispatches: dispatches.length,
         created_at: rfc3339(task.createdAt),
@@ -361,21 +392,22 @@ export async function taskView(store, task) {
 
 async function workbench(store, workspaceID) {
     const graph = await buildGraphData(store, workspaceID, DEFAULT_GRAPH_LIMIT, { include_cold: true });
-    const tasks = await Array.fromAsync(await store.latestTasks(), async (task) => await taskView(store, task));
+    const lookup = await taskLookup(store);
+    const tasks = await Array.fromAsync(await store.latestTasks(), async (task) => await taskView(store, task, lookup));
     const goals = await Array.fromAsync(await store.goals(), async (goal) => ({
         ...goal,
         code: await store.codeOf(goal.nodeID),
         record: await store.goalRecord(goal.nodeID),
         review_refs: (await store.goalReviews(goal.nodeID)).map((review) => review.nodeID),
     }));
-    const knowledge = await Array.fromAsync(await store.knowledge(), async (item) => ({
+    const knowledge = (await store.knowledge()).map((item) => ({
         ...item,
-        log_refs: await store.knowledgeLogIDs(item.nodeID),
+        log_refs: lookup.relatedIDs(item.nodeID, "basis", "log"),
     }));
-    const hypotheses = await Array.fromAsync(await store.hypotheses(), async (hypothesis) => ({
+    const hypotheses = (await store.hypotheses()).map((hypothesis) => ({
         ...hypothesis,
-        knowledge_refs: await store.hypothesisBasisIDs(hypothesis.nodeID, "knowledge"),
-        log_refs: await store.hypothesisBasisIDs(hypothesis.nodeID, "log"),
+        knowledge_refs: lookup.relatedIDs(hypothesis.nodeID, "basis", "knowledge"),
+        log_refs: lookup.relatedIDs(hypothesis.nodeID, "basis", "log"),
     }));
     return {
         workspace_id: workspaceID,
@@ -389,7 +421,16 @@ async function workbench(store, workspaceID) {
             hypotheses_total: hypotheses.length,
             edges_total: graph.edges.length,
         },
-        graph,
+        // 黑板只按连线类型, 两端与验证结论计数 (支持/反驳, 依据数); 完整连线经 graph 路由读取.
+        graph: {
+            ...graph,
+            edges: graph.edges.map(({ source_node_id, target_node_id, rel, outcome }) => ({
+                source_node_id,
+                target_node_id,
+                rel,
+                outcome,
+            })),
+        },
         goals,
         knowledge,
         logs: await store.logs(),
@@ -624,7 +665,8 @@ export function routeHandlers(stores) {
             const teamFilter = q.team_id ? Number(q.team_id) : 0;
             const statusFilter = q.status || "";
             const list = goalFilter ? (await store.tasksOfGoal(goalFilter)).reverse() : await store.latestTasks();
-            const items = (await Array.fromAsync(list, async (task) => await taskView(store, task))).filter(
+            const lookup = await taskLookup(store);
+            const items = (await Array.fromAsync(list, async (task) => await taskView(store, task, lookup))).filter(
                 (item) =>
                     (!teamFilter || item.team_id === teamFilter) &&
                     (!statusFilter || item.dispatch_status === statusFilter || item.status === statusFilter),

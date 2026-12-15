@@ -4,11 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-
-	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
-
-type Artifact = session.Artifact
 
 // MentionKind 定义插件登记的 @ 引用类型 (@{<plugin>/<short>:key});
 // Search 列出最多 limit 个候选项, Resolve 按键批量解析条目 (缺失或越权键省略).

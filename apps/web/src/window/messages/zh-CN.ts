@@ -31,15 +31,15 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
 
     "notify.kinds": "通知类型",
     "notify.kinds.note": "通知显示在控制台顶部, 授权后也能在后台发送系统通知",
-    "notify.kind.finding": "新发现",
-    "notify.kind.finding.note": "各工作空间新登记的发现",
+    "notify.kind.finding": "新漏洞",
+    "notify.kind.finding.note": "各工作空间新登记的漏洞",
     "notify.system": "系统通知",
     "notify.system.granted": "已允许: 这个标签页在后台时发系统通知",
     "notify.system.default": "未授权: 仅在控制台内提醒",
     "notify.system.denied": "浏览器已阻止: 到浏览器的网站设置里允许这个网站发通知",
     "notify.system.unsupported": "此浏览器不支持系统通知",
     "notify.system.allow": "允许",
-    "notify.finding.title.other": "{count} 条新发现",
+    "notify.finding.title.other": "{count} 条新漏洞",
     "notify.more.other": "还有 {count} 件",
     "notify.open": "查看",
 

@@ -26,7 +26,7 @@ Motive session tool names have the `motive__` prefix; domain entity tools use th
 - Search accepts `keywords`, `offset`, `limit` and `include_cold`. All space-separated keywords must match. An empty query lists records. The default limit is 50, with a range of 1-200. `next_offset` gives the next page position.
 - Search returns active records by default. `include_cold: true` also includes invalid or superseded knowledge and process records for closed goals. Historical records may therefore be absent from a default search.
 - For these five types, detail lookups accept `node_id` and return raw graph fields, the type-specific `detail` row and the `incoming`, `outgoing`, `refs` and `referenced_by` relations. Field names, internal IDs, stored JSON text and record bodies retain their original values.
-- `node_get(node_id)` reads any graph node (including `host`, `asset`, `finding` and `resource` stubs along with their `detail_ref` and `payload_json`), and `digest_get` reads cold digests. Full domain details and searches for hosts, assets, paths, resources and findings use `ocellus__host_*`, `ocellus__asset_*`, `ocellus__path_*`, `ocellus__resource_*` and `ocellus__finding_*`.
+- `node_get(node_id)` reads any graph node (including `host`, `asset`, `finding` and `resource` stubs along with their `detail_ref` and `payload`), and `digest_get` reads cold digests. Full domain details and searches for hosts, assets, paths, resources and findings use `ocellus__host_*`, `ocellus__asset_*`, `ocellus__path_*`, `ocellus__resource_*` and `ocellus__finding_*`.
 
 ### Relations and references
 

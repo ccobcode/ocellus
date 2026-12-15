@@ -8,13 +8,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/automator"
 )
 
-// EngineHost 通过 Automator 引擎与 Artifact 存储实现 Host 端口; 原地重装配沿用同一引擎.
+// EngineHost 通过 Automator 引擎实现 Host 端口; 原地重装配沿用同一引擎.
 type EngineHost struct {
-	Changes   *changes.Hub
-	Engine    func() *automator.Engine
-	Artifacts interface {
-		CreateArtifact(ctx context.Context, a *Artifact) error
-	}
+	Changes *changes.Hub
+	Engine  func() *automator.Engine
 }
 
 var _ Host = (*EngineHost)(nil)
@@ -59,8 +56,4 @@ func (p *EngineHost) Wake(ctx context.Context, automatorID string, workspaceID, 
 		return errEngineNotReady
 	}
 	return e.Wake(ctx, automatorID, workspaceID, teamID)
-}
-
-func (p *EngineHost) CreateArtifact(ctx context.Context, a *Artifact) error {
-	return p.Artifacts.CreateArtifact(ctx, a)
 }

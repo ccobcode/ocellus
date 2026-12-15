@@ -12,7 +12,7 @@ test("match: title, id, short code, and kind name, case-insensitive; the query i
     assert.ok(matchesSearch(knowledgeEntry, searchQuery("N12")), "短编号, 大写也算");
     assert.ok(matchesSearch(knowledgeEntry, searchQuery("locks AFTER")), "标题片段");
     assert.ok(matchesSearch(knowledgeEntry, searchQuery("8f1c")), "id");
-    assert.ok(matchesSearch(finding, searchQuery("发现")), "种类名");
+    assert.ok(matchesSearch(finding, searchQuery("漏洞")), "种类名");
     assert.ok(matchesSearch(finding, searchQuery("验证码")), "中文标题");
     assert.equal(matchesSearch(task, searchQuery("n12")), false);
     assert.ok(matchesSearch({ kind: "log", id: "x" }, searchQuery("日志")), "没有标题与编号的节点照样按种类名认");

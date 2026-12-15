@@ -34,7 +34,6 @@ import { TraceButton } from "./trace-button";
 import { PAUSED, automatorOff, dispatchDisplayStatus, displayNodeOf, nodeDisplayState } from "./workbench-model";
 import { duration, goalsUsing, noteOf, readGraph, relName, seconds, whoLong, whoShort } from "./chain-model";
 import { Shape, StatusCell, nodeStatus, toneText } from "./node-mark";
-import { Severity, scoreOf, tierOfScore } from "./score";
 import { stamp } from "./list-view";
 import { labels, t } from "./i18n";
 
@@ -49,7 +48,7 @@ const FIELDS = {
     ],
     host: [
         ["host", "detail.field.host"],
-        ["hostKind", "board.col.type"],
+        ["kind", "board.col.type"],
         ["source", "detail.field.origin"],
         ["cdn", "detail.field.cdn"],
         ["assetCount", "detail.field.assetCount"],
@@ -68,7 +67,6 @@ const FIELDS = {
     log: [
         ["kind", "list.col.kind"],
         ["summary", "detail.field.summary"],
-        ["artifactRef", "detail.field.artifactRef"],
     ],
     hypothesis: [
         ["claim", "detail.field.claim"],
@@ -76,7 +74,6 @@ const FIELDS = {
     ],
     finding: [
         ["category", "detail.field.category"],
-        ["severity", "detail.field.severity"],
         ["summary", "detail.field.summary"],
         ["derivationReason", "detail.field.derivationReason"],
         ["ocellusID", "detail.field.ocellusID"],
@@ -228,7 +225,7 @@ export function ocellusHref(node, workspaceID) {
         }
         case "resource": {
             const id = Number(meta?.ocellusID);
-            return id > 0 && ws > 0 ? `/resources?organization_id=${ws}` : null;
+            return id > 0 ? `/resources/${id}` : null;
         }
         default:
             return null;
@@ -568,12 +565,10 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
     if (node.kind === "resource" && node.meta?.extra && Object.keys(node.meta.extra).length > 0) {
         fields.push([t("detail.field.extra"), JSON.stringify(node.meta.extra, null, 2), "font-mono text-xs"]);
     }
-    if (node.kind === "finding" && node.meta?.importance != null)
+    if (node.kind === "finding" && node.meta?.severity)
         fields.push([
-            t("findings.col.severity"),
-            <Severity key="importance" label={t("findings.col.severity")} size={28} value={node.meta.importance}>
-                <SeverityBadge size="sm" severity={tierOfScore(scoreOf(node.meta.importance))} className="ml-1.5" />
-            </Severity>,
+            t("detail.field.severity"),
+            <SeverityBadge key="severity" size="sm" severity={node.meta.severity} />,
         ]);
     const suggestions = node.kind === "goal_review" ? (node.meta?.suggestions ?? []) : [];
     const dispatches =

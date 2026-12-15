@@ -191,7 +191,7 @@ export const recordMethods = {
                             detail_ref: { source: "ocellus", type: "asset", id: entry.id, tool: "ocellus__asset_get" },
                             payload: {
                                 asset_id: entry.id,
-                                asset_kind: entry.kind,
+                                kind: entry.kind,
                                 host: host.payload?.host ?? "",
                                 port: entry.port,
                                 transport: entry.transport,
@@ -245,12 +245,10 @@ export const recordMethods = {
         });
     },
     async createLog({
-        artifactRef = null,
         kind = "command",
         summary = "",
         body = "",
         mediaType = "text/plain",
-        artifactHash = "",
         observedAt = null,
         createdBy,
         source = {},
@@ -260,12 +258,10 @@ export const recordMethods = {
             return await this.create(
                 "log",
                 {
-                    artifact_ref: artifactRef,
                     kind,
                     summary: str(summary),
                     body: str(body),
                     media_type: mediaType || "text/plain",
-                    artifact_hash: str(artifactHash),
                     observed_at: observedAt,
                     created_at: at,
                     updated_at: at,
@@ -672,28 +668,37 @@ export const recordMethods = {
     async findingKnowledgeIDs(findingID) {
         return await this.relatedIDs(findingID, "basis", "knowledge");
     },
-    /** 归属当前团队 (team.id / team.template) 的草稿态发现: 有明确 teamId (自身或所属目标) 的归该团队, 无归属的归工作空间所选默认模板团队. */
-    async draftFindingsForTeam(team = {}) {
-        const drafts = (await this.findings()).filter((item) => item.status === "draft");
-        if (!drafts.length) return [];
-        const currentTeamID = Number(team?.id) || 0;
-        const currentTemplate = str(team?.template).trim();
-        const fallbackTemplate = await this.templateID();
-        const out = [];
-        for (const item of drafts) {
-            let ownerTeamID = Number(item.teamId ?? item.payload?.team_id ?? 0) || 0;
-            if (!ownerTeamID) {
-                const rawGoal = str(item.goalId ?? item.payload?.goal_id ?? "").trim();
-                const goal = rawGoal ? await this.goalByID(rawGoal) : null;
-                ownerTeamID = Number(goal?.teamID) || 0;
+    /**
+     * 归属本团队的草稿态漏洞: 有明确团队 (自身 team_id 或所属目标) 的归该团队; 无归属的由首个来对账的团队
+     * 认领 (写入桩 payload.team_id, 后续 Ocellus 刷新沿用), 在工作空间写锁内执行, 不会被多个团队重复认领.
+     */
+    async claimDraftFindings() {
+        return await this._transaction(async () => {
+            const drafts = (await this.findings()).filter((item) => item.status === "draft");
+            const out = [];
+            for (const item of drafts) {
+                let ownerTeamID = Number(item.teamId ?? item.payload?.team_id ?? 0) || 0;
+                if (!ownerTeamID) {
+                    const rawGoal = str(item.goalId ?? item.payload?.goal_id ?? "").trim();
+                    const goal = rawGoal ? await this.goalByID(rawGoal) : null;
+                    ownerTeamID = Number(goal?.teamID) || 0;
+                }
+                if (!ownerTeamID && this.teamID > 0) {
+                    const { payload } = await this._get(
+                        "SELECT payload FROM graph_nodes WHERE workspace_id=$ws AND node_id=?",
+                        item.nodeID,
+                    );
+                    await this.patch(
+                        "graph_nodes",
+                        { node_id: item.nodeID },
+                        { payload: { ...payload, team_id: this.teamID } },
+                    );
+                    ownerTeamID = this.teamID;
+                }
+                if (ownerTeamID === this.teamID) out.push(item);
             }
-            if (ownerTeamID > 0) {
-                if (currentTeamID === ownerTeamID) out.push(item);
-            } else if (!currentTemplate || currentTemplate === fallbackTemplate) {
-                out.push(item);
-            }
-        }
-        return out;
+            return out;
+        });
     },
     async resourceByID(id) {
         return await this._typedNode("resource", id);

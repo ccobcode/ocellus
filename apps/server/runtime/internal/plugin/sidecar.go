@@ -534,7 +534,7 @@ func (p *Sidecar) roleLayers(ctx context.Context, r *Registrar, workspaceID int6
 	var out struct {
 		Layers []contrib.PromptLayer `json:"layers"`
 	}
-	params := map[string]any{"workspace_id": workspaceID, "role": role}
+	params := withLocaleParam(ctx, map[string]any{"workspace_id": workspaceID, "role": role})
 	if template != "" {
 		params["template"] = template
 	}

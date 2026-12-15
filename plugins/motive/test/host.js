@@ -3,7 +3,6 @@ import { freshDatabase } from "./pg.js";
 import { eventsIn } from "./fixtures.js";
 import { eventsBlock } from "../src/messages.js";
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -147,7 +146,6 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
     const teams = new Map();
     const sessions = new Map();
     const sentKeys = new Set();
-    const artifacts = new Map();
     const calls = [];
     const parents = new Map();
     const wakes = [];
@@ -370,20 +368,6 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                         available: true,
                     })),
                 };
-            }
-            if (name === "artifact.create") {
-                const content = Buffer.from(args.content, "base64");
-                const artifact = {
-                    id: artifacts.size + 1,
-                    ref: `artifact:${artifacts.size + 1}`,
-                    workspace_id: session.workspace_id,
-                    media_type: args.media_type,
-                    sha256: createHash("sha256").update(content).digest("hex"),
-                    size: content.length,
-                    source: args.source,
-                };
-                artifacts.set(artifact.ref, { ...artifact, body: content.toString() });
-                return artifact;
             }
             if (name === "data.changed") return null;
             throw new Error(`本次调用不提供宿主能力 ${name}`);
@@ -744,7 +728,6 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                         detail: String(args.detail ?? ""),
                         category: String(args.category ?? ""),
                         severity: String(args.severity ?? ""),
-                        ...(args.importance != null ? { importance: args.importance } : {}),
                     },
                     links: await stubLinks(args.asset_refs, nodeID, wsID),
                     ...(update ? {} : { origin: { actor, refs: { basis: args.knowledge_refs ?? [], concludes: [] } } }),
@@ -1135,7 +1118,6 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         manifest,
         automator,
         sessions,
-        artifacts,
         wakes,
         notifications,
         errors,

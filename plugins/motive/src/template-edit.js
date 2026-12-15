@@ -1,8 +1,6 @@
 // 用户工作团队模板编辑 (team.template.*): 读取, 保存, 复制与移入回收目录; 内置模板只读, 变更后重建注册表并回传 manifest_changed: true.
 import fs from "node:fs";
 import path from "node:path";
-import pg from "pg";
-import { types } from "./db.js";
 import { PLANNER_TEXT_DEFAULTS, PLANNER_TEXT_KINDS } from "./planner-texts.js";
 import { PLUGIN, roleName, checkToolContracts } from "./roles.js";
 import { hasToolSchemas } from "./templates.js";
@@ -42,23 +40,6 @@ export const editableFunctions = (locale) =>
 const dataDir = () => process.env.OCELLUS_PLUGIN_DATA_DIR || "";
 const isBuiltin = (template) => Boolean(template?.dir) && path.dirname(template.dir) === builtinTemplatesDir();
 
-/** 经独立连接查询各工作空间显式选用的模板 (templateID -> workspaceID[]); 未显式配置者走只读默认模板. */
-export async function templatesInUse(url = process.env.OCELLUS_PLUGIN_DATABASE_URL || "") {
-    const used = new Map();
-    if (!url) return used;
-    const client = new pg.Client({ connectionString: url, types });
-    await client.connect();
-    try {
-        const { rows } = await client.query(
-            "SELECT value,workspace_id FROM workspace_config WHERE key='template' AND value!='' ORDER BY workspace_id",
-        );
-        for (const row of rows) used.set(row.value, [...(used.get(row.value) ?? []), row.workspace_id]);
-    } finally {
-        await client.end();
-    }
-    return used;
-}
-
 export const templateSource = (template) => (isBuiltin(template) ? "builtin" : "user");
 async function editableView(template, locale) {
     return {
@@ -67,7 +48,6 @@ async function editableView(template, locale) {
         description: textIn(template.descriptions, locale),
         planner_texts: plannerTextsView(template.plannerTexts),
         source: templateSource(template),
-        used_by: (await templatesInUse()).get(template.id) ?? [],
         skills: template.skills ?? [],
         roles: template.roles.map((role) => ({
             name: roleName(role.name),
@@ -351,7 +331,7 @@ export async function saveTemplate({ template, create = false, locale } = {}) {
     return { ...(await getTemplate({ template: raw.id, locale })), manifest_changed: true };
 }
 
-/** 将未被引用的用户模板移入回收目录 (内置模板与仍有工作空间使用的模板回 409). */
+/** 将用户模板移入回收目录 (内置模板回 409; 仍有团队在用的模板由宿主按 agent_teams 先行拒绝). */
 export async function deleteTemplate({ template, locale } = {}) {
     requireUserDir(locale);
     const found = findTemplate(template, locale);
@@ -362,16 +342,6 @@ export async function deleteTemplate({ template, locale } = {}) {
                 locale,
                 `Team ${found.id} ships with the plugin and cannot be deleted`,
                 `工作团队 ${found.id} 随插件发布, 不能删除`,
-            ),
-        );
-    const used = (await templatesInUse()).get(found.id) ?? [];
-    if (used.length)
-        throw fail(
-            409,
-            say(
-                locale,
-                `Team ${found.id} is still used by workspaces (workspace ${used.join(", ")}); a workspace cannot switch teams once it is created, so delete these workspaces before deleting the team`,
-                `工作团队 ${found.id} 还有工作空间在用 (工作空间 ${used.join(", ")}); 工作空间建好后不能换团队, 这些工作空间都删掉之后才能删它`,
             ),
         );
     const moved = toTrash(found.dir, found.id);

@@ -319,6 +319,7 @@ var apiErrors = append(httpx.Errors{
 	{Err: automator.ErrNoSuchWorkspace, Status: http.StatusNotFound, Key: "workspace.unknown"},
 	{Err: automator.ErrInvalid, Status: http.StatusBadRequest, Key: "invalidInput"},
 	{Err: automator.ErrTeamCall, Status: http.StatusBadGateway, Key: "team.callFailed"},
+	{Err: automator.ErrTemplateInUse, Status: http.StatusConflict, Key: "team.templateInUse"},
 
 	{Err: question.ErrInvalid, Status: http.StatusBadRequest, Key: "question.invalid"},
 	{Err: question.ErrConflict, Status: http.StatusConflict, Key: "question.notAwaiting"},

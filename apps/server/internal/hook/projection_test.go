@@ -286,8 +286,8 @@ func TestProjectResourceLifecycle(t *testing.T) {
 		t.Fatalf("requests = %+v, want one resource upsert", reqs)
 	}
 	it := item(reqs[0], "ocellus:resource:12")
-	wantPayload := map[string]any{"kind": "ssh", "title": "root", "address": "10.0.0.5:22", "username": "root", "has_secret": true,
-		"source": "probe", "source_method": "file"}
+	wantPayload := map[string]any{"ocellus_id": float64(12), "kind": "ssh", "title": "root", "address": "10.0.0.5:22", "username": "root",
+		"has_secret": true, "source": "probe", "source_method": "file"}
 	if !reflect.DeepEqual(it.Payload, wantPayload) || it.Status != "valid" || it.Summary != "root" || it.NodeType != "resource" {
 		t.Fatalf("resource stub = %+v, want the secret-free payload", it)
 	}

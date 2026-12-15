@@ -68,11 +68,10 @@ async function sanitizeOcellusPayload(
         return payload;
     }
     if (nodeType === "host") {
-        const { kind, ...rest } = payload;
         return {
-            ...rest,
+            ...payload,
             host: str(payload.host || ev?.node?.summary).trim(),
-            host_kind: HOST_KINDS.has(kind) ? kind : HOST_KINDS.has(payload.host_kind) ? payload.host_kind : "domain",
+            kind: HOST_KINDS.has(payload.kind) ? payload.kind : "domain",
             source: payload.source === "derived" ? "derived" : "registered",
             sources: Array.isArray(payload.sources) ? payload.sources.map(str).filter(Boolean) : [],
             cdn: payload.cdn ? str(payload.cdn) : null,
@@ -82,15 +81,10 @@ async function sanitizeOcellusPayload(
         };
     }
     if (nodeType === "asset") {
-        const { kind, ...rest } = payload;
         return {
-            ...rest,
+            ...payload,
             asset_id: Number(payload.asset_id) || null,
-            asset_kind: ASSET_KINDS.has(kind)
-                ? kind
-                : ASSET_KINDS.has(payload.asset_kind)
-                  ? payload.asset_kind
-                  : "endpoint",
+            kind: ASSET_KINDS.has(payload.kind) ? payload.kind : "endpoint",
             host: str(payload.host).trim(),
             port: port(payload.port),
             transport: str(payload.transport || "tcp"),
@@ -860,13 +854,17 @@ export const goalMethods = {
     },
     /**
      * Automator 整合调度: 活跃整合会话结束后释放占用, 空闲时取最早请求并分配未冲突的轮次标签, 返回 {goalID, label} 或 null.
+     * 整合按目标归属团队执行: 只有目标所属团队 (无归属目标任一团队) 能判定并释放占用或认领请求, 工作空间同时仅一项整合.
      */
     async nextConsolidation(sessions = new Map()) {
+        const ours = (goal) => !this.teamID || !goal?.teamID || goal.teamID === this.teamID;
         return await this._transaction(async () => {
             const active = await this._get(
                 "SELECT * FROM goal_consolidations WHERE workspace_id=$ws AND active_label IS NOT NULL LIMIT 1",
             );
             if (active) {
+                // 其他团队的整合会话不在本团队会话快照里, 由其所属团队判定结束.
+                if (!ours(await this.goalByID(active.goal_id))) return null;
                 const session = sessions.get(active.active_label);
                 const late = now() - Number(active.started_at ?? 0) > CONSOLIDATION_START_GRACE;
                 const over = session
@@ -876,21 +874,26 @@ export const goalMethods = {
                 if (!over) return null;
                 await this.patch("goal_consolidations", { goal_id: active.goal_id }, { active_label: null });
             }
-            const next = await this._get(
-                "SELECT * FROM goal_consolidations WHERE workspace_id=$ws AND requested_at IS NOT NULL ORDER BY requested_at,rowid LIMIT 1",
+            if (!(await this.slotRole("curator"))) return null;
+            const requests = await this._all(
+                "SELECT * FROM goal_consolidations WHERE workspace_id=$ws AND requested_at IS NOT NULL ORDER BY requested_at,rowid",
             );
-            if (!next) return null;
-            await this.patch("goal_consolidations", { goal_id: next.goal_id }, { requested_at: null });
-            if (!(await this.goalByID(next.goal_id)) || !(await this.slotRole("curator"))) return null;
-            let round = next.sessions + 1;
-            while (sessions.has(consolidationLabel(next.goal_id, round))) round++;
-            const label = consolidationLabel(next.goal_id, round);
-            await this.patch(
-                "goal_consolidations",
-                { goal_id: next.goal_id },
-                { sessions: round, active_label: label, started_at: now() },
-            );
-            return { goalID: next.goal_id, label };
+            for (const next of requests) {
+                const goal = await this.goalByID(next.goal_id);
+                if (goal && !ours(goal)) continue;
+                await this.patch("goal_consolidations", { goal_id: next.goal_id }, { requested_at: null });
+                if (!goal) continue;
+                let round = next.sessions + 1;
+                while (sessions.has(consolidationLabel(next.goal_id, round))) round++;
+                const label = consolidationLabel(next.goal_id, round);
+                await this.patch(
+                    "goal_consolidations",
+                    { goal_id: next.goal_id },
+                    { sessions: round, active_label: label, started_at: now() },
+                );
+                return { goalID: next.goal_id, label };
+            }
+            return null;
         });
     },
     /** 删除假设或任务节点 (node_remove), 产出链折叠至目标并写入 node.removed 事件. */

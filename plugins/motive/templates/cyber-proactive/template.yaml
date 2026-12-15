@@ -19,6 +19,9 @@ roles:
           - ocellus__host_list
           - ocellus__asset_search
           - ocellus__host_get
+          - ocellus__graph_get
+          - ocellus__survey_list
+          - ocellus__survey_get
           - ocellus__asset_get
           - ocellus__host_register
           - ocellus__path_search
@@ -122,6 +125,9 @@ roles:
           - ocellus__host_list
           - ocellus__asset_search
           - ocellus__host_get
+          - ocellus__graph_get
+          - ocellus__survey_list
+          - ocellus__survey_get
           - ocellus__asset_get
           - ocellus__host_register
           - ocellus__asset_upsert
@@ -209,6 +215,9 @@ roles:
           - ocellus__host_list
           - ocellus__asset_search
           - ocellus__host_get
+          - ocellus__graph_get
+          - ocellus__survey_list
+          - ocellus__survey_get
           - ocellus__asset_get
           - ocellus__host_register
           - ocellus__asset_upsert
@@ -267,6 +276,9 @@ roles:
           - ocellus__host_list
           - ocellus__asset_search
           - ocellus__host_get
+          - ocellus__graph_get
+          - ocellus__survey_list
+          - ocellus__survey_get
           - ocellus__asset_get
           - ocellus__host_register
           - ocellus__asset_upsert
@@ -316,6 +328,9 @@ roles:
           - ocellus__host_list
           - ocellus__asset_search
           - ocellus__host_get
+          - ocellus__graph_get
+          - ocellus__survey_list
+          - ocellus__survey_get
           - ocellus__asset_get
           - ocellus__path_search
           - ocellus__path_get
@@ -342,6 +357,7 @@ roles:
                     suggestions.reason: 哪项现有证据提供了当前前提, 该动作如何推进目标, 解锁下游或区分不同解释.
     - name: cp-curator
       function: curator
+      overwrite: true
       description: 整合当前任务指定的目标, 把它留下的知识库条目按资产与机制合成涵盖它们的少数几条, 保留可复核细节与否定结果; 删去结果已入库的任务与已定论的假设, 清掉 planner 已收到的事件.
       tools:
           - SendMessage
@@ -352,6 +368,9 @@ roles:
           - ocellus__host_list
           - ocellus__asset_search
           - ocellus__host_get
+          - ocellus__graph_get
+          - ocellus__survey_list
+          - ocellus__survey_get
           - ocellus__asset_get
           - ocellus__path_search
           - ocellus__path_get
@@ -391,6 +410,9 @@ roles:
           - ocellus__host_list
           - ocellus__asset_search
           - ocellus__host_get
+          - ocellus__graph_get
+          - ocellus__survey_list
+          - ocellus__survey_get
           - ocellus__asset_get
           - ocellus__path_search
           - ocellus__path_get

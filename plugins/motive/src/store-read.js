@@ -146,7 +146,7 @@ export const readMethods = {
             return {
                 ...base,
                 host: str(details?.host || node.summary),
-                hostKind: str(details?.host_kind),
+                kind: str(details?.kind),
                 source: str(details?.source),
                 sources: Array.isArray(details?.sources) ? details.sources.map(str) : [],
                 cdn: details?.cdn ? str(details.cdn) : null,
@@ -159,7 +159,7 @@ export const readMethods = {
             return {
                 ...base,
                 assetID: Number(details?.asset_id) || null,
-                assetKind: str(details?.asset_kind),
+                kind: str(details?.kind),
                 host: str(details?.host),
                 port: Number(details?.port) || null,
                 transport: str(details?.transport),
@@ -191,7 +191,6 @@ export const readMethods = {
                 title: str(details?.title || node.summary),
                 category: str(details?.category),
                 severity: details?.severity ?? null,
-                importance: details?.importance ?? null,
                 summary: str(details?.summary),
                 detail: str(details?.detail),
                 derivationReason: str(details?.derivation_reason ?? details?.derivationReason),
@@ -359,7 +358,12 @@ export const readMethods = {
         const details = [];
         for (const node of identities) {
             const id = node.nodeID;
-            const detail = typed.get(id) ?? (await this._typedNode(node.nodeType, id)) ?? node;
+            const detail =
+                typed.get(id) ??
+                (NODE_TABLES[node.nodeType]
+                    ? await this._typedNode(node.nodeType, id)
+                    : await this._stubFromNode(node.nodeType, node)) ??
+                node;
             if (node.nodeType === "goal") detail.finished = Boolean(detail.finished || detail.finishedAt);
             detail.incoming = groups.depended.get(id) ?? [];
             detail.outgoing = groups.dependent.get(id) ?? [];

@@ -10,7 +10,7 @@ import (
 
 // agentTables 是基线建出的全部 Agent 表 (版本表除外).
 var agentTables = []string{
-	"agent_artifacts", "agent_bug_reports", "agent_checkpoints",
+	"agent_bug_reports", "agent_checkpoints",
 	"agent_events", "agent_failed_requests", "agent_inputs",
 	"agent_mcp_servers", "agent_messages", "agent_preferences", "agent_providers", "agent_rounds", "agent_schedules",
 	"agent_sessions", "agent_settings", "agent_shells", "agent_steps",

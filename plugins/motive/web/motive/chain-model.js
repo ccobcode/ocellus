@@ -63,7 +63,6 @@ function readNode(raw, displayState) {
         case "finding":
             node.summary = meta.summary ?? "";
             node.category = meta.category ?? "";
-            node.importance = meta.importance ?? null;
             break;
         case "resource":
             node.purpose = meta.purpose ?? "";

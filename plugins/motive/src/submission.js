@@ -11,17 +11,9 @@ const QUOTING = ["knowledge", "knowledge_updates"];
 const text = (value) => String(value ?? "").trim();
 const unique = (values) => [...new Set(values)];
 
-/** 计算提交内容哈希 (排除正文派生的 artifact_ref/hash, 纳入 dispatchID 与执行轮次 run). */
+/** 计算提交内容哈希 (纳入 dispatchID 与执行轮次 run). */
 export function executionSubmissionHash(identity, submission) {
-    const { submission_id: _id, ...content } = submission;
-    const hashable = {
-        ...content,
-        logs: (submission.logs ?? []).map((log) => {
-            if (!log.body) return log;
-            const { artifact_ref: _ref, hash: _hash, ...rest } = log;
-            return rest;
-        }),
-    };
+    const { submission_id: _id, ...hashable } = submission;
     const scope = { dispatchID: identity.dispatchID, ...(identity.run >= 1 ? { run: identity.run } : {}) };
     return createHash("sha256")
         .update(JSON.stringify(canonical({ ...scope, submission: hashable })))
@@ -86,12 +78,8 @@ export function validateExecutionSubmission(input) {
     for (const [index, log] of out.logs.entries()) {
         log.kind = text(log.kind || "command").toLowerCase();
         if (!LOG_KINDS.includes(log.kind)) throw new Error(`logs[${index}].kind must be one of ${LOG_KINDS.join("/")}`);
-        if (!["body", "artifact_ref", "command", "path", "excerpt"].some((field) => text(log[field])))
-            throw new Error(
-                `logs[${index}] is empty. At least one of body, artifact_ref, command, path or excerpt is required.`,
-            );
-        if (log.artifact_ref && !/^artifact:[1-9]\d*$/.test(text(log.artifact_ref)))
-            throw new Error("artifact_ref must be a host-issued artifact:<positive integer>");
+        if (!["body", "command", "path", "excerpt"].some((field) => text(log[field])))
+            throw new Error(`logs[${index}] is empty. At least one of body, command, path or excerpt is required.`);
     }
     for (const key of QUOTING)
         for (const [index, item] of out[key].entries())
@@ -163,15 +151,6 @@ const payloadHashOf = async (store, identity, submission) =>
         { ...identity, run: identity.run ?? (await store.dispatchByID(identity.dispatchID))?.run ?? 0 },
         submission,
     );
-export async function duplicateExecutionSubmission(store, identity, input) {
-    let submission;
-    try {
-        submission = validateExecutionSubmission(input);
-    } catch {
-        return false;
-    }
-    return Boolean(await duplicateOf(store, identity, submission, await payloadHashOf(store, identity, submission)));
-}
 async function mergePayload(store, submissionID, fields) {
     const row = await store._get(
         "SELECT payload FROM execution_submissions WHERE workspace_id=$ws AND submission_id=?",
@@ -263,12 +242,10 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
 
         for (const log of submission.logs) {
             const id = await store.createLog({
-                artifactRef: log.artifact_ref || null,
                 kind: log.kind,
                 summary: log.summary,
                 body: logBody(log),
                 mediaType: log.media_type,
-                artifactHash: log.hash,
                 observedAt: log.observed_at ?? null,
                 source: Object.fromEntries(
                     ["path", "lines", "excerpt"].filter((key) => log[key]).map((key) => [key, log[key]]),
@@ -621,7 +598,6 @@ export const submissionSchema = objectSchema(
                         "Original observation. Excerpts preserve the source text, with inference distinguished from observation.",
                 },
                 lines: { type: "string", description: "Line numbers for file evidence, such as 12 or 12-18" },
-                artifact_ref: { type: "string", pattern: "^artifact:[1-9]\\d*$" },
                 kind: {
                     type: "string",
                     enum: LOG_KINDS,
@@ -631,7 +607,6 @@ export const submissionSchema = objectSchema(
                 },
                 summary: { type: "string" },
                 media_type: { type: "string" },
-                hash: { type: "string" },
                 observed_at: { type: "integer" },
             }),
         ),

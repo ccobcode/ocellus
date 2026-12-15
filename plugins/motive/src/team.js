@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { FUNCTION_HINTS, OPTIONAL_SLOTS, SLOTS, pluginRoot, registry } from "./templates.js";
 import { motivePrompts, readPrompt, roleName } from "./roles.js";
-import { textIn } from "./i18n.js";
+import { both, textIn } from "./i18n.js";
 import { copyTemplate, deleteTemplate, getTemplate, saveTemplate, templateSource } from "./template-edit.js";
 
 /** 按 SLOTS 顺序返回职能目录 (OPTIONAL_SLOTS 可省略, 其余必备). */
@@ -66,22 +66,24 @@ function shown(file) {
 
 /**
  * 宿主 role.layers 处理器: 返回职能层 (prompts/ 内置只读提示词) 与专家领域层 (<role>.md 正文及声明的 tools);
- * 内置模板正文为空时省略专家层, 用户模板始终输出以便界面编辑.
+ * 内置模板正文为空时省略专家层, 用户模板始终输出以便界面编辑. 标题与提示按宿主传入的 locale 输出.
  */
-export function roleLayers(_ctx, { role } = {}) {
+export function roleLayers(_ctx, { role, locale } = {}) {
+    const say = (en, zh) => textIn(both(en, zh), locale);
     const def = registry()
         .roles()
         .find((item) => roleName(item.name) === role);
-    if (!def) throw new Error(`Motive 没有角色 ${role}`);
+    if (!def) throw new Error(say(`Motive has no role ${role}`, `Motive 没有角色 ${role}`));
+    const bundled = say("Ships with the Motive plugin and cannot be edited here", "随 Motive 插件发布, 界面上不能改");
     const layers = [];
     const files = motivePrompts(def);
     if (files.length)
         layers.push({
             key: "function",
-            title: `职能 · ${def.slot}`,
+            title: `${say("Function", "职能")} · ${def.slot}`,
             source: files.map((file) => `prompts/${file}`).join(", "),
             editable: false,
-            edit_hint: "随 Motive 插件发布, 界面上不能改",
+            edit_hint: bundled,
             text: files.map(readPrompt).filter(Boolean).join("\n\n"),
         });
     const editable = templateSource(registry().templates.get(def.template)) === "user";
@@ -89,10 +91,15 @@ export function roleLayers(_ctx, { role } = {}) {
         const file = def.file ? shown(def.file) : "";
         layers.push({
             key: "expert",
-            title: "专家领域",
+            title: say("Expert", "专家领域"),
             source: file,
             editable,
-            edit_hint: editable ? "在这里改这位专家的正文, 保存后新开的会话生效" : "随 Motive 插件发布, 界面上不能改",
+            edit_hint: editable
+                ? say(
+                      "Edit this expert's prompt here; new sessions use it after saving",
+                      "在这里改这位专家的正文, 保存后新开的会话生效",
+                  )
+                : bundled,
             text: def.overlay,
             tools: def.tools,
         });

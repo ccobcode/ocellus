@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/event"
 )
 
-// 工作空间删除后异步清理会话, 团队, Artifact 与目录 (运行时目录移入回收站); 漏清项由启动时的 reconcileWorkspaces 补齐.
+// 工作空间删除后异步清理会话, 团队与目录 (运行时目录移入回收站); 漏清项由启动时的 reconcileWorkspaces 补齐.
 
 const cleanupTimeout = 15 * time.Minute
 
@@ -158,7 +158,7 @@ func toTrash(bin string) func(path string) error {
 	}
 }
 
-// cleanupWorkspace 按序清理顶层会话 (含回收站), 团队, Artifact 与 editor 状态; 任一会话删除失败即中止, 避免数据孤立.
+// cleanupWorkspace 按序清理顶层会话 (含回收站), 团队与 editor 状态; 任一会话删除失败即中止, 避免数据孤立.
 func (m *Module) cleanupWorkspace(ctx context.Context, workspaceID int64, discard func(path string) error) error {
 	for {
 		sessions, err := m.Harness.Sessions(ctx, store.ListFilter{WorkspaceID: workspaceID, TopLevel: true, WithDeleted: true, Limit: 500})
@@ -179,9 +179,6 @@ func (m *Module) cleanupWorkspace(ctx context.Context, workspaceID int64, discar
 		}
 	}
 	if err := m.Engine.ForgetWorkspace(ctx, workspaceID); err != nil {
-		return err
-	}
-	if err := m.Store.DeleteWorkspaceArtifacts(ctx, workspaceID); err != nil {
 		return err
 	}
 	forget := func() error { return m.Editor.Forget(ctx, workspaceID, discard) }

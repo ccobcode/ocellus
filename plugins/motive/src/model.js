@@ -7,7 +7,7 @@ export const KIND_NAMES = {
     log: "日志",
     hypothesis: "假设",
     task: "任务",
-    finding: "发现",
+    finding: "漏洞",
     resource: "资源",
     goal_review: "目标审查",
     digest: "摘要",

@@ -41,7 +41,7 @@ test("writer slot: cp-writer (overwrite) exposes finding_update without finding_
     assert.equal(cpWriter.overwrite, true);
 });
 
-test("draft finding synced to Motive dispatches only the owning team's writer role, nudges if still draft, and settles once confirmed", async (t) => {
+test("draft finding synced to Motive dispatches only the owning team's writer role, nudges if still draft, settles once confirmed and stops the writer once it leaves draft; an unowned draft goes to the first team that claims it", async (t) => {
     const plugin = await startPlugin(t);
     const store = await open(plugin.db, 11);
     const k1 = await store.createKnowledge({
@@ -156,8 +156,25 @@ test("draft finding synced to Motive dispatches only the owning team's writer ro
         false,
         "confirmed 后不再派发或催办",
     );
+    // 人工在控制台定论后, 仍在跑的成稿会话被停下, 不会再改写人工结论
+    const decidedActions = await decide(cpStore, {
+        team: { id: 2, workspace_id: 11, template: "cyber-proactive" },
+        sessions: [
+            {
+                label: "write:ocellus:finding:99",
+                session_id: 501,
+                role: "motive:cp-writer",
+                status: "running",
+                round: 2,
+            },
+        ],
+    });
+    assert.ok(
+        decidedActions.some((a) => a.type === "stop_session" && a.label === "write:ocellus:finding:99"),
+        "离开草稿态后停止成稿会话",
+    );
 
-    // 独立会话 (无 team_id) 提交的 draft 归工作空间默认模板团队 (cyber-proactive -> motive:cp-writer)
+    // 独立会话 (无 team_id) 提交的 draft 由首个来对账且有成稿职能的团队认领
     const session88 = { kind: "session", id: "88", session_id: 88 };
     await store.syncOcellus({
         items: [
@@ -186,6 +203,15 @@ test("draft finding synced to Motive dispatches only the owning team's writer ro
     );
     assert.ok(defaultStart);
     assert.equal(defaultStart.role, "motive:cp-writer");
+    const laterActions = await decide(store.forTeam(4, "cyber-proactive"), {
+        team: { id: 4, workspace_id: 11, template: "cyber-proactive" },
+        sessions: [],
+    });
+    assert.equal(
+        laterActions.some((a) => a.label === "write:ocellus:finding:100"),
+        false,
+        "已被团队 1 认领的草稿不再由其他团队成稿",
+    );
 
     await store.close();
 });

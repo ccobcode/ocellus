@@ -23,7 +23,6 @@ var capabilities = map[string]capability{
 	"tool_call.get":   toolCallGet,
 	"team.list":       teamList,
 	"automator.wake":  automatorWake,
-	"artifact.create": createArtifact,
 	"data.changed":    dataChanged,
 }
 
@@ -268,21 +267,4 @@ func dataChanged(_ context.Context, c *callScope, _ json.RawMessage) (any, error
 	}
 	c.r.DataChanged(workspaceID)
 	return nil, nil
-}
-
-func createArtifact(ctx context.Context, c *callScope, raw json.RawMessage) (any, error) {
-	workspaceID, err := c.workspace()
-	if err != nil {
-		return nil, err
-	}
-	var in contrib.Artifact
-	if err := json.Unmarshal(raw, &in); err != nil {
-		return nil, err
-	}
-	a := contrib.Artifact{WorkspaceID: workspaceID, MediaType: in.MediaType, Source: in.Source, Content: in.Content}
-	if err := c.r.opts.Host.CreateArtifact(ctx, &a); err != nil {
-		return nil, err
-	}
-	a.Content = nil
-	return &a, nil
 }

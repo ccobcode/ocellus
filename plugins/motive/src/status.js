@@ -26,10 +26,18 @@ export const STATUS = {
     uncertain: { zh: "无法判断", en: "Cannot tell", tone: "muted" },
     // 主机与资产 (归属组织)
     active: { zh: "在册", en: "Active", tone: "ink" },
+    // 漏洞 (对齐 Ocellus 漏洞生命周期)
+    draft: { zh: "草稿", en: "Draft", tone: "warning" },
+    confirmed: { zh: "已确认", en: "Confirmed", tone: "danger" },
+    dispatched: { zh: "已派发", en: "Dispatched", tone: "ink" },
+    retesting: { zh: "复测中", en: "Retesting", tone: "live" },
+    fixed: { zh: "已修复", en: "Fixed", tone: "success" },
+    accepted: { zh: "已接受", en: "Accepted", tone: "muted" },
+    false_positive: { zh: "误报", en: "False positive", tone: "muted" },
 };
 
-/** 节点类型专属色调覆写 (假设证伪用 danger, 发现误报用 muted). */
-const KIND_TONE = { hypothesis: { invalid: "danger" }, finding: { false_positive: "muted" } };
+/** 节点类型专属色调覆写 (假设证伪用 danger). */
+const KIND_TONE = { hypothesis: { invalid: "danger" } };
 
 export function statusText(state, locale) {
     const status = STATUS[state];

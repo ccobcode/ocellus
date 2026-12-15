@@ -522,7 +522,7 @@ export async function consolidationPrompt(store, goalID) {
         const tags = [
             ...(await assetsOf(knowledge.nodeID)).map((assetID) => `${targetWord.get(assetID)} ${assetID}`),
             ...(await verified(knowledge.nodeID)).map(
-                (relation) => `${relation.value ?? "tests"} hypothesis ${relation.target_node_id}`,
+                (relation) => `${relation.value ?? "tests"} hypothesis ${relation.targetNodeID}`,
             ),
         ];
         return `- ${knowledgeLine(knowledge, 400)}${tags.length ? ` (${tags.join(", ")})` : ""}`;

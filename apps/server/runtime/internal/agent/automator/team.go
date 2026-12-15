@@ -7,15 +7,41 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
 // 团队模板相关错误; 声明 Automator.Team 的插件提供模板清单, Skill 目录查询与模板编辑能力,
 // 工作空间团队实例由宿主按 (workspace_id, automator_id, template) 物化.
 var (
-	ErrNoTeam   = errors.New("this Automator has no team templates")
-	ErrTeamCall = errors.New("the plugin could not answer the team call")
+	ErrNoTeam        = errors.New("this Automator has no team templates")
+	ErrTeamCall      = errors.New("the plugin could not answer the team call")
+	ErrTemplateInUse = errors.New("the team template is still used by workspaces")
 )
+
+// templateInUse 拒绝删除仍有工作空间团队在用的模板, 附模板名与工作空间编号供界面提示.
+type templateInUse struct {
+	template   string
+	workspaces []int64
+}
+
+func (e *templateInUse) Error() string {
+	return fmt.Sprintf("%v: %s (workspaces %s)", ErrTemplateInUse, e.template, e.ids())
+}
+
+func (e *templateInUse) Unwrap() error { return ErrTemplateInUse }
+
+func (e *templateInUse) ErrorKey() (string, map[string]any) {
+	return "team.templateInUse", map[string]any{"template": e.template, "workspaces": e.ids()}
+}
+
+func (e *templateInUse) ids() string {
+	ids := make([]string, len(e.workspaces))
+	for i, id := range e.workspaces {
+		ids[i] = strconv.FormatInt(id, 10)
+	}
+	return strings.Join(ids, ", ")
+}
 
 // TeamTemplates 封装 Automator 的职能与模板列表 (保持插件返回顺序).
 type TeamTemplates struct {
@@ -245,6 +271,16 @@ func (e *Engine) TeamTemplateCall(ctx context.Context, automatorID, op string, p
 	}
 	if port.Edit == nil {
 		return nil, fmt.Errorf("%w: %s cannot edit templates", ErrNoTeam, automatorID)
+	}
+	// 团队实例归宿主 (agent_teams), 在用与否只有宿主知道, 删除前在此拒绝.
+	if name, _ := params["template"].(string); op == "delete" && name != "" && e.st != nil {
+		used, err := e.rs.TemplateWorkspaces(ctx, automatorID)
+		if err != nil {
+			return nil, err
+		}
+		if ws := used[name]; len(ws) > 0 {
+			return nil, &templateInUse{template: name, workspaces: ws}
+		}
 	}
 	out, err := port.Edit(ctx, op, params)
 	if err != nil {

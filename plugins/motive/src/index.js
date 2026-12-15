@@ -59,7 +59,7 @@ async function main() {
                 mentions: [
                     { kind: "goal", label: both("Goal", "目标"), view: "node" },
                     { kind: KNOWLEDGE, label: both("Knowledge", "知识库"), view: "node" },
-                    { kind: "finding", label: both("Finding", "发现"), view: "node" },
+                    { kind: "finding", label: both("Finding", "漏洞"), view: "node" },
                     { kind: "hypothesis", label: both("Hypothesis", "假设"), view: "node" },
                     { kind: "task", label: both("Task", "任务"), view: "node" },
                     { kind: "log", label: both("Log", "日志"), view: "node" },

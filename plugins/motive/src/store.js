@@ -135,7 +135,6 @@ export class Store {
         }
         const client = await this.db.pool.connect();
         const context = { client, depth: 1, cleared: false };
-        const before = this.writes;
         try {
             return await this.db.transactions.run(context, async () => {
                 await client.query("BEGIN");
@@ -143,6 +142,8 @@ export class Store {
                     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
                         `${LOCK_NAMESPACE}${this.workspaceID}`,
                     ]);
+                    // 持锁后再取基线, 同工作空间的并发事务已提交的写入不计入本事务.
+                    const before = this.writes;
                     const result = await fn();
                     const changed = this.writes !== before;
                     if (changed && !context.cleared) {
@@ -208,20 +209,9 @@ export class Store {
 
     // ---- 团队模板 ----
 
+    /** 团队视图的模板 (宿主 agent_teams 物化时指定); 无团队或模板已不在注册表时用默认模板. */
     async templateID() {
-        if (this.activeTemplate && registry().has(this.activeTemplate)) return this.activeTemplate;
-        return (await this.chosenTemplateID()) ?? DEFAULT_TEMPLATE;
-    }
-    async chosenTemplateID() {
-        const value = (await this._get("SELECT value FROM workspace_config WHERE workspace_id=$ws AND key='template'"))
-            ?.value;
-        return value && registry().has(value) ? value : null;
-    }
-    async setTemplateID(id) {
-        const value = String(id ?? "").trim();
-        if (!registry().has(value)) throw new Error(`No team template named ${value}`);
-        await this.put("workspace_config", { key: "template", value }, { conflict: { on: ["key"], set: ["value"] } });
-        return value;
+        return this.activeTemplate && registry().has(this.activeTemplate) ? this.activeTemplate : DEFAULT_TEMPLATE;
     }
     async slotRole(slot) {
         return await registry().slotRole(await this.templateID(), slot);
@@ -249,11 +239,13 @@ export class Store {
         );
         return Number.parseInt(value, 10);
     }
+    /** 占用并发上限的运行中派发数; 常驻专家串行执行且不受上限约束, 其派发不计入. */
     async runningTaskCount() {
         return Number(
             (
                 await this._get(
-                    "SELECT count(*) AS n FROM dispatches WHERE workspace_id=$ws AND status='running' AND label LIKE 'task:%'",
+                    `SELECT count(*) AS n FROM dispatches d WHERE d.workspace_id=$ws AND d.status='running' AND d.label LIKE 'task:%'
+                     AND NOT EXISTS (SELECT 1 FROM residents r WHERE r.workspace_id=$ws AND r.dispatch_id=d.node_id)`,
                 )
             )?.n ?? 0,
         );
