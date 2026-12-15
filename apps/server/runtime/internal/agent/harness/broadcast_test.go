@@ -46,7 +46,7 @@ func TestMessagesOfOneTransactionAreBroadcastInSeqOrder(t *testing.T) {
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 1, Role: "assistant", Parts: json.RawMessage(`[{"type":"tool_call","tool_use_id":"t1","name":"SessionSpawn","input":{}}]`)})
 	batch := []loop.BatchCall{{Call: loop.ToolCall{ID: "t1", Name: "SessionSpawn"}, Decision: loop.DecisionAllow, Waiting: &loop.Wait{Kind: waitSessions, IDs: []int64{999}}}}
 	raw, _ := json.Marshal(batch)
-	putInRound(t, db, s.ID, 1, 0, session.PhaseSuspended, `batch=$4, deadline=now() + interval '1 hour'`, raw)
+	putInRound(t, db, s.ID, 1, 0, session.PhaseSuspended, `batch=$4, deadline_at=now() + interval '1 hour'`, raw)
 	feed, err := e.h.Subscribe(ctx, s.ID, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +70,7 @@ func TestBackfilledInterruptedResultsAreBroadcast(t *testing.T) {
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 0, Role: "user", Kind: "input", Parts: json.RawMessage(`[{"type":"text","text":"go"}]`)})
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 1, Role: "assistant", Parts: json.RawMessage(`[{"type":"tool_call","tool_use_id":"a","name":"Read","input":{}},{"type":"tool_call","tool_use_id":"b","name":"Read","input":{}}]`)})
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 2, Role: "user", Parts: json.RawMessage(`[{"type":"tool_result","tool_use_id":"a","output":"A"}]`)})
-	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline=now() + interval '1 hour'`)
+	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline_at=now() + interval '1 hour'`)
 	feed, err := e.h.Subscribe(ctx, s.ID, -1)
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestFramesOfACommitArriveAfterItInSeqOrderOnce(t *testing.T) {
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 0, Role: "user", Kind: "input", Parts: json.RawMessage(`[{"type":"text","text":"go"}]`)})
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 1, Role: "assistant", Parts: json.RawMessage(`[{"type":"tool_call","tool_use_id":"a","name":"Read","input":{}},{"type":"tool_call","tool_use_id":"b","name":"Read","input":{}}]`)})
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 2, Role: "user", Parts: json.RawMessage(`[{"type":"tool_result","tool_use_id":"a","output":"A"}]`)})
-	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline=now() + interval '1 hour'`)
+	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline_at=now() + interval '1 hour'`)
 	feed, err := e.h.Subscribe(ctx, s.ID, 2)
 	if err != nil {
 		t.Fatal(err)

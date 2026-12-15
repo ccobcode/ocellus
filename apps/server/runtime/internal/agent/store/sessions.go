@@ -21,7 +21,7 @@ import (
 const lastEndReason = `(SELECT r.end_reason FROM agent_rounds r WHERE r.session_id = agent_sessions.id AND r.ended_at IS NOT NULL ORDER BY r.round DESC LIMIT 1)`
 
 const sessionCols = `id, workspace_id, root_session_id, parent_session_id, parent_tool_use_id, depth, role, model, thinking, effort, title, status,
- phase, round, stop_kind, stop_reason, deadline, batch, read_only_reason, archived_at, user_input_at, created_at, updated_at,
+ phase, round, stop_kind, stop_reason, deadline_at, batch, read_only_reason, archived_at, user_input_at, created_at, updated_at,
  error, error_model, errored_at, deleted_at, title_manual, title_seq, ` + lastEndReason
 
 // TrashRetention 为回收站会话保留时长, 期满后由后台清理任务彻底删除.
@@ -35,7 +35,7 @@ func scanSession(r interface{ Scan(...any) error }) (*session.Session, error) {
 	var endReason *string
 	if err := r.Scan(&s.ID, &s.WorkspaceID, &s.RootSessionID, &s.ParentSessionID, &s.ParentToolUseID, &s.Depth,
 		&s.Role, &s.Model, &s.Thinking, &s.Effort, &s.Title, &s.Status, &s.Phase, &s.Round, &s.StopKind, &s.StopReason,
-		&s.Deadline, &batch, &s.ReadOnlyReason, &s.ArchivedAt, &s.UserInputAt, &s.CreatedAt, &s.UpdatedAt,
+		&s.DeadlineAt, &batch, &s.ReadOnlyReason, &s.ArchivedAt, &s.UserInputAt, &s.CreatedAt, &s.UpdatedAt,
 		&errMsg, &errModel, &erroredAt, &s.DeletedAt, &s.TitleManual, &s.TitleSeq, &endReason); err != nil {
 		return nil, NotFound(err)
 	}
@@ -563,7 +563,7 @@ func (s *Store) SuspendedSessions(ctx context.Context) ([]*session.Session, erro
 func (tx *Tx) BeginRound(ctx context.Context, id int64, deadline time.Time) (int, error) {
 	var round int
 	err := tx.q.QueryRowContext(ctx, `
-UPDATE agent_sessions SET phase='running', round=round+1, deadline=$2, batch=NULL, question_timeout=NULL, stop_reason='', updated_at=now()
+UPDATE agent_sessions SET phase='running', round=round+1, deadline_at=$2, batch=NULL, question_timeout=NULL, stop_reason='', updated_at=now()
 WHERE id=$1 AND phase IN ('none', 'queued') AND stop_kind='' RETURNING round`, id, deadline).Scan(&round)
 	if errors.Is(err, sql.ErrNoRows) {
 		cur, serr := tx.Session(ctx, id)
@@ -596,8 +596,8 @@ const (
 func (tx *Tx) SetBatch(ctx context.Context, id int64, batch json.RawMessage) error {
 	res, err := tx.q.ExecContext(ctx, `
 UPDATE agent_sessions AS a SET phase='suspended', batch=$2,
- question_timeout=CASE WHEN w.asking THEN COALESCE(a.question_timeout, GREATEST(COALESCE(`+micros("a.deadline - now()")+`, 1000), 1000)) ELSE NULL END,
- deadline=CASE WHEN w.asking THEN NULL WHEN a.question_timeout IS NOT NULL THEN now() + a.question_timeout * interval '1 microsecond' ELSE a.deadline END,
+ question_timeout=CASE WHEN w.asking THEN COALESCE(a.question_timeout, GREATEST(COALESCE(`+micros("a.deadline_at - now()")+`, 1000), 1000)) ELSE NULL END,
+ deadline_at=CASE WHEN w.asking THEN NULL WHEN a.question_timeout IS NOT NULL THEN now() + a.question_timeout * interval '1 microsecond' ELSE a.deadline_at END,
  updated_at=now()
 FROM (SELECT EXISTS (SELECT 1 FROM agent_user_questions q WHERE q.session_id=$1 AND q.status=$3) AS asking) w
 WHERE a.id=$1 AND a.phase IN ('running', 'suspended') AND a.stop_kind=''`, id, []byte(batch), question.StatusOpen)
@@ -697,7 +697,7 @@ UPDATE agent_rounds SET ended_at=now(), end_reason=$3, stop_hook_fired=TRUE WHER
 
 func (tx *Tx) leaveRound(ctx context.Context, id int64, round int) (*session.Session, error) {
 	if _, err := tx.q.ExecContext(ctx, `
-UPDATE agent_sessions AS a SET round=$2, phase=`+phaseAfter+`, batch=NULL, deadline=NULL, question_timeout=NULL, updated_at=now()
+UPDATE agent_sessions AS a SET round=$2, phase=`+phaseAfter+`, batch=NULL, deadline_at=NULL, question_timeout=NULL, updated_at=now()
 WHERE a.id=$1`, id, round); err != nil {
 		return nil, err
 	}

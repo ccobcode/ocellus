@@ -66,7 +66,7 @@ func TestReviveOrphansEndsARoundWhoseLoopIsGone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline=now() + interval '1 hour'`)
+	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline_at=now() + interval '1 hour'`)
 	e.h.reviveOrphans()
 	waitFor(t, "兜底叫醒结束没有 loop 的这一轮", func() bool { return mustSession(t, e, s.ID).Status != session.Running })
 }
@@ -109,7 +109,7 @@ func suspendedOnChild(t *testing.T, e *env, db *sql.DB, in time.Duration, child 
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 0, Role: "user", Kind: "input", Parts: json.RawMessage(`[{"type":"text","text":"go"}]`)})
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 1, Role: "assistant", Parts: json.RawMessage(`[{"type":"tool_call","tool_use_id":"t1","name":"SessionSpawn","input":{}}]`)})
 	batch, _ := json.Marshal([]loop.BatchCall{{Call: loop.ToolCall{ID: "t1", Name: "SessionSpawn"}, Decision: loop.DecisionAllow, Waiting: &loop.Wait{Kind: waitSessions, IDs: []int64{waitOn}}}})
-	putInRound(t, db, s.ID, 1, 0, session.PhaseSuspended, `batch=$4, deadline=now() + $5 * interval '1 microsecond'`, batch, in.Microseconds())
+	putInRound(t, db, s.ID, 1, 0, session.PhaseSuspended, `batch=$4, deadline_at=now() + $5 * interval '1 microsecond'`, batch, in.Microseconds())
 	return mustSession(t, e, s.ID)
 }
 

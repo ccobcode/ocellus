@@ -79,7 +79,9 @@ function Detail({ f, inSession }: { f: AgentFailedRequest; inSession: boolean })
                     <Row label={t("failure.at")}>
                         <span className="tabular-nums">{formatTimeTZ(f.created_at)}</span>
                     </Row>
-                    <Row label={t("failure.status")}>{f.status ? `HTTP ${f.status}` : t("failure.noResponse")}</Row>
+                    <Row label={t("failure.status")}>
+                        {f.http_status ? `HTTP ${f.http_status}` : t("failure.noResponse")}
+                    </Row>
                     {said ? (
                         <Row label={t("failure.providerSaid")}>
                             <span className="break-words text-foreground select-text">{said}</span>
@@ -144,7 +146,7 @@ function Detail({ f, inSession }: { f: AgentFailedRequest; inSession: boolean })
                     />
                 ) : (
                     <p className="text-xs text-subtle-foreground">
-                        {f.status ? t("failure.responseEmpty") : t("failure.noResponse")}
+                        {f.http_status ? t("failure.responseEmpty") : t("failure.noResponse")}
                     </p>
                 )}
                 {f.response_headers && Object.keys(f.response_headers).length ? (

@@ -210,7 +210,7 @@ func TestRecoverPrefersTimeoutOverRestart(t *testing.T) {
 	s, _ := h.CreateSession(context.Background(), CreateParams{WorkspaceID: 1, Role: "chat", Input: "go"})
 	waitCh(t, bp.started)
 	h.Close(context.Background())
-	if _, err := db.Exec(`UPDATE agent_sessions SET deadline = now() - interval '1 minute' WHERE id=$1`, s.ID); err != nil {
+	if _, err := db.Exec(`UPDATE agent_sessions SET deadline_at = now() - interval '1 minute' WHERE id=$1`, s.ID); err != nil {
 		t.Fatal(err)
 	}
 	h2, _ := newSubscribed(Deps{Store: st, Tools: builtinRegistry(), Catalog: cat, Model: okModel("x"), Workspaces: testWorkspaces{}})
@@ -252,7 +252,7 @@ func TestACorruptSuspendedBatchEndsTheRoundAsTimedOut(t *testing.T) {
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
 	ctx := context.Background()
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"})
-	putInRound(t, db, s.ID, 1, 0, session.PhaseSuspended, `deadline=now() + interval '1 hour', batch='"corrupt"'`)
+	putInRound(t, db, s.ID, 1, 0, session.PhaseSuspended, `deadline_at=now() + interval '1 hour', batch='"corrupt"'`)
 	e.h.wake(s.ID)
 	got := e.waitRoundsDone(t, s.ID, 1)
 	if got.EndReason != "timeout" {
@@ -472,7 +472,7 @@ func TestRecoverEndsAnExpiredSuspendedRoundInTheBottomUpPass(t *testing.T) {
 	waitCh(t, started)
 	waitFor(t, "父会话挂在等待点上", func() bool { cur, _ := e1.h.Session(ctx, p.ID); return cur.Suspended() })
 	kids, _ := e1.h.Sessions(ctx, store.ListFilter{ParentSessionID: p.ID})
-	if _, err := db.Exec(`UPDATE agent_sessions SET deadline = now() - interval '1 minute' WHERE id IN ($1, $2)`, p.ID, kids[0].ID); err != nil {
+	if _, err := db.Exec(`UPDATE agent_sessions SET deadline_at = now() - interval '1 minute' WHERE id IN ($1, $2)`, p.ID, kids[0].ID); err != nil {
 		t.Fatal(err)
 	}
 	e1.h.Close(ctx)

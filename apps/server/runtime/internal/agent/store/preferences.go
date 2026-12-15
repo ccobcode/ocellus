@@ -22,7 +22,7 @@ func (s *Store) Preferences(ctx context.Context) (config.Preferences, error) {
 func (s *Store) SetReplyLanguage(ctx context.Context, lang string) error {
 	_, err := s.q.ExecContext(ctx, `
 INSERT INTO agent_preferences (id, reply_language) VALUES (1, $1)
-ON CONFLICT (id) DO UPDATE SET reply_language = excluded.reply_language`, lang)
+ON CONFLICT (id) DO UPDATE SET reply_language = excluded.reply_language, updated_at = now()`, lang)
 	return err
 }
 
@@ -33,6 +33,7 @@ INSERT INTO agent_preferences (id, model, thinking, effort) VALUES (1, coalesce(
 ON CONFLICT (id) DO UPDATE SET
   model = coalesce($1, agent_preferences.model),
   thinking = coalesce($2, agent_preferences.thinking),
-  effort = coalesce($3, agent_preferences.effort)`, c.Model, c.Thinking, c.Effort)
+  effort = coalesce($3, agent_preferences.effort),
+  updated_at = now()`, c.Model, c.Thinking, c.Effort)
 	return err
 }

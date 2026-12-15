@@ -53,7 +53,7 @@ func TestAFailedModelRequestIsRecordedAgainstTheErrorMessage(t *testing.T) {
 	}
 	got := list[0]
 	if len(errSeq) != 2 || got.Seq != errSeq[0] || got.Kind != "turn" || got.Role != "chat" || got.WorkspaceID != 1 || got.RootSessionID != s.ID ||
-		got.Status != 400 || got.Cause != "invalid_request" || got.Error != "upstream rejected" {
+		got.HTTPStatus != 400 || got.Cause != "invalid_request" || got.Error != "upstream rejected" {
 		t.Fatalf("关联到第一条错误消息 %v, 种类与归属: %+v", errSeq, got)
 	}
 	full, err := e.h.FailedRequest(ctx, got.ID)

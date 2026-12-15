@@ -47,10 +47,10 @@ func retagTx(ctx context.Context, tx *journal.Tx, query string, args ...any) (in
 
 func createFingerprintTx(ctx context.Context, tx *journal.Tx, by journal.Actor, fp *Fingerprint) error {
 	err := tx.QueryRowContext(ctx, `
-		INSERT INTO fingerprints (key, name, category, rule_dsl, description, enabled, status, remark)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO fingerprints (key, name, category, rule_dsl, description, enabled, remark)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id, created_at, updated_at`,
-		fp.Key, fp.Name, fp.Category, fp.RuleDSL, fp.Description, fp.Enabled, fp.Status, fp.Remark,
+		fp.Key, fp.Name, fp.Category, fp.RuleDSL, fp.Description, fp.Enabled, fp.Remark,
 	).Scan(&fp.ID, &fp.CreatedAt, &fp.UpdatedAt)
 	if pgdb.IsUniqueViolation(err) {
 		return fingerprintExists(fp.Name)
@@ -103,9 +103,9 @@ func updateFingerprintTx(ctx context.Context, tx *journal.Tx, by journal.Actor, 
 		return cur, false, nil
 	}
 	out, err := scanFingerprint(tx.QueryRowContext(ctx, `
-		UPDATE fingerprints SET name = $2, category = $3, rule_dsl = $4, description = $5, enabled = $6, status = $7, remark = $8
+		UPDATE fingerprints SET name = $2, category = $3, rule_dsl = $4, description = $5, enabled = $6, remark = $7
 		WHERE id = $1
-		RETURNING `+fingerprintCols, id, next.Name, next.Category, next.RuleDSL, next.Description, next.Enabled, next.Status, next.Remark).Scan)
+		RETURNING `+fingerprintCols, id, next.Name, next.Category, next.RuleDSL, next.Description, next.Enabled, next.Remark).Scan)
 	if pgdb.IsUniqueViolation(err) {
 		return Fingerprint{}, false, fingerprintExists(next.Name)
 	}

@@ -301,7 +301,7 @@ func (e *e2e) settle(t *testing.T) {
 		if time.Now().After(deadline) {
 			var pending string
 			if err := e.db.QueryRow(`SELECT string_agg(format('%s org=%s entry=%s.%s attempts=%s error=%s', d.subscriber,
-				d.organization_id, j.kind, j.op, d.attempts, d.last_error), '; ')
+				d.organization_id, j.kind, j.op, d.attempts, d.error), '; ')
 				FROM journal_deliveries d LEFT JOIN journal j ON j.id = d.journal_id`).Scan(&pending); err != nil {
 				t.Fatalf("list journal deliveries: %v", err)
 			}

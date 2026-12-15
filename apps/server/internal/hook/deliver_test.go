@@ -183,11 +183,11 @@ func TestFailingReactionDoesNotBlockAnother(t *testing.T) {
 	var attempts int
 	var cause string
 	eventually(t, "the failing reaction to back off", func() bool {
-		err := db.QueryRow(`SELECT attempts, last_error FROM journal_deliveries WHERE subscriber = $1 AND organization_id = $2`, bad.subscriber(), org).Scan(&attempts, &cause)
+		err := db.QueryRow(`SELECT attempts, error FROM journal_deliveries WHERE subscriber = $1 AND organization_id = $2`, bad.subscriber(), org).Scan(&attempts, &cause)
 		return err == nil && attempts == 1
 	})
 	if cause != "broken" {
-		t.Fatalf("failing row last_error = %q, want the reaction's error", cause)
+		t.Fatalf("failing row error = %q, want the reaction's error", cause)
 	}
 }
 

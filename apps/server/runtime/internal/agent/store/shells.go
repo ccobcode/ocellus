@@ -71,7 +71,7 @@ func (s *Store) AllRunningShells(ctx context.Context) ([]*session.Shell, error) 
 // EndShell 幂等结束运行中的后台 shell 并同步会话状态; 已结束时返回 nil.
 func (tx *Tx) EndShell(ctx context.Context, id int64, reason string, exit *int) (*session.Shell, error) {
 	sh, err := scanShell(tx.q.QueryRowContext(ctx, `
-UPDATE agent_shells SET status='ended', end_reason=$2, exit_code=$3, ended_at=now() WHERE id=$1 AND status='running' RETURNING `+shellCols, id, reason, exit))
+UPDATE agent_shells SET status='ended', end_reason=$2, exit_code=$3, ended_at=now(), updated_at=now() WHERE id=$1 AND status='running' RETURNING `+shellCols, id, reason, exit))
 	if errors.Is(err, ErrNotFound) {
 		return nil, nil
 	}

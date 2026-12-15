@@ -354,7 +354,7 @@ export async function decide(store, request = {}) {
             const after = await store.recordPlannerFailure(planner.label, endedRounds, error);
             if (after?.exhaustedAt && !before)
                 console.error(
-                    `planner ${planner.label} failed to end normally ${after.retries} rounds in a row, retrying every 30 minutes: ${after.lastError || p.end_reason}`,
+                    `planner ${planner.label} failed to end normally ${after.retries} rounds in a row, retrying every 30 minutes: ${after.error || p.end_reason}`,
                 );
         }
         planner = await store.currentPlanner();

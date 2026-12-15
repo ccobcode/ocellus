@@ -33,7 +33,7 @@ func (u *unit) stepSuspended(s *session.Session) bool {
 		u.endSuspended(s, nil, loop.EndTimeout)
 		return true
 	}
-	if s.Deadline != nil && !time.Now().Before(*s.Deadline) {
+	if s.DeadlineAt != nil && !time.Now().Before(*s.DeadlineAt) {
 		u.endSuspended(s, batch, loop.EndTimeout)
 		return true
 	}

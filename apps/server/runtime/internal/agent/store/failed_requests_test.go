@@ -27,7 +27,7 @@ func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 	a, b := mk("planner"), mk("worker")
 	full := FailedRequest{
 		SessionID: a.ID, RootSessionID: a.ID, WorkspaceID: workspace, Role: "planner", Seq: 7, Kind: "turn", Format: "anthropic", Model: "m",
-		URL: "https://api.example.com/v1/messages", Status: 400, RequestID: "req_1", Cause: "invalid_request", Error: "bad\x00 request",
+		URL: "https://api.example.com/v1/messages", HTTPStatus: 400, RequestID: "req_1", Cause: "invalid_request", Error: "bad\x00 request",
 		Attempts:       json.RawMessage(`[{"at":"2026-11-03T00:00:00Z","ms":12,"status":400,"error":"bad\u0000"}]`),
 		RequestHeaders: map[string]string{"Anthropic-Version": "2023-06-01"}, RequestBody: `{"messages":[1,2]}`, MessagesOmitted: 3,
 		ResponseHeaders: map[string]string{"Request-Id": "req_1"}, ResponseBody: "tail \xe4\xb8", ResponseSize: 99,

@@ -124,7 +124,7 @@ func wakeDue(s *session.Session, now time.Time) bool {
 	case s.Stopping() || s.Phase == session.PhaseNone:
 		return false
 	case s.Suspended():
-		return s.Deadline != nil && !now.Before(*s.Deadline)
+		return s.DeadlineAt != nil && !now.Before(*s.DeadlineAt)
 	}
 	return true
 }
@@ -634,8 +634,8 @@ func (u *unit) endOf(s *session.Session, res loop.Result) End {
 func (u *unit) resumeRound(s *session.Session, r *role.Role, batch []loop.BatchCall) bool {
 	h := u.h
 	deadline := time.Now().Add(h.roundTimeout(r))
-	if s.Deadline != nil {
-		deadline = *s.Deadline
+	if s.DeadlineAt != nil {
+		deadline = *s.DeadlineAt
 	}
 	tctx, cancel := withDeadline(background(), deadline)
 	u.setCancel(cancel)

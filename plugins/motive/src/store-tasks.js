@@ -67,14 +67,14 @@ export const taskMethods = {
     /** 记录 planner 异常轮次并按 RETRY_BACKOFF 排程接续 (同一轮去重; 第 5 次起记 exhausted_at 并转入 PLANNER_SLOW_RETRY). */
     async recordPlannerFailure(label, round, error = "") {
         const planner = await this._get(
-            "SELECT failed_round,retries,last_error,exhausted_at FROM planners WHERE workspace_id=$ws AND team_id=? AND label=?",
+            "SELECT failed_round,retries,error,exhausted_at FROM planners WHERE workspace_id=$ws AND team_id=? AND label=?",
             this.teamID,
             label,
         );
         if (!planner) return null;
         if (planner.failed_round === round) {
-            if (str(error).trim() && !planner.last_error)
-                await this.patch("planners", { team_id: this.teamID, label }, { last_error: str(error).trim() });
+            if (str(error).trim() && !planner.error)
+                await this.patch("planners", { team_id: this.teamID, label }, { error: str(error).trim() });
             return await this.currentPlanner();
         }
         const retries = planner.retries + 1;
@@ -86,7 +86,7 @@ export const taskMethods = {
                 failed_round: round,
                 retries,
                 next_retry_at: now() + (exhausted ? PLANNER_SLOW_RETRY : RETRY_BACKOFF[retries - 1]),
-                last_error: str(error).trim(),
+                error: str(error).trim(),
                 exhausted_at: planner.exhausted_at ?? (exhausted ? now() : null),
             },
         );
@@ -102,7 +102,7 @@ export const taskMethods = {
             await this.patch(
                 "planners",
                 { team_id: this.teamID, label },
-                { retries: 0, next_retry_at: null, last_error: "", exhausted_at: null },
+                { retries: 0, next_retry_at: null, error: "", exhausted_at: null },
             );
     },
     /** 返回常驻专家当代登记 (未登记时返回只读第 1 代视图, 首次 assignResident 时落库). */
@@ -1111,7 +1111,7 @@ export const taskMethods = {
             const retry = await this.dispatchRetry(dispatchID);
             const message = str(error).trim() || "Network or upstream request interrupted";
             if (retry?.attempts && retry.failedRound === round)
-                return { attempts: retry.attempts, error: retry.lastError, exhausted: false };
+                return { attempts: retry.attempts, error: retry.error, exhausted: false };
             const attempts = (retry?.attempts ?? 0) + 1;
             const exhausted = attempts > RETRY_BACKOFF.length;
             await this.put(
@@ -1121,9 +1121,9 @@ export const taskMethods = {
                     attempts,
                     failed_round: round,
                     next_retry_at: exhausted ? null : now() + RETRY_BACKOFF[attempts - 1],
-                    last_error: message,
+                    error: message,
                 },
-                { conflict: { on: ["dispatch_id"], set: ["attempts", "failed_round", "next_retry_at", "last_error"] } },
+                { conflict: { on: ["dispatch_id"], set: ["attempts", "failed_round", "next_retry_at", "error"] } },
             );
             return { attempts, error: message, exhausted };
         });

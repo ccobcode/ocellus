@@ -74,7 +74,7 @@ func (s *Service) UpsertPath(ctx context.Context, by journal.Actor, in PathInput
 func (s *Service) DeletePath(ctx context.Context, by journal.Actor, id int64) error {
 	return s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		var key string
-		var org sql.NullInt64
+		var org int64
 		err := tx.QueryRowContext(ctx, `DELETE FROM paths WHERE id = $1 RETURNING key, organization_id`, id).Scan(&key, &org)
 		if errors.Is(err, sql.ErrNoRows) {
 			return NotFoundError{Msg: fmt.Sprintf("path %d not found", id), Key: "path.notFound", Args: map[string]any{"id": id}}
@@ -82,7 +82,7 @@ func (s *Service) DeletePath(ctx context.Context, by journal.Actor, id int64) er
 		if err != nil {
 			return err
 		}
-		tx.Record(entry(org.Int64, journal.KindPath, id, journal.OpDeleted, by, map[string]any{"key": key}))
+		tx.Record(entry(org, journal.KindPath, id, journal.OpDeleted, by, map[string]any{"key": key}))
 		return nil
 	})
 }
@@ -97,7 +97,7 @@ func (s *Service) GetPath(ctx context.Context, id, orgID int64) (Path, error) {
 	if err != nil {
 		return Path{}, err
 	}
-	if orgID > 0 && (p.OrganizationID == nil || *p.OrganizationID != orgID) {
+	if orgID > 0 && p.OrganizationID != orgID {
 		return Path{}, NotFoundError{Msg: fmt.Sprintf("path %d not found", id), Key: "path.notFound", Args: map[string]any{"id": id}}
 	}
 	return p, nil

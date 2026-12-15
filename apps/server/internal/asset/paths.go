@@ -15,7 +15,7 @@ import (
 type Path struct {
 	ID             int64     `json:"id"`
 	Key            string    `json:"key"`
-	OrganizationID *int64    `json:"organization_id,omitempty"`
+	OrganizationID int64     `json:"organization_id"`
 	Host           string    `json:"host"`
 	Port           int       `json:"port"`
 	Method         string    `json:"method"`

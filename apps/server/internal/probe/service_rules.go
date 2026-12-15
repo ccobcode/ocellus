@@ -37,10 +37,10 @@ func (s *Service) CreateRule(ctx context.Context, actor journal.Actor, r Rule) (
 	}
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		if err := tx.QueryRowContext(ctx, `
-			INSERT INTO probe_rules (key, name, kind, category, pattern, spec, description, enabled, status, remark)
-			VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10)
+			INSERT INTO probe_rules (key, name, kind, category, pattern, spec, description, enabled, remark)
+			VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)
 			RETURNING id, created_at, updated_at`,
-			r.Key, r.Name, r.Kind, r.Category, r.Pattern, string(r.Spec), r.Description, r.Enabled, r.Status, r.Remark,
+			r.Key, r.Name, r.Kind, r.Category, r.Pattern, string(r.Spec), r.Description, r.Enabled, r.Remark,
 		).Scan(&r.ID, &r.CreatedAt, &r.UpdatedAt); err != nil {
 			return ruleWriteErr(err, r.Name)
 		}
@@ -112,10 +112,10 @@ func (s *Service) UpdateRule(ctx context.Context, actor journal.Actor, id int64,
 		}
 		err = tx.QueryRowContext(ctx, `
 			UPDATE probe_rules SET key = $1, name = $2, kind = $3, category = $4, pattern = $5, spec = $6::jsonb, description = $7,
-				enabled = $8, status = $9, remark = $10
-			WHERE id = $11
+				enabled = $8, remark = $9
+			WHERE id = $10
 			RETURNING updated_at`,
-			next.Key, next.Name, next.Kind, next.Category, next.Pattern, string(next.Spec), next.Description, next.Enabled, next.Status, next.Remark, id,
+			next.Key, next.Name, next.Kind, next.Category, next.Pattern, string(next.Spec), next.Description, next.Enabled, next.Remark, id,
 		).Scan(&next.UpdatedAt)
 		if err != nil {
 			return ruleWriteErr(err, next.Name)

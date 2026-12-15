@@ -35,7 +35,7 @@ func TestAskUserQuestionResumesOriginalCall(t *testing.T) {
 			return false
 		}
 		q = list[0]
-		return ss.Deadline == nil
+		return ss.DeadlineAt == nil
 	})
 	time.Sleep(350 * time.Millisecond)
 	a := question.Answers{"Which database?": "PostgreSQL"}

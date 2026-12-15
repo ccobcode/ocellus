@@ -74,7 +74,7 @@ func (q *Queue) Done(ctx context.Context, ids []int64) error {
 
 func (q *Queue) Retry(ctx context.Context, ids []int64, attempts int, delay time.Duration, cause string) error {
 	_, err := q.db.ExecContext(ctx, `
-		UPDATE journal_deliveries SET attempts = $2, next_attempt_at = now() + $3::float8 * interval '1 second', last_error = $4
+		UPDATE journal_deliveries SET attempts = $2, next_attempt_at = now() + $3::float8 * interval '1 second', error = $4
 		WHERE id = ANY($1)`, ids, attempts, delay.Seconds(), clip(cause))
 	return err
 }
@@ -105,12 +105,12 @@ func (q *Queue) resync(ctx context.Context, subscriber string, organizationID in
 		return fmt.Errorf("journal: drop deliveries folded into a resync: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO journal_deliveries (subscriber, organization_id, next_attempt_at, last_error)
+		INSERT INTO journal_deliveries (subscriber, organization_id, next_attempt_at, error)
 		VALUES ($1, $2, now() + $3::float8 * interval '1 second', $4)
 		ON CONFLICT (subscriber, organization_id) WHERE journal_id IS NULL DO UPDATE SET
 			next_attempt_at = CASE WHEN journal_deliveries.next_attempt_at <= now() THEN EXCLUDED.next_attempt_at
 				ELSE journal_deliveries.next_attempt_at END,
-			last_error = EXCLUDED.last_error`, subscriber, organizationID, delay.Seconds(), clip(cause)); err != nil {
+			error = EXCLUDED.error`, subscriber, organizationID, delay.Seconds(), clip(cause)); err != nil {
 		return fmt.Errorf("journal: insert a resync delivery: %w", err)
 	}
 	return tx.Commit()

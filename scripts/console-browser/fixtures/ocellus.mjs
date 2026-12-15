@@ -307,7 +307,6 @@ export const probeRuleRow = {
     spec: {},
     description: "Tables holding user accounts",
     enabled: true,
-    status: "active",
     created_at: iso,
     updated_at: iso,
 };

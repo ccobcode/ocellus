@@ -41,7 +41,7 @@ func (h *Harness) recordFailedRequest(tx *store.Tx, s *session.Session, cause er
 		err = tx.Optional(background(), func() error {
 			return tx.RecordFailedRequest(background(), store.FailedRequest{
 				SessionID: s.ID, RootSessionID: s.RootSessionID, WorkspaceID: s.WorkspaceID, Role: s.Role, Seq: errMsg.Seq, Kind: fr.Kind,
-				Format: fr.Format, Model: fr.Model, URL: fr.URL, Status: fr.Status, RequestID: fr.RequestID, Cause: fr.Cause,
+				Format: fr.Format, Model: fr.Model, URL: fr.URL, HTTPStatus: fr.Status, RequestID: fr.RequestID, Cause: fr.Cause,
 				Error: cause.Error(), Attempts: attempts, RequestHeaders: fr.RequestHeaders, RequestBody: string(fr.RequestBody),
 				MessagesOmitted: fr.MessagesOmitted, ResponseHeaders: fr.ResponseHeaders, ResponseBody: string(fr.ResponseBody),
 				ResponseSize: fr.ResponseSize,

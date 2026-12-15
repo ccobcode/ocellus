@@ -54,8 +54,8 @@ type Session struct {
 	Error      string     `json:"error,omitempty"`
 	ErrorModel string     `json:"error_model,omitempty"`
 	ErroredAt  *time.Time `json:"errored_at,omitempty"`
-	// Deadline 为当前轮墙钟截止时间, 仅执行与挂起阶段有效 (等待用户答复期间暂停并置 nil, 停机期间时间继续流逝).
-	Deadline *time.Time `json:"deadline,omitempty"`
+	// DeadlineAt 为当前轮墙钟截止时间, 仅执行与挂起阶段有效 (等待用户答复期间暂停并置 nil, 停机期间时间继续流逝).
+	DeadlineAt *time.Time `json:"deadline_at,omitempty"`
 	// Batch 在 PhaseSuspended 阶段保存挂起工具调用批次 (loop.BatchCall JSON 数组).
 	Batch json.RawMessage `json:"batch,omitempty"`
 	// ReadOnlyReason 非空表示会话只读 (role_gone, orchestrator_gone, 读取时含 trashed), 拒绝新输入.

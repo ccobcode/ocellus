@@ -515,7 +515,7 @@ export const page = (msgs) => ({ messages: msgs, workspace_id: 101, refs: {} });
 export const failedRequests = [
     [71, "rate_limit", "gpt-5", 429, "Too many requests"],
     [72, "auth", "claude-opus-4-1-20250805", 401, "Invalid API key"],
-].map(([id, cause, model, status, error]) => ({
+].map(([id, cause, model, httpStatus, error]) => ({
     id,
     session_id: 1011,
     root_session_id: 1011,
@@ -526,7 +526,7 @@ export const failedRequests = [
     format: "openai",
     model,
     url: "https://api.example.test/v1",
-    status,
+    http_status: httpStatus,
     request_id: "",
     cause,
     error,

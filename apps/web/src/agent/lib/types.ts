@@ -62,7 +62,7 @@ export interface AgentSession {
     errored_at?: string;
     /** Automator 对顶层会话的自动重试计划; attempt > max 表示重试耗尽待人工处理. */
     retry_plan?: { attempt: number; max: number; next_at: string } | null;
-    deadline?: string;
+    deadline_at?: string;
     batch?: unknown[];
     /** 非空时会话只读 (Role 或 Automator 已缺失). */
     read_only_reason?: "role_gone" | "orchestrator_gone";
@@ -465,7 +465,7 @@ export interface AgentFailedRequest {
     format: string;
     model: string;
     url: string;
-    status: number;
+    http_status: number;
     request_id: string;
     cause: FailedRequestCause;
     error: string;

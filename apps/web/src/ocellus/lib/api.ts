@@ -55,7 +55,7 @@ export interface CaptchaData {
 export interface PathRecord {
     id: number;
     key: string;
-    organization_id?: number | null;
+    organization_id: number;
     host: string;
     port: number;
     method: string;
@@ -776,7 +776,6 @@ export interface Fingerprint {
     rule_dsl: string;
     description?: string;
     enabled: boolean;
-    status: string;
     remark?: string;
     created_at: string;
     updated_at: string;
@@ -967,7 +966,6 @@ export interface ProbeRule {
     spec: Record<string, unknown>;
     description?: string;
     enabled: boolean;
-    status: string;
     remark?: string;
     created_at: string;
     updated_at: string;

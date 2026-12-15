@@ -80,11 +80,6 @@ func normalizeRule(r *Rule) error {
 		}
 		return err
 	}
-	if r.Enabled {
-		r.Status = "active"
-	} else {
-		r.Status = "disabled"
-	}
 	return nil
 }
 
@@ -101,14 +96,14 @@ func ruleWriteErr(err error, name string) error {
 	return err
 }
 
-const ruleCols = `id, key, name, kind, category, pattern, spec, COALESCE(description, ''), enabled, status, remark, created_at, updated_at`
+const ruleCols = `id, key, name, kind, category, pattern, spec, COALESCE(description, ''), enabled, remark, created_at, updated_at`
 
 func scanRule(scan func(...any) error) (Rule, error) {
 	var r Rule
 	var spec []byte
 	err := scan(
 		&r.ID, &r.Key, &r.Name, &r.Kind, &r.Category, &r.Pattern, &spec,
-		&r.Description, &r.Enabled, &r.Status, &r.Remark, &r.CreatedAt, &r.UpdatedAt,
+		&r.Description, &r.Enabled, &r.Remark, &r.CreatedAt, &r.UpdatedAt,
 	)
 	if len(spec) == 0 {
 		r.Spec = json.RawMessage(`{}`)

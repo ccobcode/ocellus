@@ -203,7 +203,7 @@ test("planner failure: a round without a batch (a message the user sent directly
     assert.equal(retry.key, "retry:planner:3", "失败当下就接续");
     assert.match(eventIn(retry.text, "planner.retried").body_markdown, /^上一轮没有正常结束 \(404 Not Found\)\n\n/);
     assert.deepEqual(
-        [(await store.currentPlanner()).retries, (await store.currentPlanner()).lastError],
+        [(await store.currentPlanner()).retries, (await store.currentPlanner()).error],
         [1, "404 Not Found"],
     );
     for (const round of [4, 5, 6]) {
@@ -216,7 +216,7 @@ test("planner failure: a round without a batch (a message the user sent directly
     const stopped = await decide(store, failure(7));
     assert.deepEqual(stopped, []);
     const planned = await store.currentPlanner();
-    assert.deepEqual([planned.retries, planned.lastError, planned.exhaustedAt > 0], [5, "404 Not Found", true]);
+    assert.deepEqual([planned.retries, planned.error, planned.exhaustedAt > 0], [5, "404 Not Found", true]);
     assert.ok(planned.nextRetryAt - Math.floor(Date.now() / 1000) >= 1799, "30 分钟后再试");
     assert.deepEqual(await decide(store, timer(7)), [], "慢速重试未到期");
     assert.ok(

@@ -157,7 +157,6 @@ export const fingerprintRows = [
         rule_dsl: 'http.header="X-Sample-App" && http.body.title="SampleApp"',
         description: "Identifies SampleApp HTTP header and HTML title",
         enabled: true,
-        status: "active",
         created_at: iso,
         updated_at: iso,
     },

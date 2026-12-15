@@ -398,9 +398,9 @@ func TestRoundsAndQuestions(t *testing.T) {
 	f.tx(func(tx *Tx) error { return tx.SetBatch(ctx, s.ID, batch) })
 	var remaining *int64
 	f.must(st.q.QueryRowContext(ctx, `SELECT question_timeout FROM agent_sessions WHERE id=$1`, s.ID).Scan(&remaining))
-	if got := f.get(s.ID); got.Deadline != nil || got.Phase != session.PhaseSuspended || string(got.Batch) != string(batch) ||
+	if got := f.get(s.ID); got.DeadlineAt != nil || got.Phase != session.PhaseSuspended || string(got.Batch) != string(batch) ||
 		remaining == nil || *remaining < int64(59*time.Minute/time.Microsecond) || *remaining > int64(time.Hour/time.Microsecond) {
-		t.Fatalf("waiting for the user pauses the deadline: %v %s %v", got.Deadline, got.Phase, remaining)
+		t.Fatalf("waiting for the user pauses the deadline: %v %s %v", got.DeadlineAt, got.Phase, remaining)
 	}
 	if list, err := st.SuspendedSessions(ctx); err != nil || len(list) != 1 {
 		t.Fatalf("suspended sessions: %v %v", idsOf(list), err)
@@ -414,8 +414,8 @@ func TestRoundsAndQuestions(t *testing.T) {
 	}
 	f.tx(func(tx *Tx) error { return tx.ClearBatch(ctx, s.ID) })
 	f.tx(func(tx *Tx) error { return tx.SetBatch(ctx, s.ID, batch) })
-	if got := f.get(s.ID); got.Deadline == nil || got.Deadline.Before(time.Now().Add(58*time.Minute)) || got.Deadline.After(time.Now().Add(time.Hour)) {
-		t.Fatalf("the answer resumes the remaining time: %v", got.Deadline)
+	if got := f.get(s.ID); got.DeadlineAt == nil || got.DeadlineAt.Before(time.Now().Add(58*time.Minute)) || got.DeadlineAt.After(time.Now().Add(time.Hour)) {
+		t.Fatalf("the answer resumes the remaining time: %v", got.DeadlineAt)
 	}
 	f.must(st.q.QueryRowContext(ctx, `SELECT question_timeout FROM agent_sessions WHERE id=$1`, s.ID).Scan(&remaining))
 	if remaining != nil {

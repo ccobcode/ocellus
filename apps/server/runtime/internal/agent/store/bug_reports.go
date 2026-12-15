@@ -136,7 +136,7 @@ FROM agent_bug_reports`).Scan(&open, &archived)
 
 // SetBugReportArchived 设置或清除 archived_at (已归档时保留已有时间戳); 不存在返回 ErrNotFound.
 func (s *Store) SetBugReportArchived(ctx context.Context, id int64, archived bool) error {
-	res, err := s.q.ExecContext(ctx, `UPDATE agent_bug_reports SET archived_at = CASE WHEN $2 THEN COALESCE(archived_at, now()) ELSE NULL END WHERE id = $1`, id, archived)
+	res, err := s.q.ExecContext(ctx, `UPDATE agent_bug_reports SET archived_at = CASE WHEN $2 THEN COALESCE(archived_at, now()) ELSE NULL END, updated_at = now() WHERE id = $1`, id, archived)
 	if err != nil {
 		return err
 	}

@@ -63,7 +63,7 @@ func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 		if s.Stopping() || !s.InRound() {
 			continue
 		}
-		expired := s.Deadline != nil && !now.Before(*s.Deadline)
+		expired := s.DeadlineAt != nil && !now.Before(*s.DeadlineAt)
 		if s.Phase == session.PhaseRunning {
 			end := EndRestart
 			if expired {
@@ -92,8 +92,8 @@ func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 		if s.Stopping() {
 			continue
 		}
-		if s.Deadline != nil {
-			h.scheduleDeadline(s.ID, *s.Deadline)
+		if s.DeadlineAt != nil {
+			h.scheduleDeadline(s.ID, *s.DeadlineAt)
 		}
 		h.mu.Lock()
 		h.held[s.ID] = true

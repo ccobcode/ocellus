@@ -133,7 +133,7 @@ test("a team writes bodies per kind under planner in template.yaml: this workspa
     assert.deepEqual(eventsIn(batch), eventsIn(plainBatch));
     const continued = await as("custom", async () => await continueText(store));
     assert.equal(eventIn(continued, "planner.continued").body_markdown, "接着做完这一批.");
-    const retry = async (lastError) => await as("custom", async () => await retryPlannerText(store, { lastError }));
+    const retry = async (error) => await as("custom", async () => await retryPlannerText(store, { error }));
     assert.equal(eventIn(await retry("529"), "planner.retried").body_markdown, "上一轮出错了 (529), 接着做.");
     assert.equal(eventIn(await retry(""), "planner.retried").body_markdown, "上一轮出错了, 接着做.");
     await customTemplate(dir, "minimal", ["planner:", "    baseline: |", "        {{cursor}}"]);

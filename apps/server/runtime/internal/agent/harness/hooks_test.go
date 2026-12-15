@@ -1586,7 +1586,7 @@ func TestAnArrivedResultLeftInThePersistedBatchPassesPostToolUseAfterARestart(t 
 	if _, err := db.Exec(`UPDATE agent_sessions SET batch=$2 WHERE id=$1`, s.ID, string(raw)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`UPDATE agent_sessions SET status='stopped', phase='none', deadline=NULL, batch=NULL WHERE id=$1`, child); err != nil {
+	if _, err := db.Exec(`UPDATE agent_sessions SET status='stopped', phase='none', deadline_at=NULL, batch=NULL WHERE id=$1`, child); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`UPDATE agent_rounds SET ended_at=now(), end_reason='stop' WHERE session_id=$1 AND ended_at IS NULL`, child); err != nil {

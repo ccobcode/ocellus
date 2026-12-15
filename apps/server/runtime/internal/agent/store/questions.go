@@ -105,7 +105,7 @@ func (s *Store) AnswerUserQuestion(ctx context.Context, id int64, answers questi
 		if err != nil {
 			return err
 		}
-		out, err = scanQuestion(tx.q.QueryRowContext(ctx, `UPDATE agent_user_questions SET status=$2,answers=$3,answered_by=$4,answered_at=now() WHERE id=$1 RETURNING `+questionCols,
+		out, err = scanQuestion(tx.q.QueryRowContext(ctx, `UPDATE agent_user_questions SET status=$2,answers=$3,answered_by=$4,answered_at=now(),updated_at=now() WHERE id=$1 RETURNING `+questionCols,
 			id, question.StatusAnswered, string(raw), by))
 		tx.touch(q.SessionID, AspectQuestions)
 		return err
@@ -114,7 +114,7 @@ func (s *Store) AnswerUserQuestion(ctx context.Context, id int64, answers questi
 }
 
 func (s *Store) CancelUserQuestions(ctx context.Context, sessionID int64) error {
-	_, err := s.touchReturned(ctx, AspectQuestions, `UPDATE agent_user_questions SET status=$2 WHERE session_id=$1 AND status=$3 RETURNING session_id`,
+	_, err := s.touchReturned(ctx, AspectQuestions, `UPDATE agent_user_questions SET status=$2, updated_at=now() WHERE session_id=$1 AND status=$3 RETURNING session_id`,
 		sessionID, question.StatusCancelled, question.StatusOpen)
 	return err
 }

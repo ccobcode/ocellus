@@ -81,7 +81,7 @@ func (s *Store) FireSchedule(ctx context.Context, sc Schedule, next *time.Time) 
 	if next == nil {
 		ids, err = s.touchReturned(ctx, AspectSchedules, `DELETE FROM agent_schedules WHERE id=$1 AND next_at=$2 RETURNING session_id`, sc.ID, sc.NextAt)
 	} else {
-		ids, err = s.touchReturned(ctx, AspectSchedules, `UPDATE agent_schedules SET next_at=$3, fired=fired+1 WHERE id=$1 AND next_at=$2 RETURNING session_id`, sc.ID, sc.NextAt, *next)
+		ids, err = s.touchReturned(ctx, AspectSchedules, `UPDATE agent_schedules SET next_at=$3, fired=fired+1, updated_at=now() WHERE id=$1 AND next_at=$2 RETURNING session_id`, sc.ID, sc.NextAt, *next)
 	}
 	return len(ids) > 0, err
 }

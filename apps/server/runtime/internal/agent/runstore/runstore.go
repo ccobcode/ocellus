@@ -227,7 +227,8 @@ func (s *Store) SetTeamSession(ctx context.Context, teamID int64, label string, 
 	res, err := s.st.ExecContext(ctx, `
 UPDATE agent_team_sessions
 SET pinned = COALESCE($3, pinned),
-    attention = COALESCE($4, attention)
+    attention = COALESCE($4, attention),
+    updated_at = now()
 WHERE team_id=$1 AND label=$2`, teamID, label, pinned, attention)
 	if err != nil {
 		return false, err
@@ -246,7 +247,7 @@ func (s *Store) SetRetryPlan(ctx context.Context, teamID int64, label string, pl
 		}
 		raw = string(b)
 	}
-	res, err := s.st.ExecContext(ctx, `UPDATE agent_team_sessions SET retry_plan=$3 WHERE team_id=$1 AND label=$2`, teamID, label, raw)
+	res, err := s.st.ExecContext(ctx, `UPDATE agent_team_sessions SET retry_plan=$3, updated_at=now() WHERE team_id=$1 AND label=$2`, teamID, label, raw)
 	if err != nil {
 		return false, err
 	}
@@ -409,7 +410,7 @@ func (s *Store) Sent(ctx context.Context, teamID int64, key string) (bool, error
 }
 
 func (s *Store) Timer(ctx context.Context, rule string) (last time.Time, ok bool, err error) {
-	err = s.st.QueryRowContext(ctx, `SELECT last_fired FROM agent_timers WHERE rule=$1`, rule).Scan(&last)
+	err = s.st.QueryRowContext(ctx, `SELECT last_fired_at FROM agent_timers WHERE rule=$1`, rule).Scan(&last)
 	if errors.Is(err, sql.ErrNoRows) {
 		return time.Time{}, false, nil
 	}
@@ -418,7 +419,7 @@ func (s *Store) Timer(ctx context.Context, rule string) (last time.Time, ok bool
 
 func (s *Store) SetTimer(ctx context.Context, rule string, t time.Time) error {
 	_, err := s.st.ExecContext(ctx, `
-INSERT INTO agent_timers (rule, last_fired) VALUES ($1,$2)
-ON CONFLICT (rule) DO UPDATE SET last_fired=EXCLUDED.last_fired`, rule, t)
+INSERT INTO agent_timers (rule, last_fired_at) VALUES ($1,$2)
+ON CONFLICT (rule) DO UPDATE SET last_fired_at=EXCLUDED.last_fired_at`, rule, t)
 	return err
 }

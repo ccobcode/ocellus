@@ -695,7 +695,7 @@ test("planner continuation backoff: recorded once per round; first immediately, 
         `退避 ${delays.join(" / ")} 秒`,
     );
     const exhausted = await store.recordPlannerFailure(label, 5, "404 Not Found");
-    assert.deepEqual([exhausted.retries, exhausted.lastError], [5, "404 Not Found"]);
+    assert.deepEqual([exhausted.retries, exhausted.error], [5, "404 Not Found"]);
     assert.ok(exhausted.exhaustedAt > 0, "用尽: 记下时间");
     assert.ok(Math.abs((await delay()) - 1800) <= 1, "用尽之后每 30 分钟接续一次 (D14)");
     await store.db.query("UPDATE planners SET exhausted_at=exhausted_at-interval '60 seconds'");
@@ -704,7 +704,7 @@ test("planner continuation backoff: recorded once per round; first immediately, 
     assert.ok(Math.abs((await delay()) - 1800) <= 1);
     await store.resetPlannerRetries(label);
     const fresh = await store.currentPlanner();
-    assert.deepEqual([fresh.retries, fresh.nextRetryAt, fresh.lastError, fresh.exhaustedAt], [0, null, "", null]);
+    assert.deepEqual([fresh.retries, fresh.nextRetryAt, fresh.error, fresh.exhaustedAt], [0, null, "", null]);
 });
 
 test("dispatch retry and nudge: recorded once per round; first retry immediately, then 60/300/900 s backoff, exhausted on the 5th failure; cleared on submission or failure", async (t) => {

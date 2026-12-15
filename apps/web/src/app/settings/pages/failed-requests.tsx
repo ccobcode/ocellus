@@ -99,7 +99,7 @@ export default function FailedRequestsPage() {
                                                 {f.model}
                                             </span>
                                             <span className="w-8 shrink-0 text-right text-xs text-subtle-foreground tabular-nums">
-                                                {f.status || "—"}
+                                                {f.http_status || "—"}
                                             </span>
                                             <span className="w-14 shrink-0 text-right text-xs text-subtle-foreground tabular-nums max-sm:hidden">
                                                 #{f.session_id}

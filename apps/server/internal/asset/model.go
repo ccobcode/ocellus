@@ -498,7 +498,6 @@ type Fingerprint struct {
 	RuleDSL     string    `json:"rule_dsl"`
 	Description string    `json:"description,omitempty"`
 	Enabled     bool      `json:"enabled"`
-	Status      string    `json:"status"`
 	Remark      string    `json:"remark,omitempty"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`

@@ -79,7 +79,7 @@ func (s *Store) SaveProvider(ctx context.Context, p *LLMProvider, setKey bool) (
 					other.Models[i].IsDefault = false
 				}
 				raw, _ := json.Marshal(other.Models)
-				if _, err := tx.q.ExecContext(ctx, `UPDATE agent_providers SET models=$2 WHERE id=$1`, other.ID, raw); err != nil {
+				if _, err := tx.q.ExecContext(ctx, `UPDATE agent_providers SET models=$2, updated_at=now() WHERE id=$1`, other.ID, raw); err != nil {
 					return err
 				}
 			}

@@ -503,8 +503,8 @@ func (h *Harness) scheduleDeadline(id int64, deadline time.Time) {
 }
 
 func (h *Harness) armDeadline(s *session.Session) {
-	if s.Deadline != nil {
-		h.scheduleDeadline(s.ID, *s.Deadline)
+	if s.DeadlineAt != nil {
+		h.scheduleDeadline(s.ID, *s.DeadlineAt)
 		return
 	}
 	h.cancelDeadline(s.ID)

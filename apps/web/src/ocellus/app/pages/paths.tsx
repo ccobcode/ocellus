@@ -185,7 +185,7 @@ export function PathsPage({
                         {scoped ? null : (
                             <OrganizationCell
                                 id={p.organization_id}
-                                name={orgNames.get(p.organization_id ?? 0)}
+                                name={orgNames.get(p.organization_id)}
                                 tab="paths"
                             />
                         )}

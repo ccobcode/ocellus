@@ -90,7 +90,7 @@ func TestSuspendDoesNotSwallowATimeoutThatArrivedWhileRegisteringTheWaitPoint(t 
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"})
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 0, Role: "user", Kind: "input", Parts: json.RawMessage(`[{"type":"text","text":"go"}]`)})
 	_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 1, Role: "assistant", Parts: json.RawMessage(`[{"type":"tool_call","tool_use_id":"t2","name":"SessionSpawn","input":{}}]`)})
-	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline=now() + interval '1 hour'`)
+	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline_at=now() + interval '1 hour'`)
 	cur := mustSession(t, e, s.ID)
 	batch := []loop.BatchCall{{Call: loop.ToolCall{ID: "t2", Name: "SessionSpawn"}, Decision: loop.DecisionAllow, Waiting: &loop.Wait{Kind: waitSessions, IDs: []int64{999}}}}
 	u := &unit{h: e.h, id: s.ID}
@@ -110,7 +110,7 @@ func TestSuspendHonoursWhyTheContextWasCancelled(t *testing.T) {
 		s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"})
 		_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 0, Role: "user", Kind: "input", Parts: json.RawMessage(`[{"type":"text","text":"go"}]`)})
 		_ = e.st.AppendMessage(ctx, &session.Message{SessionID: s.ID, Seq: 1, Role: "assistant", Parts: json.RawMessage(`[{"type":"tool_call","tool_use_id":"t1","name":"Read","input":{}},{"type":"tool_call","tool_use_id":"t2","name":"SessionSpawn","input":{}}]`)})
-		putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline=now() + interval '1 hour'`)
+		putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `deadline_at=now() + interval '1 hour'`)
 		cur := mustSession(t, e, s.ID)
 		done := loop.ToolResult{Output: "READ-OK"}
 		batch := []loop.BatchCall{

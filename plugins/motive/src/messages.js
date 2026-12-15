@@ -125,7 +125,7 @@ export const continueText = async (store) =>
     push("planner.continued", "Continue reasoning", { body_markdown: await plannerText(store, "continuation", {}) });
 export const retryPlannerText = async (store, planner) =>
     push("planner.retried", "Retry reasoning", {
-        body_markdown: await plannerText(store, "retry", { error: planner.lastError ? ` (${planner.lastError})` : "" }),
+        body_markdown: await plannerText(store, "retry", { error: planner.error ? ` (${planner.error})` : "" }),
     });
 
 const UUID_PATTERN = new RegExp(UUID, "gi");
@@ -203,7 +203,7 @@ export const nudgeText = (dispatch) =>
     });
 export const retryText = (dispatch, retry) =>
     dispatchPush(dispatch, "task.retried", "Retry task", {
-        error: retry.lastError,
+        error: retry.error,
         instructions: `An upstream error interrupted the previous round. Earlier submissions remain recorded. The task can resume from the interruption. The completion receipt uses ${submitHint(dispatch)}.`,
     });
 

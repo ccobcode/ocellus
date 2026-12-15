@@ -55,17 +55,17 @@ test("where object: equality, null as IS NULL, arrays as IN, comparisons", async
         ["c", 3],
     ])
         await store.put("planners", { label, sequence });
-    assert.equal(await store.patch("planners", { label: ["a", "b"] }, { last_error: "x" }), 2);
-    assert.equal(await store.patch("planners", { session_id: null, sequence: { gte: 3 } }, { last_error: "y" }), 1);
-    assert.equal(await store.patch("planners", { label: [] }, { last_error: "z" }), 0);
-    assert.equal(await store.drop("planners", { last_error: { not: "x" } }), 1);
+    assert.equal(await store.patch("planners", { label: ["a", "b"] }, { error: "x" }), 2);
+    assert.equal(await store.patch("planners", { session_id: null, sequence: { gte: 3 } }, { error: "y" }), 1);
+    assert.equal(await store.patch("planners", { label: [] }, { error: "z" }), 0);
+    assert.equal(await store.drop("planners", { error: { not: "x" } }), 1);
     assert.deepEqual(
-        (await store._all("SELECT label,last_error FROM planners WHERE workspace_id=$ws ORDER BY label")).map(
-            (row) => ({ ...row }),
-        ),
+        (await store._all("SELECT label,error FROM planners WHERE workspace_id=$ws ORDER BY label")).map((row) => ({
+            ...row,
+        })),
         [
-            { label: "a", last_error: "x" },
-            { label: "b", last_error: "x" },
+            { label: "a", error: "x" },
+            { label: "b", error: "x" },
         ],
     );
     assert.equal(await store.put("planners", { label: "a", sequence: 9 }, { conflict: "ignore" }), 0);
@@ -93,7 +93,7 @@ test("no-op writes keep version and skip cold refresh: a patch matching no row, 
     const node = (await store.nodeByID(knowledge)).version;
     const version = await store.version();
     const writes = store.writes;
-    assert.equal(await store.patch("planners", { label: "missing" }, { last_error: "x" }), 0);
+    assert.equal(await store.patch("planners", { label: "missing" }, { error: "x" }), 0);
     assert.equal(await store.patch("planners", { label: "a" }, { sequence: 1 }), 0);
     assert.equal(await store.update(knowledge, { claim: "claim", updated_at: 99 }), 0);
     assert.equal(

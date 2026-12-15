@@ -522,7 +522,7 @@ func TestRoundEndSeesItsOwnQueueAndBackgroundStateIsRunning(t *testing.T) {
 	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: p.ID, Kind: session.InputUser, Text: "first"}); err != nil {
 		t.Fatal(err)
 	}
-	putInRound(t, db, p.ID, 1, 0, session.PhaseRunning, `deadline = now() + interval '1 hour'`) // 假装第一条输入的这一轮在跑
+	putInRound(t, db, p.ID, 1, 0, session.PhaseRunning, `deadline_at = now() + interval '1 hour'`) // 假装第一条输入的这一轮在跑
 	if err := e.st.InTx(ctx, func(tx *store.Tx) error {
 		if _, err := tx.Session(ctx, p.ID); err != nil {
 			return err
@@ -863,7 +863,7 @@ func TestSettleForStopOnlyLooksAtTheCurrentRoundForAnExistingResult(t *testing.T
 	add(4, "user", `[{"type":"text","text":"two"}]`)
 	add(5, "assistant", `[{"type":"tool_call","tool_use_id":"t1","name":"Read","input":{}},{"type":"tool_call","tool_use_id":"t2","name":"SessionSpawn","input":{}}]`)
 	pastRound(t, db, s.ID, 1, 0, 3, "natural")
-	putInRound(t, db, s.ID, 2, 4, session.PhaseRunning, `deadline=now() + interval '1 hour'`)
+	putInRound(t, db, s.ID, 2, 4, session.PhaseRunning, `deadline_at=now() + interval '1 hour'`)
 	cur := mustSession(t, e, s.ID)
 	done := loop.ToolResult{Output: "READ-NEW"}
 	batch := []loop.BatchCall{

@@ -68,11 +68,6 @@ func normalizeFingerprint(fp *Fingerprint) error {
 		return invalidf("invalid rule_dsl syntax")
 	}
 	fp.RuleDSL = dsl
-	if fp.Enabled {
-		fp.Status = "active"
-	} else {
-		fp.Status = "disabled"
-	}
 	return nil
 }
 
@@ -89,13 +84,13 @@ func fingerprintWriteErr(err error, name string) error {
 	return err
 }
 
-const fingerprintCols = `id, key, name, category, rule_dsl, COALESCE(description, ''), enabled, status, remark, created_at, updated_at`
+const fingerprintCols = `id, key, name, category, rule_dsl, COALESCE(description, ''), enabled, remark, created_at, updated_at`
 
 func scanFingerprint(scan func(...any) error) (Fingerprint, error) {
 	var fp Fingerprint
 	err := scan(
 		&fp.ID, &fp.Key, &fp.Name, &fp.Category, &fp.RuleDSL,
-		&fp.Description, &fp.Enabled, &fp.Status, &fp.Remark, &fp.CreatedAt, &fp.UpdatedAt,
+		&fp.Description, &fp.Enabled, &fp.Remark, &fp.CreatedAt, &fp.UpdatedAt,
 	)
 	return fp, err
 }

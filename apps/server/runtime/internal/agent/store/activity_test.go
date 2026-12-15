@@ -57,7 +57,7 @@ func TestActivityCountsRoundsByLocalDayAndReportsWhatLiveSessionsAreDoing(t *tes
 	msg(a, 4, 2, "user", "synthetic", `[{"type":"text","text":"<task-notification>...</task-notification>"}]`, at(2, 0, 30))
 	msg(a, 5, 2, "assistant", "", `[{"type":"text","text":"先读一下"},{"type":"tool_call","name":"Read","input":{"file_path":"/workspace/a.md"}}]`, at(2, 0, 31))
 	round(a, 2, RoundRun, at(2, 0, 30), time.Time{}, "")
-	if _, err := db.Exec(`UPDATE agent_sessions SET status='running', phase='running', deadline=now() + interval '1 hour' WHERE id=$1`, a); err != nil {
+	if _, err := db.Exec(`UPDATE agent_sessions SET status='running', phase='running', deadline_at=now() + interval '1 hour' WHERE id=$1`, a); err != nil {
 		t.Fatal(err)
 	}
 

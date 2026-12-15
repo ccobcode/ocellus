@@ -143,7 +143,6 @@ type Rule struct {
 	Spec        json.RawMessage `json:"spec"`
 	Description string          `json:"description,omitempty"`
 	Enabled     bool            `json:"enabled"`
-	Status      string          `json:"status"`
 	Remark      string          `json:"remark,omitempty"`
 	CreatedAt   time.Time       `json:"created_at"`
 	UpdatedAt   time.Time       `json:"updated_at"`
