@@ -1,4 +1,4 @@
-// Package router 挂载单进程 Ocellus 的 REST 路由, 运行时端点与前端控制台.
+// Package router 挂载 Ocellus 的 REST 路由, 运行时端点与前端控制台.
 package router
 
 import (

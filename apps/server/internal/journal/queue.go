@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Queue 管理持久订阅者的出箱投递 (至少一次语义): 单进程内每订阅者独占一个投递协程, 投完删除, 崩溃后重启重投.
+// Queue 管理持久订阅者的出箱投递 (至少一次语义): 进程内每订阅者独占一个投递协程, 投完删除, 崩溃后重启重投.
 type Queue struct{ db *sql.DB }
 
 func NewQueue(db *sql.DB) *Queue { return &Queue{db: db} }

@@ -20,6 +20,7 @@ ensure_kv() {
         if grep -Eq "^${key}=" "$ENV_FILE" 2>/dev/null; then
             tmp="${ENV_FILE}.tmp.$$"
             sed "s|^${key}=.*|${key}=${val}|" "$ENV_FILE" > "$tmp"
+            chmod 600 "$tmp"
             mv "$tmp" "$ENV_FILE"
         else
             printf '\n%s=%s\n' "$key" "$val" >> "$ENV_FILE"

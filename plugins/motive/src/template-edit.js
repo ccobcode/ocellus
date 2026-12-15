@@ -123,14 +123,14 @@ export function freshID(label, base = "") {
 }
 
 function normalize(input, locale) {
-    if (!input || typeof input !== "object") throw new Error(say(locale, "template is missing", "缺少 template"));
+    if (!input || typeof input !== "object") throw new Error(say(locale, "template is missing", "缺少template"));
     const id = str(input.id);
     if (!NAME.test(id))
         throw new Error(
             say(
                 locale,
                 `Team id ${id || "(empty)"} must start with a lowercase letter and contain only lowercase letters, digits and hyphens`,
-                `工作团队 id ${id || "(空)"} 只能用小写字母开头, 只含小写字母, 数字与连字符`,
+                `工作团队id ${id || "(空)"} 只能用小写字母开头, 只含小写字母, 数字与连字符`,
             ),
         );
     const label = str(input.label);
@@ -165,7 +165,7 @@ function normalize(input, locale) {
         let tools;
         if (role.tools !== undefined && role.tools !== null) {
             if (!Array.isArray(role.tools))
-                throw new Error(say(locale, `${at}: tools must be a list`, `${at} 的 tools 要是列表`));
+                throw new Error(say(locale, `${at}: tools must be a list`, `${at} 的tools要是列表`));
             tools = role.tools
                 .map((item) => (typeof item === "string" ? str(item) : item))
                 .filter((item) => item !== "");
@@ -192,7 +192,7 @@ function normalize(input, locale) {
 
 function plannerTextsInput(value, locale) {
     if (value === undefined || value === null) return {};
-    if (!Array.isArray(value)) throw new Error(say(locale, "planner_texts must be a list", "planner_texts 要是列表"));
+    if (!Array.isArray(value)) throw new Error(say(locale, "planner_texts must be a list", "planner_texts要是列表"));
     return Object.fromEntries(
         value.map((item) => [str(item?.kind), str(item?.text)]).filter(([kind, text]) => kind && text),
     );
@@ -313,7 +313,7 @@ export async function saveTemplate({ template, create = false, locale } = {}) {
     if (create && (existing || fs.existsSync(path.join(userTemplatesDir(), raw.id))))
         throw fail(
             409,
-            say(locale, `Team ${raw.id} already exists; choose another id`, `工作团队 ${raw.id} 已经有了, 换一个 id`),
+            say(locale, `Team ${raw.id} already exists; choose another id`, `工作团队 ${raw.id} 已经有了, 换一个id`),
         );
     if (!create && !existing) throw noTeam(raw.id, locale);
     if (existing) {

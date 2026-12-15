@@ -1,40 +1,37 @@
 # AGENTS.md
 
-Ocellus 是单进程, 单前端的安全审计与持续对抗平台: 管理目标组织的资产, 路径, 指纹, 资源, 漏洞, 测绘与探针, 并让一队 AI 专家在每个组织的工作空间里调查. 产品叫 Ocellus, 内置助手角色叫 Agent. 这份是在本仓库干活的常设规矩; 文档在独立的文档项目, 以 `@docs/<路径>` 引用, 入口是 `@docs/README.md`, 领域边界与数据归属见 `@docs/architecture.md`, 改结构前先读它.
+Ocellus 是私有化安全审计与持续验证平台: 管理目标组织的网络平面, 主机, 资产, 路径, 指纹, 资源, 漏洞, 测绘, 探针, 网桥, Expkit 规则与受管浏览器, 并由多角色 AI 团队在隔离工作空间内持续调查. 产品名为 Ocellus, 内置助手角色名为 Agent.
 
 ## 代码结构
 
-- `apps/server`: Go 后端 (独立 `go.mod`, go 命令一律 `go -C apps/server ...`).
-    - `cmd/ocellus`: 单进程组装根; `cmd/ocellus-node`: 节点程序; `cmd/ocellus-workspace`: 沙箱容器辅助程序.
-    - `internal/`: Ocellus 领域包, 按职责单向分层: 基础设施叶子层 (`config`, `auth`, `pgdb`, `journal`, `docker`, `rule`, `nodeapi`, `dialer`, `prober`, `scanner`), 核心治理层 (`organization`, `node`), 业务领域层 (`asset`, `survey`, `resource`, `finding`, `probe`, `bridge`, `expkit`, `browser`), 入口与适配层 (`hook`, `plugin`, `router`, `wiring`), 节点执行端 `nodeexec`, 架构守卫 `arch`.
-    - `runtime/`: 运行时, 含门面 `runtime.go`, 共用叶子包 `httpx`, `procenv`, `dockersock`, 容器入口 `workspace` 与内部包 `internal/` (`agent`, `editor`, `plugin` 等).
-- `apps/web`: 单页控制台: 运行时界面 (`src/agent`, `src/editor`, `src/window`, `src/app` 等) 与 Ocellus 界面 (`src/ocellus/`).
-- `packages/design`: 设计系统 `@ocellus/design` 与 `/plugin-runtime` 浏览器转发层, 控制台与插件前端共用.
-- `apps/browser`: 浏览器服务, 跑在每个组织自己的浏览器容器里, 见 `@docs/internals/browser.md`.
-- `plugins/motive`: 内置边车插件, 经插件协议 (`plugin.json`) 挂载.
-- `deploy`: 开发时的安装根, 与发布包同一布局; 构建产物与状态不进仓库, 见 `@docs/operations/deployment.md`.
-- `scripts`: 构建与检查脚本.
+- `apps/server`: Go 后端 (独立 `go.mod`, go 命令一律使用 `go -C apps/server ...`).
+    - `cmd/ocellus`: 服务端主程序与组装根; `cmd/ocellus-node`: 扫描节点程序; `cmd/ocellus-workspace`: 沙箱与浏览器容器辅助程序.
+    - `internal/`: Ocellus 领域包, 按单向分层组织: 基础设施叶子层 (`config`, `auth`, `pgdb`, `journal`, `docker`, `rule`, `nodeapi`, `dialer`, `prober`, `scanner`), 核心治理层 (`organization`, `node`), 业务领域层 (`asset`, `survey`, `resource`, `finding`, `probe`, `bridge`, `expkit`, `browser`), 入口与适配层 (`hook`, `plugin`, `router`, `wiring`), 节点执行端 `nodeexec`, 架构守卫 `arch`.
+    - `runtime/`: 独立运行时, 含门面 `runtime.go`, 共用叶子包 `httpx`, `procenv`, `dockersock`, 容器入口 `workspace` 与内部实现 `internal/` (`agent`, `editor`, `plugin`, `arch` 等).
+- `apps/web`: React 单页控制台, 分为下层运行时界面 (`base ← window ← editor ← agent ← plugins ← app`) 与上层 Ocellus 界面 (`src/ocellus/`).
+- `packages/design`: 共享设计系统 `@ocellus/design` 与 `/plugin-runtime` 浏览器转发层, 控制台与插件前端共用.
+- `apps/browser`: 组织独立浏览器容器内运行的 Playwright 服务.
+- `plugins/motive`: 内置边车插件, 经插件协议 (`plugin.json`) 挂载, 提供工作团队, Motive 黑板与图谱视图.
+- `deploy`: 开发安装根, 与发布包保持同一目录布局 (构建产物, `data/`, `runtime/` 与 `.env` 不纳入版本控制).
+- `scripts`: 构建, 控制台浏览器测试, 标点/文案与文档链接检查脚本.
 
-## 命令
+## 常用命令
 
-- `make dev` (末尾加 `hot` 热重载): 构建并启动全栈, 见 `@docs/operations/development.md`.
-- `make release`: 打包四个平台的发布包, 见 `@docs/operations/deployment.md`.
-- 日常改动跑直接关联的检查; 合并与发版前跑 `make test` 与 `make format-check`, 见 `@docs/operations/testing.md`.
+- `make dev` (`make dev hot` 开启后端与 Motive 热重载): 构建并启动 PostgreSQL, 沙箱镜像, 服务端与 Vite 控制台.
+- `make release`: 打包 Linux / macOS (`amd64`, `arm64`) 发布包与 `SHA256SUMS` 至 `dist/`.
+- `make test`: 运行完整验证 (`go vet`, `go test ./...` 含架构守卫, 前端单测, Motive 测试, 无头浏览器检查, `check-punct`, `check-docs`, `lint`).
+- `make format` / `make format-check`: 对 `apps/server` 运行 `gofmt -s`, 对仓库运行 Prettier 格式化与校验.
+- `make check-punct` / `make fix-punct`: 校验并修复标点与界面文案中英文间距 (`README.zh-CN.md` 豁免全角标点).
 
-## 约束
+## 架构与安全约束
 
-- 一个 PostgreSQL 库, 每个归属方一个 schema: Ocellus 在 `public`, 运行时在 `runtime`, `plugins/motive` 在 `motive`. 三方各有一份 goose 迁移基线, 互不读写对方的表, 表的归属见 `@docs/internals/database.md`.
-- Ocellus 领域仅经门面 `apps/server/runtime` (限边界包) 与叶子包 `runtime/httpx`, `runtime/procenv`, `runtime/dockersock` 接入运行时; 运行时独立于 Ocellus 领域包.
-- 会话的 hook, 内置工具, 子会话与上下文标签沿用 Claude Code 的命名与语义.
-- 会话访问文件, 抓取网页与运行程序一律经工作空间 (`workspace.Workspace`), 安全边界为沙箱容器 (见 `@docs/runtime/sandbox.md`). 原生 `ocellus__*` 工具与 Expkit 规则容器由 Ocellus 领域经 `internal/docker` 在宿主侧执行并隔离, 容器经统一网桥出网 (见 `@docs/internals/bridge.md`).
-- 每个组织对应一个浏览器容器, 仅由宿主经 `docker exec` 驱动且无发布端口; `ocellus__browser_eval` 拥有本组织容器内的全部能力 (见 `@docs/internals/browser.md`).
-- 会话持久状态完全由落库记录推导, 重启后完整恢复; 内存仅保留执行期协调状态.
-- Ocellus 领域经内置插件 `internal/plugin` (`ocellus__*` 工具集) 向会话暴露当前组织的读写能力. 写操作在事务内记流水 (`internal/journal`), 提交后由 `internal/hook` 投递: 控制台变更流 (`/api/v1/changes`) 在进程内直接发布, `motive` 图节点桩经待投递队列更新, 写工具返回前至多等待 2 秒使节点入图.
-- 资源列表, 检索与图节点桩省略明文 `password`; 控制台经 `/api/v1/resources/{id}/value` 按需查看, 会话经 `ocellus__resource_get` 读取.
-- 资产检索与指纹规则共用分对象布尔 DSL, 解析与匹配集中于 `internal/rule`, 中心与节点复用.
-- HTTP JSON 响应统一经 `runtime/httpx` 输出 `{code, message, key, args, data}`, `code` 恒等于 HTTP 状态码; 第三方进程仅继承 `runtime/procenv` 白名单环境.
-- 契约变更一步同步所有使用方, 仅保留当前协议, 禁止留存转发层与别名.
-- 界面文字全部进双语词表 (`en` 与 `zh-CN`), 除 `zh-CN.ts` 外前端源码字符串禁止出现汉字; 工程输出 (make, 脚本, 日志, 测试标题) 用英文.
-- 中文文字一律使用半角标点, 词表中文与英文之间零空格; 文档遵循 `@docs/AGENTS.md`.
-- 多文件 Go 改动在 git worktree 内完成并快进合回; 提交仅包含自身路径 (`git commit -- <路径>`), 避免卷入他人未提交改动; 停进程按确切 PID.
-- 计划, 调研笔记与临时文件留在仓库之外.
+以下约束多数由 `apps/server/internal/arch` 与前端单测自动守护:
+
+- **数据库分库分权**: PostgreSQL 按归属方划分三个 schema (`public` 归 Ocellus, `runtime` 归运行时, `motive` 归 `plugins/motive`), 各自维护 goose 迁移基线且互不读写对方表. `public` 内每张业务表归属单一领域包 (`tables_test.go`), 写入仅经该领域 `Service` (`services_test.go`).
+- **前后端单向分层**: Ocellus 后端领域仅经门面 `apps/server/runtime` (限边界包) 与叶子包 `runtime/httpx`, `runtime/procenv`, `runtime/dockersock` 接入运行时, 运行时不依赖 Ocellus 领域 (`arch_test.go`). 前端严格单向向下依赖, 运行时界面不导入 `src/ocellus/` (`apps/web/src/domains.test.mjs`).
+- **运行时与会话语义**: 会话的 hook, 内置工具, 子会话与上下文标签沿用 Claude Code 命名与语义; 持久状态完全由落库记录推导, 重启后完整恢复, 内存仅保留执行期协调状态.
+- **执行与网络隔离**: 会话文件访问, 网页抓取与命令执行均经工作空间 (`workspace.Workspace`) 在组织 Docker 沙箱内隔离运行; 原生 `ocellus__*` 工具与 Expkit 规则容器由宿主经 `internal/docker` 编排隔离, 出网流量经统一网桥 (`internal/bridge`) 路由. 每个组织独占一个无发布端口的浏览器容器, 仅由宿主经 `docker exec` 驱动, `ocellus__browser_eval` 作用域限定于本组织容器.
+- **领域工具, 流水与凭据脱敏**: `internal/plugin` 向会话暴露 `ocellus__*` 组织工具集; 写操作在事务内记流水 (`internal/journal`), 提交后由 `internal/hook` 投递至进程内变更流 (`/api/v1/changes`) 与 `motive` 待投递队列 (写工具返回前至多等待 2 秒入图). 资源列表, 检索与图节点桩省略明文 `password`, 仅经 `/api/v1/resources/{id}/value` 或 `ocellus__resource_get` 按需读取.
+- **共用 DSL, HTTP 与进程环境**: 资产检索与指纹规则共用 `internal/rule` 分对象布尔 DSL, 服务端与节点复用. HTTP JSON 响应一律经 `runtime/httpx` 输出 `{code, message, key, args, data}` 且 `code` 等于 HTTP 状态码 (`httpx_test.go`); 后端非测试日志一律使用 `log/slog` (`logging_test.go`); 第三方子进程仅继承 `runtime/procenv` 白名单环境变量.
+- **国际化与控制台守卫**: 前端界面文案统一维护在 `en` / `zh-CN` 词表中, 除 `zh-CN.ts` 外源码字符串禁止出现汉字 (`apps/web/src/i18n/no-han.test.mjs`), 词表中文与英文之间不留空格 (`scripts/copy-spacing.mjs`); 后端暴露给控制台的每个错误键须同时录入双语词表 (`errorkeys_test.go`); 控制台单选控件, 语义徽标与壳层导航遵守 `selectors_test.go`.
+- **配套设计文档**: 若并排检出独立文档仓库, 代码注释中的 `@docs/<路径>` 指向对应文档页 (入口 `@docs/README.md`, 架构 `@docs/architecture.md`).

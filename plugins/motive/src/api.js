@@ -582,7 +582,7 @@ export function routeHandlers(stores) {
             const needle = text(q.q).trim().toLowerCase();
             const limit = q.limit === undefined || q.limit === "" ? 0 : Number(q.limit);
             if (!Number.isInteger(limit) || limit < 0 || limit > MAX_OPTIONS)
-                return failure(400, say(request, `invalid limit: ${q.limit}`, `limit 不合法: ${q.limit}`));
+                return failure(400, say(request, `invalid limit: ${q.limit}`, `limit不合法: ${q.limit}`));
             const ids = text(q.ids).trim()
                 ? await Array.fromAsync(
                       text(q.ids).split(","),

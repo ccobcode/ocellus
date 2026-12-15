@@ -126,7 +126,7 @@ test("role.layers: the function layer lists base prompts under prompts/; the exp
                 title: "专家领域",
                 source: "templates/cyber-proactive/cp-curator.md",
                 editable: false,
-                edit_hint: "随 Motive 插件发布, 界面上不能改",
+                edit_hint: "随Motive插件发布, 界面上不能改",
                 tools: [
                     "SendMessage",
                     "SessionList",
@@ -167,7 +167,7 @@ test("role.layers: the function layer lists base prompts under prompts/; the exp
                 title: "专家领域",
                 source: "templates/cyber-proactive/cp-planner.md",
                 editable: false,
-                edit_hint: "随 Motive 插件发布, 界面上不能改",
+                edit_hint: "随Motive插件发布, 界面上不能改",
                 tools: [
                     "SendMessage",
                     "SessionList",
@@ -199,7 +199,7 @@ test("role.layers: the function layer lists base prompts under prompts/; the exp
                 title: "职能 · executor",
                 source: "prompts/assignee.md, prompts/execution-contract.md",
                 editable: false,
-                edit_hint: "随 Motive 插件发布, 界面上不能改",
+                edit_hint: "随Motive插件发布, 界面上不能改",
             },
             {
                 key: "expert",
@@ -233,9 +233,9 @@ test("role.layers: the function layer lists base prompts under prompts/; the exp
             ["Expert", "Edit this expert's prompt here; new sessions use it after saving"],
         ],
     );
-    await assert.rejects(layers("motive:无此角色"), /Motive 没有角色 motive:无此角色/);
+    await assert.rejects(layers("motive:无此角色"), /Motive没有角色 motive:无此角色/);
     await assert.rejects(layers("motive:nope", "en"), /Motive has no role motive:nope/);
-    await assert.rejects(layers("planner"), /Motive 没有角色 planner/, "要写完整名");
+    await assert.rejects(layers("planner"), /Motive没有角色 planner/, "要写完整名");
 });
 
 test("resident contract: resident.md for resident non-planner roles belongs to the function layer, before the expert domain", () => {

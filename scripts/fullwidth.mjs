@@ -19,6 +19,8 @@ const FULLWIDTH = new RegExp(
 const EXTRA = {
     0x3002: ".",
     0x3001: ",",
+    0x3008: "<",
+    0x3009: ">",
     0x300a: "<",
     0x300b: ">",
     0x300c: '"',
@@ -35,6 +37,8 @@ const EXTRA = {
 
 const BINARY =
     /\.(png|jpe?g|gif|webp|ico|bmp|tiff?|woff2?|ttf|otf|eot|pdf|zip|gz|tgz|bz2|xz|7z|rar|mp4|webm|mp3|wav|wasm|db|sqlite3?|bin)$/i;
+// 面向外部读者的中文 README 采用标准全角标点, 不纳入半角扫描.
+const EXEMPT = new Set(["README.zh-CN.md"]);
 
 function toAscii(ch) {
     const cp = ch.codePointAt(0);
@@ -69,6 +73,7 @@ const files = execFileSync(
 let total = 0;
 let dirty = 0;
 for (const filePath of files) {
+    if (EXEMPT.has(filePath)) continue;
     const text = readable(filePath);
     if (text === null) continue;
     const hits = text.split("\n").flatMap((line, index) =>

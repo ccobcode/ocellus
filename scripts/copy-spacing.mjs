@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const ts = createRequire(new URL("../apps/web/package.json", import.meta.url))("typescript");
 
-const ROOT = fileURLToPath(new URL("../apps/web/src", import.meta.url));
+const REPO = fileURLToPath(new URL("..", import.meta.url));
+// 控制台, 设计系统与 Motive (服务端文案与前端面板) 的界面文字.
+const ROOTS = ["apps/web/src", "packages/design/src", "plugins/motive/src", "plugins/motive/web/motive"];
+const SOURCE = /\.(tsx?|jsx?|mjs)$/;
 const HAN = "\\p{Script=Han}";
 const WORD = "[\\w.:/-]";
 
@@ -21,7 +24,13 @@ const isText = (n) =>
     ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n);
 
 function scan(source, fileName) {
-    const kind = fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const kind = fileName.endsWith(".tsx")
+        ? ts.ScriptKind.TSX
+        : fileName.endsWith(".jsx")
+          ? ts.ScriptKind.JSX
+          : /\.m?js$/.test(fileName)
+            ? ts.ScriptKind.JS
+            : ts.ScriptKind.TS;
     const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
     const hits = [];
     const visit = (node) => {
@@ -50,9 +59,13 @@ function scan(source, fileName) {
 
 const fix = process.argv.includes("--fix");
 let found = 0;
-const paths = readdirSync(ROOT, { recursive: true }).filter((p) => /\.tsx?$/.test(p));
+const paths = ROOTS.flatMap((root) =>
+    readdirSync(join(REPO, root), { recursive: true })
+        .filter((p) => SOURCE.test(p) && !/\.test\./.test(p) && !p.split("/").includes("node_modules"))
+        .map((p) => join(root, p)),
+);
 for (const rel of paths) {
-    const filePath = join(ROOT, rel);
+    const filePath = join(REPO, rel);
     let source = readFileSync(filePath, "utf8");
     const hits = scan(source, filePath);
     found += hits.length;
@@ -60,7 +73,7 @@ for (const rel of paths) {
         for (const h of hits.toReversed()) source = source.slice(0, h.start) + h.fixed + source.slice(h.end);
         if (hits.length > 0) writeFileSync(filePath, source);
     } else {
-        for (const h of hits) console.error(`apps/web/src/${rel}:${h.line}: ${h.raw.trim().replace(/\s+/g, " ")}`);
+        for (const h of hits) console.error(`${rel}:${h.line}: ${h.raw.trim().replace(/\s+/g, " ")}`);
     }
 }
 if (fix) console.log(`Fixed ${found} strings.`);

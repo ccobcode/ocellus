@@ -73,8 +73,8 @@ export function roleLayers(_ctx, { role, locale } = {}) {
     const def = registry()
         .roles()
         .find((item) => roleName(item.name) === role);
-    if (!def) throw new Error(say(`Motive has no role ${role}`, `Motive 没有角色 ${role}`));
-    const bundled = say("Ships with the Motive plugin and cannot be edited here", "随 Motive 插件发布, 界面上不能改");
+    if (!def) throw new Error(say(`Motive has no role ${role}`, `Motive没有角色 ${role}`));
+    const bundled = say("Ships with the Motive plugin and cannot be edited here", "随Motive插件发布, 界面上不能改");
     const layers = [];
     const files = motivePrompts(def);
     if (files.length)

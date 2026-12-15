@@ -4,27 +4,22 @@
 
 <h1 align="center">Ocellus</h1>
 
-<p align="center">A self-hosted platform for security audits and continuous adversarial testing, where a team of AI experts tests each target organization</p>
-
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL_3.0-blue.svg" alt="License: AGPL-3.0"></a>
-  <img src="https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white" alt="Go 1.26">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19">
-  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite 8">
-  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
+  <strong>Self-hosted AI security audit platform</strong><br />
+  Give a team of AI security experts a target organization and an audit goal to run black-box verification, source code auditing and deep internal assessment.
 </p>
 
-<p align="center"><a href="README.md">English</a>　<a href="README.zh-CN.md">简体中文</a></p>
+<p align="center">
+  <a href="#deployment">Deployment</a> · <a href="#first-steps">First Steps</a> · <a href="#add-a-node">Add a Node</a> · <a href="#runtime-reference">Runtime Reference</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="LICENSE">LICENSE</a>
+</p>
 
----
+![Ocellus demo](.github/assets/demo.gif)
 
-Ocellus runs goal-driven black-box testing and source code audits through a multi-role team of AI experts, rolling up open risks, assets and token usage across organizations on the overview.
-
-![Overview](.github/assets/screenshots/overview.png)
+Ocellus equips every target organization with a complete autonomous audit stack: seven specialized AI roles divide recon, live verification, source auditing and independent review on a shared blackboard, backed by multi-plane network topology, read-only credential probes and up to 8-hop internal bridges. Each organization gets an isolated Docker sandbox, a bridge-routed managed browser with live human takeover, and containerized Expkit verification rules—all persisted across restarts, with shared terminal and editor access whenever you step in.
 
 ## Investigation and Evidence Graph
 
-Once an operator sets a goal such as a full audit, server control, admin control or data control, specialized roles for planning, recon, exploitation, code auditing, review and report writing work concurrently on a shared Motive blackboard and a replayable 3D Motive Graph of tasks, hypotheses, knowledge and raw logs. Every hypothesis is verified or ruled out against live evidence, so only closed chains become structured findings with impact and scope boundaries.
+Once a scoped audit goal is assigned, seven expert roles work concurrently on the shared Motive blackboard: confirmed weaknesses drive follow-up checks into downstream privilege boundaries, and authorized source code goes to the auditor for static tracing before live verification. Every hypothesis is verified or ruled out against raw logs and reviewed in a fresh context before becoming a report, with the full trace replayable in the 3D Motive Graph.
 
 <table>
   <tr>
@@ -51,7 +46,7 @@ Once an operator sets a goal such as a full audit, server control, admin control
 
 ## Topology and Rule Verification
 
-Hosts, assets and findings are modeled as a reachability topology across public, VPC, private and host-local network planes. The Asset Graph connects nodes, bridges, network planes, DNS resolution relations, open services, credentials and findings: SSH, database and cloud keys obtained during testing are probed read-only as resources and can serve as bridge hops into deeper private planes. Known vulnerabilities in common components are verified reproducibly with containerized Expkit rules.
+Hosts, services, credentials and findings are modeled across public, cloud VPC, isolated private and host-local planes as a live reachability topology: outbound nodes run asset surveys, read-only credential probes expand internal routing automatically, and nodes, valid SSH resources and proxies chain into up to 8-hop bridges serving sandboxes, browsers and external tools. Expkit pairs with the asset fingerprint DSL to run containerized verification rules and promote custom rules through two-gate human approval.
 
 <table>
   <tr>
@@ -78,7 +73,7 @@ Hosts, assets and findings are modeled as a reachability topology across public,
 
 ## Sandbox and Role Tuning
 
-The AI team runs real commands and scripts in isolated Docker sandboxes alongside a dedicated browser container per organization, with customizable sandbox images, environment variables and scope instructions per target. Each expert role can be configured independently with its own model, thinking mode and reasoning effort. Operators share the same file tree, code editor and sandbox terminal to step in at any point, or query the built-in assistant, Agent, to inspect evidence and steer ongoing work.
+Each organization runs in its own network-isolated Docker sandbox alongside a dedicated Playwright managed browser (with programmatic control, bridge routing into private consoles and one-click live human takeover for CAPTCHAs or MFA), with customizable images, environment variables and scope rules per target. Each of the seven roles tunes its own model, thinking mode and reasoning effort, while operators share the same file tree, code editor, terminal and built-in assistant Agent.
 
 <table>
   <tr>
@@ -103,16 +98,102 @@ The AI team runs real commands and scripts in isolated Docker sandboxes alongsid
   </tr>
 </table>
 
-## Usage
+## Deployment
 
-The `ocellus` process runs on the host, stores all data in one PostgreSQL database and serves the console on `http://127.0.0.1:10600`. Docker runs PostgreSQL, the workspace sandboxes, Expkit rule containers and one browser container per organization. Surveys and resource probes run on nodes (`ocellus-node` processes on scanning machines).
+Ocellus runs across three components:
 
-| Option          | Runs on                                 |
-| :-------------- | :-------------------------------------- |
-| Run from source | Your machine                            |
-| Release package | A Linux or macOS server, amd64 or arm64 |
+- **Server**: The `ocellus` server runs on the host, serves the console on `http://127.0.0.1:10600` and stores all data in PostgreSQL.
+- **Containers**: Docker runs PostgreSQL, workspace sandboxes, Expkit rule containers and one browser container per organization.
+- **Nodes**: Optional `ocellus-node` processes on scanning machines execute asset surveys and resource probes.
 
-### 1. Run from Source
+### Install from Release
+
+Download a package from [Releases](https://github.com/ccobcode/ocellus/releases) and run it on a Linux or macOS server (amd64 or arm64). The server needs Docker (with Compose v2), Node.js 22.18+ and OpenSSL.
+
+```bash
+VERSION=1.0.0           # release version, without the leading v
+TARGET=linux_amd64      # linux_amd64, linux_arm64, darwin_amd64 or darwin_arm64
+BASE=https://github.com/ccobcode/ocellus/releases/download/v${VERSION}
+
+curl -fLO $BASE/ocellus_${VERSION}_${TARGET}.tar.gz
+curl -fLO $BASE/SHA256SUMS
+grep "_${TARGET}.tar.gz" SHA256SUMS | sha256sum -c -  # macOS: shasum -a 256 -c -
+
+mkdir ocellus
+tar -xzf ocellus_${VERSION}_${TARGET}.tar.gz -C ocellus --strip-components 1
+cd ocellus
+./init-env.sh
+docker compose build
+docker compose up -d --wait
+./bin/ocellus
+```
+
+- **Install root**: The `ocellus` directory holds the program, its configuration (`.env`) and its data (`data/` for PostgreSQL, `runtime/` for workspaces and plugin data).
+- **First run**: `init-env.sh` creates `.env` with random secrets and prints `ADMIN_PASSWORD`. Open `http://127.0.0.1:10600` and sign in as `admin` with that password. From another machine, use [Remote Access](#remote-access).
+- **Containers**: `docker compose build` builds the sandbox image `ocellus-sandbox:latest`, and `docker compose up -d --wait` starts PostgreSQL and waits until it is ready on `127.0.0.1:15432`.
+- **Service**: `./bin/ocellus` runs in the foreground. [Run as a Service](#run-as-a-service) keeps it running in the background.
+
+### Remote Access
+
+The console listens on `PUBLIC_LISTEN_ADDR` in `.env` (default `127.0.0.1:10600`), so only the server itself can open it. From your own machine, forward the port over SSH and open `http://127.0.0.1:10600`:
+
+```bash
+SERVER=root@192.0.2.10  # SSH login of the Ocellus server
+
+ssh -N -L 10600:127.0.0.1:10600 $SERVER
+```
+
+To serve the console on the network, set `PUBLIC_LISTEN_ADDR=0.0.0.0:10600`, restart `ocellus` and put an HTTPS reverse proxy in front of it. The proxy must pass WebSocket upgrades (terminals) and stream responses without buffering (live updates).
+
+### Run as a Service
+
+On Linux, systemd keeps `ocellus` running in the background and restarts it after a failure. Run this in the install root as a user with Docker access:
+
+```bash
+sudo tee /etc/systemd/system/ocellus.service >/dev/null <<EOF
+[Unit]
+Description=Ocellus
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+User=$(id -un)
+ExecStart=$PWD/bin/ocellus
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now ocellus
+```
+
+PostgreSQL restarts with Docker on its own (`restart: unless-stopped`), so the whole stack comes back after a reboot.
+
+- **Status**: `systemctl status ocellus`
+- **Logs**: `journalctl -u ocellus -f`
+- **Stop**: `sudo systemctl stop ocellus`. `docker compose down` in the install root also stops PostgreSQL and keeps its data in `data/`.
+- **Containers**: `docker ps -a --filter label=ocellus.role` lists the sandboxes, browser containers and Expkit rule containers that Ocellus started.
+
+### Upgrade
+
+Download the new package as above, stop `ocellus`, then replace everything in the install root except `.env`, `data/` and `runtime/`:
+
+```bash
+cd ocellus
+rm -rf bin web plugins expkit browser docker compose.yaml init-env.sh .env.example
+tar -xzf ../ocellus_${VERSION}_${TARGET}.tar.gz --strip-components 1
+./init-env.sh
+docker compose build
+docker compose up -d --wait
+./bin/ocellus
+```
+
+- `init-env.sh` adds any secrets the new version introduces to `.env`.
+- `ocellus` upgrades the database schema at startup, and nodes then replace themselves with the same version.
+- Under systemd, stop with `sudo systemctl stop ocellus` and start with `sudo systemctl start ocellus` in place of `./bin/ocellus`.
+
+### Run from Source
 
 Requires Go 1.26, Node.js 22.18+, pnpm and Docker.
 
@@ -123,78 +204,88 @@ pnpm install
 make dev
 ```
 
-The first run writes `deploy/.env` with random secrets and prints `ADMIN_PASSWORD`. Open `http://127.0.0.1:10600` and sign in as `admin`. `make dev hot` rebuilds the backend and Motive when their sources change.
+- The first run generates `deploy/.env` with random secrets and prints `ADMIN_PASSWORD`.
+- Open `http://127.0.0.1:10600` and sign in as `admin` with that password.
+- Run `make dev hot` to rebuild the backend and Motive plugin when their sources change.
 
-### 2. Release Package
+### Build Release Packages
 
-`make release` builds one package per platform into `dist/`. The server needs Docker with Compose v2, Node.js 22.18+ and `openssl`.
+To package a commit yourself, such as an unreleased one, build every platform on a machine set up for Run from Source:
 
 ```bash
-VERSION=1.0.0              # version in package.json
-TARGET=linux_amd64         # linux_amd64, linux_arm64, darwin_amd64 or darwin_arm64
-SERVER=root@192.0.2.10
-
 git clone https://github.com/ccobcode/ocellus.git
 cd ocellus
 pnpm install
 make release
-scp dist/ocellus_${VERSION}_${TARGET}.tar.gz $SERVER:
-ssh $SERVER "tar -xzf ocellus_${VERSION}_${TARGET}.tar.gz && cd ocellus_${VERSION}_${TARGET} && ./init-env.sh && docker compose build && docker compose up -d"
-ssh $SERVER "cd ocellus_${VERSION}_${TARGET} && ./bin/ocellus"
 ```
 
-`init-env.sh` prints `ADMIN_PASSWORD`. `./bin/ocellus` runs in the foreground, so run it under systemd or similar.
-
-### 3. Add a Node
-
-A node initiates outbound connections to Ocellus and can sit behind NAT. Set `PUBLIC_LISTEN_ADDR` in `.env` to an address the node reaches, such as `0.0.0.0:10600`, and restart `ocellus`. Create the node under Infrastructure → Nodes → New Node, then run the command from its token dialog on the scanning machine:
-
-```bash
-GATEWAY=http://192.0.2.10:10600
-TOKEN=                     # node token, shown once by New Node
-
-curl -fsSL $GATEWAY/api/v1/nodes/install.sh | OCELLUS_NODE_TOKEN=$TOKEN OCELLUS_GATEWAY=$GATEWAY sh
-```
-
-The script downloads the node program for that platform from Ocellus, checks its SHA-256 and starts it in the background. A node whose version differs from the server replaces itself with the server's build.
+`make release` writes `dist/ocellus_<version>_<os>_<arch>.tar.gz` and `dist/SHA256SUMS`, taking the version from `package.json`. Copy a package to the server and install it as in [Install from Release](#install-from-release), starting from `mkdir ocellus`.
 
 ### First Steps
 
-1. Add a model provider under Settings → Providers.
-2. Create an organization under Organizations → New Organization.
-3. Register its hosts under Hosts → Register Host, or use Recon to collect domains and IPs from public sources for review. Each newly registered host triggers a survey job.
-4. Choose New goal on the organization's overview to assign a security goal to the Cyber Proactive team, and follow it under Motive → Blackboard.
-5. Open Sessions in the organization's sidebar to start a conversation with Agent.
+1. **Configure a provider**: Open **Settings → Providers** and add at least one model provider (Anthropic API or OpenAI compatible).
+2. **Create an organization**: Open **Organizations → New Organization** to set up a target organization.
+3. **Register assets**: Add targets under **Hosts → Register Host**, or use **Recon** to collect domains and IPs from public sources for review. Each newly registered host triggers a survey job.
+4. **Assign a goal**: Click **New goal** on the organization's overview to dispatch work to the Cyber Proactive team, then follow progress under **Motive → Blackboard**.
+5. **Chat directly**: Open **Sessions** in the organization's sidebar to start a conversation with Agent.
+
+### Add a Node
+
+Nodes are optional. Each node initiates outbound connections to Ocellus and can sit behind NAT.
+
+1. Set `PUBLIC_LISTEN_ADDR` in `.env` to an address reachable by the node (such as `0.0.0.0:10600`), then restart `ocellus`.
+2. Open **Infrastructure → Nodes → New Node** in the console to create a node and copy its one-time token.
+3. Run the install command on the scanning machine:
+
+```bash
+GATEWAY=http://192.0.2.10:10600  # reachable server address
+TOKEN=                           # node token, shown once by New Node
+
+curl -fsSL $GATEWAY/api/v1/nodes/install.sh |
+  OCELLUS_NODE_TOKEN=$TOKEN OCELLUS_GATEWAY=$GATEWAY sh
+```
+
+The script downloads the `ocellus-node` binary for that platform, verifies its SHA-256 and starts it in the background. When a node's version differs from the server, it replaces itself with the server's build.
+
+## Runtime Reference
 
 ### Teams
 
-Every organization has the Cyber Proactive team from the built-in Motive plugin. The planner dispatches tasks to the other experts and reads their results.
+Every organization includes the Cyber Proactive team from the built-in Motive plugin. The planner (`cp-planner`) decomposes goals, dispatches tasks to other experts and reviews their outputs.
 
-| Expert        | Responsibility                                                                            |
-| :------------ | :---------------------------------------------------------------------------------------- |
-| `cp-planner`  | Plans the audit around the goal and dispatches recon, verification and source audit tasks |
-| `cp-recon`    | Maps the attack surface and saves observations that others can check                      |
-| `cp-assignee` | Verifies a weakness and follows it to the resources and access it unlocks                 |
-| `cp-auditor`  | Audits source code and hands over static evidence and questions for live checks           |
-| `cp-reviewer` | Rebuilds the chain of facts in a fresh context and reviews a goal                         |
-| `cp-curator`  | Merges a goal's knowledge entries and removes settled tasks and hypotheses                |
-| `cp-writer`   | Checks draft findings and writes them up, or files them as false positives                |
+| Role     | ID            | Responsibility                                           |
+| :------- | :------------ | :------------------------------------------------------- |
+| Planner  | `cp-planner`  | Plans the audit around the goal and dispatches tasks     |
+| Recon    | `cp-recon`    | Maps exposure and records verifiable field observations  |
+| Assignee | `cp-assignee` | Verifies weaknesses and traces downstream access scope   |
+| Auditor  | `cp-auditor`  | Audits source code and hands off leads for live checks   |
+| Reviewer | `cp-reviewer` | Rebuilds facts in a fresh context and reviews progress   |
+| Curator  | `cp-curator`  | Merges goal knowledge and clears settled tasks and leads |
+| Writer   | `cp-writer`   | Verifies draft findings into reports or false positives  |
 
-In developer mode (`OCELLUS_DEVELOPER=1`, on in `make dev`), Settings → Teams copies and edits templates. Copies are stored in `runtime/plugin-data/motive/templates/`.
+In developer mode (`OCELLUS_DEVELOPER=1`, enabled by default in `make dev`), **Settings → Teams** can copy and edit templates. Copies are stored in `runtime/plugin-data/motive/templates/`.
 
 ### Networks and Bridges
 
-Every host sits on a network plane: the shared public plane, a private plane of an organization, or the local plane of a host. A bridge is a chain of up to eight hops into one or more planes, each hop a node, an SSH resource or a proxy. Sandboxes, browser containers, rule containers, surveys and probes reach private planes through bridges.
-
-External tools use exposed bridges through the SOCKS5 and HTTP gateway on `BRIDGE_LISTEN_ADDR` (default `127.0.0.1:10680`).
+- **Network planes**: Every host sits on a network plane (the shared public plane, an organization's private plane or a host-local plane).
+- **Bridge chains**: A bridge is a chain of up to 8 hops into one or more planes. Each hop can be a node, an SSH resource or a proxy.
+- **Traffic routing**: Workspace sandboxes, browser containers, Expkit rule containers, surveys and resource probes reach private planes through bridges.
+- **External gateway**: External tools access exposed bridges through the SOCKS5 and HTTP gateway on `BRIDGE_LISTEN_ADDR` (default `127.0.0.1:10680`).
 
 ### Sandbox
 
-Each workspace runs commands in its own container from the image `ocellus-sandbox:latest`, limited to 2 CPUs, 2 GiB of memory and 512 processes. The container reaches the internet but not the host or other sandboxes. Settings → Sandbox sets the mode, image and environment variables.
+Each workspace runs commands in its own Docker container:
+
+- **Default image**: `ocellus-sandbox:latest`
+- **Resource limits**: 2 CPUs, 2 GiB of memory, 512 processes
+- **Network isolation**: Can reach the internet, isolated from the host and sibling sandboxes
+- **Customization**: Configure the mode, image and environment variables under **Settings → Sandbox**
 
 ### Configuration
 
-`ocellus` reads `.env` in its install root at start (`deploy/.env` when running from source), and process environment variables take precedence. [.env.example](deploy/.env.example) lists the keys with their defaults. Retries, limits and the sandbox are under Settings in the console.
+- **Environment**: `ocellus` reads `.env` from its install root at startup (`deploy/.env` when running from source), and process environment variables take precedence.
+- **Reference template**: [.env.example](deploy/.env.example) lists all keys and defaults.
+- **Console settings**: Retries, concurrency limits and sandbox options are configured under **Settings** in the console.
 
 ## License
 

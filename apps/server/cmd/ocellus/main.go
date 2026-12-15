@@ -1,4 +1,4 @@
-// Command ocellus 为 Ocellus 单进程入口, 集成业务库, 运行时与内置插件宿主, 并提供 node create 子命令.
+// Command ocellus 为 Ocellus 服务端主入口, 集成业务库, 运行时与内置插件宿主, 并提供 node create 子命令.
 package main
 
 import (
