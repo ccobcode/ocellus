@@ -279,7 +279,11 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
                         <SessionsHost sessionID={sessionsFrame} organizations={organizations} />
                     ) : null}
                     {browserFrame ? (
-                        <BrowserSessionDetailPage sessionID={browserFrame} organizations={organizations} />
+                        <BrowserSessionDetailPage
+                            key={browserFrame}
+                            sessionID={browserFrame}
+                            organizations={organizations}
+                        />
                     ) : null}
 
                     {activeSettingsSection !== null ? <RuntimeSettingsLayer section={activeSettingsSection} /> : null}

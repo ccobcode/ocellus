@@ -18,6 +18,7 @@ import {
     TextCell,
     useNow,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { CircleStop, Compass, Server } from "lucide-react";
 import * as React from "react";
 import { useT } from "@/i18n";
@@ -217,20 +218,22 @@ export function SurveyDetailPage({
                                                     </span>
                                                 </TableCell>
                                                 <TextCell className="font-mono" hint={taskRoute(task)}>
-                                                    {taskRoute(task) || "-"}
+                                                    {taskRoute(task) || EMPTY_TEXT}
                                                 </TextCell>
                                                 <TableCell title={task.error || undefined}>
                                                     <SurveyStatus status={task.status} />
                                                 </TableCell>
                                                 <TextCell className="tabular-nums">{task.attempts}</TextCell>
                                                 <TextCell className="font-mono">
-                                                    {task.node_name || (task.node_id ? `#${task.node_id}` : "-")}
+                                                    {task.node_name || (task.node_id ? `#${task.node_id}` : EMPTY_TEXT)}
                                                 </TextCell>
                                                 <TextCell className="tabular-nums">
-                                                    {task.lease_expires_at ? formatTimeTZ(task.lease_expires_at) : "-"}
+                                                    {task.lease_expires_at
+                                                        ? formatTimeTZ(task.lease_expires_at)
+                                                        : EMPTY_TEXT}
                                                 </TextCell>
                                                 <TextCell className="font-mono" hint={progressText(task.progress)}>
-                                                    {progressText(task.progress) || "-"}
+                                                    {progressText(task.progress) || EMPTY_TEXT}
                                                 </TextCell>
                                             </TableRow>
                                         ))}

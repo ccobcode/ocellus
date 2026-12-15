@@ -15,12 +15,12 @@ import {
     Segmented,
     SeverityBadge,
     SourceTag,
-    severityLabel,
     TableCell,
     TextCell,
     TitleCell,
     useLocalList,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { AlertTriangle, Box, FlaskConical, GitPullRequestDraft, Trash2, User } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -94,10 +94,10 @@ export function ExpkitPage() {
         }
         return SEVERITY_ORDER.filter((s) => counts.has(s)).map((s) => ({
             key: s,
-            label: severityLabel(s),
+            label: t(`sev.${s}`),
             count: counts.get(s),
         }));
-    }, [entries]);
+    }, [entries, t]);
 
     const categoryOptions = React.useMemo(() => {
         const counts = new Map<string, number>();
@@ -255,7 +255,7 @@ export function ExpkitPage() {
                             query={[
                                 query.trim(),
                                 source !== "all" ? t(`expkit.source.${source}`) : "",
-                                severity ? severityLabel(severity) : "",
+                                severity ? t(`sev.${severity}` as "sev.low") : "",
                                 category ? findingCategoryLabel(t, category) : "",
                             ]
                                 .filter(Boolean)
@@ -274,19 +274,19 @@ export function ExpkitPage() {
                             hint={e.description || e.name}
                             href={`/expkit/${encodeURIComponent(e.id)}`}
                         />
-                        <TextCell hint={e.description || e.name}>{e.name || e.description || "-"}</TextCell>
+                        <TextCell hint={e.description || e.name}>{e.name || e.description || EMPTY_TEXT}</TextCell>
                         <TableCell>
                             {e.severity ? (
                                 <SeverityBadge size="sm" severity={e.severity} />
                             ) : (
-                                <span className="text-xs text-muted-foreground">-</span>
+                                <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>
                             )}
                         </TableCell>
                         <TableCell>
                             <SourceTag source={e.builtin ? "builtin" : "user"} />
                         </TableCell>
                         <TextCell className="font-mono text-xs text-muted-foreground" hint={e.fingerprint}>
-                            {e.fingerprint || "-"}
+                            {e.fingerprint || EMPTY_TEXT}
                         </TextCell>
                         <TableCell title={e.image}>
                             <StatusBadge

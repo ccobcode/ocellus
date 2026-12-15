@@ -329,6 +329,11 @@ export const exclusionRows = {
 // Rows for the column checks: each table's rows differ in what a merged cell would put in front of a value (an HTTP method,
 // a status code or none, a transport after ports and targets of other widths, a scope or relation badge, a username, an ASN)
 export const listOf = (items) => ({ items, total: items.length });
+/** One page of items by the request's limit (default 50) and offset. */
+export const pageOf = (items, q) => {
+    const offset = Number(q.get("offset")) || 0;
+    return { items: items.slice(offset, offset + (Number(q.get("limit")) || 50)), total: items.length };
+};
 export const pathRows = [
     ["GET", "/api/v1/users", "List users"],
     ["POST", "/api/v1/sessions", "Sign in"],
@@ -397,7 +402,14 @@ const siteRows = [
     { id: 9105, hostname: "legacy.example.test", port: 80, protocol: "http", http_title: "Under maintenance" },
 ].map((s) => ({ ...observed, ...s }));
 export const assetRows = [
-    ...endpointRows.map((e) => ({ ...e, kind: "endpoint", host_id: 912, host: "203.0.113.10", ip: "203.0.113.10" })),
+    ...endpointRows.map((e) => ({
+        ...e,
+        kind: "endpoint",
+        host_id: 912,
+        host: "203.0.113.10",
+        ip: "203.0.113.10",
+        organizations: [101],
+    })),
     ...siteRows.map((s) => ({
         ...s,
         kind: "site",
@@ -405,6 +417,7 @@ export const assetRows = [
         host: s.hostname,
         ip: "203.0.113.10",
         transport: "tcp",
+        organizations: [101],
     })),
 ];
 const relation = (kind, direction, host_id, host) => ({

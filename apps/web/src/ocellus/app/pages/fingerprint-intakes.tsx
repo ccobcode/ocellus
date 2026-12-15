@@ -21,14 +21,11 @@ import {
     Field,
     FilterBar,
     FormDialog,
-    formatAgo,
     formatSpan,
-    formatTimeTZ,
     HeaderAction,
     InlineError,
     Input,
     LedgerLayout,
-    ListEmpty,
     LiveEye,
     Segmented,
     Select,
@@ -42,6 +39,7 @@ import {
     TableCell,
     Textarea,
     TextCell,
+    TimeCell,
     TitleCell,
     useLocalList,
     useNow,
@@ -66,6 +64,7 @@ import { Link, useRouter } from "@/navigation";
 import { FP_CATEGORY_KEYS, fingerprintCategoryLabel } from "@/ocellus/app/pages/fingerprints";
 import { KindIcon, targetOf } from "@/ocellus/components/asset-kit";
 import { computeLineDiff, HighlightedCodeBlock, HighlightedDiffBlock } from "@/ocellus/components/code-view";
+import { IntakeEmpty } from "@/ocellus/components/intake-empty";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { useSectionTabs } from "@/ocellus/app/section-tabs";
 import { AssetMatchTag, ProtocolBadge, StatusBadge, statusToVisual } from "@/ocellus/components/status";
@@ -88,7 +87,6 @@ export function FingerprintIntakesPage() {
     const t = useT();
     const sections = useSectionTabs("fingerprint-intakes");
     const router = useRouter();
-    const now = useNow(30_000);
     const intakesRes = useFingerprintIntakes();
     const items = intakesRes.data?.items ?? [];
     const counts = intakesRes.data?.counts ?? { pending: 0, authoring: 0, installed: 0, rejected: 0 };
@@ -125,7 +123,6 @@ export function FingerprintIntakesPage() {
         [items, reviewID],
     );
 
-    const hasFilter = query.trim() !== "" || filter !== "all";
     const openRule = (ruleID: number) => router.push(`/fingerprints/${ruleID}`);
 
     return (
@@ -202,30 +199,24 @@ export function FingerprintIntakesPage() {
                 ]}
                 list={listState}
                 empty={
-                    hasFilter && items.length > 0 ? (
-                        <ListEmpty
-                            kind="filtered"
-                            query={
-                                query.trim() ||
-                                (filter === "open"
-                                    ? t("fingerprints.intake.filter.open")
-                                    : filter === "all"
-                                      ? t("common.all")
-                                      : t(`fingerprints.intake.status.${filter}`))
-                            }
-                            onClear={() => {
-                                setQuery("");
-                                setFilter("all");
-                            }}
-                        />
-                    ) : (
-                        <ListEmpty
-                            kind="never"
-                            icon={FilePlus2}
-                            noun={t("fingerprints.intake.noun")}
-                            hint={t("fingerprints.intake.hint")}
-                        />
-                    )
+                    <IntakeEmpty
+                        total={items.length}
+                        open={filter === "open"}
+                        query={query}
+                        filterLabel={
+                            filter === "open"
+                                ? t("fingerprints.intake.filter.open")
+                                : filter === "all"
+                                  ? t("common.all")
+                                  : t(`fingerprints.intake.status.${filter}`)
+                        }
+                        noun={t("fingerprints.intake.noun")}
+                        hint={t("fingerprints.intake.hint")}
+                        onShowAll={() => {
+                            setQuery("");
+                            setFilter("all");
+                        }}
+                    />
                 }
             >
                 {paged.items.map((r) => (
@@ -259,11 +250,7 @@ export function FingerprintIntakesPage() {
                                 )}
                             </div>
                         </TableCell>
-                        <TableCell title={formatTimeTZ(r.updated_at)}>
-                            <span className="text-xs tabular-nums text-muted-foreground">
-                                {formatAgo(t, r.updated_at, now)}
-                            </span>
-                        </TableCell>
+                        <TimeCell at={r.updated_at} />
                         <ActionsCell
                             primary={
                                 r.status === "pending" || r.status === "authoring"

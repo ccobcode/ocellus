@@ -159,6 +159,7 @@ export function DataTable({
                 total={list.total}
                 onPageChange={list.setPage}
                 onPageSizeChange={list.setPageSize}
+                loading={skeleton}
                 className="bg-transparent px-2"
             />
         </div>

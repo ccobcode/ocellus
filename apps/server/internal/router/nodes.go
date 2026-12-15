@@ -218,24 +218,22 @@ func nodeView(w http.ResponseWriter, r *http.Request, d Deps, n node.Node) (wiri
 func mountNodes(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /api/v1/nodes", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
-		f := node.Filter{Query: q.Get("q"), Status: q.Get("status"), NetworkID: q.ID("network_id"), IDs: q.IDs("ids"), Limit: q.Int("limit", 0)}
-		if f.Limit > maxOptions {
-			q.Invalid("limit")
-		}
+		f := node.Filter{Query: q.Get("q"), Status: q.Get("status"), NetworkID: q.ID("network_id"), IDs: q.IDs("ids"), Sort: q.Get("sort")}
+		f.Limit, f.Offset = q.Page(50, 200)
 		if q.Fail(w) {
 			return
 		}
-		items, err := d.Nodes.Search(r.Context(), f)
+		page, err := d.Nodes.Search(r.Context(), f)
 		if err != nil {
 			ownStatus.Fail(w, err)
 			return
 		}
-		views, err := d.NodeViews(r.Context(), items)
+		views, err := d.NodeViews(r.Context(), page.Items)
 		if err != nil {
 			httpx.Internal(w, err)
 			return
 		}
-		httpx.OK(w, views)
+		httpx.OK(w, httpx.Page[wiring.NodeView]{Items: views, Total: page.Total})
 	})
 
 	mux.HandleFunc("POST /api/v1/nodes", func(w http.ResponseWriter, r *http.Request) {

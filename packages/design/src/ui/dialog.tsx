@@ -16,7 +16,8 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
         <DialogPrimitive.Overlay
             data-slot="dialog-overlay"
             className={cn(
-                "fixed inset-0 z-50 bg-black/35 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+                // 退场动画期间不再拦截点击, 关闭后的下一次点击直达页面
+                "fixed inset-0 z-50 bg-black/35 data-[state=open]:animate-in data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
                 className,
             )}
             {...props}
@@ -63,7 +64,7 @@ function DialogContent({
             <DialogPrimitive.Content
                 data-slot="dialog-content"
                 className={cn(
-                    "fixed left-[50%] top-[50%] z-50 flex max-h-[calc(100dvh-3rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-2xl popover-surface p-0 outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:ease-out data-[state=closed]:duration-150 data-[state=closed]:ease-out",
+                    "fixed left-[50%] top-[50%] z-50 flex max-h-[calc(100dvh-3rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-2xl popover-surface p-0 outline-none data-[state=open]:animate-in data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:duration-150 data-[state=open]:ease-out data-[state=closed]:duration-150 data-[state=closed]:ease-out",
                     widths[size],
                     tall && "h-[min(840px,calc(100dvh-3rem))]",
                     className,
@@ -161,9 +162,10 @@ function DialogBody({
     );
 }
 
+/** 提交快捷键只对弹窗里的表单生效 (见 submitOnModEnter), 页脚不在表单里 (只读弹窗) 时不显示. */
 function ShortcutHint() {
     const { t, submitShortcutLabel } = useDesign();
-    return <span>{t("dialog.hint", { key: submitShortcutLabel })}</span>;
+    return <span className="hidden [form_&]:inline">{t("dialog.hint", { key: submitShortcutLabel })}</span>;
 }
 
 function DialogFooter({

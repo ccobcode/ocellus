@@ -16,6 +16,7 @@ import type {
     AssetGraphPage,
     AssetKind,
     AssetRegistration,
+    AssetRow,
     AuthUser,
     Bridge,
     BridgeCreateInput,
@@ -122,6 +123,7 @@ export type {
     AssetKind,
     AssetRef,
     AssetRegistration,
+    AssetRow,
     AuthUser,
     AutoSurveyScope,
     Bridge,
@@ -346,7 +348,7 @@ export function useAssetsList(
     if (networkID > 0) sp.set("network_id", String(networkID));
     if (query) sp.set("q", query);
     if (kind !== "all") sp.set("kind", kind);
-    return useList<Asset>(withQuery("/api/v1/assets", sp), {
+    return useList<AssetRow>(withQuery("/api/v1/assets", sp), {
         ...PAGE,
         refetchInterval: surveying ? SURVEY_POLL : false,
     });
@@ -378,12 +380,14 @@ export function useAssetMatchPreview(dsl: string) {
 
 export const deleteAsset = (id: number) => deleteRow(`/api/v1/assets/${id}`, { refetch: REFETCH_ASSETS });
 
-export function usePathsList(organizationID: number, method: string, query: string) {
+/** host 非空时按主机精确匹配, 为 null 时暂不请求 (等待所属主机就绪). */
+export function usePathsList(organizationID: number, method: string, query: string, host?: string | null) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
     if (method && method !== "all") sp.set("method", method);
     if (query) sp.set("q", query);
-    return useList<PathRecord>(withQuery("/api/v1/paths", sp), PAGE);
+    if (host) sp.set("host", host);
+    return useList<PathRecord>(host === null ? null : withQuery("/api/v1/paths", sp), PAGE);
 }
 
 export const createPath = (body: {
@@ -409,6 +413,7 @@ export function useHostsList(
     apex = "",
     pageSize = PAGE.pageSize,
     networkID = 0,
+    enabled = true,
 ) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
@@ -417,7 +422,7 @@ export function useHostsList(
     if (kind !== "all") sp.set("kind", kind);
     if (source) sp.set("source", source);
     if (apex) sp.set("apex", apex);
-    return useList<HostRow>(withQuery("/api/v1/hosts", sp), {
+    return useList<HostRow>(enabled ? withQuery("/api/v1/hosts", sp) : null, {
         pageSize,
         refetchInterval: (items) => (items?.some((h) => h.survey && surveyActive(h.survey)) ? SURVEY_POLL : false),
     });
@@ -426,13 +431,20 @@ export function useHostsList(
 export function useHostDerivation(organizationID: number, enabled = true) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
-    return useFetch<Derivation>(enabled ? withQuery("/api/v1/hosts/derivation", sp) : null, { keepPrevious: true });
+    return useFetch<Derivation>(enabled ? withQuery("/api/v1/hosts/derivation", sp) : null);
 }
 
 /** 仅拉取主机分组前的汇总计数 (limit=1 跳过分组体). */
-export function useHostTotals(organizationID: number, query: string, kind: "all" | HostKind, source: "" | HostSource) {
+export function useHostTotals(
+    organizationID: number,
+    query: string,
+    kind: "all" | HostKind,
+    source: "" | HostSource,
+    networkID = 0,
+) {
     const sp = new URLSearchParams({ limit: "1" });
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
+    if (networkID > 0) sp.set("network_id", String(networkID));
     if (query) sp.set("q", query);
     if (kind !== "all") sp.set("kind", kind);
     if (source) sp.set("source", source);
@@ -519,16 +531,32 @@ export function useOrganizationHosts(organizationID: number) {
     };
 }
 
-export function useOrganizationSurveys(organizationID: number) {
-    const res = useFetch<Page<Survey>>(`/api/v1/surveys?organization_id=${organizationID}&limit=${RECENT}`, {
-        refetchInterval: (p) => (p?.items.some(surveyActive) ? SURVEY_POLL : false),
-    });
-    const items = res.data?.items ?? [];
+/** 活跃测绘 (执行中与排队) 按状态取总数, 不受分页截断; items 为各状态最近的样本, 存在活跃作业时轮询. */
+export function useActiveSurveys(organizationID: number) {
+    const url = (status: "running" | "queued") => {
+        const sp = new URLSearchParams({ status, limit: "20" });
+        if (organizationID > 0) sp.set("organization_id", String(organizationID));
+        return withQuery("/api/v1/surveys", sp);
+    };
+    const poll = (p: Page<Survey> | null) => (p?.total ? SURVEY_POLL : false);
+    const running = useFetch<Page<Survey>>(url("running"), { refetchInterval: poll });
+    const queued = useFetch<Page<Survey>>(url("queued"), { refetchInterval: poll });
     return {
-        running: items.filter((s) => s.status === "running").length,
-        queued: items.filter((s) => s.status === "queued").length,
-        latest: items[0] ?? null,
-        loading: res.loading && !res.data,
+        running: running.data?.total ?? 0,
+        queued: queued.data?.total ?? 0,
+        items: [...(running.data?.items ?? []), ...(queued.data?.items ?? [])],
+        loading: [running, queued].some((r) => r.loading && !r.data),
+    };
+}
+
+export function useOrganizationSurveys(organizationID: number) {
+    const active = useActiveSurveys(organizationID);
+    const recent = useFetch<Page<Survey>>(`/api/v1/surveys?organization_id=${organizationID}&limit=1`);
+    return {
+        running: active.running,
+        queued: active.queued,
+        latest: recent.data?.items[0] ?? null,
+        loading: active.loading || (recent.loading && !recent.data),
     };
 }
 
@@ -582,34 +610,39 @@ export const networkOption = (n: Network): SearchOption => ({
 
 const and = (path: string) => (path.includes("?") ? "&" : "?");
 
+/** enabled 为假时 (如弹窗关闭) 不发请求. */
 export function useNetworkOptions(
     organizationID: number,
     {
         kind = "",
         value = "",
         toOption = networkOption,
+        enabled = true,
     }: {
         kind?: string;
         value?: string;
         toOption?: (n: Network) => SearchOption;
+        enabled?: boolean;
     } = {},
 ) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
     if (kind) sp.set("kind", kind);
-    const base = withQuery("/api/v1/networks", sp);
+    const base = enabled ? withQuery("/api/v1/networks", sp) : null;
     const search = useOptionSearch<Network>(base, toOption);
     const valueLabel = useOptionLabel<Network>(
-        Number(value) > 0 ? `/api/v1/networks?ids=${value}` : null,
+        enabled && Number(value) > 0 ? `/api/v1/networks?ids=${value}` : null,
         (n) => n.key,
     );
-    const two = useFetch<Network[]>(`${base}${and(base)}limit=2`);
-    return { ...search, valueLabel, many: (two.data?.length ?? 0) > 1 };
+    const two = useFetch<Page<Network>>(base && `${base}${and(base)}limit=1`);
+    return { ...search, valueLabel, many: (two.data?.total ?? 0) > 1 };
 }
 
-export function useNetworkLabels(ids: readonly number[]): Record<string, string> {
-    const res = useFetch<Network[]>(ids.length > 0 ? `/api/v1/networks?ids=${ids.join(",")}` : null);
-    return Object.fromEntries((res.data ?? []).map((n) => [String(n.id), n.key]));
+/** 按编号批量解析平面 (去重排序后单次请求), 不受列表分页上限截断. */
+export function useNetworksByID(ids: readonly number[]): ReadonlyMap<number, Network> {
+    const key = [...new Set(ids.filter((id) => id > 0))].sort((a, b) => a - b).join(",");
+    const res = useFetch<Page<Network>>(key ? `/api/v1/networks?ids=${key}&limit=200` : null);
+    return React.useMemo(() => new Map((res.data?.items ?? []).map((n) => [n.id, n])), [res.data]);
 }
 
 export function useNodeOptions(
@@ -625,15 +658,18 @@ export function useNodeOptions(
     return { ...search, valueLabel };
 }
 
-export function useHostOptions(organizationID: number, value: string) {
+export function useHostOptions(organizationID: number, value: string, enabled = true) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
-    const search = useOptionSearch<HostRow>(withQuery("/api/v1/hosts", sp), (h) => ({
+    const search = useOptionSearch<HostRow>(enabled ? withQuery("/api/v1/hosts", sp) : null, (h) => ({
         key: String(h.id),
         label: h.key,
         mono: true,
     }));
-    const valueLabel = useOptionLabel<HostRow>(Number(value) > 0 ? `/api/v1/hosts?ids=${value}` : null, (h) => h.key);
+    const valueLabel = useOptionLabel<HostRow>(
+        enabled && Number(value) > 0 ? `/api/v1/hosts?ids=${value}` : null,
+        (h) => h.key,
+    );
     return { ...search, valueLabel };
 }
 
@@ -651,24 +687,34 @@ export function useBridgeOptions(
     value: string,
     toOption: (b: Bridge) => SearchOption,
     by: "id" | "name" = "id",
+    enabled = true,
 ) {
     const keyed = (b: Bridge) => ({
         ...toOption(b),
         key: by === "id" ? String(b.id) : b.name,
     });
-    const search = useOptionSearch<Bridge>(withQuery("/api/v1/bridges", bridgeParams(f)), keyed);
+    const search = useOptionSearch<Bridge>(enabled ? withQuery("/api/v1/bridges", bridgeParams(f)) : null, keyed);
     const byID = useOptionLabel<Bridge>(
-        by === "id" && Number(value) > 0 ? `/api/v1/bridges/${value}` : null,
+        enabled && by === "id" && Number(value) > 0 ? `/api/v1/bridges/${value}` : null,
         (b) => b.name,
     );
     return { ...search, valueLabel: by === "name" ? value || undefined : byID };
 }
 
-export function useNetworks(organizationID = 0, kind = "") {
+/** 网络台账: 服务端分页, 按组织, 种类与检索词筛选. */
+export function useNetworksList(organizationID: number, kind: string, query: string) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
     if (kind) sp.set("kind", kind);
-    return useFetch<Network[]>(withQuery("/api/v1/networks", sp));
+    if (query) sp.set("q", query);
+    return useList<Network>(withQuery("/api/v1/networks", sp), PAGE);
+}
+
+/** 私网平面 (归并入口与向导用; organizationID 为 0 时跨组织), 取接口一页的上限 (200 个). */
+export function usePrivateNetworks(organizationID: number) {
+    const sp = new URLSearchParams({ kind: "private", limit: "200" });
+    if (organizationID > 0) sp.set("organization_id", String(organizationID));
+    return useFetch<Page<Network>>(`/api/v1/networks?${sp}`).data?.items ?? [];
 }
 
 export function useAssetTopology(organizationID: number, focus?: string) {
@@ -754,8 +800,8 @@ const bridgeParams = (f: BridgeQuery) => {
     return sp;
 };
 
-export function useBridgesList(f: BridgeQuery, pageSize = PAGE.pageSize) {
-    return useList<Bridge>(withQuery("/api/v1/bridges", bridgeParams(f)), {
+export function useBridgesList(f: BridgeQuery, pageSize = PAGE.pageSize, enabled = true) {
+    return useList<Bridge>(enabled ? withQuery("/api/v1/bridges", bridgeParams(f)) : null, {
         pageSize,
     });
 }
@@ -793,10 +839,15 @@ export const testBridge = (id: number, target = "") =>
 /** 节点心跳在线状态的轮询间隔 (ms). */
 const NODE_POLL = 10_000;
 
-export function useNodes({ poll = false }: { poll?: boolean } = {}) {
-    return useFetch<Node[]>("/api/v1/nodes", {
-        refetchInterval: poll ? NODE_POLL : false,
-    });
+/** 在册节点 (左栏异常徽标): 取接口一页的上限 (200 个). */
+export function useActiveNodes() {
+    const res = useFetch<Page<Node>>("/api/v1/nodes?status=active&limit=200", { refetchInterval: NODE_POLL });
+    return res.data?.items ?? [];
+}
+
+/** 节点台账: 服务端分页, 轮询心跳在线状态. */
+export function useNodesList() {
+    return useList<Node>("/api/v1/nodes", { ...PAGE, refetchInterval: NODE_POLL });
 }
 
 /** 新建节点, 返回的令牌仅展示一次. */
@@ -1059,6 +1110,22 @@ const findingParams = (f: FindingQuery) => {
     if (f.query) sp.set("q", f.query);
     return sp;
 };
+
+/** 命令面板检索 Ocellus 自己的漏洞, 主机与资产: 每类取前 limit 条, organizationID 为 0 时跨组织, 空查询不发请求. */
+export function useRecordSearch(query: string, organizationID: number, limit: number) {
+    const sp = new URLSearchParams({ q: query, limit: String(limit) });
+    if (organizationID > 0) sp.set("organization_id", String(organizationID));
+    const at = (path: string) => (query ? withQuery(path, sp) : null);
+    const findings = useFetch<Page<Finding>>(at("/api/v1/findings"), { keepPrevious: true });
+    const hosts = useFetch<Page<HostRow>>(at("/api/v1/hosts"), { keepPrevious: true });
+    const assets = useFetch<Page<Asset>>(at("/api/v1/assets"), { keepPrevious: true });
+    return {
+        findings: findings.data?.items ?? [],
+        hosts: hosts.data?.items ?? [],
+        assets: assets.data?.items ?? [],
+        busy: [findings, hosts, assets].some((r) => r.loading),
+    };
+}
 
 export function useFindingsList(f: FindingQuery | null, pageSize = PAGE.pageSize) {
     return useList<Finding>(f && withQuery("/api/v1/findings", findingParams(f)), { pageSize });
@@ -1499,7 +1566,6 @@ export function useBrowserSession(id: number) {
 export function useBrowserScreen(sessionID: number | null) {
     return useFetch<BrowserScreenFrame>(
         sessionID !== null ? `/api/v1/browser-sessions/${sessionID}/screen?quality=75` : null,
-        { keepPrevious: true },
     );
 }
 

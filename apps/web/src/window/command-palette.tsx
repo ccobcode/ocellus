@@ -8,7 +8,7 @@ import { type T, useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@ocellus/design";
-import { type ShortcutContext, type ShortcutId, useKeyLabel, useShortcut } from "@/keyboard";
+import { type ShortcutContext, type ShortcutId, useShortcut } from "@/keyboard";
 import { openHref, pick } from "@/window/lib/quick-open";
 import { useWorkspaceSearch, useWorkspaces } from "@/window/lib/workspace-list";
 import { useRouter } from "@/navigation";
@@ -65,7 +65,7 @@ export interface PaletteSource {
 
 export interface PaletteMode {
     shortcut: ShortcutId;
-    placeholder: (t: T, keys: string) => string;
+    placeholder: (t: T) => string;
 }
 
 const sources = new Map<string, PaletteSource>();
@@ -176,7 +176,6 @@ function PaletteBody({
 }) {
     const router = useRouter();
     const t = useT();
-    const keys = useKeyLabel(modes.get(mode)?.shortcut ?? "palette.toggle", { all: true });
     const all = mode === "all";
     const [text, setText] = React.useState("");
     const query = useDebounced(text.trim(), DEBOUNCE);
@@ -304,7 +303,7 @@ function PaletteBody({
                         setText(e.target.value);
                         setTyped(true);
                     }}
-                    placeholder={modeDef ? modeDef.placeholder(t, keys) : t("palette.placeholder", { keys })}
+                    placeholder={modeDef ? modeDef.placeholder(t) : t("palette.placeholder")}
                     aria-label={t("common.search")}
                     className="h-full min-w-0 flex-1 bg-transparent text-md text-foreground outline-none placeholder:text-subtle-foreground"
                 />

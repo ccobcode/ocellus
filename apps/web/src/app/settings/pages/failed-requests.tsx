@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { useSearchParams } from "@/navigation";
 import * as React from "react";
 import { EmptyState, ListEmpty } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { FilterSearchSelect } from "@ocellus/design";
 import { ListLine, ListLineRow } from "@ocellus/design";
 import { FailedRequestDialog, failureCause } from "@/agent/harness/failed-request-dialog";
@@ -39,7 +40,7 @@ export default function FailedRequestsPage() {
 
     return (
         <LedgerLayout
-            className="mx-auto w-full max-w-5xl"
+            className="w-full max-w-5xl"
             title={t("settings.failedRequests.title")}
             refresh={failed}
             tabs={
@@ -59,7 +60,7 @@ export default function FailedRequestsPage() {
             }
             filters={
                 <FilterSearchSelect
-                    label="Role"
+                    label={t("settings.roles")}
                     value={role === ALL ? "" : role}
                     onChange={(v) => setRole(v || ALL)}
                     valueLabel={role === ALL ? undefined : roleLabel(role)}
@@ -99,7 +100,7 @@ export default function FailedRequestsPage() {
                                                 {f.model}
                                             </span>
                                             <span className="w-8 shrink-0 text-right text-xs text-subtle-foreground tabular-nums">
-                                                {f.http_status || "—"}
+                                                {f.http_status || EMPTY_TEXT}
                                             </span>
                                             <span className="w-14 shrink-0 text-right text-xs text-subtle-foreground tabular-nums max-sm:hidden">
                                                 #{f.session_id}

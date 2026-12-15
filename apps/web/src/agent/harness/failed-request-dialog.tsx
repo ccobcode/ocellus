@@ -3,6 +3,7 @@ import { MessageSquare, Minimize2 } from "lucide-react";
 import { Link } from "@/navigation";
 import * as React from "react";
 import { CategoryTag, textLink } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { CodeBlock } from "@ocellus/design";
 import { CopyButton } from "@ocellus/design";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "@ocellus/design";
@@ -155,7 +156,9 @@ function Detail({ f, inSession }: { f: AgentFailedRequest; inSession: boolean })
             </Section>
 
             <Section title={t("failure.request")}>
-                <p className="font-mono text-xs break-all text-muted-foreground select-text">POST {f.url || "—"}</p>
+                <p className="font-mono text-xs break-all text-muted-foreground select-text">
+                    POST {f.url || EMPTY_TEXT}
+                </p>
                 {f.request_body ? (
                     <CodeBlock
                         title={t("failure.requestBody")}
@@ -203,7 +206,7 @@ function AttemptRow({ n, a }: { n: number; a: FailedRequestAttempt }) {
                 {formatDuration(t, a.ms, "milliseconds")}
             </span>
             <span className={cn("w-8 shrink-0 tabular-nums", a.status ? "text-danger" : "text-subtle-foreground")}>
-                {a.status || "—"}
+                {a.status || EMPTY_TEXT}
             </span>
             <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground" title={a.error}>
                 {a.error}

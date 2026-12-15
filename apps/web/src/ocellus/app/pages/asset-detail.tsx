@@ -18,6 +18,7 @@ import {
     TextCell,
     useNow,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { Globe, Radio, RefreshCw, Trash2 } from "lucide-react";
 import * as React from "react";
 import { isNotFound } from "@/lib/use-fetch";
@@ -69,11 +70,11 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
     const { data: detail, loading, error, failure, reload } = useAssetDetail(assetID);
     const findings = useFindingsList({ assetIDs: [assetID] }, 200);
     const now = useNow();
-    const pathsRes = usePathsList(0, "", detail?.asset.host ?? "");
+    const pathsRes = usePathsList(0, "", "", detail ? detail.asset.host : null);
 
     const a = detail?.asset;
     const assetPaths = React.useMemo(
-        () => (a ? pathsRes.items.filter((p) => p.host === a.host && (p.port === 0 || p.port === a.port)) : []),
+        () => (a ? pathsRes.items.filter((p) => p.port === 0 || p.port === a.port) : []),
         [a, pathsRes.items],
     );
 
@@ -144,8 +145,8 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
                                               </span>
                                           </TableCell>
                                           <TextCell className="font-mono">{asnText(r.asn)}</TextCell>
-                                          <TextCell hint={r.asn_name}>{r.asn_name || "-"}</TextCell>
-                                          <TextCell>{r.country || "-"}</TextCell>
+                                          <TextCell hint={r.asn_name}>{r.asn_name || EMPTY_TEXT}</TextCell>
+                                          <TextCell>{r.country || EMPTY_TEXT}</TextCell>
                                           <TextCell className="tabular-nums">{formatTimeTZ(r.first_seen_at)}</TextCell>
                                           <TimeCell at={r.last_seen_at} />
                                       </DataRow>

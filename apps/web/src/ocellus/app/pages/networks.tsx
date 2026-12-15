@@ -17,22 +17,29 @@ import {
     TimeCell,
     TitleCell,
     textLink,
-    useLocalList,
 } from "@ocellus/design";
 import { GitMerge, Network as NetworkIcon, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { Link, usePathname, useRouter, useSearchParams } from "@/navigation";
+import { Link, useSearchParam } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { graphHref, organizationHref } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { CreatePrivateNetworkDialog, MergeNetworksDialog } from "@/ocellus/app/pages/organization-networks";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { NetworkKindBadge, StatusBadge } from "@/ocellus/components/status";
-import { assignNetwork, deleteNetwork, type Network, networkOwnerless, useNetworks } from "@/ocellus/lib/client";
+import {
+    assignNetwork,
+    deleteNetwork,
+    type Network,
+    networkOwnerless,
+    useNetworksList,
+    usePrivateNetworks,
+} from "@/ocellus/lib/client";
 import { useWorkspaceDetail } from "@/window/lib/workspace-list";
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
 
@@ -48,24 +55,16 @@ export function NetworksPage({
     organizationID?: number;
 }) {
     const t = useT();
-    const router = useRouter();
-    const pathname = usePathname();
-    const params = useSearchParams();
     const scoped = organizationID > 0;
-    const orgFilter = scoped ? String(organizationID) : (params.get("organization_id") ?? "");
-    const setOrgFilter = (next: string) => {
-        const sp = new URLSearchParams(params);
-        if (next) sp.set("organization_id", next);
-        else sp.delete("organization_id");
-        const qs = sp.toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname);
-    };
+    const [orgParam, setOrgFilter] = useSearchParam("organization_id");
+    const orgFilter = scoped ? String(organizationID) : orgParam;
 
     const filterOrgID = Number(orgFilter) || 0;
-    const { data, loading, error, reload } = useNetworks(filterOrgID);
     const [kind, setKind] = React.useState<KindFilter>("all");
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
+    const rows = useNetworksList(filterOrgID, kind === "all" ? "" : kind, query.trim());
+    const privates = usePrivateNetworks(filterOrgID);
     const [pendingDelete, setPendingDelete] = React.useState<Network | null>(null);
     const [pendingAssign, setPendingAssign] = React.useState<Network | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
@@ -76,32 +75,19 @@ export function NetworksPage({
         setMergeOpen(true);
     };
 
-    const all = React.useMemo(() => (data ?? []).toSorted((a, b) => b.id - a.id), [data]);
+    // 归并入口按组织的私网数 (至少两个) 显示, 计数取私网平面而不是当前页
     const privateCount = React.useMemo(() => {
         const count = new Map<number, number>();
-        for (const n of all) {
-            if (n.kind === "private" && n.organization_id) {
-                count.set(n.organization_id, (count.get(n.organization_id) ?? 0) + 1);
-            }
+        for (const n of privates) {
+            if (n.organization_id) count.set(n.organization_id, (count.get(n.organization_id) ?? 0) + 1);
         }
         return count;
-    }, [all]);
+    }, [privates]);
     const mergeable = (orgID?: number | null) => (privateCount.get(orgID ?? 0) ?? 0) >= 2;
     const mergePrivates = React.useMemo(
-        () => all.filter((n) => n.kind === "private" && n.organization_id === mergeAt.organizationID),
-        [all, mergeAt.organizationID],
+        () => privates.filter((n) => n.organization_id === mergeAt.organizationID),
+        [privates, mergeAt.organizationID],
     );
-    const filtered = React.useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return all.filter(
-            (n) =>
-                (kind === "all" || n.kind === kind) &&
-                (!q || [n.key, n.name, n.cidr ?? "", n.owner_host ?? ""].some((v) => v.toLowerCase().includes(q))),
-        );
-    }, [all, kind, query]);
-    const rows = useLocalList(filtered, `${orgFilter}:${kind}:${query}`, {
-        sorts: { updated_at: (n) => Date.parse(n.updated_at) },
-    });
     const hasFilter = kind !== "all" || query.trim() !== "" || (!scoped && orgFilter !== "");
     const orgName = (id?: number) => organizations.find((o) => o.id === id)?.name;
     const hostsHref = (n: Network) =>
@@ -122,7 +108,7 @@ export function NetworksPage({
             title={t("networks.title")}
             description={t("networks.subtitle")}
             search={search}
-            refresh={{ loading, reload }}
+            refresh={rows}
             graph={<AssetGraphButton organizationID={filterOrgID} scoped={scoped} />}
             menu={[
                 filterOrgID > 0 &&
@@ -160,7 +146,7 @@ export function NetworksPage({
                 )
             }
         >
-            {error && data ? <InlineError message={error} onRetry={reload} /> : null}
+            {rows.error && rows.items.length > 0 ? <InlineError message={rows.error} onRetry={rows.reload} /> : null}
             <DataTable
                 columns={[
                     { key: "plane", header: t("networks.col.plane") },
@@ -172,7 +158,7 @@ export function NetworksPage({
                     { key: "updated", header: t("networks.col.updated"), width: 120, sort: "updated_at" },
                     { key: "actions", header: t("common.actions"), width: scoped ? 72 : 124, align: "right" as const },
                 ]}
-                list={{ ...rows, loading: loading && !data, error: data ? null : error, reload }}
+                list={rows}
                 empty={
                     hasFilter ? (
                         <ListEmpty
@@ -220,7 +206,7 @@ export function NetworksPage({
                                 n.cidr || (n.owner_host ? `${t("networks.ownerPrefix")}: ${n.owner_host}` : undefined)
                             }
                         >
-                            {n.cidr || n.owner_host || "-"}
+                            {n.cidr || n.owner_host || EMPTY_TEXT}
                         </TextCell>
                         <TableCell className="text-right">
                             <Link href={hostsHref(n)} className={cn("text-xs tabular-nums", textLink)}>

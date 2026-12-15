@@ -69,7 +69,8 @@ export function RiskTicks({
     const counts = ORDER.map(
         (s) => [s, totals ? (totals[s] ?? 0) : sorted.filter((r) => r.norm === s).length] as const,
     ).filter(([, c]) => c > 0);
-    const pitch = n > 0 && width > 0 ? Math.max(3, Math.min(8, Math.floor(width / n))) : 0;
+    // 刻线间距随条数铺开 (3-16px), 少量漏洞时不挤在左侧
+    const pitch = n > 0 && width > 0 ? Math.max(3, Math.min(16, Math.floor(width / n))) : 0;
     const stroke = pitch >= 6 ? 2 : pitch >= 4 ? 1.5 : 1;
     const at = hover === null ? undefined : sorted[hover];
     const base = n > 0 ? height : 0;

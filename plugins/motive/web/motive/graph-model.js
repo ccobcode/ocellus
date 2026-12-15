@@ -153,7 +153,7 @@ export function changeText(pill, labelOf) {
     const kinds = [...pill.counts]
         .sort((a, b) => b[1] - a[1] || pillRank(a[0]) - pillRank(b[0]))
         .slice(0, 3)
-        .map(([kind, n]) => `${labelOf(kind)} ${n}`)
+        .map(([kind, n]) => t("graph.kindCount", { label: labelOf(kind), count: n }))
         .join(t("common.listSeparator"));
     return [
         total ? t("graph.added", { total, kinds }) : "",

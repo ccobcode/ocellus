@@ -40,11 +40,12 @@ import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { isNotFound } from "@/lib/use-fetch";
-import { Link, usePathname, useRouter, useSearchParams } from "@/navigation";
+import { Link, useRouter, useSearchParam, useSearchParams } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { DerivationSkeleton, HostDerivation } from "@/ocellus/app/host-derivation";
 import { AffectedFindings } from "@/ocellus/app/pages/findings";
 import { ResourceLine } from "@/ocellus/app/pages/resources";
+import { OrganizationCell } from "@/ocellus/app/cells";
 import { detailBackHref, detailBackLabel, graphHref, organizationHref, withinOrganization } from "@/ocellus/app/places";
 import {
     asnText,
@@ -72,6 +73,7 @@ import {
     FactLink,
 } from "@/ocellus/components/detail";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import {
     CDNBadge,
@@ -129,7 +131,7 @@ export function parseTargets(raw: string): string[] {
 const hostDetailHref = (host: string, organizationID: number) =>
     organizationID > 0 ? `${hostHref(host)}?organization_id=${organizationID}` : hostHref(host);
 
-const dash = <span className="text-xs text-muted-foreground">-</span>;
+const dash = <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
 
 const relationsHint = (row: HostRow) =>
     row.relations.map((r) => `${r.kind} ${r.direction === "out" ? "→" : "←"} ${r.host}`).join("\n") || undefined;
@@ -183,7 +185,7 @@ function resurveyHost(t: ReturnType<typeof useT>, h: HostRow, organizationID: nu
 
 function SurveyCell({ row, surveys }: { row: HostRow; surveys: string }) {
     const t = useT();
-    if (!row.survey) return <span className="text-xs text-muted-foreground">-</span>;
+    if (!row.survey) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
     return (
         <Link
             href={`${surveys}?q=${encodeURIComponent(row.key)}`}
@@ -220,34 +222,19 @@ export function HostsPage({
     organizationID?: number;
 }) {
     const t = useT();
-    const router = useRouter();
-    const pathname = usePathname();
-    const params = useSearchParams();
-    const view = params.get("view") === "derivation" ? "derivation" : "list";
-    const setView = (next: "list" | "derivation") => {
-        const sp = new URLSearchParams(params);
-        if (next === "derivation") sp.set("view", next);
-        else sp.delete("view");
-        const qs = sp.toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname);
-    };
-    const paramOrg = params.get("organization_id") ?? "";
-    const paramNet = params.get("network_id") ?? "";
+    const [viewParam, setViewParam] = useSearchParam("view");
+    const view = viewParam === "derivation" ? "derivation" : "list";
+    const setView = (next: "list" | "derivation") => setViewParam(next === "derivation" ? next : "");
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
-    const [orgFilter, setOrgFilter] = React.useState(paramOrg);
-    const [netFilter, setNetFilter] = React.useState(paramNet);
+    const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
+    const [netFilter, setNetFilter] = useSearchParam("network_id");
     const [kind, setKind] = React.useState<"all" | HostKind>("all");
     const [source, setSource] = React.useState<"" | HostSource>("");
 
     React.useEffect(() => {
-        setOrgFilter(paramOrg);
-        if (!paramOrg) setSource("");
-    }, [paramOrg]);
-
-    React.useEffect(() => {
-        setNetFilter(paramNet);
-    }, [paramNet]);
+        if (!orgFilter) setSource("");
+    }, [orgFilter]);
 
     const scoped = scopedID > 0;
     const organizationID = scoped ? scopedID : orgFilter ? Number(orgFilter) : 0;
@@ -263,7 +250,8 @@ export function HostsPage({
         undefined,
         Number(netFilter) || 0,
     );
-    const totals = useHostTotals(organizationID, query, "all", organizationID > 0 ? source : "").data?.totals;
+    const totals = useHostTotals(organizationID, query, "all", organizationID > 0 ? source : "", Number(netFilter) || 0)
+        .data?.totals;
     const derivation = useHostDerivation(organizationID, view === "derivation");
     const nameOf = (id: number) => organizations.find((o) => o.id === id)?.name ?? `#${id}`;
     const orgName = nameOf(organizationID);
@@ -278,14 +266,21 @@ export function HostsPage({
     const showSource = !loaded || list.items.some((h) => h.membership);
     const showSources = !loaded || list.items.some((h) => h.membership?.sources.length);
     const showCDN = !loaded || list.items.some((h) => h.cdn && h.cdn_kind);
+    const showRelated = !loaded || list.items.some((h) => h.relations.length > 0);
+    // 主机列按内容伸展, 关联列定宽且仅当前页有关联时显示
     const columns: Column[] = [
-        { key: "host", header: t("hosts.col.host"), width: 220 },
+        { key: "host", header: t("hosts.col.host") },
+        ...(scoped ? [] : [{ key: "org", header: t("hosts.col.organization"), width: 170 }]),
         { key: "kind", header: t("hosts.col.kind"), width: 100 },
         ...(showSource ? [{ key: "source", header: t("hosts.col.source"), width: 110 }] : []),
         ...(showSources ? [{ key: "sources", header: t("hosts.col.sources"), width: 150 }] : []),
         ...(showCDN ? [{ key: "cdn", header: t("hosts.col.cdn"), width: 140 }] : []),
-        { key: "relation", header: t("hosts.rel.kind"), width: 100 },
-        { key: "related", header: t("hosts.col.related") },
+        ...(showRelated
+            ? [
+                  { key: "relation", header: t("hosts.rel.kind"), width: 100 },
+                  { key: "related", header: t("hosts.col.related"), width: 220 },
+              ]
+            : []),
         { key: "survey", header: t("hosts.col.survey"), width: 110 },
         { key: "assets", header: t("hosts.col.assets"), width: 70 },
         { key: "updated", header: t("hosts.col.updated"), width: 110, sort: "updated_at" },
@@ -445,6 +440,14 @@ export function HostsPage({
                                 <TableCell className="max-w-0">
                                     <CopyValue value={h.key} href={href} asTitle className="font-mono text-xs" />
                                 </TableCell>
+                                {scoped ? null : (
+                                    <OrganizationCell
+                                        id={h.organizations[0]}
+                                        name={h.organizations[0] ? nameOf(h.organizations[0]) : undefined}
+                                        tab="hosts"
+                                        others={h.organizations.slice(1).map(nameOf)}
+                                    />
+                                )}
                                 <TableCell>
                                     <HostKindBadge kind={h.kind} />
                                 </TableCell>
@@ -465,12 +468,16 @@ export function HostsPage({
                                         {h.cdn && h.cdn_kind ? <CDNBadge kind={h.cdn_kind} provider={h.cdn} /> : dash}
                                     </TableCell>
                                 ) : null}
-                                <TableCell title={relationsHint(h)}>
-                                    {h.relations[0] ? <RelationKindTag kind={h.relations[0].kind} /> : dash}
-                                </TableCell>
-                                <TableCell className="max-w-0" title={relationsHint(h)}>
-                                    <RelatedHostCell row={h} hrefOf={detailHref} />
-                                </TableCell>
+                                {showRelated ? (
+                                    <>
+                                        <TableCell title={relationsHint(h)}>
+                                            {h.relations[0] ? <RelationKindTag kind={h.relations[0].kind} /> : dash}
+                                        </TableCell>
+                                        <TableCell className="max-w-0" title={relationsHint(h)}>
+                                            <RelatedHostCell row={h} hrefOf={detailHref} />
+                                        </TableCell>
+                                    </>
+                                ) : null}
                                 <TableCell>
                                     <SurveyCell
                                         row={h}
@@ -539,9 +546,10 @@ export function HostRegisterDialog({
     const t = useT();
     const [form, setForm] = React.useState(EMPTY_REGISTER_FORM);
     const selectedOrgID = Number(form.organization_id) || 0;
-    const { many: severalNets, ...netOptions } = useNetworkOptions(open ? selectedOrgID : 0, {
+    const { many: severalNets, ...netOptions } = useNetworkOptions(selectedOrgID, {
         kind: "public,private",
         value: form.network_id,
+        enabled: open,
     });
     React.useEffect(() => {
         if (!open) return;
@@ -719,9 +727,9 @@ export function HostDetailPage({
     const hostLink = (key: string) => (within ? at(hostHref(key)) : hostDetailHref(key, organizationID));
     const { data: detail, loading, error, failure, reload } = useHostDetail(host, organizationID);
     const now = useNow();
-    const servedAssets = detail ? [...detail.endpoints.map((ep) => ep.id), ...detail.sites.map((w) => w.id)] : [];
-    const findings = useFindingsList(servedAssets.length > 0 ? { assetIDs: servedAssets } : null, 200);
-    const pathsRes = usePathsList(organizationID, "", detail?.host.key ?? host);
+    // host= 同时命中主机级漏洞与该主机全部资产上的漏洞
+    const findings = useFindingsList(detail ? { host: detail.host.key } : null, 200);
+    const pathsRes = usePathsList(organizationID, "", "", detail?.host.key ?? host);
     const hostIDNum = detail?.host.id ?? 0;
     const anchoredResourcesRes = useRelatedResources(
         { organizationID: organizationID || undefined, hostID: hostIDNum },
@@ -890,7 +898,7 @@ export function HostDetailPage({
                                                       >
                                                           {ep.http_title || (
                                                               <span className="font-mono text-muted-foreground">
-                                                                  {ep.raw_banner || "-"}
+                                                                  {ep.raw_banner || EMPTY_TEXT}
                                                               </span>
                                                           )}
                                                       </span>
@@ -942,7 +950,7 @@ export function HostDetailPage({
                                           </TableCell>
                                           <TableCell className="max-w-0">
                                               <span className="block truncate text-xs" title={w.http_title}>
-                                                  {w.http_title || "-"}
+                                                  {w.http_title || EMPTY_TEXT}
                                               </span>
                                           </TableCell>
                                           <TableCell className="max-w-0">

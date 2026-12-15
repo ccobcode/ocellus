@@ -759,7 +759,15 @@ function BrowserStage({
 
     // 鼠标停顿 120ms 发送悬停移动事件
     const hover = React.useRef<number | undefined>(undefined);
-    React.useEffect(() => () => window.clearTimeout(hover.current), []);
+    // 拖拽中卸载时摘除挂在 window 上的拖拽监听
+    const dragEnd = React.useRef<(() => void) | null>(null);
+    React.useEffect(
+        () => () => {
+            window.clearTimeout(hover.current);
+            dragEnd.current?.();
+        },
+        [],
+    );
 
     const onMouseDown = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -773,12 +781,18 @@ function BrowserStage({
             const q = point(ev.clientX, ev.clientY);
             if (q) send({ kind: "move", ...q });
         };
-        const up = (ev: MouseEvent) => {
+        const detach = () => {
             window.removeEventListener("mousemove", move);
             window.removeEventListener("mouseup", up);
+            dragEnd.current = null;
+        };
+        const up = (ev: MouseEvent) => {
+            detach();
             const q = point(ev.clientX, ev.clientY) ?? p;
             send({ kind: "up", ...q, button, double: ev.detail === 2 });
         };
+        dragEnd.current?.();
+        dragEnd.current = detach;
         window.addEventListener("mousemove", move);
         window.addEventListener("mouseup", up);
     };

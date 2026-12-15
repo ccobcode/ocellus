@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ccobcode/ocellus/internal/asset"
 	"github.com/ccobcode/ocellus/internal/bridge"
@@ -51,12 +52,14 @@ type TopologyOrg struct {
 }
 
 type TopologyNode struct {
-	ID           int64  `json:"id"`
-	Name         string `json:"name"`
-	NetworkID    int64  `json:"network_id"`
-	Status       string `json:"status"`
-	Online       bool   `json:"online"`
-	InstanceName string `json:"instance_name,omitempty"`
+	ID              int64      `json:"id"`
+	Name            string     `json:"name"`
+	NetworkID       int64      `json:"network_id"`
+	Status          string     `json:"status"`
+	Online          bool       `json:"online"`
+	NeedsUpgrade    bool       `json:"needs_upgrade"`
+	LastHeartbeatAt *time.Time `json:"last_heartbeat_at,omitempty"`
+	InstanceName    string     `json:"instance_name,omitempty"`
 }
 
 type TopologyBridge struct {
@@ -491,12 +494,14 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 			continue
 		}
 		out.Nodes = append(out.Nodes, TopologyNode{
-			ID:           n.ID,
-			Name:         n.Name,
-			NetworkID:    n.NetworkID,
-			Status:       n.Status,
-			Online:       n.Online,
-			InstanceName: n.InstanceName,
+			ID:              n.ID,
+			Name:            n.Name,
+			NetworkID:       n.NetworkID,
+			Status:          n.Status,
+			Online:          n.Online,
+			NeedsUpgrade:    n.NeedsUpgrade,
+			LastHeartbeatAt: n.LastHeartbeatAt,
+			InstanceName:    n.InstanceName,
 		})
 	}
 

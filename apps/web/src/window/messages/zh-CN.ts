@@ -21,6 +21,7 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "settings.mcpServers": "MCP服务器",
     "settings.plugins": "插件",
     "settings.automators": "Automator",
+    "settings.automators.nouns": "Automator",
     "settings.teams": "工作团队",
     "settings.roles": "Role",
     "settings.skills": "Skills",
@@ -39,13 +40,13 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "notify.system.denied": "浏览器已阻止: 到浏览器的网站设置里允许这个网站发通知",
     "notify.system.unsupported": "此浏览器不支持系统通知",
     "notify.system.allow": "允许",
-    "notify.finding.title.other": "{count} 条新漏洞",
-    "notify.more.other": "还有 {count} 件",
+    "notify.finding.title.other": "{count}条新漏洞",
+    "notify.more.other": "还有{count}件",
     "notify.open": "查看",
 
     "split.resize": "调整主体副栏宽度",
 
-    "tabs.closeDirty": "关闭 {name} (有未保存的改动)",
+    "tabs.closeDirty": "关闭{name} (有未保存的改动)",
     "tabs.new": "新标签页",
     "tabs.menu.close": "关闭",
     "tabs.menu.closeOthers": "关闭其他",
@@ -55,7 +56,7 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "tabs.menu.toOwn": "拆成独立标签",
 
     "window.paneTabs": "副栏标签",
-    "window.tab.close": "关闭 {name}",
+    "window.tab.close": "关闭{name}",
 
     "common.search": "搜索",
     "palette.title": "命令面板",
@@ -67,7 +68,7 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "palette.theme.light": "浅色模式",
     "palette.theme.ink": "墨色模式",
     "palette.theme.system": "跟随系统外观",
-    "palette.placeholder": "搜索内容或指令 ({keys})",
+    "palette.placeholder": "搜索内容或指令",
     "palette.hint.select": "选择",
     "palette.hint.open": "打开",
     "palette.hint.close": "关闭",

@@ -35,6 +35,7 @@ import {
     useLocalList,
     useNow,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import {
     AlertTriangle,
     Building2,
@@ -271,7 +272,9 @@ export function OrganizationsPage({
                                 title={organization.name}
                                 href={href}
                             />
-                            <TextCell hint={organization.description}>{organization.description || "-"}</TextCell>
+                            <TextCell hint={organization.description}>
+                                {organization.description || EMPTY_TEXT}
+                            </TextCell>
                             <TableCell data-organization-status={state?.working ? "working" : "idle"}>
                                 <WorkingStatus working={Boolean(state?.working)} />
                             </TableCell>
@@ -294,7 +297,7 @@ export function OrganizationsPage({
                             {state?.lastActivity ? (
                                 <TimeCell at={state.lastActivity} />
                             ) : (
-                                <TextCell className="text-muted-foreground">-</TextCell>
+                                <TextCell className="text-muted-foreground">{EMPTY_TEXT}</TextCell>
                             )}
                             <ActionsCell
                                 more={[
@@ -452,6 +455,7 @@ function OrganizationDeletePreviewBlock({ organizationID }: { organizationID: nu
                 ["exclusions", t("organization.delete.exclusions")],
                 ["bridges", t("organization.delete.bridges")],
                 ["probe_settings", t("organization.delete.probeSettings")],
+                ["survey_derivation", t("organization.delete.surveyDerivation")],
             ]),
         },
         { key: "stays", title: t("organization.delete.stays"), rows: stays },

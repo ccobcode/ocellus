@@ -13,7 +13,7 @@ export interface SearchOption extends PillOption<string> {
     mono?: boolean;
 }
 
-function OptionText({ option }: { option: SearchOption }) {
+export function OptionText({ option }: { option: SearchOption }) {
     return (
         <span data-option-label="" className="flex min-w-0 flex-1 items-center gap-2">
             <span className={cn("min-w-0 truncate", option.mono && "font-mono")}>{option.label}</span>
@@ -28,7 +28,7 @@ function OptionText({ option }: { option: SearchOption }) {
     );
 }
 
-function useSearchBox(onQueryChange?: (q: string) => void) {
+export function useSearchBox(onQueryChange?: (q: string) => void) {
     const [open, setOpen] = React.useState(false);
     const [query, setQuery] = React.useState("");
     const changeQuery = (q: string) => {
@@ -42,7 +42,7 @@ function useSearchBox(onQueryChange?: (q: string) => void) {
     return { open, setOpen, query, changeQuery, changeOpen };
 }
 
-function ListStatus({ error, empty, loading }: { error?: string | null; empty: boolean; loading?: boolean }) {
+export function ListStatus({ error, empty, loading }: { error?: string | null; empty: boolean; loading?: boolean }) {
     const t = useDesignT();
     if (error)
         return (
@@ -72,7 +72,7 @@ interface SearchBaseProps {
     className?: string;
 }
 
-const matching = (options: SearchOption[], query: string, remote: boolean) => {
+export const matching = (options: SearchOption[], query: string, remote: boolean) => {
     const needle = query.trim().toLowerCase();
     if (remote || !needle) return options;
     return options.filter((o) =>
@@ -150,90 +150,8 @@ export function SearchSelect({
     );
 }
 
-/** 可搜索多选下拉框; 选中项不在当前列表时回退缓存 / valueLabels / #key. */
-export function SearchMultiSelect({
-    id,
-    label,
-    placeholder,
-    value,
-    valueLabels,
-    options,
-    loading,
-    error,
-    disabled,
-    onQueryChange,
-    onChange,
-    className,
-}: SearchBaseProps & {
-    value: string[];
-    valueLabels?: Record<string, string>;
-    onChange: (value: string[]) => void;
-}) {
-    const t = useDesignT();
-    const box = useSearchBox(onQueryChange);
-    const [seen, setSeen] = React.useState<Record<string, SearchOption>>({});
-    const shown = matching(options, box.query, Boolean(onQueryChange));
-    const chosen = new Set(value);
-    const labelOf = (key: string): SearchOption =>
-        options.find((o) => o.key === key) ??
-        seen[key] ??
-        (valueLabels?.[key] !== undefined ? { key, label: valueLabels[key] } : { key, label: `#${key}` });
-    const toggle = (o: SearchOption) => {
-        setSeen((prev) => ({ ...prev, [o.key]: o }));
-        onChange(chosen.has(o.key) ? value.filter((k) => k !== o.key) : [...value, o.key]);
-    };
-    return (
-        <Popover open={box.open} onOpenChange={box.changeOpen}>
-            <PopoverTrigger asChild>
-                <button
-                    id={id}
-                    type="button"
-                    role="combobox"
-                    aria-expanded={box.open}
-                    aria-label={label}
-                    data-search-select="multiple"
-                    data-placeholder={value.length === 0 ? "" : undefined}
-                    disabled={disabled}
-                    className={cn(selectTrigger, className)}
-                >
-                    {value.length === 0 ? (
-                        <span>{placeholder ?? t("filter.pick", { label })}</span>
-                    ) : (
-                        <span className="flex min-w-0 items-center gap-1 overflow-hidden">
-                            {value.map((key) => {
-                                const o = labelOf(key);
-                                return (
-                                    <span
-                                        key={key}
-                                        className={cn(
-                                            "min-w-0 shrink-0 truncate rounded-sm bg-muted px-1.5 text-xs leading-5 text-foreground",
-                                            o.mono && "font-mono",
-                                        )}
-                                    >
-                                        {o.label}
-                                    </span>
-                                );
-                            })}
-                        </span>
-                    )}
-                    <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
-                </button>
-            </PopoverTrigger>
-            <SearchContent label={label} query={box.query} onQueryChange={box.changeQuery}>
-                {shown.map((o) => (
-                    <CommandItem key={o.key} value={`option:${o.key}`} disabled={o.disabled} onSelect={() => toggle(o)}>
-                        <Check className={cn("size-3 text-brand-text", !chosen.has(o.key) && "opacity-0")} />
-                        <OptionText option={o} />
-                    </CommandItem>
-                ))}
-                <ListStatus error={error} empty={shown.length === 0} loading={loading} />
-            </SearchContent>
-        </Popover>
-    );
-}
-
 /** 阻止 Enter 冒泡, 避免在选项确认时误触外层表单提交. */
-function SearchContent({
+export function SearchContent({
     label,
     query,
     onQueryChange,

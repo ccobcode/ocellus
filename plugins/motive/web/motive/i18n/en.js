@@ -8,6 +8,8 @@ export const en = {
     "rel.asset_ref": "Host or asset reference",
     "assets.actions": "Actions",
 
+    "graph.title": "Graph",
+    "graph.kindCount": "{label} {count}",
     "graph.expandAll": "Expand all",
     "graph.foldCold": "Fold ended goals",
     "graph.expandDigest": "Expand this digest",
@@ -242,7 +244,7 @@ export const en = {
     "legend.inProgress": "In progress",
     "legend.failed": "Failed / invalid / does not hold",
     "legend.met": "Met",
-    "legend.abandoned": "Abandoned / invalid",
+    "legend.abandoned": "Abandoned or invalid",
     "legend.other": "Everything else",
     "legend.lines": "Lines: arrows follow the reasoning",
     "legend.flow": "Knowledge -> task -> knowledge it produced -> goal",

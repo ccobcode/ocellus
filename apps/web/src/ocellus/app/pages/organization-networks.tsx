@@ -159,11 +159,13 @@ export function MergeNetworksDialog({
         kind: "private",
         value: sourceID,
         toOption,
+        enabled: open,
     });
     const { many: _targetMany, ...targetOptions } = useNetworkOptions(organizationID, {
         kind: "private",
         value: targetID,
         toOption,
+        enabled: open,
     });
 
     React.useEffect(() => {

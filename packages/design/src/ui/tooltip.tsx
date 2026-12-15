@@ -1,6 +1,7 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import type * as React from "react";
 import { cn } from "../utils.js";
+import { returningFocus } from "./focus-return.js";
 
 function TooltipProvider({ delayDuration = 200, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
     return <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props} />;
@@ -10,8 +11,18 @@ function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root
     return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
 }
 
-function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-    return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+function TooltipTrigger({ onFocus, ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+    return (
+        <TooltipPrimitive.Trigger
+            data-slot="tooltip-trigger"
+            onFocus={(e) => {
+                onFocus?.(e);
+                // 浮层关闭把焦点还给触发钮时不弹提示, 否则提示会一直挂到失焦
+                if (returningFocus()) e.preventDefault();
+            }}
+            {...props}
+        />
+    );
 }
 
 function TooltipContent({

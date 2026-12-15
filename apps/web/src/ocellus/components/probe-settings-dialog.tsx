@@ -165,11 +165,7 @@ export function ProbeSettingsDialog({
                                     <div className="flex flex-col gap-0.5">
                                         <dt className="text-muted-foreground">{t("probes.settings.autoProbe")}</dt>
                                         <dd>
-                                            <EnabledBadge
-                                                size="sm"
-                                                on={effectivePreview.auto_probe}
-                                                labels={[t("common.enabled"), t("common.disabled")]}
-                                            />
+                                            <EnabledBadge size="sm" on={effectivePreview.auto_probe} />
                                         </dd>
                                     </div>
                                     <div className="flex flex-col gap-0.5">

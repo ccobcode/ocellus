@@ -9,6 +9,7 @@ import (
 
 	"github.com/ccobcode/ocellus/internal/asset"
 	"github.com/ccobcode/ocellus/internal/wiring"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 func TestNetworkLedgerCountsOrganizationHostsOnPublic(t *testing.T) {
@@ -21,11 +22,11 @@ func TestNetworkLedgerCountsOrganizationHostsOnPublic(t *testing.T) {
 		t.Fatal(err)
 	}
 	publicHosts := func(query string) int64 {
-		var rows []wiring.NetworkView
+		var rows httpx.Page[wiring.NetworkView]
 		if code := e.do(t, "GET", "/api/v1/networks"+query, nil, &rows); code != http.StatusOK {
 			t.Fatalf("GET /api/v1/networks%s = %d", query, code)
 		}
-		for _, n := range rows {
+		for _, n := range rows.Items {
 			if n.ID == asset.PublicNetworkID {
 				return n.Hosts
 			}

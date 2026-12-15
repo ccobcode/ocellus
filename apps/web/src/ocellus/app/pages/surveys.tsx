@@ -23,13 +23,14 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useSearchParams } from "@/navigation";
+import { useSearchParam } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
 import { organizationHref, withinOrganization } from "@/ocellus/app/places";
 import { parseTargets } from "@/ocellus/app/pages/hosts";
 import { CopyValue, hostHref, hostPort } from "@/ocellus/components/asset-kit";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { StatusBadge, statusToVisual, TallyTags } from "@/ocellus/components/status";
 import { SurveyDerivationDialog } from "@/ocellus/components/survey-derivation-dialog";
@@ -69,19 +70,16 @@ export function SurveysPage({
 }) {
     const t = useT();
     const scoped = scopedID > 0;
-    const params = useSearchParams();
-    const initial = params.get("q") ?? "";
-    const [draft, setDraft] = React.useState(initial);
-    const [query, setQuery] = React.useState(initial);
-    const urlOrg = params.get("organization_id") ?? "";
-    const [orgFilter, setOrgFilter] = React.useState(urlOrg);
+    const [query, setQuery] = useSearchParam("q");
+    const [draft, setDraft] = React.useState(query);
+    React.useEffect(() => {
+        setDraft(query);
+    }, [query]);
+    const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
     const [stage, setStage] = React.useState<SurveyStage>("all");
     const [createOpen, setCreateOpen] = React.useState(false);
     const [settingsOpen, setSettingsOpen] = React.useState(false);
     const [pendingCancel, setPendingCancel] = React.useState<JobToCancel | null>(null);
-    React.useEffect(() => {
-        setOrgFilter(urlOrg);
-    }, [urlOrg]);
     const organizationID = scoped ? scopedID : orgFilter ? Number(orgFilter) : 0;
     const list = useSurveysList(organizationID, query, stage);
 
@@ -271,7 +269,7 @@ export function SurveysPage({
                                 </span>
                             </TableCell>
                             <TimeCell at={item.created_at} />
-                            {item.finished_at ? <TimeCell at={item.finished_at} /> : <TextCell>-</TextCell>}
+                            {item.finished_at ? <TimeCell at={item.finished_at} /> : <TextCell>{EMPTY_TEXT}</TextCell>}
                             <ActionsCell
                                 primary={{
                                     label: t("surveys.detail.openHost"),

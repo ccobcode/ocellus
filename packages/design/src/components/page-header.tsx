@@ -131,43 +131,6 @@ export function HeaderMenu({ items }: { items: MaybeAction[] }) {
     );
 }
 
-export function PageTitle({
-    title,
-    search,
-    actions,
-    back,
-    backLabel,
-    as: Heading = "h1",
-    className,
-}: Omit<PageHeaderProps, "children" | "leading" | "description"> & { as?: "h1" | "h2"; search?: React.ReactNode }) {
-    return (
-        <div className={cn("flex min-h-8 min-w-0 items-center gap-2.5", search && "shrink-0 flex-wrap", className)}>
-            {back ? <BackPill back={back} label={backLabel} /> : null}
-            <div className={cn("flex min-w-0 items-baseline gap-2.5", search ? "flex-auto" : "flex-1")}>
-                <Heading
-                    className={cn(
-                        "truncate font-semibold tracking-tight text-foreground",
-                        search ? "text-xl" : "max-w-[60%] shrink-0 text-lg",
-                    )}
-                >
-                    {title}
-                </Heading>
-            </div>
-            {search || actions ? (
-                <div
-                    className={cn(
-                        "flex shrink-0 flex-wrap items-center justify-end gap-2 [&>*]:max-w-full",
-                        search ? "ml-auto min-w-0 shrink max-md:w-full" : "max-w-[60%]",
-                    )}
-                >
-                    {search ? <div className="min-w-36 shrink max-md:w-full md:w-55">{search}</div> : null}
-                    {actions}
-                </div>
-            ) : null}
-        </div>
-    );
-}
-
 /** 页头; 窄屏吸顶并带底边, 紧邻 Bands 时隐藏底边避免双线. */
 export function PageHeader({
     title,

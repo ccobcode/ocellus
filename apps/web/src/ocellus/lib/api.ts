@@ -397,6 +397,8 @@ export interface TopologyNode {
     network_id: number;
     status: string;
     online: boolean;
+    needs_upgrade: boolean;
+    last_heartbeat_at?: string;
     instance_name?: string;
 }
 
@@ -551,6 +553,11 @@ export interface Asset {
     last_seen_at: string;
     created_at: string;
     updated_at: string;
+}
+
+/** 资产台账的一行: 资产与其主机的成员组织. */
+export interface AssetRow extends Asset {
+    organizations: number[];
 }
 
 export interface AssetRef {
@@ -1580,6 +1587,7 @@ export const OCELLUS_READS: readonly string[] = [
     READ.probes,
     READ.probeRules,
     READ.probeSettings,
+    READ.surveyDerivation,
     READ.expkit,
     READ.browserSessions,
 ];

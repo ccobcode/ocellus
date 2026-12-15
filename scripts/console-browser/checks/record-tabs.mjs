@@ -67,7 +67,7 @@ export default async function ({ evaluate, wait, open, resize }) {
     await tabShown("Findings");
     const hostShape = await evaluate(detailShape);
     expect(
-        tabsAre(hostShape, ["Endpoints 3", "Sites 2", "Findings 6"]),
+        tabsAre(hostShape, ["Endpoints 3", "Sites 2", "Findings 1"]),
         `/hosts/:host: one header line, the facts under it, and tabs for only the sections the host fills, the first open (${JSON.stringify(hostShape)})`,
     );
     await column("/hosts/:host endpoints", rows, ["22", "53", "8443"], "Port", true);
@@ -83,7 +83,7 @@ export default async function ({ evaluate, wait, open, resize }) {
     const assetShape = await evaluate(detailShape);
     const ipsTable = assetShape.tables.find((tb) => tb.fixed);
     expect(
-        tabsAre(assetShape, ["Resolved IPs 3", "Findings 6"]) &&
+        tabsAre(assetShape, ["Resolved IPs 3", "Findings 6", "Paths 4"]) &&
             ipsTable &&
             Math.abs(ipsTable.width - ipsTable.sum) <= 1 &&
             ipsTable.width < ipsTable.box - 40,

@@ -26,12 +26,12 @@ func (st *store) GraphNodes(ctx context.Context, ids []int64) ([]pgdb.GraphNode,
 	if len(ids) == 0 {
 		return []pgdb.GraphNode{}, nil
 	}
-	items, err := st.Search(ctx, Filter{IDs: ids})
+	page, err := st.Search(ctx, Filter{IDs: ids, Limit: len(ids)})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]pgdb.GraphNode, 0, len(items))
-	for _, n := range items {
+	out := make([]pgdb.GraphNode, 0, len(page.Items))
+	for _, n := range page.Items {
 		status := "offline"
 		if n.Status != Active {
 			status = n.Status

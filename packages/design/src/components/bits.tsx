@@ -2,7 +2,7 @@ import { Check, ChevronDown, ChevronRight, Pause, Square, X } from "lucide-react
 import type * as React from "react";
 import { useRef, useState } from "react";
 import { useDesignT } from "../provider.js";
-import { Badge, type StatusTone, TONE_TEXT } from "../ui/badge.js";
+import { Badge, type StatusTone } from "../ui/badge.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
 import { cn } from "../utils.js";
 import { LiveEye } from "./eye.js";
@@ -53,16 +53,6 @@ const STATUS_TONE: Record<Status, StatusTone> = {
     stop: "neutral",
     idle: "neutral",
     todo: "neutral",
-};
-
-export const statusText: Record<Status, string> = {
-    run: TONE_TEXT.live,
-    pause: TONE_TEXT.warning,
-    done: TONE_TEXT.success,
-    fail: TONE_TEXT.danger,
-    stop: TONE_TEXT.neutral,
-    idle: TONE_TEXT.neutral,
-    todo: TONE_TEXT.neutral,
 };
 
 /** 将闭集词组隐形叠放于同一网格以锁定最大词宽, 对齐后续列. */

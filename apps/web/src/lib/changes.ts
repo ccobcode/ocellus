@@ -91,10 +91,10 @@ function flush() {
     deferredReset = false;
 }
 
-// 首次连接的 reset 跳过全量重取, 断线重连后的 reset 触发全量重取.
-function receive(frame: Frame, reconnect: boolean) {
+// 首次连接的首帧 reset 跳过全量重取; 重连首帧与积压后补发的 reset 触发全量重取.
+function receive(frame: Frame, initial: boolean) {
     if (frame.reset) {
-        if (!reconnect) return;
+        if (initial) return;
         deferredReset = true;
         flush();
         return;
@@ -122,16 +122,22 @@ export function startChanges(): () => void {
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", refocus);
     let opened = 0;
+    let framed = false;
     const stop = followStream(
         () => "/api/v1/changes",
         (data) => {
+            const initial = opened === 1 && !framed;
+            framed = true;
             try {
-                receive(JSON.parse(data) as Frame, opened > 1);
+                receive(JSON.parse(data) as Frame, initial);
             } catch {
                 // 忽略无法解析的帧.
             }
         },
-        () => opened++,
+        () => {
+            opened++;
+            framed = false;
+        },
     );
     return () => {
         started = false;

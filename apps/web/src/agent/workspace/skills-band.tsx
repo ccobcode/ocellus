@@ -13,7 +13,7 @@ export function SkillsBand({ workspaceID, className }: { workspaceID: number; cl
     const project = (skills.data ?? []).filter((s) => s.scope === "project");
     if (project.length === 0) return null;
     return (
-        <Band title="Skills" aside={<BandAside>{project.length}</BandAside>} className={className}>
+        <Band title={t("settings.skills")} aside={<BandAside>{project.length}</BandAside>} className={className}>
             <ListLine>
                 {project.map((s) => (
                     <ListLineRow

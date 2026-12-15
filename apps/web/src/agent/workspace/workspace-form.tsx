@@ -142,10 +142,6 @@ export function WorkspaceFormDialog({
     };
 
     const submit = async () => {
-        if (!form.name.trim()) {
-            setTab("workspace");
-            return t("workspace.field.name.required");
-        }
         const bad = env?.own ? parseEnv(env.text).badLine : 0;
         if (bad) {
             setTab("env");
@@ -196,14 +192,16 @@ export function WorkspaceFormDialog({
                     placeholder={t("workspace.field.name.placeholder")}
                 />
             </Field>
+            {/* 弹窗按最高的标签页定高; 描述框占满余下高度, 本页不留空白 */}
             <Field
                 label={t("workspace.field.description")}
                 htmlFor="workspace-desc"
                 hint={t("workspace.field.description.hint")}
+                className="min-h-0 flex-1"
             >
                 <Textarea
                     id="workspace-desc"
-                    rows={5}
+                    className="max-h-none flex-1"
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                     placeholder={t("workspace.field.description.placeholder")}
@@ -282,6 +280,8 @@ export function WorkspaceFormDialog({
             title={t(workspace ? "workspace.edit.title" : "workspace.create.title")}
             description={workspace ? undefined : t("workspace.create.desc")}
             submitText={t(workspace ? "workspace.edit.save" : "workspace.create.submit")}
+            // 与其他表单弹窗一致: 必填项 (名称) 为空时提交按钮不可用, 不再提交后插一条错误横幅把字段往下推
+            canSubmit={form.name.trim() !== ""}
             onSubmit={submit}
             tabs={{
                 value: tab,

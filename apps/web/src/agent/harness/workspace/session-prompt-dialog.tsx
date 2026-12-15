@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { CategoryTag, StatusBadge } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { CopyButton } from "@ocellus/design";
 import { EmptyRow, EmptyState, ListEmpty } from "@ocellus/design";
 import { HighlightedPre } from "@/components/highlighted";
@@ -27,7 +28,7 @@ import { Button } from "@ocellus/design";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@ocellus/design";
 import { Input } from "@ocellus/design";
 import { useSessionContext, useSessionMeta } from "@/agent/lib/client";
-import { formatTokens, sessionLabel, sessionName, sessionStatus } from "@/agent/lib/meta";
+import { BASE_ROLE, formatTokens, roleLabel, sessionLabel, sessionName, sessionStatus } from "@/agent/lib/meta";
 import type { AgentSession, SessionContext } from "@/agent/lib/types";
 import { cn } from "@ocellus/design";
 import { ChatMarkdown } from "./chat-markdown";
@@ -101,7 +102,8 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                     className="flex min-h-0 flex-1 flex-col"
                 >
                     <DialogHeader>
-                        <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+                        {/* 行高按提示词标签页的工具条 (min-h-8) 定死, 切换标签页时标签行不跳 */}
+                        <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 pr-6">
                             <div className="flex min-w-0 items-center gap-2">
                                 <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
                                     <Info className="size-4" />
@@ -336,7 +338,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                         <div className="flex flex-col gap-1 rounded-xl border border-border-subtle bg-fill-subtle p-3">
                                             <span className="text-muted-foreground">{t("meta.model")}</span>
                                             <span className="font-mono text-sm font-medium text-foreground">
-                                                {usage?.model || "—"}
+                                                {usage?.model || EMPTY_TEXT}
                                                 {runtime?.follows_default ? (
                                                     <CategoryTag icon={Star} className="ml-1.5 font-sans">
                                                         {t("meta.defaultModel")}
@@ -349,19 +351,19 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                             <span className="font-mono text-sm font-medium text-foreground">
                                                 {usage?.context_tokens
                                                     ? `${formatTokens(usage.context_tokens)} tokens`
-                                                    : "—"}
+                                                    : EMPTY_TEXT}
                                             </span>
                                         </div>
                                         <div className="flex flex-col gap-1 rounded-xl border border-border-subtle bg-fill-subtle p-3">
                                             <span className="text-muted-foreground">{t("meta.input")}</span>
                                             <span className="font-mono text-sm font-medium text-foreground">
-                                                {usage?.input_tokens ? formatTokens(usage.input_tokens) : "—"}
+                                                {usage?.input_tokens ? formatTokens(usage.input_tokens) : EMPTY_TEXT}
                                             </span>
                                         </div>
                                         <div className="flex flex-col gap-1 rounded-xl border border-border-subtle bg-fill-subtle p-3">
                                             <span className="text-muted-foreground">{t("meta.output")}</span>
                                             <span className="font-mono text-sm font-medium text-foreground">
-                                                {usage?.output_tokens ? formatTokens(usage.output_tokens) : "—"}
+                                                {usage?.output_tokens ? formatTokens(usage.output_tokens) : EMPTY_TEXT}
                                             </span>
                                         </div>
                                     </div>
@@ -376,7 +378,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                             <ListLineFacts
                                                 facts={[
                                                     t("meta.sessionId", { id: session.id }),
-                                                    session.role,
+                                                    session.role === BASE_ROLE ? "Agent" : roleLabel(session.role),
                                                     usage?.requests
                                                         ? t("meta.requests", { count: usage.requests })
                                                         : "",
@@ -390,10 +392,10 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                             {t("meta.environment")}
                                         </span>
                                         <span className="break-all pt-1 font-mono text-xs text-foreground select-text">
-                                            {runtime?.workdir || "—"}
+                                            {runtime?.workdir || EMPTY_TEXT}
                                         </span>
                                         <p className="text-xs leading-relaxed text-muted-foreground select-text">
-                                            {runtime?.environment || "—"}
+                                            {runtime?.environment || EMPTY_TEXT}
                                         </p>
                                     </div>
                                 </div>

@@ -13,6 +13,7 @@ import (
 
 	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/pgdb"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 type Networks interface {
@@ -314,7 +315,7 @@ func (s *Service) NoteVersion(ctx context.Context, id int64, version string, pro
 
 func (s *Service) List(ctx context.Context) ([]Node, error) { return s.store.List(ctx) }
 
-func (s *Service) Search(ctx context.Context, f Filter) ([]Node, error) {
+func (s *Service) Search(ctx context.Context, f Filter) (httpx.Page[Node], error) {
 	return s.store.Search(ctx, f)
 }
 

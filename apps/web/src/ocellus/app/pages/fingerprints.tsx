@@ -30,6 +30,7 @@ import {
     TimeCell,
     TitleCell,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import {
     CircleCheck,
     CircleSlash,
@@ -226,7 +227,7 @@ export function FingerprintsPage() {
                             </CategoryTag>
                         </TableCell>
                         <TableCell className="max-w-0 truncate text-muted-foreground" title={fp.description}>
-                            {fp.description || "-"}
+                            {fp.description || EMPTY_TEXT}
                         </TableCell>
                         <TableCell>
                             <EnabledBadge on={fp.enabled} size="sm" />
@@ -431,7 +432,7 @@ export function FingerprintFormDialog({
                 />
             </Field>
             <SwitchField
-                label={t("common.enabled")}
+                label={t("common.enable")}
                 checked={form.enabled}
                 onCheckedChange={(enabled) => setForm({ ...form, enabled })}
             />

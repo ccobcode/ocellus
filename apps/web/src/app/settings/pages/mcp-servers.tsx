@@ -72,7 +72,7 @@ export default function McpServersPage() {
                     </HeaderAction>
                 }
             />
-            <SettingsHead title={t("settings.mcp.title")} note={t("settings.mcp.note")} />
+            <SettingsHead note={t("settings.mcp.note")} />
 
             <div className="mt-4">
                 {servers.loading && !servers.data ? (

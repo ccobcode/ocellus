@@ -117,7 +117,7 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
                                     aria-label={online ? t("browsers.health.online") : t("browsers.health.offline")}
                                     className={cn(
                                         "size-1.5 shrink-0 rounded-full",
-                                        online ? "bg-live" : "bg-destructive",
+                                        online ? "bg-success-solid" : "bg-destructive",
                                     )}
                                 />
                             </Tip>
@@ -205,7 +205,7 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
                                                 className={cn(
                                                     "size-1.5 shrink-0 rounded-full",
                                                     sess.status === "active"
-                                                        ? "bg-live"
+                                                        ? "bg-success-solid"
                                                         : sess.status === "hibernated"
                                                           ? "bg-muted-foreground/60"
                                                           : "bg-border",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatDuration, formatSpan, translateDesign } from "./i18n.ts";
+import { formatDuration, formatPercent, formatSpan, translateDesign } from "./i18n.ts";
 
 test("durations stay compact at unit boundaries in both locales", () => {
     const t = (key, vars) => translateDesign("en", key, vars);
@@ -24,4 +24,14 @@ test("run-state spans are compact English whatever the interface language", () =
     assert.equal(formatSpan(192000), "3m 12s");
     assert.equal(formatSpan(4800000), "1h 20m");
     assert.equal(formatSpan(500), "0s");
+});
+
+test("a tiny but non-zero share never reads as 0% (or a near-whole one as 100%)", () => {
+    assert.equal(formatPercent(0), "0%");
+    assert.equal(formatPercent(0.003), "<1%");
+    assert.equal(formatPercent(0.0004, 1), "<0.1%");
+    assert.equal(formatPercent(0.4567), "46%");
+    assert.equal(formatPercent(0.998), ">99%");
+    assert.equal(formatPercent(1), "100%");
+    assert.equal(formatPercent(0.1234, 1), "12.3%");
 });

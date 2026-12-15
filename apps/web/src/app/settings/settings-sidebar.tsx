@@ -34,8 +34,9 @@ export function SettingsSidebar({ open, onClose }: { open: boolean; onClose: () 
                 ) : undefined
             }
         >
+            {/* 关闭设置层回到进入前的页面 (不一定是哪一页), 所以写 "返回" 而不是层名 */}
             <BackButton
-                label={t("nav.settings")}
+                label={t("common.back")}
                 onClick={() => {
                     router.closeLayer(stored.settingsFrom);
                     if (mobile) onClose();

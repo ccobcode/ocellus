@@ -73,7 +73,7 @@ export default function TeamsPage() {
             filters={
                 teams.length > 1 ? (
                     <FilterSearchSelect
-                        label="Automator"
+                        label={t("settings.automators")}
                         value={automator?.id ?? ""}
                         onChange={(id) => {
                             setPicked(id);

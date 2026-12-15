@@ -29,4 +29,6 @@ export interface User {
     developer?: boolean;
     /** 平台级独立工作空间 ID, 供全局会话外框 (/sessions) 使用. */
     platform_workspace_id?: number;
+    /** 平台级独立工作空间的显示名 (它不在组织列表里). */
+    platform_workspace_name?: string;
 }

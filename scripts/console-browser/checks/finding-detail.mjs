@@ -47,6 +47,7 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
                 tables:md?md.querySelectorAll('table').length:0,
                 code:md?md.querySelectorAll('pre').length:0,
                 measure:md?Math.round(r(md).width):0,
+                measureCap:md?Math.round(parseFloat(getComputedStyle(md.closest('[data-md-sections]')??md).maxWidth)||0):0,
                 tableScroll:wrap?wrap.scrollWidth-wrap.clientWidth:null,
                 assets:[...main.querySelectorAll('[data-band] a[href^="/assets/"]')].map((a)=>a.getAttribute('href')),
                 pageOverflow:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth,
@@ -94,8 +95,12 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
         );
         expect(f.tables === 1 && f.code === 1, `${at}: the write-up keeps its table and code block`);
         expect(
-            f.measure > 0 && !!f.paper && f.measure >= f.paper.width - 40,
-            `${at}: the write-up fills the page width less its section gutter (${f.measure}px)`,
+            f.measure > 0 &&
+                f.measureCap > 0 &&
+                !!f.paper &&
+                f.measure <= f.measureCap &&
+                f.measure >= Math.min(f.paper.width, f.measureCap) - 40,
+            `${at}: the write-up fills the page width less its section gutter, up to a readable measure (${f.measure}px; paper ${f.paper?.width}px, measure ${f.measureCap}px)`,
         );
         expect(
             JSON.stringify(f.assets) === JSON.stringify(["/assets/9001", "/assets/9002"]),

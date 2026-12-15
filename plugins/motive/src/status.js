@@ -4,8 +4,8 @@ import { EN, localeOf } from "./i18n.js";
 export const STATUS = {
     // 目标
     open: { zh: "进行中", en: "In progress", tone: "ink" },
-    met: { zh: "达成", en: "Met", tone: "success" },
-    abandoned: { zh: "放弃", en: "Abandoned", tone: "muted" },
+    met: { zh: "已达成", en: "Met", tone: "success" },
+    abandoned: { zh: "已放弃", en: "Abandoned", tone: "muted" },
     // 任务与派发
     in_progress: { zh: "进行中", en: "In progress", tone: "live" },
     running: { zh: "进行中", en: "In progress", tone: "live" },

@@ -1,6 +1,5 @@
 import {
     ActionsCell,
-    CategoryTag,
     type Column,
     DataRow,
     DataTable,
@@ -19,14 +18,22 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useSearchParams } from "@/navigation";
+import { useSearchParam } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
 import { organizationHref, withinOrganization } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { ProbeSettingsDialog } from "@/ocellus/components/probe-settings-dialog";
-import { RouteTag, StatusBadge, statusToVisual } from "@/ocellus/components/status";
+import {
+    ResourceKindTag,
+    RouteTag,
+    resourceKindLabel,
+    routeHops,
+    StatusBadge,
+    statusToVisual,
+} from "@/ocellus/components/status";
 import {
     RESOURCE_KINDS,
     isProbeableResourceKind,
@@ -70,25 +77,16 @@ export function ProbesPage({
 }) {
     const t = useT();
     const scoped = scopedID > 0;
-    const params = useSearchParams();
-    const urlResourceID = Number(params.get("resource_id")) || 0;
-    const urlOrg = params.get("organization_id") ?? "";
+    const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
+    const [resourceParam, setResourceParam] = useSearchParam("resource_id");
+    const resourceFilter = Number(resourceParam) || 0;
 
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
     const [stage, setStage] = React.useState<ProbeStageFilter>("all");
     const [resourceKind, setResourceKind] = React.useState("");
-    const [orgFilter, setOrgFilter] = React.useState(urlOrg);
-    const [resourceFilter, setResourceFilter] = React.useState(urlResourceID);
     const [pendingCancel, setPendingCancel] = React.useState<JobToCancel | null>(null);
     const [settingsOpen, setSettingsOpen] = React.useState(false);
-
-    React.useEffect(() => {
-        setResourceFilter(urlResourceID);
-    }, [urlResourceID]);
-    React.useEffect(() => {
-        setOrgFilter(urlOrg);
-    }, [urlOrg]);
 
     const jobs = useProbesList({
         organizationID: scoped ? scopedID : Number(orgFilter) || 0,
@@ -164,7 +162,7 @@ export function ProbesPage({
                     onChange={setResourceKind}
                     options={RESOURCE_KINDS.filter(isProbeableResourceKind).map((tp) => ({
                         key: tp,
-                        label: tp,
+                        label: resourceKindLabel(t, tp),
                     }))}
                 />
             }
@@ -192,7 +190,7 @@ export function ProbesPage({
                                 setStage("all");
                                 setResourceKind("");
                                 setOrgFilter("");
-                                setResourceFilter(0);
+                                setResourceParam("");
                             }}
                         />
                     ) : (
@@ -213,19 +211,21 @@ export function ProbesPage({
                             facts={probeOutcomeFacts(p)}
                         />
                         <TextCell>
-                            <CategoryTag icon={KeyRound}>{p.resource_kind}</CategoryTag>
+                            <ResourceKindTag kind={p.resource_kind} />
                         </TextCell>
                         <TextCell
                             className={p.bridge_name ? "font-mono" : undefined}
                             hint={
-                                p.bridge_name && p.route.length > 0
-                                    ? `${p.bridge_name}\n${t("probes.hopsCount", { count: p.route.length })}`
+                                p.bridge_name && routeHops(p.route) > 0
+                                    ? `${p.bridge_name}\n${t("probes.hopsCount", { count: routeHops(p.route) })}`
                                     : undefined
                             }
                         >
                             {p.bridge_name || <RouteTag route={p.route} />}
                         </TextCell>
-                        <TextCell className="font-mono">{p.node_name || (p.node_id ? `#${p.node_id}` : "-")}</TextCell>
+                        <TextCell className="font-mono">
+                            {p.node_name || (p.node_id ? `#${p.node_id}` : EMPTY_TEXT)}
+                        </TextCell>
                         {scoped ? null : (
                             <OrganizationCell
                                 id={p.organization_id}

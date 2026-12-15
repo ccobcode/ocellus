@@ -292,6 +292,31 @@ func (s *Service) SearchAssets(ctx context.Context, f AssetFilter) (httpx.Page[A
 	return s.store.SearchAssets(ctx, f)
 }
 
+// ListAssets 是控制台资产台账: 检索结果带上资产所在主机的成员组织 (同主机台账的 HostRow.Organizations).
+// 会话经 SearchAssets 检索本组织资产, 不带主机的跨组织归属.
+func (s *Service) ListAssets(ctx context.Context, f AssetFilter) (httpx.Page[AssetRow], error) {
+	page, err := s.store.SearchAssets(ctx, f)
+	if err != nil {
+		return httpx.Page[AssetRow]{}, err
+	}
+	hostIDs := make([]int64, len(page.Items))
+	for i, a := range page.Items {
+		hostIDs[i] = a.HostID
+	}
+	orgs, err := hostOrganizations(ctx, s.store.db, hostIDs)
+	if err != nil {
+		return httpx.Page[AssetRow]{}, err
+	}
+	rows := make([]AssetRow, len(page.Items))
+	for i, a := range page.Items {
+		rows[i] = AssetRow{Asset: a, Organizations: orgs[a.HostID]}
+		if rows[i].Organizations == nil {
+			rows[i].Organizations = []int64{}
+		}
+	}
+	return httpx.Page[AssetRow]{Items: rows, Total: page.Total}, nil
+}
+
 func (s *Service) GetAsset(ctx context.Context, id, orgID int64) (*AssetDetail, error) {
 	return s.store.GetAsset(ctx, id, orgID)
 }

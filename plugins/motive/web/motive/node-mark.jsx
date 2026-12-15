@@ -1,5 +1,5 @@
 import { BookOpen, Globe, KeyRound, Lightbulb, ListTodo, ScrollText, Server, Target } from "lucide-react";
-import { TextCell, cn } from "@ocellus/design";
+import { EMPTY_TEXT, StatusBadge, TextCell, cn } from "@ocellus/design";
 import { statusText } from "../../src/status.js";
 import { locale } from "./i18n";
 import { KIND_SHAPE, lookOf } from "./look";
@@ -85,14 +85,26 @@ export function nodeStatus(node) {
     return statusText(node.state, locale());
 }
 
+/** 节点状态色调对应的设计系统状态 (同色调与状态图形). */
+const TONE_STATUS = {
+    ink: "idle",
+    muted: "idle",
+    live: "run",
+    warning: "pause",
+    danger: "fail",
+    success: "done",
+};
+
+/** 表格状态列: 与 Ocellus 一致用状态标签块 (色调同节点形状). */
 export function StatusCell({ node }) {
     const text = nodeStatus(node);
     return (
-        <TextCell
-            className={text ? toneText(node) : undefined}
-            hint={node.state === PAUSED.status ? PAUSED.hint : undefined}
-        >
-            {text || "—"}
+        <TextCell hint={node.state === PAUSED.status ? PAUSED.hint : undefined}>
+            {text ? (
+                <StatusBadge size="sm" status={TONE_STATUS[lookOf(node).tone] ?? "idle"} label={text} />
+            ) : (
+                EMPTY_TEXT
+            )}
         </TextCell>
     );
 }

@@ -63,6 +63,8 @@ type NetworkFilter struct {
 	Owner  string
 	Limit  int
 	Offset int
+	// Sort 为台账排序 (updated_at, 前缀 - 倒序); 缺省为全局公网, 私网, 其余, 各自新建的在前.
+	Sort string
 }
 
 type NetworkCreateInput struct {

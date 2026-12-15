@@ -2,7 +2,6 @@ import {
     Band,
     BandAside,
     Bands,
-    CategoryTag,
     cn,
     formatDuration,
     formatRelative,
@@ -17,6 +16,7 @@ import {
     textLink,
     useNow,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { CircleStop, KeyRound, Radar } from "lucide-react";
 import * as React from "react";
 import { useT } from "@/i18n";
@@ -42,6 +42,7 @@ import {
     RouteTag,
     StatusBadge,
     statusToVisual,
+    ResourceKindTag,
 } from "@/ocellus/components/status";
 import { surveyActive, useProbe } from "@/ocellus/lib/client";
 
@@ -171,7 +172,7 @@ export function ProbeDetailPage({
                             />
                         </Fact>
                         <Fact label={t("probes.col.kind")}>
-                            <CategoryTag icon={KeyRound}>{p.resource_kind}</CategoryTag>
+                            <ResourceKindTag kind={p.resource_kind} />
                         </Fact>
                         <Fact label={t("probes.col.organization")}>
                             <FactLink href={organizationHref(p.organization_id, "probes")}>
@@ -289,12 +290,15 @@ export function ProbeDetailPage({
                                                     />
                                                 </TextCell>
                                                 <TextCell className="font-mono" hint={c.summary || c.error}>
-                                                    {c.summary || c.error || "-"}
+                                                    {c.summary || c.error || EMPTY_TEXT}
                                                 </TextCell>
                                                 <TextCell className="text-right tabular-nums">
                                                     {c.examined !== undefined ? (
                                                         c.truncated ? (
-                                                            <span className="text-amber-600 dark:text-amber-400">
+                                                            <span
+                                                                className="text-warning"
+                                                                title={t("probes.detail.truncated")}
+                                                            >
                                                                 {c.examined}+
                                                             </span>
                                                         ) : (
@@ -307,7 +311,7 @@ export function ProbeDetailPage({
                                                 <TextCell className="tabular-nums">
                                                     {c.duration_ms !== undefined
                                                         ? formatDuration(t, c.duration_ms, "milliseconds")
-                                                        : "-"}
+                                                        : EMPTY_TEXT}
                                                 </TextCell>
                                             </TableRow>
                                         ))}
@@ -337,17 +341,24 @@ export function ProbeDetailPage({
                                                 <TextCell className="font-mono">
                                                     {hit.schema ? `${hit.schema}.${hit.table}` : hit.table}
                                                     {hit.matched_columns && hit.matched_columns.length > 0 ? (
-                                                        <span className="ml-2 text-amber-600 dark:text-amber-400">
+                                                        <span
+                                                            className="ml-2 text-warning"
+                                                            title={t("probes.detail.columns")}
+                                                        >
                                                             {hit.matched_columns.join(", ")}
                                                         </span>
                                                     ) : null}
                                                 </TextCell>
                                                 <TextCell className="font-mono">{hit.rule_key}</TextCell>
                                                 <TextCell>
-                                                    {hit.category ? <ProbeCategoryTag category={hit.category} /> : "-"}
+                                                    {hit.category ? (
+                                                        <ProbeCategoryTag category={hit.category} />
+                                                    ) : (
+                                                        EMPTY_TEXT
+                                                    )}
                                                 </TextCell>
                                                 <TextCell className="text-right tabular-nums">
-                                                    {hit.est_rows ?? "-"}
+                                                    {hit.est_rows ?? EMPTY_TEXT}
                                                 </TextCell>
                                             </TableRow>
                                         ))}
@@ -381,7 +392,7 @@ export function ProbeDetailPage({
                                         {buckets.map((b) => (
                                             <TableRow key={b.bucket}>
                                                 <TextCell className="font-mono">{b.bucket}</TextCell>
-                                                <TextCell className="font-mono">{b.region || "-"}</TextCell>
+                                                <TextCell className="font-mono">{b.region || EMPTY_TEXT}</TextCell>
                                                 <TextCell>
                                                     <BucketExposureBadge exposure={b.exposure} />
                                                 </TextCell>

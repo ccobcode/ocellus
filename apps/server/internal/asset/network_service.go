@@ -482,9 +482,13 @@ func (s *Service) ListNetworks(ctx context.Context, f NetworkFilter) (httpx.Page
 		w.Add("n.id = ANY($%d)", f.IDs)
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d)", pgdb.Contains(q))
+		w.Add("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d OR EXISTS (SELECT 1 FROM hosts oh WHERE oh.id = n.owner_host_id AND oh.key ILIKE $%[1]d))", pgdb.Contains(q))
 	}
-	return pgdb.List(ctx, s.store.db, networkSelectCols, "networks n", w, "n.id = 1 DESC, n.kind = 'private' DESC, n.id DESC", f.Limit, f.Offset, scanNetwork)
+	order := "n.id = 1 DESC, n.kind = 'private' DESC, n.id DESC"
+	if f.Sort != "" {
+		order = pgdb.Order(f.Sort, map[string]string{"updated_at": "n.updated_at"}, "n.id")
+	}
+	return pgdb.List(ctx, s.store.db, networkSelectCols, "networks n", w, order, f.Limit, f.Offset, scanNetwork)
 }
 
 func (s *Service) GetNetwork(ctx context.Context, id int64) (Network, error) {

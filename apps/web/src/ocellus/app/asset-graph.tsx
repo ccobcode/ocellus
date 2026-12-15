@@ -36,8 +36,11 @@ import { backPillLabel, MobileNavButton, OwnTab } from "@/ocellus/components/pag
 import {
     AssetKindBadge,
     BridgeHopBadge,
+    BridgeStatusBadge,
     HostKindBadge,
     NetworkKindBadge,
+    NODE_VISUAL,
+    nodeState,
     RouteModeTag,
     RouteTag,
     sourceMethodText,
@@ -491,10 +494,12 @@ function NodeCard({
             const h = topology.hosts.find((x) => x.id === item.asset?.host_id);
             return h ? (topology.networks.find((n) => n.id === h.network_id)?.plan ?? null) : null;
         }
-        if (item.kind === "finding" && item.finding?.asset_ids?.length) {
-            const firstAssetID = item.finding.asset_ids[0];
-            const a = topology.assets.find((x) => x.id === firstAssetID);
-            const h = a ? topology.hosts.find((x) => x.id === a.host_id) : undefined;
+        if (item.kind === "finding" && item.finding) {
+            // 资产级漏洞取首个资产所在主机, 主机级漏洞取首个受影响主机
+            const firstAssetID = item.finding.asset_ids?.[0];
+            const a = firstAssetID ? topology.assets.find((x) => x.id === firstAssetID) : undefined;
+            const hostID = a?.host_id ?? item.finding.host_ids?.[0];
+            const h = hostID ? topology.hosts.find((x) => x.id === hostID) : undefined;
             return h ? (topology.networks.find((n) => n.id === h.network_id)?.plan ?? null) : null;
         }
         return null;
@@ -540,27 +545,13 @@ function NodeCard({
 
     const statusBadge = (() => {
         switch (item.kind) {
-            case "node":
-                return (
-                    <StatusBadge
-                        size="sm"
-                        status={item.status === "online" ? "done" : item.status === "revoked" ? "stop" : "idle"}
-                        label={t(
-                            `nodes.state.${item.status === "online" ? "online" : item.status === "revoked" ? "revoked" : "offline"}`,
-                        )}
-                    />
-                );
+            case "node": {
+                if (!item.node) return null;
+                const state = nodeState(item.node);
+                return <StatusBadge size="sm" status={NODE_VISUAL[state]} label={t(`nodes.state.${state}`)} />;
+            }
             case "bridge":
-                if (item.bridge?.status !== "active") {
-                    return <StatusBadge size="sm" status="stop" label={t("common.disabled")} />;
-                }
-                return (
-                    <StatusBadge
-                        size="sm"
-                        status={item.bridge.ready ? "done" : "pause"}
-                        label={t(item.bridge.ready ? "bridges.status.ready" : "bridges.status.notReady")}
-                    />
-                );
+                return item.bridge ? <BridgeStatusBadge bridge={item.bridge} /> : null;
             case "network":
                 return (
                     <StatusBadge
@@ -826,7 +817,8 @@ function GraphCanvas({
 }: {
     scene: TopologyScene;
     view: GraphView;
-    scopeKey: string;
+    /** 取景范围; 数据加载中为 null, 待新数据就绪后再取景. */
+    scopeKey: string | null;
     focusKey: string | null;
     sceneRef: React.RefObject<GraphScene | null>;
     onSelect: (key: string | null) => void;
@@ -879,7 +871,7 @@ function GraphCanvas({
         const host = hostRef.current;
         if (!s || !host) return;
         s.setGraph({ nodes: scene.nodes, links: scene.links });
-        if (framedScope.current !== scopeKey && scene.nodes.length > 0) {
+        if (scopeKey !== null && framedScope.current !== scopeKey && scene.nodes.length > 0) {
             framedScope.current = scopeKey;
             if (focusKey && scene.items.has(focusKey)) s.focusNode(focusKey);
             else {
@@ -962,7 +954,11 @@ export function AssetGraph({
         focus: nodeFocus ?? undefined,
     }));
     const activeFocus = requestScope.org === organizationID ? requestScope.focus : (nodeFocus ?? undefined);
-    const { data: topology, error, reload } = useAssetTopology(organizationID, activeFocus);
+    const { data, error, reload, loading } = useAssetTopology(organizationID, activeFocus);
+    // 同组织换焦点时沿用旧图, 换组织时等待新组织数据, 避免旧组织图串到新组织.
+    const loadedOrg = React.useRef(organizationID);
+    if (!loading) loadedOrg.current = organizationID;
+    const topology = loadedOrg.current === organizationID ? data : null;
     const sceneRef = React.useRef<GraphScene | null>(null);
     const [kinds, setKinds] = React.useState<ReadonlySet<AssetGraphKind>>(() => new Set(GRAPH_KINDS));
     const [extraByOrg, setExtraByOrg] = React.useState<Expanded>(() => emptyExpanded(organizationID));
@@ -1077,7 +1073,7 @@ export function AssetGraph({
                     <GraphCanvas
                         scene={scene}
                         view={view}
-                        scopeKey={`${organizationID}:${activeFocus ?? ""}`}
+                        scopeKey={loading ? null : `${organizationID}:${activeFocus ?? ""}`}
                         focusKey={nodeFocus}
                         sceneRef={sceneRef}
                         onSelect={pick}
@@ -1238,7 +1234,7 @@ export function OpenGraphTab({
             };
             open(tab, true);
             wantTab(organizationID, keyOfTab(tab));
-            router.replace(viewPath);
+            router.backTo(viewPath);
         });
         return () => clearTimeout(timer);
     }, [open, router, organizationID, node, viewPath]);

@@ -52,7 +52,8 @@ export default async function ({ sessionId, evaluate, wait, open, WS }) {
     );
     await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
     await wait(`!document.querySelector('[role="dialog"]')`, "closing the merge dialog");
-    // The root networks ledger: every plane, the organization a column linking to its networks section, newest first
+    // The root networks ledger: every plane, the organization a column linking to its networks section, in the server's
+    // order (the global public plane, then private planes newest first)
     await open("/networks");
     await wait(`!!document.querySelector('[data-main-surface] tbody [data-title]')`, "the networks ledger");
     const rootPlanes = await evaluate(`(()=>{
@@ -75,10 +76,10 @@ export default async function ({ sessionId, evaluate, wait, open, WS }) {
                 "Updated",
                 "Actions",
             ]) &&
-            JSON.stringify(rootPlanes.planes) === JSON.stringify(["lan:host:902", "private:corp-vpc", "public"]) &&
+            JSON.stringify(rootPlanes.planes) === JSON.stringify(["public", "lan:host:902", "private:corp-vpc"]) &&
             JSON.stringify(rootPlanes.orgs) ===
                 JSON.stringify(["/organizations/101/networks", "/organizations/101/networks"]),
-        `/networks lists every plane newest first, its organization linking to that organization's networks (${JSON.stringify(rootPlanes)})`,
+        `/networks lists every plane in the server's order, its organization linking to that organization's networks (${JSON.stringify(rootPlanes)})`,
     );
     // The root ledger offers what the organization's section does: creating a private network is the header's one solid
     // action (its dialog picks the organization), and a private plane of an organization with two or more private planes
@@ -107,7 +108,7 @@ export default async function ({ sessionId, evaluate, wait, open, WS }) {
         JSON.stringify(rootPlaneActions) ===
             JSON.stringify({
                 create: ["Create Network"],
-                menus: { "lan:host:902": ["Merge"], "private:corp-vpc": ["Merge"], public: [] },
+                menus: { public: [], "lan:host:902": ["Merge"], "private:corp-vpc": ["Merge"] },
             }),
         `/networks creates a private network from its header and merges an organization's private planes from their rows (${JSON.stringify(rootPlaneActions)})`,
     );

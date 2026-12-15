@@ -117,7 +117,7 @@ export default async function ({ sessionId, evaluate, wait, open, mod, contentTa
     );
     await relation(
         "closing settings",
-        click('[data-left-sidebar] button[aria-label="Settings"]'),
+        click('[data-left-sidebar] button[aria-label="Back"]'),
         `location.pathname==="/organizations"`,
         "layer-close",
     );

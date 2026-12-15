@@ -181,12 +181,12 @@ test("graphChanges / mergeChanges / changeText: nodes and status changes that ap
     const labels = { knowledge: "知识库", log: "日志", hypothesis: "假设" };
     assert.equal(
         changeText(pill, (kind) => labels[kind]),
-        "新增 4 个 · 知识库 2, 假设 1, 日志 1; 2 处状态变化",
+        "新增4个 · 知识库2, 假设1, 日志1; 2处状态变化",
     );
     assert.equal(mergeChanges(pill, { added: [], changed: 0 }), pill, "没有变化时原样返回");
     assert.equal(
         changeText({ counts: new Map(), changed: 3 }, () => ""),
-        "3 处状态变化",
+        "3处状态变化",
     );
 });
 

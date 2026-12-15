@@ -211,7 +211,7 @@ func mountHosts(mux *http.ServeMux, d Deps) {
 		if q.Fail(w) {
 			return
 		}
-		page, err := d.Assets.SearchAssets(r.Context(), asset.AssetFilter{
+		page, err := d.Assets.ListAssets(r.Context(), asset.AssetFilter{
 			Query:          q.Get("q"),
 			Host:           q.Get("host"),
 			NetworkID:      networkID,

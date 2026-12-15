@@ -1,4 +1,5 @@
-import { cn, TableCell, textLink } from "@ocellus/design";
+import { CountBadge, cn, TableCell, textLink } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { Link } from "@/navigation";
 import { type OrganizationTab, organizationHref } from "@/ocellus/app/places";
 
@@ -7,25 +8,30 @@ export function OrganizationCell({
     id,
     name,
     tab = "overview",
+    others = [],
 }: {
     id?: number | null;
     name?: string;
     tab?: OrganizationTab;
+    /** 多组织归属时其余组织名, 计入 +N 并在悬浮中列出. */
+    others?: string[];
 }) {
     const label = name ?? `#${id}`;
     return (
         <TableCell className="max-w-0">
             {id ? (
-                <Link
-                    data-organization-cell=""
-                    href={organizationHref(id, tab)}
-                    title={label}
-                    className={cn("block truncate text-xs", textLink)}
-                >
-                    {label}
-                </Link>
+                <span className="flex min-w-0 items-center gap-1.5" title={[label, ...others].join("\n")}>
+                    <Link
+                        data-organization-cell=""
+                        href={organizationHref(id, tab)}
+                        className={cn("block min-w-0 truncate text-xs", textLink)}
+                    >
+                        {label}
+                    </Link>
+                    {others.length > 0 ? <CountBadge size="sm">+{others.length}</CountBadge> : null}
+                </span>
             ) : (
-                <span className="text-xs text-muted-foreground">-</span>
+                <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>
             )}
         </TableCell>
     );

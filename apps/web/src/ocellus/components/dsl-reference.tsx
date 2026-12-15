@@ -122,8 +122,8 @@ export function DSLHelpPopover({ onInsert }: { onInsert: (field: string) => void
                 <div className="mt-2.5 flex max-h-80 flex-col gap-2.5 overflow-y-auto pr-1">
                     {DSL_OBJECT_GROUPS.map((group) => (
                         <div key={group.object} className="flex flex-col gap-0.5">
-                            <div className="flex items-baseline gap-1.5 px-1.5 text-2xs font-medium uppercase tracking-wider text-subtle-foreground">
-                                <span>{group.object}</span>
+                            <div className="flex items-baseline gap-1.5 px-1.5 text-2xs font-medium text-subtle-foreground">
+                                <span className="font-mono">{group.object}</span>
                                 <span>{t(group.labelKey)}</span>
                             </div>
                             {group.fields.map((item) => (

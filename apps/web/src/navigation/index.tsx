@@ -152,6 +152,11 @@ export function useRouter() {
             push: (href: string, options?: NavigationOptions) => go(navigate.current, href, false, options),
             replace: (href: string, options?: NavigationOptions) => go(navigate.current, href, true, options),
             back: (delta = -1) => goDelta(navigate.current, delta),
+            /** 回到 href: 上一条历史正是 href 时后退一步 (不留重复条目), 否则替换当前条目. */
+            backTo: (href: string) => {
+                if (visited[historyIdx() - 1] === href) goDelta(navigate.current, -1);
+                else go(navigate.current, href, true);
+            },
             /** 返回上级 (drill-out): 上一条历史来自父级或更浅页时直接后退以保留状态, 否则跳转至 parent. */
             up: (parent: string) => {
                 if (upIsBack(parent)) goDelta(navigate.current, -1, "drill-out");
@@ -171,3 +176,22 @@ export function useRouter() {
 
 export const usePathname = () => useLocation().pathname;
 export const useSearchParams = () => useRouteSearchParams()[0];
+
+/** 以查询参数为唯一来源的筛选值: 读取 URL, 写入时替换当前历史条目, 空值删除该参数.
+ * 写入基于调用时的地址, 同一处理函数内连续写多个参数互不覆盖. */
+export function useSearchParam(name: string): [string, (next: string) => void] {
+    const router = useRouter();
+    const params = useSearchParams();
+    const set = React.useCallback(
+        (next: string) => {
+            const sp = new URLSearchParams(window.location.search);
+            if (next) sp.set(name, next);
+            else sp.delete(name);
+            const qs = sp.toString();
+            const path = window.location.pathname;
+            router.replace(qs ? `${path}?${qs}` : path);
+        },
+        [name, router],
+    );
+    return [params.get(name) ?? "", set];
+}

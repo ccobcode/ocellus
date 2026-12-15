@@ -47,9 +47,19 @@ async function searchPlugins(key: string, signal: AbortSignal) {
     return { data: lists.flat() };
 }
 
+/** 声明了 pattern 的种类 (如短编号) 只认整个编号, 查询不像编号时不检索, 免得按标题再把其他分组的条目列一遍. */
+const codeShaped = (pattern: string | undefined, query: string) => {
+    if (!pattern) return true;
+    try {
+        return new RegExp(pattern).test(query);
+    } catch {
+        return false;
+    }
+};
+
 function usePluginGroups(ctx: PaletteContext) {
     const t = useT();
-    const kinds = usePluginMentionKinds().filter((k) => k.view);
+    const kinds = usePluginMentionKinds().filter((k) => k.view && codeShaped(k.pattern, ctx.query));
     const spaces = searchOrder(
         ctx.workspaceID,
         ctx.workspaces.map((w) => w.id),
@@ -162,7 +172,7 @@ export function contributeAgentPalette() {
     definePaletteSource("agent.new-session", { modes: ["newSession"], use: useNewSessionGroups });
     definePaletteMode("newSession", {
         shortcut: "workspace.pick",
-        placeholder: (t, keys) => t("palette.newSession.placeholder", { keys }),
+        placeholder: (t) => t("palette.newSession.placeholder"),
     });
     definePaletteMode("switchSession", {
         shortcut: "session.switch",

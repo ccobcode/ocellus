@@ -13,6 +13,7 @@ import {
 import { Link } from "@/navigation";
 import * as React from "react";
 import { BandColumns, Bands, Readout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { type Status, StatusBadge, textLink, WidestOf } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { FilterRow, FilterSelect } from "@ocellus/design";
@@ -25,9 +26,9 @@ import { useT } from "@/i18n";
 import type { MessageKey } from "@/i18n";
 import { formatTokens, roleLabel } from "@/agent/lib/meta";
 import type { AgentCallStats, AgentToolCallReport, AgentToolUsage, CallOutcome } from "@/agent/lib/types";
-import { formatCompact, formatDuration } from "@ocellus/design";
+import { formatCompact, formatDuration, formatPercent } from "@ocellus/design";
 import { cn } from "@ocellus/design";
-import { useWorkspaces } from "@/window";
+import { useWorkspaceNames } from "@/window";
 
 export type CallView = "tools" | "skills";
 
@@ -71,7 +72,6 @@ const unused = (u: AgentToolUsage) => u.registered && u.offered > 0 && u.calls =
 const MCP_SOURCE = "MCP";
 
 const sourceOf = (r: AgentToolUsage) => (r.mcp ? MCP_SOURCE : r.plugin);
-const percent = (x: number) => `${Math.round(x * 100)}%`;
 
 const SORTS: Record<SortKey, (u: AgentToolUsage) => number> = {
     calls: (u) => u.calls,
@@ -97,8 +97,7 @@ export function ToolCallsView({
     const [source, setSource] = React.useState("*");
     const [sort, setSort] = React.useState<{ key: SortKey; asc: boolean }>({ key: "calls", asc: false });
     const [open, setOpen] = React.useState<Set<string>>(() => new Set());
-    const workspaces = useWorkspaces();
-    const names = React.useMemo(() => new Map((workspaces.data ?? []).map((w) => [w.id, w.name])), [workspaces.data]);
+    const names = useWorkspaceNames();
 
     const sources = React.useMemo(() => [...new Set(rows.map(sourceOf).filter(Boolean))].sort(), [rows]);
     const counts = {
@@ -176,7 +175,7 @@ export function ToolCallsView({
                         sub={
                             calls ? (
                                 <span className={fails ? "text-danger" : undefined}>
-                                    {t("settings.calls.failRate", { rate: percent(fails / calls) })}
+                                    {t("settings.calls.failRate", { rate: formatPercent(fails / calls) })}
                                 </span>
                             ) : undefined
                         }
@@ -389,7 +388,7 @@ function UsageRow({
     const title = OUTCOMES.map((o) => `${t(o.label)} ${row[o.key]}`).join("\n");
     const timing = row.p95_ms
         ? `${formatDuration(t, row.avg_ms, "milliseconds")} / ${formatDuration(t, row.p95_ms, "milliseconds")}`
-        : "—";
+        : EMPTY_TEXT;
     return (
         <ListLineRow
             open={open}
@@ -424,7 +423,7 @@ function UsageRow({
                         <Tag row={row} />
                     </span>
                     <span className={cn(COL.offered, "text-right text-xs text-muted-foreground tabular-nums")}>
-                        {row.offered || "—"}
+                        {row.offered || EMPTY_TEXT}
                     </span>
                     <span className={cn(COL.calls, "text-right text-xs tabular-nums", unused(row) && "text-warning")}>
                         {row.calls}
@@ -437,7 +436,7 @@ function UsageRow({
                                 f ? "text-danger" : "text-subtle-foreground",
                             )}
                         >
-                            {row.calls ? percent(f / row.calls) : "—"}
+                            {row.calls ? formatPercent(f / row.calls) : EMPTY_TEXT}
                         </span>
                     </span>
                     <span
@@ -453,11 +452,11 @@ function UsageRow({
                         {row.last_at ? (
                             <RelTime value={row.last_at} />
                         ) : (
-                            <span className="text-xs text-subtle-foreground">—</span>
+                            <span className="text-xs text-subtle-foreground">{EMPTY_TEXT}</span>
                         )}
                     </span>
                     <span className={cn(COL.tokens, "text-right text-2xs text-subtle-foreground tabular-nums")}>
-                        {row.prompt_tokens ? `~${formatTokens(row.prompt_tokens)}` : "—"}
+                        {row.prompt_tokens ? `~${formatTokens(row.prompt_tokens)}` : EMPTY_TEXT}
                     </span>
                 </>
             }
@@ -469,7 +468,7 @@ function UsageRow({
                         ? row.roles.map(roleLabel).join(", ")
                         : row.registered
                           ? t("settings.calls.none")
-                          : "—"}
+                          : EMPTY_TEXT}
                 </p>
                 {row.calls ? (
                     <>
@@ -511,7 +510,7 @@ function UsageRow({
                                         label={<WidestOf of={FAILURES.map((f) => t(f.label))}>{t(o.label)}</WidestOf>}
                                     />
                                     <span className="min-w-0 flex-1 truncate font-mono text-2xs" title={x.error}>
-                                        {x.error || "—"}
+                                        {x.error || EMPTY_TEXT}
                                     </span>
                                     <RelTime value={x.at} className="shrink-0" />
                                     <Link

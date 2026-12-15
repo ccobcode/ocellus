@@ -16,6 +16,7 @@ import {
     ocellusOverview,
     organization,
     organizationSearches,
+    pageOf,
     probeJob,
     probeRuleRow,
     resourceSecret,
@@ -46,11 +47,14 @@ export const ocellusAPI = (p, q) => {
     if (p === "/api/v1/runtime/info") return { username: "tester", developer: fixture.developer };
     if (p === "/api/v1/overview") return fixture.empty ? emptyOverview : ocellusOverview;
     if (p === "/api/v1/organizations") {
-        // A filter's options search the organizations by name with a limit; the full list (no limit) is the sidebar's.
-        if (q.has("limit")) organizationSearches.push(q.toString());
+        // A page of organizations: a filter's options search them by name, the ledger pages them, the sidebar takes 200.
+        organizationSearches.push(q.toString());
         const needle = (q.get("q") ?? "").toLowerCase();
         const all = fixture.empty ? [] : [organization];
-        return all.filter((o) => o.name.toLowerCase().includes(needle)).slice(0, Number(q.get("limit")) || undefined);
+        return pageOf(
+            all.filter((o) => o.name.toLowerCase().includes(needle)),
+            q,
+        );
     }
     // The organizations ledger's readout: organization 101 has a survey running, so it is working
     if (p === "/api/v1/organizations/activity")
@@ -382,8 +386,21 @@ export const ocellusAPI = (p, q) => {
             ],
             resources_rebound: 1,
         };
-    if (p === "/api/v1/networks")
-        return [
+    if (p === "/api/v1/networks") {
+        // The server's order: the global public plane, then private planes, newest first; filtered by kind and ids.
+        const kinds = q.get("kind")?.split(",");
+        const ids = q.get("ids")?.split(",").map(Number);
+        const planes = [
+            {
+                id: 1,
+                key: "public",
+                kind: "public",
+                name: "Public",
+                hosts: 2,
+                bridges: 0,
+                created_at: iso,
+                updated_at: iso,
+            },
             {
                 id: 3,
                 key: "lan:host:902",
@@ -408,17 +425,12 @@ export const ocellusAPI = (p, q) => {
                 created_at: iso,
                 updated_at: iso,
             },
-            {
-                id: 1,
-                key: "public",
-                kind: "public",
-                name: "Public",
-                hosts: 2,
-                bridges: 0,
-                created_at: iso,
-                updated_at: iso,
-            },
         ];
+        return pageOf(
+            planes.filter((n) => (!kinds || kinds.includes(n.kind)) && (!ids || ids.includes(n.id))),
+            q,
+        );
+    }
     const sampleProxyBridge = {
         id: 1,
         organization_id: 0,
@@ -452,7 +464,7 @@ export const ocellusAPI = (p, q) => {
         };
     }
     if (p === "/api/v1/bridges") return { items: [sampleProxyBridge], total: 1 };
-    if (p === "/api/v1/nodes") return [retiredNode];
+    if (p === "/api/v1/nodes") return listOf(q.get("status") === "active" ? [] : [retiredNode]);
     if (p === "/api/v1/probes/preview")
         return {
             reachable: true,

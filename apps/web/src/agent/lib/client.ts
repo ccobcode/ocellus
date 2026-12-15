@@ -1147,8 +1147,10 @@ export function useSessionFeed(sessionID: number) {
     // 逐页补齐区间空缺: 优先可见空缺 (自上而下), 否则补最末空缺 (自下而上)
     const gaps = React.useMemo(() => gapsOf(spans), [spans]);
     const filling = React.useRef(0);
-    const fillFailures = React.useRef(0);
-    const [fillPaused, setFillPaused] = React.useState(false);
+    // 补齐失败的退避按会话记账, 切换会话后不沿用上一会话的暂停与失败次数
+    const fillFailures = React.useRef({ sessionID: 0, count: 0 });
+    const [pausedFor, setPausedFor] = React.useState(0);
+    const fillPaused = pausedFor === sessionID;
     React.useEffect(() => {
         if (sessionID <= 0 || shownID !== sessionID || gaps.length === 0 || fillPaused) return;
         if (filling.current === sessionID) return;
@@ -1159,7 +1161,7 @@ export function useSessionFeed(sessionID: number) {
         fetchMessagePage(`${AGENT}/sessions/${sessionID}/messages?${query}&rounds=${FEED_ROUNDS}`)
             .then((page) => {
                 if (filling.current === sessionID) filling.current = 0;
-                fillFailures.current = 0;
+                fillFailures.current = { sessionID, count: 0 };
                 if (latest.current.sessionID !== sessionID) return;
                 // 空页表示空缺内无消息, 直接封闭整段空缺
                 const lo = shown ? gap.after + 1 : (page[0]?.seq ?? gap.after + 1);
@@ -1169,9 +1171,11 @@ export function useSessionFeed(sessionID: number) {
             .catch(() => {
                 if (filling.current === sessionID) filling.current = 0;
                 if (latest.current.sessionID !== sessionID) return;
-                fillFailures.current++;
-                setFillPaused(true);
-                setTimeout(() => setFillPaused(false), retryDelay(fillFailures.current));
+                const prev = fillFailures.current;
+                const count = prev.sessionID === sessionID ? prev.count + 1 : 1;
+                fillFailures.current = { sessionID, count };
+                setPausedFor(sessionID);
+                setTimeout(() => setPausedFor((cur) => (cur === sessionID ? 0 : cur)), retryDelay(count));
             });
     }, [sessionID, shownID, gaps, gapInView, fillPaused]);
 
@@ -1311,6 +1315,8 @@ export function useLiveSessions(
             },
         });
         return () => {
+            // 作废在途请求, 避免旧工作空间的响应覆盖新工作空间的列表
+            fetching++;
             refetch.current = () => {};
             stop();
         };

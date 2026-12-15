@@ -63,7 +63,7 @@ export function DockerPage() {
         if (next === tab) return;
         setQuery("");
         setStateFilter("");
-        router.push(next === "containers" ? `${pathname}?tab=containers` : pathname);
+        router.replace(next === "containers" ? `${pathname}?tab=containers` : pathname);
     };
 
     const st = snapshot?.status;
@@ -154,8 +154,8 @@ export function DockerPage() {
             filters={
                 tab === "images" ? (
                     images.length > 0 ? (
-                        <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                            {formatBytes(totalImageBytes)}
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                            {t("docker.images.total", { size: formatBytes(totalImageBytes) })}
                         </span>
                     ) : null
                 ) : containerStates.length > 0 ? (

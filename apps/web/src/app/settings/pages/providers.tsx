@@ -86,7 +86,7 @@ export default function ProvidersPage() {
                     </HeaderAction>
                 }
             />
-            <SettingsHead title={t("settings.providers.title")} note={t("settings.providers.note")} />
+            <SettingsHead note={t("settings.providers.note")} />
 
             <div className="mt-4">
                 {providers.loading && !providers.data ? (

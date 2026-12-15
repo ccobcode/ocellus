@@ -176,16 +176,6 @@ const DICTS: Record<DesignLocale, Record<string, string>> = {
     "zh-CN": ZH_CN,
 };
 
-let currentLocale: DesignLocale = "en";
-
-export function setDesignLocale(locale: DesignLocale): void {
-    currentLocale = locale;
-}
-
-export function getDesignLocale(): DesignLocale {
-    return currentLocale;
-}
-
 export function formatDesignMessage(template: string, vars?: DesignVars): string {
     if (!vars) return template;
     return template.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined ? `{${k}}` : String(vars[k])));
@@ -201,18 +191,21 @@ export function sentence(text: string): string {
     return text ? text[0].toUpperCase() + text.slice(1) : text;
 }
 
+/** 空值占位: 表格, 事实与格式化函数的缺省值统一用它. */
+export const EMPTY_TEXT = "—";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function formatTime(val?: string | null): string {
-    if (!val) return "—";
+    if (!val) return EMPTY_TEXT;
     const d = new Date(val);
-    if (Number.isNaN(d.getTime()) || d.getFullYear() < 1970) return "—";
+    if (Number.isNaN(d.getTime()) || d.getFullYear() < 1970) return EMPTY_TEXT;
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 export function formatClock(locale: DesignLocale, val?: string | null, seconds = false): string {
     const d = new Date(val ?? "");
-    if (!val || Number.isNaN(d.getTime())) return "—";
+    if (!val || Number.isNaN(d.getTime())) return EMPTY_TEXT;
     const today = d.toDateString() === new Date().toDateString();
     return d.toLocaleString(locale === "en" ? "en-US" : "zh-CN", {
         ...(today ? {} : { month: "short", day: "numeric" }),
@@ -236,7 +229,7 @@ function tzOffset(d: Date = new Date()): string {
 
 export function formatTimeTZ(val?: string | null): string {
     const t = formatTime(val);
-    return t === "—" ? t : `${t} ${tzOffset(new Date(val as string))}`;
+    return t === EMPTY_TEXT ? t : `${t} ${tzOffset(new Date(val as string))}`;
 }
 
 const relativeUnits = [
@@ -263,24 +256,24 @@ function relativeStep(val: string | null | undefined, now: number) {
 
 export function formatRelative(t: DesignT, val: string | null | undefined, now: number = Date.now()): string {
     const step = relativeStep(val, now);
-    if (!step) return "—";
+    if (!step) return EMPTY_TEXT;
     return step === "now" ? t("time.justNow") : t(`time.ago.${step.unit}`, { count: step.count });
 }
 
 export function formatAgo(t: DesignT, val: string | null | undefined, now: number = Date.now()): string {
     const step = relativeStep(val, now);
-    if (!step) return "—";
+    if (!step) return EMPTY_TEXT;
     return step === "now" ? t("time.short.now") : t(`time.short.${step.unit}`, { count: step.count });
 }
 
 export function formatCompact(n?: number | null): string {
-    if (n == null) return "—";
+    if (n == null) return EMPTY_TEXT;
     if (Math.abs(n) < 10_000) return n.toLocaleString("en-US");
-    return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n).toLowerCase();
+    return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
 export function formatNumber(n?: number | null): string {
-    return n == null ? "—" : n.toLocaleString("en-US");
+    return n == null ? EMPTY_TEXT : n.toLocaleString("en-US");
 }
 
 export function formatBytes(n: number): string {
@@ -295,7 +288,7 @@ export function formatDuration(
     ms: number,
     precision: "milliseconds" | "seconds" | "minutes" = "seconds",
 ): string {
-    if (!Number.isFinite(ms)) return "—";
+    if (!Number.isFinite(ms)) return EMPTY_TEXT;
     if (precision === "milliseconds" && ms < 60000) {
         const count = Math.max(
             0,
@@ -330,3 +323,12 @@ const SPAN_UNITS: Record<string, string> = { milliseconds: "ms", seconds: "s", m
 
 export const formatSpan = (ms: number): string =>
     formatDuration((key, vars) => `${vars?.count}${SPAN_UNITS[key.slice(key.lastIndexOf(".") + 1)]}`, ms);
+
+/** 比例写成百分比; 非零却舍入成 0, 或不满却舍入成 100 时写 "<1%" / ">99%", 免得与真正的 0% 和 100% 混淆. */
+export function formatPercent(ratio: number, digits = 0): string {
+    const pct = ratio * 100;
+    const step = 10 ** -digits;
+    if (pct > 0 && pct < step) return `<${step.toFixed(digits)}%`;
+    if (pct < 100 && pct > 100 - step) return `>${(100 - step).toFixed(digits)}%`;
+    return `${pct.toFixed(digits)}%`;
+}

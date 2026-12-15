@@ -12,6 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/node"
 	"github.com/ccobcode/ocellus/internal/organization"
 	"github.com/ccobcode/ocellus/internal/wiring"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 // 筛选框的选项按输入现查: 组织与网络平面的列表带 q 时只留名字 (或键, 网段) 含它的, 带 limit 时至多这么多个; 都不带时照旧是全部.
@@ -20,17 +21,17 @@ func TestOrganizationsAndNetworksAnswerOptionSearches(t *testing.T) {
 	tag := fmt.Sprintf("opt%d", time.Now().UnixNano()%1_000_000)
 	a, b := e.org(t, tag+"-alpha"), e.org(t, tag+"-beta")
 
-	var orgs []organization.Organization
-	if code := e.do(t, "GET", "/api/v1/organizations?q="+strings.ToUpper(tag)+"-AL", nil, &orgs); code != http.StatusOK || len(orgs) != 1 || orgs[0].ID != a.ID {
-		t.Fatalf("q 不区分大小写只留匹配的: %d %+v", code, orgs)
+	var orgPage httpx.Page[organization.Organization]
+	if code := e.do(t, "GET", "/api/v1/organizations?q="+strings.ToUpper(tag)+"-AL", nil, &orgPage); code != http.StatusOK || len(orgPage.Items) != 1 || orgPage.Items[0].ID != a.ID {
+		t.Fatalf("q 不区分大小写只留匹配的: %d %+v", code, orgPage)
 	}
-	if code := e.do(t, "GET", "/api/v1/organizations?q="+tag+"&limit=1", nil, &orgs); code != http.StatusOK || len(orgs) != 1 || orgs[0].ID != b.ID {
-		t.Fatalf("limit 截断, 新建的在前: %d %+v", code, orgs)
+	if code := e.do(t, "GET", "/api/v1/organizations?q="+tag+"&limit=1", nil, &orgPage); code != http.StatusOK || len(orgPage.Items) != 1 || orgPage.Items[0].ID != b.ID || orgPage.Total != 2 {
+		t.Fatalf("limit 截断, 新建的在前, total 是全部匹配数: %d %+v", code, orgPage)
 	}
-	if code := e.do(t, "GET", "/api/v1/organizations", nil, &orgs); code != http.StatusOK || len(orgs) < 2 {
-		t.Fatalf("不带参数是全部组织: %d %d", code, len(orgs))
+	if code := e.do(t, "GET", "/api/v1/organizations?q="+tag+"&limit=1&offset=1", nil, &orgPage); code != http.StatusOK || len(orgPage.Items) != 1 || orgPage.Items[0].ID != a.ID {
+		t.Fatalf("offset 翻到下一页: %d %+v", code, orgPage)
 	}
-	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/organizations?limit=%d", maxOptions+1), nil, nil); code != http.StatusBadRequest {
+	if code := e.do(t, "GET", "/api/v1/organizations?limit=201", nil, nil); code != http.StatusBadRequest {
 		t.Fatalf("limit 超过上限要拒绝: %d", code)
 	}
 
@@ -42,19 +43,19 @@ func TestOrganizationsAndNetworksAnswerOptionSearches(t *testing.T) {
 			t.Fatalf("create network: %d", code)
 		}
 	}
-	var nets []asset.Network
-	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d&q=10.20.", a.ID), nil, &nets); code != http.StatusOK || len(nets) != 1 || nets[0].Name != "Corp Intranet" {
-		t.Fatalf("网络平面按网段查: %d %+v", code, nets)
+	var netPage httpx.Page[asset.Network]
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d&q=10.20.", a.ID), nil, &netPage); code != http.StatusOK || len(netPage.Items) != 1 || netPage.Items[0].Name != "Corp Intranet" {
+		t.Fatalf("网络平面按网段查: %d %+v", code, netPage)
 	}
-	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d&limit=2", a.ID), nil, &nets); code != http.StatusOK || len(nets) != 2 {
-		t.Fatalf("网络平面的 limit: %d %d", code, len(nets))
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d&limit=2", a.ID), nil, &netPage); code != http.StatusOK || len(netPage.Items) != 2 {
+		t.Fatalf("网络平面的 limit: %d %d", code, len(netPage.Items))
 	}
-	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d&kind=public,private&q=%s", a.ID, tag), nil, &nets); code != http.StatusOK || len(nets) != 2 {
-		t.Fatalf("kind 可以是逗号分隔的几种: %d %+v", code, nets)
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d&kind=public,private&q=%s", a.ID, tag), nil, &netPage); code != http.StatusOK || len(netPage.Items) != 2 {
+		t.Fatalf("kind 可以是逗号分隔的几种: %d %+v", code, netPage)
 	}
-	branch := nets[0]
-	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?ids=%d,1", branch.ID), nil, &nets); code != http.StatusOK || len(nets) != 2 || nets[0].ID != 1 || nets[1].ID != branch.ID {
-		t.Fatalf("ids 只留这些编号的平面: %d %+v", code, nets)
+	branch := netPage.Items[0]
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?ids=%d,1", branch.ID), nil, &netPage); code != http.StatusOK || len(netPage.Items) != 2 || netPage.Items[0].ID != 1 || netPage.Items[1].ID != branch.ID {
+		t.Fatalf("ids 只留这些编号的平面: %d %+v", code, netPage)
 	}
 	for _, bad := range []string{"kind=public,lan", "ids=x"} {
 		if code := e.do(t, "GET", "/api/v1/networks?"+bad, nil, nil); code != http.StatusBadRequest {
@@ -93,23 +94,23 @@ func TestHostsAndNodesAnswerOptionSearches(t *testing.T) {
 	if code := e.do(t, "POST", fmt.Sprintf("/api/v1/nodes/%d/revoke", created[1].Node.ID), nil, nil); code != http.StatusOK {
 		t.Fatalf("revoke node: %d", code)
 	}
-	var nodes []node.Node
-	if code := e.do(t, "GET", "/api/v1/nodes?q="+strings.ToUpper(tag), nil, &nodes); code != http.StatusOK || len(nodes) != 2 || nodes[0].ID != created[1].Node.ID {
-		t.Fatalf("节点按名字现查, 新建的在前: %d %+v", code, nodes)
+	var nodePage httpx.Page[node.Node]
+	if code := e.do(t, "GET", "/api/v1/nodes?q="+strings.ToUpper(tag), nil, &nodePage); code != http.StatusOK || len(nodePage.Items) != 2 || nodePage.Items[0].ID != created[1].Node.ID {
+		t.Fatalf("节点按名字现查, 新建的在前: %d %+v", code, nodePage)
 	}
-	if code := e.do(t, "GET", "/api/v1/nodes?status=active&network_id=1&q="+tag, nil, &nodes); code != http.StatusOK || len(nodes) != 1 || nodes[0].ID != created[0].Node.ID {
-		t.Fatalf("节点按状态与平面筛: %d %+v", code, nodes)
+	if code := e.do(t, "GET", "/api/v1/nodes?status=active&network_id=1&q="+tag, nil, &nodePage); code != http.StatusOK || len(nodePage.Items) != 1 || nodePage.Items[0].ID != created[0].Node.ID {
+		t.Fatalf("节点按状态与平面筛: %d %+v", code, nodePage)
 	}
-	if code := e.do(t, "GET", "/api/v1/nodes?limit=1&q="+tag, nil, &nodes); code != http.StatusOK || len(nodes) != 1 {
-		t.Fatalf("节点的 limit: %d %d", code, len(nodes))
+	if code := e.do(t, "GET", "/api/v1/nodes?limit=1&q="+tag, nil, &nodePage); code != http.StatusOK || len(nodePage.Items) != 1 {
+		t.Fatalf("节点的 limit: %d %d", code, len(nodePage.Items))
 	}
-	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/nodes?ids=%d", created[0].Node.ID), nil, &nodes); code != http.StatusOK || len(nodes) != 1 || nodes[0].Name != tag+"-edge" {
-		t.Fatalf("节点按 ids 取: %d %+v", code, nodes)
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/nodes?ids=%d", created[0].Node.ID), nil, &nodePage); code != http.StatusOK || len(nodePage.Items) != 1 || nodePage.Items[0].Name != tag+"-edge" {
+		t.Fatalf("节点按 ids 取: %d %+v", code, nodePage)
 	}
-	if code := e.do(t, "GET", "/api/v1/nodes", nil, &nodes); code != http.StatusOK || len(nodes) < 2 {
-		t.Fatalf("不带参数是全部节点: %d %d", code, len(nodes))
+	if code := e.do(t, "GET", "/api/v1/nodes", nil, &nodePage); code != http.StatusOK || len(nodePage.Items) < 2 {
+		t.Fatalf("不带参数是全部节点: %d %d", code, len(nodePage.Items))
 	}
-	for _, bad := range []string{"status=gone", fmt.Sprintf("limit=%d", maxOptions+1), "ids=0"} {
+	for _, bad := range []string{"status=gone", "limit=201", "ids=0"} {
 		if code := e.do(t, "GET", "/api/v1/nodes?"+bad, nil, nil); code != http.StatusBadRequest {
 			t.Fatalf("%s 要拒绝: %d", bad, code)
 		}

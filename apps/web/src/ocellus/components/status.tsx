@@ -1,4 +1,5 @@
 import { Badge, CategoryTag, type SearchOption, type Status, StatusBadge, WidestOf } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import {
     AlertTriangle,
     ArrowLeftRight,
@@ -29,7 +30,15 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { type MessageKey, type T, useT } from "@/i18n";
-import type { Bridge, BridgeHop, Node, RoutePlan } from "@/ocellus/lib/client";
+import {
+    type Bridge,
+    type BridgeHop,
+    type Node,
+    PROBE_RULE_CATEGORIES,
+    PROBE_RULE_KINDS,
+    RESOURCE_KINDS,
+    type RoutePlan,
+} from "@/ocellus/lib/client";
 
 export { StatusBadge };
 
@@ -57,8 +66,10 @@ export function statusToVisual(status: string): Status {
         case "installed":
             return "done";
         case "failed":
-        case "confirmed":
             return "fail";
+        // 已确认的漏洞是待处置的事项, 不是失败: 红色只留给严重度与故障
+        case "confirmed":
+            return "todo";
         case "abandoned":
         case "invalid":
         case "accepted":
@@ -89,7 +100,12 @@ export const containerStatusVisual = (state: string): Status => (state === "runn
 
 export type NodeState = "online" | "offline" | "waiting" | "upgrade" | "revoked";
 
-export function nodeState(n: Node): NodeState {
+export function nodeState(n: {
+    status: string;
+    needs_upgrade: boolean;
+    last_heartbeat_at?: string | null;
+    online: boolean;
+}): NodeState {
     if (n.status === "revoked") return "revoked";
     if (n.needs_upgrade) return "upgrade";
     if (!n.last_heartbeat_at) return "waiting";
@@ -118,7 +134,7 @@ export function HttpMethodBadge({ method }: { method: string }) {
 }
 
 export function ProtocolBadge({ protocol, security }: { protocol?: string; security?: string }) {
-    if (!protocol && security !== "tls") return <span className="text-xs text-muted-foreground">-</span>;
+    if (!protocol && security !== "tls") return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
     const tls = security === "tls";
     return (
         <Badge size="sm" variant="neutral" icon={tls ? Lock : Network} className="max-w-full font-mono">
@@ -203,10 +219,12 @@ export function AssetKindBadge({ kind, even = false }: { kind: "endpoint" | "sit
     );
 }
 
+/** 网桥跳数: 首跳为执行节点本身, 不计入. */
+export const routeHops = (route: readonly BridgeHop[]) => route.length - (route[0]?.kind === "node" ? 1 : 0);
+
 export function RouteTag({ route }: { route: readonly BridgeHop[] }) {
     const t = useT();
-    // 首跳为执行节点本身, 不计入网桥跳数
-    const hops = route.length - (route[0]?.kind === "node" ? 1 : 0);
+    const hops = routeHops(route);
     return (
         <CategoryTag icon={Route}>
             {hops === 0 ? t("probes.route.direct") : t("probes.hopsCount", { count: hops })}
@@ -263,16 +281,29 @@ export const sourceMethodText = (t: T, method: string) => {
     return key ? t(key) : method;
 };
 
+const known = <K extends string>(list: readonly K[], v: string): v is K => (list as readonly string[]).includes(v);
+
+/** 资源种类, 探针规则种类与类别的界面名; 未知取值原样显示. */
+export const resourceKindLabel = (t: T, kind: string) =>
+    known(RESOURCE_KINDS, kind) ? t(`resources.kind.${kind}`) : kind;
+export const probeRuleKindLabel = (t: T, kind: string) =>
+    known(PROBE_RULE_KINDS, kind) ? t(`probes.rules.kind.${kind}`) : kind;
+export const probeCategoryLabel = (t: T, category: string) =>
+    known(PROBE_RULE_CATEGORIES, category) ? t(`probes.rules.category.${category}`) : category;
+
+export function ResourceKindTag({ kind }: { kind: string }) {
+    const t = useT();
+    return <CategoryTag icon={KeyRound}>{resourceKindLabel(t, kind)}</CategoryTag>;
+}
+
 export function ProbeRuleKindTag({ kind }: { kind: string }) {
-    return (
-        <CategoryTag icon={ScanSearch} className="font-mono">
-            {kind}
-        </CategoryTag>
-    );
+    const t = useT();
+    return <CategoryTag icon={ScanSearch}>{probeRuleKindLabel(t, kind)}</CategoryTag>;
 }
 
 export function ProbeCategoryTag({ category }: { category: string }) {
-    return <CategoryTag icon={Tag}>{category}</CategoryTag>;
+    const t = useT();
+    return <CategoryTag icon={Tag}>{probeCategoryLabel(t, category)}</CategoryTag>;
 }
 
 export function BucketExposureBadge({ exposure }: { exposure: string }) {
@@ -286,6 +317,7 @@ export function BucketExposureBadge({ exposure }: { exposure: string }) {
 }
 
 export function CDNBadge({ kind, provider }: { kind: "cdn" | "waf" | "cloud"; provider: string }) {
+    const t = useT();
     return (
         <Badge
             size="sm"
@@ -293,9 +325,8 @@ export function CDNBadge({ kind, provider }: { kind: "cdn" | "waf" | "cloud"; pr
             icon={kind === "cloud" ? CloudCog : ShieldHalf}
             className="max-w-full"
         >
-            <span className="truncate">
-                {kind} · {provider}
-            </span>
+            <span className="shrink-0">{t(`hosts.cdnKind.${kind}`)}</span>
+            <span className="truncate font-normal">{provider}</span>
         </Badge>
     );
 }
@@ -413,7 +444,7 @@ export interface Tally {
 
 export function TallyTags({ items }: { items: Tally[] }) {
     const shown = items.filter((it) => (it.count ?? 0) > 0);
-    if (shown.length === 0) return <span className="text-xs text-muted-foreground">-</span>;
+    if (shown.length === 0) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
     return (
         <span
             data-tally-tags=""
@@ -456,7 +487,7 @@ export function BridgeHopBadge({ hop }: { hop: BridgeHop }) {
     );
 }
 
-export function BridgeStatusBadge({ bridge }: { bridge: Bridge }) {
+export function BridgeStatusBadge({ bridge }: { bridge: { status: string; ready: boolean } }) {
     const t = useT();
     if (bridge.status !== "active") return <StatusBadge size="sm" status="stop" label={t("common.disabled")} />;
     return bridge.ready ? (

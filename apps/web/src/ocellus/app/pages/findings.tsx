@@ -36,11 +36,14 @@ import { Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { Link, usePathname, useRouter, useSearchParams } from "@/navigation";
+import { toast } from "sonner";
+import { Link, useSearchParam } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { withinOrganization } from "@/ocellus/app/places";
+import { hostHref } from "@/ocellus/components/asset-kit";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { warnSkipped } from "@/ocellus/components/write-skips";
@@ -54,6 +57,7 @@ import {
     FINDING_OPEN_STATUSES,
     type Finding,
     type FindingCategory,
+    type HostBrief,
     updateFinding,
     useFinding,
     useFindingSummary,
@@ -67,22 +71,43 @@ const parseAssetRefs = (raw: string) =>
         .map((s) => s.trim())
         .filter(Boolean);
 
-function AssetRefsCell({ assets, organizationID }: { assets?: AssetRef[]; organizationID?: number }) {
-    const list = assets ?? [];
-    if (list.length === 0) return <span className="text-xs text-muted-foreground">-</span>;
+/** 受影响目标: 主机级目标在前, 资产在后, 至多展示两项. */
+function TargetRefsCell({
+    hosts,
+    assets,
+    organizationID,
+}: {
+    hosts?: HostBrief[];
+    assets?: AssetRef[];
+    organizationID?: number;
+}) {
+    const list = [
+        ...(hosts ?? []).map((h) => ({
+            key: `host:${h.id}`,
+            label: h.key,
+            href: withinOrganization(organizationID, hostHref(h.key)),
+        })),
+        ...(assets ?? []).map((a) => ({
+            key: `asset:${a.id}`,
+            label: a.label,
+            href: withinOrganization(organizationID, `/assets/${a.id}`),
+        })),
+    ];
+    if (list.length === 0) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
     return (
-        <div className="flex min-w-0 items-center gap-1.5" title={list.map((a) => a.label).join("\n")}>
-            {list.slice(0, 2).map((a) => (
+        <div className="flex min-w-0 items-center gap-1.5" title={list.map((r) => r.label).join("\n")}>
+            {/* 只展开首个目标, 其余计入 +N (悬浮列出全部), 避免两段都被截成碎片 */}
+            {list.slice(0, 1).map((r) => (
                 <Link
-                    key={a.id}
-                    href={withinOrganization(organizationID, `/assets/${a.id}`)}
+                    key={r.key}
+                    href={r.href}
                     onClick={(e) => e.stopPropagation()}
                     className={cn("min-w-0 truncate font-mono text-xs", textLink)}
                 >
-                    {a.label}
+                    {r.label}
                 </Link>
             ))}
-            {list.length > 2 ? <CountBadge size="sm">+{list.length - 2}</CountBadge> : null}
+            {list.length > 1 ? <CountBadge size="sm">+{list.length - 1}</CountBadge> : null}
         </div>
     );
 }
@@ -117,7 +142,7 @@ export const findingStatusLabel = (t: ReturnType<typeof useT>, status: string) =
 export const findingCategoryLabel = (t: ReturnType<typeof useT>, category: string) =>
     (FINDING_CATEGORIES as readonly string[]).includes(category)
         ? t(`findings.cat.${category}` as "findings.cat.other")
-        : category || "-";
+        : category || EMPTY_TEXT;
 
 function FindingsRows({
     findings,
@@ -152,7 +177,7 @@ function FindingsRows({
                         />
                     ) : null}
                     <TableCell className="max-w-0">
-                        <AssetRefsCell assets={f.assets} organizationID={within} />
+                        <TargetRefsCell hosts={f.hosts} assets={f.assets} organizationID={within} />
                     </TableCell>
                     <TextCell>
                         <StatusBadge
@@ -354,6 +379,14 @@ export function FindingEditDialog({
 /** 拉取完整漏洞正文与边界后再打开编辑弹窗. */
 function FindingEditByID({ findingID, onClose }: { findingID: number; onClose: () => void }) {
     const detail = useFinding(findingID);
+    const onCloseRef = React.useRef(onClose);
+    onCloseRef.current = onClose;
+    // 加载失败时提示并退出编辑态, 以便再次发起编辑
+    React.useEffect(() => {
+        if (!detail.error) return;
+        toast.error(detail.error);
+        onCloseRef.current();
+    }, [detail.error]);
     if (!detail.data) return null;
     return <FindingEditDialog key={findingID} finding={detail.data} open onOpenChange={(o) => !o && onClose()} />;
 }
@@ -375,23 +408,10 @@ export function FindingsPage({
     organizationID?: number;
 }) {
     const t = useT();
-    const router = useRouter();
-    const pathname = usePathname();
-    const params = useSearchParams();
     const scoped = organizationID > 0;
-    const orgFilter = scoped ? "" : (params.get("organization_id") ?? "");
+    const [orgParam, setOrgFilter] = useSearchParam("organization_id");
+    const orgFilter = scoped ? "" : orgParam;
     const orgID = scoped ? organizationID : Number(orgFilter) || 0;
-
-    const setOrgFilter = React.useCallback(
-        (next: string) => {
-            const sp = new URLSearchParams(params);
-            if (next) sp.set("organization_id", next);
-            else sp.delete("organization_id");
-            const qs = sp.toString();
-            router.replace(qs ? `${pathname}?${qs}` : pathname);
-        },
-        [params, pathname, router],
-    );
 
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
@@ -441,7 +461,7 @@ export function FindingsPage({
         { key: "severity", header: t("findings.col.severity"), width: 100, sort: "severity" },
         { key: "category", header: t("findings.col.category"), width: 175 },
         ...(orgID > 0 ? [] : [{ key: "org", header: t("findings.col.organization"), width: 170 }]),
-        { key: "assets", header: t("findings.col.assets"), width: 200 },
+        { key: "targets", header: t("findings.col.targets"), width: 200 },
         { key: "status", header: t("findings.col.status"), width: 120 },
         { key: "updated", header: t("findings.col.updated"), width: 130, sort: "updated_at" },
         { key: "ops", header: t("common.actions"), width: 124, align: "right" },

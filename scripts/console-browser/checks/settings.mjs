@@ -18,7 +18,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     );
     await wait(`location.pathname==="/settings/automators"`, "the switch to the Settings Teams section");
     await evaluate(
-        `[...document.querySelectorAll('[data-left-sidebar] button[aria-label="Settings"]')].find(e=>e.getClientRects().length>0).click()`,
+        `[...document.querySelectorAll('[data-left-sidebar] button[aria-label="Back"]')].find(e=>e.getClientRects().length>0).click()`,
     );
     await wait(
         `location.pathname==="/organizations/101/sessions/1011"&&location.search===""`,
@@ -102,14 +102,17 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     };
 
     await open(`${WS}/settings`);
-    await wait(`!!document.querySelector('[data-list-line][aria-label="Settings"]')`, "Workspace settings list-line");
+    await wait(
+        `!!document.querySelector('[data-list-line][aria-label="Organization"]')`,
+        "Workspace settings list-line",
+    );
     const wsSettingsText = await evaluate(`document.body.textContent ?? ""`);
     assert.ok(!wsSettingsText.includes("MCP access"), "Workspace settings omits removed outbound MCP access panel");
     assert.ok(!wsSettingsText.includes("Add team"), "Workspace settings omits per-workspace team management");
     assert.ok(wsSettingsText.includes("Delete Organization"), "Organization settings integrates Delete Organization");
-    await checkListBleed('[data-list-line][aria-label="Settings"]', "WorkspaceSettings list-line");
+    await checkListBleed('[data-list-line][aria-label="Organization"]', "WorkspaceSettings list-line");
     await evaluate(
-        `document.querySelector('[data-list-line][aria-label="Settings"] [data-list-line-trigger]').click()`,
+        `document.querySelector('[data-list-line][aria-label="Organization"] [data-list-line-trigger]').click()`,
     );
     await wait(
         `!!document.querySelector('[role=dialog] #workspace-name')`,
@@ -224,7 +227,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
             {
                 label: "planner model and reasoning: Deep model",
                 model: "muted",
-                reasoning: ["Thinking on", "high"],
+                reasoning: ["Thinking on", "High"],
                 reasoningInk: "muted",
             },
             {
@@ -264,7 +267,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     );
     await writesReach(1);
     await evaluate(
-        `[...[...document.querySelectorAll('[role=dialog] fieldset')].find((f)=>f.querySelector('legend')?.textContent==="Effort").querySelectorAll('button')].find((b)=>b.textContent==="low").click()`,
+        `[...[...document.querySelectorAll('[role=dialog] fieldset')].find((f)=>f.querySelector('legend')?.textContent==="Effort").querySelectorAll('button')].find((b)=>b.textContent==="Low").click()`,
     );
     await writesReach(2);
     assert.deepEqual(
@@ -282,7 +285,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
             {
                 label: "planner model and reasoning: House model",
                 model: "ink",
-                reasoning: ["Thinking on", "low"],
+                reasoning: ["Thinking on", "Low"],
                 reasoningInk: "ink",
             },
             followingRoles.rows[1],

@@ -16,13 +16,13 @@ export default function AutomatorsPage() {
 
     return (
         <div className={pageScroll}>
-            <PageHeader title={t("workspace.team.title")} />
+            <PageHeader title={t("settings.automators")} />
             {teams.error && !teams.data ? (
                 <ListEmpty kind="error" message={teams.error} onRetry={teams.reload} />
             ) : teams.loading && !teams.data ? (
                 <SkeletonLines lines={4} />
             ) : list.length === 0 ? (
-                <ListEmpty kind="never" icon={Users} noun={t("workspace.team.nouns")} />
+                <ListEmpty kind="never" icon={Users} noun={t("settings.automators.nouns")} />
             ) : (
                 <ListLine>
                     {list.map((tm) => (

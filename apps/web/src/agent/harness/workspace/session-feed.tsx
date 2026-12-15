@@ -404,9 +404,10 @@ export function SessionFeed({
                         data-feed-dock
                         className="pointer-events-none absolute inset-x-0 bottom-0 px-6 pt-2 pb-4 @max-sm:px-3"
                     >
+                        {/* 输入框下方的留白 (pb-4) 用实色盖住, 正文不从输入框下面透出来 */}
                         <div
                             aria-hidden
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-background to-transparent"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-background from-25% to-transparent"
                         />
                         <div className="pointer-events-auto relative mx-auto max-w-[720px]">
                             {away ? (

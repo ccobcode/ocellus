@@ -56,8 +56,8 @@ const editorTheme = EditorView.theme({
     },
     ".cm-panels": { backgroundColor: "var(--bg)", color: "var(--fg)" },
     ".cm-panels-top": { borderBottom: "none" },
-    ".cm-searchMatch": { backgroundColor: "color-mix(in oklab, #f5c518 30%, transparent)", outline: "none" },
-    ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in oklab, #f59e0b 60%, transparent)" },
+    ".cm-searchMatch": { backgroundColor: "var(--code-match)", outline: "none" },
+    ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "var(--code-match-active)" },
     ".cm-selectionMatch": {
         backgroundColor: "color-mix(in oklab, var(--accent) 12%, transparent)",
     },

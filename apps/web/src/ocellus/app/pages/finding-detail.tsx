@@ -35,7 +35,8 @@ import {
     FactLink,
     Prose,
 } from "@/ocellus/components/detail";
-import { AssetKindBadge, StatusBadge, statusToVisual } from "@/ocellus/components/status";
+import { hostHref } from "@/ocellus/components/asset-kit";
+import { AssetKindBadge, HostKindBadge, StatusBadge, statusToVisual } from "@/ocellus/components/status";
 import { deleteFinding, useFinding } from "@/ocellus/lib/client";
 
 export function FindingDetailPage({
@@ -70,6 +71,7 @@ export function FindingDetailPage({
 
     const organization = f ? organizations.find((o) => o.id === f.organization_id) : undefined;
     const assets = f?.assets ?? [];
+    const hosts = f?.hosts ?? [];
 
     return (
         <div className={cn(pageScroll, "@container")}>
@@ -156,7 +158,7 @@ export function FindingDetailPage({
                         <Bands variant="plain">
                             <Band title={t("finding.sec.body")}>
                                 {f.body_md ? (
-                                    <div data-md-sections="">
+                                    <div data-md-sections="" className="max-w-[80ch]">
                                         <ArticleMarkdown text={f.body_md} workspaceID={f.organization_id} />
                                     </div>
                                 ) : (
@@ -171,6 +173,25 @@ export function FindingDetailPage({
                             {f.derivation_reason ? (
                                 <Band title={t("finding.sec.derivation")}>
                                     <Prose text={f.derivation_reason} />
+                                </Band>
+                            ) : null}
+                            {hosts.length > 0 ? (
+                                <Band title={t("finding.sec.hosts")} aside={<BandAside>{hosts.length}</BandAside>}>
+                                    <ListLine>
+                                        {hosts.map((h) => (
+                                            <ListLineRow
+                                                key={h.id}
+                                                href={withinOrganization(organizationID, hostHref(h.key))}
+                                                triggerClassName="py-2"
+                                                lead={<HostKindBadge kind={h.kind} even />}
+                                                title={
+                                                    <span className="block truncate font-mono font-normal">
+                                                        {h.key}
+                                                    </span>
+                                                }
+                                            />
+                                        ))}
+                                    </ListLine>
                                 </Band>
                             ) : null}
                             {assets.length > 0 ? (

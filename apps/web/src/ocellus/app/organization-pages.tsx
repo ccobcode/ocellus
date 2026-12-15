@@ -1,5 +1,6 @@
 import { FileText } from "lucide-react";
 import * as React from "react";
+import { toast } from "sonner";
 import { useRouter } from "@/navigation";
 import { AssetDetailPage } from "@/ocellus/app/pages/asset-detail";
 import { ResourceDetailPage } from "@/ocellus/app/pages/resource-detail";
@@ -7,10 +8,18 @@ import { FindingDetailPage } from "@/ocellus/app/pages/finding-detail";
 import { HostDetailPage } from "@/ocellus/app/pages/hosts";
 import { ProbeDetailPage } from "@/ocellus/app/pages/probe-detail";
 import { SurveyDetailPage } from "@/ocellus/app/pages/survey-detail";
-import { organizationRouteOf } from "@/ocellus/app/places";
+import { graphHref, organizationRouteOf } from "@/ocellus/app/places";
 import { organizationSectionIcon } from "@/ocellus/app/section-tabs";
 import { OwnTab } from "@/ocellus/components/page-header";
-import { defineTabKind, keyOfTab, screenTitle, useOpenInWorkspace, useWorkspaces, type WorkspaceTab } from "@/window";
+import {
+    defineTabKind,
+    defineTabMenu,
+    keyOfTab,
+    screenTitle,
+    useOpenInWorkspace,
+    useWorkspaces,
+    type WorkspaceTab,
+} from "@/window";
 import { wantTab } from "@/window/lib/places";
 
 declare module "@/window/tab-host" {
@@ -42,7 +51,7 @@ export function organizationPageTitle(path: string): string {
     return route.detail.kind === "host" ? route.detail.host : `#${route.detail.id}`;
 }
 
-/** 组织路由命中实体详情时将其开为独立标签, 并将视图地址回退至原一级页面 (viewPath). */
+/** 组织路由命中实体详情时将其开为独立标签, 并将视图地址退回原一级页面 (viewPath, 上一条历史即该页时后退而不留重复条目). */
 export function OpenAsTab({ path, viewPath }: { path: string; viewPath: string }) {
     const open = useOpenInWorkspace();
     const router = useRouter();
@@ -54,7 +63,7 @@ export function OpenAsTab({ path, viewPath }: { path: string; viewPath: string }
             const tab: WorkspaceTab = { kind: "organization-page", path, title: organizationPageTitle(path) };
             open(tab, true);
             wantTab(route.id, keyOfTab(tab));
-            router.replace(viewPath);
+            router.backTo(viewPath);
         });
         return () => clearTimeout(timer);
     }, [open, router, path, viewPath]);
@@ -77,4 +86,31 @@ defineTabKind("organization-page", {
     ),
     // i18n-allow: 给模型看的屏幕文字不译
     screen: (tab) => `- 组织子页 ${tab.path}${screenTitle(tab.title)}`,
+});
+
+/** 标签对应的控制台深链 (组织详情, 组织 Graph, 浏览器会话); 其余标签无独立地址. */
+function tabLink(tab: WorkspaceTab): string | null {
+    if (tab.kind === "organization-page") return tab.path;
+    if (tab.kind === "asset-graph") return graphHref(tab.organization, tab.node);
+    if (tab.kind === "browser-session") return `/browser-sessions/${tab.sessionID}`;
+    return null;
+}
+
+defineTabMenu("ocellus.link", {
+    order: 10,
+    items: (tab, { t }) => {
+        const path = tabLink(tab);
+        if (!path) return [];
+        return [
+            {
+                label: t("common.copyLink"),
+                onSelect: () =>
+                    void navigator.clipboard.writeText(new URL(path, window.location.origin).href).catch((err) =>
+                        toast.error(t("common.copyLinkFailed"), {
+                            description: err instanceof Error ? err.message : String(err),
+                        }),
+                    ),
+            },
+        ];
+    },
 });

@@ -57,7 +57,7 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
-import { useSearchParams } from "@/navigation";
+import { useSearchParam } from "@/navigation";
 import { LedgerLayout } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
@@ -145,14 +145,8 @@ export function ExclusionsPage({ organizationID: scopedID = 0 }: { organizationI
     const t = useT();
     const sections = useSectionTabs("exclusions", scopedID);
     const scoped = scopedID > 0;
-    const params = useSearchParams();
-    const urlOrgID = Number(params.get("organization_id")) || 0;
-    const [pickedOrgID, setScopeOrgID] = React.useState<number>(urlOrgID);
-    const scopeOrgID = scoped ? scopedID : pickedOrgID;
-
-    React.useEffect(() => {
-        setScopeOrgID(urlOrgID);
-    }, [urlOrgID]);
+    const [pickedOrg, setPickedOrg] = useSearchParam("organization_id");
+    const scopeOrgID = scoped ? scopedID : Number(pickedOrg) || 0;
 
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
@@ -268,7 +262,7 @@ export function ExclusionsPage({ organizationID: scopedID = 0 }: { organizationI
                     <WorkspaceFilter
                         label={t("exclusions.scopeLabel")}
                         value={String(scopeOrgID)}
-                        onChange={(v) => setScopeOrgID(Number(v) || 0)}
+                        onChange={(v) => setPickedOrg(Number(v) > 0 ? v : "")}
                         leading={[{ key: "0", label: t("exclusions.scope.global") }]}
                         noAll
                     />
@@ -434,7 +428,7 @@ function ExclusionRow({ row, onEdit, onDelete }: { row: Exclusion; onEdit: () =>
                 <TextCell className="text-muted-foreground">{t("exclusions.expires.never")}</TextCell>
             )}
             <TableCell>
-                <EnabledBadge on={row.enabled} labels={[t("common.enabled"), t("common.disabled")]} />
+                <EnabledBadge on={row.enabled} size="sm" />
             </TableCell>
             <TimeCell at={row.updated_at} />
             <ActionsCell

@@ -24,12 +24,13 @@ import {
     TimeCell,
     TitleCell,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { ExternalLink, Plus, Route, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useSearchParams } from "@/navigation";
+import { useSearchParam } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { withinOrganization } from "@/ocellus/app/places";
 import { CopyValue, hostHref, hostPort, webURL } from "@/ocellus/components/asset-kit";
@@ -59,18 +60,12 @@ export function PathsPage({
             () => toast.success(t("common.copied")),
             () => undefined,
         );
-    const params = useSearchParams();
-    const urlOrg = params.get("organization_id") ?? "";
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
     const [method, setMethod] = React.useState("");
-    const [orgFilter, setOrgFilter] = React.useState(urlOrg);
+    const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
     const [pendingDelete, setPendingDelete] = React.useState<PathRecord | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
-
-    React.useEffect(() => {
-        setOrgFilter(urlOrg);
-    }, [urlOrg]);
 
     const [formOrgID, setFormOrgID] = React.useState("0");
     const [formMethod, setFormMethod] = React.useState("GET");
@@ -181,7 +176,7 @@ export function PathsPage({
                                 className="font-mono text-xs"
                             />
                         </TableCell>
-                        <TextCell hint={p.description || p.remark}>{p.description || p.remark || "-"}</TextCell>
+                        <TextCell hint={p.description || p.remark}>{p.description || p.remark || EMPTY_TEXT}</TextCell>
                         {scoped ? null : (
                             <OrganizationCell
                                 id={p.organization_id}

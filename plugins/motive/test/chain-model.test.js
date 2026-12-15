@@ -146,7 +146,7 @@ test("finding: belongs to goals via the knowledge entries it is based on; the de
     });
     assert.equal(g.lane.get("f"), "g");
     assert.equal(g.nodes.get("f").summary, "摘要");
-    assert.equal(noteOf(g, g.nodes.get("f")), "依据 1 条知识库");
+    assert.equal(noteOf(g, g.nodes.get("f")), "依据1条知识库");
     assert.ok(lensCards(g, "known").has("f"));
     assert.ok(lensCards(g, "tried").has("old"));
     const findings = CATS.known.find((cat) => cat.id === "findings");
@@ -165,9 +165,9 @@ test("whoShort: the user is written as 'you', Automator as Motive, sessions by r
 });
 
 test("duration: seconds, minutes and seconds, hours and minutes", () => {
-    assert.equal(duration(42), "42 秒");
-    assert.equal(duration(185), "3 分 5 秒");
-    assert.equal(duration(7440), "2 小时 4 分");
+    assert.equal(duration(42), "42秒");
+    assert.equal(duration(185), "3分钟 5秒");
+    assert.equal(duration(7440), "2小时 4分钟");
 });
 
 test("perspective: now holds in-progress goals and hypotheses and tasks yet to start; excluded holds refuted knowledge entries; settled holds met goals", () => {

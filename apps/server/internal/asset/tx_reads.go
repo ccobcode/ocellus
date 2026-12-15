@@ -119,7 +119,12 @@ func organizationNetworks(ctx context.Context, q querier, orgID int64) ([]int64,
 
 // HostOrganizationsTx 在事务内查询各主机当前的成员组织; 作为包级函数提供, 供 Service 构造前初始化的 Motive 路由使用.
 func HostOrganizationsTx(ctx context.Context, tx *journal.Tx, hostIDs []int64) (map[int64][]int64, error) {
-	rows, err := tx.QueryContext(ctx, `
+	return hostOrganizations(ctx, tx, hostIDs)
+}
+
+// hostOrganizations 查询各主机当前的成员组织 (组织 id 升序).
+func hostOrganizations(ctx context.Context, q querier, hostIDs []int64) (map[int64][]int64, error) {
+	rows, err := q.QueryContext(ctx, `
 		SELECT host_id, organization_id FROM organization_hosts WHERE host_id = ANY($1)
 		GROUP BY host_id, organization_id ORDER BY host_id, organization_id`, hostIDs)
 	if err != nil {

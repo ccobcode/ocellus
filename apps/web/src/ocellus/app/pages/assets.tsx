@@ -26,6 +26,7 @@ import { Compass, Globe, HardDrive, ListPlus, Plus, Trash2 } from "lucide-react"
 import * as React from "react";
 import { toast } from "sonner";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
+import { OrganizationCell } from "@/ocellus/app/cells";
 import {
     CopyValue,
     HttpStatus,
@@ -38,6 +39,7 @@ import {
 import { ProtocolBadge, TransportBadge } from "@/ocellus/components/status";
 import { DSLHelpPopover } from "@/ocellus/components/dsl-reference";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { useT } from "@/i18n";
 import {
@@ -45,11 +47,10 @@ import {
     type AssetKind,
     deleteAsset,
     registerAssets,
-    surveyActive,
     upsertAsset,
+    useActiveSurveys,
     useAssetsList,
     useNetworkOptions,
-    useSurveysList,
 } from "@/ocellus/lib/client";
 import type { Organization } from "@/lib/types";
 import { Link, usePathname, useRouter, useSearchParams } from "@/navigation";
@@ -98,9 +99,9 @@ export function AssetsPage({
     }, [applied]);
 
     const { many: severalNetworks, ...networkOptions } = useNetworkOptions(organizationID, { value: netFilter });
-    const surveys = useSurveysList(organizationID, "", "");
-    const activeSurveys = React.useMemo(() => surveys.items.filter(surveyActive), [surveys.items]);
-    const hasActiveSurvey = activeSurveys.length > 0;
+    const activeSurveys = useActiveSurveys(organizationID);
+    const activeCount = activeSurveys.running + activeSurveys.queued;
+    const hasActiveSurvey = activeCount > 0;
     const list = useAssetsList(organizationID, applied, kind, hasActiveSurvey, networkID);
 
     const navigate = (q: string, nextKind: KindFilter, nextOrg: string, nextNet = netFilter) => {
@@ -114,7 +115,7 @@ export function AssetsPage({
             list.reload();
             return;
         }
-        router.push(qs ? `${pathname}?${qs}` : pathname);
+        router.replace(qs ? `${pathname}?${qs}` : pathname);
     };
 
     const [addOpen, setAddOpen] = React.useState(false);
@@ -135,9 +136,11 @@ export function AssetsPage({
     const port = Number(form.port);
     const portValid = Number.isInteger(port) && port >= 1 && port <= 65535;
     const hasFilter = applied !== "" || kind !== "all" || orgFilter !== "" || netFilter !== "";
+    const nameOf = (id: number) => organizations.find((o) => o.id === id)?.name ?? `#${id}`;
     const orgName = organizations.find((o) => o.id === organizationID)?.name ?? orgFilter;
     const columns: Column[] = [
-        { key: "target", header: t("assets.col.target"), width: 220 },
+        { key: "target", header: t("assets.col.target") },
+        ...(scoped ? [] : [{ key: "org", header: t("assets.col.organization"), width: 170 }]),
         { key: "transport", header: t("assets.col.transport"), width: 90 },
         { key: "protocol", header: t("assets.col.protocol"), width: 110 },
         { key: "ip", header: t("assets.col.ip"), width: 130 },
@@ -199,8 +202,8 @@ export function AssetsPage({
                             <Compass className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden />
                             <span className="truncate">
                                 {t("surveys.activeBanner", {
-                                    count: activeSurveys.length,
-                                    targets: activeSurveys.map((s) => s.host).join(", "),
+                                    count: activeCount,
+                                    targets: activeSurveys.items.map((s) => s.host).join(", "),
                                 })}
                             </span>
                         </div>
@@ -297,11 +300,19 @@ export function AssetsPage({
                                     />
                                 </div>
                             </TableCell>
+                            {scoped ? null : (
+                                <OrganizationCell
+                                    id={row.organizations[0]}
+                                    name={row.organizations[0] ? nameOf(row.organizations[0]) : undefined}
+                                    tab="assets"
+                                    others={row.organizations.slice(1).map(nameOf)}
+                                />
+                            )}
                             <TableCell>
                                 {row.kind === "endpoint" ? (
                                     <TransportBadge transport={row.transport} />
                                 ) : (
-                                    <span className="text-xs text-muted-foreground">-</span>
+                                    <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>
                                 )}
                             </TableCell>
                             <TableCell>
@@ -315,7 +326,7 @@ export function AssetsPage({
                                         className="font-mono text-xs"
                                     />
                                 ) : (
-                                    <span className="text-xs text-muted-foreground">-</span>
+                                    <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>
                                 )}
                             </TableCell>
                             <TableCell>
@@ -324,7 +335,9 @@ export function AssetsPage({
                             <TableCell className="max-w-0">
                                 <span className="block truncate text-xs" title={row.http_title || row.raw_banner}>
                                     {row.http_title || (
-                                        <span className="font-mono text-muted-foreground">{row.raw_banner || "-"}</span>
+                                        <span className="font-mono text-muted-foreground">
+                                            {row.raw_banner || EMPTY_TEXT}
+                                        </span>
                                     )}
                                 </span>
                             </TableCell>

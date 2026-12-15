@@ -16,7 +16,7 @@ export function SettingsActions({ refresh, actions, create }: Toolbar) {
     return null;
 }
 
-/** 设置分区外壳: 配置页包裹页头与单列容器, 整页分区 (active.page) 自行渲染外壳. */
+/** 设置分区外壳: 配置页包裹页头与单列容器 (左对齐, 与整页分区的页头同一横向位置), 整页分区 (active.page) 自行渲染外壳. */
 export default function SettingsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
     const pathname = usePathname();
     const t = useT();
@@ -26,7 +26,7 @@ export default function SettingsLayout({ children }: Readonly<{ children: React.
     if (active.page) return children;
 
     return (
-        <LedgerLayout className="mx-auto w-full max-w-3xl" title={navText(active, t)} {...toolbar}>
+        <LedgerLayout className="w-full max-w-3xl" title={navText(active, t)} {...toolbar}>
             <div key={active.id} className="min-h-0 flex-1 scroll-y">
                 <div className="flex flex-col gap-10 pb-16">
                     <SetToolbar.Provider value={setToolbar}>{children}</SetToolbar.Provider>

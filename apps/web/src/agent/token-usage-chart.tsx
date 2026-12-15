@@ -3,7 +3,7 @@ import { EyeGauge } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { formatTokens } from "@/agent/lib/meta";
 import type { AgentUsageReport, AgentUsageSummary } from "@/agent/lib/types";
-import { cn } from "@ocellus/design";
+import { cn, formatPercent } from "@ocellus/design";
 
 /** 柱状图自下而上的堆叠序列与固定图表色序 (--chart-1..4). */
 export const SERIES = [
@@ -266,7 +266,7 @@ function CacheHit({ total }: { total: AgentUsageSummary }) {
     const input = total.input_tokens ?? 0;
     if (input <= 0) return null;
     const hit = (total.cached_input_tokens ?? 0) / input;
-    const pct = `${Math.round(hit * 100)}%`;
+    const pct = formatPercent(hit);
     return (
         <span className="flex shrink-0 items-center gap-2.5">
             <EyeGauge value={hit} size={40} label={t("chart.cacheHitPct", { pct })} className="text-brand" />

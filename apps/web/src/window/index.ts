@@ -20,6 +20,7 @@ export {
     createWorkspace,
     updateWorkspace,
     useWorkspaceDetail,
+    useWorkspaceNames,
     useWorkspaceSearch,
     useWorkspaces,
 } from "./lib/workspace-list";

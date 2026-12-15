@@ -1,5 +1,5 @@
 import * as React from "react";
-import { type DesignLocale, type DesignT, setDesignLocale } from "./i18n.js";
+import type { DesignLocale, DesignT } from "./i18n.js";
 
 export interface DesignLinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
     href: string;
@@ -58,10 +58,6 @@ const DesignContext = React.createContext<DesignConfig | null>(null);
 
 export function DesignProvider({ children, ...props }: DesignProviderProps) {
     const { locale, t, Link, router, useCodeHighlight, renderCodeIcon } = props;
-
-    React.useEffect(() => {
-        setDesignLocale(locale);
-    }, [locale]);
 
     const value = React.useMemo<DesignConfig>(
         () => ({

@@ -14,10 +14,8 @@ func mountNetworks(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /api/v1/networks", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
 		orgID := q.ID("organization_id")
-		text, picked, limit := q.Get("q"), q.IDs("ids"), q.Int("limit", maxOptions)
-		if limit > maxOptions {
-			q.Invalid("limit")
-		}
+		picked := q.IDs("ids")
+		limit, offset := q.Page(50, 200)
 		if q.Fail(w) {
 			return
 		}
@@ -25,9 +23,11 @@ func mountNetworks(mux *http.ServeMux, d Deps) {
 			OrganizationID: orgID,
 			Kind:           q.Get("kind"),
 			Owner:          q.Get("owner"),
-			Query:          text,
+			Query:          q.Get("q"),
 			IDs:            picked,
 			Limit:          limit,
+			Offset:         offset,
+			Sort:           q.Get("sort"),
 		})
 		if err != nil {
 			ownStatus.Fail(w, err)
@@ -38,7 +38,7 @@ func mountNetworks(mux *http.ServeMux, d Deps) {
 			httpx.Internal(w, err)
 			return
 		}
-		httpx.OK(w, views)
+		httpx.OK(w, httpx.Page[wiring.NetworkView]{Items: views, Total: page.Total})
 	})
 
 	mux.HandleFunc("POST /api/v1/networks", func(w http.ResponseWriter, r *http.Request) {

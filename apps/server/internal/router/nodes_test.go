@@ -21,6 +21,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/pgdb"
 	"github.com/ccobcode/ocellus/internal/survey"
 	"github.com/ccobcode/ocellus/internal/wiring"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 // clearNodeQueue 让本包测试库 (见 TestMain) 里还在排队或执行的任务与探针失败: 它们是先跑的测试留下的, 留着会被这里的节点领走.
@@ -141,11 +142,11 @@ func taskURL(id int64, action string) string {
 
 func (e *e2e) node(t *testing.T, id int64) wiring.NodeView {
 	t.Helper()
-	var items []wiring.NodeView
-	if code := e.do(t, "GET", "/api/v1/nodes", nil, &items); code != http.StatusOK {
+	var page httpx.Page[wiring.NodeView]
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/nodes?ids=%d", id), nil, &page); code != http.StatusOK {
 		t.Fatalf("list nodes status = %d", code)
 	}
-	for _, n := range items {
+	for _, n := range page.Items {
 		if n.ID == id {
 			return n
 		}
@@ -414,10 +415,9 @@ func TestDeleteNode(t *testing.T) {
 	if code := e.do(t, "DELETE", fmt.Sprintf("/api/v1/nodes/%d", id), nil, nil); code != http.StatusOK {
 		t.Fatalf("deleting the revoked node = %d", code)
 	}
-	var items []node.Node
-	if code := e.do(t, "GET", "/api/v1/nodes", nil, &items); code != http.StatusOK ||
-		slices.ContainsFunc(items, func(n node.Node) bool { return n.ID == id }) {
-		t.Fatalf("nodes after deleting %d = %d %+v", id, code, items)
+	var listed httpx.Page[node.Node]
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/nodes?ids=%d", id), nil, &listed); code != http.StatusOK || listed.Total != 0 {
+		t.Fatalf("nodes after deleting %d = %d %+v", id, code, listed)
 	}
 	if code := e.do(t, "DELETE", fmt.Sprintf("/api/v1/nodes/%d", id), nil, nil); code != http.StatusNotFound {
 		t.Fatalf("deleting it again = %d, want 404", code)

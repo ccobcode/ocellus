@@ -563,7 +563,7 @@ const toggled = (set, value) => (set.has(value) ? without(set, value) : new Set(
 export function RelationChainSkeleton() {
     return (
         <GraphSkeleton
-            title="Graph"
+            title={t("graph.title")}
             footer={
                 <div className="flex h-11 shrink-0 items-center gap-2.5 border-t border-border @2xl:px-4 @max-2xl:px-3">
                     <Skeleton className="size-7 shrink-0" />
@@ -929,7 +929,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
             onKeyDown={onKeyDown}
         >
             <GraphHead floating={false}>
-                <GraphHeadRow title="Graph" />
+                <GraphHeadRow title={t("graph.title")} />
             </GraphHead>
             {body}
         </div>
@@ -1157,7 +1157,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
             ) : null}
             <GraphHead floating={view === "3d"}>
                 <GraphHeadRow
-                    title="Graph"
+                    title={t("graph.title")}
                     search={
                         <GraphSearch
                             data={data}

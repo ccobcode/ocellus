@@ -1,5 +1,4 @@
 import { Box, CircleCheck, CircleSlash, FolderOpen, type LucideIcon, Puzzle, User } from "lucide-react";
-import { getDesignLocale, translateDesign } from "../i18n.js";
 import { useDesignT } from "../provider.js";
 import { Badge, type BadgeProps } from "../ui/badge.js";
 import { cn } from "../utils.js";
@@ -109,12 +108,6 @@ const SEVERITY_STYLE: Record<Severity, { seal: string; label: string }> = {
 };
 
 export const severityLabelKey = (severity?: string | null) => SEVERITY_STYLE[normalizeSeverity(severity)].label;
-
-export const severityLabel = (severity?: string | null) => {
-    const raw = (severity ?? "").toLowerCase();
-    const entry = SEVERITY_STYLE[raw as Severity];
-    return entry ? translateDesign(getDesignLocale(), entry.label) : (severity ?? "");
-};
 
 const sealText = (label: string) => {
     const chars = Array.from(label);

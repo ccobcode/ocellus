@@ -134,11 +134,15 @@ function DerivationCard({
             <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-2 py-2.5">
                 {!selected ? (
                     <>
+                        {/* 登记与仅派生互斥, 两者之和即主机数 */}
                         <dl className="grid grid-cols-3 gap-2 px-1.5 text-xs">
                             {[
                                 [t("hosts.derivation.hosts"), hosts.length],
                                 [t("hosts.source.registered"), hosts.filter((n) => n.registered).length],
-                                [t("hosts.source.derived"), hosts.filter((n) => n.derived).length],
+                                [
+                                    t("hosts.derivation.derivedOnly"),
+                                    hosts.filter((n) => n.derived && !n.registered).length,
+                                ],
                             ].map(([label, n]) => (
                                 <div key={label} className="flex flex-col gap-0.5">
                                     <dt className="text-muted-foreground">{label}</dt>

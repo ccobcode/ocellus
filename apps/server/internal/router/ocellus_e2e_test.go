@@ -450,10 +450,16 @@ func TestWorkbenchGroups(t *testing.T) {
 		t.Errorf("hosts with no domain = %v, want [%s]", got, lone)
 	}
 	var assets struct {
-		Items []asset.Asset `json:"items"`
+		Items []asset.AssetRow `json:"items"`
 	}
 	if code := e.do(t, "GET", "/api/v1/assets?host="+www, nil, &assets); code != http.StatusOK || len(assets.Items) != 2 {
 		t.Errorf("assets on %s: status %d, %d assets, want 2", www, code, len(assets.Items))
+	}
+	// 根台账的资产行带上主机的成员组织
+	for _, a := range assets.Items {
+		if !slices.Equal(a.Organizations, []int64{org.ID}) {
+			t.Errorf("asset %d organizations = %v, want [%d]", a.ID, a.Organizations, org.ID)
+		}
 	}
 
 	newResource := func(kind string, status string) {

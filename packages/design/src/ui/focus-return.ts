@@ -5,6 +5,10 @@
 const OVERLAY = '[role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]';
 
 let outside: HTMLElement | null = null;
+let returning = false;
+
+/** 浮层关闭归还焦点期间为 true, 供悬浮提示跳过这次程序聚焦 (只显示焦点框). */
+export const returningFocus = () => returning;
 
 if (typeof document !== "undefined") {
     document.addEventListener(
@@ -30,7 +34,12 @@ export function useFocusReturn({
             onCloseAutoFocus?.(event);
             if (event.defaultPrevented || !outside?.isConnected) return;
             event.preventDefault();
-            outside.focus({ preventScroll: true });
+            returning = true;
+            try {
+                outside.focus({ preventScroll: true });
+            } finally {
+                returning = false;
+            }
         },
     };
 }

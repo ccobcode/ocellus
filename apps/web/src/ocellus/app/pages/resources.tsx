@@ -1,12 +1,18 @@
 import {
     ActionsCell,
     Button,
-    CategoryTag,
     Checkbox,
     ConfirmDialog,
     DataRow,
     DataTable,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
     DialogPane,
+    DialogTitle,
     Field,
     FilterBar,
     FilterSelect,
@@ -35,11 +41,12 @@ import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { errText } from "@/lib/use-fetch";
-import { useSearchParams } from "@/navigation";
+import { useSearchParam } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { withinOrganization } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { warnSkipped } from "@/ocellus/components/write-skips";
@@ -50,6 +57,8 @@ import {
     routePointText,
     StatusBadge,
     statusToVisual,
+    ResourceKindTag,
+    resourceKindLabel,
 } from "@/ocellus/components/status";
 import {
     RESOURCE_KINDS,
@@ -94,18 +103,12 @@ export function ResourcesPage({
     organizationID?: number;
 }) {
     const t = useT();
-    const params = useSearchParams();
-    const urlOrg = params.get("organization_id") ?? "";
+    const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
     const [status, setStatus] = React.useState<ResourceStatusFilter>("all");
     const [resourceKind, setResourceKind] = React.useState("");
-    const [orgFilter, setOrgFilter] = React.useState(urlOrg);
     const [createOpen, setCreateOpen] = React.useState(false);
-
-    React.useEffect(() => {
-        setOrgFilter(urlOrg);
-    }, [urlOrg]);
 
     const [revealed, setRevealed] = React.useState<RevealedSecret | null>(null);
     const [pendingDelete, setPendingDelete] = React.useState<Resource | null>(null);
@@ -247,7 +250,7 @@ export function ResourcesPage({
                     label={t("resources.filter.kind")}
                     value={resourceKind}
                     onChange={setResourceKind}
-                    options={RESOURCE_KINDS.map((tp) => ({ key: tp, label: tp }))}
+                    options={RESOURCE_KINDS.map((tp) => ({ key: tp, label: resourceKindLabel(t, tp) }))}
                 />
             }
             selection={
@@ -314,25 +317,25 @@ export function ResourcesPage({
                                         onClick={(e) => e.stopPropagation()}
                                     />
                                 }
-                                title={<span className="font-mono">{c.username || "-"}</span>}
+                                title={<span className="font-mono">{c.username || EMPTY_TEXT}</span>}
                                 hint={c.username}
                                 href={href}
                             />
                             <TextCell>
-                                <CategoryTag icon={KeyRound}>{c.kind}</CategoryTag>
+                                <ResourceKindTag kind={c.kind} />
                             </TextCell>
                             <TextCell
                                 className="font-mono"
                                 hint={
                                     c.network_key && c.network_key !== "public"
-                                        ? `${c.address || "-"} (${c.network_key})`
+                                        ? `${c.address || EMPTY_TEXT} (${c.network_key})`
                                         : c.address
                                 }
                             >
-                                {c.address || "-"}
+                                {c.address || EMPTY_TEXT}
                             </TextCell>
                             <TextCell className="text-subtle-foreground" hint={c.title}>
-                                {c.title || "-"}
+                                {c.title || EMPTY_TEXT}
                             </TextCell>
                             {scoped ? null : (
                                 <OrganizationCell
@@ -437,18 +440,21 @@ export function ResourceCreateDialog({
     const [formSource, setFormSource] = React.useState("");
     const [formSummary, setFormSummary] = React.useState("");
     const firstOrg = organizations[0]?.id ?? 0;
-    const selectedOrg = open ? Number(formOrgID) || 0 : 0;
-    const hostsRes = useHostsList(selectedOrg, "", "all", "", "", 1);
-    const hostOptions = useHostOptions(selectedOrg, formHostID);
+    const selectedOrg = Number(formOrgID) || 0;
+    const hostsRes = useHostsList(selectedOrg, "", "all", "", "", 1, 0, open);
+    const hostOptions = useHostOptions(selectedOrg, formHostID, open);
     const bridgeQuery = {
         organizationID: selectedOrg > 0 ? selectedOrg : undefined,
         includeGlobal: selectedOrg > 0,
         status: "active",
     };
-    const bridgesRes = useBridgesList(bridgeQuery, 1);
-    const bridgeOptions = useBridgeOptions(bridgeQuery, formBridgeID, (b) => bridgeOption(t, b));
+    const bridgesRes = useBridgesList(bridgeQuery, 1, open);
+    const bridgeOptions = useBridgeOptions(bridgeQuery, formBridgeID, (b) => bridgeOption(t, b), "id", open);
     // 未指定时由主机与地址推导网络平面; 无法推导时需手动补齐才可探测
-    const { many: _manyNetworks, ...networkOptions } = useNetworkOptions(selectedOrg, { value: formNetworkID });
+    const { many: _manyNetworks, ...networkOptions } = useNetworkOptions(selectedOrg, {
+        value: formNetworkID,
+        enabled: open,
+    });
     React.useEffect(() => {
         if (!open) return;
         const org = organizationID || firstOrg;
@@ -562,7 +568,7 @@ export function ResourceCreateDialog({
                     <SelectContent>
                         {RESOURCE_KINDS.map((tp) => (
                             <SelectItem key={tp} value={tp}>
-                                {tp}
+                                {resourceKindLabel(t, tp)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -651,6 +657,8 @@ export function ProbeTriggerDialog({
         },
         bridgeID,
         (b) => bridgeOption(t, b),
+        "id",
+        open,
     );
     const selectedBridgeID = Number(bridgeID) || 0;
     const ids = React.useMemo(() => (open ? resources.map((c) => c.id) : []), [open, resources]);
@@ -790,7 +798,7 @@ export function ProbeTriggerDialog({
                                             <span className="min-w-0 truncate font-mono text-foreground">
                                                 {resourceLabel(c)}
                                             </span>
-                                            <CategoryTag icon={KeyRound}>{c.kind}</CategoryTag>
+                                            <ResourceKindTag kind={c.kind} />
                                         </span>
                                         {!plan ? (
                                             <span className="shrink-0 text-muted-foreground">...</span>
@@ -851,6 +859,7 @@ export async function revealSecret(c: Resource): Promise<RevealedSecret | null> 
 export const toggleResourceStatus = (c: Resource) =>
     updateResource(c.id, { status: c.status === "valid" ? "invalid" : "valid" });
 
+/** 查看敏感值: 只读展示, 主按钮复制; 不是表单, 不提示提交快捷键. */
 export function ResourceSecretDialog({ revealed, onClose }: { revealed: RevealedSecret | null; onClose: () => void }) {
     const t = useT();
     const [copied, setCopied] = React.useState(false);
@@ -860,25 +869,44 @@ export function ResourceSecretDialog({ revealed, onClose }: { revealed: Revealed
     }, [revealed]);
 
     return (
-        <FormDialog
+        <Dialog
             open={revealed !== null}
             onOpenChange={(open) => {
                 if (!open) onClose();
             }}
-            title={t("resources.secret.title")}
-            description={revealed ? resourceLabel(revealed.item) : ""}
-            submitText={copied ? t("common.copied") : t("common.copy")}
-            canSubmit={Boolean(revealed?.secret)}
-            onSubmit={async () => {
-                if (revealed?.secret) {
-                    await navigator.clipboard.writeText(revealed.secret);
-                    setCopied(true);
-                }
-                return undefined;
-            }}
         >
-            <Textarea readOnly rows={5} className="font-mono" value={revealed?.secret || t("resources.secret.empty")} />
-        </FormDialog>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{t("resources.secret.title")}</DialogTitle>
+                    <DialogDescription>{revealed ? resourceLabel(revealed.item) : ""}</DialogDescription>
+                </DialogHeader>
+                <DialogBody>
+                    <DialogPane className="h-32 font-mono text-sm break-all whitespace-pre-wrap text-foreground select-all">
+                        {revealed?.secret || (
+                            <span className="m-auto font-sans text-subtle-foreground">
+                                {t("resources.secret.empty")}
+                            </span>
+                        )}
+                    </DialogPane>
+                </DialogBody>
+                <DialogFooter>
+                    <Button type="button" variant="secondary" onClick={onClose}>
+                        {t("common.close")}
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={!revealed?.secret}
+                        onClick={async () => {
+                            if (!revealed?.secret) return;
+                            await navigator.clipboard.writeText(revealed.secret);
+                            setCopied(true);
+                        }}
+                    >
+                        {copied ? t("common.copied") : t("common.copy")}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -891,7 +919,7 @@ export function ResourceLine({ resource: c, href }: { resource: Resource; href?:
             title={<span className="block truncate font-normal">{resourceLabel(c)}</span>}
             meta={
                 <>
-                    <CategoryTag icon={KeyRound}>{c.kind}</CategoryTag>
+                    <ResourceKindTag kind={c.kind} />
                     <StatusBadge
                         size="sm"
                         status={statusToVisual(c.status)}

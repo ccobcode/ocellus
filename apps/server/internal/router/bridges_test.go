@@ -23,6 +23,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/resource"
 	"github.com/ccobcode/ocellus/internal/rule"
 	"github.com/ccobcode/ocellus/internal/wiring"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 func TestBridgesREST(t *testing.T) {
@@ -50,11 +51,11 @@ func TestBridgesREST(t *testing.T) {
 
 	// The plane ledger counts the active bridges covering each plane.
 	coveringBridges := func() int64 {
-		var rows []wiring.NetworkView
+		var rows httpx.Page[wiring.NetworkView]
 		if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d", org.ID), nil, &rows); code != http.StatusOK {
 			t.Fatalf("GET /api/v1/networks = %d", code)
 		}
-		for _, n := range rows {
+		for _, n := range rows.Items {
 			if n.ID == privNet.ID {
 				return n.Bridges
 			}

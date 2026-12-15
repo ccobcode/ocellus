@@ -1,3 +1,4 @@
+import { EMPTY_TEXT } from "../i18n.js";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 import { DesignLink } from "../provider.js";
@@ -148,7 +149,7 @@ export function Readout({
                         live ? "text-live" : empty ? "text-muted-foreground" : "text-foreground",
                     )}
                 >
-                    {value ?? "-"}
+                    {value ?? EMPTY_TEXT}
                     {glyph}
                 </span>
             )}

@@ -17,8 +17,11 @@ export function useOptionSearch<T>(base: string | null, toOption: (row: T) => Se
     const res = useFetch<Rows<T>>(base === null ? null : `${base}${base.includes("?") ? "&" : "?"}${sp}`, {
         keepPrevious: true,
     });
+    // 输入变化时沿用上一批选项; base 变化 (如切换组织) 时丢弃旧范围的选项.
+    const loadedBase = React.useRef(base);
+    if (!res.loading) loadedBase.current = base;
     return {
-        options: rowsOf(res.data).map(toOption),
+        options: loadedBase.current === base ? rowsOf(res.data).map(toOption) : [],
         loading: res.loading || query.trim() !== settled,
         error: res.error,
         onQueryChange: setQuery,

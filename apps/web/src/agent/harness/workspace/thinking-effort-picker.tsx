@@ -6,6 +6,7 @@ import { Segmented, type SegmentedOption } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { Popover, PopoverContent, PopoverTrigger } from "@ocellus/design";
 import { patchSession, useRoles } from "@/agent/lib/client";
+import { EFFORTS, effortLabel } from "@/agent/lib/meta";
 import type { AgentSession } from "@/agent/lib/types";
 import { type T, type TKey, useT } from "@/i18n";
 
@@ -16,13 +17,12 @@ type Setting = "thinking" | "effort";
 /** 分段控件中 "跟随默认" 的占位值 (会话接口对应空串). */
 const DEFAULT = "default";
 const THINKING_LABEL: Record<Exclude<Thinking, "">, TKey> = { enabled: "thinking.on", disabled: "thinking.off" };
-const EFFORTS: Exclude<Effort, "">[] = ["low", "medium", "high", "xhigh", "max"];
 
 export function ChipLabel({ thinking, effort }: { thinking: Thinking; effort: Effort }) {
     const t = useT();
     const parts = [
         thinking === "enabled" ? t("thinking.chip.on") : thinking === "disabled" ? t("thinking.chip.off") : "",
-        effort,
+        effortLabel(t, effort),
     ].filter(Boolean);
     return (
         <span className="flex min-w-0 items-center gap-1.5 @max-sm:hidden">
@@ -43,7 +43,7 @@ export function ChipLabel({ thinking, effort }: { thinking: Thinking; effort: Ef
 export function summarize(t: T, thinking: Thinking, effort: Effort): string {
     const parts = [
         thinking && t("thinking.summary.thinking", { value: t(THINKING_LABEL[thinking]) }),
-        effort && t("thinking.summary.effort", { value: effort }),
+        effort && t("thinking.summary.effort", { value: effortLabel(t, effort) }),
     ].filter(Boolean);
     return parts.length ? parts.join(" · ") : t("thinking.summary.default");
 }
@@ -72,8 +72,12 @@ export function ThinkingEffortFields({
         ...Object.entries(THINKING_LABEL).map(([value, key]) => ({ value, label: t(key) })),
     ];
     const effortOptions: SegmentedOption<string>[] = [
-        { value: DEFAULT, label: t("thinking.followDefault"), count: declared?.effort || undefined },
-        ...EFFORTS.map((e) => ({ value: e, label: e })),
+        {
+            value: DEFAULT,
+            label: t("thinking.followDefault"),
+            count: declared?.effort ? effortLabel(t, declared.effort) : undefined,
+        },
+        ...EFFORTS.map((e) => ({ value: e, label: effortLabel(t, e) })),
     ];
     return (
         <>

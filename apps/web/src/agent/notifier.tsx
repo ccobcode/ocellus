@@ -21,7 +21,7 @@ import {
     type NotifyKind,
     type Places,
     summarize,
-    useWorkspaces,
+    useWorkspaceNames,
 } from "@/window";
 import { touches, useFact } from "@/lib/changes";
 
@@ -36,7 +36,7 @@ export function Notifier({ enabled }: { enabled: boolean }) {
     const prefs = useNotifyPrefs();
     const on = (kind: NotifyKind) => enabled && prefs[kind];
 
-    const workspaces = useWorkspaces();
+    const names = useWorkspaceNames();
     const automators = useAutomatorList();
     const plugin = automators.data?.find((a) => a.plugin)?.plugin;
     const kinds = usePluginMentionKinds();
@@ -59,8 +59,8 @@ export function Notifier({ enabled }: { enabled: boolean }) {
     );
 
     // 合并延迟期间上下文可能变化, 回调内读取最新 ref
-    const latest = React.useRef({ t, router, prefs, plugin, kinds, names: workspaces.data });
-    latest.current = { t, router, prefs, plugin, kinds, names: workspaces.data };
+    const latest = React.useRef({ t, router, prefs, plugin, kinds, names });
+    latest.current = { t, router, prefs, plugin, kinds, names };
 
     const sink = React.useRef<Coalescer | null>(null);
     React.useEffect(() => {
@@ -75,7 +75,7 @@ export function Notifier({ enabled }: { enabled: boolean }) {
                     ? refHref(item.workspace ?? 0, refKind, code, item.title)
                     : workspaceHref(item.workspace ?? 0);
             },
-            workspaceName: (id) => latest.current.names?.find((w) => w.id === id)?.name,
+            workspaceName: (id) => latest.current.names.get(id),
         };
         const open = (notice: Notice) => latest.current.router.push(notice.target);
         const c = coalescer(COALESCE_MS, (kind, items) => {

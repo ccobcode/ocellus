@@ -6,7 +6,14 @@
  * --code-ink 是正文, --code-dim 是行号与次要字.
  * --code-block 是 Markdown 代码块正文的底 (--code-fade 是它收起时渐隐的起始色): 跟随界面时不垫底, 同工具调用的输出直接落在页面上;
  * 选了代码主题时是主题的代码表面.
+ * --code-match 与 --code-match-active 是编辑器检索命中与当前命中的底色, 各代码主题共用.
  */
+:root,
+[data-code-theme] {
+    --code-match: color-mix(in oklab, #f5c518 30%, transparent);
+    --code-match-active: color-mix(in oklab, #f59e0b 60%, transparent);
+}
+
 :root,
 [data-code-theme="ui"] {
     --code-block: transparent;

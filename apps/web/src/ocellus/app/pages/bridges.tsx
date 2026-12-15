@@ -59,6 +59,7 @@ import { OrganizationCell } from "@/ocellus/app/cells";
 import { resourceLabel } from "@/ocellus/app/pages/resources";
 import { graphHref } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { BridgeHopBadge, BridgeStatusBadge, NetworkKeyTag, nodeState, StatusBadge } from "@/ocellus/components/status";
@@ -433,7 +434,7 @@ export function BridgesPage({
                                             <NetworkKeyTag key={net.id} networkKey={net.key} />
                                         ))
                                     ) : (
-                                        <span className="text-muted-foreground">-</span>
+                                        <span className="text-muted-foreground">{EMPTY_TEXT}</span>
                                     )}
                                 </div>
                             </TableCell>

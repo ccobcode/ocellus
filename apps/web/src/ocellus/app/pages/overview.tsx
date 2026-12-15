@@ -23,6 +23,7 @@ import { useSessions, useUsage } from "@/agent/lib/client";
 import { formatTokens } from "@/agent/lib/meta";
 import { TokenUsageBody } from "@/agent/token-usage-chart";
 import { useLocale, useT } from "@/i18n";
+import { sessionHref } from "@/lib/console";
 import type { Organization } from "@/lib/types";
 import { dslQuote } from "@/ocellus/components/asset-kit";
 import { PageHeader } from "@/ocellus/components/page-header";
@@ -89,10 +90,19 @@ export function OverviewPage({
             : windowDays === "30"
               ? t("overview.readout.tokens30d")
               : t("overview.readout.tokens");
-    const showWindowSwitch = organizationCount > 0 && !statLoading && (tokens > 0 || windowDays !== "1");
+    // 区间切换器一直在 (有组织时): 选中区间没有用量也能直接换到别的区间, 不因数据有无出现又消失
+    const showWindowSwitch = organizationCount > 0 && !statLoading;
     const runningItems = running.data?.items ?? [];
     const runningCount = running.data?.total ?? 0;
     const runningWhere = [...new Set(runningItems.map((s) => organizationName(s.workspace_id)))];
+    // 读数卡都能点进去: 一个运行中的会话直接打开它, 同在一个组织打开该组织的会话, 不在组织里的进全局会话外框
+    const runningSpaces = [...new Set(runningItems.map((s) => s.workspace_id))];
+    const runningHref =
+        runningItems.length === 1
+            ? sessionHref(runningItems[0].id)
+            : runningSpaces.length === 1
+              ? sessionHref(0, organizations.some((o) => o.id === runningSpaces[0]) ? runningSpaces[0] : 0)
+              : undefined;
 
     return (
         <div className={cn(pageScroll, "gap-8")}>
@@ -136,6 +146,7 @@ export function OverviewPage({
                         live={runningCount > 0}
                         glyph={runningCount > 0 ? <LiveEye size={22} /> : <ClosedEye className="size-5" />}
                         sub={<ListLineFacts inline facts={runningWhere} />}
+                        href={runningHref}
                         loading={running.loading && !running.data}
                     />
                     <Readout
@@ -208,17 +219,7 @@ export function OverviewPage({
                     ) : !usage.data ? (
                         <BandEmpty loading />
                     ) : usage.data.total.requests === 0 ? (
-                        <BandEmpty
-                            action={
-                                organizationCount > 0 && !statLoading && windowDays === "1" ? (
-                                    <EmptyAction onClick={() => setWindowDays("30")}>
-                                        {t("overview.tokens.try30d")}
-                                    </EmptyAction>
-                                ) : undefined
-                            }
-                        >
-                            {t("usage.none")}
-                        </BandEmpty>
+                        <BandEmpty>{t("usage.none")}</BandEmpty>
                     ) : (
                         <TokenUsageBody report={usage.data} hourly={windowDays === "1"} />
                     )}

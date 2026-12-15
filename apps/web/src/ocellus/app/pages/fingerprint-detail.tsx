@@ -220,7 +220,7 @@ export function FingerprintDetailPage({ fingerprintID }: { fingerprintID: number
                     if (!fp) return false;
                     const res = await deleteFingerprint(fp.id);
                     if (!res.ok) return res.message;
-                    router.push("/fingerprints");
+                    router.replace("/fingerprints");
                     return undefined;
                 }}
             >

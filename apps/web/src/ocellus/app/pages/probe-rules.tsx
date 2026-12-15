@@ -33,7 +33,12 @@ import { useT } from "@/i18n";
 import { LedgerLayout } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
-import { ProbeCategoryTag, ProbeRuleKindTag } from "@/ocellus/components/status";
+import {
+    ProbeCategoryTag,
+    ProbeRuleKindTag,
+    probeCategoryLabel,
+    probeRuleKindLabel,
+} from "@/ocellus/components/status";
 import {
     deleteProbeRule,
     PROBE_RULE_CATEGORIES,
@@ -159,7 +164,7 @@ export function ProbeRulesPage() {
                     label={t("probes.rules.col.kind")}
                     value={kind}
                     onChange={setKind}
-                    options={PROBE_RULE_KINDS.map((k) => ({ key: k, label: k }))}
+                    options={PROBE_RULE_KINDS.map((k) => ({ key: k, label: probeRuleKindLabel(t, k) }))}
                 />
             }
         >
@@ -217,7 +222,7 @@ export function ProbeRulesPage() {
                             {r.pattern || JSON.stringify(r.spec)}
                         </TextCell>
                         <TableCell>
-                            <EnabledBadge on={r.enabled} labels={[t("common.enabled"), t("common.disabled")]} />
+                            <EnabledBadge on={r.enabled} size="sm" />
                         </TableCell>
                         <TimeCell at={r.updated_at} />
                         <ActionsCell
@@ -331,7 +336,7 @@ function ProbeRuleDialog({
                     <SelectContent>
                         {PROBE_RULE_KINDS.map((k) => (
                             <SelectItem key={k} value={k}>
-                                {k}
+                                {probeRuleKindLabel(t, k)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -345,7 +350,7 @@ function ProbeRuleDialog({
                     <SelectContent>
                         {PROBE_RULE_CATEGORIES.map((c) => (
                             <SelectItem key={c} value={c}>
-                                {c}
+                                {probeCategoryLabel(t, c)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -376,7 +381,7 @@ function ProbeRuleDialog({
                 />
             </Field>
             <SwitchField
-                label={t("common.enabled")}
+                label={t("common.enable")}
                 checked={form.enabled}
                 onCheckedChange={(enabled) => setForm((f) => ({ ...f, enabled }))}
             />

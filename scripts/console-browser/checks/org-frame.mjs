@@ -116,7 +116,7 @@ export default async function ({ sessionId, evaluate, wait, open }) {
     const orgFindings = await orgLedger("findings");
     expect(
         JSON.stringify(orgFindings.heads) ===
-            JSON.stringify(["Title", "Severity", "Category", "Assets", "Status", "Updated", "Actions"]) &&
+            JSON.stringify(["Title", "Severity", "Category", "Targets", "Status", "Updated", "Actions"]) &&
             orgFindings.orgs === 0 &&
             orgFindings.boxed &&
             ["501", "502", "503", "504"].every((id) => orgFindings.rows.includes(`/organizations/101/findings/${id}`)),

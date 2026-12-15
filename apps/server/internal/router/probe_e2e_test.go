@@ -22,6 +22,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/resource"
 	"github.com/ccobcode/ocellus/internal/rule"
 	"github.com/ccobcode/ocellus/internal/wiring"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 func TestNetworksProbeRulesAndRealNodeProbeE2E(t *testing.T) {
@@ -139,12 +140,14 @@ func TestNetworksProbeRulesAndRealNodeProbeE2E(t *testing.T) {
 	// Wait until node heartbeats online
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		var nodes []struct {
-			Online bool `json:"online"`
+		var nodes struct {
+			Items []struct {
+				Online bool `json:"online"`
+			} `json:"items"`
 		}
-		e.do(t, "GET", "/api/v1/nodes", nil, &nodes)
+		e.do(t, "GET", "/api/v1/nodes?limit=200", nil, &nodes)
 		anyOnline := false
-		for _, n := range nodes {
+		for _, n := range nodes.Items {
 			if n.Online {
 				anyOnline = true
 			}
@@ -442,12 +445,12 @@ func TestNetworksProbeRulesAndRealNodeProbeE2E(t *testing.T) {
 	}
 
 	// The settled SSH probe left a bridge covering the jump host's local plane, which the plane ledger counts.
-	var ledger []wiring.NetworkView
+	var ledger httpx.Page[wiring.NetworkView]
 	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/networks?organization_id=%d", org.ID), nil, &ledger); code != http.StatusOK {
 		t.Fatalf("list networks = %d", code)
 	}
 	coveredLocal := false
-	for _, n := range ledger {
+	for _, n := range ledger.Items {
 		if n.Kind == "local" && n.OwnerHostID != nil && *n.OwnerHostID == sshHost.ID && n.Bridges >= 1 {
 			coveredLocal = true
 		}

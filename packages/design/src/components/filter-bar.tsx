@@ -1,9 +1,9 @@
 import { Check, ChevronDownIcon, Search, X } from "lucide-react";
 import * as React from "react";
 import { useDesignT } from "../provider.js";
-import { Command, CommandInput, CommandItem, CommandList } from "../ui/command.js";
+import { CommandItem } from "../ui/command.js";
 import { control } from "../ui/input.js";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.js";
+import { Popover, PopoverTrigger } from "../ui/popover.js";
 import {
     SELECT_EMPTY_VALUE,
     Select,
@@ -15,6 +15,7 @@ import {
 } from "../ui/select.js";
 import { cn } from "../utils.js";
 import { chipButton, chipOn } from "./bits.js";
+import { ListStatus, matching, OptionText, type SearchOption, SearchContent, useSearchBox } from "./search-select.js";
 
 export function FilterBar({
     placeholder,
@@ -170,7 +171,8 @@ export function FilterSelect<T extends string>({
             <SelectTrigger aria-label={label} className="w-44 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
                 <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            {/* 与 FilterSearchSelect 同宽: 弹层不窄于 16rem, 长名与计数不被触发器宽度截断 */}
+            <SelectContent className="min-w-64">
                 <SelectItem value={SELECT_EMPTY_VALUE}>{t("filter.allOf", { label })}</SelectItem>
                 {options.map((o) => (
                     <SelectItem key={o.key} value={o.key}>
@@ -182,7 +184,7 @@ export function FilterSelect<T extends string>({
     );
 }
 
-/** 外键表筛选下拉: 提供 onQueryChange 时走远端检索, 否则本地过滤; leading 项固定置顶. */
+/** 外键表筛选下拉: 提供 onQueryChange 时走远端检索, 否则本地过滤; leading 项固定置顶. 与 SearchSelect 共用选项渲染与检索框. */
 export function FilterSearchSelect({
     label,
     value,
@@ -201,43 +203,34 @@ export function FilterSearchSelect({
     valueLabel?: string;
     error?: string | null;
     disabled?: boolean;
-    options: PillOption<string>[];
-    leading?: PillOption<string>[];
+    options: SearchOption[];
+    leading?: SearchOption[];
     noAll?: boolean;
     loading?: boolean;
     onQueryChange?: (q: string) => void;
     onChange: (v: string) => void;
 }) {
     const t = useDesignT();
-    const [open, setOpen] = React.useState(false);
-    const [query, setQuery] = React.useState("");
-    const [picked, setPicked] = React.useState<PillOption<string> | null>(null);
-    const needle = query.trim().toLowerCase();
-    const shown = onQueryChange || !needle ? options : options.filter((o) => o.label.toLowerCase().includes(needle));
+    const box = useSearchBox(onQueryChange);
+    const [picked, setPicked] = React.useState<SearchOption | null>(null);
+    const shown = matching(options, box.query, Boolean(onQueryChange));
     const all = t("filter.allOf", { label });
-    const current = value
-        ? ([...leading, ...options].find((o) => o.key === value)?.label ??
-          valueLabel ??
-          (picked?.key === value ? picked.label : `#${value}`))
-        : noAll
-          ? ""
-          : all;
-    const changeQuery = (q: string) => {
-        setQuery(q);
-        onQueryChange?.(q);
-    };
-    const changeOpen = (next: boolean) => {
-        setOpen(next);
-        if (next && query) changeQuery("");
-    };
-    const pick = (o: PillOption<string> | null) => {
+    const current: SearchOption | null = value
+        ? ([...leading, ...options].find((o) => o.key === value) ??
+          (valueLabel !== undefined
+              ? { key: value, label: valueLabel }
+              : picked?.key === value
+                ? picked
+                : { key: value, label: `#${value}` }))
+        : null;
+    const pick = (o: SearchOption | null) => {
         setPicked(o);
         onChange(o?.key ?? "");
-        setOpen(false);
+        box.setOpen(false);
     };
-    const item = (o: PillOption<string>) => (
+    const item = (o: SearchOption) => (
         <CommandItem key={o.key} value={`option:${o.key}`} disabled={o.disabled} onSelect={() => pick(o)}>
-            <span className="min-w-0 flex-1 truncate">{o.label}</span>
+            <OptionText option={o} />
             {o.count != null && (
                 <span className="text-xs tabular-nums text-subtle-foreground">{o.count.toLocaleString("en-US")}</span>
             )}
@@ -245,49 +238,32 @@ export function FilterSearchSelect({
         </CommandItem>
     );
     return (
-        <Popover open={open} onOpenChange={changeOpen}>
+        <Popover open={box.open} onOpenChange={box.changeOpen}>
             <PopoverTrigger asChild>
                 <button
                     type="button"
                     role="combobox"
-                    aria-expanded={open}
+                    aria-expanded={box.open}
                     aria-label={label}
                     data-search-select="filter"
                     disabled={disabled}
                     className={cn(selectTrigger, "w-44 max-sm:w-auto max-sm:flex-1")}
                 >
-                    <span>{current}</span>
+                    {current ? <OptionText option={current} /> : <span>{noAll ? "" : all}</span>}
                     <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-64 p-0">
-                <Command label={label} shouldFilter={false}>
-                    <CommandInput
-                        placeholder={t("filter.searchOf", { label })}
-                        value={query}
-                        onValueChange={changeQuery}
-                    />
-                    <CommandList>
-                        {noAll ? null : (
-                            <CommandItem value="option:" onSelect={() => pick(null)}>
-                                <span className="min-w-0 flex-1 truncate">{all}</span>
-                                {!value && <Check className="size-3 text-brand-text" />}
-                            </CommandItem>
-                        )}
-                        {leading.map(item)}
-                        {shown.map(item)}
-                        {error ? (
-                            <p role="alert" className="px-2 py-1.5 text-xs text-danger">
-                                {error}
-                            </p>
-                        ) : shown.length === 0 ? (
-                            <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
-                                {loading ? t("filter.searching") : t("filter.noMatch")}
-                            </p>
-                        ) : null}
-                    </CommandList>
-                </Command>
-            </PopoverContent>
+            <SearchContent label={label} query={box.query} onQueryChange={box.changeQuery}>
+                {noAll ? null : (
+                    <CommandItem value="option:" onSelect={() => pick(null)}>
+                        <span className="min-w-0 flex-1 truncate">{all}</span>
+                        {!value && <Check className="size-3 text-brand-text" />}
+                    </CommandItem>
+                )}
+                {leading.map(item)}
+                {shown.map(item)}
+                <ListStatus error={error} empty={shown.length === 0} loading={loading} />
+            </SearchContent>
         </Popover>
     );
 }

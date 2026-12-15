@@ -17,6 +17,7 @@ import (
 
 	"github.com/ccobcode/ocellus/internal/nodeapi"
 	"github.com/ccobcode/ocellus/internal/pgdb"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 const (
@@ -119,31 +120,34 @@ const nodeCols = `n.id, n.network_id, n.name, n.instance_id, n.instance_name, n.
 	n.last_heartbeat_at, COALESCE(n.status = 'active' AND n.last_heartbeat_at > now() - $1::interval, false),
 	n.status, n.created_at, n.updated_at`
 
+// query 中 $1 预留给 leaseInterval, where 参数从 $2 起编号.
 func (st *store) query(ctx context.Context, where string, args ...any) ([]Node, error) {
-	return st.queryLimit(ctx, where, 0, args...)
-}
-
-// queryLimit 中 $1 预留给 leaseInterval, where 参数从 $2 起编号.
-func (st *store) queryLimit(ctx context.Context, where string, limit int, args ...any) ([]Node, error) {
 	args = append([]any{leaseInterval}, args...)
-	args = append(args, limit)
 	rows, err := st.db.QueryContext(ctx, `SELECT `+nodeCols+` FROM nodes n WHERE n.deleted_at IS NULL AND `+where+`
-		ORDER BY n.id DESC LIMIT NULLIF($`+strconv.Itoa(len(args))+`, 0)`, args...)
+		ORDER BY n.id DESC`, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := []Node{}
 	for rows.Next() {
-		var n Node
-		if err := rows.Scan(&n.ID, &n.NetworkID, &n.Name, &n.InstanceID, &n.InstanceName, &n.Version, &n.Protocol, &n.Capacity,
-			&n.LastHeartbeatAt, &n.Online, &n.Status, &n.CreatedAt, &n.UpdatedAt); err != nil {
+		n, err := scanNode(rows.Scan)
+		if err != nil {
 			return nil, err
 		}
-		n.NeedsUpgrade = n.Protocol != 0 && n.Protocol != nodeapi.Protocol
 		out = append(out, n)
 	}
 	return out, rows.Err()
+}
+
+func scanNode(scan func(...any) error) (Node, error) {
+	var n Node
+	if err := scan(&n.ID, &n.NetworkID, &n.Name, &n.InstanceID, &n.InstanceName, &n.Version, &n.Protocol, &n.Capacity,
+		&n.LastHeartbeatAt, &n.Online, &n.Status, &n.CreatedAt, &n.UpdatedAt); err != nil {
+		return Node{}, err
+	}
+	n.NeedsUpgrade = n.Protocol != 0 && n.Protocol != nodeapi.Protocol
+	return n, nil
 }
 
 func (st *store) List(ctx context.Context) ([]Node, error) {
@@ -156,13 +160,17 @@ type Filter struct {
 	NetworkID int64
 	IDs       []int64
 	Limit     int
+	Offset    int
+	// Sort 为台账排序 (last_heartbeat_at, created_at, 前缀 - 倒序); 缺省新建的在前.
+	Sort string
 }
 
-func (st *store) Search(ctx context.Context, f Filter) ([]Node, error) {
-	conds, args := []string{"true"}, []any{}
+// searchWhere 拼装筛选条件, 参数自 $start 起编号.
+func searchWhere(f Filter, start int) (string, []any, error) {
+	conds, args := []string{"n.deleted_at IS NULL"}, []any{}
 	add := func(cond string, arg any) {
 		args = append(args, arg)
-		conds = append(conds, fmt.Sprintf(cond, len(args)+1))
+		conds = append(conds, fmt.Sprintf(cond, start+len(args)-1))
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
 		add("n.name ILIKE $%d", pgdb.Contains(q))
@@ -172,7 +180,7 @@ func (st *store) Search(ctx context.Context, f Filter) ([]Node, error) {
 	case Active, Revoked:
 		add("n.status = $%d", f.Status)
 	default:
-		return nil, invalidf("node status %q is not active or revoked", f.Status)
+		return "", nil, invalidf("node status %q is not active or revoked", f.Status)
 	}
 	if f.NetworkID > 0 {
 		add("n.network_id = $%d", f.NetworkID)
@@ -180,7 +188,42 @@ func (st *store) Search(ctx context.Context, f Filter) ([]Node, error) {
 	if len(f.IDs) > 0 {
 		add("n.id = ANY($%d)", f.IDs)
 	}
-	return st.queryLimit(ctx, strings.Join(conds, " AND "), f.Limit, args...)
+	return strings.Join(conds, " AND "), args, nil
+}
+
+// Search 分页列出节点 (默认 50, 上限由调用方限定).
+func (st *store) Search(ctx context.Context, f Filter) (httpx.Page[Node], error) {
+	where, args, err := searchWhere(f, 1)
+	if err != nil {
+		return httpx.Page[Node]{}, err
+	}
+	page := httpx.Page[Node]{Items: []Node{}}
+	if err := st.db.QueryRowContext(ctx, `SELECT count(*) FROM nodes n WHERE `+where, args...).Scan(&page.Total); err != nil {
+		return httpx.Page[Node]{}, err
+	}
+	// 列里的 $1 是 leaseInterval, 条件自 $2 起编号.
+	where, args, _ = searchWhere(f, 2)
+	limit := f.Limit
+	if limit <= 0 {
+		limit = 50
+	}
+	order := pgdb.Order(f.Sort, map[string]string{"last_heartbeat_at": "n.last_heartbeat_at", "created_at": "n.created_at"}, "n.id")
+	args = append([]any{leaseInterval}, args...)
+	args = append(args, limit, f.Offset)
+	rows, err := st.db.QueryContext(ctx, `SELECT `+nodeCols+` FROM nodes n WHERE `+where+`
+		ORDER BY `+order+` LIMIT $`+strconv.Itoa(len(args)-1)+` OFFSET $`+strconv.Itoa(len(args)), args...)
+	if err != nil {
+		return httpx.Page[Node]{}, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		n, err := scanNode(rows.Scan)
+		if err != nil {
+			return httpx.Page[Node]{}, err
+		}
+		page.Items = append(page.Items, n)
+	}
+	return page, rows.Err()
 }
 
 func (st *store) Get(ctx context.Context, id int64) (Node, error) {

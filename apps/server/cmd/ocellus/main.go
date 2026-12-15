@@ -216,7 +216,7 @@ func assemble(ctx context.Context, cfg config.Config, pgDB *sql.DB, hub *rt.Chan
 			if id == organization.AuthorWorkspaceID {
 				return rt.WorkspaceInfo{
 					Exists:      true,
-					Name:        "Rule Lab",
+					Name:        organization.AuthorWorkspaceName,
 					Description: "Isolated platform workspace for authoring and validating Expkit and fingerprint rules.",
 				}, nil
 			}

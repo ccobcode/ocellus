@@ -27,7 +27,7 @@ import { LogoMark } from "@ocellus/design";
 import { type TKey, useT } from "@/i18n";
 import { nodeNeedsAttention } from "@/ocellus/components/status";
 import { useSessions } from "@/agent/lib/client";
-import { type OverviewData, useFindingSummary, useNodes } from "@/ocellus/lib/client";
+import { type OverviewData, useFindingSummary, useActiveNodes } from "@/ocellus/lib/client";
 import { NavUser, useWindowState, WindowStateProvider } from "@/ocellus/window";
 import {
     FrameMotion,
@@ -163,12 +163,12 @@ export function ConsoleLayout({
 function useNavBadges(overview: OverviewData | null): Record<string, NavBadge | undefined> {
     const t = useT();
     const findings = useFindingSummary({});
-    const nodes = useNodes();
+    const nodes = useActiveNodes();
     // 独立会话外框 (非组织内) 的运行中顶层会话数
     const running = useSessions({ top_level: true, unlisted: true, status: ["running"], limit: 1 }).data?.total ?? 0;
     const badge = (count: number | undefined, tone: NavBadge["tone"], hint: TKey): NavBadge | undefined =>
         count ? { value: count, tone, hint: t(hint, { count }) } : undefined;
-    const nodesAttention = (nodes.data ?? []).filter(nodeNeedsAttention).length;
+    const nodesAttention = nodes.filter(nodeNeedsAttention).length;
     const intakes = (overview?.fingerprint_intakes_open ?? 0) + (overview?.expkit_intakes_open ?? 0);
     const docker: NavBadge | undefined =
         overview && !overview.docker_available

@@ -44,8 +44,6 @@ type Deps struct {
 	Closing <-chan struct{}
 }
 
-const maxOptions = 200
-
 // 领域哨兵错误到 HTTP 状态的映射; 自带 HTTPStatus/ErrorKey 的错误使用空表 ownStatus.
 var (
 	ownStatus          httpx.Errors
@@ -96,11 +94,12 @@ func New(d Deps) (http.Handler, error) {
 	// ---- 运行时子模块与 SSE 变更流 ----
 	mux.HandleFunc("GET /api/v1/runtime/info", func(w http.ResponseWriter, r *http.Request) {
 		c, _ := auth.ClaimsFromContext(r.Context())
-		// platform_workspace_id 为规则编写工作空间 ID.
+		// platform_workspace_id/name 为规则编写工作空间的编号与显示名 (它不在组织列表里).
 		httpx.OK(w, map[string]any{
-			"username":              c.Username,
-			"developer":             d.Config.Developer,
-			"platform_workspace_id": organization.AuthorWorkspaceID,
+			"username":                c.Username,
+			"developer":               d.Config.Developer,
+			"platform_workspace_id":   organization.AuthorWorkspaceID,
+			"platform_workspace_name": organization.AuthorWorkspaceName,
 		})
 	})
 	if d.Agent != nil {
@@ -181,19 +180,16 @@ func New(d Deps) (http.Handler, error) {
 
 	mux.HandleFunc("GET /api/v1/organizations", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
-		text, limit := q.Get("q"), q.Int("limit", 0)
-		if limit > maxOptions {
-			q.Invalid("limit")
-		}
+		limit, offset := q.Page(50, 200)
 		if q.Fail(w) {
 			return
 		}
-		page, err := d.Organizations.List(r.Context(), text, limit, 0)
+		page, err := d.Organizations.List(r.Context(), q.Get("q"), limit, offset)
 		if err != nil {
 			httpx.Internal(w, err)
 			return
 		}
-		httpx.OK(w, page.Items)
+		httpx.OK(w, page)
 	})
 
 	mux.HandleFunc("GET /api/v1/organizations/activity", func(w http.ResponseWriter, r *http.Request) {

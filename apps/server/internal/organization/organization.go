@@ -13,6 +13,9 @@ import (
 // AuthorWorkspaceID 为平台内置规则编写工作空间 (Rule Lab) 编号, 独立于任何组织.
 const AuthorWorkspaceID int64 = 2147483647
 
+// AuthorWorkspaceName 为规则编写工作空间的显示名 (专名, 不随界面语言翻译).
+const AuthorWorkspaceName = "Rule Lab"
+
 var (
 	ErrNameRequired = errors.New("organization name is required")
 	ErrNameConflict = errors.New("organization name already exists")

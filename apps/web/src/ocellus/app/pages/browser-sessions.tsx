@@ -25,7 +25,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useRouter } from "@/navigation";
+import { useRouter, useSearchParam } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { bridgeOption, browserStatusVisual, StatusBadge } from "@/ocellus/components/status";
@@ -94,7 +94,7 @@ export function BrowserSessionsPage({
     const router = useRouter();
     const openTab = useOpenInWorkspace();
     const scoped = scopedID > 0;
-    const [orgFilter, setOrgFilter] = React.useState("");
+    const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
     const [status, setStatus] = React.useState("all");
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
@@ -401,6 +401,7 @@ export function OpenBrowserSessionDialog({
         bridgeName === "__default__" ? "" : bridgeName,
         (b) => bridgeOption(t, b),
         "name",
+        open,
     );
 
     React.useEffect(() => {

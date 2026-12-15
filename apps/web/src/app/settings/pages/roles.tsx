@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "@/navigation";
 
 import * as React from "react";
 import { Fold, itemHover, pane, paneHead, paneList } from "@ocellus/design";
+import { EMPTY_TEXT, formatDuration } from "@ocellus/design";
 import { EmptyRow, EmptyState, ListEmpty } from "@ocellus/design";
 import { Markdown } from "@ocellus/design";
 import { FilterBar } from "@ocellus/design";
@@ -12,8 +13,9 @@ import { Segmented } from "@ocellus/design";
 import { EnabledBadge, SourceTag } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { TablePagination } from "@ocellus/design";
-import { type T, useT } from "@/i18n";
+import { useT } from "@/i18n";
 import { useRoles, useSkills } from "@/agent/lib/client";
+import { effortLabel } from "@/agent/lib/meta";
 import type { AgentRole, AgentSkill } from "@/agent/lib/types";
 import { useLocalList } from "@ocellus/design";
 import { useDeveloper } from "@/window/lib/user";
@@ -23,12 +25,6 @@ import { PaneFacts } from "../pane-facts";
 type Filter = "all" | "builtin" | "plugin";
 
 const pluginOf = (name: string) => (name.includes(":") ? name.slice(0, name.indexOf(":")) : "");
-
-function formatLimit(t: T, ms: number): string {
-    if (ms >= 3_600_000 && ms % 3_600_000 === 0) return t("settings.roles.hours", { count: ms / 3_600_000 });
-    if (ms >= 60_000 && ms % 60_000 === 0) return t("settings.roles.minutes", { count: ms / 60_000 });
-    return t("settings.roles.seconds", { count: Math.round(ms / 1000) });
-}
 
 export default function RolesPage() {
     const t = useT();
@@ -58,7 +54,7 @@ export default function RolesPage() {
 
     return (
         <LedgerLayout
-            title="Role"
+            title={t("settings.roles")}
             search={
                 <FilterBar
                     placeholder={t("settings.roles.searchPlaceholder")}
@@ -166,7 +162,7 @@ function RoleItem({ role: r, selected, onSelect }: { role: AgentRole; selected: 
                 <span className="min-w-0 truncate font-mono text-xs font-medium text-foreground">{r.name}</span>
                 <RoleSource name={r.name} className="ml-auto" />
             </span>
-            <span className="truncate text-xs text-muted-foreground">{r.description || "—"}</span>
+            <span className="truncate text-xs text-muted-foreground">{r.description || EMPTY_TEXT}</span>
         </>
     );
     if (!onSelect) {
@@ -223,7 +219,7 @@ function RoleDetail({ role: r, skills }: { role: AgentRole; skills: AgentSkill[]
                             label: t("settings.roles.turns"),
                             value: r.max_turns === -1 ? t("settings.roles.unlimited") : r.max_turns,
                         },
-                        { label: t("settings.roles.roundLimit"), value: formatLimit(t, r.round_timeout_ms) },
+                        { label: t("settings.roles.roundLimit"), value: formatDuration(t, r.round_timeout_ms) },
                         { label: t("settings.roles.model"), value: r.model || t("settings.roles.modelDefault") },
                         r.thinking && {
                             label: t("settings.roles.thinking"),
@@ -235,7 +231,7 @@ function RoleDetail({ role: r, skills }: { role: AgentRole; skills: AgentSkill[]
                                 />
                             ),
                         },
-                        r.effort && { label: t("settings.roles.effort"), value: r.effort },
+                        r.effort && { label: t("settings.roles.effort"), value: effortLabel(t, r.effort) },
                     ]}
                 />
                 {r.description ? <p className="text-xs text-muted-foreground select-text">{r.description}</p> : null}

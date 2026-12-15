@@ -18,7 +18,7 @@ import type { Outcome } from "@/lib/use-list";
 import { useSpotGuard } from "@/lib/use-spot-guard";
 import { useUndo } from "@/lib/use-triage";
 import { openHref } from "@/window/lib/quick-open";
-import { useWorkspaces } from "@/window/lib/workspace-list";
+import { useWorkspaceNames } from "@/window/lib/workspace-list";
 import { useNow } from "@ocellus/design";
 
 type Tab = "archived" | "trash";
@@ -63,8 +63,7 @@ export default function SessionsPage() {
     const trash = useSessions({ deleted: true, top_level: true, limit: 500 });
     const list = tab === "archived" ? archived : trash;
     const rows = list.data?.items ?? [];
-    const workspaces = useWorkspaces();
-    const names = new Map((workspaces.data ?? []).map((w) => [w.id, w.name]));
+    const names = useWorkspaceNames();
     const { offer } = useUndo();
     const guard = useSpotGuard();
     const selection = useSelection(rows.map((s) => s.id));
@@ -125,7 +124,7 @@ export default function SessionsPage() {
 
     const hrefOf = (s: AgentSession) => openHref("session", s.workspace_id, s.id);
     const whereOf = (s: AgentSession) =>
-        names.get(s.workspace_id) ?? t("settings.sessions.workspaceN", { id: s.workspace_id });
+        names.get(s.workspace_id) ?? (s.workspace_name || t("settings.sessions.workspaceN", { id: s.workspace_id }));
     const whenOf = (s: AgentSession) => {
         if (tab === "archived")
             return [

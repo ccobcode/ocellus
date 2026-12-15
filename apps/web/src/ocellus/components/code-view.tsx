@@ -154,8 +154,8 @@ export function HighlightedDiffBlock({
                             key={`${line.kind}-${line.oldNo ?? "n"}-${line.newNo ?? "n"}`}
                             className={cn(
                                 "grid grid-cols-[2rem_2rem_1rem_minmax(0,1fr)] gap-x-1.5 px-3 whitespace-pre",
-                                line.kind === "add" && "bg-emerald-500/12",
-                                line.kind === "del" && "bg-red-500/12",
+                                line.kind === "add" && "bg-diff-add",
+                                line.kind === "del" && "bg-diff-del",
                             )}
                         >
                             <span className="text-right text-code-dim tabular-nums select-none">
@@ -167,8 +167,8 @@ export function HighlightedDiffBlock({
                             <span
                                 className={cn(
                                     "select-none",
-                                    line.kind === "add" && "text-emerald-600 dark:text-emerald-400",
-                                    line.kind === "del" && "text-red-600 dark:text-red-400",
+                                    line.kind === "add" && "text-(--syn-inserted)",
+                                    line.kind === "del" && "text-(--syn-deleted)",
                                     line.kind === "ctx" && "text-code-dim",
                                 )}
                             >

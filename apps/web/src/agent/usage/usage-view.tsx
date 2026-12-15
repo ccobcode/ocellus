@@ -2,6 +2,7 @@ import { useSearchParams } from "@/navigation";
 import * as React from "react";
 import { Activity, DatabaseBackup, DatabaseZap, LogIn, LogOut } from "lucide-react";
 import { Band, BandAside, BandColumns, Bands, Readout } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { BandEmpty, InlineError } from "@ocellus/design";
 import { FilterSearchSelect } from "@ocellus/design";
 import { LedgerLayout } from "@ocellus/design";
@@ -13,14 +14,12 @@ import { useRoleOptions, useToolCalls, useUsage } from "@/agent/lib/client";
 import { useAutomatorOptions } from "@/agent/lib/team";
 import { formatTokens, roleLabel } from "@/agent/lib/meta";
 import type { AgentUsageSummary } from "@/agent/lib/types";
-import { formatCompact } from "@ocellus/design";
+import { formatCompact, formatPercent } from "@ocellus/design";
 import { cn } from "@ocellus/design";
 import { type CallView, ToolCallsView } from "./tool-calls";
 import { WorkspaceFilter } from "@/window";
 
 const ALL = "0";
-
-const percent = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
 
 type View = "model" | CallView;
 const VIEWS: { value: View; label: MessageKey }[] = [
@@ -93,7 +92,7 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
             filters={
                 <>
                     <FilterSearchSelect
-                        label="Role"
+                        label={t("settings.roles")}
                         value={role === ALL ? "" : role}
                         valueLabel={role === ALL ? undefined : roleLabel(role)}
                         onChange={(v) => setRole(v || ALL)}
@@ -101,7 +100,7 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
                     />
                     {view !== "model" ? (
                         <FilterSearchSelect
-                            label="Automator"
+                            label={t("settings.automators")}
                             value={automator === ALL ? "" : automator}
                             onChange={(v) => setAutomator(v || ALL)}
                             {...automatorOptions}
@@ -146,7 +145,9 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
                                     label={t("usage.cacheRead")}
                                     value={formatTokens(totals?.cached_input_tokens ?? 0)}
                                     sub={t("usage.hitRate", {
-                                        rate: prompt ? percent((totals?.cached_input_tokens ?? 0) / prompt) : "—",
+                                        rate: prompt
+                                            ? formatPercent((totals?.cached_input_tokens ?? 0) / prompt, 1)
+                                            : EMPTY_TEXT,
                                     })}
                                     loading={usage.loading && !report}
                                 />
@@ -266,7 +267,7 @@ function GroupTable<T extends AgentUsageSummary>({
                                 </span>
                             ))}
                             <span className="w-12 text-right text-xs text-subtle-foreground tabular-nums">
-                                {total ? percent(allTokens(r) / total, 0) : "—"}
+                                {total ? formatPercent(allTokens(r) / total) : EMPTY_TEXT}
                             </span>
                         </li>
                     ))}

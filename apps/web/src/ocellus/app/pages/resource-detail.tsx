@@ -1,7 +1,6 @@
 import {
     ChoiceGroup,
     Button,
-    CategoryTag,
     ConfirmDialog,
     CopyButton,
     card,
@@ -58,11 +57,13 @@ import {
     NetworkKeyTag,
     RouteModeTag,
     RouteTag,
+    routeHops,
     routePointText,
     StatusBadge,
     bridgeOption,
     sourceMethodText,
     statusToVisual,
+    ResourceKindTag,
 } from "@/ocellus/components/status";
 import {
     type BridgeHop,
@@ -199,7 +200,8 @@ export function ResourceDetailPage({
                                       <ListLineFacts
                                           inline
                                           facts={[
-                                              p.route.length > 0 && t("probes.hopsCount", { count: p.route.length }),
+                                              routeHops(p.route) > 0 &&
+                                                  t("probes.hopsCount", { count: routeHops(p.route) }),
                                               formatRelative(t, p.created_at, now),
                                           ]}
                                       />
@@ -310,7 +312,7 @@ export function ResourceDetailPage({
                             />
                         </Fact>
                         <Fact label={t("resources.col.kind")}>
-                            <CategoryTag icon={KeyRound}>{c.kind}</CategoryTag>
+                            <ResourceKindTag kind={c.kind} />
                         </Fact>
                         <Fact label={t("resources.col.organization")}>
                             <FactLink href={organizationHref(c.organization_id)}>

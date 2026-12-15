@@ -1,5 +1,5 @@
 // - the overview opens on its readouts, then risk: a tick and a latest row per open finding, each opening that finding, and its token usage
-//   band spans the row (no session list);
+//   band spans the row (no session list); with one session running, the running readout opens that session;
 // - the overview's bands, empty, loading and with data, at desktop and mobile widths: every band and readout a borderless
 //   card (a filled surface), its header 20px inside the card's top, the first row 32px under the page header with no rule
 //   between them, 16px between cards down and across, no line in the gutters, three rows of body beside a neighbour and
@@ -26,14 +26,15 @@ export default async function ({ evaluate, wait, open, resize }) {
         const hrefs=(sel)=>[...main.querySelectorAll(sel)].map((a)=>a.getAttribute('href')).sort();
         const width=(title)=>Math.round([...main.querySelectorAll('[data-band]')].find((b)=>b.querySelector('[data-band-head] h2')?.textContent.startsWith(title))?.getBoundingClientRect().width??-1);
         return {ticks:hrefs('svg a'),latest:hrefs('[data-list-line] a[href^="/findings/"]'),
-            sessions:main.querySelectorAll('a[href*="/sessions/"]').length,
+            sessions:[...main.querySelectorAll('a[href*="/sessions/"]')].filter((a)=>!a.closest('[data-readout]')).length,
+            running:[...main.querySelectorAll('a[data-readout][href*="/sessions"]')].map((a)=>a.getAttribute('href')),
             usageSpansRow:width("Token Usage")>0&&width("Token Usage")===width("Asset Surface")};
     })()`);
     const openFindings = ["/findings/501", "/findings/502", "/findings/503", "/findings/504", "/findings/505"];
     assert.deepEqual(
         overview,
-        { ticks: openFindings, latest: openFindings, sessions: 0, usageSpansRow: true },
-        "the overview draws a tick and a latest row per open finding, each opening it, lists no sessions and gives token usage the whole row",
+        { ticks: openFindings, latest: openFindings, sessions: 0, running: ["/sessions/1016"], usageSpansRow: true },
+        "the overview draws a tick and a latest row per open finding, each opening it, lists no sessions, opens the one running session from its readout and gives token usage the whole row",
     );
 
     // Overview bands (@docs/internals/console.md#分段与空态): every section is a borderless filled card (its header 20px

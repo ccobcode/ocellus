@@ -1,5 +1,5 @@
 import type { Status } from "@ocellus/design";
-import type { T } from "@/i18n";
+import type { T, TKey } from "@/i18n";
 import type { AgentSession, StepStatus } from "./types";
 
 /** 按最近用户输入时间倒序 (缺省取创建时间), 同值按 id 倒序. */
@@ -38,9 +38,9 @@ export function sessionLabel(t: T, s: SessionState): string {
 
 const TOKENS = new Intl.NumberFormat("en-US", { notation: "compact" });
 
-/** 全站统一 token 紧凑格式 (999 / 1.2k / 34k / 1.2m). */
+/** 全站统一 token 紧凑格式 (999 / 1.2K / 34K / 1.2M); 空值同设计系统 EMPTY_TEXT (本模块保持纯函数, 不引入组件库). */
 export function formatTokens(n?: number | null): string {
-    return n == null ? "—" : TOKENS.format(n).toLowerCase();
+    return n == null ? "—" : TOKENS.format(n);
 }
 
 const STEP_TO_STATUS: Record<StepStatus, Status> = { pending: "todo", in_progress: "run", completed: "done" };
@@ -100,3 +100,20 @@ export function roleLabel(role: string): string {
 }
 
 export const BASE_ROLE = "agent";
+
+type Effort = Exclude<AgentSession["effort"], "">;
+
+const EFFORT_LABEL: Record<Effort, TKey> = {
+    low: "thinking.level.low",
+    medium: "thinking.level.medium",
+    high: "thinking.level.high",
+    xhigh: "thinking.level.xhigh",
+    max: "thinking.level.max",
+};
+
+/** 推理强度档位, 由低到高. */
+export const EFFORTS = Object.keys(EFFORT_LABEL) as Effort[];
+
+/** 推理强度的界面名称; 空串 (跟随默认) 与未知档位原样返回. */
+export const effortLabel = (t: T, effort: string): string =>
+    effort in EFFORT_LABEL ? t(EFFORT_LABEL[effort as Effort]) : effort;

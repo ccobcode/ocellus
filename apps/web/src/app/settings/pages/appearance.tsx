@@ -142,15 +142,16 @@ function CodePreview({ code, theme }: { code: CodeThemePref; theme: string }) {
             data-code-theme={code}
             className="block aspect-[16/10] overflow-hidden rounded-lg bg-code-surface p-2.5 font-mono text-2xs leading-4 text-code-ink ring-1 ring-border-subtle"
         >
+            {/* 最长一行 20 个字符, 四列最窄的缩略图里也不会从词中间截断 */}
             <span className="block whitespace-pre">
                 <span className="text-syn-keyword">def</span> <span className="text-syn-function">greet</span>(
-                <span className="text-syn-property">name</span>):
+                <span className="text-syn-property">who</span>):
             </span>
-            <span className="block whitespace-pre text-syn-comment">{"    # say hello"}</span>
+            <span className="block whitespace-pre text-syn-comment">{"  # say hello"}</span>
             <span className="block whitespace-pre">
-                {"    "}
+                {"  "}
                 <span className="text-syn-keyword">return</span> <span className="text-syn-string">"Hi "</span> +{" "}
-                <span className="text-syn-property">name</span>
+                <span className="text-syn-property">who</span>
             </span>
         </span>
     );

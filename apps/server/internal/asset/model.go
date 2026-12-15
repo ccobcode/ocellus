@@ -238,6 +238,12 @@ type Asset struct {
 	UpdatedAt            time.Time  `json:"updated_at"`
 }
 
+// AssetRow 是资产台账的一行: 资产与其主机的成员组织.
+type AssetRow struct {
+	Asset
+	Organizations []int64 `json:"organizations"`
+}
+
 func (a Asset) Ref() Ref {
 	return newRef(a.ID, a.Kind, a.Host, a.Port, a.Transport)
 }

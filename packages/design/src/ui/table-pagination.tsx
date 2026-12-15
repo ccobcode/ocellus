@@ -13,6 +13,8 @@ export interface TablePaginationProps {
     onPageSizeChange?: (pageSize: number) => void;
     pageSizeOptions?: number[];
     compact?: boolean;
+    /** 首次加载还没有总数: 总数处显示占位, 不写 "共 0 条". */
+    loading?: boolean;
     className?: string;
 }
 
@@ -31,6 +33,7 @@ export function TablePagination({
     onPageSizeChange,
     pageSizeOptions = [10, 20, 50, 100],
     compact,
+    loading,
     className,
 }: TablePaginationProps) {
     const t = useDesignT();
@@ -46,14 +49,18 @@ export function TablePagination({
                 className,
             )}
         >
-            <span className="min-w-0 truncate text-xs tabular-nums text-subtle-foreground">
-                {t("pagination.total", { total: formatNumber(total) })}
-                {total > 0 && !compact && (
-                    <span className="ml-2 @max-sm:hidden">
-                        {t("pagination.range", { from: formatNumber(from), to: formatNumber(to) })}
-                    </span>
-                )}
-            </span>
+            {loading ? (
+                <span aria-hidden className="skeleton h-2 w-14" />
+            ) : (
+                <span className="min-w-0 truncate text-xs tabular-nums text-subtle-foreground">
+                    {t("pagination.total", { total: formatNumber(total) })}
+                    {total > 0 && !compact && (
+                        <span className="ml-2 @max-sm:hidden">
+                            {t("pagination.range", { from: formatNumber(from), to: formatNumber(to) })}
+                        </span>
+                    )}
+                </span>
+            )}
             <div className="flex-1" />
             {onPageSizeChange && !compact && (
                 <Select

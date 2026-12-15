@@ -19,8 +19,8 @@ import {
     TextCell,
     TimeCell,
     TitleCell,
-    useLocalList,
 } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { ArrowLeftRight, Ban, Plus, Server, Trash2, Waypoints } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -41,8 +41,8 @@ import {
     type Node,
     updateNodeNetwork,
     useNetworkOptions,
-    useNetworks,
-    useNodes,
+    useNetworksByID,
+    useNodesList,
 } from "@/ocellus/lib/client";
 import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
@@ -50,10 +50,7 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
     const t = useT();
     const router = useRouter();
     const sections = useSectionTabs("nodes");
-    const { data, loading, error, reload } = useNodes({ poll: true });
-    const networksRes = useNetworks(0);
-    const networks = networksRes.data ?? [];
-    const netByID = React.useMemo(() => new Map(networks.map((n) => [n.id, n])), [networks]);
+    const rows = useNodesList();
     const orgByID = React.useMemo(() => new Map(organizations.map((o) => [o.id, o])), [organizations]);
 
     const [createOpen, setCreateOpen] = React.useState(false);
@@ -62,13 +59,7 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
     const [pendingRevoke, setPendingRevoke] = React.useState<Node | null>(null);
     const [pendingDelete, setPendingDelete] = React.useState<Node | null>(null);
 
-    const nodes = data ?? [];
-    const rows = useLocalList(nodes, "nodes", {
-        sorts: {
-            last_heartbeat_at: (n) => (n.last_heartbeat_at ? Date.parse(n.last_heartbeat_at) : null),
-            created_at: (n) => Date.parse(n.created_at),
-        },
-    });
+    const netByID = useNetworksByID(rows.items.map((n) => n.network_id ?? 1));
 
     return (
         <LedgerLayout
@@ -76,14 +67,14 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
             title={t("nodes.title")}
             description={t("nodes.subtitle")}
             sections={sections}
-            refresh={{ loading, reload }}
+            refresh={rows}
             create={
                 <HeaderAction icon={Plus} primary onClick={() => setCreateOpen(true)}>
                     {t("nodes.create")}
                 </HeaderAction>
             }
         >
-            {error && data ? <InlineError message={error} onRetry={reload} /> : null}
+            {rows.error && rows.items.length > 0 ? <InlineError message={rows.error} onRetry={rows.reload} /> : null}
 
             <DataTable
                 columns={[
@@ -96,7 +87,7 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
                     { key: "created", header: t("nodes.col.created"), width: 130, sort: "created_at" },
                     { key: "actions", header: t("common.actions"), width: 72, align: "right" },
                 ]}
-                list={{ ...rows, loading: loading && !data, error: data ? null : error, reload }}
+                list={rows}
                 empty={
                     <ListEmpty
                         kind="never"
@@ -163,11 +154,15 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
                                     />
                                 </span>
                             </TextCell>
-                            <TextCell className="font-mono">{n.version || "-"}</TextCell>
+                            <TextCell className="font-mono">{n.version || EMPTY_TEXT}</TextCell>
                             <TextCell className="tabular-nums" hint={t("nodes.tasksHint")}>
                                 {n.running}/{n.capacity}
                             </TextCell>
-                            {n.last_heartbeat_at ? <TimeCell at={n.last_heartbeat_at} /> : <TextCell>-</TextCell>}
+                            {n.last_heartbeat_at ? (
+                                <TimeCell at={n.last_heartbeat_at} />
+                            ) : (
+                                <TextCell>{EMPTY_TEXT}</TextCell>
+                            )}
                             <TimeCell at={n.created_at} />
                             <ActionsCell
                                 more={[
@@ -250,11 +245,12 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
     );
 }
 
-function useNodeNetworkOptions(value: string, organizations: Organization[]) {
+function useNodeNetworkOptions(value: string, organizations: Organization[], enabled: boolean) {
     const orgByID = React.useMemo(() => new Map(organizations.map((o) => [o.id, o])), [organizations]);
     const { many: _many, ...options } = useNetworkOptions(0, {
         kind: "public,private",
         value,
+        enabled,
         toOption: (net) => ({
             ...networkOption(net),
             notes: [
@@ -280,9 +276,9 @@ function CreateNodeDialog({
     const t = useT();
     const [name, setName] = React.useState("");
     const [networkID, setNetworkID] = React.useState("1");
-    const [newNetOrgID, setNewNetOrgID] = React.useState(0);
+    const [newNetOpen, setNewNetOpen] = React.useState(false);
     const inputID = React.useId();
-    const netOptions = useNodeNetworkOptions(networkID, organizations);
+    const netOptions = useNodeNetworkOptions(networkID, organizations, open);
 
     React.useEffect(() => {
         if (open) {
@@ -323,7 +319,7 @@ function CreateNodeDialog({
                         organizations.length > 0 ? (
                             <button
                                 type="button"
-                                onClick={() => setNewNetOrgID(organizations[0].id)}
+                                onClick={() => setNewNetOpen(true)}
                                 className="text-xs text-foreground underline underline-offset-2"
                             >
                                 {t("networks.create")}
@@ -340,11 +336,11 @@ function CreateNodeDialog({
                 </Field>
             </FormDialog>
 
-            {newNetOrgID > 0 ? (
+            {newNetOpen ? (
                 <CreatePrivateNetworkDialog
-                    open={newNetOrgID > 0}
-                    onOpenChange={(o) => !o && setNewNetOrgID(0)}
-                    organizationID={newNetOrgID}
+                    open={newNetOpen}
+                    onOpenChange={setNewNetOpen}
+                    organizationID={0}
                     onCreated={(net) => setNetworkID(String(net.id))}
                 />
             ) : null}
@@ -363,7 +359,7 @@ function SwitchNodeNetworkDialog({
 }) {
     const t = useT();
     const [networkID, setNetworkID] = React.useState("1");
-    const netOptions = useNodeNetworkOptions(networkID, organizations);
+    const netOptions = useNodeNetworkOptions(networkID, organizations, node !== null);
 
     React.useEffect(() => {
         if (node) setNetworkID(String(Math.max(node.network_id ?? 1, 1)));

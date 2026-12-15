@@ -1,4 +1,5 @@
 import { CategoryTag, cn, CodeBlock, CopyButton, CountBadge, textLink, titleLink } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design";
 import { Boxes, Globe, Radio } from "lucide-react";
 import type * as React from "react";
 import { CertExpiredBadge, CertSANTag } from "@/ocellus/components/status";
@@ -19,7 +20,7 @@ export function webURL(scheme: "http" | "https", host: string, port: number, pat
 }
 
 export function asnText(asn?: number | null): string {
-    return asn ? `AS${asn}` : "-";
+    return asn ? `AS${asn}` : EMPTY_TEXT;
 }
 
 export function shortHash(hash?: string, n = 16): string {
@@ -68,7 +69,7 @@ export function KeyValueGrid({ items, className }: { items: KV[]; className?: st
                     <dt className="text-xs text-muted-foreground">{it.label}</dt>
                     <dd className={cn("flex min-h-5 min-w-0 items-center break-words text-sm", it.mono && "font-mono")}>
                         {it.value === undefined || it.value === null || it.value === "" ? (
-                            <span className="text-muted-foreground">-</span>
+                            <span className="text-muted-foreground">{EMPTY_TEXT}</span>
                         ) : (
                             <span className="min-w-0 max-w-full">{it.value}</span>
                         )}
@@ -134,7 +135,7 @@ export function StatusDot({ status }: { status: string }) {
 }
 
 export function HttpStatus({ code }: { code?: number | null }) {
-    if (code == null) return <span className="text-xs text-muted-foreground">-</span>;
+    if (code == null) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
     const tone =
         code >= 500
             ? "text-danger"
@@ -176,7 +177,7 @@ export function TechList({
     at?: (href: string) => string;
 }) {
     const list = items ?? [];
-    if (list.length === 0) return <span className="text-xs text-muted-foreground">-</span>;
+    if (list.length === 0) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
     const shown = list.slice(0, max);
     return (
         <div
@@ -268,12 +269,16 @@ export function BannerBlock({ o }: { o: AssetDetail }) {
     return <CodeBlock lang="banner" title={title} value={o.raw_banner} />;
 }
 
+/** 协议版本取值 tls1.2 / ssl3.0 显示为 TLS 1.2 / SSL 3.0. */
+const tlsVersionText = (v?: string | null) =>
+    v?.replace(/^(tls|ssl)\s*v?/i, (_, p: string) => `${p.toUpperCase()} `) ?? v;
+
 export function TlsBlock({ o }: { o: AssetDetail }) {
     const t = useT();
     const c = o.certificate;
     const expired = c?.not_after ? new Date(c.not_after).getTime() < Date.now() : false;
     const items: KV[] = [
-        { label: t("detail.tls.version"), value: o.tls_version, mono: true },
+        { label: t("detail.tls.version"), value: tlsVersionText(o.tls_version), mono: true },
         { label: t("detail.tls.cipher"), value: o.tls_cipher, mono: true },
     ].filter(present);
 

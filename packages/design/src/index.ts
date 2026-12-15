@@ -26,10 +26,12 @@ export {
 // Utilities, formatting & locale helpers
 export { attachScrollActivity, cn, isHttpUrl, selectedIn, slots } from "./utils.js";
 export {
+    EMPTY_TEXT,
     formatAgo,
     formatBytes,
     formatClock,
     formatCompact,
+    formatPercent,
     formatDuration,
     formatNumber,
     formatRelative,
@@ -37,7 +39,6 @@ export {
     formatTime,
     formatTimeTZ,
     sentence,
-    setDesignLocale,
     translateDesign,
 } from "./i18n.js";
 export { useNow } from "./use-now.js";
@@ -147,7 +148,6 @@ export {
     rowAction,
     rowMeta,
     statusLabel,
-    statusText,
     tabCloseFocus,
     tabFocus,
     textLink,
@@ -199,19 +199,12 @@ export {
 export { LogoMark } from "./components/logo.js";
 export { Markdown, MarkdownBody, codeOf, type MdSize } from "./components/markdown.js";
 export { OverflowText } from "./components/overflow-text.js";
-export {
-    BackButton,
-    HeaderAction,
-    HeaderMenu,
-    PageHeader,
-    PageTitle,
-    type PageHeaderProps,
-} from "./components/page-header.js";
+export { BackButton, HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps } from "./components/page-header.js";
 export { CardRowsSkeleton, DividedRowsSkeleton, PageLoading, PaneSkeleton } from "./components/page-skeleton.js";
 export { type SectionTab, SectionTabs } from "./components/section-tabs.js";
 export { RelTime } from "./components/rel-time.js";
 export { RiskTicks, type RiskTick } from "./components/risk-ticks.js";
-export { SearchMultiSelect, SearchSelect, type SearchOption } from "./components/search-select.js";
+export { SearchSelect, type SearchOption } from "./components/search-select.js";
 export { Segmented, type SegmentedOption } from "./components/segmented.js";
 export { CheckGroup, ChoiceGroup, type ChoiceOption } from "./components/choice-group.js";
 export { SwitchField } from "./components/switch-field.js";
@@ -222,7 +215,6 @@ export {
     SeverityBadge,
     SourceTag,
     normalizeSeverity,
-    severityLabel,
     severityLabelKey,
     type Severity,
     type Source,

@@ -67,7 +67,7 @@ export default function SkillsPage() {
 
     return (
         <LedgerLayout
-            title="Skills"
+            title={t("settings.skills")}
             search={
                 <FilterBar
                     placeholder={t("settings.skills.searchPlaceholder")}
