@@ -118,25 +118,20 @@ func (b *Box) stopRelay() {
 	r.stop()
 }
 
-// ensureBridgeRelay 按需安装辅助程序并在容器回环启动 bridge-relay, 经 yamux 将连接复用至宿主 Bridge.ServeConn.
+// ensureBridgeRelay 按需安装辅助程序并在容器回环启动 bridge-relay, 经 yamux 将连接复用至宿主 Bridge.ServeConn; 全程持 relayMu, 并发调用只启动一个中继.
 func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 	if b.cfg.Bridge == nil || b.cfg.Bridge.ServeConn == nil {
 		return nil
 	}
 	b.relayMu.Lock()
+	defer b.relayMu.Unlock()
 	if b.relay != nil && b.relay.run == run && b.relay.alive() {
-		b.relayMu.Unlock()
 		return nil
 	}
-	prev := b.relay
+	b.relay.stop()
 	b.relay = nil
-	b.relayMu.Unlock()
-	prev.stop()
 
-	b.install.Lock()
-	err := b.installHelper(ctx)
-	b.install.Unlock()
-	if err != nil {
+	if err := b.installHelper(ctx); err != nil {
 		return err
 	}
 
@@ -152,6 +147,7 @@ func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 	_ = conn.SetReadDeadline(time.Time{})
 	if rerr != nil || string(magic[:]) != relayMagic {
 		_ = conn.Close()
+		b.helperRun.Store("") // 辅助程序可能已被容器内进程删改, 下次重装
 		if rerr != nil {
 			return fmt.Errorf("sandbox: bridge relay handshake failed: %w", rerr)
 		}
@@ -196,16 +192,11 @@ func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 		}
 	}()
 
-	b.relayMu.Lock()
-	if b.relay != nil {
-		b.relay.stop()
-	}
 	b.relay = ar
-	b.relayMu.Unlock()
 
 	// 按需写入 proxychains4 配置, 供非代理感知工具经 127.0.0.1:1080 出网
 	conf := "strict_chain\nproxy_dns\nquiet_mode\ntcp_read_time_out 15000\ntcp_connect_time_out 8000\n[ProxyList]\nsocks5 127.0.0.1 1080\n"
-	_, _ = b.api.run(ctx, b.cfg.Name, false, []string{"sh", "-c", "if [ -w /etc ] || [ -w /etc/proxychains4.conf ]; then cat > /etc/proxychains4.conf; fi"}, nil, "/", strings.NewReader(conf), io.Discard, io.Discard)
+	_, _ = b.api.run(ctx, b.cfg.Name, []string{"sh", "-c", "if [ -w /etc ] || [ -w /etc/proxychains4.conf ]; then cat > /etc/proxychains4.conf; fi"}, nil, "/", strings.NewReader(conf), io.Discard, io.Discard)
 	return nil
 }
 

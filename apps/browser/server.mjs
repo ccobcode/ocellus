@@ -7,31 +7,15 @@ import path from "node:path";
 import util from "node:util";
 
 import { createEgressGuard, parseGatewayIPs, startEgressProxy } from "./egress.mjs";
-import { httpErr } from "./http-error.mjs";
+import { HTTPError, httpErr } from "./http-error.mjs";
 import { DEFAULT_VIEWPORT, buildContextOptions, clampInt, mergeContextOptions, truncateUTF8 } from "./options.mjs";
 import { KeyedQueue, Semaphore } from "./queue.mjs";
 
 const require = createRequire(import.meta.url);
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
-function loadPlaywright() {
-    const candidates = [
-        "playwright-core",
-        "playwright",
-        "/usr/local/lib/node_modules/@playwright/cli/node_modules/playwright-core",
-        "/usr/local/lib/node_modules/@playwright/cli/node_modules/playwright",
-    ];
-    for (const id of candidates) {
-        try {
-            return require(id);
-        } catch {
-            // Try next candidate.
-        }
-    }
-    throw new Error("playwright-core not found in module search paths");
-}
-
-const { chromium } = loadPlaywright();
+// The image installs a pinned playwright-core globally and puts the global modules on NODE_PATH (deploy/docker/sandbox/Dockerfile).
+const { chromium } = require("playwright-core");
 
 const LISTEN_ADDR = process.env.BROWSER_LISTEN_ADDR || "127.0.0.1:8080";
 const BRIDGE_ADDR = (process.env.BROWSER_BRIDGE_ADDR || "").trim();
@@ -42,7 +26,8 @@ const MAX_CONCURRENCY = Math.max(1, Number(process.env.BROWSER_MAX_CONCURRENCY |
 const MAX_SESSIONS = Math.max(1, Number(process.env.BROWSER_MAX_SESSIONS || 16));
 const DEFAULT_TTL_SEC = Math.max(30, Number(process.env.BROWSER_DEFAULT_TTL_SEC || 300));
 const ROTATE_AFTER_SEC = Math.max(60, Number(process.env.BROWSER_ROTATE_AFTER_SEC || 3600));
-const MAX_RSS_MB = Math.max(256, Number(process.env.BROWSER_MAX_RSS_MB || 2800));
+// An idle browser is relaunched once the container uses this share of its memory limit, well before the OOM killer acts.
+const ROTATE_MEMORY_SHARE = 0.75;
 const ALLOW_LOOPBACK = process.env.BROWSER_ALLOW_LOOPBACK === "1";
 const MAX_REQ_BYTES = 16 * 1024 * 1024;
 const MAX_SAVE_BYTES = 10 * 1024 * 1024;
@@ -78,7 +63,7 @@ const controlPort = parseHostPort(LISTEN_ADDR, 8080).port;
 const bridgeUpstream = BRIDGE_ADDR
     ? (() => {
           const parsed = parseHostPort(BRIDGE_ADDR, 1080);
-          return { host: parsed.host, port: parsed.port, blockedLoopbackPorts: [controlPort, parsed.port] };
+          return { host: parsed.host, port: parsed.port };
       })()
     : null;
 
@@ -101,7 +86,53 @@ async function assertSafeURL(rawURL) {
     }
     return parsed;
 }
-const EGRESS_PROXY = `http://127.0.0.1:${(await startEgressProxy(resolveSafeAddress, { upstreamProxy: bridgeUpstream })).port}`;
+
+// Chromium reports a CONNECT the egress proxy refused only as ERR_TUNNEL_CONNECTION_FAILED; the proxy notes what it refused
+// so such failures surface as target_blocked, like first-hop route aborts (ERR_BLOCKED_BY_CLIENT).
+const REFUSED_TUNNEL_TTL_MS = 60_000;
+const refusedTunnels = new Map();
+function noteRefusedTunnel(authority) {
+    refusedTunnels.delete(authority);
+    refusedTunnels.set(authority, Date.now());
+    if (refusedTunnels.size > 256) refusedTunnels.delete(refusedTunnels.keys().next().value);
+}
+
+function tunnelRefused(message) {
+    const m = message.match(/ERR_TUNNEL_CONNECTION_FAILED at (\S+)/);
+    if (!m) return false;
+    let u;
+    try {
+        u = new URL(m[1]);
+    } catch {
+        return false;
+    }
+    const at = refusedTunnels.get(
+        `${u.hostname}:${u.port || (u.protocol === "https:" || u.protocol === "wss:" ? 443 : 80)}`,
+    );
+    return at !== undefined && Date.now() - at < REFUSED_TUNNEL_TTL_MS;
+}
+
+function blockedTarget(message) {
+    return message.includes("ERR_BLOCKED_BY_CLIENT") || tunnelRefused(message);
+}
+
+// Maps a failed Playwright call or script to the service's error: a blocked target is 403 target_blocked, anything else the caller's 400.
+function playwrightErr(err) {
+    if (err instanceof HTTPError) return err;
+    const message = err && err.message ? err.message : String(err);
+    if (blockedTarget(message)) return httpErr(403, `blocked target: ${message}`, "target_blocked");
+    return httpErr(400, message);
+}
+
+const EGRESS_PROXY = `http://127.0.0.1:${
+    (
+        await startEgressProxy(resolveSafeAddress, {
+            upstreamProxy: bridgeUpstream,
+            controlPorts: [controlPort],
+            onRefused: noteRefusedTunnel,
+        })
+    ).port
+}`;
 
 const sem = new Semaphore(MAX_CONCURRENCY);
 const sessionQueue = new KeyedQueue();
@@ -161,29 +192,48 @@ async function ensureBrowser() {
     }
 }
 
-function getRSSMB() {
-    let totalKB = Math.round(process.memoryUsage().rss / 1024);
+function readCgroup(file) {
     try {
-        if (browser && browser.process && typeof browser.process === "function") {
-            const proc = browser.process();
-            if (proc && proc.pid) {
-                const status = fs.readFileSync(`/proc/${proc.pid}/status`, "utf8");
-                const m = status.match(/^VmRSS:\s+(\d+)\s+kB/m);
-                if (m) totalKB += Number(m[1]);
-            }
-        }
+        return fs.readFileSync(`/sys/fs/cgroup/${file}`, "utf8").trim();
     } catch {
-        // Ignore if /proc unavailable.
+        return "";
     }
-    return Math.round(totalKB / 1024);
+}
+
+function cgroupStat(text, key) {
+    const m = text.match(new RegExp(`^${key} (\\d+)$`, "m"));
+    return m ? Number(m[1]) : 0;
+}
+
+// The whole container's memory (every Chromium process included) as its cgroup accounts it, less reclaimable page cache,
+// with the cgroup limit; outside a cgroup only this process is counted, against no limit.
+function containerMemoryMB() {
+    const mb = (bytes) => Math.round(bytes / (1024 * 1024));
+    const v2 = readCgroup("memory.current");
+    if (v2) {
+        const limit = Number(readCgroup("memory.max"));
+        return {
+            used: mb(Number(v2) - cgroupStat(readCgroup("memory.stat"), "inactive_file")),
+            limit: limit > 0 ? mb(limit) : Infinity,
+        };
+    }
+    const v1 = readCgroup("memory/memory.usage_in_bytes");
+    if (v1) {
+        const limit = Number(readCgroup("memory/memory.limit_in_bytes"));
+        return {
+            used: mb(Number(v1) - cgroupStat(readCgroup("memory/memory.stat"), "total_inactive_file")),
+            limit: limit > 0 && limit < 2 ** 60 ? mb(limit) : Infinity,
+        };
+    }
+    return { used: mb(process.memoryUsage().rss), limit: Infinity };
 }
 
 setInterval(async () => {
     if (!browser || !browser.isConnected()) return;
     if (sessions.size > 0 || sem.active > 0) return;
     const ageSec = (Date.now() - browserStartedAt) / 1000;
-    const rssMB = getRSSMB();
-    if (ageSec >= ROTATE_AFTER_SEC || rssMB >= MAX_RSS_MB) {
+    const memory = containerMemoryMB();
+    if (ageSec >= ROTATE_AFTER_SEC || memory.used >= memory.limit * ROTATE_MEMORY_SHARE) {
         const old = browser;
         browser = null;
         browserStartedAt = 0;
@@ -571,47 +621,40 @@ async function handleEval(id, body) {
             }
         },
         recreate: async (nextOpts = {}) => {
-            const state = await entry.context.storageState();
             const merged = mergeContextOptions(entry.contextOptions, nextOpts);
-            const br = await ensureBrowser();
-            const { context: nextCtx } = await openContextWithGuard(br, merged, state, entry.bridgeName);
-            const oldCtx = entry.context;
-            entry.context = nextCtx;
-            entry.contextOptions = merged;
-            entry.tabs.clear();
-            entry.nextTabSeq = 1;
-            entry.activeTabID = "";
-            nextCtx.on("page", (p) => attachPage(entry, p));
-            const nextPage = await nextCtx.newPage();
-            attachPage(entry, nextPage);
+            const swapped = await replaceContext(entry, merged);
             updatedContextOptions = merged;
-            try {
-                await oldCtx.close();
-            } catch {
-                // Ignore old context close errors.
-            }
-            return { page: nextPage, context: nextCtx };
+            return swapped;
         },
     };
-
-    const fn = new AsyncFunction("page", "context", "session", "files", "console", code);
+    // A failed eval still reports options a recreate() already switched to, so the host keeps them for rehydration.
+    const reported = (err) => {
+        if (updatedContextOptions) err.extra = { updated_context_options: updatedContextOptions };
+        return err;
+    };
 
     let timer = null;
+    let timedOut = false;
+    let run = null;
     let rawResult;
     try {
+        const fn = new AsyncFunction("page", "context", "session", "files", "console", code);
+        run = fn(resolved.page, entry.context, sessionHelper, files, scriptConsole);
         rawResult = await Promise.race([
-            fn(resolved.page, entry.context, sessionHelper, files, scriptConsole),
+            run,
             new Promise((_, reject) => {
-                timer = setTimeout(() => reject(httpErr(408, `eval timed out after ${timeoutMS}ms`)), timeoutMS);
+                timer = setTimeout(() => {
+                    timedOut = true;
+                    reject(httpErr(408, `eval timed out after ${timeoutMS}ms`));
+                }, timeoutMS);
             }),
         ]);
     } catch (err) {
-        if (err && err.status) throw err;
-        const message = err && err.message ? err.message : String(err);
-        // Route-guard SSRF aborts surface from Playwright as ERR_BLOCKED_BY_CLIENT.
-        if (message.includes("ERR_BLOCKED_BY_CLIENT"))
-            throw httpErr(403, `blocked target: ${message}`, "target_blocked");
-        throw httpErr(400, message);
+        if (timedOut && (await abortScript(entry, run))) {
+            err.message +=
+                "; its tabs were closed and the session goes on in a fresh context with the same cookies and storage";
+        }
+        throw reported(playwrightErr(err));
     } finally {
         if (timer) clearTimeout(timer);
     }
@@ -643,12 +686,54 @@ async function handleEval(id, body) {
     }
     if (savedBuf && expectSave) {
         if (savedBuf.length > MAX_SAVE_BYTES) {
-            throw httpErr(400, `saved output exceeds ${MAX_SAVE_BYTES} bytes`);
+            throw reported(httpErr(400, `saved output exceeds ${MAX_SAVE_BYTES} bytes`));
         }
         out.saved_base64 = savedBuf.toString("base64");
         out.saved_bytes = savedBuf.length;
     }
     return out;
+}
+
+// Moves the session to a new context with the given options and the current storage state, then closes the old one; the
+// session is left untouched if the new context cannot open its first tab.
+async function replaceContext(entry, opts) {
+    const state = await entry.context.storageState();
+    const br = await ensureBrowser();
+    const { context: nextCtx } = await openContextWithGuard(br, opts, state, entry.bridgeName);
+    let nextPage;
+    try {
+        nextPage = await nextCtx.newPage();
+    } catch (err) {
+        await nextCtx.close().catch(() => {});
+        throw err;
+    }
+    const oldCtx = entry.context;
+    entry.context = nextCtx;
+    entry.contextOptions = opts;
+    entry.tabs.clear();
+    entry.nextTabSeq = 1;
+    entry.activeTabID = "";
+    nextCtx.on("page", (p) => attachPage(entry, p));
+    attachPage(entry, nextPage);
+    await oldCtx.close().catch(() => {});
+    return { page: nextPage, context: nextCtx };
+}
+
+const ABORT_GRACE_MS = 5000;
+
+// A script past its timeout keeps running: moving the session to a fresh context makes the script's remaining Playwright calls
+// fail, and the session queue stays held until the script settles (at most ABORT_GRACE_MS) so it cannot interleave with the
+// next operation. Reports whether the context was replaced.
+async function abortScript(entry, run) {
+    let replaced = true;
+    try {
+        await replaceContext(entry, entry.contextOptions);
+    } catch {
+        // The session keeps its context; the next operation reports whatever is wrong with it.
+        replaced = false;
+    }
+    await Promise.race([run.catch(() => {}), new Promise((resolve) => setTimeout(resolve, ABORT_GRACE_MS).unref())]);
+    return replaced;
 }
 
 async function handleGetState(id) {
@@ -668,14 +753,17 @@ async function handleGetState(id) {
 
 async function captureScreenFrame(entry, tabID, quality) {
     const resolved = await getActivePage(entry, tabID);
-    const page = resolved.page;
+    return screenFrame(entry, resolved.tabID, resolved.page, quality);
+}
+
+async function screenFrame(entry, tabID, page, quality) {
     const q = clampInt(quality, 30, 95, 75);
     const buf = await page.screenshot({ type: "jpeg", quality: q, fullPage: false });
     const vp = page.viewportSize() || { width: 1280, height: 800 };
     const title = await page.title().catch(() => "");
     const names = await listCookiesMeta(entry.context);
     return {
-        tab_id: resolved.tabID,
+        tab_id: tabID,
         url: page.url(),
         title,
         width: vp.width,
@@ -697,6 +785,7 @@ async function handleScreencast(id, req, res, quality) {
     const q = clampInt(quality, 30, 95, 70);
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
     let done = false;
+    let following = false;
     let cdp = null;
     let page = null;
     let title = "";
@@ -713,8 +802,18 @@ async function handleScreencast(id, req, res, quality) {
         await old.detach().catch(() => {});
     }
 
+    // One follow at a time (the 1-second tick skips while one is in flight), so a tab switch never leaves two casts running.
     async function follow() {
-        if (done) return;
+        if (done || following) return;
+        following = true;
+        try {
+            await switchCast();
+        } finally {
+            following = false;
+        }
+    }
+
+    async function switchCast() {
         if (sessions.get(id) !== entry) {
             finish("session_closed");
             return;
@@ -723,11 +822,16 @@ async function handleScreencast(id, req, res, quality) {
         const cur = entry.tabs.get(tabID);
         if (!cur || cur.isClosed()) return;
         title = await cur.title().catch(() => title);
-        if (cur === page) return;
+        if (cur === page || done) return;
         await stopCast();
         if (done) return;
-        page = cur;
         const session = await entry.context.newCDPSession(cur);
+        // The stream may have ended while the CDP session was opening; finish() had nothing to stop yet.
+        if (done) {
+            await session.detach().catch(() => {});
+            return;
+        }
+        page = cur;
         cdp = session;
         session.on("Page.screencastFrame", (f) => {
             if (done || cdp !== session) return;
@@ -746,12 +850,18 @@ async function handleScreencast(id, req, res, quality) {
             else res.once("drain", ack);
         });
         const vp = cur.viewportSize() || DEFAULT_VIEWPORT;
-        await session.send("Page.startScreencast", {
-            format: "jpeg",
-            quality: q,
-            maxWidth: vp.width,
-            maxHeight: vp.height,
-        });
+        try {
+            await session.send("Page.startScreencast", {
+                format: "jpeg",
+                quality: q,
+                maxWidth: vp.width,
+                maxHeight: vp.height,
+            });
+        } catch (err) {
+            // Forget the tab so the next tick retries it.
+            await stopCast();
+            throw err;
+        }
     }
 
     function finish(reason) {
@@ -775,9 +885,15 @@ async function handleScreencast(id, req, res, quality) {
     }
 }
 
+// Views a tab without switching the active tab or opening one, so it runs outside the session queue without racing the
+// queued operations; only a session left with no open tab goes through the queue, which opens one.
 async function handleScreen(id, quality, tabID) {
     const entry = requireSession(id, false);
-    return captureScreenFrame(entry, tabID, quality);
+    const viewID = tabID || entry.activeTabID;
+    const page = entry.tabs.get(viewID);
+    if (page && !page.isClosed()) return limited(() => screenFrame(entry, viewID, page, quality));
+    if (tabID) throw httpErr(404, `tab ${tabID} not found`);
+    return serial(id, () => captureScreenFrame(requireSession(id, false), "", quality));
 }
 
 async function handleInput(id, body) {
@@ -790,6 +906,17 @@ async function handleInput(id, body) {
     // Pointer moves and wheel scrolls leave storage state unchanged.
     if (kind !== "move" && kind !== "wheel") entry.maybeDirty = true;
 
+    let frameTab;
+    try {
+        frameTab = await applyInput(entry, kind, body, tabID, page);
+    } catch (err) {
+        throw playwrightErr(err);
+    }
+    return captureScreenFrame(entry, frameTab, quality);
+}
+
+// Performs one takeover input; returns the tab whose frame answers it.
+async function applyInput(entry, kind, body, tabID, page) {
     switch (kind) {
         case "click": {
             const x = Number(body.x);
@@ -824,7 +951,10 @@ async function handleInput(id, body) {
             const x = Number(body.x);
             const y = Number(body.y);
             if (Number.isFinite(x) && Number.isFinite(y)) await page.mouse.move(x, y);
-            await page.mouse.wheel(Number(body.dx || 0), Number(body.dy || 320));
+            const dx = Number(body.dx ?? 0);
+            const dy = Number(body.dy ?? 0);
+            if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw httpErr(400, "wheel requires finite dx and dy");
+            await page.mouse.wheel(dx, dy);
             await page.waitForTimeout(80);
             break;
         }
@@ -861,25 +991,22 @@ async function handleInput(id, body) {
             const target = String(body.target_tab_id || "").trim();
             if (!target) throw httpErr(400, "target_tab_id is required");
             await getActivePage(entry, target);
-            return captureScreenFrame(entry, target, quality);
+            return target;
         }
         case "tab_new": {
             const next = await entry.context.newPage();
-            const nextID = attachPage(entry, next);
-            return captureScreenFrame(entry, nextID, quality);
+            return attachPage(entry, next);
         }
         case "tab_close": {
             const closeID = String(body.target_tab_id || tabID).trim();
             const p = entry.tabs.get(closeID);
             if (p && !p.isClosed()) await p.close();
-            const resolved = await getActivePage(entry);
-            return captureScreenFrame(entry, resolved.tabID, quality);
+            return (await getActivePage(entry)).tabID;
         }
         default:
             throw httpErr(400, `unsupported input kind ${kind}`);
     }
-
-    return captureScreenFrame(entry, tabID, quality);
+    return tabID;
 }
 
 function readJSON(req) {
@@ -941,7 +1068,7 @@ const server = http.createServer(async (req, res) => {
             max_sessions: MAX_SESSIONS,
             active_requests: sem.active,
             queued_requests: sem.queued,
-            rss_mb: getRSSMB(),
+            memory_mb: containerMemoryMB().used,
             uptime_sec: Math.floor((Date.now() - STARTED_AT) / 1000),
         });
         return;
@@ -984,7 +1111,7 @@ const server = http.createServer(async (req, res) => {
         if (req.method === "GET" && sub === "screen") {
             const quality = urlObj.searchParams.get("quality");
             const tabID = urlObj.searchParams.get("tab_id") || "";
-            writeJSON(res, 200, await limited(() => handleScreen(sessionID, quality, tabID)));
+            writeJSON(res, 200, await handleScreen(sessionID, quality, tabID));
             return;
         }
         const handlers = { eval: handleEval, state: handleGetState, input: handleInput };
@@ -996,13 +1123,13 @@ const server = http.createServer(async (req, res) => {
         writeJSON(res, 404, { error: "not found", code: "not_found" });
     } catch (err) {
         const message = err && err.message ? err.message : "internal browser service error";
-        // Route-guard SSRF aborts surface from Playwright as ERR_BLOCKED_BY_CLIENT.
-        if (!(err && err.status) && message.includes("ERR_BLOCKED_BY_CLIENT")) {
-            writeJSON(res, 403, { error: `blocked target: ${message}`, code: "target_blocked" });
+        // Unmapped Playwright failures stay 500, except that a blocked target still answers 403 target_blocked.
+        const known = err instanceof HTTPError ? err : blockedTarget(message) ? playwrightErr(err) : null;
+        if (known) {
+            writeJSON(res, known.status, { error: known.message, code: known.code, ...known.extra });
             return;
         }
-        const status = err && Number.isInteger(err.status) ? err.status : 500;
-        writeJSON(res, status, { error: message, code: (err && err.code) || "" });
+        writeJSON(res, 500, { error: message, code: "" });
     }
 });
 

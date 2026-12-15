@@ -40,6 +40,8 @@ func (f *fakeRunner) HasImage(_ context.Context, ref string) (bool, error) {
 	return f.images[ref], nil
 }
 
+func (f *fakeRunner) ImageArch(context.Context, string) (string, error) { return "amd64", nil }
+
 func (f *fakeRunner) CleanupByLabel(_ context.Context, labels map[string]string) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

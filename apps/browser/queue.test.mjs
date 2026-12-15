@@ -23,6 +23,30 @@ test("Semaphore admits max holders and serves waiters in order", async () => {
     assert.equal(sem.queued, 0);
 });
 
+test("Semaphore hands a released slot to the waiter, not to a caller arriving before it resumes", async () => {
+    const sem = new Semaphore(1);
+    await sem.acquire();
+    let waiterIn = false;
+    const waiter = sem.acquire().then(() => {
+        waiterIn = true;
+    });
+    sem.release();
+    let interloperIn = false;
+    const interloper = sem.acquire().then(() => {
+        interloperIn = true;
+    });
+    await waiter;
+    await tick();
+    assert.equal(waiterIn, true);
+    assert.equal(interloperIn, false);
+    assert.equal(sem.active, 1);
+    sem.release();
+    await interloper;
+    assert.equal(sem.active, 1);
+    sem.release();
+    assert.equal(sem.active, 0);
+});
+
 test("KeyedQueue runs one key's tasks one at a time in order and other keys alongside", async () => {
     const q = new KeyedQueue();
     const log = [];

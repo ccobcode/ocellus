@@ -62,7 +62,7 @@ func TestDockerMountsWorkspaceDirectoriesAtTheirAbsolutePaths(t *testing.T) {
 		t.Fatalf("unexpected mount configuration: %v %v", config, host)
 	}
 	var info container.InspectResponse
-	if err := json.Unmarshal([]byte(`{"Image":"sha","Config":{"WorkingDir":"/host/site"},"HostConfig":{"NetworkMode":"none","CapDrop":["MKNOD","NET_RAW"]},"Mounts":[
+	if err := json.Unmarshal([]byte(`{"Image":"sha","Config":{"WorkingDir":"/host/site"},"HostConfig":{"NetworkMode":"none","CapDrop":["MKNOD","NET_RAW"],"SecurityOpt":["no-new-privileges"]},"Mounts":[
       {"Type":"bind","Source":"/host/other:project","Destination":"/host/other:project","RW":true},
       {"Type":"bind","Source":"/host/site","Destination":"/host/site","RW":true},
       {"Type":"bind","Source":"/host/site/shared","Destination":"/host/site/shared","RW":true}

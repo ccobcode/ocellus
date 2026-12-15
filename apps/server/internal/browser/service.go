@@ -494,7 +494,13 @@ func (s *Service) Eval(ctx context.Context, actor journal.Actor, orgID, sessionI
 		})}
 	}
 	if err != nil {
-		if _, serr := s.sync(context.WithoutCancel(ctx), actor, sessionID, syncInput{}, evaluated); serr != nil {
+		failed := syncInput{}
+		if changed, ok := errors.AsType[*contextChangedError](err); ok {
+			if norm, nerr := changed.options.Normalize(); nerr == nil {
+				failed.opts = &norm
+			}
+		}
+		if _, serr := s.sync(context.WithoutCancel(ctx), actor, sessionID, failed, evaluated); serr != nil {
 			slog.Warn("record a failed browser eval failed", "session_id", sessionID, "err", serr)
 		}
 		return EvalResult{}, err
@@ -809,7 +815,13 @@ func (s *Service) Screen(ctx context.Context, actor journal.Actor, orgID, sessio
 	if err != nil {
 		return ScreenFrame{}, err
 	}
+	// 指定标签的画面只读查看, 不切换活跃标签; 运行态取标签清单里的活跃标签.
 	sy := syncInput{rt: Runtime{CurrentURL: frame.URL, ActiveTabID: frame.TabID, CookieNames: frame.CookieNames}}
+	for _, t := range frame.Tabs {
+		if t.Active {
+			sy.rt.CurrentURL, sy.rt.ActiveTabID = t.URL, t.TabID
+		}
+	}
 	if frame.StateDirty {
 		sy.state, sy.rt = s.dirtyState(ctx, sess, sy.rt)
 	}

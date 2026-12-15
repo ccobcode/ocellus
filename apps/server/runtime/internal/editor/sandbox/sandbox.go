@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -72,12 +73,14 @@ type Box struct {
 	// 命令与终端持读锁, StopWhenIdle 抢写锁确保无活动再停容器
 	gate sync.RWMutex
 	last atomic.Int64
-	// installed 标记辅助程序已装入当前容器; blockedRun 记录已执行宿主路由隔离的容器运行实例 (重启后须重挡); install 串行化初始化
-	installed  atomic.Bool
+	// run 为当前容器运行实例 (ID@StartedAt); helperRun 与 blockedRun 记录已装入辅助程序与已隔离宿主路由的运行实例 (容器重启后均须重做); install 串行化初始化
+	run        atomic.Value
+	helperRun  atomic.Value
 	blockedRun atomic.Value
 	install    sync.Mutex
-	relayMu    sync.Mutex
-	relay      *activeRelay
+	// relayMu 覆盖中继检查到启动的全过程, 容器回环 1080 只容一个中继
+	relayMu sync.Mutex
+	relay   *activeRelay
 }
 
 func (b *Box) Remove(ctx context.Context) error {
@@ -122,17 +125,15 @@ func (b *Box) Ensure(ctx context.Context) error {
 		return nil
 	}
 	strict := b.effectiveStrict(ctx)
-	created, run, err := b.ensureContainer(ctx, strict)
-	if created {
-		b.installed.Store(false)
-	}
+	run, err := b.ensureContainer(ctx, strict)
 	if err != nil {
 		return err
 	}
+	b.run.Store(run)
 	if b.cfg.Network && !strict && b.blockedRun.Load() != run {
 		b.install.Lock()
 		if b.blockedRun.Load() != run {
-			if berr := b.block(ctx); berr != nil {
+			if berr := b.block(ctx, run); berr != nil {
 				b.install.Unlock()
 				return berr
 			}
@@ -146,51 +147,51 @@ func (b *Box) Ensure(ctx context.Context) error {
 	return nil
 }
 
-// ensureContainer 确保容器配置匹配并运行, 返回是否新建及本次运行标识 (ID@StartedAt).
-func (b *Box) ensureContainer(ctx context.Context, strict bool) (created bool, run string, err error) {
+// ensureContainer 确保容器配置匹配并运行, 返回本次运行标识 (ID@StartedAt).
+func (b *Box) ensureContainer(ctx context.Context, strict bool) (run string, err error) {
 	cfg := b.cfg
 	if strict {
 		cfg.Network = false
 	}
 	imageID, err := b.api.ensureImage(ctx, cfg.Image)
 	if err != nil {
-		return false, "", err
+		return "", err
 	}
 	info, err := b.api.inspect(ctx, cfg.Name)
 	if err == nil {
 		if !containerMatches(info, cfg, imageID) {
 			b.stopRelay()
 			if err := b.api.remove(ctx, cfg.Name); err != nil {
-				return false, "", err
+				return "", err
 			}
 		} else {
 			if info.State.Running {
-				return false, runOf(info), nil
+				return runOf(info), nil
 			}
-			return b.started(ctx, false, b.api.start(ctx, cfg.Name))
+			return b.started(ctx, b.api.start(ctx, cfg.Name))
 		}
 	}
 	if err != nil && !cerrdefs.IsNotFound(err) {
-		return false, "", err
+		return "", err
 	}
 	if err := b.api.create(ctx, cfg); err != nil {
 		if cerrdefs.IsConflict(err) {
-			return b.started(ctx, true, b.api.start(ctx, cfg.Name))
+			return b.started(ctx, b.api.start(ctx, cfg.Name))
 		}
-		return false, "", explainMount(err)
+		return "", explainMount(err)
 	}
-	return b.started(ctx, true, b.api.start(ctx, cfg.Name))
+	return b.started(ctx, b.api.start(ctx, cfg.Name))
 }
 
-func (b *Box) started(ctx context.Context, created bool, err error) (bool, string, error) {
+func (b *Box) started(ctx context.Context, err error) (string, error) {
 	if err != nil {
-		return created, "", explainMount(err)
+		return "", explainMount(err)
 	}
 	info, err := b.api.inspect(ctx, b.cfg.Name)
 	if err != nil {
-		return created, "", err
+		return "", err
 	}
-	return created, runOf(info), nil
+	return runOf(info), nil
 }
 
 func runOf(info *container.InspectResponse) string {
@@ -370,10 +371,10 @@ func WorkspaceMountPath(dir string) string {
 	return target
 }
 
-// containerMatches 检查既有容器的镜像 ID, 工作目录, 挂载, 网络模式与 CapDrop 是否与配置一致.
+// containerMatches 检查既有容器的镜像 ID, 工作目录, 挂载, 网络模式, CapDrop 与 no-new-privileges 是否与配置一致.
 func containerMatches(info *container.InspectResponse, cfg Config, imageID string) bool {
 	if info == nil || info.Config == nil || info.HostConfig == nil || info.Image != imageID || info.Config.WorkingDir != WorkspaceMountPath(cfg.Dir) ||
-		info.HostConfig.NetworkMode != cfg.networkMode() || !dropsAll(info.HostConfig.CapDrop) {
+		info.HostConfig.NetworkMode != cfg.networkMode() || !dropsAll(info.HostConfig.CapDrop) || !slices.ContainsFunc(info.HostConfig.SecurityOpt, isNoNewPrivileges) {
 		return false
 	}
 	type bind struct {
@@ -428,6 +429,12 @@ func (cfg Config) binds() []mount.Mount {
 
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// isNoNewPrivileges 识别 Docker 接受的 no-new-privileges 写法 (含 :true 与 =true).
+func isNoNewPrivileges(opt string) bool {
+	opt = strings.ReplaceAll(opt, "=", ":")
+	return opt == noNewPrivileges || opt == noNewPrivileges+":true"
 }
 
 func dropsAll(dropped []string) bool {

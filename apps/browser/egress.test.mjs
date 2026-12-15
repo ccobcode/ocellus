@@ -47,11 +47,18 @@ describe("egress guard", () => {
         }
     });
 
-    test("loopback is allowed only when configured", () => {
-        const dev = createEgressGuard({ allowLoopback: true });
+    test("loopback is allowed only when configured, and never opens metadata or Docker host names", async () => {
+        const dev = createEgressGuard({
+            allowLoopback: true,
+            lookup: fakeLookup({ localhost: ["127.0.0.1"], "host.docker.internal": ["192.168.65.254"] }),
+        });
         assert.equal(dev.isBlockedIP("127.0.0.1"), false);
         assert.equal(dev.isBlockedIP("::1"), false);
         assert.equal(dev.isBlockedIP("169.254.169.254"), true);
+        assert.equal(await dev.resolveSafeAddress("localhost"), "127.0.0.1");
+        for (const host of ["host.docker.internal", "host.docker.internal.", "metadata.google.internal", "metadata"]) {
+            await assert.rejects(dev.resolveSafeAddress(host), { status: 403, code: "target_blocked" }, host);
+        }
     });
 
     test("resolveSafeAddress returns the checked address and refuses blocked names and resolutions", async () => {
@@ -60,8 +67,13 @@ describe("egress guard", () => {
         for (const host of [
             "rebind.example.com",
             "localhost",
+            "localhost.",
+            "LOCALHOST",
             "host.docker.internal",
+            "host.docker.internal..",
+            "metadata.google.internal.",
             "x.localhost",
+            "x.localhost.",
             "169.254.169.254",
         ]) {
             await assert.rejects(guard.resolveSafeAddress(host), { status: 403, code: "target_blocked" }, host);
@@ -93,6 +105,8 @@ describe("egress proxy", () => {
     let upstreamPort;
     let proxy;
     let proxyPort;
+    let controlPort;
+    const refusedAuthorities = [];
 
     before(async () => {
         upstream = http.createServer((req, res) => {
@@ -101,6 +115,8 @@ describe("egress proxy", () => {
         });
         await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
         upstreamPort = upstream.address().port;
+        // Any free port number stands in for the service's own control port on loopback.
+        controlPort = upstreamPort + 1;
         // Names map to the local upstream; blocked.test is refused as the guard would refuse it.
         const resolve = async (host) => {
             if (host === "blocked.test") {
@@ -109,7 +125,10 @@ describe("egress proxy", () => {
             if (host === "allowed.test") return "127.0.0.1";
             throw new Error(`unknown host ${host}`);
         };
-        ({ server: proxy, port: proxyPort } = await startEgressProxy(resolve));
+        ({ server: proxy, port: proxyPort } = await startEgressProxy(resolve, {
+            controlPorts: [controlPort],
+            onRefused: (authority) => refusedAuthorities.push(authority),
+        }));
     });
 
     after(() => {
@@ -165,8 +184,16 @@ describe("egress proxy", () => {
             ok.socket.write(`GET /tunneled HTTP/1.1\r\nHost: allowed.test\r\nConnection: close\r\n\r\n`);
         });
         assert.match(reply, /GET \/tunneled host=allowed.test/);
-        const refused = await connect("blocked.test:443");
+        const refused = await connect("Blocked.test:443");
         assert.equal(refused.status, 403);
+        assert.deepEqual(refusedAuthorities, ["blocked.test:443"]);
+    });
+
+    test("keeps the service's own control port closed on loopback, even when loopback targets are allowed", async () => {
+        const res = await proxiedGet(`http://allowed.test:${controlPort}/v1/sessions`);
+        assert.equal(res.status, 403);
+        const tunnel = await connect(`allowed.test:${controlPort}`);
+        assert.equal(tunnel.status, 403);
     });
 });
 
@@ -176,6 +203,7 @@ describe("egress proxy bridge relay mode", () => {
     let proxy;
     let proxyPort;
     let seenAuth = "";
+    const refusedAuthorities = [];
 
     before(async () => {
         relay = http.createServer((req, res) => {
@@ -185,13 +213,19 @@ describe("egress proxy bridge relay mode", () => {
         });
         relay.on("connect", (req, socket) => {
             seenAuth = req.headers["proxy-authorization"] || "";
+            if (req.url.startsWith("excluded.example.com:")) {
+                socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+                return;
+            }
             socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
             socket.end(`tunneled:${req.url}:${seenAuth}`);
         });
         await new Promise((resolve) => relay.listen(0, "127.0.0.1", resolve));
         relayPort = relay.address().port;
         ({ server: proxy, port: proxyPort } = await startEgressProxy(null, {
-            upstreamProxy: { host: "127.0.0.1", port: relayPort, blockedLoopbackPorts: [8080, relayPort] },
+            upstreamProxy: { host: "127.0.0.1", port: relayPort },
+            controlPorts: [8080],
+            onRefused: (authority) => refusedAuthorities.push(authority),
         }));
     });
 
@@ -226,18 +260,57 @@ describe("egress proxy bridge relay mode", () => {
         assert.match(res.body, /http:\/\/internal\.corp\.local:8443\/app/);
         assert.equal(seenAuth, `Basic ${Buffer.from("vpc-prod:").toString("base64")}`);
 
-        // Container control port is always refused.
-        const blocked = await new Promise((resolve, reject) => {
+        // Loopback targets belong to the far end of the bridge, so they are relayed like any other.
+        const remoteLoopback = await new Promise((resolve, reject) => {
             const req = http.request(
-                { host: "127.0.0.1", port: proxyPort, method: "GET", path: "http://127.0.0.1:8080/v1/sessions" },
+                { host: "127.0.0.1", port: proxyPort, method: "GET", path: "http://127.0.0.1:8080/admin" },
                 (r) => {
-                    r.resume();
-                    r.on("end", () => resolve(r.statusCode));
+                    let body = "";
+                    r.on("data", (c) => {
+                        body += c;
+                    });
+                    r.on("end", () => resolve({ status: r.statusCode, body }));
                 },
             );
             req.on("error", reject);
             req.end();
         });
-        assert.equal(blocked, 403);
+        assert.equal(remoteLoopback.status, 200);
+        assert.match(remoteLoopback.body, /relayed http:\/\/127\.0\.0\.1:8080\/admin/);
+    });
+
+    test("relays CONNECT to remote loopback and reports the relay's refusals", async () => {
+        const tunneled = await new Promise((resolve, reject) => {
+            const req = http.request({ host: "127.0.0.1", port: proxyPort, method: "CONNECT", path: "localhost:1080" });
+            req.on("connect", (res, socket, head) => {
+                let data = head.toString();
+                socket.on("data", (c) => {
+                    data += c;
+                });
+                socket.on("end", () => resolve({ status: res.statusCode, data }));
+            });
+            req.on("error", reject);
+            req.end();
+        });
+        assert.equal(tunneled.status, 200);
+        assert.match(tunneled.data, /^tunneled:localhost:1080:/);
+
+        const refused = await new Promise((resolve, reject) => {
+            const req = http.request({
+                host: "127.0.0.1",
+                port: proxyPort,
+                method: "CONNECT",
+                path: "excluded.example.com:443",
+            });
+            req.on("connect", (res, socket) => {
+                socket.destroy();
+                resolve(res.statusCode);
+            });
+            req.on("response", (res) => resolve(res.statusCode));
+            req.on("error", reject);
+            req.end();
+        });
+        assert.equal(refused, 403);
+        assert.deepEqual(refusedAuthorities, ["excluded.example.com:443"]);
     });
 });

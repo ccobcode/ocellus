@@ -144,6 +144,7 @@ func createBody(cfg Config) (*container.Config, *container.HostConfig) {
 		Init:          &withInit,
 		RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
 		CapDrop:       capDrop,
+		SecurityOpt:   []string{noNewPrivileges},
 		Resources:     container.Resources{PidsLimit: &pids, NanoCPUs: 2e9, Memory: 2 << 30},
 	}
 	config := &container.Config{
@@ -166,6 +167,7 @@ const (
 	labelRole      = "ocellus.role"
 	labelInstance  = "ocellus.instance"
 	roleWorkspace  = "workspace"
+	roleBlock      = "workspace-block"
 )
 
 func (d *dockerAPI) stop(ctx context.Context, name string) error {
@@ -244,10 +246,10 @@ func (d *dockerAPI) exec(ctx context.Context, name string, cmd, marks []string, 
 	return d.execExit(ctx, created.ID)
 }
 
-// run 在容器非 TTY 模式执行命令并分离 stdout/stderr; privileged 仅用于网络隔离路由配置 (见 network.go).
-func (d *dockerAPI) run(ctx context.Context, name string, privileged bool, cmd, env []string, dir string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+// run 在容器非 TTY 模式执行命令并分离 stdout/stderr.
+func (d *dockerAPI) run(ctx context.Context, name string, cmd, env []string, dir string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	created, err := d.ExecCreate(ctx, name, client.ExecCreateOptions{
-		Privileged: privileged, AttachStdin: stdin != nil, AttachStdout: true, AttachStderr: true,
+		AttachStdin: stdin != nil, AttachStdout: true, AttachStderr: true,
 		Cmd: cmd, Env: append([]string{"HOME=/root"}, env...), WorkingDir: dir,
 	})
 	if err != nil {

@@ -539,8 +539,8 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 	if _, err := e.svc.installDraft(ctx, testDraft(id, "print(1)\n"), false); err != nil {
 		t.Fatal(err)
 	}
-	e.svc.bridge = &bridgeSupport{helperArch: func(context.Context, string) (string, error) { return "amd64", nil },
-		helperBin: func(string) ([]byte, error) { return []byte("helper"), nil }, serveConn: func(context.Context, int64, net.Conn) {}}
+	e.svc.bridge = &bridgeSupport{helperBin: func(string) ([]byte, error) { return []byte("helper"), nil },
+		serveConn: func(context.Context, int64, net.Conn) {}}
 	e.bridges.refs["lab"] = BridgeRef{ID: 12, Name: "lab", Active: true, Strict: true}
 	e.bridges.refs["off"] = BridgeRef{ID: 13, Name: "off"}
 	e.orgs.excluded[10] = "gov.example"
@@ -589,6 +589,17 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 	if ran.Op != journal.OpRan || ran.OrganizationID != 10 || ran.Actor != sess || ran.Detail["verdict"] != "vulnerable" ||
 		ran.Detail["bridge_id"] != float64(12) || ran.Detail["target"] != "https://app.example.com" || ran.Detail["exit_code"] != float64(0) {
 		t.Fatalf("ran entry = %+v", ran)
+	}
+	if spec.Block != nil || spec.BridgeRelay == nil {
+		t.Fatalf("a strict run has no network to keep off the host and still relays: block %+v relay %v", spec.Block, spec.BridgeRelay)
+	}
+	// 不走网桥 (组织也没有默认网桥) 的规则直接联网: 先隔离宿主路由再执行, 用的是辅助容器自己的那份程序.
+	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: id, Target: "https://app.example.com"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	spec = e.runner.lastSpec
+	if spec.Network != IsolatedNetwork || spec.BridgeRelay != nil || spec.Block == nil || string(spec.Block.Helper) != "helper" || !strings.Contains(spec.Name, "-expkit-") {
+		t.Fatalf("direct run spec network %q relay %v block %+v name %q", spec.Network, spec.BridgeRelay, spec.Block, spec.Name)
 	}
 }
 

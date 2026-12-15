@@ -250,10 +250,10 @@ type TakeoverInput struct {
 	Kind        string  `json:"kind"`
 	TabID       string  `json:"tab_id,omitempty"`
 	TargetTabID string  `json:"target_tab_id,omitempty"`
-	X           float64 `json:"x,omitempty"`
-	Y           float64 `json:"y,omitempty"`
-	DX          float64 `json:"dx,omitempty"`
-	DY          float64 `json:"dy,omitempty"`
+	X           float64 `json:"x"` // 坐标与滚动量恒随行: 0 是合法值 (左上角, 无纵向滚动)
+	Y           float64 `json:"y"`
+	DX          float64 `json:"dx"`
+	DY          float64 `json:"dy"`
 	Button      string  `json:"button,omitempty"`
 	Double      bool    `json:"double,omitempty"`
 	Text        string  `json:"text,omitempty"`

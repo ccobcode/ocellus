@@ -214,7 +214,7 @@ func newFakeDockerd(t *testing.T, dir string) (socket string, d *fakeDockerd) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1.43/images/{img}/json", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"Id":"sha:1"}`) })
 	mux.HandleFunc("GET /v1.43/containers/{name}/json", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `{"Id":"c1","Image":"sha:1","State":{"Running":true},"Config":{"WorkingDir":%q},"HostConfig":{"NetworkMode":"none","CapDrop":["CAP_MKNOD","CAP_NET_RAW"]},"Mounts":[{"Type":"bind","Destination":%q,"Source":%q,"RW":true}]}`, WorkspaceMountPath(dir), WorkspaceMountPath(dir), dir)
+		fmt.Fprintf(w, `{"Id":"c1","Image":"sha:1","State":{"Running":true},"Config":{"WorkingDir":%q},"HostConfig":{"NetworkMode":"none","CapDrop":["CAP_MKNOD","CAP_NET_RAW"],"SecurityOpt":["no-new-privileges"]},"Mounts":[{"Type":"bind","Destination":%q,"Source":%q,"RW":true}]}`, WorkspaceMountPath(dir), WorkspaceMountPath(dir), dir)
 	})
 	mux.HandleFunc("POST /v1.43/containers/{name}/exec", func(w http.ResponseWriter, r *http.Request) {
 		var body container.ExecCreateRequest

@@ -5,9 +5,9 @@ import net from "node:net";
 
 import { httpErr } from "./http-error.mjs";
 
+// Loopback names pass only when loopback targets are allowed; the rest are refused in every mode.
+const LOOPBACK_HOSTS = new Set(["localhost", "localhost.localdomain"]);
 const BLOCKED_HOSTS = new Set([
-    "localhost",
-    "localhost.localdomain",
     "host.docker.internal",
     "gateway.docker.internal",
     "metadata.google.internal",
@@ -26,6 +26,14 @@ export function parseGatewayIPs(routeTable) {
         if (b.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) ips.add(b.join("."));
     }
     return ips;
+}
+
+// Brackets, case and the root label's trailing dot do not make a name different.
+function normalizeHost(hostname) {
+    return String(hostname || "")
+        .replace(/^\[|\]$/g, "")
+        .toLowerCase()
+        .replace(/\.+$/, "");
 }
 
 function mappedIPv4(ip) {
@@ -64,11 +72,11 @@ export function createEgressGuard({ allowLoopback = false, gatewayIPs = new Set(
 
     // Resolves hostname once to prevent DNS rebinding and rejects any blocked address.
     async function resolveSafeAddress(hostname) {
-        const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+        const host = normalizeHost(hostname);
         if (!host) {
             throw httpErr(400, "URL hostname is required");
         }
-        if (!allowLoopback && (BLOCKED_HOSTS.has(host) || host.endsWith(".localhost"))) {
+        if (BLOCKED_HOSTS.has(host) || (!allowLoopback && (LOOPBACK_HOSTS.has(host) || host.endsWith(".localhost")))) {
             throw httpErr(403, `blocked target host ${host}`, "target_blocked");
         }
         if (net.isIP(host)) {
@@ -144,20 +152,34 @@ function extractProxyUser(headers) {
     }
 }
 
-function isContainerControlTarget(hostname, port, blockedPorts) {
-    const host = String(hostname || "")
-        .replace(/^\[|\]$/g, "")
-        .toLowerCase();
-    const isLoop = host === "127.0.0.1" || host === "localhost" || host === "::1" || host.endsWith(".localhost");
-    return isLoop && blockedPorts.has(Number(port));
+function isLoopbackIP(ip) {
+    const v4 = mappedIPv4(ip) || ip;
+    return v4.startsWith("127.") || ip === "::1" || ip === "0:0:0:0:0:0:0:1";
 }
 
 // Forward proxy SSRF choke point for all Chromium traffic (redirects, WebSockets, APIRequestContext; context.route only sees the first URL).
-// In upstreamProxy (bridge-relay) mode, forwards original hostnames with per-session Proxy-Authorization while blocking container loopback control ports.
-export function startEgressProxy(resolveSafeAddress, { host = "127.0.0.1", port = 0, upstreamProxy = null } = {}) {
-    const blockedPorts = new Set(
-        upstreamProxy && upstreamProxy.blockedLoopbackPorts ? upstreamProxy.blockedLoopbackPorts : [],
-    );
+// In upstreamProxy (bridge-relay) mode it forwards original hostnames with per-session Proxy-Authorization; the host-side relay
+// dials every target (through a bridge or its own guarded local exit), so a loopback target there is never this container's.
+// Directly, targets pass resolveSafeAddress, and the service's own controlPorts stay closed even when loopback is allowed.
+// onRefused(authority) hears every CONNECT refused with 403, which Chromium reports only as ERR_TUNNEL_CONNECTION_FAILED.
+export function startEgressProxy(
+    resolveSafeAddress,
+    { host = "127.0.0.1", port = 0, upstreamProxy = null, controlPorts = [], onRefused = () => {} } = {},
+) {
+    const closedPorts = new Set(controlPorts);
+    const refused = (authority) => onRefused(String(authority).toLowerCase());
+    // Resolves and checks a direct target; throws a 403 httpErr when it is refused.
+    async function directAddress(hostname, targetPort) {
+        const address = await resolveSafeAddress(hostname);
+        if (closedPorts.has(targetPort) && isLoopbackIP(address)) {
+            throw httpErr(
+                403,
+                `blocked target ${hostname}:${targetPort}: the browser service's own port`,
+                "target_blocked",
+            );
+        }
+        return address;
+    }
 
     async function forward(req, res) {
         let target;
@@ -173,11 +195,6 @@ export function startEgressProxy(resolveSafeAddress, { host = "127.0.0.1", port 
         }
         const targetPort = Number(target.port) || 80;
         if (upstreamProxy) {
-            if (isContainerControlTarget(target.hostname, targetPort, blockedPorts)) {
-                res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
-                res.end("blocked container control target");
-                return;
-            }
             const bridgeName = extractProxyUser(req.headers);
             const headers = { ...endToEndHeaders(req.headers), host: target.host };
             if (bridgeName) {
@@ -205,7 +222,7 @@ export function startEgressProxy(resolveSafeAddress, { host = "127.0.0.1", port 
         }
         let address;
         try {
-            address = await resolveSafeAddress(target.hostname);
+            address = await directAddress(target.hostname, targetPort);
         } catch (err) {
             res.writeHead(err && err.status === 403 ? 403 : 502, { "Content-Type": "text/plain; charset=utf-8" });
             res.end(err && err.message ? err.message : "egress refused");
@@ -243,10 +260,6 @@ export function startEgressProxy(resolveSafeAddress, { host = "127.0.0.1", port 
         }
         const targetPort = Number(target.port) || 443;
         if (upstreamProxy) {
-            if (isContainerControlTarget(target.hostname, targetPort, blockedPorts)) {
-                socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
-                return;
-            }
             const bridgeName = extractProxyUser(req.headers);
             const headers = { host: req.url };
             if (bridgeName) {
@@ -261,6 +274,7 @@ export function startEgressProxy(resolveSafeAddress, { host = "127.0.0.1", port 
             });
             upReq.on("connect", (upRes, upSock, upHead) => {
                 if (upRes.statusCode !== 200) {
+                    if (upRes.statusCode === 403) refused(req.url);
                     socket.end(`HTTP/1.1 ${upRes.statusCode || 502} ${upRes.statusMessage || "Bad Gateway"}\r\n\r\n`);
                     upSock.destroy();
                     return;
@@ -274,6 +288,7 @@ export function startEgressProxy(resolveSafeAddress, { host = "127.0.0.1", port 
                 socket.on("error", () => upSock.destroy());
             });
             upReq.on("response", (upRes) => {
+                if (upRes.statusCode === 403) refused(req.url);
                 socket.end(`HTTP/1.1 ${upRes.statusCode || 502} ${upRes.statusMessage || "Bad Gateway"}\r\n\r\n`);
                 upRes.resume();
             });
@@ -283,8 +298,9 @@ export function startEgressProxy(resolveSafeAddress, { host = "127.0.0.1", port 
         }
         let address;
         try {
-            address = await resolveSafeAddress(target.hostname);
+            address = await directAddress(target.hostname, targetPort);
         } catch (err) {
+            if (err && err.status === 403) refused(req.url);
             socket.end(`HTTP/1.1 ${err && err.status === 403 ? "403 Forbidden" : "502 Bad Gateway"}\r\n\r\n`);
             return;
         }

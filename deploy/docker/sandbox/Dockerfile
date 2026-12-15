@@ -27,7 +27,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # 独立分层安装 Playwright 与配套 Chromium (匹配协议版本, 下载重试免重装工具层).
-RUN npm install -g @playwright/cli@latest \
+# @playwright/cli 依赖确切版本的 playwright-core, 两者同步升级; 浏览器服务经 NODE_PATH 解析全局 playwright-core,
+# 与 CLI 共用同一 Chromium.
+ARG PLAYWRIGHT_CLI_VERSION=0.1.26
+ARG PLAYWRIGHT_CORE_VERSION=1.66.0-alpha-2026-12-10
+ENV NODE_PATH=/usr/local/lib/node_modules
+RUN npm install -g @playwright/cli@${PLAYWRIGHT_CLI_VERSION} playwright-core@${PLAYWRIGHT_CORE_VERSION} \
     && playwright-cli install-browser chromium --with-deps \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /root/.npm

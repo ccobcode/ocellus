@@ -263,6 +263,11 @@ func newFakeBrowserServer(token string) (*fakeBrowserServer, *httptest.Server) {
 					Viewport:  &ViewportSize{Width: 1440, Height: 900},
 				}
 			}
+			if strings.Contains(in.Code, "throw") {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]any{"error": "boom", "code": "", "updated_context_options": res.UpdatedContextOptions})
+				return
+			}
 			_ = json.NewEncoder(w).Encode(res)
 		case "state":
 			f.stateReads++
@@ -274,7 +279,12 @@ func newFakeBrowserServer(token string) (*fakeBrowserServer, *httptest.Server) {
 				StorageState: st,
 			})
 		case "screen":
-			_ = json.NewEncoder(w).Encode(frame("https://app.example.com/dashboard", f.screenDirty))
+			fr := frame("https://app.example.com/dashboard", f.screenDirty)
+			if tab := r.URL.Query().Get("tab_id"); tab != "" {
+				fr.TabID, fr.URL = tab, "https://app.example.com/other"
+				fr.Tabs = append(fr.Tabs, TabMeta{TabID: tab, URL: fr.URL})
+			}
+			_ = json.NewEncoder(w).Encode(fr)
 		case "input":
 			var in TakeoverInput
 			_ = json.NewDecoder(r.Body).Decode(&in)
@@ -597,6 +607,50 @@ func TestServiceOpenByNameIsIdempotent(t *testing.T) {
 		if _, err := e.svc.Open(ctx, agent, e.org.ID, in); !errors.Is(err, ErrConflict) || !strings.Contains(err.Error(), label) {
 			t.Errorf("reuse with a different %s: err = %v, want ErrConflict naming it", label, err)
 		}
+	}
+}
+
+// 坐标与滚动量为 0 时照样发给容器: 点左上角, 只横向滚动.
+func TestTakeoverInputSendsZeroCoordinates(t *testing.T) {
+	raw, err := json.Marshal(TakeoverInput{Kind: "wheel", DX: 120})
+	if err != nil || !strings.Contains(string(raw), `"x":0,"y":0,"dx":120,"dy":0`) {
+		t.Fatalf("wheel input = %s, err=%v", raw, err)
+	}
+}
+
+// 脚本在 recreate() 之后失败: 容器已换上的 context_options 照样落库, 休眠后按它复原.
+func TestServiceFailedEvalKeepsRecreatedContextOptions(t *testing.T) {
+	e := newServiceEnv(t)
+	ctx := context.Background()
+	sess := e.open(t, "")
+	_, err := e.svc.Eval(ctx, agent, e.org.ID, sess.ID, EvalInput{Code: `await session.recreate({ user_agent: "RotatedUA/2.0" }); throw new Error("boom");`})
+	if !errors.Is(err, ErrInvalid) || !strings.HasSuffix(err.Error(), ": boom") {
+		t.Fatalf("failed eval = %v, want the script's invalid error", err)
+	}
+	got, _ := e.svc.Get(ctx, e.org.ID, sess.ID)
+	if got.ContextOptions.UserAgent != "RotatedUA/2.0" {
+		t.Fatalf("context options after a failed eval = %+v", got.ContextOptions)
+	}
+	if last := e.last(t, sess.ID); last.Op != journal.OpUpdated || !strings.Contains(fmt.Sprint(last.Detail["fields"]), "context_options") {
+		t.Fatalf("last entry = %+v", last)
+	}
+}
+
+// 查看指定标签只读, 会话的活跃标签与当前地址不变.
+func TestServiceScreenOfAnotherTabKeepsTheActiveTab(t *testing.T) {
+	e := newServiceEnv(t)
+	ctx := context.Background()
+	sess := e.open(t, "")
+	if _, err := e.svc.Eval(ctx, agent, e.org.ID, sess.ID, EvalInput{Code: `await page.goto("https://app.example.com/dashboard")`}); err != nil {
+		t.Fatalf("navigate: %v", err)
+	}
+	frame, err := e.svc.Screen(ctx, agent, e.org.ID, sess.ID, 70, "t2")
+	if err != nil || frame.TabID != "t2" {
+		t.Fatalf("screen t2 = %+v, err=%v", frame, err)
+	}
+	got, _ := e.svc.Get(ctx, e.org.ID, sess.ID)
+	if got.ActiveTabID != "t1" || got.CurrentURL != "https://app.example.com/dashboard" {
+		t.Fatalf("viewing tab t2 moved the session: active %q url %q", got.ActiveTabID, got.CurrentURL)
 	}
 }
 

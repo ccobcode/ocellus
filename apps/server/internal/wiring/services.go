@@ -112,14 +112,16 @@ func NewServices(in Infra) *Services {
 		Organizations: orgPorts{s},
 	})
 
+	// 浏览器与 Expkit 规则容器共用出网中继: 校验网桥可用性, 拨号前后按组织排除规则拦截目标.
+	containerRelay := browser.NewRelay(orgPorts{s}, browserBridges{s})
 	s.Expkit = expkit.NewService(expkit.Config{
 		RuntimeDir: in.Home, BundledRulesDir: in.ExpkitRulesDir, ExportHost: in.ExpkitExportHost, ExportDomain: in.ExpkitExportDomain,
-		Runner: runner, HelperArch: in.Docker.ImageArch, HelperBin: rt.WorkspaceHelper, ServeBridgeConn: s.Bridges.ServeContainerConn,
+		Runner: runner, HelperBin: rt.WorkspaceHelper, ServeBridgeConn: containerRelay,
 		BridgePolicy: bridgePolicy{s}.Policy,
 	}, db, w, expkit.Ports{Organizations: orgPorts{s}, Bridges: expkitBridges{s}, Forms: in.Forms, Findings: s.Findings, Assets: s.Assets})
 
 	browserCfg := in.Browser
-	browserCfg.ServeBridgeConn = browser.NewRelay(orgPorts{s}, browserBridges{s})
+	browserCfg.ServeBridgeConn = containerRelay
 	browserCfg.BridgePolicy = bridgePolicy{s}.Policy
 	s.Browser = browser.NewService(db, in.BrowserEngine, browserCfg, orgPorts{s}, browserBridges{s}, w)
 

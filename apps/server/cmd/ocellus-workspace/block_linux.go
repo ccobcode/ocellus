@@ -13,11 +13,15 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// block 为参数地址, 默认网关及 Docker 宿主域名添加不可达路由以隔离宿主机.
-// 需以特权 exec (CAP_NET_ADMIN) 运行, 容器内普通进程无法撤销.
+// metadataNets 为云元数据与链路本地网段, 与宿主直连 SSRF 防护 (dialer.SafeLocalDial) 一致.
+var metadataNets = []string{"169.254.0.0/16", "100.100.100.200/32", "fd00:ec2::254/128"}
+
+// block 为参数地址, 云元数据网段, 默认网关 (IPv4 与 IPv6) 及 Docker 宿主域名添加不可达路由以隔离宿主机.
+// 由宿主在共享容器网络命名空间且仅具 CAP_NET_ADMIN 的一次性辅助容器内运行, 容器内普通进程无法撤销.
+// 内核未启用 IPv6 (无 /proc/net/if_inet6) 时容器无从发出 IPv6 流量, 跳过 IPv6 目标.
 func block(args []string) error {
 	var dsts []*net.IPNet
-	for _, a := range args {
+	for _, a := range append(args, metadataNets...) {
 		if _, n, err := net.ParseCIDR(a); err == nil {
 			dsts = append(dsts, n)
 			continue
@@ -28,7 +32,7 @@ func block(args []string) error {
 		}
 		dsts = append(dsts, hostNet(ip))
 	}
-	if gw, err := defaultGateway(); err == nil && gw != nil {
+	for _, gw := range defaultGateways() {
 		dsts = append(dsts, hostNet(gw))
 	}
 	for _, name := range []string{"host.docker.internal", "gateway.docker.internal"} {
@@ -38,8 +42,10 @@ func block(args []string) error {
 			}
 		}
 	}
+	_, err := os.Stat("/proc/net/if_inet6")
+	ipv6 := err == nil
 	for _, dst := range dsts {
-		if dst.IP.IsLoopback() || dst.IP.IsUnspecified() {
+		if dst.IP.IsLoopback() || dst.IP.IsUnspecified() || (!ipv6 && dst.IP.To4() == nil) {
 			continue
 		}
 		if err := unreachable(dst); err != nil {
@@ -56,26 +62,40 @@ func hostNet(ip net.IP) *net.IPNet {
 	return &net.IPNet{IP: ip.To16(), Mask: net.CIDRMask(128, 128)}
 }
 
-// defaultGateway 从 /proc/net/route 读取 IPv4 默认网关 (小端十六进制).
-func defaultGateway() (net.IP, error) {
-	f, err := os.Open("/proc/net/route")
+// defaultGateways 读取 IPv4 (/proc/net/route, 小端十六进制) 与 IPv6 (/proc/net/ipv6_route) 默认路由的下一跳.
+func defaultGateways() []net.IP {
+	var out []net.IP
+	scan("/proc/net/route", func(fields []string) {
+		if len(fields) < 3 || fields[1] != "00000000" {
+			return
+		}
+		if b, err := hex.DecodeString(fields[2]); err == nil && len(b) == 4 {
+			out = append(out, net.IPv4(b[3], b[2], b[1], b[0]))
+		}
+	})
+	scan("/proc/net/ipv6_route", func(fields []string) {
+		if len(fields) < 5 || fields[1] != "00" || strings.Trim(fields[0], "0") != "" {
+			return
+		}
+		if b, err := hex.DecodeString(fields[4]); err == nil && len(b) == net.IPv6len {
+			if ip := net.IP(b); !ip.IsUnspecified() {
+				out = append(out, ip)
+			}
+		}
+	})
+	return out
+}
+
+func scan(path string, line func([]string)) {
+	f, err := os.Open(path)
 	if err != nil {
-		return nil, err
+		return
 	}
 	defer f.Close()
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
-		fields := strings.Fields(sc.Text())
-		if len(fields) < 3 || fields[1] != "00000000" {
-			continue
-		}
-		b, err := hex.DecodeString(fields[2])
-		if err != nil || len(b) != 4 {
-			continue
-		}
-		return net.IPv4(b[3], b[2], b[1], b[0]), nil
+		line(strings.Fields(sc.Text()))
 	}
-	return nil, errors.New("no default route")
 }
 
 // unreachable 经 netlink 替换或添加不可达路由 (等效 ip route replace unreachable).

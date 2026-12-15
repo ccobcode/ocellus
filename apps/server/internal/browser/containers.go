@@ -29,7 +29,8 @@ const (
 	labelRole     = "ocellus.role"
 	labelInstance = "ocellus.instance"
 	labelOrg      = "ocellus.organization_id"
-	labelCode     = "ocellus.browser_code" // 浏览器服务代码摘要, 仅接管摘要匹配的既有容器
+	labelCode     = "ocellus.browser_code"   // 浏览器服务代码摘要, 仅接管摘要匹配的既有容器
+	labelStrict   = "ocellus.browser_strict" // 建容器时的 strict 网桥策略 (true 为 --network=none), 仅接管与现行策略一致的既有容器
 	containerRole = "browser"
 
 	serviceMount    = "/opt/ocellus-browser"
@@ -41,13 +42,10 @@ const (
 	readyTimeout = 30 * time.Second
 )
 
-// blockedNets 额外封禁链路本地与云元数据网段.
-var blockedNets = []string{"169.254.0.0/16", "100.100.100.200"}
-
 type Engine interface {
 	ImageArch(ctx context.Context, image string) (string, error)
 	RunService(ctx context.Context, spec docker.ServiceSpec) (string, error)
-	Exec(ctx context.Context, id string, privileged bool, cmd ...string) error
+	Block(ctx context.Context, id, image string, helper []byte, targets []string) error
 	DialExec(ctx context.Context, id string, cmd ...string) (net.Conn, error)
 	ListContainers(ctx context.Context, labels map[string]string) ([]docker.ServiceContainer, error)
 	ContainerEnv(ctx context.Context, id string) ([]string, error)
@@ -219,10 +217,7 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 	}
 	token := newToken()
 	pids := p.cfg.PidsLimit
-	strict := false
-	if p.cfg.BridgePolicy != nil {
-		_, strict = p.cfg.BridgePolicy(ctx, orgID)
-	}
+	strict := p.strict(ctx, orgID)
 	netMode := containerNetwork
 	if strict {
 		netMode = "none"
@@ -242,6 +237,7 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 			labelInstance: p.instance,
 			labelOrg:      strconv.FormatInt(orgID, 10),
 			labelCode:     code,
+			labelStrict:   strconv.FormatBool(strict),
 		},
 		Binds:       []docker.BindMount{{Source: p.cfg.ServiceDir, Target: serviceMount, ReadOnly: true}},
 		Files:       []docker.File{{Path: helperPath, Mode: 0o755, Data: helper}},
@@ -258,7 +254,7 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 		return nil, unavailable(err)
 	}
 	if !strict {
-		if err := p.engine.Exec(ctx, id, true, append([]string{helperPath, "block"}, p.blockTargets()...)...); err != nil {
+		if err := p.engine.Block(ctx, id, Image, helper, docker.HostAddrs()); err != nil {
 			return fail(fmt.Errorf("keep the browser container off the host's network: %w", err))
 		}
 	}
@@ -274,6 +270,14 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 	}
 	slog.Info("started browser container", "organization_id", orgID, "container", shortID(id), "strict", strict)
 	return c, nil
+}
+
+func (p *pool) strict(ctx context.Context, orgID int64) bool {
+	if p.cfg.BridgePolicy == nil {
+		return false
+	}
+	_, strict := p.cfg.BridgePolicy(ctx, orgID)
+	return strict
 }
 
 func (p *pool) attachBridgeRelay(ctx context.Context, c *orgContainer) error {
@@ -326,18 +330,6 @@ func (c *orgContainer) recheck(ctx context.Context, err error) {
 	if conn, err := c.dial(ctx); err == nil {
 		conn.Close()
 	}
-}
-
-func (p *pool) blockTargets() []string {
-	var out []string
-	if addrs, err := net.InterfaceAddrs(); err == nil {
-		for _, a := range addrs {
-			if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() {
-				out = append(out, n.IP.String())
-			}
-		}
-	}
-	return append(out, blockedNets...)
 }
 
 func (p *pool) codeDigest() (string, error) {
@@ -460,9 +452,12 @@ func (p *pool) reconcileDocker(ctx context.Context) {
 	}
 }
 
-// adopt 从既有运行中容器的环境变量读取令牌并校验连通后纳入池中管理.
+// adopt 从既有运行中容器的环境变量读取令牌并校验连通后纳入池中管理; 网络模式与组织现行 strict 策略不符的不接管.
 func (p *pool) adopt(ctx context.Context, ctr docker.ServiceContainer) bool {
 	orgID, _ := strconv.ParseInt(ctr.Labels[labelOrg], 10, 64)
+	if ctr.Labels[labelStrict] != strconv.FormatBool(p.strict(ctx, orgID)) {
+		return false
+	}
 	env, err := p.engine.ContainerEnv(ctx, ctr.ID)
 	if err != nil {
 		return false
@@ -496,8 +491,18 @@ func (p *pool) adopt(ctx context.Context, ctr docker.ServiceContainer) bool {
 	return true
 }
 
+// remove 删除组织容器; 正在启动的先等它启动完, 免得组织删除或网桥策略变更之后它照旧入池.
 func (p *pool) remove(ctx context.Context, orgID int64) {
 	p.mu.Lock()
+	for call := p.starting[orgID]; call != nil; call = p.starting[orgID] {
+		p.mu.Unlock()
+		select {
+		case <-call.done:
+		case <-ctx.Done():
+			return
+		}
+		p.mu.Lock()
+	}
 	c := p.running[orgID]
 	if c != nil {
 		p.dropLocked(c)

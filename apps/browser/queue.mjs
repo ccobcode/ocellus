@@ -11,13 +11,13 @@ export class Semaphore {
             return;
         }
         await new Promise((resolve) => this.queue.push(resolve));
-        this.active++;
     }
 
+    // A released slot passes straight to the next waiter, so a caller arriving before the waiter resumes cannot take it too.
     release() {
-        this.active = Math.max(0, this.active - 1);
         const next = this.queue.shift();
         if (next) next();
+        else this.active = Math.max(0, this.active - 1);
     }
 
     get queued() {

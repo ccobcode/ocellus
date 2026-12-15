@@ -1,7 +1,6 @@
 package sandbox
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"net"
@@ -13,11 +12,14 @@ import (
 )
 
 // 沙箱网络隔离策略: 未启用网络时使用 none; 启用时接入关闭容器互通 (enable_icc=false) 的 bridge 网络,
-// 容器每次启动后经特权执行 helper block 写入宿主机地址不可达路由 (容器内无 NET_ADMIN 无法恢复), 并移除 NET_RAW 防止原始帧绕过.
+// 容器每次启动后由宿主拉起共享其网络命名空间的一次性辅助容器运行 helper block, 写入宿主机与云元数据不可达路由 (容器内无 NET_ADMIN 无法恢复), 并移除 NET_RAW 防止原始帧绕过.
 const sandboxNetwork = "ocellus-sandbox"
 
-// capDrop 移除容器危险能力: MKNOD 防止在挂载工作目录内创建设备文件, NET_RAW 防止绕过路由隔离.
+// capDrop 移除容器危险能力: MKNOD 防止在挂载工作目录内创建设备文件, NET_RAW 防止绕过路由隔离; 其余默认能力留给安装软件包等常规操作.
 var capDrop = []string{"MKNOD", "NET_RAW"}
+
+// noNewPrivileges 禁止容器进程经 setuid 或文件能力提权.
+const noNewPrivileges = "no-new-privileges"
 
 func (cfg Config) networkMode() container.NetworkMode {
 	if cfg.Network {
@@ -54,17 +56,10 @@ func hostAddrs() []string {
 	return out
 }
 
-// block 在容器每次新启动后写入宿主机不可达路由 (幂等替换).
-func (b *Box) block(ctx context.Context) error {
-	if err := b.installHelper(ctx); err != nil {
-		return err
-	}
-	var stdout, stderr bytes.Buffer
-	code, err := b.api.run(ctx, b.cfg.Name, true, append([]string{helperPath, "block"}, hostAddrs()...), nil, "/", nil, &stdout, &stderr)
-	if err == nil && code != 0 {
-		err = fmt.Errorf("exit %d: %s", code, strings.TrimSpace(stderr.String()))
-	}
-	if err != nil {
+// block 在容器每次新启动后写入宿主机不可达路由 (幂等替换); 执行的程序来自辅助容器自身, 沙箱容器内进程无从篡改.
+func (b *Box) block(ctx context.Context, run string) error {
+	id, _, _ := strings.Cut(run, "@")
+	if err := b.api.block(ctx, id, b.cfg.Image, hostAddrs()); err != nil {
 		return fmt.Errorf("sandbox: keep the container off the host's network: %w", err)
 	}
 	return nil

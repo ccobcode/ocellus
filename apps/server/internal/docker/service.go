@@ -21,6 +21,12 @@ import (
 
 var ErrContainerGone = errors.New("container is not running")
 
+const (
+	// helperPath 为容器辅助程序 (cmd/ocellus-workspace) 在容器内的路径.
+	helperPath = "/usr/local/bin/ocellus-workspace"
+	roleBlock  = "block"
+)
+
 type File struct {
 	Path string
 	Mode int64
@@ -173,35 +179,69 @@ func tarFiles(files []File) (io.Reader, error) {
 	return &buf, nil
 }
 
-func (c *Client) Exec(ctx context.Context, id string, privileged bool, cmd ...string) error {
+// Block 以共享容器 id 网络命名空间的一次性辅助容器运行 helper block (见 runtime/sandbox): 仅授予 NET_ADMIN 并启用 no-new-privileges,
+// 程序写入辅助容器自身 (取自 image) 的文件系统, 目标容器内进程无法替换被执行的程序; 非零退出返回 stderr.
+func (c *Client) Block(ctx context.Context, id, image string, helper []byte, targets []string) error {
 	cli, err := c.open(c.resolveSocket())
 	if err != nil {
 		return EngineError{err}
 	}
-	created, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{Privileged: privileged, AttachStdout: true, AttachStderr: true, Cmd: cmd})
+	return block(ctx, cli, id, image, helper, targets)
+}
+
+func block(ctx context.Context, cli *client.Client, id, image string, helper []byte, targets []string) error {
+	created, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config: &container.Config{
+			Image:        image,
+			User:         "0:0",
+			Entrypoint:   []string{helperPath, "block"},
+			Cmd:          targets,
+			AttachStdout: true,
+			AttachStderr: true,
+			Labels:       map[string]string{"ocellus.role": roleBlock},
+		},
+		HostConfig: &container.HostConfig{
+			NetworkMode: container.NetworkMode("container:" + id),
+			CapDrop:     []string{"ALL"},
+			CapAdd:      []string{"NET_ADMIN"},
+			SecurityOpt: []string{"no-new-privileges"},
+		},
+	})
 	if err != nil {
-		return execErr(err)
+		return EngineError{fmt.Errorf("create the block helper container: %w", err)}
 	}
-	attached, err := cli.ExecAttach(ctx, created.ID, client.ExecAttachOptions{})
+	defer func() {
+		cleanCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+		defer cancel()
+		_, _ = cli.ContainerRemove(cleanCtx, created.ID, client.ContainerRemoveOptions{Force: true})
+	}()
+	archive, err := tarFiles([]File{{Path: helperPath, Mode: 0o755, Data: helper}})
+	if err != nil {
+		return EngineError{err}
+	}
+	if _, err := cli.CopyToContainer(ctx, created.ID, client.CopyToContainerOptions{DestinationPath: "/", Content: archive}); err != nil {
+		return EngineError{fmt.Errorf("copy the helper into the block container: %w", err)}
+	}
+	attached, err := cli.ContainerAttach(ctx, created.ID, client.ContainerAttachOptions{Stream: true, Stdout: true, Stderr: true})
 	if err != nil {
 		return EngineError{err}
 	}
 	defer attached.Close()
 	stop := context.AfterFunc(ctx, attached.Close)
 	defer stop()
-	var stderr bytes.Buffer
-	if _, err := stdcopy.StdCopy(io.Discard, &stderr, attached.Reader); err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		return EngineError{err}
+	if _, err := cli.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
+		return EngineError{fmt.Errorf("start the block helper container: %w", err)}
 	}
-	res, err := cli.ExecInspect(ctx, created.ID, client.ExecInspectOptions{})
+	var stderr bytes.Buffer
+	if _, err := stdcopy.StdCopy(io.Discard, &stderr, attached.Reader); err != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	code, err := containerExitCode(ctx, cli, created.ID)
 	if err != nil {
 		return EngineError{err}
 	}
-	if res.ExitCode != 0 {
-		return fmt.Errorf("%s exited %d: %s", cmd[0], res.ExitCode, strings.TrimSpace(stderr.String()))
+	if code != 0 {
+		return fmt.Errorf("%s block exited %d: %s", helperPath, code, strings.TrimSpace(stderr.String()))
 	}
 	return nil
 }
@@ -303,4 +343,16 @@ func (c *Client) RemoveContainer(ctx context.Context, id string) error {
 		return EngineError{err}
 	}
 	return nil
+}
+
+// HostAddrs 返回宿主机各网卡的非回环地址, 作为容器 block 的不可达路由目标.
+func HostAddrs() []string {
+	addrs, _ := net.InterfaceAddrs()
+	var out []string
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() {
+			out = append(out, n.IP.String())
+		}
+	}
+	return out
 }

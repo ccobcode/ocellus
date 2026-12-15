@@ -47,7 +47,7 @@ func TestContainerMatchesImageID(t *testing.T) {
 	info := &container.InspectResponse{
 		Image:      "sha256:new",
 		Config:     &container.Config{WorkingDir: WorkspaceMountPath(dir)},
-		HostConfig: &container.HostConfig{NetworkMode: "none", CapDrop: []string{"MKNOD", "NET_RAW"}},
+		HostConfig: &container.HostConfig{NetworkMode: "none", CapDrop: []string{"MKNOD", "NET_RAW"}, SecurityOpt: []string{"no-new-privileges:true"}},
 		Mounts:     []container.MountPoint{{Type: mount.TypeBind, Source: dir, Destination: WorkspaceMountPath(dir), RW: true}},
 	}
 	cfg := Config{Image: "ocellus-sandbox:latest", Dir: dir}
@@ -69,6 +69,10 @@ func TestContainerMatchesImageID(t *testing.T) {
 	info.HostConfig.NetworkMode, info.HostConfig.CapDrop = "none", []string{"MKNOD"}
 	if containerMatches(info, cfg, "sha256:new") {
 		t.Fatal("没去掉 NET_RAW 的容器应当重建")
+	}
+	info.HostConfig.CapDrop, info.HostConfig.SecurityOpt = []string{"MKNOD", "NET_RAW"}, nil
+	if containerMatches(info, cfg, "sha256:new") {
+		t.Fatal("没开 no-new-privileges 的容器应当重建")
 	}
 }
 

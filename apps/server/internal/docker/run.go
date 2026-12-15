@@ -82,6 +82,12 @@ type BridgeRelaySpec struct {
 	ServeConn  func(ctx context.Context, conn net.Conn)
 }
 
+// BlockSpec 在规则启动前为一次性容器写入宿主机不可达路由 (见 Client.Block); Helper 为容器镜像架构的辅助程序.
+type BlockSpec struct {
+	Helper  []byte
+	Targets []string
+}
+
 type RunSpec struct {
 	Name        string
 	Image       string
@@ -96,6 +102,7 @@ type RunSpec struct {
 	Network     string
 	NetworkRole string
 	BridgeRelay *BridgeRelaySpec
+	Block       *BlockSpec
 	Limits      Limits
 	Timeout     time.Duration
 }
@@ -244,8 +251,9 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 	}
 
 	runSpec := spec
-	if spec.BridgeRelay != nil {
-		// 先用 sleep infinity 常驻, 确保 bridge-relay 绑定好回环后再经 Exec 执行实际规则, 消除竞态.
+	resident := spec.BridgeRelay != nil || spec.Block != nil
+	if resident {
+		// 先用 sleep infinity 常驻, 隔离宿主路由并绑定好 bridge-relay 回环后再经 Exec 执行实际规则, 消除竞态.
 		runSpec.Entrypoint = []string{"sleep", "infinity"}
 		runSpec.Stdin = nil
 	}
@@ -304,8 +312,8 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 		defer cancelExec()
 	}
 
-	if spec.BridgeRelay != nil {
-		return c.runOnceWithBridgeRelay(ctx, execCtx, cli, id, spec, onChunk)
+	if resident {
+		return c.runResident(ctx, execCtx, cli, id, spec, onChunk)
 	}
 
 	attached, err := cli.ContainerAttach(execCtx, id, client.ContainerAttachOptions{
@@ -315,14 +323,14 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 		Stderr: true,
 	})
 	if err != nil {
-		return RunOutcome{}, classifyRunErr(ctx, execCtx, fmt.Errorf("attach container: %w", err))
+		return RunOutcome{}, runFailure(ctx, execCtx, fmt.Errorf("attach container: %w", err))
 	}
 	defer attached.Close()
 	stopAttach := context.AfterFunc(execCtx, attached.Close)
 	defer stopAttach()
 
 	if _, err := cli.ContainerStart(execCtx, id, client.ContainerStartOptions{}); err != nil {
-		return RunOutcome{}, classifyRunErr(ctx, execCtx, fmt.Errorf("start container: %w", err))
+		return RunOutcome{}, runFailure(ctx, execCtx, fmt.Errorf("start container: %w", err))
 	}
 
 	if len(spec.Stdin) > 0 {
@@ -347,20 +355,37 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 
 	code, err := containerExitCode(execCtx, cli, id)
 	if err != nil {
-		return RunOutcome{}, classifyRunErr(ctx, execCtx, err)
+		return RunOutcome{}, runFailure(ctx, execCtx, err)
 	}
 	return RunOutcome{ExitCode: code}, nil
 }
 
-func (c *Client) runOnceWithBridgeRelay(parentCtx, execCtx context.Context, cli *client.Client, id string, spec RunSpec, onChunk func([]byte)) (RunOutcome, error) {
+// runResident 启动常驻容器, 按需隔离宿主路由与挂载网桥中继, 再经 Exec 执行规则入口.
+func (c *Client) runResident(parentCtx, execCtx context.Context, cli *client.Client, id string, spec RunSpec, onChunk func([]byte)) (RunOutcome, error) {
 	if _, err := cli.ContainerStart(execCtx, id, client.ContainerStartOptions{}); err != nil {
-		return RunOutcome{}, classifyRunErr(parentCtx, execCtx, fmt.Errorf("start container: %w", err))
+		return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("start container: %w", err))
 	}
-	relayConn, err := c.DialExec(execCtx, id, spec.BridgeRelay.HelperPath, "bridge-relay", spec.BridgeRelay.ListenAddr)
+	if spec.Block != nil {
+		if err := block(execCtx, cli, id, spec.Image, spec.Block.Helper, spec.Block.Targets); err != nil {
+			return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("keep the rule container off the host's network: %w", err))
+		}
+	}
+	if spec.BridgeRelay != nil {
+		stop, err := c.attachBridgeRelay(execCtx, parentCtx, id, spec.BridgeRelay)
+		if err != nil {
+			return RunOutcome{}, err
+		}
+		defer stop()
+	}
+	return execRule(parentCtx, execCtx, cli, id, spec, onChunk)
+}
+
+// attachBridgeRelay 在容器回环启动 bridge-relay 并经 yamux 将连接交给宿主网桥服务, 返回停止函数.
+func (c *Client) attachBridgeRelay(execCtx, parentCtx context.Context, id string, relay *BridgeRelaySpec) (func(), error) {
+	relayConn, err := c.DialExec(execCtx, id, relay.HelperPath, "bridge-relay", relay.ListenAddr)
 	if err != nil {
-		return RunOutcome{}, classifyRunErr(parentCtx, execCtx, fmt.Errorf("start bridge relay: %w", err))
+		return nil, runFailure(parentCtx, execCtx, fmt.Errorf("start bridge relay: %w", err))
 	}
-	defer relayConn.Close()
 
 	stopMagic := context.AfterFunc(execCtx, func() { _ = relayConn.Close() })
 	_ = relayConn.SetReadDeadline(time.Now().Add(10 * time.Second))
@@ -369,10 +394,11 @@ func (c *Client) runOnceWithBridgeRelay(parentCtx, execCtx context.Context, cli 
 	stopMagic()
 	_ = relayConn.SetReadDeadline(time.Time{})
 	if rerr != nil || string(magic[:]) != "OBR1" {
+		_ = relayConn.Close()
 		if rerr != nil {
-			return RunOutcome{}, classifyRunErr(parentCtx, execCtx, fmt.Errorf("bridge relay handshake: %w", rerr))
+			return nil, runFailure(parentCtx, execCtx, fmt.Errorf("bridge relay handshake: %w", rerr))
 		}
-		return RunOutcome{}, EngineError{fmt.Errorf("unexpected bridge relay handshake %q", string(magic[:]))}
+		return nil, EngineError{fmt.Errorf("unexpected bridge relay handshake %q", string(magic[:]))}
 	}
 
 	ycfg := yamux.DefaultConfig()
@@ -381,11 +407,10 @@ func (c *Client) runOnceWithBridgeRelay(parentCtx, execCtx context.Context, cli 
 	ycfg.KeepAliveInterval = 20 * time.Second
 	sess, err := yamux.Server(relayConn, ycfg)
 	if err != nil {
-		return RunOutcome{}, EngineError{fmt.Errorf("bridge relay mux: %w", err)}
+		_ = relayConn.Close()
+		return nil, EngineError{fmt.Errorf("bridge relay mux: %w", err)}
 	}
-	defer sess.Close()
 	rctx, stopRelay := context.WithCancel(execCtx)
-	defer stopRelay()
 	go func() {
 		stop := context.AfterFunc(rctx, func() { _ = sess.Close() })
 		defer stop()
@@ -394,10 +419,18 @@ func (c *Client) runOnceWithBridgeRelay(parentCtx, execCtx context.Context, cli 
 			if err != nil {
 				return
 			}
-			go spec.BridgeRelay.ServeConn(rctx, stream)
+			go relay.ServeConn(rctx, stream)
 		}
 	}()
+	return func() {
+		stopRelay()
+		_ = sess.Close()
+		_ = relayConn.Close()
+	}, nil
+}
 
+// execRule 在常驻容器内执行规则入口 (携带标准输入, 环境与工作目录), 流式输出并返回退出码.
+func execRule(parentCtx, execCtx context.Context, cli *client.Client, id string, spec RunSpec, onChunk func([]byte)) (RunOutcome, error) {
 	created, err := cli.ExecCreate(execCtx, id, client.ExecCreateOptions{
 		AttachStdin:  len(spec.Stdin) > 0,
 		AttachStdout: true,
@@ -407,11 +440,11 @@ func (c *Client) runOnceWithBridgeRelay(parentCtx, execCtx context.Context, cli 
 		WorkingDir:   spec.WorkingDir,
 	})
 	if err != nil {
-		return RunOutcome{}, classifyRunErr(parentCtx, execCtx, fmt.Errorf("create rule exec: %w", err))
+		return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("create rule exec: %w", err))
 	}
 	attached, err := cli.ExecAttach(execCtx, created.ID, client.ExecAttachOptions{})
 	if err != nil {
-		return RunOutcome{}, classifyRunErr(parentCtx, execCtx, fmt.Errorf("attach rule exec: %w", err))
+		return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("attach rule exec: %w", err))
 	}
 	defer attached.Close()
 	stopAttach := context.AfterFunc(execCtx, attached.Close)
@@ -437,9 +470,20 @@ func (c *Client) runOnceWithBridgeRelay(parentCtx, execCtx context.Context, cli 
 	}
 	res, err := cli.ExecInspect(execCtx, created.ID, client.ExecInspectOptions{})
 	if err != nil {
-		return RunOutcome{}, classifyRunErr(parentCtx, execCtx, err)
+		return RunOutcome{}, runFailure(parentCtx, execCtx, err)
 	}
 	return RunOutcome{ExitCode: res.ExitCode}, nil
+}
+
+// runFailure 归类拿不到规则退出码的失败: 取消或超时, 其余一律为引擎错误 (连接读到 EOF 等不得当作规则以 0 退出).
+func runFailure(parent, execCtx context.Context, err error) error {
+	if parent.Err() != nil {
+		return ErrInterrupted
+	}
+	if errors.Is(execCtx.Err(), context.DeadlineExceeded) {
+		return ErrTimeout
+	}
+	return EngineError{err}
 }
 
 func classifyRunErr(parent, execCtx context.Context, err error) error {
@@ -568,7 +612,10 @@ func buildRunConfigs(spec RunSpec) (*container.Config, *container.HostConfig, er
 	}
 	if spec.Network != "" {
 		hostCfg.NetworkMode = container.NetworkMode(spec.Network)
-		// 屏蔽宿主机与云元数据魔术域名, 防止规则容器借宿主机别名触达本地管理面.
+	}
+	if spec.Network != "" && spec.Block == nil {
+		// 未隔离宿主路由时屏蔽宿主机与云元数据魔术域名, 防止规则容器借宿主机别名触达本地管理面;
+		// 隔离时保留原始解析, 供 block 解析真实地址写入不可达路由.
 		hostCfg.ExtraHosts = []string{
 			"host.docker.internal:127.0.0.1",
 			"gateway.docker.internal:127.0.0.1",

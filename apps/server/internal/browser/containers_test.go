@@ -23,15 +23,19 @@ import (
 type fakeEngine struct {
 	mu       sync.Mutex
 	imageErr error
-	execErr  error
+	blockErr error
 	seq      int
 	ctrs     map[string]*fakeCtr
 	shared   *fakeBrowserServer
 	sharedTS *httptest.Server
 	runs     []docker.ServiceSpec
-	execs    [][]string
+	blocks   []fakeBlock
 	removed  []string
+	// runGate 不为空时, RunService 先等它关闭 (模拟启动中).
+	runGate chan struct{}
 }
+
+type fakeBlock struct{ id, image, helper string }
 
 type fakeCtr struct {
 	id      string
@@ -53,6 +57,12 @@ func (e *fakeEngine) ImageArch(context.Context, string) (string, error) {
 }
 
 func (e *fakeEngine) RunService(_ context.Context, spec docker.ServiceSpec) (string, error) {
+	e.mu.Lock()
+	gate := e.runGate
+	e.mu.Unlock()
+	if gate != nil {
+		<-gate
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	for id, c := range e.ctrs {
@@ -77,16 +87,14 @@ func (e *fakeEngine) RunService(_ context.Context, spec docker.ServiceSpec) (str
 	return c.id, nil
 }
 
-func (e *fakeEngine) Exec(_ context.Context, id string, privileged bool, cmd ...string) error {
+func (e *fakeEngine) Block(_ context.Context, id, image string, helper []byte, targets []string) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if c := e.ctrs[id]; c == nil || !c.running {
 		return docker.ErrContainerGone
 	}
-	if privileged {
-		e.execs = append(e.execs, cmd)
-	}
-	return e.execErr
+	e.blocks = append(e.blocks, fakeBlock{id: id, image: image, helper: string(helper)})
+	return e.blockErr
 }
 
 func (e *fakeEngine) DialExec(ctx context.Context, id string, cmd ...string) (net.Conn, error) {
@@ -273,7 +281,8 @@ func TestPoolStartsOnDemandAndReuses(t *testing.T) {
 	if spec.Image != Image || spec.Network != containerNetwork || spec.Name != p.name(7) || !strings.HasPrefix(spec.Name, "ocellus-") {
 		t.Fatalf("spec = %+v", spec)
 	}
-	if spec.Labels[labelRole] != containerRole || spec.Labels[labelOrg] != "7" || spec.Labels[labelInstance] != p.instance || spec.Labels[labelCode] == "" {
+	if spec.Labels[labelRole] != containerRole || spec.Labels[labelOrg] != "7" || spec.Labels[labelInstance] != p.instance || spec.Labels[labelCode] == "" ||
+		spec.Labels[labelStrict] != "false" {
 		t.Fatalf("labels = %v", spec.Labels)
 	}
 	if spec.Limits.NanoCPUs != 2e9 || spec.Limits.MemoryBytes != 2<<30 || spec.Limits.PidsLimit != 1024 || spec.ShmBytes != 512<<20 {
@@ -288,8 +297,8 @@ func TestPoolStartsOnDemandAndReuses(t *testing.T) {
 	if tok := envValue(spec.Env, "BROWSER_TOKEN"); len(tok) != 64 || envValue(spec.Env, "BROWSER_LISTEN_ADDR") != serviceAddr {
 		t.Fatalf("env = %v", spec.Env)
 	}
-	if len(eng.execs) != 1 || eng.execs[0][0] != helperPath || eng.execs[0][1] != "block" || !slices.Contains(eng.execs[0], "169.254.0.0/16") {
-		t.Fatalf("privileged execs = %v", eng.execs)
+	if len(eng.blocks) != 1 || eng.blocks[0].image != Image || eng.blocks[0].helper != "helper-arm64" || eng.ctrs[eng.blocks[0].id] == nil {
+		t.Fatalf("blocks = %+v", eng.blocks)
 	}
 
 	mustAcquire(t, p, 8)
@@ -390,6 +399,69 @@ func TestPoolReconcileAdoptsOrRemovesStrays(t *testing.T) {
 	}
 }
 
+// 组织网桥策略在进程停机期间改成 strict: 重启对账不接管按旧策略 (有网络) 建的容器, 删掉它.
+func TestPoolReconcileSkipsContainersOfAnotherBridgePolicy(t *testing.T) {
+	cfg := testConfig(t)
+	eng := newFakeEngine()
+	t.Cleanup(eng.close)
+	mustAcquire(t, newPool(eng, cfg), 1)
+
+	cfg.BridgePolicy = func(context.Context, int64) (bool, bool) { return true, true }
+	after := newPool(eng, cfg)
+	after.sweep(context.Background())
+	if after.hasContainer(1) || eng.container(1) != nil {
+		t.Fatalf("a container built under another bridge policy was adopted")
+	}
+	mustAcquire(t, after, 1)
+	if spec := eng.container(1).spec; spec.Network != "none" || spec.Labels[labelStrict] != "true" {
+		t.Fatalf("the replacement is not a strict container: %+v", spec)
+	}
+}
+
+// 删除时组织容器还在启动: 等它启动完再删, 它不留在池里.
+func TestPoolRemoveWaitsForAStartingContainer(t *testing.T) {
+	p, eng := newTestPool(t)
+	gate := make(chan struct{})
+	eng.mu.Lock()
+	eng.runGate = gate
+	eng.mu.Unlock()
+	started := make(chan error, 1)
+	go func() {
+		c, err := p.acquire(context.Background(), 1, true)
+		if err == nil {
+			p.release(c)
+		}
+		started <- err
+	}()
+	for {
+		p.mu.Lock()
+		starting := p.starting[1] != nil
+		p.mu.Unlock()
+		if starting {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	removed := make(chan struct{})
+	go func() {
+		p.remove(context.Background(), 1)
+		close(removed)
+	}()
+	select {
+	case <-removed:
+		t.Fatalf("remove returned while the container was still starting")
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(gate)
+	if err := <-started; err != nil {
+		t.Fatal(err)
+	}
+	<-removed
+	if p.hasContainer(1) || eng.container(1) != nil {
+		t.Fatalf("a container that was starting during removal survived it")
+	}
+}
+
 // 容器崩溃: 宿主连不进去时记下它没了, 不拉起的调用得到 errNoContainer, 拉起的调用换一个新容器.
 func TestPoolReplacesCrashedContainer(t *testing.T) {
 	p, eng := newTestPool(t)
@@ -421,14 +493,14 @@ func TestPoolStartFailures(t *testing.T) {
 		t.Fatalf("health with a missing image = %v", err)
 	}
 	eng.imageErr = nil
-	eng.execErr = errors.New("operation not permitted")
+	eng.blockErr = errors.New("operation not permitted")
 	if _, err := p.acquire(ctx, 1, true); !errors.Is(err, ErrUnavailable) || !strings.Contains(err.Error(), "off the host's network") {
 		t.Fatalf("failed block = %v", err)
 	}
 	if eng.container(1) != nil {
 		t.Fatalf("a container whose network block failed was kept")
 	}
-	eng.execErr = nil
+	eng.blockErr = nil
 	if err := os.Remove(filepath.Join(p.cfg.ServiceDir, "server.mjs")); err != nil {
 		t.Fatal(err)
 	}

@@ -53,6 +53,8 @@ var (
 type Runner interface {
 	LocalImageTags(ctx context.Context) (map[string]bool, error)
 	HasImage(ctx context.Context, imageRef string) (bool, error)
+	// ImageArch 返回本地镜像的 CPU 架构, 用于挑选放入规则容器的辅助程序.
+	ImageArch(ctx context.Context, imageRef string) (string, error)
 	CleanupByLabel(ctx context.Context, labels map[string]string) (int, error)
 	RunOnce(ctx context.Context, spec docker.RunSpec, onChunk func([]byte)) (docker.RunOutcome, error)
 }
@@ -148,10 +150,9 @@ func TempDir(runtimeDir string) string {
 }
 
 type bridgeSupport struct {
-	helperArch func(ctx context.Context, imageRef string) (string, error)
-	helperBin  func(arch string) ([]byte, error)
-	serveConn  func(ctx context.Context, orgID int64, conn net.Conn)
-	policy     func(ctx context.Context, orgID int64) (hasDefault, strict bool)
+	helperBin func(arch string) ([]byte, error)
+	serveConn func(ctx context.Context, orgID int64, conn net.Conn)
+	policy    func(ctx context.Context, orgID int64) (hasDefault, strict bool)
 }
 
 type engine struct {
@@ -521,56 +522,63 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 	netMode := IsolatedNetwork
 	var extraFiles []docker.File
 	var relaySpec *docker.BridgeRelaySpec
+	var blockSpec *docker.BlockSpec
 
 	s.mu.Lock()
 	bs := s.bridge
 	s.mu.Unlock()
-	bridgeName := rt.ref
-	if bs != nil && bs.serveConn != nil && bs.helperBin != nil && bs.helperArch != nil {
-		if rt.proxied {
-			arch, aerr := bs.helperArch(ctx, imageRef)
-			if aerr != nil {
-				return RunResult{}, aerr
-			}
-			bin, berr := bs.helperBin(arch)
-			if berr != nil {
-				return RunResult{}, berr
-			}
-			const helperPath = "/usr/local/bin/ocellus-workspace"
-			const relayAddr = "127.0.0.1:1080"
-			extraFiles = []docker.File{{Path: helperPath, Mode: 0o755, Data: bin}}
-			orgID := rt.org
-			relaySpec = &docker.BridgeRelaySpec{
-				HelperPath: helperPath,
-				ListenAddr: relayAddr,
-				ServeConn: func(rctx context.Context, conn net.Conn) {
-					bs.serveConn(rctx, orgID, conn)
-				},
-			}
-			httpProxy := "http://" + relayAddr
-			socksProxy := "socks5h://" + relayAddr
-			if bridgeName != "" {
-				httpProxy = "http://" + bridgeName + ":@" + relayAddr
-				socksProxy = "socks5h://" + bridgeName + ":@" + relayAddr
-			}
-			envList = append(envList,
-				"http_proxy="+httpProxy,
-				"https_proxy="+httpProxy,
-				"all_proxy="+socksProxy,
-				"HTTP_PROXY="+httpProxy,
-				"HTTPS_PROXY="+httpProxy,
-				"ALL_PROXY="+socksProxy,
-				"no_proxy=127.0.0.1,localhost",
-				"NO_PROXY=127.0.0.1,localhost",
-			)
-			if rt.strict && len(portMappings) == 0 {
-				netMode = "none"
-			}
+	helperable := bs != nil && bs.helperBin != nil
+	relayed := helperable && bs.serveConn != nil && rt.proxied
+	if relayed && rt.strict && len(portMappings) == 0 {
+		netMode = "none"
+	}
+	var helper []byte
+	if helperable && (relayed || netMode != "none") {
+		arch, aerr := s.runner.ImageArch(ctx, imageRef)
+		if aerr != nil {
+			return RunResult{}, aerr
 		}
+		if helper, err = bs.helperBin(arch); err != nil {
+			return RunResult{}, err
+		}
+	}
+	// 联网且无宿主回调端口时隔离宿主路由; 回调端口的入站连接可能经网关转发 (docker-proxy), 隔离网关会断开回包.
+	if helper != nil && netMode != "none" && len(portMappings) == 0 {
+		blockSpec = &docker.BlockSpec{Helper: helper, Targets: docker.HostAddrs()}
+	}
+	bridgeName := rt.ref
+	if relayed {
+		const helperPath = "/usr/local/bin/ocellus-workspace"
+		const relayAddr = "127.0.0.1:1080"
+		extraFiles = []docker.File{{Path: helperPath, Mode: 0o755, Data: helper}}
+		orgID := rt.org
+		relaySpec = &docker.BridgeRelaySpec{
+			HelperPath: helperPath,
+			ListenAddr: relayAddr,
+			ServeConn: func(rctx context.Context, conn net.Conn) {
+				bs.serveConn(rctx, orgID, conn)
+			},
+		}
+		httpProxy := "http://" + relayAddr
+		socksProxy := "socks5h://" + relayAddr
+		if bridgeName != "" {
+			httpProxy = "http://" + bridgeName + ":@" + relayAddr
+			socksProxy = "socks5h://" + bridgeName + ":@" + relayAddr
+		}
+		envList = append(envList,
+			"http_proxy="+httpProxy,
+			"https_proxy="+httpProxy,
+			"all_proxy="+socksProxy,
+			"HTTP_PROXY="+httpProxy,
+			"HTTPS_PROXY="+httpProxy,
+			"ALL_PROXY="+socksProxy,
+			"no_proxy=127.0.0.1,localhost",
+			"NO_PROXY=127.0.0.1,localhost",
+		)
 	}
 
 	spec := docker.RunSpec{
-		Name:        fmt.Sprintf("ocellus-%s-oke-%s", s.instance, runTag[:min(12, len(runTag))]),
+		Name:        fmt.Sprintf("ocellus-%s-expkit-%s", s.instance, runTag[:min(12, len(runTag))]),
 		Image:       imageRef,
 		Entrypoint:  cp.profile.Entrypoint,
 		WorkingDir:  "/rule",
@@ -582,6 +590,7 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 		Network:     netMode,
 		NetworkRole: roleExpkit,
 		BridgeRelay: relaySpec,
+		Block:       blockSpec,
 		Labels: map[string]string{
 			labelRole:     roleExpkit,
 			labelInstance: s.instance,

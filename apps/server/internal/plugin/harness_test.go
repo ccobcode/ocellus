@@ -70,6 +70,7 @@ func (r *stubRunner) LocalImageTags(context.Context) (map[string]bool, error) {
 func (r *stubRunner) HasImage(_ context.Context, ref string) (bool, error) {
 	return r.images[ref], nil
 }
+func (r *stubRunner) ImageArch(context.Context, string) (string, error)              { return "amd64", nil }
 func (r *stubRunner) CleanupByLabel(context.Context, map[string]string) (int, error) { return 0, nil }
 func (r *stubRunner) RunOnce(ctx context.Context, spec docker.RunSpec, onChunk func([]byte)) (docker.RunOutcome, error) {
 	return r.runFn(ctx, spec, onChunk)

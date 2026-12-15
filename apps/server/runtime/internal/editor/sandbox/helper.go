@@ -8,8 +8,11 @@ import (
 	"embed"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
+	"github.com/moby/moby/api/pkg/stdcopy"
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 )
 
@@ -33,30 +36,108 @@ func HelperBinary(arch string) ([]byte, error) {
 	return io.ReadAll(r)
 }
 
-// install 按镜像架构将辅助程序写入容器 helperPath.
-func (d *dockerAPI) install(ctx context.Context, name, image string) error {
+// helperFor 按镜像架构取辅助程序.
+func (d *dockerAPI) helperFor(ctx context.Context, image string) ([]byte, error) {
 	info, err := d.ImageInspect(ctx, image)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	bin, err := HelperBinary(info.Architecture)
-	if err != nil {
-		return err
-	}
+	return HelperBinary(info.Architecture)
+}
+
+// helperArchive 将辅助程序打包为写入容器根目录的 tar 流.
+func helperArchive(bin []byte) (io.Reader, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
 	if err := tw.WriteHeader(&tar.Header{Name: helperPath[1:], Mode: 0o755, Size: int64(len(bin)), ModTime: time.Now()}); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := tw.Write(bin); err != nil {
-		return err
+		return nil, err
 	}
 	if err := tw.Close(); err != nil {
+		return nil, err
+	}
+	return &buf, nil
+}
+
+// install 按镜像架构将辅助程序写入容器 helperPath.
+func (d *dockerAPI) install(ctx context.Context, name, image string) error {
+	bin, err := d.helperFor(ctx, image)
+	if err != nil {
 		return err
 	}
-	_, err = d.CopyToContainer(ctx, name, client.CopyToContainerOptions{DestinationPath: "/", Content: &buf})
+	archive, err := helperArchive(bin)
 	if err != nil {
+		return err
+	}
+	if _, err := d.CopyToContainer(ctx, name, client.CopyToContainerOptions{DestinationPath: "/", Content: archive}); err != nil {
 		return fmt.Errorf("put the workspace helper into the sandbox: %w", err)
 	}
 	return nil
+}
+
+// block 以共享目标容器网络命名空间的一次性辅助容器运行 helper block: 仅授予 NET_ADMIN 并启用 no-new-privileges,
+// 程序写入辅助容器自身 (取自镜像) 的文件系统, 目标容器内进程无法替换被执行的程序. 非零退出时返回 stderr.
+func (d *dockerAPI) block(ctx context.Context, target, image string, args []string) error {
+	bin, err := d.helperFor(ctx, image)
+	if err != nil {
+		return err
+	}
+	archive, err := helperArchive(bin)
+	if err != nil {
+		return err
+	}
+	created, err := d.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config: &container.Config{
+			Image:        image,
+			User:         "0:0",
+			Entrypoint:   []string{helperPath, "block"},
+			Cmd:          args,
+			AttachStdout: true,
+			AttachStderr: true,
+			Labels:       map[string]string{labelRole: roleBlock},
+		},
+		HostConfig: &container.HostConfig{
+			NetworkMode: container.NetworkMode("container:" + target),
+			CapDrop:     []string{"ALL"},
+			CapAdd:      []string{"NET_ADMIN"},
+			SecurityOpt: []string{"no-new-privileges"},
+		},
+	})
+	if err != nil {
+		return err
+	}
+	defer func() {
+		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+		defer cancel()
+		_, _ = d.ContainerRemove(rctx, created.ID, client.ContainerRemoveOptions{Force: true})
+	}()
+	if _, err := d.CopyToContainer(ctx, created.ID, client.CopyToContainerOptions{DestinationPath: "/", Content: archive}); err != nil {
+		return err
+	}
+	attached, err := d.ContainerAttach(ctx, created.ID, client.ContainerAttachOptions{Stream: true, Stdout: true, Stderr: true})
+	if err != nil {
+		return err
+	}
+	defer attached.Close()
+	stop := context.AfterFunc(ctx, attached.Close)
+	defer stop()
+	if _, err := d.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
+		return err
+	}
+	var stderr bytes.Buffer
+	if _, err := stdcopy.StdCopy(io.Discard, &stderr, attached.Reader); err != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	wait := d.ContainerWait(ctx, created.ID, client.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
+	select {
+	case res := <-wait.Result:
+		if res.StatusCode != 0 {
+			return fmt.Errorf("exit %d: %s", res.StatusCode, strings.TrimSpace(stderr.String()))
+		}
+		return nil
+	case err := <-wait.Error:
+		return err
+	}
 }

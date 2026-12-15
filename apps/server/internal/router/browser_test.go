@@ -298,7 +298,9 @@ func (e *fakeBrowserEngine) RunService(_ context.Context, spec docker.ServiceSpe
 	return spec.Name, nil
 }
 
-func (e *fakeBrowserEngine) Exec(context.Context, string, bool, ...string) error { return nil }
+func (e *fakeBrowserEngine) Block(context.Context, string, string, []byte, []string) error {
+	return nil
+}
 
 // DialExec 连到假的浏览器服务; 容器里的出网中继 (bridge-relay) 只回答就绪握手, 之后不转发任何连接.
 func (e *fakeBrowserEngine) DialExec(ctx context.Context, _ string, cmd ...string) (net.Conn, error) {

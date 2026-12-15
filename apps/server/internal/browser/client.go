@@ -65,9 +65,19 @@ func (c *Client) waitReady(ctx context.Context, timeout time.Duration) error {
 }
 
 type apiErrorBody struct {
-	Error string `json:"error"`
-	Code  string `json:"code"`
+	Error                 string          `json:"error"`
+	Code                  string          `json:"code"`
+	UpdatedContextOptions *ContextOptions `json:"updated_context_options"`
 }
+
+// contextChangedError 包装失败的 eval: 脚本失败前 recreate() 已切换的上下文选项仍须落库, 休眠后按它复原.
+type contextChangedError struct {
+	options ContextOptions
+	err     error
+}
+
+func (e *contextChangedError) Error() string { return e.err.Error() }
+func (e *contextChangedError) Unwrap() error { return e.err }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, in any, out any) error {
 	var bodyReader io.Reader
@@ -110,6 +120,14 @@ func (c *Client) doJSON(ctx context.Context, method, path string, in any, out an
 func responseErr(status int, raw []byte) error {
 	var eb apiErrorBody
 	_ = json.Unmarshal(raw, &eb)
+	err := statusErr(status, eb, raw)
+	if eb.UpdatedContextOptions != nil {
+		return &contextChangedError{options: *eb.UpdatedContextOptions, err: err}
+	}
+	return err
+}
+
+func statusErr(status int, eb apiErrorBody, raw []byte) error {
 	msg := strings.TrimSpace(eb.Error)
 	if msg == "" {
 		msg = strings.TrimSpace(string(raw))

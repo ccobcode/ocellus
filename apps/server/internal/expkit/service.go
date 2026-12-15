@@ -72,7 +72,6 @@ type Assets interface {
 type Config struct {
 	RuntimeDir, BundledRulesDir, ExportHost, ExportDomain string
 	Runner                                                Runner
-	HelperArch                                            func(ctx context.Context, imageRef string) (string, error)
 	HelperBin                                             func(arch string) ([]byte, error)
 	ServeBridgeConn                                       func(ctx context.Context, orgID int64, conn net.Conn)
 	BridgePolicy                                          func(ctx context.Context, orgID int64) (hasDefault, strict bool)
@@ -104,7 +103,7 @@ type Service struct {
 func NewService(cfg Config, db *sql.DB, w *journal.Writer, p Ports) *Service {
 	e := newEngine(cfg.RuntimeDir, cfg.BundledRulesDir, cfg.ExportHost, cfg.ExportDomain, cfg.Runner)
 	if cfg.ServeBridgeConn != nil {
-		e.bridge = &bridgeSupport{helperArch: cfg.HelperArch, helperBin: cfg.HelperBin, serveConn: cfg.ServeBridgeConn, policy: cfg.BridgePolicy}
+		e.bridge = &bridgeSupport{helperBin: cfg.HelperBin, serveConn: cfg.ServeBridgeConn, policy: cfg.BridgePolicy}
 	}
 	return &Service{
 		engine: e, intakes: newIntakeStore(db), journal: w,
