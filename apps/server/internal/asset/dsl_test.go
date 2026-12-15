@@ -196,3 +196,16 @@ func TestSeedFingerprintsCompileWithObjectDSL(t *testing.T) {
 		}
 	}
 }
+
+func TestDSLUsesField(t *testing.T) {
+	for q, want := range map[string]bool{
+		`asset.organization_id=2`:                      true,
+		`host.tcp_port=80 || ASSET.organization_id!=3`: true,
+		`host.tcp_port=80 && http.title="x"`:           false,
+		`nginx`:                                        false,
+	} {
+		if got := dslUsesField(q, "asset.organization_id"); got != want {
+			t.Errorf("dslUsesField(%q) = %v, want %v", q, got, want)
+		}
+	}
+}

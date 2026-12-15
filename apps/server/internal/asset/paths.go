@@ -177,7 +177,7 @@ func (s *store) ListPaths(ctx context.Context, f PathFilter) (httpx.Page[Path], 
 		w.Add("method = $%d", m)
 	}
 	for _, tok := range strings.Fields(f.Query) {
-		w.Add("(host ILIKE $%[1]d OR path ILIKE $%[1]d OR description ILIKE $%[1]d OR remark ILIKE $%[1]d)", "%"+likeEscaper.Replace(tok)+"%")
+		w.Add("(host ILIKE $%[1]d OR path ILIKE $%[1]d OR description ILIKE $%[1]d OR remark ILIKE $%[1]d)", pgdb.Contains(tok))
 	}
 	return pgdb.List(ctx, s.db, pathCols, "paths", w, pgdb.Order(f.Sort, map[string]string{"updated_at": "updated_at"}, "id"), f.Limit, f.Offset, scanPath)
 }

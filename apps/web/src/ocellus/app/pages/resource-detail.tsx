@@ -61,6 +61,7 @@ import {
     routePointText,
     StatusBadge,
     bridgeOption,
+    sourceMethodText,
     statusToVisual,
 } from "@/ocellus/components/status";
 import {
@@ -337,7 +338,7 @@ export function ResourceDetailPage({
                         ) : null}
                         {c.source_method ? (
                             <Fact label={t("detail.kv.sourceMethod")}>
-                                <span className="font-mono">{c.source_method}</span>
+                                <span>{sourceMethodText(t, c.source_method)}</span>
                             </Fact>
                         ) : null}
                         {c.source_host_key ? (

@@ -244,20 +244,17 @@ func mountProbes(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /api/v1/probe-rules", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
 		limit, offset := q.Page(50, 200)
-		if q.Fail(w) {
-			return
-		}
 		f := probe.RuleFilter{
-			Name:     q.Get("name"),
+			Query:    q.Get("q"),
 			Kind:     q.Get("kind"),
 			Category: q.Get("category"),
+			Enabled:  q.OptBool("enabled"),
 			Limit:    limit,
 			Offset:   offset,
 			Sort:     q.Get("sort"),
 		}
-		if es := q.Get("enabled"); es != "" {
-			enabled := es == "true" || es == "1"
-			f.Enabled = &enabled
+		if q.Fail(w) {
+			return
 		}
 		page, err := d.Probes.ListRules(r.Context(), f)
 		if err != nil {

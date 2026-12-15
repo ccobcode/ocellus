@@ -3,6 +3,7 @@ package asset
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/ccobcode/ocellus/internal/rule"
 	"github.com/ccobcode/ocellus/runtime/httpx"
@@ -59,5 +60,35 @@ func (s *Service) GetMemberHost(ctx context.Context, raw string, orgID int64) (*
 		return nil, NotFoundError{Msg: fmt.Sprintf("host %s is not in this organization; register it to add it", h.Key),
 			Key: "host.notMember", Args: map[string]any{"host": h.Key}}
 	}
-	return s.store.GetHost(ctx, h.Key, orgID)
+	d, err := s.store.GetHost(ctx, h.Key, orgID)
+	if err != nil {
+		return nil, err
+	}
+	return d, s.scopeHostDetail(ctx, d, orgID)
+}
+
+// scopeHostDetail 将主机详情裁剪到组织视野: 归属只留本组织, 平面只留组织可用的, 站点只留所在主机对组织可见的;
+// 跨主机关联 (同证书, 同图标, 同 ASN) 遍及全部组织, 整体不返回.
+func (s *Service) scopeHostDetail(ctx context.Context, d *HostDetail, orgID int64) error {
+	d.Host.Organizations = []int64{orgID}
+	netIDs := make([]int64, len(d.Networks))
+	for i, n := range d.Networks {
+		netIDs[i] = n.NetworkID
+	}
+	usable, err := s.UsableNetworks(ctx, orgID, netIDs)
+	if err != nil {
+		return err
+	}
+	d.Networks = slices.DeleteFunc(d.Networks, func(n HostNetwork) bool { return !usable[n.NetworkID] })
+	siteIDs := make([]int64, len(d.Sites))
+	for i, sr := range d.Sites {
+		siteIDs[i] = sr.ID
+	}
+	visible, err := s.store.sitesInOrganization(ctx, orgID, siteIDs)
+	if err != nil {
+		return err
+	}
+	d.Sites = slices.DeleteFunc(d.Sites, func(sr SiteRef) bool { return !visible[sr.ID] })
+	d.Related = emptyRelated()
+	return nil
 }

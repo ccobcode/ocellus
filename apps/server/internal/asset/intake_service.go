@@ -1,6 +1,7 @@
 package asset
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -218,7 +219,7 @@ func (s *Service) ApproveFingerprintIntake(ctx context.Context, by journal.Actor
 		return FingerprintIntake{}, err
 	}
 	s.retireForm(ctx, cur.FormSessionID)
-	sessionID, err := s.ports.Forms.StartForm(ctx, organization.AuthorWorkspaceID, FingerprintAuthorRole, FormatFingerprintAuthorInput(cur, cmpOr(note, cur.ReviewNote)))
+	sessionID, err := s.ports.Forms.StartForm(ctx, organization.AuthorWorkspaceID, FingerprintAuthorRole, FormatFingerprintAuthorInput(cur, cmp.Or(note, cur.ReviewNote)))
 	if err != nil {
 		// 启动失败时清零 form_session_id 并保留 authoring 状态以支持重试.
 		_ = s.setFormSession(context.WithoutCancel(ctx), by, id, cur.FormSessionID, 0)
@@ -425,17 +426,7 @@ func (s *Service) GetFingerprintIntake(ctx context.Context, id int64) (Fingerpri
 }
 
 func (s *Service) ListFingerprintIntakes(ctx context.Context, status string, limit, offset int) (FingerprintIntakeList, error) {
-	all, err := s.store.ListFingerprintIntakes(ctx, status)
-	if err != nil {
-		return FingerprintIntakeList{}, err
-	}
-	if limit <= 0 {
-		limit = 50
-	}
-	limit = min(limit, 200)
-	from := min(max(offset, 0), len(all.Items))
-	to := min(from+limit, len(all.Items))
-	return FingerprintIntakeList{Items: all.Items[from:to], Total: len(all.Items), Counts: all.Counts}, nil
+	return s.store.ListFingerprintIntakes(ctx, status, limit, offset)
 }
 
 func (s *Service) OpenFingerprintIntakeCount(ctx context.Context) (int64, error) {

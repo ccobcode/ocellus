@@ -136,8 +136,6 @@ func (e ExcludedError) ErrorKey() (string, map[string]any) {
 	return "exclusion.matched", map[string]any{"target": e.Target, "kind": e.Rule.Kind, "pattern": e.Rule.Pattern, "reason": e.Rule.Reason}
 }
 
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
 const exclusionCols = `id, organization_id, kind, pattern, category, action, reason, enabled, expires_at, created_at, updated_at`
 
 func scanExclusion(scan func(...any) error) (Exclusion, error) {
@@ -188,7 +186,12 @@ func (s *store) invalidateExclusions(orgID int64) {
 	delete(s.exclCache.byOrg, orgID)
 }
 
-func (s *store) exclusionsOf(ctx context.Context, orgID int64) (*exclusionEntry, error) {
+type queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+// exclusionsOf 读缓存; 未命中时经 q 读库 (事务内调用传入该事务, 避免再占连接池).
+func (s *store) exclusionsOf(ctx context.Context, q queryer, orgID int64) (*exclusionEntry, error) {
 	if orgID < 0 {
 		orgID = 0
 	}
@@ -204,7 +207,7 @@ func (s *store) exclusionsOf(ctx context.Context, orgID int64) (*exclusionEntry,
 	if cached != nil {
 		list = cached.rules
 	} else {
-		rows, err := s.db.QueryContext(ctx,
+		rows, err := q.QueryContext(ctx,
 			`SELECT `+exclusionCols+` FROM exclusions WHERE organization_id = $1 AND enabled = TRUE ORDER BY id`, orgID)
 		if err != nil {
 			return nil, err
@@ -236,7 +239,7 @@ func (s *store) exclusionsOf(ctx context.Context, orgID int64) (*exclusionEntry,
 }
 
 func (s *store) ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclusion, error) {
-	e, err := s.exclusionsOf(ctx, orgID)
+	e, err := s.exclusionsOf(ctx, s.db, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +247,7 @@ func (s *store) ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclu
 }
 
 func (s *store) ExclusionSetFor(ctx context.Context, orgID int64) (*rule.ExclusionSet, error) {
-	e, err := s.exclusionsOf(ctx, orgID)
+	e, err := s.exclusionsOf(ctx, s.db, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -252,11 +255,15 @@ func (s *store) ExclusionSetFor(ctx context.Context, orgID int64) (*rule.Exclusi
 }
 
 func (s *store) MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error) {
-	set, err := s.ExclusionSetFor(ctx, orgID)
+	return s.matchExclusion(ctx, s.db, orgID, action, target)
+}
+
+func (s *store) matchExclusion(ctx context.Context, q queryer, orgID int64, action, target string) (*rule.Exclusion, error) {
+	e, err := s.exclusionsOf(ctx, q, orgID)
 	if err != nil {
 		return nil, err
 	}
-	if m, ok := set.Match(target, action); ok {
+	if m, ok := e.set.Match(target, action); ok {
 		return &m, nil
 	}
 	return nil, nil
@@ -306,7 +313,7 @@ func (s *store) ListExclusions(ctx context.Context, f ExclusionFilter) (httpx.Pa
 		w.Add("enabled = $%d", *f.Enabled)
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		pat := "%" + likeEscaper.Replace(q) + "%"
+		pat := pgdb.Contains(q)
 		w.Add("(pattern ILIKE $%[1]d OR reason ILIKE $%[1]d)", pat)
 	}
 	order := pgdb.Order(f.Sort, map[string]string{

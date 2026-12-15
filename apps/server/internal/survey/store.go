@@ -15,8 +15,6 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
 type store struct {
 	db *sql.DB
 }
@@ -128,7 +126,7 @@ func (st *store) List(ctx context.Context, f Filter) (httpx.Page[Survey], error)
 		w.Add("s.organization_id = $%d", f.OrganizationID)
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(s.host ILIKE $%[1]d OR s.remark ILIKE $%[1]d OR s.error ILIKE $%[1]d)", "%"+likeEscaper.Replace(q)+"%")
+		w.Add("(s.host ILIKE $%[1]d OR s.remark ILIKE $%[1]d OR s.error ILIKE $%[1]d)", pgdb.Contains(q))
 	}
 	return pgdb.List(ctx, st.db, surveyCols, surveyFrom, w, pgdb.Order(f.Sort, map[string]string{"created_at": "s.created_at", "finished_at": "s.finished_at"}, "s.id"), f.Limit, f.Offset, scanSurvey)
 }

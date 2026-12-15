@@ -16,6 +16,8 @@ import (
 
 type Exclusions interface {
 	MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error)
+	// MatchExclusionTx 同 MatchExclusion, 缓存未命中时在调用方事务内读库.
+	MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID int64, action, target string) (*rule.Exclusion, error)
 }
 
 type Organizations interface {

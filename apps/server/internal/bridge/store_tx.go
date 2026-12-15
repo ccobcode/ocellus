@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/pgdb"
@@ -119,26 +118,6 @@ func softDeleteTx(ctx context.Context, tx *journal.Tx, id int64) error {
 		return notFoundf("bridge %d not found", id)
 	}
 	return nil
-}
-
-func uniqueNameTx(ctx context.Context, tx *journal.Tx, orgID int64, preferred string) (string, error) {
-	for attempt := 0; attempt < 50; attempt++ {
-		cand := preferred
-		if attempt > 0 {
-			suffix := fmt.Sprintf("-%d", attempt+1)
-			cand = strings.TrimRight(preferred[:min(len(preferred), 63-len(suffix))], "-_") + suffix
-		}
-		var taken bool
-		if err := tx.QueryRowContext(ctx, `
-			SELECT EXISTS (SELECT 1 FROM bridges WHERE organization_id = $1 AND lower(name) = lower($2) AND deleted_at IS NULL)`,
-			orgID, cand).Scan(&taken); err != nil {
-			return "", err
-		}
-		if !taken {
-			return cand, nil
-		}
-	}
-	return strings.TrimRight(preferred[:min(len(preferred), 40)], "-_") + "-" + newAuthToken()[4:12], nil
 }
 
 func int64s(rows *sql.Rows, err error) ([]int64, error) {

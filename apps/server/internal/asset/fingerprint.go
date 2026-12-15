@@ -160,8 +160,8 @@ func (s *store) EnabledRules(ctx context.Context) (string, []rule.Rule, error) {
 
 func (s *store) ListFingerprints(ctx context.Context, f FingerprintFilter) (httpx.Page[Fingerprint], error) {
 	var w pgdb.Filter
-	if name := strings.TrimSpace(f.Name); name != "" {
-		w.Add("(name ILIKE $%[1]d OR key ILIKE $%[1]d)", "%"+likeEscaper.Replace(name)+"%")
+	if text := strings.TrimSpace(f.Query); text != "" {
+		w.Add("(name ILIKE $%[1]d OR key ILIKE $%[1]d)", pgdb.Contains(text))
 	}
 	if cat := strings.ToLower(strings.TrimSpace(f.Category)); cat != "" {
 		w.Add("category = $%d", cat)

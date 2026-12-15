@@ -67,12 +67,16 @@ func TestExclusionSetMatchingAndExpiry(t *testing.T) {
 	}
 
 	matches := map[string]int64{
-		"www.beijing.gov.cn":         1,
-		"https://gov.cn:443/path":    1,
-		"exact.example.com:8443":     2,
-		"10.20.30.40":                3,
-		"lan:host:9/10.20.1.2":       3,
-		"http://192.168.1.15:8080/a": 4,
+		"www.beijing.gov.cn":          1,
+		"https://gov.cn:443/path":     1,
+		"exact.example.com:8443":      2,
+		"10.20.30.40":                 3,
+		"lan:host:9/10.20.1.2":        3,
+		"http://192.168.1.15:8080/a":  4,
+		"example.gov.cn:8080/admin":   1,
+		"www.beijing.gov.cn/admin":    1,
+		"office/10.20.1.2":            3,
+		"vpc:aliyun:1:cn:v/10.20.1.3": 3,
 	}
 	for target, wantID := range matches {
 		got, ok := set.Match(target, ExclusionActionAll)
@@ -136,5 +140,18 @@ func TestExclusionSetMatchesByAction(t *testing.T) {
 	}
 	if _, err := NormalizeExclusionAction("browser"); err == nil {
 		t.Error("NormalizeExclusionAction(browser) should fail")
+	}
+}
+
+func TestExtractExclusionHostPrefersPlaneAddress(t *testing.T) {
+	for target, want := range map[string]string{
+		"private:123/10.0.0.5":      "10.0.0.5",
+		"local:host:1/192.168.1.2":  "192.168.1.2",
+		"example.gov.cn:8080/admin": "example.gov.cn",
+		"https://a.example/x":       "a.example",
+	} {
+		if got := ExtractExclusionHost(target); got != want {
+			t.Fatalf("ExtractExclusionHost(%q) = %q, want %q", target, got, want)
+		}
 	}
 }

@@ -44,11 +44,11 @@ const (
 	KindDomain = "domain"
 )
 
-// Method* 为派生主机写入 hosts.source_method 的派生方法名.
+// Method* 为派生主机写入 hosts.source_method 的派生方法键 (控制台按键翻译).
 const (
-	MethodDNS   = "DNS"
-	MethodCNAME = "CNAME"
-	MethodCert  = "证书"
+	MethodDNS   = "dns"
+	MethodCNAME = "cname"
+	MethodCert  = "cert"
 )
 
 // Payload 为测绘任务输入: ip 任务的 port/ports 限定扫描端口, domain 任务用于补充探测端口.

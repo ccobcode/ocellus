@@ -76,15 +76,14 @@ func (s *store) Get(ctx context.Context, id int64) (Organization, error) {
 	return item, err
 }
 
+// Issued 判断 id 是否已由组织序列发放 (组织删除后其编号仍视为已发放).
 func (s *store) Issued(ctx context.Context, id int64) (bool, error) {
-	var maxID sql.NullInt64
-	if err := s.db.QueryRowContext(ctx, `SELECT last_value FROM pg_get_serial_sequence('organizations', 'id')::regclass`).Scan(&maxID); err != nil {
-		// GENERATED ALWAYS AS IDENTITY 序列回退读取 pg_sequences.
-		var lastVal sql.NullInt64
-		_ = s.db.QueryRowContext(ctx, `SELECT last_value FROM pg_sequences WHERE schemaname = 'public' AND sequencename = 'organizations_id_seq'`).Scan(&lastVal)
-		return lastVal.Valid && id <= lastVal.Int64, nil
+	var last int64
+	var called bool
+	if err := s.db.QueryRowContext(ctx, `SELECT last_value, is_called FROM organizations_id_seq`).Scan(&last, &called); err != nil {
+		return false, err
 	}
-	return maxID.Valid && id <= maxID.Int64, nil
+	return id > 0 && (id < last || called && id == last), nil
 }
 
 func (s *store) WorkspaceIDs(ctx context.Context) ([]int64, error) {

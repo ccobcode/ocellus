@@ -214,7 +214,11 @@ func readSOCKS5Target(br *bufio.Reader) (string, error) {
 		return "", err
 	}
 	port := binary.BigEndian.Uint16(portBuf[:])
-	return net.JoinHostPort(host, strconv.Itoa(int(port))), nil
+	target := net.JoinHostPort(host, strconv.Itoa(int(port)))
+	if err := ValidTargetAddr(target); err != nil {
+		return "", err
+	}
+	return target, nil
 }
 
 func writeSOCKS5Reply(conn net.Conn, rep byte) {

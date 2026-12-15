@@ -602,8 +602,8 @@ func TestServiceCompleteAnchorsHostScopedExtractsReadInsideTheTarget(t *testing.
 
 	// 产出方报告在探测目标的环境里读到 (source_path 非空, 如读目标上的文件); 据此锚定, 不看父资源种类.
 	res := nodeapi.ProbeResult{Valid: true, Resources: []rule.ExtractedResource{
-		{Kind: "mysql", Address: "127.0.0.1:3306", Username: "root", Password: "x", SourcePath: "/app/.env", SourceMethod: "文件配置"},
-		{Kind: "postgresql", Address: "10.20.0.9:5432", Username: "app", Password: "y", SourcePath: "/app/.env", SourceMethod: "文件配置"},
+		{Kind: "mysql", Address: "127.0.0.1:3306", Username: "root", Password: "x", SourcePath: "/app/.env", SourceMethod: rule.SourceMethodConfigFile},
+		{Kind: "postgresql", Address: "10.20.0.9:5432", Username: "app", Password: "y", SourcePath: "/app/.env", SourceMethod: rule.SourceMethodConfigFile},
 	}}
 	complete := func(resource ResourceMeta) (loopback, private ExtractedInput) {
 		t.Helper()

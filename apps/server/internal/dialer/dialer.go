@@ -109,6 +109,9 @@ func OpenChain(ctx context.Context, hops []Hop, opts OpenOptions) (*Chain, error
 	c := &Chain{dial: (&net.Dialer{Timeout: DefaultConnectTimeout, KeepAlive: 30 * time.Second}).DialContext}
 
 	for i, hop := range hops {
+		if i == 0 {
+			c.dial = pinFirstHop(c.dial)
+		}
 		switch hop.Kind {
 		case HopNode:
 			if i != 0 {
@@ -331,6 +334,12 @@ func DialSSHUnixSocket(ctx context.Context, cli *ssh.Client, sockPath string) (n
 	}()
 	select {
 	case <-ctx.Done():
+		// 超时后仍可能开通成功, 由后台收尾关闭, 防止通道泄漏.
+		go func() {
+			if r := <-done; r.err == nil {
+				_ = r.ch.Close()
+			}
+		}()
 		return nil, ctx.Err()
 	case r := <-done:
 		if r.err != nil {
@@ -426,6 +435,9 @@ func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 			if network == "unix" {
 				return nil, errors.New("unix socket dialing is not supported over HTTP proxy")
 			}
+			if err := ValidTargetAddr(targetAddr); err != nil {
+				return nil, err
+			}
 			conn, err := baseDial(ctx, "tcp", proxyAddr)
 			if err != nil {
 				return nil, fmt.Errorf("dial http proxy %s: %w", proxyAddr, err)
@@ -486,10 +498,10 @@ func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 			if network == "unix" {
 				return nil, errors.New("unix socket dialing is not supported over SOCKS5 proxy")
 			}
-			host, portStr, err := net.SplitHostPort(targetAddr)
-			if err != nil {
-				return nil, fmt.Errorf("invalid target address %q: %w", targetAddr, err)
+			if err := ValidTargetAddr(targetAddr); err != nil {
+				return nil, err
 			}
+			host, portStr, _ := net.SplitHostPort(targetAddr)
 			portNum, err := strconv.Atoi(portStr)
 			if err != nil || portNum < 1 || portNum > 65535 {
 				return nil, fmt.Errorf("invalid target port %q", portStr)
@@ -515,6 +527,21 @@ func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 		}, nil
 	}
 	return nil, fmt.Errorf("unsupported proxy scheme %q", u.Scheme)
+}
+
+// ValidTargetAddr 校验代理目标为 host:port 且主机名不含控制字符与空白, 防止经 CONNECT 请求行注入报文.
+func ValidTargetAddr(addr string) error {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("invalid target address %q: %w", addr, err)
+	}
+	if host == "" || port == "" {
+		return fmt.Errorf("invalid target address %q", addr)
+	}
+	if strings.ContainsFunc(host+port, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
+		return fmt.Errorf("invalid target address %q", addr)
+	}
+	return nil
 }
 
 func socks5ClientHandshake(conn net.Conn, host string, port uint16, user, pass string, hasAuth bool) error {

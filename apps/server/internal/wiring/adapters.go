@@ -69,6 +69,10 @@ func (p orgPorts) MatchExclusion(ctx context.Context, orgID int64, action, targe
 	return p.s.Organizations.MatchExclusion(ctx, orgID, action, target)
 }
 
+func (p orgPorts) MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID int64, action, target string) (*rule.Exclusion, error) {
+	return p.s.Organizations.MatchExclusionTx(ctx, tx, orgID, action, target)
+}
+
 func (p orgPorts) ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclusion, error) {
 	return p.s.Organizations.ActiveExclusions(ctx, orgID)
 }
@@ -203,37 +207,8 @@ func (p resourceHosts) IsMember(ctx context.Context, org, hostID int64) (bool, e
 	return p.s.Assets.IsMember(ctx, org, hostID)
 }
 
-// MemberByAddress 按地址定位唯一本组织成员主机; 未指定平面且跨平面存在多个匹配时返回 0.
-func (p resourceHosts) MemberByAddress(ctx context.Context, org, networkID int64, address string) (int64, error) {
-	if networkID > 0 {
-		h, err := p.s.Assets.FindHostInNetwork(ctx, networkID, address)
-		if err != nil || h == nil {
-			return 0, err
-		}
-		ok, err := p.s.Assets.IsMember(ctx, org, h.ID)
-		if err != nil || !ok {
-			return 0, err
-		}
-		return h.ID, nil
-	}
-	hosts, err := p.s.Assets.FindHostsAcrossNetworks(ctx, org, address)
-	if err != nil {
-		return 0, err
-	}
-	var found int64
-	for _, h := range hosts {
-		ok, err := p.s.Assets.IsMember(ctx, org, h.ID)
-		if err != nil {
-			return 0, err
-		}
-		if ok {
-			if found > 0 {
-				return 0, nil
-			}
-			found = h.ID
-		}
-	}
-	return found, nil
+func (p resourceHosts) MemberByAddressTx(ctx context.Context, tx *journal.Tx, org, networkID int64, address string) (int64, error) {
+	return p.s.Assets.MemberByAddressTx(ctx, tx, org, networkID, address)
 }
 
 func (p resourceHosts) AdmitTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, org, networkID int64, ref, origin string) (int64, string, error) {
@@ -802,10 +777,11 @@ func (t probeTopology) MatchExclusion(ctx context.Context, organizationID int64,
 type probeResources struct{ s *Services }
 
 func (p probeResources) LockLiveTx(ctx context.Context, tx *journal.Tx, id int64) (probe.ResourceMeta, error) {
-	if err := p.s.Resources.LockLiveTx(ctx, tx, id); err != nil {
+	c, err := p.s.Resources.LockLiveTx(ctx, tx, id)
+	if err != nil {
 		return probe.ResourceMeta{}, resourceErr(err)
 	}
-	return probeTopology(p).GetResource(ctx, id)
+	return toResourceMeta(c), nil
 }
 
 func (p probeResources) AnchoredTx(ctx context.Context, tx *journal.Tx, organizationID int64, hostIDs []int64) ([]int64, error) {

@@ -345,3 +345,16 @@ func TestHopResourceKindsTableDrivesFootholdCapability(t *testing.T) {
 		t.Fatalf("no resource kind serves a proxy hop today, got %v", HopResourceKinds[HopProxy])
 	}
 }
+
+func TestValidTargetAddrRejectsInjectedHosts(t *testing.T) {
+	for _, ok := range []string{"example.com:443", "10.0.0.1:80", "[::1]:22"} {
+		if err := ValidTargetAddr(ok); err != nil {
+			t.Fatalf("ValidTargetAddr(%q) = %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"example.com", "evil.com:80\r\nX-Injected: 1\r\n:80", "a b:80", "a\x00b:80", ":80"} {
+		if err := ValidTargetAddr(bad); err == nil {
+			t.Fatalf("ValidTargetAddr(%q) accepted", bad)
+		}
+	}
+}

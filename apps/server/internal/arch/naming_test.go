@@ -130,7 +130,7 @@ func TestNoLegacyNamesOrRawEnviron(t *testing.T) {
 		}
 		ext := filepath.Ext(path)
 		switch ext {
-		case ".go", ".ts", ".tsx", ".mjs", ".sql", ".md", ".yaml", ".yml", ".json":
+		case ".go", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".sql", ".md", ".yaml", ".yml", ".json":
 		default:
 			if filepath.Base(path) != "Makefile" {
 				return nil

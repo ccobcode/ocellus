@@ -64,6 +64,9 @@ type HostFact struct {
 	ProbePath   string `json:"probe_path,omitempty"`
 }
 
+// versionFlagRE 限定 host_fact 版本参数为空白分隔的普通参数, 采集时逐项 shell 转义.
+var versionFlagRE = regexp.MustCompile(`^[A-Za-z0-9_.=-]+( [A-Za-z0-9_.=-]+)*$`)
+
 func ValidProbeKind(k string) bool     { return probeKinds[k] }
 func ValidProbeCategory(c string) bool { return probeCategories[c] }
 
@@ -173,6 +176,9 @@ func ValidateProbeRule(r ProbeRule) error {
 			if f.Command == "" && f.VersionFile == "" && f.ProbePath == "" {
 				return invalidf("host_fact fact %q requires command, version_file or probe_path", f.Key)
 			}
+			if f.VersionFlag != "" && !versionFlagRE.MatchString(f.VersionFlag) {
+				return invalidf("host_fact fact %q version_flag must be plain arguments (letters, digits, -_.=)", f.Key)
+			}
 			if f.VersionRE != "" {
 				if _, err := regexp.Compile(f.VersionRE); err != nil {
 					return invalidf("host_fact fact %q version_re is not valid RE2: %v", f.Key, err)
@@ -246,6 +252,7 @@ type ProbeSet struct {
 func CompileProbeSet(rules []ProbeRule) *ProbeSet {
 	ps := &ProbeSet{rev: ProbeRevision(rules)}
 	seenLikes := map[string]bool{}
+	dbRegexOnly := false
 	for _, r := range rules {
 		if err := ValidateProbeRule(r); err != nil {
 			continue
@@ -271,6 +278,9 @@ func CompileProbeSet(rules []ProbeRule) *ProbeSet {
 			ps.fileSecret = append(ps.fileSecret, cr)
 		case ProbeKindDBTable:
 			ps.dbTable = append(ps.dbTable, cr)
+			if len(sp.Likes) == 0 {
+				dbRegexOnly = true
+			}
 			for _, lk := range sp.Likes {
 				lk = strings.ToLower(strings.TrimSpace(lk))
 				if lk != "" && !seenLikes[lk] {
@@ -285,6 +295,10 @@ func CompileProbeSet(rules []ProbeRule) *ProbeSet {
 		case ProbeKindHostFact:
 			ps.hostFacts = append(ps.hostFacts, cr)
 		}
+	}
+	if dbRegexOnly {
+		// 仅含正则的 db_table 规则无法下推 LIKE, 全量列举 (受预算上限约束) 以免其余规则的 LIKE 筛掉其命中.
+		ps.dbLikes = nil
 	}
 	return ps
 }
@@ -547,9 +561,9 @@ func (ps *ProbeSet) ExtractHostConfigs(sourcePath, content string) []HostConfigH
 	}
 	seen := map[string]bool{}
 	var out []HostConfigHit
-	method := "反代配置"
+	method := SourceMethodProxyConfig
 	if strings.HasSuffix(sourcePath, "/hosts") || sourcePath == "/etc/hosts" {
-		method = "静态解析"
+		method = SourceMethodHostsFile
 	}
 	add := func(h HostConfigHit) {
 		key := fmt.Sprintf("%s|%d|%s|%s", h.Host, h.Port, h.IP, h.Relation)
@@ -664,12 +678,26 @@ func isPlaceholderSecret(raw string) bool {
 	return false
 }
 
+// 提取资源的固定来源方法 (resources.source_method 取值, 控制台按键翻译); 会话写入的来源方法为自由文本.
+const (
+	SourceMethodConfigFile   = "config_file"
+	SourceMethodProcessEnv   = "process_env"
+	SourceMethodShellHistory = "shell_history"
+	SourceMethodContainerEnv = "container_env"
+)
+
+// 配置文件里提取主机的来源方法 (hosts.source_method 取值, 控制台按键翻译): 反向代理配置与 hosts 静态解析.
+const (
+	SourceMethodProxyConfig = "proxy_config"
+	SourceMethodHostsFile   = "hosts_file"
+)
+
 func (ps *ProbeSet) ExtractSecrets(sourcePath, sourceMethod, content string) []ExtractedResource {
 	if ps == nil || len(ps.fileSecret) == 0 || strings.TrimSpace(content) == "" {
 		return nil
 	}
 	if sourceMethod == "" {
-		sourceMethod = "文件配置"
+		sourceMethod = SourceMethodConfigFile
 	}
 	seen := map[string]bool{}
 	var out []ExtractedResource

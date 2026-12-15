@@ -109,11 +109,12 @@ func parseRef(raw, kind string) (int64, error) {
 
 func aiHost(row asset.HostRow) map[string]any {
 	h := map[string]any{
-		"host":      row.Key,
-		"kind":      row.Kind,
-		"node_id":   hook.NodeID("host", row.ID),
-		"assets":    row.Assets,
-		"relations": row.Relations,
+		"host":       row.Key,
+		"kind":       row.Kind,
+		"network_id": row.NetworkID,
+		"node_id":    hook.NodeID("host", row.ID),
+		"assets":     row.Assets,
+		"relations":  row.Relations,
 	}
 	for k, v := range map[string]string{"asn_name": row.ASNName, "country": row.Country, "os": row.OS, "cdn": row.CDN, "cdn_kind": row.CDNKind} {
 		if v != "" {
@@ -211,7 +212,7 @@ type pathCreateIn struct {
 }
 
 type fingerprintSearchIn struct {
-	Name     string `json:"name,omitempty" jsonschema:"Filter by fingerprint rule name"`
+	Query    string `json:"query,omitempty" jsonschema:"Keyword filter on fingerprint rule name or key"`
 	Category string `json:"category,omitempty" jsonschema:"Filter by fingerprint category"`
 	Limit    int    `json:"limit,omitempty" jsonschema:"Maximum rules to return"`
 }
@@ -439,7 +440,7 @@ func (p *Plugin) hostGetTool() rt.ToolDef {
 		Description: "Get a host (IP or domain) of the current organization: its membership source, CDN mark, relations to other hosts (DNS a/aaaa/cname and origin), and the assets on it.",
 		ReadOnly:    true,
 	}, func(ctx context.Context, _ rt.ToolEnv, orgID int64, in hostGetIn) rt.ToolResult {
-		key, err := p.hostKey(ctx, in.Host)
+		key, err := p.hostKey(ctx, orgID, in.Host)
 		if err != nil {
 			return rt.ErrorResult("%v", err)
 		}
@@ -895,7 +896,8 @@ func (p *Plugin) hostRegisterTool() rt.ToolDef {
 	})
 }
 
-func (p *Plugin) hostKey(ctx context.Context, raw string) (string, error) {
+// hostKey 将节点引用 ocellus:host:<id> 解析为主机键; 组织不可见的主机按不存在处理, 不回显外组织主机键.
+func (p *Plugin) hostKey(ctx context.Context, orgID int64, raw string) (string, error) {
 	s := strings.TrimSpace(raw)
 	rest, ok := strings.CutPrefix(s, "ocellus:host:")
 	if !ok {
@@ -904,6 +906,13 @@ func (p *Plugin) hostKey(ctx context.Context, raw string) (string, error) {
 	id, err := strconv.ParseInt(rest, 10, 64)
 	if err != nil || id <= 0 {
 		return "", fmt.Errorf("invalid host node id %q", raw)
+	}
+	visible, err := p.deps.Assets.HostsInOrganization(ctx, orgID, []int64{id})
+	if err != nil {
+		return "", err
+	}
+	if !visible[id] {
+		return "", fmt.Errorf("host %s not found", s)
 	}
 	h, err := p.deps.Assets.HostByID(ctx, id)
 	if err != nil {

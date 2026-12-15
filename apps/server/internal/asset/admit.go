@@ -249,7 +249,7 @@ func (s *Service) AdmitTx(ctx context.Context, tx *journal.Tx, by journal.Actor,
 	if err != nil {
 		return AdmitResult{}, err
 	}
-	m, err := s.ports.Exclusions.MatchExclusion(ctx, in.OrganizationID, rule.ExclusionActionAll, t.addr)
+	m, err := s.ports.Exclusions.MatchExclusionTx(ctx, tx, in.OrganizationID, rule.ExclusionActionAll, t.addr)
 	if err != nil {
 		return AdmitResult{}, err
 	}

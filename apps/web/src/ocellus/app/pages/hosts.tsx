@@ -84,6 +84,7 @@ import {
     ProtocolBadge,
     RelationKindTag,
     StatusBadge,
+    sourceMethodText,
     statusToVisual,
     TransportBadge,
 } from "@/ocellus/components/status";
@@ -1112,7 +1113,7 @@ export function HostDetailPage({
                                           triggerClassName="py-2"
                                           lead={<HostProvenanceBadge side="source" even />}
                                           title={<span className="font-mono text-xs">{h.source_host}</span>}
-                                          meta={h.source_method || undefined}
+                                          meta={h.source_method ? sourceMethodText(t, h.source_method) : undefined}
                                       />
                                   ) : null}
                                   {(detail.derived_hosts ?? []).map((dh) => (
@@ -1122,7 +1123,7 @@ export function HostDetailPage({
                                           triggerClassName="py-2"
                                           lead={<HostProvenanceBadge side="derived" even />}
                                           title={<span className="font-mono text-xs">{dh.key}</span>}
-                                          meta={dh.source_method || undefined}
+                                          meta={dh.source_method ? sourceMethodText(t, dh.source_method) : undefined}
                                       />
                                   ))}
                               </ListLine>

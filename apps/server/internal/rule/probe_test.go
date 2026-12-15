@@ -2,6 +2,7 @@ package rule
 
 import (
 	"slices"
+	"strconv"
 	"testing"
 )
 
@@ -46,7 +47,7 @@ AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
 AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 OPENAI_API_KEY=your_api_key
 `
-	resources := ps.ExtractSecrets("/srv/app/.env", "文件配置", dotenvContent)
+	resources := ps.ExtractSecrets("/srv/app/.env", SourceMethodConfigFile, dotenvContent)
 	gotTypes := make([]string, 0, len(resources))
 	for _, c := range resources {
 		gotTypes = append(gotTypes, c.Kind+":"+c.Address+":"+c.Username)
@@ -74,13 +75,13 @@ spring:
     username: billing_svc
     password: PgStrongPassword!1
 `
-	pgResources := ps.ExtractSecrets("/srv/app/application.yml", "文件配置", springYAML)
+	pgResources := ps.ExtractSecrets("/srv/app/application.yml", SourceMethodConfigFile, springYAML)
 	if len(pgResources) != 1 || pgResources[0].Kind != "postgresql" || pgResources[0].Address != "10.0.1.25:5432" || pgResources[0].Extra["database"] != "billing" {
 		t.Fatalf("unexpected Spring JDBC extraction: %+v", pgResources)
 	}
 
 	myCnf := "[client]\nsocket=/var/run/mysqld/mysqld.sock\nuser=root\npassword=LocalSockPass88\n"
-	sockResources := ps.ExtractSecrets("/root/.my.cnf", "文件配置", myCnf)
+	sockResources := ps.ExtractSecrets("/root/.my.cnf", SourceMethodConfigFile, myCnf)
 	if len(sockResources) != 1 || sockResources[0].Address != "unix:///var/run/mysqld/mysqld.sock" {
 		t.Fatalf("unexpected .my.cnf socket extraction: %+v", sockResources)
 	}
@@ -108,5 +109,30 @@ spring:
 	hosts := ps.ExtractHostConfigs("/etc/nginx/conf.d/app.conf", nginxConf)
 	if len(hosts) != 3 {
 		t.Fatalf("expected 3 host config hits from nginx conf, got %+v", hosts)
+	}
+}
+
+func TestHostFactVersionFlagIsPlainArguments(t *testing.T) {
+	rule := func(flag string) ProbeRule {
+		return ProbeRule{Key: "rt", Name: "rt", Kind: ProbeKindHostFact, Category: "runtime",
+			Spec: []byte(`{"facts":[{"key":"x","command":"x","version_flag":` + strconv.Quote(flag) + `}]}`)}
+	}
+	if err := ValidateProbeRule(rule("-v --short")); err != nil {
+		t.Fatalf("plain flags rejected: %v", err)
+	}
+	for _, bad := range []string{"--version; id", "$(id)", "-v | sh", "`id`"} {
+		if err := ValidateProbeRule(rule(bad)); err == nil {
+			t.Fatalf("version_flag %q accepted", bad)
+		}
+	}
+}
+
+func TestRegexOnlyDBTableRuleDisablesLikePushdown(t *testing.T) {
+	regexOnly := ProbeRule{Key: "db-custom", Name: "custom", Kind: ProbeKindDBTable, Category: "other", Pattern: `(?i)^ledger_`}
+	if likes := CompileProbeSet(DefaultProbeRules()).DBTableLikes(); len(likes) == 0 {
+		t.Fatal("default rules should push LIKE filters down")
+	}
+	if likes := CompileProbeSet(append(DefaultProbeRules(), regexOnly)).DBTableLikes(); likes != nil {
+		t.Fatalf("regex-only rule must disable pushdown, got %v", likes)
 	}
 }

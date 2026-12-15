@@ -620,8 +620,8 @@ function ExpkitIntakeReviewDialog({
             setActionError(res.message);
             return;
         }
-        if (res.data?.intake) {
-            setOptimisticIntake(res.data.intake);
+        if (res.data) {
+            setOptimisticIntake(res.data);
         }
         setNote("");
         toast.success(t("expkit.intake.review.approvedNotice", { ruleId: intake.expkit_rule_id }));

@@ -689,6 +689,8 @@ func (a *agent) executeDomain(ctx context.Context, j *job[nodeapi.Task]) (nodeap
 		s := &scanner.Scan{
 			IP:           ip,
 			Hostname:     domain,
+			NetworkID:    j.task.NetworkID,
+			NetworkKey:   j.task.NetworkKey,
 			ExplicitPort: j.task.Payload.Port,
 			Ports:        ports,
 			Concurrency:  a.cfg.PortConcurrency,
@@ -741,6 +743,8 @@ func (a *agent) executeIP(ctx context.Context, j *job[nodeapi.Task]) (nodeapi.Re
 	b := &batcher{full: make(chan struct{}, 1), seenHost: map[string]bool{}}
 	s := &scanner.Scan{
 		IP:          j.task.Payload.IP,
+		NetworkID:   j.task.NetworkID,
+		NetworkKey:  j.task.NetworkKey,
 		Ports:       ports,
 		Concurrency: concurrency,
 		Rules:       rules,

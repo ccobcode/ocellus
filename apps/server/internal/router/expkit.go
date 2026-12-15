@@ -15,7 +15,7 @@ type expkitValidateResponse struct {
 }
 
 func mountExpkit(mux *http.ServeMux, d Deps) {
-	mux.HandleFunc("GET /api/v1/expkit", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/expkit/rules", func(w http.ResponseWriter, r *http.Request) {
 		page, err := d.Expkit.List(r.Context(), httpx.Query(r).Get("q"))
 		if err != nil {
 			httpx.Internal(w, err)
@@ -78,7 +78,7 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 			expkitErrors.Fail(w, err)
 			return
 		}
-		httpx.OK(w, map[string]any{"intake": intake})
+		httpx.OK(w, intake)
 	})
 
 	mux.HandleFunc("POST /api/v1/expkit/intakes/{id}/reject", func(w http.ResponseWriter, r *http.Request) {
@@ -166,7 +166,7 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 		httpx.OK(w, src)
 	})
 
-	mux.HandleFunc("GET /api/v1/expkit/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/expkit/rules/{id}", func(w http.ResponseWriter, r *http.Request) {
 		detail, err := d.Expkit.Get(r.Context(), r.PathValue("id"))
 		if err != nil {
 			expkitErrors.Fail(w, err)

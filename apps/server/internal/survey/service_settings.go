@@ -24,12 +24,8 @@ func (s *Service) SaveSettings(ctx context.Context, actor journal.Actor, orgID i
 		return Settings{}, invalidf("organization_id must be >= 0")
 	}
 	if orgID > 0 {
-		ok, err := s.orgs.OrganizationExists(ctx, orgID)
-		if err != nil {
+		if err := s.requireOrganization(ctx, orgID); err != nil {
 			return Settings{}, err
-		}
-		if !ok {
-			return Settings{}, notFoundf("organization %d not found", orgID)
 		}
 	}
 	in, err := normalizeSettingsInput(raw)
@@ -88,6 +84,9 @@ func (s *Service) ResetSettings(ctx context.Context, actor journal.Actor, orgID 
 	if orgID <= 0 {
 		return OrganizationSettingsView{}, invalidf("organization_id must be positive")
 	}
+	if err := s.requireOrganization(ctx, orgID); err != nil {
+		return OrganizationSettingsView{}, err
+	}
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		res, err := tx.ExecContext(ctx, `DELETE FROM survey_derivation WHERE organization_id = $1`, orgID)
 		if err != nil {
@@ -109,14 +108,31 @@ func (s *Service) GetGlobalSettings(ctx context.Context) (Settings, error) {
 }
 
 func (s *Service) GetOrganizationSettings(ctx context.Context, orgID int64) (OrganizationSettingsView, error) {
+	if orgID > 0 {
+		if err := s.requireOrganization(ctx, orgID); err != nil {
+			return OrganizationSettingsView{}, err
+		}
+	}
 	return s.store.GetOrganizationSettings(ctx, orgID)
 }
 
-func (s *Service) effectiveSettingsCached(ctx context.Context, cache map[int64]Settings, orgID int64) (Settings, error) {
+// requireOrganization 在组织不存在时返回 404.
+func (s *Service) requireOrganization(ctx context.Context, orgID int64) error {
+	ok, err := s.orgs.OrganizationExists(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return notFoundf("organization %d not found", orgID)
+	}
+	return nil
+}
+
+func effectiveSettingsCached(ctx context.Context, tx *journal.Tx, cache map[int64]Settings, orgID int64) (Settings, error) {
 	if cfg, ok := cache[orgID]; ok {
 		return cfg, nil
 	}
-	cfg, err := s.store.EffectiveSettings(ctx, orgID)
+	cfg, err := effectiveSettings(ctx, tx, orgID)
 	if err != nil {
 		return Settings{}, err
 	}

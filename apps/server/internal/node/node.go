@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ccobcode/ocellus/internal/nodeapi"
+	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
 const (
@@ -112,8 +113,6 @@ type store struct{ db *sql.DB }
 
 func newStore(db *sql.DB) *store { return &store{db: db} }
 
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-
 var leaseInterval = strconv.Itoa(int(nodeapi.LeaseTTL/time.Second)) + " seconds"
 
 const nodeCols = `n.id, n.network_id, n.name, n.instance_id, n.instance_name, n.version, n.protocol, n.capacity,
@@ -166,7 +165,7 @@ func (st *store) Search(ctx context.Context, f Filter) ([]Node, error) {
 		conds = append(conds, fmt.Sprintf(cond, len(args)+1))
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		add("n.name ILIKE $%d", "%"+likeEscaper.Replace(q)+"%")
+		add("n.name ILIKE $%d", pgdb.Contains(q))
 	}
 	switch f.Status {
 	case "":

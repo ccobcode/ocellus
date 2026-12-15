@@ -55,17 +55,7 @@ func (s *Service) GetIntake(ctx context.Context, id int64) (Intake, error) {
 }
 
 func (s *Service) ListIntakes(ctx context.Context, status string, limit, offset int) (IntakePage, error) {
-	all, err := s.intakes.List(ctx, status)
-	if err != nil {
-		return IntakePage{}, err
-	}
-	if limit <= 0 {
-		limit = 50
-	}
-	limit = min(limit, 200)
-	from := min(max(offset, 0), len(all.Items))
-	to := min(from+limit, len(all.Items))
-	return IntakePage{Items: all.Items[from:to], Total: len(all.Items), Counts: all.Counts}, nil
+	return s.intakes.List(ctx, status, limit, offset)
 }
 
 func (s *Service) OpenIntakeCount(ctx context.Context) (int64, error) {
@@ -124,6 +114,7 @@ func (s *Service) CreateIntake(ctx context.Context, actor journal.Actor, orgID i
 			}
 		}
 	}
+	existing := s.HasRule(in.ExpkitRuleID)
 	var out Intake
 	err = s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		r, err := insertIntake(ctx, tx, in)
@@ -131,7 +122,7 @@ func (s *Service) CreateIntake(ctx context.Context, actor journal.Actor, orgID i
 			return err
 		}
 		out = r
-		tx.Record(intakeEntry(r, journal.OpCreated, actor, map[string]any{"rule_id": r.ExpkitRuleID, "existing_rule": s.HasRule(r.ExpkitRuleID)}))
+		tx.Record(intakeEntry(r, journal.OpCreated, actor, map[string]any{"rule_id": r.ExpkitRuleID, "existing_rule": existing}))
 		return nil
 	})
 	return out, err

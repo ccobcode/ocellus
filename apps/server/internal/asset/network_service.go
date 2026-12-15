@@ -482,7 +482,7 @@ func (s *Service) ListNetworks(ctx context.Context, f NetworkFilter) (httpx.Page
 		w.Add("n.id = ANY($%d)", f.IDs)
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d)", "%"+likeEscaper.Replace(q)+"%")
+		w.Add("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d)", pgdb.Contains(q))
 	}
 	return pgdb.List(ctx, s.store.db, networkSelectCols, "networks n", w, "n.id = 1 DESC, n.kind = 'private' DESC, n.id DESC", f.Limit, f.Offset, scanNetwork)
 }

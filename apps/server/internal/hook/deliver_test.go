@@ -709,3 +709,28 @@ func TestWorldFactsReachEveryMemberOrganization(t *testing.T) {
 		t.Fatalf("batches by organization = %v, want %v for both", got, want)
 	}
 }
+
+// Motive 一直拒收的信号不永久卡住组织: 随重同步再失败到 motiveDeadAttempts 次后丢掉, 重同步单独投完.
+func TestRejectedMotiveSignalIsDroppedAfterTheDeadLimit(t *testing.T) {
+	db := openDB(t)
+	org := testOrg()
+	m := &fakeMotive{fn: func(b MotiveBatch) error {
+		if len(b.Entries) > 0 {
+			return errors.New("motive answered 400: bad signal")
+		}
+		return nil
+	}}
+	h := newHarness(t, db, nil, nil)
+	h.d.resyncRetry = 10 * time.Millisecond
+	h.start(t, m)
+	h.commit(t, journal.Entry{OrganizationID: org, Kind: journal.KindResource, EntityID: unique(), Op: journal.OpCreated, Actor: journal.User("admin")})
+	eventually(t, "the rows to be gone", func() bool { n, r := h.pending(t, h.d.motive, org); return n == 0 && r == 0 })
+	b := m.got()
+	if last := b[len(b)-1]; !last.Resync || len(last.Entries) != 0 {
+		t.Fatalf("last batch = %+v, want the resync alone", last)
+	}
+	// 第 motiveMaxAttempts 次失败并成重同步 (信号行保留原次数), 之后随重同步再试到第 motiveDeadAttempts 次, 最后单投重同步.
+	if want := motiveDeadAttempts + 2; len(b) != want {
+		t.Fatalf("motive saw %d batches, want %d", len(b), want)
+	}
+}

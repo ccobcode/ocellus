@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ccobcode/ocellus/internal/pgdb"
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
@@ -15,10 +16,7 @@ type SQLClause struct {
 	Args []any
 }
 
-var (
-	likeEscaper  = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-	globReplacer = strings.NewReplacer("*", "%", "?", "_")
-)
+var globReplacer = strings.NewReplacer("*", "%", "?", "_")
 
 // Rebind 将 SQL 中的 ? 占位符依次改写为 $start 起的参数编号 (跳过单引号字面量).
 func Rebind(sql string, start int) string {
@@ -65,6 +63,27 @@ func ParseDSL(query string) (*SQLClause, error) {
 	return compileSQL(expr), nil
 }
 
+// dslUsesField 报告查询是否引用指定字段.
+func dslUsesField(query, field string) bool {
+	expr, err := rule.Parse(query)
+	if err != nil {
+		return false
+	}
+	var uses func(rule.Expr) bool
+	uses = func(e rule.Expr) bool {
+		switch e := e.(type) {
+		case *rule.OrExpr:
+			return uses(e.Left) || uses(e.Right)
+		case *rule.AndExpr:
+			return uses(e.Left) || uses(e.Right)
+		case *rule.PredExpr:
+			return e.Field == field
+		}
+		return false
+	}
+	return expr != nil && uses(expr)
+}
+
 func compileSQL(expr rule.Expr) *SQLClause {
 	switch e := expr.(type) {
 	case *rule.OrExpr:
@@ -92,7 +111,7 @@ func joinSQL(op string, left, right *SQLClause) *SQLClause {
 }
 
 func likePattern(val string, op rule.Op) string {
-	esc := likeEscaper.Replace(val)
+	esc := pgdb.EscapeLike(val)
 	switch op {
 	case rule.OpExact:
 		return esc

@@ -317,6 +317,8 @@ func assetDetailToSubject(detail *asset.AssetDetail) *rule.Subject {
 	a := detail.Asset
 	sub := &rule.Subject{
 		Kind:           a.Kind,
+		NetworkID:      a.NetworkID,
+		NetworkKey:     a.NetworkKey,
 		IP:             a.IP,
 		Hostname:       a.Hostname,
 		Port:           a.Port,

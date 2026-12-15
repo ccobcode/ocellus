@@ -125,7 +125,7 @@ func recordCleared(tx *journal.Tx, actor journal.Actor, orgID int64, ids []int64
 }
 
 // Create 创建网桥并在设为默认时同事务清除同作用域既有默认标记.
-// 非操作员仅可创建组织网桥 (强制 Expose=false, 禁止设默认与严格模式), 且首跳代理受本地/元数据地址防护.
+// 非操作员仅可创建组织网桥 (强制 Expose=false, 禁止设默认与严格模式), 且首跳受本地/元数据地址防护 (checkFirstHop).
 func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInput) (Bridge, error) {
 	if !actor.Operator() {
 		switch {
@@ -151,12 +151,10 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 	if err != nil {
 		return Bridge{}, err
 	}
-	if !actor.Operator() && hops[0].Kind == HopProxy {
-		if err := checkFirstProxy(ctx, hops[0]); err != nil {
-			return Bridge{}, err
-		}
-	}
 	if err := s.validateRefs(ctx, in.OrganizationID, hops); err != nil {
+		return Bridge{}, err
+	}
+	if err := s.checkFirstHop(ctx, actor, hops); err != nil {
 		return Bridge{}, err
 	}
 	var id int64
@@ -172,8 +170,12 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 			Remark: strings.TrimSpace(in.Remark)}); err != nil {
 			return err
 		}
+		detail := map[string]any{"name": name, "is_default": in.IsDefault}
+		if in.IsDefault {
+			detail["default_changed"] = true
+		}
 		tx.Record(journal.Entry{OrganizationID: in.OrganizationID, Kind: journal.KindBridge, EntityID: journal.ID(id), Op: journal.OpCreated, Actor: actor,
-			Detail: map[string]any{"name": name, "is_default": in.IsDefault}})
+			Detail: detail})
 		recordCleared(tx, actor, in.OrganizationID, cleared, journal.ID(id))
 		return nil
 	})
@@ -184,14 +186,38 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 	return s.Get(ctx, 0, id)
 }
 
-// checkFirstProxy 阻断非操作员首跳代理指向宿主机回环或云元数据地址.
-func checkFirstProxy(ctx context.Context, h Hop) error {
-	u, err := dialer.ValidateProxyURL(h.ProxyURL)
-	if err != nil {
-		return hopsInvalidf("hop 0: %v", err)
+// checkFirstHop 阻断非操作员写入的首跳 (代理或 SSH 资源, 由本机直拨) 指向宿主机回环, 局部或云元数据地址; 节点首跳经远端出网.
+// 全部点链写入口 (网桥创建与更新, 资源覆盖路由) 共用; 拨号期由 dialer.OpenChain 对首跳域名单次解析防 DNS 重绑定.
+func (s *Service) checkFirstHop(ctx context.Context, actor journal.Actor, hops []Hop) error {
+	if actor.Operator() || len(hops) == 0 {
+		return nil
 	}
-	if _, err := dialer.CheckLocalHost(ctx, u.Hostname(), dialer.SafeLocalOptions{}); err != nil {
-		return InvalidError{Msg: fmt.Sprintf("hop 0 proxy host blocked: %v", err), Key: "bridge.proxyBlocked"}
+	var host string
+	switch h := hops[0]; h.Kind {
+	case HopProxy:
+		u, err := dialer.ValidateProxyURL(h.ProxyURL)
+		if err != nil {
+			return hopsInvalidf("hop 0: %v", err)
+		}
+		host = u.Hostname()
+	case HopResource:
+		got, err := s.dir.Resources(ctx, []int64{h.ResourceID})
+		if err != nil {
+			return err
+		}
+		r := got[h.ResourceID]
+		raw := h.Address
+		if raw == "" {
+			raw = r.Address
+		}
+		if host, _, _ = dialer.ResourceAddress(dialer.HopSSH, raw, r.HostKey); strings.Contains(host, "/") {
+			return nil // 非公网平面主机键, 不在本机网络平面
+		}
+	default:
+		return nil
+	}
+	if _, err := dialer.CheckLocalHost(ctx, host, dialer.SafeLocalOptions{}); err != nil {
+		return InvalidError{Msg: fmt.Sprintf("hop 0 host blocked: %v", err), Key: "bridge.firstHopBlocked"}
 	}
 	return nil
 }
@@ -212,6 +238,9 @@ func (s *Service) Update(ctx context.Context, actor journal.Actor, id int64, in 
 			return Bridge{}, err
 		}
 		if err := s.validateRefs(ctx, cur.OrganizationID, next.Hops); err != nil {
+			return Bridge{}, err
+		}
+		if err := s.checkFirstHop(ctx, actor, next.Hops); err != nil {
 			return Bridge{}, err
 		}
 	}
@@ -357,6 +386,9 @@ func (s *Service) deleteTx(ctx context.Context, tx *journal.Tx, actor journal.Ac
 		return err
 	}
 	detail := map[string]any{}
+	if b.IsDefault {
+		detail["default_changed"] = true
+	}
 	if cause != "" {
 		detail["cause"] = cause
 	}
@@ -694,6 +726,9 @@ func (s *Service) PinResourceRoute(ctx context.Context, actor journal.Actor, sco
 	}
 	out, err := s.validateResourceRoute(ctx, res.OrganizationID, resourceID, hops)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.checkFirstHop(ctx, actor, out); err != nil {
 		return nil, err
 	}
 	if err := s.saveResourceRoute(ctx, actor, res.OrganizationID, resourceID, out); err != nil {

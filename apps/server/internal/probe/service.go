@@ -341,10 +341,6 @@ func (s *Service) Replan(ctx context.Context, actor journal.Actor, probeID int64
 			"from": routeDetail(cur.BridgeID, cur.TargetNodeID), "to": routeDetail(plan.BridgeID, plan.EntryNodeID), "cause": cause}))
 		return nil
 	})
-	var inv InvalidError
-	if errors.As(err, &inv) {
-		return s.failQueued(ctx, actor, p.ID, inv.Msg, cause)
-	}
 	if err == nil && rewritten {
 		s.queued.notify()
 	}
@@ -587,6 +583,13 @@ func (s *Service) AutoTrigger(ctx context.Context, actor journal.Actor, resource
 	if !cfg.AutoProbe || !cfg.AllowsKind(resource.Kind) {
 		return nil
 	}
+	if depth, err := s.derivationDepth(ctx, resource); err != nil {
+		return err
+	} else if depth >= autoProbeMaxDepth {
+		slog.Info("auto-probe stops at the derivation depth limit; probe deeper resources by hand",
+			"organization_id", resource.OrganizationID, "resource_id", resourceID, "depth", depth)
+		return nil
+	}
 	if onlyUnverified {
 		if resource.Status != "valid" {
 			return nil
@@ -617,6 +620,33 @@ func (s *Service) AutoTrigger(ctx context.Context, actor journal.Actor, resource
 		return nil
 	}
 	return err
+}
+
+// autoProbeMaxDepth 限制自动探针沿资源派生链 (source_resource_id) 连锁的深度: 探针回填的新资源再触发自动探针,
+// 链深达到上限后停止自动触发, 防止目标持续吐出新凭据时无限连锁.
+const autoProbeMaxDepth = 8
+
+// derivationDepth 返回资源沿 source_resource_id 向上的派生层数 (至多数到 autoProbeMaxDepth, 来源已删除时止于该处).
+func (s *Service) derivationDepth(ctx context.Context, r ResourceMeta) (int, error) {
+	seen := map[int64]bool{r.ID: true}
+	depth := 0
+	for r.SourceResourceID != nil && *r.SourceResourceID > 0 && depth < autoProbeMaxDepth {
+		id := *r.SourceResourceID
+		if seen[id] {
+			break
+		}
+		seen[id] = true
+		depth++
+		var err error
+		if r, err = s.topo.GetResource(ctx, id); err != nil {
+			var nf NotFoundError
+			if errors.As(err, &nf) {
+				break
+			}
+			return 0, err
+		}
+	}
+	return depth, nil
 }
 
 func (s *Service) List(ctx context.Context, f Filter) (httpx.Page[Probe], error) {

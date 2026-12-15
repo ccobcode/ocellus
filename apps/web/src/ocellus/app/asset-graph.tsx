@@ -40,6 +40,7 @@ import {
     NetworkKindBadge,
     RouteModeTag,
     RouteTag,
+    sourceMethodText,
     statusToVisual,
 } from "@/ocellus/components/status";
 import {
@@ -731,7 +732,9 @@ function NodeCard({
                                 {provenance.label}
                             </span>
                             {provenance.method ? (
-                                <span className="font-mono text-2xs text-muted-foreground">{provenance.method}</span>
+                                <span className="text-2xs text-muted-foreground">
+                                    {sourceMethodText(t, provenance.method)}
+                                </span>
                             ) : null}
                         </button>
                     </section>

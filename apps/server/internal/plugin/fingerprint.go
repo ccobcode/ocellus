@@ -44,7 +44,7 @@ func (p *Plugin) registerFingerprintTools(r *rt.Registrar) rt.ToolDef {
 		ReadOnly:    true,
 	}, func(ctx context.Context, _ rt.ToolEnv, in fingerprintSearchIn) rt.ToolResult {
 		page, err := p.deps.Assets.ListFingerprints(ctx, asset.FingerprintFilter{
-			Name:     in.Name,
+			Query:    in.Query,
 			Category: in.Category,
 			Limit:    in.Limit,
 		})

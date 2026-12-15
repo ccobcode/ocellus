@@ -187,6 +187,15 @@ func (p *Params) Bool(name string) bool {
 	return false
 }
 
+// OptBool 解析可选的 true/false 参数, 缺失时返回 nil.
+func (p *Params) OptBool(name string) *bool {
+	if p.v.Get(name) == "" {
+		return nil
+	}
+	v := p.Bool(name)
+	return &v
+}
+
 // Page 解析 limit/offset 分页参数; limit 缺省或为 0 时取 def, 上限 max.
 func (p *Params) Page(def, max int) (limit, offset int) {
 	limit, offset = p.Int("limit", 0), p.Int("offset", 0)

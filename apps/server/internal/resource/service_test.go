@@ -43,7 +43,7 @@ func (h *hostStub) IsMember(_ context.Context, org, hostID int64) (bool, error) 
 	return h.members[[2]int64{org, hostID}], nil
 }
 
-func (h *hostStub) MemberByAddress(_ context.Context, org, _ int64, address string) (int64, error) {
+func (h *hostStub) MemberByAddressTx(_ context.Context, _ *journal.Tx, org, _ int64, address string) (int64, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if id := h.byAddr[address]; h.members[[2]int64{org, id}] {

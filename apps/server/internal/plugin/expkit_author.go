@@ -15,7 +15,7 @@ import (
 var expkitAuthorPrompt string
 
 // expkitAuthorRole 定义表单 Role ocellus:expkit-author; 同工作空间允许不同规则 ID 并发编写 (Alone=false), 同 ID 互斥由 public.expkit_intakes 唯一索引保证.
-func expkitAuthorRole(r *rt.Registrar, item json.RawMessage, oke *expkit.Service) rt.Role {
+func expkitAuthorRole(r *rt.Registrar, item json.RawMessage, svc *expkit.Service) rt.Role {
 	return rt.Role{
 		Name:        "expkit-author",
 		DisplayName: "Expkit Author",
@@ -43,7 +43,7 @@ func expkitAuthorRole(r *rt.Registrar, item json.RawMessage, oke *expkit.Service
 				if err := json.Unmarshal(raw, &draft); err != nil {
 					return fmt.Errorf("invalid rule draft: %w", err)
 				}
-				_, err := oke.ValidateDraft(ctx, draft)
+				_, err := svc.ValidateDraft(ctx, draft)
 				return err
 			},
 		},

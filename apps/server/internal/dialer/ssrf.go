@@ -158,3 +158,35 @@ func SafeLocalDial(base DialFunc, opts SafeLocalOptions) DialFunc {
 		return base(ctx, network, net.JoinHostPort(ip.String(), port))
 	}
 }
+
+// pinFirstHop 包装首跳直拨: 域名单次解析, 解析结果含本机局部或宿主机网卡地址即拒绝 (防 DNS 重绑定), 再按已校验 IP 依次拨号;
+// 字面 IP 与显式本机名 (localhost 等) 为写入期已定的配置, 原样拨号.
+func pinFirstHop(base DialFunc) DialFunc {
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil || network == "unix" {
+			return base(ctx, network, addr)
+		}
+		if _, err := netip.ParseAddr(strings.Trim(host, "[]")); err == nil || HostScopedName(host) {
+			return base(ctx, network, addr)
+		}
+		ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+		if err != nil {
+			return nil, err
+		}
+		for _, ip := range ips {
+			if err := CheckLocalIP(ip, false); err != nil {
+				return nil, fmt.Errorf("%w: host %s resolved to blocked IP %s", ErrTargetBlocked, host, ip.Unmap())
+			}
+		}
+		var lastErr error = fmt.Errorf("no IP addresses resolved for %s", host)
+		for _, ip := range ips {
+			conn, err := base(ctx, network, net.JoinHostPort(ip.Unmap().String(), port))
+			if err == nil {
+				return conn, nil
+			}
+			lastErr = err
+		}
+		return nil, lastErr
+	}
+}

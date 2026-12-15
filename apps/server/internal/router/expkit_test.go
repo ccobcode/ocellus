@@ -73,9 +73,9 @@ ports: []
 	}
 
 	// 1. List returns both built-in and custom rules with builtin flags
-	rec := get("/api/v1/expkit")
+	rec := get("/api/v1/expkit/rules")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("GET /api/v1/expkit status = %d, body = %s", rec.Code, rec.Body.String())
+		t.Fatalf("GET /api/v1/expkit/rules status = %d, body = %s", rec.Code, rec.Body.String())
 	}
 	var listEnv struct {
 		Data expkit.SearchPage `json:"data"`
@@ -95,9 +95,9 @@ ports: []
 	}
 
 	// 2. Detail returns full profile including entrypoint
-	rec = get("/api/v1/expkit/sample-builtin")
+	rec = get("/api/v1/expkit/rules/sample-builtin")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("GET /api/v1/expkit/sample-builtin status = %d, body = %s", rec.Code, rec.Body.String())
+		t.Fatalf("GET /api/v1/expkit/rules/sample-builtin status = %d, body = %s", rec.Code, rec.Body.String())
 	}
 	var detailEnv struct {
 		Data expkit.RuleDetail `json:"data"`
@@ -110,7 +110,7 @@ ports: []
 	}
 
 	// 3. Unknown rule returns 404
-	rec = get("/api/v1/expkit/does-not-exist")
+	rec = get("/api/v1/expkit/rules/does-not-exist")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("GET unknown expkit rule status = %d, want 404", rec.Code)
 	}
@@ -230,12 +230,10 @@ target:
 		t.Fatalf("approve intake #1 status = %d, body = %s", appRec.Code, appRec.Body.String())
 	}
 	var appEnv struct {
-		Data struct {
-			Intake expkit.Intake `json:"intake"`
-		} `json:"data"`
+		Data expkit.Intake `json:"data"`
 	}
 	_ = json.Unmarshal(appRec.Body.Bytes(), &appEnv)
-	session := appEnv.Data.Intake.FormSessionID
+	session := appEnv.Data.FormSessionID
 	if started, _, _ := e.forms.seen(); session <= 0 || len(started) != 1 || started[0] != fmt.Sprintf("%d:ocellus:expkit-author", organization.AuthorWorkspaceID) {
 		t.Fatalf("unexpected form launch: %v, session %d", started, session)
 	}

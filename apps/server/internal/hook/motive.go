@@ -10,7 +10,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/journal"
 )
 
-// MotiveSync 将单个组织的流水批次投递给 Motive; 连续失败 motiveMaxAttempts 次后纯投影行折为整体重同步.
+// MotiveSync 将单个组织的流水批次投递给 Motive; 连续失败 motiveMaxAttempts 次后纯投影行折为整体重同步,
+// 不可折叠的信号与归并行随重同步再失败至 motiveDeadAttempts 次后丢弃 (流水仍保留), 不再阻塞该组织的投影.
 type MotiveSync interface {
 	Sync(ctx context.Context, organizationID int64, batch MotiveBatch) error
 	// Ping 发送空批次探测 Motive 是否恢复.
@@ -31,8 +32,9 @@ var (
 )
 
 const (
-	motiveBatch       = 500
-	motiveMaxAttempts = 8
+	motiveBatch        = 500
+	motiveMaxAttempts  = 8
+	motiveDeadAttempts = 16
 	// MotiveWait 是会话写工具返回前等待 Motive 投递的超时上限.
 	MotiveWait = 2 * time.Second
 )
@@ -222,6 +224,21 @@ func (d *Deliverer) motiveDeliver(ctx context.Context, m MotiveSync, org int64, 
 	case errors.Is(err, ErrOrganizationGone):
 		if qerr = d.queue.Drop(ctx, d.motive, org); qerr == nil {
 			d.settle(org, nil, true)
+		}
+	case batch.Resync && attempts >= motiveDeadAttempts && len(batch.Entries) > 0:
+		var dead, resync, journalIDs []int64
+		for _, r := range rows {
+			if r.Entry == nil {
+				resync = append(resync, r.ID)
+			} else {
+				dead, journalIDs = append(dead, r.ID), append(journalIDs, r.Entry.ID)
+			}
+		}
+		slog.Error("motive kept rejecting an organization's signals and merges; they are dropped and the projection rebuild retries alone",
+			"organization_id", org, "dropped_journal_ids", journalIDs, "attempts", attempts, "err", err)
+		if qerr = d.queue.Done(ctx, dead); qerr == nil {
+			d.settle(org, dead, false)
+			qerr = d.queue.Retry(ctx, resync, attempts, d.resyncRetry, err.Error())
 		}
 	case batch.Resync:
 		slog.Error("rebuild the motive projection of an organization failed", "organization_id", org, "attempts", attempts, "err", err)

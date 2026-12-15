@@ -161,7 +161,7 @@ func selectorViolations(rel, src string) []string {
 func TestSelectorsFollowTheSelectorSpec(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..")
 	scanned := 0
-	for _, dir := range []string{filepath.Join(root, "apps", "web", "src"), filepath.Join(root, "packages", "design", "src")} {
+	for _, dir := range []string{filepath.Join(root, "apps", "web", "src"), filepath.Join(root, "packages", "design", "src"), filepath.Join(root, "plugins", "motive", "web")} {
 		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err

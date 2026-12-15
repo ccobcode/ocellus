@@ -142,7 +142,8 @@ func (s *intakeStore) Get(ctx context.Context, id int64) (Intake, error) {
 	return r, err
 }
 
-func (s *intakeStore) List(ctx context.Context, status string) (IntakePage, error) {
+// List 按状态分页列出录入 (limit 缺省 50, 上限 200), 附各状态计数; Total 为筛选后的总数.
+func (s *intakeStore) List(ctx context.Context, status string, limit, offset int) (IntakePage, error) {
 	status = strings.TrimSpace(status)
 	if status != "" && !slices.Contains(validIntakeStatuses, status) {
 		return IntakePage{}, fmt.Errorf("%w: unsupported intake status %q", ErrInvalid, status)
@@ -169,15 +170,19 @@ func (s *intakeStore) List(ctx context.Context, status string) (IntakePage, erro
 	}
 	_ = cRows.Close()
 
-	query := `SELECT ` + intakeCols + ` FROM expkit_intakes`
-	var args []any
-	if status != "" {
-		query += ` WHERE status = $1`
-		args = append(args, status)
+	total := counts[status]
+	if status == "" {
+		total = 0
+		for _, n := range counts {
+			total += n
+		}
 	}
-	query += ` ORDER BY CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC`
-
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT `+intakeCols+` FROM expkit_intakes WHERE ($1 = '' OR status = $1)
+		ORDER BY CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC
+		LIMIT $2 OFFSET $3`, status, min(limit, 200), max(offset, 0))
 	if err != nil {
 		return IntakePage{}, err
 	}
@@ -194,7 +199,7 @@ func (s *intakeStore) List(ctx context.Context, status string) (IntakePage, erro
 	if err := rows.Err(); err != nil {
 		return IntakePage{}, err
 	}
-	return IntakePage{Items: items, Counts: counts}, nil
+	return IntakePage{Items: items, Total: total, Counts: counts}, nil
 }
 
 func formatAuthorInput(intake Intake, reviewNote string) string {

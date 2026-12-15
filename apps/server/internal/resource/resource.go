@@ -186,7 +186,7 @@ func (f Filter) where() (pgdb.Filter, error) {
 		w.Add("c.status = $%d", st)
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(c.title ILIKE $%[1]d OR c.summary ILIKE $%[1]d OR c.address ILIKE $%[1]d OR c.username ILIKE $%[1]d OR c.source ILIKE $%[1]d OR c.source_method ILIKE $%[1]d OR c.remark ILIKE $%[1]d)", "%"+q+"%")
+		w.Add("(c.title ILIKE $%[1]d OR c.summary ILIKE $%[1]d OR c.address ILIKE $%[1]d OR c.username ILIKE $%[1]d OR c.source ILIKE $%[1]d OR c.source_method ILIKE $%[1]d OR c.remark ILIKE $%[1]d)", pgdb.Contains(q))
 	}
 	return w, nil
 }

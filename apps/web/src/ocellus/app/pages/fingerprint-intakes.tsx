@@ -547,8 +547,8 @@ function FingerprintIntakeReviewDialog({
             setActionError(res.message);
             return;
         }
-        if (res.data?.intake) {
-            setOptimisticIntake(res.data.intake);
+        if (res.data) {
+            setOptimisticIntake(res.data);
         }
         setNote("");
         toast.success(t("fingerprints.intake.review.approvedNotice", { name: intake.name }));

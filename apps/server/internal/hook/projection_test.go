@@ -480,7 +480,7 @@ func TestProjectSurveyBatchesAndProbeOutcomes(t *testing.T) {
 		"host_id": 5, "task_id": 7, "surveys": []int64{30}, "observations": 2, "derived": 1,
 		"assets":         []map[string]any{{"asset_id": 40, "kind": "endpoint", "label": "10.0.0.5:22", "protocol": "ssh", "created": true}},
 		"assets_omitted": map[string]any{"updated": 3},
-		"hosts":          []map[string]any{{"host_id": 6, "host": "10.0.0.6", "method": "DNS", "survey_id": 31}},
+		"hosts":          []map[string]any{{"host_id": 6, "host": "10.0.0.6", "method": "dns", "survey_id": 31}},
 		"progress":       map[string]any{"done": 1},
 	})
 	finished := committed(11, 1, journal.KindProbe, 41, journal.OpFinished, session, map[string]any{
@@ -514,7 +514,7 @@ func TestProjectSurveyBatchesAndProbeOutcomes(t *testing.T) {
 		return string(raw)
 	}
 	if got, want := jsonOf(reqs[0].Signals[0].Report), `{"assets":[{"created":true,"kind":"endpoint","label":"10.0.0.5:22","protocol":"ssh"}],"derived":1,`+
-		`"hosts":[{"host":"10.0.0.6","method":"DNS","node_id":"ocellus:host:6","survey_id":31}],"observations":2,"omitted":{"assets_merged":3},`+
+		`"hosts":[{"host":"10.0.0.6","method":"dns","node_id":"ocellus:host:6","survey_id":31}],"observations":2,"omitted":{"assets_merged":3},`+
 		`"progress":{"done":1},"surveys":[30],"task_id":7}`; got != want {
 		t.Fatalf("survey.batch report = %s, want %s", got, want)
 	}

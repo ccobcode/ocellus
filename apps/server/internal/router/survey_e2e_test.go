@@ -144,15 +144,15 @@ func TestSurveyEndToEndWithFakeNode(t *testing.T) {
 		t.Fatalf("unrelated certificate SAN %s must not be registered", otherDomain)
 	}
 	ip1Host, err := e.svc.Assets.HostByKey(ctx, ip1)
-	if err != nil || ip1Host.SourceMethod != "DNS" || ip1Host.SourceHost != domain || ip1Host.SourceSurveyID == nil || *ip1Host.SourceSurveyID != jobID {
+	if err != nil || ip1Host.SourceMethod != nodeapi.MethodDNS || ip1Host.SourceHost != domain || ip1Host.SourceSurveyID == nil || *ip1Host.SourceSurveyID != jobID {
 		t.Fatalf("ip1 provenance = %+v, %v; want DNS <- %s (survey %d)", ip1Host, err, domain, jobID)
 	}
 	subHost, err := e.svc.Assets.HostByKey(ctx, subDomain)
-	if err != nil || subHost.SourceMethod != "证书" || subHost.SourceHost != domain || subHost.SourceSurveyID == nil || *subHost.SourceSurveyID != jobID {
-		t.Fatalf("subDomain provenance = %+v, %v; want 证书 <- %s (survey %d)", subHost, err, domain, jobID)
+	if err != nil || subHost.SourceMethod != nodeapi.MethodCert || subHost.SourceHost != domain || subHost.SourceSurveyID == nil || *subHost.SourceSurveyID != jobID {
+		t.Fatalf("subDomain provenance = %+v, %v; want cert <- %s (survey %d)", subHost, err, domain, jobID)
 	}
 	cdnHost, err := e.svc.Assets.HostByKey(ctx, cdnName)
-	if err != nil || cdnHost.SourceMethod != "CNAME" || cdnHost.SourceHost != domain {
+	if err != nil || cdnHost.SourceMethod != nodeapi.MethodCNAME || cdnHost.SourceHost != domain {
 		t.Fatalf("cdnName provenance = %+v, %v; want CNAME <- %s", cdnHost, err, domain)
 	}
 
@@ -481,7 +481,7 @@ func TestStandaloneSurveyWithoutOrganization(t *testing.T) {
 	}
 
 	ipHost, err := e.svc.Assets.HostByKey(ctx, ip)
-	if err != nil || ipHost.SourceMethod != "DNS" || ipHost.SourceHost != domain || ipHost.SourceSurveyID == nil || *ipHost.SourceSurveyID != item.Survey.ID {
+	if err != nil || ipHost.SourceMethod != nodeapi.MethodDNS || ipHost.SourceHost != domain || ipHost.SourceSurveyID == nil || *ipHost.SourceSurveyID != item.Survey.ID {
 		t.Fatalf("derived standalone IP = %+v, %v; want DNS <- %s (survey %d)", ipHost, err, domain, item.Survey.ID)
 	}
 	orgs, err := e.svc.Assets.HostOrganizations(ctx, ipHost.ID)

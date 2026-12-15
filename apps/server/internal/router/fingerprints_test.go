@@ -43,13 +43,11 @@ func TestFingerprintLearningHTTPFlow(t *testing.T) {
 	}
 
 	// 2. Gate 1: approve the intake -> starts the isolated ocellus:fingerprint-author form session
-	var approved struct {
-		Intake asset.FingerprintIntake `json:"intake"`
-	}
+	var approved asset.FingerprintIntake
 	if code, body := e.doRaw(t, http.MethodPost, fmt.Sprintf("/api/v1/fingerprints/intakes/%d/approve", intake.ID), map[string]any{"note": "Keep rule concise"}, &approved); code != http.StatusOK {
 		t.Fatalf("POST approve status=%d body=%s", code, body)
 	}
-	session := approved.Intake.FormSessionID
+	session := approved.FormSessionID
 	if started, _, _ := e.forms.seen(); session <= 0 || len(started) != 1 || started[0] != fmt.Sprintf("%d:ocellus:fingerprint-author", organization.AuthorWorkspaceID) {
 		t.Fatalf("approve started forms %v, intake form session %d", started, session)
 	}
@@ -116,7 +114,7 @@ func TestFingerprintLearningHTTPFlow(t *testing.T) {
 		t.Fatalf("reject #2 status=%d", code)
 	}
 	e.settle(t)
-	if _, stopped, _ := e.forms.seen(); !slices.Contains(stopped, approved.Intake.FormSessionID) {
+	if _, stopped, _ := e.forms.seen(); !slices.Contains(stopped, approved.FormSessionID) {
 		t.Fatalf("expected the rejected intake's form stopped, got %v", stopped)
 	}
 }

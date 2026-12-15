@@ -577,6 +577,10 @@ func (s *store) SearchAssets(ctx context.Context, f AssetFilter) (httpx.Page[Ass
 		if err != nil {
 			return httpx.Page[Asset]{}, err
 		}
+		if f.OrganizationID > 0 && dslUsesField(f.Query, "asset.organization_id") {
+			// 组织作用域已限定归属, 再按他组织筛选只会探知主机的跨组织归属.
+			return httpx.Page[Asset]{}, invalidf("asset.organization_id is fixed by the organization scope")
+		}
 		if clause != nil && clause.SQL != "" {
 			w.Conds = append(w.Conds, "("+Rebind(clause.SQL, len(w.Args)+1)+")")
 			w.Args = append(w.Args, clause.Args...)

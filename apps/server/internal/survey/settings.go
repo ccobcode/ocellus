@@ -97,7 +97,15 @@ func scanSettings(scan func(...any) error) (Settings, error) {
 }
 
 func (s *store) getSettingsRow(ctx context.Context, orgID int64) (*Settings, error) {
-	row, err := scanSettings(s.db.QueryRowContext(ctx,
+	return settingsRow(ctx, s.db, orgID)
+}
+
+type rowQueryer interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func settingsRow(ctx context.Context, q rowQueryer, orgID int64) (*Settings, error) {
+	row, err := scanSettings(q.QueryRowContext(ctx,
 		`SELECT `+settingsCols+` FROM survey_derivation WHERE organization_id = $1`, orgID).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -145,18 +153,22 @@ func (s *store) GetOrganizationSettings(ctx context.Context, orgID int64) (Organ
 	}, nil
 }
 
-func (s *store) EffectiveSettings(ctx context.Context, orgID int64) (Settings, error) {
+// effectiveSettings 经 q 读取组织生效配置 (无组织配置时继承全局, 全局缺省时取默认值).
+func effectiveSettings(ctx context.Context, q rowQueryer, orgID int64) (Settings, error) {
 	if orgID > 0 {
-		if custom, err := s.getSettingsRow(ctx, orgID); err != nil {
+		if custom, err := settingsRow(ctx, q, orgID); err != nil {
 			return Settings{}, err
 		} else if custom != nil {
 			return *custom, nil
 		}
 	}
-	global, err := s.GetGlobalSettings(ctx)
+	global, err := settingsRow(ctx, q, 0)
 	if err != nil {
 		return Settings{}, err
 	}
+	if global == nil {
+		return defaultSettings(orgID), nil
+	}
 	global.OrganizationID = orgID
-	return global, nil
+	return *global, nil
 }

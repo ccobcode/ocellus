@@ -28,7 +28,7 @@ import {
     Workflow,
     type LucideIcon,
 } from "lucide-react";
-import { type T, useT } from "@/i18n";
+import { type MessageKey, type T, useT } from "@/i18n";
 import type { Bridge, BridgeHop, Node, RoutePlan } from "@/ocellus/lib/client";
 
 export { StatusBadge };
@@ -242,6 +242,26 @@ export function routePointText(point: BridgeHop): string {
               : point.proxy_url || "")
     );
 }
+
+// 系统写入的派生/提取方法键 (hosts.source_method, resources.source_method); 会话写入的自由文本原样显示.
+const SOURCE_METHODS: Readonly<Record<string, MessageKey>> = {
+    dns: "sourceMethod.dns",
+    cname: "sourceMethod.cname",
+    cert: "sourceMethod.cert",
+    origin: "sourceMethod.origin",
+    proxy_config: "sourceMethod.proxyConfig",
+    hosts_file: "sourceMethod.hostsFile",
+    config_file: "sourceMethod.configFile",
+    process_env: "sourceMethod.processEnv",
+    shell_history: "sourceMethod.shellHistory",
+    container_env: "sourceMethod.containerEnv",
+    expkit_draft: "sourceMethod.expkitDraft",
+};
+
+export const sourceMethodText = (t: T, method: string) => {
+    const key = SOURCE_METHODS[method];
+    return key ? t(key) : method;
+};
 
 export function ProbeRuleKindTag({ kind }: { kind: string }) {
     return (

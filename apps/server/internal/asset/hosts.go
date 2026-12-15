@@ -259,6 +259,27 @@ func (s *store) HostAssets(ctx context.Context, hostID int64, limit int) ([]Asse
 	return rows, n, err
 }
 
+// sitesInOrganization 返回 ids 中所在主机对组织可见的站点.
+func (s *store) sitesInOrganization(ctx context.Context, orgID int64, ids []int64) (map[int64]bool, error) {
+	out := map[int64]bool{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT w.id FROM sites w WHERE w.id = ANY($1) AND `+hostInOrganization("w.host_id", 2), ids, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 func (s *store) HostOrganizations(ctx context.Context, hostID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT organization_id FROM organization_hosts WHERE host_id = $1 ORDER BY organization_id`, hostID)
 	if err != nil {
@@ -437,7 +458,7 @@ func (f HostFilter) where() (pgdb.Filter, error) {
 		if p, err := netip.ParsePrefix(q); err == nil {
 			w.Add("h.ip <<= $%d::cidr", p.Masked().String())
 		} else {
-			w.Add("h.key ILIKE $%d", "%"+likeEscaper.Replace(strings.ToLower(q))+"%")
+			w.Add("h.key ILIKE $%d", pgdb.Contains(strings.ToLower(q)))
 		}
 	}
 	switch f.Kind {

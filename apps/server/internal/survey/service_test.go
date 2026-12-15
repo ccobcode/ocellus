@@ -53,6 +53,10 @@ func (f *fakeExclusions) excludeFrom(org int64, target, action string) {
 	f.rules[org][target] = action
 }
 
+func (f *fakeExclusions) MatchExclusionTx(ctx context.Context, _ *journal.Tx, org int64, action, target string) (*rule.Exclusion, error) {
+	return f.MatchExclusion(ctx, org, action, target)
+}
+
 func (f *fakeExclusions) MatchExclusion(_ context.Context, org int64, action, target string) (*rule.Exclusion, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

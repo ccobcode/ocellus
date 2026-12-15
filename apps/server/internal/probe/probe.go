@@ -150,7 +150,7 @@ type Rule struct {
 }
 
 type RuleFilter struct {
-	Name     string
+	Query    string
 	Kind     string
 	Category string
 	Enabled  *bool

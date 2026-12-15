@@ -700,22 +700,6 @@ func (s *Service) Close(ctx context.Context, actor journal.Actor, orgID, session
 	return out, nil
 }
 
-func sessionIDs(rows *sql.Rows, err error) ([]int64, error) {
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
-}
-
 // AcquireLease 为操作员取得或续期接管租约 (必要时先唤醒会话/容器); 仅首次取得记录 taken_over, 他人持有时返回 ErrTakeover.
 func (s *Service) AcquireLease(ctx context.Context, actor journal.Actor, orgID, sessionID int64) (Session, error) {
 	operator := operatorOf(actor)

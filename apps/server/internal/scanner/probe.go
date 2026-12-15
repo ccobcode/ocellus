@@ -114,11 +114,19 @@ type Observation struct {
 	Technologies         []string   `json:"technologies,omitempty"`
 }
 
-func (o *Observation) ApplyRules(rules *rule.Set) {
+// ApplyRules 按观测所在的网络平面求值指纹规则; 资产种类同中心入库 (带 Hostname 为站点, 其余为端点), 观测时间为此刻.
+func (o *Observation) ApplyRules(rules *rule.Set, networkID int64, networkKey string) {
 	if rules == nil || rules.Len() == 0 {
 		return
 	}
+	kind := rule.KindEndpoint
+	if o.Hostname != "" {
+		kind = rule.KindSite
+	}
 	sub := &rule.Subject{
+		Kind:               kind,
+		NetworkID:          networkID,
+		NetworkKey:         networkKey,
 		IP:                 o.IP,
 		Hostname:           o.Hostname,
 		Port:               o.Port,
@@ -142,6 +150,7 @@ func (o *Observation) ApplyRules(rules *rule.Set) {
 		CertificateSerial:  o.CertificateSerial,
 		CertificateSANs:    o.CertificateSANs,
 		Technologies:       o.Technologies,
+		LastSeenAt:         time.Now(),
 	}
 	rules.Match(sub)
 	o.Technologies = sub.Technologies
@@ -199,9 +208,12 @@ func AllPorts() []int {
 }
 
 // Scan 对单 IP 执行并发 TCP 端口扫描与服务探测; Hostname 非空时按站点探测, Dial 为空时直连.
+// NetworkID 与 NetworkKey 为任务所在的网络平面, 供指纹规则的 asset.network_id 与 host.network 求值.
 type Scan struct {
 	IP           string
 	Hostname     string
+	NetworkID    int64
+	NetworkKey   string
 	ExplicitPort int
 	Ports        []int
 	Concurrency  int
@@ -292,7 +304,7 @@ func (s *Scan) Run(ctx context.Context) error {
 						identify(sctx, &obs, dialFn)
 					}
 					if s.Hostname == "" || isSiteObservation(obs, s.ExplicitPort) {
-						obs.ApplyRules(s.Rules)
+						obs.ApplyRules(s.Rules, s.NetworkID, s.NetworkKey)
 						if sctx.Err() == nil && s.OnOpen != nil {
 							s.OnOpen(obs)
 						}

@@ -428,6 +428,11 @@ func (s *Service) MatchExclusion(ctx context.Context, orgID int64, action, targe
 	return s.store.MatchExclusion(ctx, orgID, action, target)
 }
 
+// MatchExclusionTx 同 MatchExclusion, 缓存未命中时在调用方事务内读库.
+func (s *Service) MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID int64, action, target string) (*rule.Exclusion, error) {
+	return s.store.matchExclusion(ctx, tx, orgID, action, target)
+}
+
 // ActiveExclusions 返回指定作用域全部启用规则 (含已过期项, 读缓存).
 func (s *Service) ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclusion, error) {
 	return s.store.ActiveExclusions(ctx, orgID)

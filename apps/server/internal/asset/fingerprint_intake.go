@@ -72,11 +72,6 @@ type CreateFingerprintIntakeInput struct {
 	SourceAssetIDs       []int64 `json:"source_asset_ids"`
 }
 
-type FingerprintIntakePage struct {
-	Items  []FingerprintIntake `json:"items"`
-	Counts map[string]int      `json:"counts"`
-}
-
 type FingerprintDraft struct {
 	Name        string `json:"name" jsonschema:"Unique human-readable fingerprint technology tag name (1-64 chars, e.g. Apache Tomcat)"`
 	Category    string `json:"category" jsonschema:"Component category: protocol, service, server, database, network, middleware, framework, cms, devops, app, or other"`
@@ -202,10 +197,11 @@ func (s *store) OpenFingerprintIntakeCount(ctx context.Context) (int64, error) {
 	return n, err
 }
 
-func (s *store) ListFingerprintIntakes(ctx context.Context, status string) (FingerprintIntakePage, error) {
+// ListFingerprintIntakes 按状态分页列出录入 (limit 缺省 50, 上限 200), 附各状态计数; Total 为筛选后的总数.
+func (s *store) ListFingerprintIntakes(ctx context.Context, status string, limit, offset int) (FingerprintIntakeList, error) {
 	status = strings.TrimSpace(status)
 	if status != "" && !slices.Contains(validFingerprintIntakeStatuses, status) {
-		return FingerprintIntakePage{}, invalidf("unsupported intake status %q", status)
+		return FingerprintIntakeList{}, invalidf("unsupported intake status %q", status)
 	}
 
 	counts := map[string]int{
@@ -216,30 +212,34 @@ func (s *store) ListFingerprintIntakes(ctx context.Context, status string) (Fing
 	}
 	cRows, err := s.db.QueryContext(ctx, `SELECT status, COUNT(*) FROM fingerprint_intakes GROUP BY status`)
 	if err != nil {
-		return FingerprintIntakePage{}, err
+		return FingerprintIntakeList{}, err
 	}
 	for cRows.Next() {
 		var st string
 		var n int
 		if err := cRows.Scan(&st, &n); err != nil {
 			_ = cRows.Close()
-			return FingerprintIntakePage{}, err
+			return FingerprintIntakeList{}, err
 		}
 		counts[st] = n
 	}
 	_ = cRows.Close()
 
-	query := `SELECT ` + fpIntakeCols + ` FROM fingerprint_intakes`
-	var args []any
-	if status != "" {
-		query += ` WHERE status = $1`
-		args = append(args, status)
+	total := counts[status]
+	if status == "" {
+		total = 0
+		for _, n := range counts {
+			total += n
+		}
 	}
-	query += ` ORDER BY CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC`
-
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT `+fpIntakeCols+` FROM fingerprint_intakes WHERE ($1 = '' OR status = $1)
+		ORDER BY CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC
+		LIMIT $2 OFFSET $3`, status, min(limit, 200), max(offset, 0))
 	if err != nil {
-		return FingerprintIntakePage{}, err
+		return FingerprintIntakeList{}, err
 	}
 	defer rows.Close()
 
@@ -247,14 +247,14 @@ func (s *store) ListFingerprintIntakes(ctx context.Context, status string) (Fing
 	for rows.Next() {
 		r, err := scanFingerprintIntake(rows.Scan)
 		if err != nil {
-			return FingerprintIntakePage{}, err
+			return FingerprintIntakeList{}, err
 		}
 		items = append(items, r)
 	}
 	if err := rows.Err(); err != nil {
-		return FingerprintIntakePage{}, err
+		return FingerprintIntakeList{}, err
 	}
-	return FingerprintIntakePage{Items: items, Counts: counts}, nil
+	return FingerprintIntakeList{Items: items, Total: total, Counts: counts}, nil
 }
 
 // ValidateFingerprintDraft 校验草稿语法, 冲突与静态告警; includeSamples 为假时跳过实库命中预览以防隔离工作空间跨租户泄露.

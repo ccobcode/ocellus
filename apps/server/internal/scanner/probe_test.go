@@ -297,3 +297,22 @@ func TestScanDialsEveryConnectionThroughDial(t *testing.T) {
 		t.Fatalf("每次建连都经 Dial 连目标: %v", asked)
 	}
 }
+
+// 节点上的指纹求值带上任务的网络平面与资产种类: 按 asset.network_id, host.network 与 asset.kind 写的规则在节点上同样命中.
+func TestApplyRulesSeesTheTaskNetworkAndAssetKind(t *testing.T) {
+	rules := rule.CompileSet([]rule.Rule{
+		{Key: "lan-ssh", Name: "LAN SSH", Category: "service", DSL: `asset.network_id=7 && service.protocol="ssh"`},
+		{Key: "corp-net", Name: "Corp net", Category: "service", DSL: `host.network="corp"`},
+		{Key: "any-site", Name: "Any site", Category: "service", DSL: `asset.kind="site"`},
+	})
+	endpoint := Observation{IP: "10.0.0.5", Port: 22, Protocol: "ssh"}
+	endpoint.ApplyRules(rules, 7, "corp")
+	if !slices.Contains(endpoint.Technologies, "LAN SSH") || !slices.Contains(endpoint.Technologies, "Corp net") || slices.Contains(endpoint.Technologies, "Any site") {
+		t.Fatalf("端点按网络平面命中, 不是站点: %v", endpoint.Technologies)
+	}
+	site := Observation{IP: "10.0.0.5", Hostname: "app.corp", Port: 443, Protocol: "https"}
+	site.ApplyRules(rules, 1, "")
+	if !slices.Contains(site.Technologies, "Any site") || slices.Contains(site.Technologies, "LAN SSH") || slices.Contains(site.Technologies, "Corp net") {
+		t.Fatalf("带主机名的观测是站点, 公网平面不命中内网规则: %v", site.Technologies)
+	}
+}

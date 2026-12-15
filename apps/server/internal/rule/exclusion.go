@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -339,39 +340,68 @@ func (s *ExclusionSet) MatchDomain(domain, action string) (Exclusion, bool) {
 	return Exclusion{}, false
 }
 
+// ExtractExclusionHost 返回目标的首要主机 (URL 主机, 无 scheme 的 host[:port][/path] 主机或 <network.key>/<地址> 的地址部分).
 func ExtractExclusionHost(raw string) string {
+	if hosts := exclusionHosts(raw); len(hosts) > 0 {
+		return hosts[0]
+	}
+	return ""
+}
+
+// exclusionHosts 列出目标可能指向的全部主机; 授权边界按任一命中即拦截, 宁严勿漏.
+func exclusionHosts(raw string) []string {
 	s := strings.TrimSpace(raw)
-	if s == "" {
-		return ""
+	if s == "" || strings.HasPrefix(strings.ToLower(s), "unix://") {
+		return nil
 	}
-	if strings.HasPrefix(strings.ToLower(s), "unix://") {
-		return ""
-	}
+	norm := func(h string) string { return strings.TrimSuffix(strings.ToLower(strings.Trim(h, "[]")), ".") }
 	if strings.Contains(s, "://") {
 		if u, err := url.Parse(s); err == nil && u.Hostname() != "" {
-			return strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+			return []string{norm(u.Hostname())}
 		}
 	}
-	// 非公网主机键形如 vpc:.../10.0.1.5 或 lan:host:1/192.168.1.2
-	if idx := strings.LastIndex(s, "/"); idx >= 0 && strings.Contains(s[:idx], ":") {
-		s = s[idx+1:]
+	var out []string
+	add := func(part string) {
+		if h, port, err := net.SplitHostPort(part); err == nil {
+			if n, err := strconv.Atoi(port); err != nil || n < 0 || n > 65535 {
+				return
+			}
+			part = h
+		} else if _, err := netip.ParseAddr(strings.Trim(part, "[]")); err != nil && strings.Contains(part, ":") {
+			// 带冒号却非 host:port 或 IP, 为网络键 (vpc:..., local:host:1) 而非主机.
+			return
+		}
+		if h := norm(part); h != "" && !slices.Contains(out, h) {
+			out = append(out, h)
+		}
 	}
-	if h, _, err := net.SplitHostPort(s); err == nil {
-		return strings.TrimSuffix(strings.ToLower(strings.Trim(h, "[]")), ".")
+	// 非公网主机键形如 private:office/10.0.1.5 或 local:host:1/192.168.1.2; 末段为 IP 时排在首位, 供 ExtractExclusionHost 展示.
+	authority, _, hasPath := strings.Cut(s, "/")
+	last := s[strings.LastIndex(s, "/")+1:]
+	if _, err := netip.ParseAddr(strings.Trim(last, "[]")); hasPath && err == nil {
+		add(last)
 	}
-	return strings.TrimSuffix(strings.ToLower(strings.Trim(s, "[]")), ".")
+	add(authority)
+	if hasPath {
+		add(last)
+	}
+	return out
 }
 
 func (s *ExclusionSet) Match(target, action string) (Exclusion, bool) {
 	if s == nil || s.Len() == 0 {
 		return Exclusion{}, false
 	}
-	host := ExtractExclusionHost(target)
-	if host == "" {
-		return Exclusion{}, false
+	for _, host := range exclusionHosts(target) {
+		if ip, err := netip.ParseAddr(host); err == nil && ip.Zone() == "" {
+			if m, ok := s.MatchIP(ip, action); ok {
+				return m, true
+			}
+			continue
+		}
+		if m, ok := s.MatchDomain(host, action); ok {
+			return m, true
+		}
 	}
-	if ip, err := netip.ParseAddr(host); err == nil && ip.Zone() == "" {
-		return s.MatchIP(ip, action)
-	}
-	return s.MatchDomain(host, action)
+	return Exclusion{}, false
 }

@@ -35,8 +35,8 @@ const (
 	maxDerivedHosts = 32
 )
 
-// MethodOrigin 为登记源站 IP 时写入 hosts.source_method 的固定方法标识.
-const MethodOrigin = "源站"
+// MethodOrigin 为登记源站 IP 时写入 hosts.source_method 的固定方法键.
+const MethodOrigin = "origin"
 
 var hostLabelRE = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$`)
 

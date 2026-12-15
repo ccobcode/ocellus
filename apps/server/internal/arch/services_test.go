@@ -166,6 +166,7 @@ func TestOnlyHookPublishesConsoleFactsAndCallsMotive(t *testing.T) {
 func TestServiceWritesTakeAnActor(t *testing.T) {
 	fset := token.NewFileSet()
 	checked := 0
+	writers := map[string]bool{}
 	for _, pkg := range writerPackages {
 		decls := map[string]*ast.FuncDecl{}
 		for _, f := range parsePackage(t, fset, pkg) {
@@ -182,6 +183,7 @@ func TestServiceWritesTakeAnActor(t *testing.T) {
 				continue
 			}
 			checked++
+			writers[pkg+"."+key] = true
 			if takesActor(fd) || nodeProtocol[pkg+"."+key] || unrecordedWrites[pkg+"."+key] || loopOnly(fd) {
 				continue
 			}
@@ -194,6 +196,13 @@ func TestServiceWritesTakeAnActor(t *testing.T) {
 	}
 	if checked < 50 {
 		t.Fatalf("only %d exported write methods found; the write detection no longer matches the code", checked)
+	}
+	for _, list := range []map[string]bool{nodeProtocol, unrecordedWrites} {
+		for key := range list {
+			if !writers[key] {
+				t.Errorf("%s is excused from naming an actor but is no exported write method any more: drop it from the list", key)
+			}
+		}
 	}
 }
 
@@ -301,11 +310,10 @@ var nodeProtocol = map[string]bool{
 // 不算变化 (MarkScannedTx, MarkProbedTx), 删除平面时彻底删掉早已软删的行 (PurgeDeletedTx), 平面归并时改节点所在的平面
 // (RebindNetworkTx, 节点行不逐行记).
 var unrecordedWrites = map[string]bool{
-	"internal/asset.Service.MarkScannedTx":   true,
-	"internal/asset.Service.MarkProbedTx":    true,
-	"internal/node.Service.PurgeDeletedTx":   true,
-	"internal/bridge.Service.PurgeDeletedTx": true,
-	"internal/node.Service.RebindNetworkTx":  true,
+	"internal/asset.Service.MarkScannedTx":  true,
+	"internal/asset.Service.MarkProbedTx":   true,
+	"internal/node.Service.PurgeDeletedTx":  true,
+	"internal/node.Service.RebindNetworkTx": true,
 }
 
 var sqlCalls = map[string]bool{"ExecContext": true, "QueryContext": true, "QueryRowContext": true}
@@ -326,8 +334,16 @@ func writesSQL(args []ast.Expr) bool {
 	return found
 }
 
-// loopOnly 报告方法是不是只收 ctx 的后台循环.
+// loopOnly 报告方法是不是只收一个 context.Context 的后台循环.
 func loopOnly(fd *ast.FuncDecl) bool {
 	ps := fd.Type.Params.List
-	return len(ps) == 1 && len(ps[0].Names) <= 1
+	if len(ps) != 1 || len(ps[0].Names) > 1 {
+		return false
+	}
+	se, ok := ps[0].Type.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	x, ok := se.X.(*ast.Ident)
+	return ok && x.Name == "context" && se.Sel.Name == "Context"
 }

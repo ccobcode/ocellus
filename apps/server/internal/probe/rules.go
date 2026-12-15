@@ -18,10 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-var (
-	ruleKeySepRE = regexp.MustCompile(`[^a-z0-9]+`)
-	likeEscaper  = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-)
+var ruleKeySepRE = regexp.MustCompile(`[^a-z0-9]+`)
 
 func slugRuleKey(raw string) string {
 	s := strings.Trim(ruleKeySepRE.ReplaceAllString(strings.ToLower(strings.TrimSpace(raw)), "-"), "-")
@@ -184,8 +181,8 @@ func (s *store) EnabledRules(ctx context.Context) (string, []rule.ProbeRule, err
 
 func (s *store) ListRules(ctx context.Context, f RuleFilter) (httpx.Page[Rule], error) {
 	var w pgdb.Filter
-	if name := strings.TrimSpace(f.Name); name != "" {
-		w.Add("(name ILIKE $%[1]d OR key ILIKE $%[1]d OR description ILIKE $%[1]d)", "%"+likeEscaper.Replace(name)+"%")
+	if text := strings.TrimSpace(f.Query); text != "" {
+		w.Add("(name ILIKE $%[1]d OR key ILIKE $%[1]d OR description ILIKE $%[1]d)", pgdb.Contains(text))
 	}
 	if k := strings.ToLower(strings.TrimSpace(f.Kind)); k != "" && k != "all" {
 		w.Add("kind = $%d", k)

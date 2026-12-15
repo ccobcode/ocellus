@@ -23,6 +23,37 @@ func (s *Service) MemberTx(ctx context.Context, tx *journal.Tx, orgID, hostID in
 	return isMemberTx(ctx, tx, orgID, hostID)
 }
 
+// MemberByAddressTx 在事务内按地址定位唯一本组织成员主机: networkID > 0 时仅查该平面, 否则查公网与本组织私网, 多个成员匹配时返回 0.
+func (s *Service) MemberByAddressTx(ctx context.Context, tx *journal.Tx, orgID, networkID int64, addr string) (int64, error) {
+	var hosts []Host
+	if networkID > 0 {
+		h, err := findHostInNetwork(ctx, tx, networkID, addr)
+		if err != nil || h == nil {
+			return 0, err
+		}
+		hosts = []Host{*h}
+	} else {
+		var err error
+		if hosts, err = findHostsAcrossNetworks(ctx, tx, orgID, addr); err != nil {
+			return 0, err
+		}
+	}
+	var found int64
+	for _, h := range hosts {
+		ok, err := isMemberTx(ctx, tx, orgID, h.ID)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			if found > 0 {
+				return 0, nil
+			}
+			found = h.ID
+		}
+	}
+	return found, nil
+}
+
 func (s *Service) ResolvedTx(ctx context.Context, tx *journal.Tx, domainID int64) ([]Host, error) {
 	return resolvedHosts(ctx, tx, domainID)
 }

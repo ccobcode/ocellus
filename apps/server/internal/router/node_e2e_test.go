@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ccobcode/ocellus/internal/hook"
+	"github.com/ccobcode/ocellus/internal/nodeapi"
 	"github.com/ccobcode/ocellus/internal/nodeexec"
 	"github.com/ccobcode/ocellus/internal/survey"
 )
@@ -191,7 +192,7 @@ func TestRealNodeSurveysLocalServices(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ipHost.SourceMethod != "DNS" || ipHost.SourceHost != domainHost.Key || ipHost.SourceSurveyID == nil || *ipHost.SourceSurveyID != job.ID || ipHost.ScannedAt == nil {
+	if ipHost.SourceMethod != nodeapi.MethodDNS || ipHost.SourceHost != domainHost.Key || ipHost.SourceSurveyID == nil || *ipHost.SourceSurveyID != job.ID || ipHost.ScannedAt == nil {
 		t.Fatalf("127.0.0.1 host = %+v, want DNS <- localhost (survey %d) and scanned", ipHost, job.ID)
 	}
 

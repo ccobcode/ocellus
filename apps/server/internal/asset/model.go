@@ -505,7 +505,7 @@ type Fingerprint struct {
 }
 
 type FingerprintFilter struct {
-	Name     string
+	Query    string
 	Category string
 	Enabled  *bool
 	Limit    int

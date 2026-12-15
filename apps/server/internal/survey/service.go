@@ -1024,7 +1024,7 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 			continue
 		}
 		seen[parsed.Host] = true
-		allowed := s.allowedJobs(ctx, t.ID, jobs, rule.ExclusionActionAll, parsed.Host)
+		allowed := s.allowedJobs(ctx, tx, t.ID, jobs, rule.ExclusionActionAll, parsed.Host)
 		if len(jobs) > 0 && len(allowed) == 0 {
 			continue
 		}
@@ -1076,10 +1076,10 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 			continue
 		}
 		// 仅拦截 survey 的排除规则允许入组织但跳过自动测绘.
-		if len(s.allowedJobs(ctx, t.ID, []Survey{*parent}, rule.ExclusionActionSurvey, parsed.Host)) == 0 {
+		if len(s.allowedJobs(ctx, tx, t.ID, []Survey{*parent}, rule.ExclusionActionSurvey, parsed.Host)) == 0 {
 			continue
 		}
-		cfg, err := s.effectiveSettingsCached(ctx, settingsCache, parent.OrganizationID)
+		cfg, err := effectiveSettingsCached(ctx, tx, settingsCache, parent.OrganizationID)
 		if err != nil {
 			return nil, err
 		}
@@ -1119,10 +1119,10 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 }
 
 // allowedJobs 过滤出未命中组织排除规则的作业; 规则读取失败时按命中拒绝.
-func (s *Service) allowedJobs(ctx context.Context, taskID int64, jobs []Survey, action, target string) []Survey {
+func (s *Service) allowedJobs(ctx context.Context, tx *journal.Tx, taskID int64, jobs []Survey, action, target string) []Survey {
 	out := make([]Survey, 0, len(jobs))
 	for _, j := range jobs {
-		m, err := s.exclusions.MatchExclusion(ctx, j.OrganizationID, action, target)
+		m, err := s.exclusions.MatchExclusionTx(ctx, tx, j.OrganizationID, action, target)
 		if err != nil {
 			slog.Warn("match a derived host against the exclusions failed", "task_id", taskID, "survey_id", j.ID, "host", target, "err", err)
 			continue
@@ -1450,6 +1450,8 @@ type HostRegister struct {
 
 type Exclusions interface {
 	MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error)
+	// MatchExclusionTx 同 MatchExclusion, 缓存未命中时在调用方事务内读库.
+	MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID int64, action, target string) (*rule.Exclusion, error)
 	// ActiveExclusions 返回组织启用中的规则 (含已过期的, 由调用方过滤过期时间).
 	ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclusion, error)
 }

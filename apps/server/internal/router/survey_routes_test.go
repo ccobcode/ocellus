@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ccobcode/ocellus/internal/asset"
+	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/nodeapi"
 	"github.com/ccobcode/ocellus/internal/rule"
 	"github.com/ccobcode/ocellus/internal/survey"
@@ -145,6 +146,10 @@ func TestSurveyTasksBehindABridgeGoToTheRouteEntryNode(t *testing.T) {
 type brokenExclusions struct{}
 
 func (brokenExclusions) MatchExclusion(context.Context, int64, string, string) (*rule.Exclusion, error) {
+	return nil, errors.New("exclusions unavailable")
+}
+
+func (brokenExclusions) MatchExclusionTx(context.Context, *journal.Tx, int64, string, string) (*rule.Exclusion, error) {
 	return nil, errors.New("exclusions unavailable")
 }
 

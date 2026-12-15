@@ -472,7 +472,7 @@ export const ocellusAPI = (p, q) => {
     if (p === "/api/v1/probe-rules") return listOf([probeRuleRow]);
     if (p === "/api/v1/exclusions") return listOf(exclusionRows[Number(q.get("organization_id")) || 0] ?? []);
     if (p === "/api/v1/probes") return { items: [], total: 0 };
-    if (p === "/api/v1/expkit") return expkitCatalog;
+    if (p === "/api/v1/expkit/rules") return expkitCatalog;
     if (p === "/api/v1/expkit/intakes") return expkitIntakesRead();
     if (p === "/api/v1/expkit/intakes/801/snapshot") return { sha256: EXPKIT_SNAPSHOT_SHA, items: [expkitSnapshot()] };
     const expkitSourceMatch = p.match(/^\/api\/v1\/expkit\/rules\/([^/]+)\/source$/);
@@ -481,8 +481,8 @@ export const ocellusAPI = (p, q) => {
         if (expkitSources.has(rid)) return expkitSources.get(rid);
         return sampleBuiltinSource;
     }
-    if (p.startsWith("/api/v1/expkit/")) {
-        const rid = decodeURIComponent(p.slice("/api/v1/expkit/".length));
+    if (p.startsWith("/api/v1/expkit/rules/")) {
+        const rid = decodeURIComponent(p.slice("/api/v1/expkit/rules/".length));
         if (rid === "sample-builtin-check")
             return {
                 ...expkitCatalog.items[0],

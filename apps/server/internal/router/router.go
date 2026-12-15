@@ -151,7 +151,7 @@ func New(d Deps) (http.Handler, error) {
 			httpx.Internal(w, err)
 			return
 		}
-		okeIntakesOpen, _ := d.Expkit.OpenIntakeCount(ctx)
+		expkitIntakesOpen, _ := d.Expkit.OpenIntakeCount(ctx)
 		fpIntakesOpen, _ := d.Assets.OpenFingerprintIntakeCount(ctx)
 		dkr := d.Docker.Snapshot(ctx)
 		activeSurveys, _ := d.Surveys.ActiveCount(ctx)
@@ -169,7 +169,7 @@ func New(d Deps) (http.Handler, error) {
 			"probes_active":            activeProbes,
 			"fingerprint_intakes_open": fpIntakesOpen,
 			"expkit_count":             d.Expkit.Count(),
-			"expkit_intakes_open":      okeIntakesOpen,
+			"expkit_intakes_open":      expkitIntakesOpen,
 			"docker_available":         dkr.Status.Available,
 			"docker_images":            dkr.Status.ImagesTotal,
 			"browser":                  d.Browser.Health(ctx),

@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
 const (
@@ -113,7 +115,7 @@ func (s *store) ListNetworks(ctx context.Context, f NetworkFilter) ([]Network, e
 		conds = append(conds, fmt.Sprintf("n.kind = $%d", len(args)))
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		args = append(args, "%"+likeEscaper.Replace(q)+"%")
+		args = append(args, pgdb.Contains(q))
 		conds = append(conds, fmt.Sprintf("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d)", len(args)))
 	}
 	where := ""
@@ -284,6 +286,10 @@ func (s *store) MultiPlaneHostIDs(ctx context.Context, networkIDs []int64) ([]in
 
 // FindHostsAcrossNetworks 在公网及组织私网内按裸地址查找候选主机, 公网排最前.
 func (s *store) FindHostsAcrossNetworks(ctx context.Context, organizationID int64, rawAddr string) ([]Host, error) {
+	return findHostsAcrossNetworks(ctx, s.db, organizationID, rawAddr)
+}
+
+func findHostsAcrossNetworks(ctx context.Context, q dbtx, organizationID int64, rawAddr string) ([]Host, error) {
 	_, addr, isIP, err := SplitHostKey(rawAddr)
 	if err != nil || addr == "" {
 		return []Host{}, nil
@@ -292,7 +298,7 @@ func (s *store) FindHostsAcrossNetworks(ctx context.Context, organizationID int6
 	if isIP {
 		cond = `h.ip = $2::inet`
 	}
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := q.QueryContext(ctx, `
 		SELECT `+hostCols+`
 		FROM hosts h
 		JOIN networks n ON n.id = h.network_id

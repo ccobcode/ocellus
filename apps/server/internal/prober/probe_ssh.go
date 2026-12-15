@@ -273,7 +273,7 @@ done
 				if strings.TrimSpace(blk) == "" {
 					continue
 				}
-				extracted := ps.ExtractSecrets(fmt.Sprintf("/proc/environ#%d", idx+1), "进程环境", blk)
+				extracted := ps.ExtractSecrets(fmt.Sprintf("/proc/environ#%d", idx+1), rule.SourceMethodProcessEnv, blk)
 				res.Resources = append(res.Resources, extracted...)
 			}
 
@@ -400,7 +400,7 @@ done
 				if ferr == nil || blob != "" {
 					for _, fc := range parseHarvestedFiles(blob) {
 						harvestedCount++
-						resources := ps.ExtractSecrets(fc.path, "文件配置", fc.body)
+						resources := ps.ExtractSecrets(fc.path, rule.SourceMethodConfigFile, fc.body)
 						res.Resources = append(res.Resources, resources...)
 					}
 				}
@@ -446,7 +446,7 @@ done
 				case strings.HasSuffix(fc.path, "/authorized_keys"):
 					res.Identity["authorized_keys"] = true
 				case strings.HasSuffix(fc.path, "/.bash_history"):
-					res.Resources = append(res.Resources, ps.ExtractSecrets(fc.path, "命令历史", fc.body)...)
+					res.Resources = append(res.Resources, ps.ExtractSecrets(fc.path, rule.SourceMethodShellHistory, fc.body)...)
 				}
 			}
 			rep.Summary = fmt.Sprintf("hosts=%d", len(res.Hosts))
@@ -747,7 +747,7 @@ func parseDockerInspect(rawJSON string, ps *rule.ProbeSet) ([]rule.ExtractedReso
 		}
 		if len(c.Config.Env) > 0 {
 			envBody := strings.Join(c.Config.Env, "\n")
-			resources = append(resources, ps.ExtractSecrets("docker:"+cname, "容器环境", envBody)...)
+			resources = append(resources, ps.ExtractSecrets("docker:"+cname, rule.SourceMethodContainerEnv, envBody)...)
 		}
 		for _, m := range c.Mounts {
 			if m.Type == "bind" && m.Source != "" {
@@ -844,7 +844,11 @@ func collectHostFacts(ctx context.Context, cli *ssh.Client, facts []rule.HostFac
 			cmd := shellQuote(f.Command)
 			b.WriteString("if command -v " + cmd + " >/dev/null 2>&1; then ")
 			if f.VersionFlag != "" {
-				b.WriteString("v=$(" + cmd + " " + f.VersionFlag + " 2>&1 | head -n 1); ")
+				args := cmd
+				for _, a := range strings.Fields(f.VersionFlag) {
+					args += " " + shellQuote(a)
+				}
+				b.WriteString("v=$(" + args + " 2>&1 | head -n 1); ")
 				b.WriteString("printf 'FACT:%s\\t%s\\n' " + key + " \"$v\"; ")
 			} else {
 				b.WriteString("printf 'FACT:%s\\tpresent\\n' " + key + "; ")

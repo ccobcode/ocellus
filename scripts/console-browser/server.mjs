@@ -158,7 +158,7 @@ export const server = http.createServer(async (req, res) => {
             expkitIntakes[0].form_session_id = 1301;
             expkitIntakes[0].updated_at = new Date(Date.now() + 1000).toISOString();
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ code: 200, data: { intake: { ...expkitIntakes[0] } } }));
+            res.end(JSON.stringify({ code: 200, data: { ...expkitIntakes[0] } }));
             return;
         }
         if (req.method === "POST" && url.pathname === "/api/v1/expkit/intakes/801/install") {
@@ -226,7 +226,7 @@ export const server = http.createServer(async (req, res) => {
             fingerprintIntakes[0].form_session_id = 1302;
             fingerprintIntakes[0].updated_at = new Date(Date.now() + 1000).toISOString();
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ code: 200, data: { intake: { ...fingerprintIntakes[0] } } }));
+            res.end(JSON.stringify({ code: 200, data: { ...fingerprintIntakes[0] } }));
             return;
         }
         if (req.method === "POST" && url.pathname === "/api/v1/fingerprints/intakes/901/install") {

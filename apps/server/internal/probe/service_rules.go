@@ -56,71 +56,81 @@ func (s *Service) CreateRule(ctx context.Context, actor journal.Actor, r Rule) (
 
 // UpdateRule 按补丁更新探针规则并失效编译缓存 (无字段变化时空操作).
 func (s *Service) UpdateRule(ctx context.Context, actor journal.Actor, id int64, in RuleUpdate) (Rule, error) {
-	cur, err := s.store.GetRule(ctx, id)
-	if err != nil {
-		return Rule{}, err
+	if id <= 0 {
+		return Rule{}, invalidf("invalid probe rule id")
 	}
-	next := *cur
-	set := func(dst *string, v *string) {
-		if v != nil {
-			*dst = *v
+	var out Rule
+	changed := false
+	// 读取, 合并与写回在同一事务内对行加锁, 避免并发部分更新互相覆盖.
+	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
+		cur, err := scanRule(tx.QueryRowContext(ctx, `SELECT `+ruleCols+` FROM probe_rules WHERE id = $1 FOR UPDATE`, id).Scan)
+		if errors.Is(err, sql.ErrNoRows) {
+			return notFoundf("probe rule %d not found", id)
 		}
-	}
-	set(&next.Key, in.Key)
-	set(&next.Name, in.Name)
-	set(&next.Kind, in.Kind)
-	set(&next.Category, in.Category)
-	set(&next.Pattern, in.Pattern)
-	set(&next.Description, in.Description)
-	set(&next.Remark, in.Remark)
-	if in.Spec != nil {
-		next.Spec = *in.Spec
-	}
-	if in.Enabled != nil {
-		next.Enabled = *in.Enabled
-	}
-	if err := normalizeRule(&next); err != nil {
-		return Rule{}, err
-	}
-	var fields []string
-	for _, f := range []struct {
-		name    string
-		changed bool
-	}{
-		{"key", cur.Key != next.Key}, {"name", cur.Name != next.Name}, {"kind", cur.Kind != next.Kind},
-		{"category", cur.Category != next.Category}, {"pattern", cur.Pattern != next.Pattern},
-		{"spec", !jsonEqual(cur.Spec, next.Spec)}, {"description", cur.Description != next.Description},
-		{"enabled", cur.Enabled != next.Enabled}, {"remark", cur.Remark != next.Remark},
-	} {
-		if f.changed {
-			fields = append(fields, f.name)
+		if err != nil {
+			return err
 		}
-	}
-	if len(fields) == 0 {
-		return *cur, nil
-	}
-	err = s.journal.InTx(ctx, func(tx *journal.Tx) error {
-		err := tx.QueryRowContext(ctx, `
+		out = cur
+		next := cur
+		set := func(dst *string, v *string) {
+			if v != nil {
+				*dst = *v
+			}
+		}
+		set(&next.Key, in.Key)
+		set(&next.Name, in.Name)
+		set(&next.Kind, in.Kind)
+		set(&next.Category, in.Category)
+		set(&next.Pattern, in.Pattern)
+		set(&next.Description, in.Description)
+		set(&next.Remark, in.Remark)
+		if in.Spec != nil {
+			next.Spec = *in.Spec
+		}
+		if in.Enabled != nil {
+			next.Enabled = *in.Enabled
+		}
+		if err := normalizeRule(&next); err != nil {
+			return err
+		}
+		var fields []string
+		for _, f := range []struct {
+			name    string
+			changed bool
+		}{
+			{"key", cur.Key != next.Key}, {"name", cur.Name != next.Name}, {"kind", cur.Kind != next.Kind},
+			{"category", cur.Category != next.Category}, {"pattern", cur.Pattern != next.Pattern},
+			{"spec", !jsonEqual(cur.Spec, next.Spec)}, {"description", cur.Description != next.Description},
+			{"enabled", cur.Enabled != next.Enabled}, {"remark", cur.Remark != next.Remark},
+		} {
+			if f.changed {
+				fields = append(fields, f.name)
+			}
+		}
+		if len(fields) == 0 {
+			return nil
+		}
+		err = tx.QueryRowContext(ctx, `
 			UPDATE probe_rules SET key = $1, name = $2, kind = $3, category = $4, pattern = $5, spec = $6::jsonb, description = $7,
 				enabled = $8, status = $9, remark = $10
 			WHERE id = $11
 			RETURNING updated_at`,
 			next.Key, next.Name, next.Kind, next.Category, next.Pattern, string(next.Spec), next.Description, next.Enabled, next.Status, next.Remark, id,
 		).Scan(&next.UpdatedAt)
-		if errors.Is(err, sql.ErrNoRows) {
-			return notFoundf("probe rule %d not found", id)
-		}
 		if err != nil {
 			return ruleWriteErr(err, next.Name)
 		}
+		out, changed = next, true
 		tx.Record(ruleEntry(id, journal.OpUpdated, actor, map[string]any{"fields": fields}))
 		return nil
 	})
 	if err != nil {
 		return Rule{}, err
 	}
-	s.store.invalidateRules()
-	return next, nil
+	if changed {
+		s.store.invalidateRules()
+	}
+	return out, nil
 }
 
 func jsonEqual(a, b json.RawMessage) bool {
@@ -176,12 +186,8 @@ func (s *Service) SaveSettings(ctx context.Context, actor journal.Actor, orgID i
 		return Settings{}, invalidf("organization_id must be >= 0")
 	}
 	if orgID > 0 {
-		ok, err := s.orgs.Exists(ctx, orgID)
-		if err != nil {
+		if err := s.requireOrganization(ctx, orgID); err != nil {
 			return Settings{}, err
-		}
-		if !ok {
-			return Settings{}, notFoundf("organization %d not found", orgID)
 		}
 	}
 	in, err := normalizeSettingsInput(raw)
@@ -252,6 +258,9 @@ func (s *Service) ResetSettings(ctx context.Context, actor journal.Actor, orgID 
 	if orgID <= 0 {
 		return OrganizationSettingsView{}, invalidf("organization_id must be positive")
 	}
+	if err := s.requireOrganization(ctx, orgID); err != nil {
+		return OrganizationSettingsView{}, err
+	}
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		res, err := tx.ExecContext(ctx, `DELETE FROM probe_settings WHERE organization_id = $1`, orgID)
 		if err != nil {
@@ -304,5 +313,22 @@ func (s *Service) GetGlobalSettings(ctx context.Context) (Settings, error) {
 }
 
 func (s *Service) GetOrganizationSettings(ctx context.Context, orgID int64) (OrganizationSettingsView, error) {
+	if orgID > 0 {
+		if err := s.requireOrganization(ctx, orgID); err != nil {
+			return OrganizationSettingsView{}, err
+		}
+	}
 	return s.store.GetOrganizationSettings(ctx, orgID)
+}
+
+// requireOrganization 在组织不存在时返回 404.
+func (s *Service) requireOrganization(ctx context.Context, orgID int64) error {
+	ok, err := s.orgs.Exists(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return notFoundf("organization %d not found", orgID)
+	}
+	return nil
 }

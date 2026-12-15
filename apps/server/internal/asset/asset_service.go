@@ -1,6 +1,7 @@
 package asset
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -55,7 +56,7 @@ func (s *Service) UpsertAssetTx(ctx context.Context, tx *journal.Tx, by journal.
 		var err error
 		admit, err = s.AdmitTx(ctx, tx, by, AdmitInput{
 			OrganizationID: in.OrganizationID, Target: HostRef{NetworkID: max(o.NetworkID, PublicNetworkID), Key: addr},
-			SourceHostID: in.SourceHostID, Origin: cmpOr(in.Origin, OriginAsset),
+			SourceHostID: in.SourceHostID, Origin: cmp.Or(in.Origin, OriginAsset),
 		})
 		if err != nil {
 			return AssetWriteResult{}, err
@@ -67,13 +68,6 @@ func (s *Service) UpsertAssetTx(ctx context.Context, tx *journal.Tx, by journal.
 	out, err := s.recordObservationTx(ctx, tx, by, &o)
 	out.Admit = admit
 	return out, err
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 func (s *Service) RecordObservation(ctx context.Context, by journal.Actor, o Observation) (AssetWriteResult, error) {
@@ -102,9 +96,9 @@ type hostAttrs struct {
 
 func (s *Service) recordObservationTx(ctx context.Context, tx *journal.Tx, by journal.Actor, o *Observation) (AssetWriteResult, error) {
 	securityGiven, statusGiven := o.Security != "", o.Status != ""
-	o.Transport = cmpOr(o.Transport, "tcp")
-	o.Security = cmpOr(o.Security, "plain")
-	o.Status = cmpOr(o.Status, "alive")
+	o.Transport = cmp.Or(o.Transport, "tcp")
+	o.Security = cmp.Or(o.Security, "plain")
+	o.Status = cmp.Or(o.Status, "alive")
 	o.LastSeenAt = time.Now().UTC()
 	netID := max(o.NetworkID, PublicNetworkID)
 	if _, err := lockPlaneTx(ctx, tx, netID, "KEY SHARE"); err != nil {

@@ -80,6 +80,14 @@ func IsUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// EscapeLike 转义 LIKE/ILIKE 通配符 (默认转义符为反斜杠), 用户输入按字面匹配.
+func EscapeLike(s string) string { return likeEscaper.Replace(s) }
+
+// Contains 返回按字面子串匹配 s 的 LIKE/ILIKE 模式.
+func Contains(s string) string { return "%" + EscapeLike(s) + "%" }
+
 // Filter 构造列表 WHERE 条件: Conds 仅接收代码常量片段 (AND 拼接), 参数经 Args 绑定.
 type Filter struct {
 	Conds []string

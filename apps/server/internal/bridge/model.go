@@ -203,32 +203,6 @@ func NormalizeName(raw string) (string, error) {
 	return s, nil
 }
 
-// SanitizeSlug converts raw into a valid lowercase slug capped at 54 chars to leave room for uniqueness suffixes.
-func SanitizeSlug(raw, fallback string) string {
-	var b strings.Builder
-	prevDash := false
-	for _, r := range strings.ToLower(strings.TrimSpace(raw)) {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_' {
-			b.WriteRune(r)
-			prevDash = false
-		} else if !prevDash && b.Len() > 0 {
-			b.WriteByte('-')
-			prevDash = true
-		}
-	}
-	s := strings.Trim(b.String(), "-_")
-	if s == "" || !((s[0] >= 'a' && s[0] <= 'z') || (s[0] >= '0' && s[0] <= '9')) {
-		s = fallback
-	}
-	if len(s) > 54 {
-		s = strings.TrimRight(s[:54], "-_")
-	}
-	if s == "" {
-		return "bridge"
-	}
-	return s
-}
-
 func NormalizeStatus(raw string) (string, error) {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	if s == "" {

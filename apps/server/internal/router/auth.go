@@ -171,11 +171,11 @@ func (a *authController) middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		resource := bearer
-		if resource == "" {
-			resource = auth.SessionFromCookie(r)
+		token := bearer
+		if token == "" {
+			token = auth.SessionFromCookie(r)
 		}
-		claims, err := a.signer.Verify(resource)
+		claims, err := a.signer.Verify(token)
 		if err != nil {
 			httpx.Fail(w, http.StatusUnauthorized, "auth.unauthenticated", "authentication required", nil)
 			return

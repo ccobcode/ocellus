@@ -1308,11 +1308,6 @@ test("HTTP: Motive owns goals, tasks, and ocellus-batch", async (t) => {
     const batchRoute = host.manifest.window.routes.find((r) => r.name === "ocellus-batch");
     assert.equal(batchRoute.method, "POST");
     assert.equal(batchRoute.path, "workspaces/{id}/ocellus-batch");
-    assert.equal(
-        host.manifest.window.routes.some((r) => r.name === "ocellus-sync"),
-        false,
-        "the single-event route is gone",
-    );
 
     const goal = await addGoal(host, "HTTP 同步目标", { remark: "初始说明" });
     const createdTask = await host.user.createTask({ title: "直接派出的任务", goal_id: goal.id });

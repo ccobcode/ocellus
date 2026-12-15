@@ -330,8 +330,8 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 			t.Fatalf("graph_get of %s from another organization = %+v, want refused", node, res)
 		}
 	}
-	if res := call(t, p.hostGetTool(), otherEnv, map[string]any{"host": reg.NodeID}); !res.IsError || !strings.Contains(res.Output, "not in this organization") {
-		t.Fatalf("host_get from another organization = %+v, want refused", res)
+	if res := call(t, p.hostGetTool(), otherEnv, map[string]any{"host": reg.NodeID}); !res.IsError || !strings.Contains(res.Output, "not found") || strings.Contains(res.Output, web) {
+		t.Fatalf("host_get from another organization = %+v, want not found without the host key", res)
 	}
 	if res := call(t, p.findingGetTool(), otherEnv, map[string]any{"id": fnd.NodeID}); !res.IsError {
 		t.Fatalf("finding_get from another organization = %s, want not found", res.Output)

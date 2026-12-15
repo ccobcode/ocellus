@@ -134,6 +134,10 @@ func (o fixtureOrgs) MatchExclusion(ctx context.Context, orgID int64, action, ta
 	return o.f.orgs.MatchExclusion(ctx, orgID, action, target)
 }
 
+func (o fixtureOrgs) MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID int64, action, target string) (*rule.Exclusion, error) {
+	return o.f.orgs.MatchExclusionTx(ctx, tx, orgID, action, target)
+}
+
 // org 建一个测试独占的组织, 测试结束时删除 (它的平面变为无主).
 func (f *fixture) org(t *testing.T, prefix string) int64 {
 	t.Helper()

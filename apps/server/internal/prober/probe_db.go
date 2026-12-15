@@ -25,7 +25,11 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-const dbProbeTimeout = 25 * time.Second
+const (
+	dbProbeTimeout = 25 * time.Second
+	// dbCloseTimeout 限定断开握手, 远端无响应时不阻塞探针收尾.
+	dbCloseTimeout = 5 * time.Second
+)
 
 var mysqlDialSeq atomic.Uint64
 
@@ -330,7 +334,11 @@ func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.Prob
 		}
 		return nodeapi.ProbeResult{}, err
 	}
-	defer conn.Close(context.Background())
+	defer func() {
+		cctx, cancel := context.WithTimeout(context.Background(), dbCloseTimeout)
+		defer cancel()
+		_ = conn.Close(cctx)
+	}()
 
 	var version, curUser, curDB string
 	var isSuper, canCreateRole, canCreateDB, canReadServerFiles bool
@@ -370,28 +378,21 @@ func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.Prob
 	likes := ps.DBTableLikes()
 	tablesByKey := map[string]*rule.DBTableHit{}
 	var tableOrder []string
-	var (
-		rows pgx.Rows
-		qerr error
-	)
-	if len(likes) > 0 {
-		rows, qerr = conn.Query(pctx, `
-			SELECT n.nspname, c.relname, GREATEST(c.reltuples::bigint, 0)
-			FROM pg_class c
-			JOIN pg_namespace n ON n.oid = c.relnamespace
-			WHERE c.relkind IN ('r', 'p')
-			  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-			  AND LOWER(c.relname) LIKE ANY($1)
-			LIMIT $2`, likes, maxKeys)
-	} else {
-		rows, qerr = conn.Query(pctx, `
-			SELECT n.nspname, c.relname, GREATEST(c.reltuples::bigint, 0)
-			FROM pg_class c
-			JOIN pg_namespace n ON n.oid = c.relnamespace
-			WHERE c.relkind IN ('r', 'p')
-			  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-			LIMIT $1`, maxKeys)
+	// likes 为空时不下推筛选 (同 MySQL), 列举受 maxKeys 约束.
+	likeCond := func(col string, args []any) (string, []any) {
+		if len(likes) == 0 {
+			return "", args
+		}
+		return " AND LOWER(" + col + ") LIKE ANY($" + strconv.Itoa(len(args)+1) + ")", append(args, likes)
 	}
+	tableCond, tableArgs := likeCond("c.relname", []any{maxKeys})
+	rows, qerr := conn.Query(pctx, `
+		SELECT n.nspname, c.relname, GREATEST(c.reltuples::bigint, 0)
+		FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE c.relkind IN ('r', 'p')
+		  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')`+tableCond+`
+		LIMIT $1`, tableArgs...)
 	if qerr != nil {
 		srep.Status = classifyDBErrStatus(qerr)
 		srep.Error = qerr.Error()
@@ -425,6 +426,7 @@ func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.Prob
 		srep.Status = "ok"
 	}
 	if srep.Status == "ok" {
+		colCond, colArgs := likeCond("a.attname", []any{maxKeys})
 		crows, cerr := conn.Query(pctx, `
 			SELECT n.nspname, c.relname, a.attname
 			FROM pg_attribute a
@@ -432,9 +434,8 @@ func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.Prob
 			JOIN pg_namespace n ON n.oid = c.relnamespace
 			WHERE a.attnum > 0 AND NOT a.attisdropped
 			  AND c.relkind IN ('r', 'p')
-			  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-			  AND LOWER(a.attname) LIKE ANY($1)
-			LIMIT $2`, likes, maxKeys)
+			  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')`+colCond+`
+			LIMIT $1`, colArgs...)
 		if cerr == nil {
 			for crows.Next() {
 				var schema, tbl, col string
@@ -690,7 +691,11 @@ func probeMongoDB(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTa
 	if err != nil {
 		return nodeapi.ProbeResult{}, err
 	}
-	defer func() { _ = cli.Disconnect(context.Background()) }()
+	defer func() {
+		cctx, cancel := context.WithTimeout(context.Background(), dbCloseTimeout)
+		defer cancel()
+		_ = cli.Disconnect(cctx)
+	}()
 
 	pctx, cancel := context.WithTimeout(ctx, dbProbeTimeout)
 	defer cancel()

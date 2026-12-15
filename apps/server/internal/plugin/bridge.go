@@ -142,7 +142,7 @@ func (p *Plugin) bridgeGetTool() rt.ToolDef {
 
 func (p *Plugin) bridgeCreateTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Create a composable network bridge in the current organization from 1..8 ordered hops (node at Hop #0 only; SSH resource or proxy at any position). Making it the organization's default or strict, and external gateway exposure, are console-only; first-hop proxy URLs cannot target center host loopback or cloud metadata.",
+		Description: "Create a composable network bridge in the current organization from 1..8 ordered hops (node at Hop #0 only; SSH resource or proxy at any position). Making it the organization's default or strict, and external gateway exposure, are console-only; a first-hop proxy or SSH resource cannot point at the center host's loopback or cloud metadata addresses.",
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in bridgeCreateIn) rt.ToolResult {
 		hops := make([]bridge.Hop, len(in.Hops))
 		for i, h := range in.Hops {
@@ -209,7 +209,7 @@ func (p *Plugin) bridgeTestTool() rt.ToolDef {
 
 func (p *Plugin) resourceRouteSetTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Pin a reachable route override (1..8 hops or copied from a bridge) to a resource in the current organization, or pass route: [] to clear it and return to topology routing.",
+		Description: "Pin a reachable route override (1..8 hops or copied from a bridge) to a resource in the current organization, or pass route: [] to clear it and return to topology routing; a first-hop proxy or SSH resource cannot point at the center host's loopback or cloud metadata addresses.",
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in resourceRouteSetIn) rt.ToolResult {
 		id, err := parseRef(in.ID, "resource")
 		if err != nil {

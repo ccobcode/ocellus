@@ -815,9 +815,9 @@ export const deleteNode = (id: number) => deleteRow(`/api/v1/nodes/${id}`, { ref
 export const nodeInstallCommand = (gateway: string, token: string) =>
     `curl -fsSL ${gateway}/api/v1/nodes/install.sh | OCELLUS_NODE_TOKEN=${token} OCELLUS_GATEWAY=${gateway} sh`;
 
-export function useFingerprintsList(name: string, category: string, enabledFilter: "all" | "enabled" | "disabled") {
+export function useFingerprintsList(query: string, category: string, enabledFilter: "all" | "enabled" | "disabled") {
     const sp = new URLSearchParams();
-    if (name) sp.set("name", name);
+    if (query) sp.set("q", query);
     if (category) sp.set("category", category);
     if (enabledFilter === "enabled") sp.set("enabled", "true");
     if (enabledFilter === "disabled") sp.set("enabled", "false");
@@ -861,7 +861,7 @@ export const createFingerprintIntake = (input: FingerprintCreateIntakeInput) =>
     });
 
 export const approveFingerprintIntake = (id: number, note = "") =>
-    command<{ intake: FingerprintIntake }>(
+    command<FingerprintIntake>(
         `/api/v1/fingerprints/intakes/${id}/approve`,
         "POST",
         note.trim() ? { note: note.trim() } : {},
@@ -1192,9 +1192,9 @@ export async function triggerProbes(resourceIDs: readonly number[], remark?: str
     return { queued, failed };
 }
 
-export function useProbeRulesList(name: string, kind: string, enabledFilter: "all" | "enabled" | "disabled") {
+export function useProbeRulesList(query: string, kind: string, enabledFilter: "all" | "enabled" | "disabled") {
     const sp = new URLSearchParams();
-    if (name) sp.set("name", name);
+    if (query) sp.set("q", query);
     if (kind && kind !== "all") sp.set("kind", kind);
     if (enabledFilter === "enabled") sp.set("enabled", "true");
     if (enabledFilter === "disabled") sp.set("enabled", "false");
@@ -1348,11 +1348,11 @@ export const cloneGlobalExclusions = (organizationID: number) =>
     );
 
 export function useExpkit() {
-    return useFetch<ExpkitPage>("/api/v1/expkit");
+    return useFetch<ExpkitPage>("/api/v1/expkit/rules");
 }
 
 export function useExpkitDetail(id: string | null) {
-    return useFetch<ExpkitDetail>(id ? `/api/v1/expkit/${encodeURIComponent(id)}` : null);
+    return useFetch<ExpkitDetail>(id ? `/api/v1/expkit/rules/${encodeURIComponent(id)}` : null);
 }
 
 export function useExpkitRuleSource(id: string | null) {
@@ -1371,12 +1371,9 @@ export const createExpkitIntake = (input: ExpkitCreateIntakeInput) =>
     });
 
 export const approveExpkitIntake = (id: number, note = "") =>
-    command<{ intake: ExpkitIntake }>(
-        `/api/v1/expkit/intakes/${id}/approve`,
-        "POST",
-        note.trim() ? { note: note.trim() } : {},
-        { refetch: REFETCH_EXPKIT },
-    );
+    command<ExpkitIntake>(`/api/v1/expkit/intakes/${id}/approve`, "POST", note.trim() ? { note: note.trim() } : {}, {
+        refetch: REFETCH_EXPKIT,
+    });
 
 export const rejectExpkitIntake = (id: number, note = "") =>
     command<ExpkitIntake>(`/api/v1/expkit/intakes/${id}/reject`, "POST", note.trim() ? { note: note.trim() } : {}, {

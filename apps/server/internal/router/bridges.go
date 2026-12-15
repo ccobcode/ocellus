@@ -49,23 +49,19 @@ func mountBridges(mux *http.ServeMux, d Deps) {
 		} else if rawOrg != "" {
 			orgID = q.ID("organization_id")
 		}
-		if q.Fail(w) {
-			return
-		}
-		incGlobal := q.Get("include_global") == "true" || q.Get("include_global") == "1"
 		f := bridge.Filter{
 			OrganizationID: orgID,
 			GlobalOnly:     globalOnly,
-			IncludeGlobal:  incGlobal,
+			IncludeGlobal:  q.Bool("include_global"),
+			Expose:         q.OptBool("expose"),
 			Status:         q.Get("status"),
 			Query:          q.Get("q"),
 			Limit:          limit,
 			Offset:         offset,
 			Sort:           q.Get("sort"),
 		}
-		if raw := q.Get("expose"); raw != "" {
-			v := raw == "true" || raw == "1"
-			f.Expose = &v
+		if q.Fail(w) {
+			return
 		}
 		page, err := d.Bridges.List(r.Context(), f)
 		if err != nil {

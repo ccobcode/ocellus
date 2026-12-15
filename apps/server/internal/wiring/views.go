@@ -423,13 +423,9 @@ type OrganizationActivity struct {
 }
 
 func (s *Services) OrganizationActivities(ctx context.Context) ([]OrganizationActivity, error) {
-	orgs, err := s.Organizations.List(ctx, "", 0, 0)
+	ids, err := s.Organizations.WorkspaceIDs(ctx)
 	if err != nil {
 		return nil, err
-	}
-	ids := make([]int64, len(orgs.Items))
-	for i, o := range orgs.Items {
-		ids[i] = o.ID
 	}
 	surveys, err := s.Surveys.RunningByOrganization(ctx)
 	if err != nil {

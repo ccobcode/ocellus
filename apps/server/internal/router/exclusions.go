@@ -28,19 +28,7 @@ func mountExclusions(mux *http.ServeMux, d Deps) {
 		q := httpx.Query(r)
 		limit, offset := q.Page(50, 200)
 		orgID := parseExclusionOrgQuery(q)
-		var enabled *bool
-		if es := strings.TrimSpace(q.Get("enabled")); es != "" {
-			switch es {
-			case "true", "1":
-				v := true
-				enabled = &v
-			case "false", "0":
-				v := false
-				enabled = &v
-			default:
-				q.Invalid("enabled")
-			}
-		}
+		enabled := q.OptBool("enabled")
 		if q.Fail(w) {
 			return
 		}

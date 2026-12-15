@@ -32,19 +32,16 @@ func mountFingerprints(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /api/v1/fingerprints", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
 		limit, offset := q.Page(50, 200)
-		if q.Fail(w) {
-			return
-		}
 		f := asset.FingerprintFilter{
-			Name:     q.Get("name"),
+			Query:    q.Get("q"),
 			Category: q.Get("category"),
+			Enabled:  q.OptBool("enabled"),
 			Limit:    limit,
 			Offset:   offset,
 			Sort:     q.Get("sort"),
 		}
-		if es := q.Get("enabled"); es != "" {
-			enabled := es == "true" || es == "1"
-			f.Enabled = &enabled
+		if q.Fail(w) {
+			return
 		}
 		page, err := d.Assets.ListFingerprints(r.Context(), f)
 		if err != nil {
@@ -135,7 +132,7 @@ func mountFingerprints(mux *http.ServeMux, d Deps) {
 			ownStatus.Fail(w, err)
 			return
 		}
-		httpx.OK(w, map[string]any{"intake": intake})
+		httpx.OK(w, intake)
 	})
 
 	mux.HandleFunc("POST /api/v1/fingerprints/intakes/{id}/reject", func(w http.ResponseWriter, r *http.Request) {

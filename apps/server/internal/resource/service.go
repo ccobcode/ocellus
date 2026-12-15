@@ -51,7 +51,7 @@ type Organizations interface {
 
 type Hosts interface {
 	IsMember(ctx context.Context, org, hostID int64) (bool, error)
-	MemberByAddress(ctx context.Context, org, networkID int64, address string) (int64, error)
+	MemberByAddressTx(ctx context.Context, tx *journal.Tx, org, networkID int64, address string) (int64, error)
 	// AdmitTx 在调用方事务内经入组织闸门解析主机引用; 被排除或平面不可入时返回 hostID=0 及跳过原因.
 	AdmitTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, org, networkID int64, ref, origin string) (int64, string, error)
 }
@@ -341,12 +341,12 @@ func (s *Service) checkMember(ctx context.Context, org, hostID int64) error {
 	return nil
 }
 
-func (s *Service) anchor(ctx context.Context, org, networkID int64, kind, address string) (int64, error) {
+func (s *Service) anchorTx(ctx context.Context, tx *journal.Tx, org, networkID int64, kind, address string) (int64, error) {
 	a := anchorAddress(kind, address)
 	if a == "" {
 		return 0, nil
 	}
-	return s.deps.Hosts.MemberByAddress(ctx, org, networkID, a)
+	return s.deps.Hosts.MemberByAddressTx(ctx, tx, org, networkID, a)
 }
 
 func identityHolder(ctx context.Context, tx *journal.Tx, org int64, kind string, networkID int64, address, username, secretSHA string, deleted bool, except int64) (int64, error) {
@@ -473,7 +473,7 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in NewInput) 
 				hostID = id
 			}
 		case hostID == 0:
-			if hostID, err = s.anchor(ctx, org, explicitNet, kind, address); err != nil {
+			if hostID, err = s.anchorTx(ctx, tx, org, explicitNet, kind, address); err != nil {
 				return err
 			}
 		}
@@ -811,7 +811,7 @@ func (s *Service) Update(ctx context.Context, actor journal.Actor, scope, id int
 				}
 			}
 		case next.Address != cur.Address:
-			if hostID, err = s.anchor(ctx, org, explicitNet, next.Kind, next.Address); err != nil {
+			if hostID, err = s.anchorTx(ctx, tx, org, explicitNet, next.Kind, next.Address); err != nil {
 				return err
 			}
 		}
@@ -1045,14 +1045,16 @@ func (s *Service) AnchoredTx(ctx context.Context, tx *journal.Tx, org int64, hos
 	return ids, rows.Err()
 }
 
-// LockLiveTx 以 FOR SHARE 锁住未删除资源以与 Delete 互斥; 已删除或不存在返回 ErrNotFound.
-func (s *Service) LockLiveTx(ctx context.Context, tx *journal.Tx, id int64) error {
-	var one int
-	err := tx.QueryRowContext(ctx, `SELECT 1 FROM resources WHERE id = $1 AND deleted_at IS NULL FOR SHARE`, id).Scan(&one)
+// LockLiveTx 以 FOR SHARE 锁住未删除资源以与 Delete 互斥, 并在同一事务内返回该行; 已删除或不存在返回 ErrNotFound.
+func (s *Service) LockLiveTx(ctx context.Context, tx *journal.Tx, id int64) (Resource, error) {
+	c, err := scanResource(tx.QueryRowContext(ctx, `SELECT `+selectCols+` FROM resources c WHERE c.id = $1 AND c.deleted_at IS NULL FOR SHARE`, id).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
+		return Resource{}, ErrNotFound
 	}
-	return err
+	if err != nil {
+		return Resource{}, err
+	}
+	return redact(c), nil
 }
 
 func recordRows(tx *journal.Tx, actor journal.Actor, rows map[int64]*touched, extra map[string]any) {
