@@ -257,6 +257,11 @@ func (p *process) callWith(ctx context.Context, method string, build func(contex
 		<-p.slot
 		return err
 	}
+	raw, err := json.Marshal(params)
+	if err != nil {
+		<-p.slot
+		return fmt.Errorf("encode the params of %s: %w", method, err)
+	}
 	if err := ctx.Err(); err != nil {
 		<-p.slot
 		return p.noAnswer(err)
@@ -272,7 +277,7 @@ func (p *process) callWith(ctx context.Context, method string, build func(contex
 	p.pending[id] = ch
 	p.current = &inflight{id: id, ctx: ctx, caps: caps}
 	p.mu.Unlock()
-	sent := p.send(rpcRequest{ID: id, Method: method, Params: mustJSON(params)})
+	sent := p.send(rpcRequest{ID: id, Method: method, Params: raw})
 	for {
 		select {
 		case err := <-sent:
@@ -359,11 +364,11 @@ func (p *process) capability(req rpcRequest) {
 	switch {
 	case cur == nil:
 		slog.Warn("plugin called a capability with no host call in progress, refused", "plugin", p.id, "parent", params.Parent)
-		_ = p.write(rpcResponse{ID: req.ID, Result: mustJSON(nil), Error: &rpcError{Message: "no host call is in progress, so no host capabilities are available"}})
+		_ = p.write(rpcResponse{ID: req.ID, Result: null, Error: &rpcError{Message: "no host call is in progress, so no host capabilities are available"}})
 		return
 	case params.Parent != "" && params.Parent != cur.id:
 		slog.Warn("plugin capability call names a parent that is not the call in progress, refused", "plugin", p.id, "parent", params.Parent, "current", cur.id)
-		_ = p.write(rpcResponse{ID: req.ID, Result: mustJSON(nil), Error: &rpcError{Message: fmt.Sprintf("the parent call %s is not in progress", params.Parent)}})
+		_ = p.write(rpcResponse{ID: req.ID, Result: null, Error: &rpcError{Message: fmt.Sprintf("the parent call %s is not in progress", params.Parent)}})
 		return
 	}
 	ctx := context.WithValue(cur.ctx, inProcessKey{}, p)
@@ -392,16 +397,14 @@ func (p *process) answerCapability(ctx context.Context, req rpcRequest, caps Cap
 			rpcErr = &rpcError{Message: err.Error()}
 		}
 	}
-	_ = p.write(rpcResponse{ID: req.ID, Result: mustJSON(result), Error: rpcErr})
+	raw, err := json.Marshal(result)
+	if err != nil {
+		raw, rpcErr = null, &rpcError{Message: "encode the capability result: " + err.Error()}
+	}
+	_ = p.write(rpcResponse{ID: req.ID, Result: raw, Error: rpcErr})
 }
 
-func mustJSON(v any) json.RawMessage {
-	raw, err := json.Marshal(v)
-	if err != nil {
-		return json.RawMessage("null")
-	}
-	return raw
-}
+var null = json.RawMessage("null")
 
 // drain 最多等待 wait 获取槽位以阻断后续请求; 已执行过收口时直接返回既有结果.
 func (p *process) drain(wait time.Duration) bool {
@@ -453,7 +456,7 @@ func (p *process) close() {
 	}
 	p.mu.Unlock()
 	if !closed {
-		sent := p.send(rpcRequest{ID: id, Method: "plugin.shutdown", Params: mustJSON(nil)})
+		sent := p.send(rpcRequest{ID: id, Method: "plugin.shutdown", Params: null})
 		wait := time.After(shutdownWait)
 		select {
 		case err := <-sent:

@@ -43,4 +43,22 @@ func TestFileWritesReportTheWorkspace(t *testing.T) {
 	if len(got) != 0 {
 		t.Fatalf("a failed write reported a change: %v", got)
 	}
+	// 文件工具与控制台经 Reach/ReachLink 取落点再写落点的 Root, 同样要报
+	at, err := fs.Reach("b.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := at.Root.Write(at.Rel, "via reach"); err != nil {
+		t.Fatal(err)
+	}
+	link, err := fs.ReachLink("b.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := link.Root.Delete(link.Rel); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []int64{7, 7}) {
+		t.Fatalf("writes through a reached spot report workspace 7: %v", got)
+	}
 }

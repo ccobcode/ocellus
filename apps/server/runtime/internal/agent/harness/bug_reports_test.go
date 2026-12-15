@@ -102,7 +102,7 @@ func TestUserCanReportABugAnyTimeWithoutTouchingTheConversation(t *testing.T) {
 	}
 	if b.Reporter != "user" || b.SessionID != s.ID || b.RootSessionID != s.ID || b.WorkspaceID != 7 || b.Role != "reader" ||
 		b.Model != "fake" || b.Title != "答非所问" || b.UserSaid != "" || b.Repro != "" ||
-		!strings.Contains(b.Evidence, "状态 running") || !strings.Contains(b.Evidence, "1 条消息") {
+		!strings.Contains(b.Evidence, "status running") || !strings.Contains(b.Evidence, "messages 1") {
 		t.Fatalf("归属, 模型, 报告人与线索: %+v", b)
 	}
 
@@ -122,7 +122,7 @@ func TestUserCanReportABugAnyTimeWithoutTouchingTheConversation(t *testing.T) {
 		t.Fatalf("同一个标题只记一条, 返回已有的: %+v %v %v", again, created, err)
 	}
 	later, created, err := e.h.ReportBug(ctx, s.ID, UserBugReport{Category: "product", Title: "Bash 卡住", WhatHappened: "w", Repro: "跑 sleep"})
-	if err != nil || !created || later.Repro != "跑 sleep" || !strings.Contains(later.Evidence, "最近一轮结束原因 natural") {
+	if err != nil || !created || later.Repro != "跑 sleep" || !strings.Contains(later.Evidence, "last round ended natural") {
 		t.Fatalf("停下之后也能反馈, 线索带上结束原因: %+v %v %v", later, created, err)
 	}
 

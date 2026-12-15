@@ -240,6 +240,7 @@ export const en = {
     "errors.plugin.disabled": "Plugin {id} is disabled. Enabling it loads it again.",
     "errors.plugin.gone": "The plugin was uninstalled",
     "errors.plugin.noAnswer": "Plugin {plugin} didn't answer",
+    "errors.plugin.badStatus": "The plugin answered with an invalid HTTP status {status}",
 } as const;
 
 declare module "./translate" {

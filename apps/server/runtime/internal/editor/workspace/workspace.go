@@ -229,9 +229,14 @@ func (p *Provider) Environment(workspaceID int64) string {
 	return strings.Join(lines, "\n")
 }
 
-// WorkspaceNote 拼接项目 AGENTS.md 与工作空间须知作为会话上下文正文.
+// WorkspaceNote 拼接项目 AGENTS.md 与工作空间须知作为会话上下文正文; 外部目录沿用 Claude Code 语义自 Git 根逐层读取,
+// 托管目录只读其自身 (运行时目录可能位于宿主仓库之内, 不得带入宿主仓库的 AGENTS.md).
 func (p *Provider) WorkspaceNote(workspaceID int64) string {
-	return strings.TrimSpace(projectInstructions(p.Paths(workspaceID)) + "\n\n" + p.Overrides.Note(workspaceID))
+	paths, bounded := p.External.Paths(workspaceID), false
+	if len(paths) == 0 {
+		paths, bounded = []string{p.ManagedDir(workspaceID)}, true
+	}
+	return strings.TrimSpace(projectInstructions(paths, bounded) + "\n\n" + p.Overrides.Note(workspaceID))
 }
 
 func hostOS() string {

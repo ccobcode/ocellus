@@ -46,7 +46,8 @@ type UpstreamError struct{ Err error }
 func (e *UpstreamError) Error() string { return e.Err.Error() }
 func (e *UpstreamError) Unwrap() error { return e.Err }
 
-// ProbeModels 查询供应商可用模型; apiKey 为空且 providerID > 0 时解密已存密钥, 上游失败返回 *UpstreamError.
+// ProbeModels 查询供应商可用模型; apiKey 为空且 providerID > 0 时解密已存密钥,
+// 并只发往该供应商已存的 kind 与 base_url (请求方地址不参与), 上游失败返回 *UpstreamError.
 func (p *Port) ProbeModels(ctx context.Context, kind, baseURL, apiKey string, providerID int64) ([]RemoteModel, error) {
 	if apiKey == "" && providerID > 0 {
 		prov, err := p.Store.Provider(ctx, providerID)
@@ -56,6 +57,7 @@ func (p *Port) ProbeModels(ctx context.Context, kind, baseURL, apiKey string, pr
 		if apiKey, err = secret.Decrypt(p.Key, prov.APIKeyEnc); err != nil {
 			return nil, err
 		}
+		kind, baseURL = prov.Kind, prov.BaseURL
 	}
 	models, err := llm.ListModels(ctx, kind, baseURL, apiKey)
 	if err != nil {

@@ -45,10 +45,9 @@ func TestLayering(t *testing.T) {
 
 	seen := map[string]bool{}
 	for _, f := range files {
-		if submodule(f.pkg) {
-			continue
+		if !submodule(f.pkg) {
+			seen[f.pkg] = true
 		}
-		seen[f.pkg] = true
 		for _, dep := range sortedKeys(f.deps) {
 			if why := violation(f.pkg, dep, mod); why != "" {
 				t.Errorf("%s (%s) 不得依赖 %s: %s", f.rel, f.pkg, dep, why)
@@ -91,9 +90,10 @@ func violation(pkg, dep, mod string) string {
 	if internal && strings.HasPrefix(pkg, in+"/") {
 		return "子包不得依赖父包"
 	}
-	// R3: SQL 与数据库驱动的细节只在 sqldb (子模块的持久化层由各自的守卫管).
-	if isDatabaseLib(dep) && pkg != "internal/sqldb" {
-		return "SQL 与数据库驱动只能出现在 sqldb"
+	// R3: SQL 与数据库驱动的细节只在 sqldb 与 Agent 的持久化层 (store 及其测试库辅助, runstore; 它们各写哪些表由
+	// table_owners_test.go 管); Agent 的装配根只经手连接池 (*sql.DB) 交给 store.
+	if isDatabaseLib(dep) && pkg != "internal/sqldb" && !agentPersistence(pkg) && !(pkg == "internal/agent" && dep == "database/sql") {
+		return "SQL 与数据库驱动只能出现在 sqldb 与 Agent 的持久化层"
 	}
 	// R4: 门面 runtime 与沙箱辅助程序的入口 workspace 是运行时对外的入口, 内部包不得依赖它们.
 	if (dep == facade || dep == mod+"workspace") && pkg != "runtime" && pkg != "workspace" {
@@ -101,14 +101,14 @@ func violation(pkg, dep, mod string) string {
 	}
 	// R5: 基础设施不感知 Agent 模块, editor 与插件宿主, 由门面 runtime 装配它们,
 	// 沙箱辅助程序的入口 workspace 只引 editor 的执行层.
-	if submodule(in) && pkg != "runtime" && !(pkg == "workspace" && in == "internal/editor/remote") {
+	if submodule(in) && !submodule(pkg) && pkg != "runtime" && !(pkg == "workspace" && in == "internal/editor/remote") {
 		return "基础设施不得依赖 Agent / editor / 插件宿主 (由门面装配, 不认识上层)"
 	}
 	return ""
 }
 
-// submodule 判断一个包是否属于运行时的子模块 (Agent, editor, 插件宿主): 这份守卫只管基础设施的分层,
-// 子模块的分层由各自的守卫与架构文档 (@docs/architecture.md) 约束.
+// submodule 判断一个包是否属于运行时的子模块 (Agent, editor, 插件宿主): 子模块之间与内部的方向由各自的守卫
+// 与架构文档 (@docs/architecture.md) 约束, R2-R4 对子模块同样生效.
 func submodule(pkg string) bool {
 	for _, p := range []string{"internal/agent", "internal/editor", "internal/plugin"} {
 		if pkg == p || strings.HasPrefix(pkg, p+"/") {
@@ -116,6 +116,11 @@ func submodule(pkg string) bool {
 		}
 	}
 	return false
+}
+
+// agentPersistence 判断一个包是否属于 Agent 的持久化层: store (含测试库辅助 store/storetest) 与 runstore.
+func agentPersistence(pkg string) bool {
+	return pkg == "internal/agent/store" || strings.HasPrefix(pkg, "internal/agent/store/") || pkg == "internal/agent/runstore"
 }
 
 // fileDeps 是一个源文件的包路径 (相对运行时目录, 门面记作 "runtime") 与 import 集合.
@@ -455,6 +460,24 @@ func TestAgentGuardCatchesForbiddenDeps(t *testing.T) {
 	}
 	if violation("runtime", mod+"internal/agent", mod) != "" {
 		t.Error("门面装配 Agent 模块是允许的")
+	}
+	// 子模块之间的方向归各自的守卫; 子模块同样不得引数据库库 (持久化层除外), 不得反向依赖父包与运行时入口.
+	for _, c := range []struct {
+		pkg, dep string
+		ok       bool
+	}{
+		{"internal/agent/harness", mod + "internal/editor/workspace", true},
+		{"internal/agent/store", "github.com/jackc/pgx/v5", true}, {"internal/agent/store/storetest", "github.com/jackc/pgx/v5", true},
+		{"internal/agent/runstore", "database/sql", true}, {"internal/agent", "database/sql", true},
+		{"internal/agent", "github.com/jackc/pgx/v5", false}, {"internal/agent/harness", "database/sql", false},
+		{"internal/agent/api", "github.com/pressly/goose/v3", false}, {"internal/editor/api", "database/sql", false},
+		{"internal/plugin", "github.com/jackc/pgx/v5", false},
+		{"internal/editor/api", mod + "internal/editor", false}, {"internal/plugin", strings.TrimSuffix(mod, "/"), false},
+		{"internal/editor/remote", mod + "workspace", false},
+	} {
+		if ok := violation(c.pkg, c.dep, mod) == ""; ok != c.ok {
+			t.Errorf("%s 依赖 %s: 合规 = %v, want %v", c.pkg, c.dep, ok, c.ok)
+		}
 	}
 }
 

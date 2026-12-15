@@ -69,8 +69,11 @@ func TestServeAsset(t *testing.T) {
 	if w := get("demo", ""); w.Code != http.StatusNotFound {
 		t.Errorf("空文件名: code=%d, 期望 404", w.Code)
 	}
-	// 目录穿越 -> 取不到 dist 外文件
-	for _, rest := range []string{"../secret.txt", "../../secret.txt", "../../../etc/hosts"} {
+	// 目录穿越 (含 dist 内指向 dist 外的符号链接) -> 取不到 dist 外文件
+	if err := os.Symlink("../../secret.txt", filepath.Join(dist, "link.txt")); err != nil {
+		t.Fatal(err)
+	}
+	for _, rest := range []string{"../secret.txt", "../../secret.txt", "../../../etc/hosts", "link.txt"} {
 		if w := get("demo", rest); w.Code == http.StatusOK && strings.Contains(w.Body.String(), "TOPSECRET") {
 			t.Errorf("穿越 %q 取到了 dist 外文件", rest)
 		}
@@ -107,6 +110,40 @@ func TestParsePluginJS(t *testing.T) {
 	}
 	if _, err := parsePluginJS([]byte("console.log(1)")); err == nil {
 		t.Error("没有 //@ocellus:meta 标记应报错")
+	}
+	// 附带文件越出插件目录 (.., 绝对路径) 整包拒收, 不改写成目录内路径
+	for _, rel := range []string{"../escape.js", "/etc/x", "web/../../x"} {
+		if err := writePluginDir(t.TempDir(), pluginPkg{id: "demo", entry: []byte("//"), files: map[string][]byte{rel: []byte("x")}}); err == nil {
+			t.Errorf("越界附带文件 %q 应拒收", rel)
+		}
+	}
+}
+
+// plugin.json 声明的路径 (entry, promptFile, skills, migrations) 只能落在插件目录内, 符号链接也不能带出去.
+func TestPluginPathStaysInsideThePluginDirectory(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "host.md")
+	if err := os.WriteFile(outside, []byte("host"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "in.md"), []byte("in"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "out.md")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("in.md", filepath.Join(dir, "alias.md")); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"in.md", "alias.md", "missing.md"} {
+		if _, err := pluginPath(dir, rel); err != nil {
+			t.Errorf("%q 在插件目录内: %v", rel, err)
+		}
+	}
+	for _, rel := range []string{"../host.md", outside, "out.md"} {
+		if _, err := pluginPath(dir, rel); err == nil {
+			t.Errorf("%q 越出插件目录, 应拒绝", rel)
+		}
 	}
 }
 

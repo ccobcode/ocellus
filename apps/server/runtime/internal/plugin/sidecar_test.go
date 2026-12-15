@@ -220,6 +220,46 @@ for await (const line of rl) {
 	}
 }
 
+// 插件回了 HTTP 不认的状态码时插件路由回 502 (plugin.badStatus) 而不是让宿主 panic; 请求体不是 JSON 时回 400, 不交给插件.
+func TestPluginRoutesRefuseBadStatusAndNonJSONBodies(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"demo","entry":"index.js","protocol":8}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "index.js"), []byte(`
+import readline from 'node:readline';
+const rl = readline.createInterface({input:process.stdin});
+const reply = (id, result) => process.stdout.write(JSON.stringify({id, result})+'\n');
+for await (const line of rl) {
+  const r = JSON.parse(line);
+  if (r.method === 'plugin.manifest') reply(r.id, {window:{routes:[{name:'odd',method:'POST',path:'odd'}]}});
+  else if (r.method === 'http.handle') reply(r.id, {status:42, body:{}});
+  else if (r.method === 'plugin.shutdown') { reply(r.id, null); process.exit(0); }
+}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Load(context.Background(), dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	cat, _, err := AssembleWith(Options{Host: &recordingHost{}}, registry(t), p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	cat.ServeHTTP(rec, httptest.NewRequest("POST", "/plugins/demo/odd", strings.NewReader(`{}`)))
+	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), `"key":"plugin.badStatus"`) {
+		t.Fatalf("状态码 42: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	cat.ServeHTTP(rec, httptest.NewRequest("POST", "/plugins/demo/odd", strings.NewReader(`not json`)))
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"key":"request.badBody"`) {
+		t.Fatalf("非 JSON 请求体: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 // 插件那边没能回答 (调用超时, 中途退出, 已经不在运行) 时, 插件路由一律回 502 与 key plugin.noAnswer, 控制台按它显示.
 func TestPluginRoutesAnswer502WhenThePluginCannotAnswer(t *testing.T) {
 	dir := t.TempDir()

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -178,7 +179,7 @@ func (h *Manager) load(ctx context.Context, dir string) (*Sidecar, error) {
 	if err != nil || p.cfg.Skills == "" {
 		return p, err
 	}
-	if p.skills, err = stageSkills(h.cfg.SkillsRoot, p.cfg.ID, p.dir); err != nil {
+	if p.skills, p.restore, err = stageSkills(h.cfg.SkillsRoot, p.cfg.ID, p.dir, p.cfg.Skills); err != nil {
 		p.Close()
 		return nil, fmt.Errorf("plugin %s: stage its skills: %w", p.cfg.ID, err)
 	}
@@ -467,7 +468,7 @@ func (h *Manager) lifecycle(w http.ResponseWriter, id, action string) {
 	}
 	if err := h.apply(ctx, with(h.snapshot(), &next)); err != nil {
 		if next.sidecar != nil && next.sidecar != u.sidecar {
-			next.sidecar.Close()
+			next.sidecar.discard()
 		}
 		pluginErrors.Fail(w, err)
 		return
@@ -521,22 +522,22 @@ func (h *Manager) listInstalled(w http.ResponseWriter, lang string) {
 	httpx.OK(w, out)
 }
 
-// serveAsset 伺服插件 web/dist 下的前端产物, 经 Clean 校验防目录穿越.
+// serveAsset 伺服插件 web/dist 下的前端产物, 经 os.Root 限定在该目录内 (含符号链接解析), 防目录穿越.
 func (h *Manager) serveAsset(w http.ResponseWriter, r *http.Request, id, rest string) {
 	u := h.unitOf(id)
-	if u == nil {
+	if u == nil || !fs.ValidPath(rest) || rest == "." {
 		http.NotFound(w, r)
 		return
 	}
-	base := filepath.Join(u.dir, "web", "dist")
-	full := filepath.Join(base, filepath.Clean("/"+rest))
-	if !strings.HasPrefix(full, base+string(filepath.Separator)) {
+	root, err := os.OpenRoot(filepath.Join(u.dir, "web", "dist"))
+	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
+	defer root.Close()
 	// URL 固定而产物随 reload 变化, 强制浏览器带条件请求校验
 	w.Header().Set("Cache-Control", "no-cache")
-	http.ServeFile(w, r, full)
+	http.ServeFileFS(w, r, root.FS(), rest)
 }
 
 // installedNames 返回安装目录下含 plugin.json 且非点开头的子目录名.

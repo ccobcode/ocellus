@@ -72,7 +72,7 @@ func TestForkRewindAndCheckpoints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if whole.Title != "原会话 (分叉)" || whole.ParentSessionID != nil {
+	if whole.Title != "原会话" || whole.ParentSessionID != nil {
 		t.Fatalf("分叉出顶层会话: %+v", whole)
 	}
 	if got := e.historyText(t, whole.ID); got != e.historyText(t, s.ID) {

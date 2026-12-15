@@ -153,7 +153,7 @@ func sessionUsage(ctx context.Context, c *callScope, raw json.RawMessage) (any, 
 	return s.SessionUsage(ctx, windows)
 }
 
-// session.stop 立即停止本插件团队在当前工作空间中的会话 (仅插件路由与工具调用可用).
+// session.stop 立即停止本插件团队在当前工作空间中的会话 (automator.invoke 内禁用, 改由 stop_session 动作).
 func sessionStop(ctx context.Context, c *callScope, raw json.RawMessage) (any, error) {
 	if c.scope != nil {
 		return nil, fmt.Errorf("session.stop cannot be called inside automator.invoke (return a stop_session action instead)")
@@ -173,7 +173,7 @@ func sessionStop(ctx context.Context, c *callScope, raw json.RawMessage) (any, e
 	return nil, s.StopSession(ctx, c.r.plugin, in.SessionID, in.TeamID, in.Label)
 }
 
-// session.notify 向当前工作空间的指定会话投递外部输入 (仅插件路由与工具调用可用).
+// session.notify 向当前工作空间的指定会话投递外部输入 (automator.invoke 内禁用, 改由 notify_session 动作).
 func sessionNotify(ctx context.Context, c *callScope, raw json.RawMessage) (any, error) {
 	if c.scope != nil {
 		return nil, fmt.Errorf("session.notify cannot be called inside automator.invoke (return a notify_session action instead)")

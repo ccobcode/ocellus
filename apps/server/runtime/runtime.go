@@ -177,18 +177,21 @@ func Open(ctx context.Context, opts Options) (*Host, error) {
 }
 
 // AgentHandler 返回 Agent HTTP 处理器 (挂载于 StripPrefix("/api/v1/agent")), 停机时返回 503.
-func (h *Host) AgentHandler() http.Handler {
+func (h *Host) AgentHandler() http.Handler { return h.open(h.module.Handler()) }
+
+// EditorHandler 返回工作空间文件与终端 HTTP 处理器 (挂载于 StripPrefix("/api/v1/editor")), 停机时返回 503.
+func (h *Host) EditorHandler() http.Handler { return h.open(h.module.EditorHandler()) }
+
+// open 在宿主关闭 (库已关) 后对请求返回 503, 否则交给 next.
+func (h *Host) open(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if h.closed.Load() {
 			httpx.Fail(w, http.StatusServiceUnavailable, "server.closing", "Ocellus is shutting down", nil)
 			return
 		}
-		h.module.Handler().ServeHTTP(w, r)
+		next.ServeHTTP(w, r)
 	})
 }
-
-// EditorHandler 返回工作空间文件与终端 HTTP 处理器 (挂载于 StripPrefix("/api/v1/editor")).
-func (h *Host) EditorHandler() http.Handler { return h.module.EditorHandler() }
 
 // PluginsHandler 返回插件管理与边车转发 HTTP 处理器 (挂载于 StripPrefix("/api/v1")).
 func (h *Host) PluginsHandler() http.Handler { return h.plugins }

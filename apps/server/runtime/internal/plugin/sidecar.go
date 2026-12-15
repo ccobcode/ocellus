@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -32,6 +33,7 @@ type Sidecar struct {
 	cfg      Config
 	dir      string
 	skills   string // Skill 暂存目录 (<SkillsRoot>/<id>), 未声明 skills 时为空
+	restore  func() // 新实例未能接管时换回上一份 Skill 暂存, 由 discard 调用
 	proc     *process
 	mu       sync.RWMutex // 保护 manifest
 	manifest Manifest
@@ -111,6 +113,30 @@ func ReadConfig(dir string) (Config, error) {
 	return cfg, nil
 }
 
+// pluginPath 将 plugin.json 声明的相对路径解析为插件目录内的路径: 拒绝绝对路径与 "..",
+// 已存在的路径再经符号链接解析后仍须落在插件目录内; 尚不存在的路径原样返回, 由调用方按缺失处理.
+func pluginPath(dir, rel string) (string, error) {
+	if !filepath.IsLocal(rel) {
+		return "", fmt.Errorf("%q is not a path inside the plugin directory", rel)
+	}
+	full := filepath.Join(dir, rel)
+	real, err := filepath.EvalSymlinks(full)
+	if errors.Is(err, fs.ErrNotExist) {
+		return full, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", err
+	}
+	if !underDir(root, real) {
+		return "", fmt.Errorf("%q leads outside the plugin directory", rel)
+	}
+	return full, nil
+}
+
 // Load 校验 plugin.json 与协议版本, 执行迁移 (若声明) 并启动边车; Skill 暂存由 Manager.load 完成.
 func Load(ctx context.Context, dir string, launch *Launch) (*Sidecar, error) {
 	dir, err := filepath.Abs(dir)
@@ -126,6 +152,14 @@ func Load(ctx context.Context, dir string, launch *Launch) (*Sidecar, error) {
 	}
 	if cfg.Protocol != Protocol {
 		return nil, fmt.Errorf("plugin %s declares protocol %d, but the host only speaks protocol %d; upgrade the plugin or the host and try again", cfg.ID, cfg.Protocol, Protocol)
+	}
+	for field, rel := range map[string]string{"entry": cfg.Entry, "skills": cfg.Skills, "migrations": cfg.Migrations} {
+		if rel == "" {
+			continue
+		}
+		if _, err := pluginPath(dir, rel); err != nil {
+			return nil, fmt.Errorf("plugin %s: %s: %w", cfg.ID, field, err)
+		}
 	}
 	p := &Sidecar{cfg: cfg, dir: dir, launch: launch}
 	if cfg.Migrations != "" {
@@ -284,7 +318,11 @@ func (p *Sidecar) Register(r *Registrar) error {
 		spec := spec
 		prompt := spec.Prompt
 		if spec.PromptFile != "" {
-			body, err := os.ReadFile(filepath.Join(p.dir, spec.PromptFile))
+			path, err := pluginPath(p.dir, spec.PromptFile)
+			if err != nil {
+				return fmt.Errorf("the prompt of role %s: %w", spec.Name, err)
+			}
+			body, err := os.ReadFile(path)
 			if err != nil {
 				return fmt.Errorf("read the prompt of role %s: %w", spec.Name, err)
 			}
@@ -740,6 +778,10 @@ func (p *Sidecar) httpCall(w http.ResponseWriter, req *http.Request, r *Registra
 	}
 	var bodyValue any
 	if len(body) > 0 {
+		if !json.Valid(body) {
+			httpx.Fail(w, http.StatusBadRequest, "request.badBody", "the request body is not JSON", nil)
+			return
+		}
 		bodyValue = json.RawMessage(body)
 	}
 	params := map[string]any{
@@ -770,11 +812,15 @@ func (p *Sidecar) httpCall(w http.ResponseWriter, req *http.Request, r *Registra
 		pluginErrors.Fail(w, err)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	status := out.Status
 	if status == 0 {
 		status = http.StatusOK
 	}
+	if status < 200 || status > 599 {
+		httpx.Fail(w, http.StatusBadGateway, "plugin.badStatus", fmt.Sprintf("the plugin answered with HTTP status %d", status), map[string]any{"status": status})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = w.Write(out.Body)
 }
@@ -818,6 +864,14 @@ func (p *Sidecar) State() (state string, err error, since time.Time) { return p.
 func (p *Sidecar) Close() {
 	p.proc.close()
 	p.enabled.Store(false)
+}
+
+// discard 关闭未能接管的新实例, 并把 Skill 暂存换回上一份 (仍在运行的旧实例读取同一路径).
+func (p *Sidecar) discard() {
+	p.Close()
+	if p.restore != nil {
+		p.restore()
+	}
 }
 
 // contractsOf 校验并合成 Role 的工具说明重写 (仅限本插件且在 Role 工具集内的工具).

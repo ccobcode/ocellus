@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -71,6 +72,12 @@ func TestGitRoutesWorkInTheWorkspaceRepository(t *testing.T) {
 	}
 	if w := do(h, "GET", "/workspaces/1/git/diff?"+q+"&path=b.txt&untracked=1", ""); !strings.Contains(w.Body.String(), `+new`) {
 		t.Fatalf("未跟踪文件的差异: %s", w.Body.String())
+	}
+	// 越出仓库的路径 (.., 绝对路径) 直接 400, untracked 的 --no-index 也读不到仓库外文件
+	for _, p := range []string{"../outside.txt", "/etc/hosts"} {
+		if w := do(h, "GET", "/workspaces/1/git/diff?"+q+"&path="+url.QueryEscape(p)+"&untracked=1", ""); w.Code != 400 {
+			t.Fatalf("越界路径 %q: %d %s", p, w.Code, w.Body)
+		}
 	}
 
 	s = status(do(h, "POST", "/workspaces/1/git/stage", `{"repo":"`+repo+`","paths":["a.txt","b.txt"]}`).Body.String())

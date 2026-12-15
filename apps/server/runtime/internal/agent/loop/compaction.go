@@ -23,13 +23,11 @@ func compactionBuffer(effective int) int {
 	}
 }
 
-// autoThreshold 计算触发自动压缩的上下文阈值 (token): 窗口减去摘要预留输出与分档余量.
+// autoThreshold 计算触发自动压缩的上下文阈值 (token): 窗口减去摘要预留输出与分档余量;
+// 小窗口模型的预留至多占窗口一半, 余量至多占剩余的四分之一, 阈值始终为正.
 func autoThreshold(p Profile) int {
-	effective := p.Window - reservedForSummary(p.MaxOutput)
-	if effective <= 0 {
-		effective = p.Window
-	}
-	return effective - compactionBuffer(effective)
+	effective := p.Window - min(reservedForSummary(p.MaxOutput), p.Window/2)
+	return effective - min(compactionBuffer(effective), effective/4)
 }
 
 // sinceCompaction 从最近一条 compaction 摘要截取历史, 并保留摘要之前的 system/developer 指令.

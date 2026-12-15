@@ -64,10 +64,11 @@ func (h *Handler) repo(w http.ResponseWriter, r *http.Request, root string) (int
 	return 0, "", false
 }
 
-// gitPaths 校验相对仓库根的路径参数 (命令中置于 -- 之后按字面解析).
+// gitPaths 校验相对仓库根的路径参数 (命令中置于 -- 之后按字面解析): 拒绝绝对路径与 "..",
+// 免得 untracked=1 的 diff --no-index 读到仓库外文件.
 func gitPaths(w http.ResponseWriter, paths []string) bool {
 	for _, p := range paths {
-		if strings.TrimSpace(p) == "" || filepath.IsAbs(p) {
+		if strings.TrimSpace(p) == "" || !filepath.IsLocal(p) {
 			httpx.Fail(w, http.StatusBadRequest, "git.badPath", fmt.Sprintf("invalid path: %q", p), map[string]any{"path": p})
 			return false
 		}

@@ -4,14 +4,13 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/ccobcode/ocellus/runtime/internal/sqldb"
 )
 
-// reservedSchemas 为宿主保留的 schema, 禁止插件声明使用.
+// reservedSchemas 为宿主保留的 schema, 禁止插件声明使用 (pg_ 前缀的系统 schema 由 sqldb 的 schema 名校验拒绝).
 var reservedSchemas = []string{"public", sqldb.RuntimeSchema, "information_schema"}
 
 func schemaOf(id string) string { return strings.ReplaceAll(id, "-", "_") }
@@ -25,9 +24,9 @@ func migrateDatabase(ctx context.Context, cfg Config, dir string, launch *Launch
 	if slices.Contains(reservedSchemas, schema) {
 		return "", fmt.Errorf("plugin %s declares migrations, but its schema %s is reserved by the host", cfg.ID, schema)
 	}
-	migrations := filepath.Join(dir, cfg.Migrations)
-	if rel, err := filepath.Rel(dir, migrations); err != nil || !filepath.IsLocal(rel) {
-		return "", fmt.Errorf("plugin %s: migrations %q is outside the plugin directory", cfg.ID, cfg.Migrations)
+	migrations, err := pluginPath(dir, cfg.Migrations)
+	if err != nil {
+		return "", fmt.Errorf("plugin %s: migrations: %w", cfg.ID, err)
 	}
 	db, err := sqldb.Open(ctx, launch.DatabaseURL, schema)
 	if err != nil {

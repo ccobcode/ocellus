@@ -132,18 +132,29 @@ func (e *Engine) anyCachedTemplates(automatorID string) *TeamTemplates {
 	return nil
 }
 
+// clone 深拷贝模板目录: 缓存与返回给调用方的副本互不共享切片 (调用方会改写 UsedBy 与 Role 提示词).
+func (t *TeamTemplates) clone() *TeamTemplates {
+	out := &TeamTemplates{Functions: slices.Clone(t.Functions), Templates: slices.Clone(t.Templates)}
+	for i := range out.Templates {
+		tpl := &out.Templates[i]
+		tpl.UsedBy, tpl.Skills, tpl.Roles = slices.Clone(tpl.UsedBy), slices.Clone(tpl.Skills), slices.Clone(tpl.Roles)
+		for j := range tpl.Roles {
+			tpl.Roles[j].Tools = slices.Clone(tpl.Roles[j].Tools)
+		}
+	}
+	return out
+}
+
 func (e *Engine) setCachedTemplates(ctx context.Context, automatorID string, tpls *TeamTemplates) {
 	if tpls == nil {
 		return
 	}
-	copied := *tpls
-	copied.Functions = slices.Clone(tpls.Functions)
-	copied.Templates = slices.Clone(tpls.Templates)
+	copied := tpls.clone()
 	e.tplMu.Lock()
 	if e.tplCache == nil {
 		e.tplCache = map[string]*TeamTemplates{}
 	}
-	e.tplCache[templateCacheKey(automatorID, e.localeKey(ctx))] = &copied
+	e.tplCache[templateCacheKey(automatorID, e.localeKey(ctx))] = copied
 	e.tplMu.Unlock()
 }
 

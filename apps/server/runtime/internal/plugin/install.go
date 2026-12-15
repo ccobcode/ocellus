@@ -28,6 +28,7 @@ type pluginPkg struct {
 	id, name, version string
 	description       contrib.Text
 	protocol          int               // 插件声明的协议版本 (加载时校验)
+	skills            string            // 插件声明的 Skill 目录 (相对路径), 附带文件含该目录时登记进 plugin.json
 	entry             []byte            // 剥离标记行后的后端入口代码
 	files             map[string][]byte // 相对路径 -> 运行时附带文件 (web/dist/*, prompts/*, skills/* 等)
 }
@@ -43,14 +44,14 @@ func parsePluginJS(src []byte) (pluginPkg, error) {
 				return pkg, fmt.Errorf("decode the meta marker: %w", err)
 			}
 			var m struct {
-				ID, Name, Version string
-				Description       contrib.Text
-				Protocol          int
+				ID, Name, Version, Skills string
+				Description               contrib.Text
+				Protocol                  int
 			}
 			if err := json.Unmarshal(raw, &m); err != nil {
 				return pkg, fmt.Errorf("parse the meta marker: %w", err)
 			}
-			pkg.id, pkg.name, pkg.version, pkg.description, pkg.protocol = m.ID, m.Name, m.Version, m.Description, m.Protocol
+			pkg.id, pkg.name, pkg.version, pkg.description, pkg.protocol, pkg.skills = m.ID, m.Name, m.Version, m.Description, m.Protocol, m.Skills
 			continue
 		}
 		if v, ok := cutMarker(line, "file"); ok {
@@ -82,22 +83,26 @@ func cutMarker(line []byte, name string) ([]byte, bool) {
 	return nil, false
 }
 
-// writePluginDir 将 pluginPkg 还原为标准插件目录 (plugin.json, entry.js 及附带文件), 并按需声明 skills 与 migrations.
+// writePluginDir 将 pluginPkg 还原为标准插件目录 (plugin.json, package.json, entry.js 及附带文件), 并按需声明 skills 与 migrations.
 func writePluginDir(dest string, pkg pluginPkg) error {
-	// 限定所有附带文件写入 dest 内, 防止目录穿越.
+	skills := pkg.skills
+	if skills == "" {
+		skills = "skills"
+	}
 	hasSkills, hasMigrations := false, false
 	for rel, content := range pkg.files {
-		full := filepath.Join(dest, filepath.Clean("/"+rel))
-		if !underDir(dest, full) {
+		// 附带文件只能是插件目录内的相对路径, 越界 (绝对路径, "..") 直接拒收而非改写
+		if !filepath.IsLocal(rel) || rel != filepath.ToSlash(filepath.Clean(rel)) {
 			return fmt.Errorf("invalid file path: %s", rel)
 		}
+		full := filepath.Join(dest, rel)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			return err
 		}
 		if err := os.WriteFile(full, content, 0o644); err != nil {
 			return err
 		}
-		if strings.HasPrefix(rel, "skills/") {
+		if strings.HasPrefix(rel, skills+"/") {
 			hasSkills = true
 		}
 		if strings.HasPrefix(rel, "migrations/") {
@@ -109,13 +114,17 @@ func writePluginDir(dest string, pkg pluginPkg) error {
 		manifest["description"] = pkg.description
 	}
 	if hasSkills {
-		manifest["skills"] = "skills"
+		manifest["skills"] = skills
 	}
 	if hasMigrations {
 		manifest["migrations"] = "migrations"
 	}
 	raw, _ := json.Marshal(manifest)
 	if err := os.WriteFile(filepath.Join(dest, "plugin.json"), raw, 0o644); err != nil {
+		return err
+	}
+	// 就近 package.json 隔断上级目录的 "type" 声明 (如开发态仓库根的 module), 入口格式由 Node 按语法判定
+	if err := os.WriteFile(filepath.Join(dest, "package.json"), []byte(`{}`), 0o644); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dest, "entry.js"), pkg.entry, 0o644)
@@ -174,7 +183,7 @@ func (h *Manager) install(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.apply(ctx, with(h.snapshot(), &unit{id: pkg.id, dir: dest, sidecar: p, print: fingerprint(dest)})); err != nil {
-		p.Close()
+		p.discard()
 		undo()
 		loadFailed(w, err)
 		return

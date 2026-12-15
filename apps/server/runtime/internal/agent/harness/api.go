@@ -178,7 +178,7 @@ func (h *Harness) Send(ctx context.Context, id int64, p SendParams) error {
 	if h.isClosed() {
 		return ErrClosed
 	}
-	if strings.TrimSpace(p.Text) == "" && len(p.Attachments) == 0 {
+	if strings.TrimSpace(p.Text) == "" && len(p.Attachments) == 0 && !trigger(p.Kind) {
 		return ErrEmptyInput
 	}
 	switch {
@@ -266,9 +266,10 @@ func (h *Harness) Retry(ctx context.Context, id int64, onEnqueue OnEnqueue) erro
 	if err != nil {
 		return err
 	}
-	text := "上一轮没有做完."
+	// 标记只带失败原文 (控制台以词表标题 "重试这一轮" 展示它); 没有错误原文时为空.
+	text := ""
 	if s.ErroredAt != nil {
-		text = fmt.Sprintf("上一轮没有做完: %s.", strings.TrimRight(s.Error, ". "))
+		text = s.Error
 	}
 	return h.Send(ctx, id, SendParams{
 		Text: text, Kind: session.InputReplay, Sender: "api",

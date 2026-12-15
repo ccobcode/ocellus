@@ -25,7 +25,8 @@ var editorRules = map[string][]string{
 	".": {"api", "gitx", "sandbox", "workspace"},
 }
 
-// TestEditorLayering 守住 editor 领域的依赖方向: 不依赖 Agent 模块与 MCP, 对内核只认识事件总线, 共用的响应写法与截断文字的写法.
+// TestEditorLayering 守住 editor 领域的依赖方向: 不依赖 Agent 模块与 MCP, 对运行时只认识事件总线, 变更流, 共用的响应写法,
+// 截断文字的写法, 第三方进程的环境 (procenv) 与 Docker socket 的查找 (dockersock).
 func TestEditorLayering(t *testing.T) {
 	mod := modulePath(t)
 	seen := map[string]bool{}
@@ -65,7 +66,7 @@ func editorViolations(f fileDeps, mod string) []string {
 	}
 	var out []string
 	for _, dep := range sortedKeys(f.deps) {
-		if !strings.HasPrefix(dep, mod+"internal/") && !strings.HasPrefix(dep, mod+"cmd/") {
+		if !strings.HasPrefix(dep, mod) && dep != strings.TrimSuffix(mod, "/") {
 			continue
 		}
 		switch in := strings.TrimPrefix(dep, mod); {
@@ -73,7 +74,7 @@ func editorViolations(f fileDeps, mod string) []string {
 			if !allowed[editorName(in)] {
 				out = append(out, f.rel+": editor/"+name+" 不得依赖 "+dep)
 			}
-		case in == "internal/event", in == "internal/changes", in == "httpx", in == "internal/clip":
+		case in == "internal/event", in == "internal/changes", in == "httpx", in == "internal/clip", in == "procenv", in == "dockersock":
 		default:
 			out = append(out, f.rel+": editor 不得依赖 "+dep+" (不认识 Agent 模块, MCP 与内核的其余部分)")
 		}
@@ -96,10 +97,17 @@ func TestEditorGuardCatchesForbiddenDeps(t *testing.T) {
 		{"internal/editor/api", "internal/agent/config", false},
 		{"internal/editor/api", "internal/service", false},
 		{"internal/editor/someNewPackage", "internal/editor/fsx", false},
+		{"internal/editor/sandbox", "procenv", true},
+		{"internal/editor/sandbox", "dockersock", true},
+		{"internal/editor/remote", "workspace", false},
+		{"internal/editor/api", "internal/sqldb", false},
 	} {
 		got := editorViolations(fileDeps{pkg: c.pkg, rel: c.pkg + "/x.go", deps: map[string]bool{mod + c.dep: true}}, mod)
 		if c.ok != (len(got) == 0) {
 			t.Errorf("%s 依赖 %s: 合规 = %v, 违规 %v", c.pkg, c.dep, c.ok, got)
 		}
+	}
+	if v := editorViolations(fileDeps{pkg: "internal/editor/api", rel: "internal/editor/api/x.go", deps: map[string]bool{strings.TrimSuffix(mod, "/"): true}}, mod); len(v) != 1 {
+		t.Errorf("editor 不得依赖门面: %v", v)
 	}
 }

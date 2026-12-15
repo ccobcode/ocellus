@@ -99,7 +99,7 @@ func (h *Manager) syncDir(dir, print string) {
 			slog.Info("plugin changed, hot reloaded", "plugin", next.id, "dir", dir)
 			return
 		}
-		p.Close()
+		p.discard()
 		next.sidecar = old
 	}
 	slog.Warn("plugin hot reload failed", "plugin", next.id, "dir", dir, "err", err)

@@ -11,7 +11,7 @@ import (
 )
 
 // writeSkilled 在 dir 写一个声明了 skills 的插件: skills/hello 里有 SKILL.md (正文 body), 可执行的 run.sh,
-// 与指到 skills/ 外面 (插件根里) 的符号链接 ref.md. 返回 dir.
+// 指到 skills/ 外面 (插件根里) 的符号链接 ref.md, 与指到插件目录外的符号链接 host.md. 返回 dir.
 func writeSkilled(t *testing.T, dir, id, body string) string {
 	t.Helper()
 	writeUnit(t, dir, id, `{}`)
@@ -35,6 +35,13 @@ func writeSkilled(t *testing.T, dir, id, body string) string {
 		t.Fatal(err)
 	}
 	if err := os.Symlink("../../shared.md", filepath.Join(dir, "skills/hello/ref.md")); err != nil {
+		t.Fatal(err)
+	}
+	host := filepath.Join(t.TempDir(), "host.md")
+	if err := os.WriteFile(host, []byte("host secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(host, filepath.Join(dir, "skills/hello/host.md")); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -73,6 +80,9 @@ func TestPluginSkillsLoadFromTheirStagedCopy(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(filepath.Join(staged, "sub", "note.md")); string(got) != "nested" {
 		t.Fatalf("子目录照拷: %q", got)
+	}
+	if _, err := os.Lstat(filepath.Join(staged, "host.md")); !os.IsNotExist(err) {
+		t.Fatalf("指到插件目录外的链接不拷进暂存 (它只读挂进沙箱): %v", err)
 	}
 	entries, err := os.ReadDir(stage)
 	if err != nil {

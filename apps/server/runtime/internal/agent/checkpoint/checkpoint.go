@@ -173,7 +173,7 @@ func (s *Store) Restore(ctx context.Context, workspaceID int64, commit string) (
 	if _, err := s.git(ctx, workspaceID, "cat-file", "-e", commit+"^{commit}"); err != nil {
 		return "", ErrNotFound
 	}
-	backup, err := s.snapshot(ctx, workspaceID, "恢复之前")
+	backup, err := s.snapshot(ctx, workspaceID, "before restore")
 	if err != nil {
 		return "", err
 	}

@@ -24,11 +24,12 @@ var nodeOnlyKeys = map[string]bool{
 	"node.upgradeRequired": true,
 }
 
-// 后端交给控制台的每个错误键在英文与中文词表里都有 errors.<键> 一条: 少一条, 控制台就只能显示英文原文.
+// 后端 (Ocellus 领域与运行时) 交给控制台的每个错误键在英文与中文词表里都有 errors.<键> 一条: 少一条, 控制台就只能显示英文原文.
+// 运行时会话流的反馈键 (feed.*) 直接作词表键.
 func TestServerErrorKeysAreInBothDictionaries(t *testing.T) {
 	root := filepath.Join("..", "..")
 	keys := map[string]string{}
-	for _, top := range []string{"internal", "cmd"} {
+	for _, top := range []string{"internal", "cmd", "runtime"} {
 		err := filepath.WalkDir(filepath.Join(root, top), func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return err
@@ -56,7 +57,11 @@ func TestServerErrorKeysAreInBothDictionaries(t *testing.T) {
 		dict := dictionaryKeys(t, lang)
 		var missing []string
 		for k, file := range keys {
-			if !dict["errors."+k] && !nodeOnlyKeys[k] {
+			entry := "errors." + k
+			if strings.HasPrefix(k, "feed.") {
+				entry = k
+			}
+			if !dict[entry] && !nodeOnlyKeys[k] {
 				missing = append(missing, k+" ("+file+")")
 			}
 		}

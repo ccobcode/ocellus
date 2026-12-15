@@ -514,9 +514,11 @@ func newToolUseID() string {
 	return "toolu_ocellus_" + hex.EncodeToString(b[:])
 }
 
-// maybeCompact 在调用模型前检查上下文阈值, 达标且 PreCompact 放行时执行自动压缩.
+// maybeCompact 在调用模型前检查上下文阈值, 达标且 PreCompact 放行时执行自动压缩;
+// 上次压缩后尚无助手回复时不压 (如刚做完超窗压缩), 免得只把摘要再压一遍.
 func (l *loop) maybeCompact(ctx context.Context) error {
-	if ContextTokens(l.spec, l.msgs) < autoThreshold(l.spec.Profile) {
+	if !slices.ContainsFunc(l.msgs, func(m Message) bool { return m.Role == "assistant" }) ||
+		ContextTokens(l.spec, l.msgs) < autoThreshold(l.spec.Profile) {
 		return nil
 	}
 	if l.spec.Hooks.PreCompact(ctx) != "" {

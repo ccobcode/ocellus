@@ -72,7 +72,7 @@ func Connector(dsn, schema string) (driver.Connector, error) {
 	return &connector{inner: inner, key: lockKey(schema)}, nil
 }
 
-// WithSchema 返回经 options 参数固定 search_path 的 postgres:// 连接串, 供插件边车使用.
+// WithSchema 返回经 options 参数固定 search_path 的 postgres:// 连接串 (保留原有 options), 供插件边车使用.
 func WithSchema(dsn, schema string) (string, error) {
 	if !validSchema(schema) {
 		return "", fmt.Errorf("invalid schema name %q", schema)
@@ -82,7 +82,7 @@ func WithSchema(dsn, schema string) (string, error) {
 		return "", errors.New("the database URL must be a postgres:// URL")
 	}
 	q := u.Query()
-	q.Set("options", "-c search_path="+schema)
+	q.Set("options", strings.TrimSpace(q.Get("options")+" -c search_path="+schema))
 	u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20") // 空格写成 %20: 有的客户端不把 + 当空格
 	return u.String(), nil
 }

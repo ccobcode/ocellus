@@ -333,7 +333,7 @@ func (e *Engine) deliverBatch(ctx context.Context) int {
 		return 0
 	}
 	now := time.Now()
-	blocked := map[int64]bool{}
+	blocked := blockers{}
 	fresh := 0
 	var last int64
 	for _, sev := range evs {
@@ -343,7 +343,7 @@ func (e *Engine) deliverBatch(ctx context.Context) int {
 			fresh++
 		} else if now.Before(h.notBefore) {
 			for tid := range h.teams {
-				blocked[tid] = true
+				blocked.until(tid, h.notBefore)
 			}
 			continue
 		}
@@ -383,14 +383,36 @@ type target struct {
 	tm   runstore.Team
 }
 
+// blockers 记录本轮被滞留事件挡住的团队及挡住它的事件最早的重试时刻 (零值表示本轮刚超时, 时刻待 hold 定出).
+type blockers map[int64]time.Time
+
+func (b blockers) until(teamID int64, at time.Time) {
+	if cur, ok := b[teamID]; !ok || cur.IsZero() || at.Before(cur) {
+		b[teamID] = at
+	}
+}
+
+// earliest 返回 teams 中被挡团队最早的重试时刻; 均未定时返回零值.
+func (b blockers) earliest(teams map[int64]bool) time.Time {
+	var at time.Time
+	for tid := range teams {
+		if t := b[tid]; !t.IsZero() && (at.IsZero() || t.Before(at)) {
+			at = t
+		}
+	}
+	return at
+}
+
 func (t target) key() string { return fmt.Sprintf("%s#%d#%d", t.rule.key, t.tm.ID, t.tm.WorkspaceID) }
 
-func (e *Engine) hold(id int64, h *heldEvent, done map[string]bool, teams map[int64]bool, stuck map[string]<-chan struct{}, timedOut bool) {
+// hold 滞留事件: 自身超时按退避定下次重试; 仅因团队被前序事件挡住时, 与挡住它的事件同时重试 (waitUntil),
+// 免得每轮都重新路由排在后面的事件.
+func (e *Engine) hold(id int64, h *heldEvent, done map[string]bool, teams map[int64]bool, stuck map[string]<-chan struct{}, timedOut bool, waitUntil time.Time) *heldEvent {
 	if h == nil {
 		h = &heldEvent{}
 	}
 	h.done, h.teams, h.stuck = done, teams, stuck
-	h.notBefore = time.Time{}
+	h.notBefore = waitUntil
 	if timedOut {
 		h.notBefore = time.Now().Add(holdBackoff.Delay(h.timeouts))
 		h.timeouts++
@@ -399,6 +421,7 @@ func (e *Engine) hold(id int64, h *heldEvent, done map[string]bool, teams map[in
 		e.held = map[int64]*heldEvent{}
 	}
 	e.held[id] = h
+	return h
 }
 
 // finishEvent 同事务删除已处理事件并清理该事件的缺省去重发送记录 (见 defaultSendKey).
@@ -412,7 +435,7 @@ func (e *Engine) finishEvent(ctx context.Context, id int64, teams []int64) error
 }
 
 // handle 投递单条事件, 完成后返回涉及的团队 id 列表供清理缺省发送记录.
-func (e *Engine) handle(ctx context.Context, sev session.Event, h *heldEvent, blocked map[int64]bool) (outcome, []int64) {
+func (e *Engine) handle(ctx context.Context, sev session.Event, h *heldEvent, blocked blockers) (outcome, []int64) {
 	ev := Event{ID: sev.ID, Source: sev.Source, Kind: sev.Kind, SessionID: sev.SessionID, Payload: sev.Payload, At: sev.CreatedAt}
 	deleting := sev.Source == SourceDomain && sev.Kind == event.KindWorkspaceDeleted
 	var targets []target
@@ -436,7 +459,7 @@ func (e *Engine) handle(ctx context.Context, sev session.Event, h *heldEvent, bl
 		if done[k] {
 			continue
 		}
-		if t.tm.ID > 0 && blocked[t.tm.ID] {
+		if _, ok := blocked[t.tm.ID]; t.tm.ID > 0 && ok {
 			waiting[t.tm.ID] = true
 			continue
 		}
@@ -448,7 +471,7 @@ func (e *Engine) handle(ctx context.Context, sev session.Event, h *heldEvent, bl
 				timedOut = true
 				waiting[t.tm.ID] = true
 				if t.tm.ID > 0 {
-					blocked[t.tm.ID] = true
+					blocked.until(t.tm.ID, time.Time{})
 				}
 				continue
 			}
@@ -464,14 +487,21 @@ func (e *Engine) handle(ctx context.Context, sev session.Event, h *heldEvent, bl
 				stuck[k] = running
 			}
 			if t.tm.ID > 0 {
-				blocked[t.tm.ID] = true
+				blocked.until(t.tm.ID, time.Time{})
 			}
 		default:
 			done[k] = true
 		}
 	}
 	if len(waiting) > 0 {
-		e.hold(sev.ID, h, done, waiting, stuck, timedOut)
+		held := e.hold(sev.ID, h, done, waiting, stuck, timedOut, blocked.earliest(waiting))
+		if timedOut {
+			for tid := range waiting {
+				if tid > 0 {
+					blocked.until(tid, held.notBefore)
+				}
+			}
+		}
 		return kept, nil
 	}
 	if deleting {

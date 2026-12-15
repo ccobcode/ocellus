@@ -584,7 +584,7 @@ func (u *unit) snapshotRound(ctx context.Context, s *session.Session, first int)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	commit, err := h.checkpts.Snapshot(ctx, s.WorkspaceID, fmt.Sprintf("会话 %d 第 %d 轮开始", s.ID, s.CurrentRound()))
+	commit, err := h.checkpts.Snapshot(ctx, s.WorkspaceID, fmt.Sprintf("session %d round %d start", s.ID, s.CurrentRound()))
 	if err != nil {
 		if !errors.Is(err, checkpoint.ErrUnavailable) && ctx.Err() == nil {
 			slog.Warn("snapshot the workspace at round start", "session", s.ID, "err", err)

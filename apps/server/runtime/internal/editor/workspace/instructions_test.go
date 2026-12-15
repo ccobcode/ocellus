@@ -25,17 +25,21 @@ func TestProjectInstructionsFollowDirectoryScopeAndOnlyAGENTS(t *testing.T) {
 	write(filepath.Join(child, "AGENTS.md"), "client rules")
 	write(filepath.Join(child, "AGENT.md"), "ignored singular")
 	write(filepath.Join(child, "AGENTS.override.md"), "ignored alias")
-	prompt := projectInstructions([]string{child, root})
+	prompt := projectInstructions([]string{child, root}, false)
 	if strings.Count(prompt, "root rules") != 1 || strings.Index(prompt, "root rules") > strings.Index(prompt, "client rules") || strings.Contains(prompt, "ignored") {
 		t.Fatalf("instruction order or alias: %s", prompt)
 	}
 	write(filepath.Join(child, "AGENTS.md"), "updated client rules")
-	if !strings.Contains(projectInstructions([]string{child}), "updated client rules") {
+	if !strings.Contains(projectInstructions([]string{child}, false), "updated client rules") {
 		t.Fatal("rules were cached after editing")
+	}
+	// 托管目录 (bounded) 不越过自身向上找 Git 根: 运行时目录在宿主仓库里时不带入宿主的 AGENTS.md
+	if got := projectInstructions([]string{child}, true); strings.Contains(got, "root rules") || !strings.Contains(got, "updated client rules") {
+		t.Fatalf("bounded walk left the directory: %q", got)
 	}
 	plain := t.TempDir()
 	write(filepath.Join(plain, "AGENT.md"), "not supported")
-	if got := projectInstructions([]string{plain}); got != "" {
+	if got := projectInstructions([]string{plain}, false); got != "" {
 		t.Fatalf("AGENT.md was loaded: %q", got)
 	}
 }
@@ -49,7 +53,7 @@ func TestProjectInstructionsStayInsideTheirDirectory(t *testing.T) {
 	if err := os.Symlink(filepath.Join(outside, "secret.md"), filepath.Join(dir, "AGENTS.md")); err != nil {
 		t.Fatal(err)
 	}
-	if got := projectInstructions([]string{dir}); got != "" {
+	if got := projectInstructions([]string{dir}, false); got != "" {
 		t.Fatalf("AGENTS.md linked outside its directory was loaded: %q", got)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "rules.md"), []byte("linked rules"), 0o644); err != nil {
@@ -61,7 +65,7 @@ func TestProjectInstructionsStayInsideTheirDirectory(t *testing.T) {
 	if err := os.Symlink("rules.md", filepath.Join(dir, "AGENTS.md")); err != nil {
 		t.Fatal(err)
 	}
-	if got := projectInstructions([]string{dir}); !strings.Contains(got, "linked rules") {
+	if got := projectInstructions([]string{dir}, false); !strings.Contains(got, "linked rules") {
 		t.Fatalf("AGENTS.md linked inside its directory was not loaded: %q", got)
 	}
 }

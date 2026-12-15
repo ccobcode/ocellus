@@ -56,15 +56,15 @@ func (h *Harness) ReportBug(ctx context.Context, sessionID int64, in UserBugRepo
 	if err != nil {
 		return nil, false, err
 	}
-	state := string(s.Status)
+	evidence := fmt.Sprintf("session #%d at report time: status %s, messages %d", s.ID, s.Status, next)
 	if s.EndReason != "" {
-		state += ", 最近一轮结束原因 " + s.EndReason
+		evidence += ", last round ended " + s.EndReason
 	}
 	r, _ := h.catalog.Role(s.Role)
 	return h.st.CreateBugReport(ctx, store.BugReport{
 		SessionID: s.ID, RootSessionID: s.RootSessionID, WorkspaceID: s.WorkspaceID, Role: s.Role, Model: h.reportModel(ctx, s, r),
 		Reporter: store.ReporterUser, Category: in.Category, Title: in.Title, WhatHappened: in.WhatHappened, Repro: in.Repro,
-		Evidence: fmt.Sprintf("用户反馈时会话 #%d 有 %d 条消息, 状态 %s", s.ID, next, state),
+		Evidence: evidence,
 	})
 }
 

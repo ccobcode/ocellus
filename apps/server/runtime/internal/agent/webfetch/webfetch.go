@@ -99,7 +99,8 @@ func def(ask Ask) tool.Def {
 		if tail == "" && utf8.RuneCountInString(lead+answer) > limit {
 			tail = fmt.Sprintf("\n\n(The answer is clipped to the %d-character tool output limit; for the rest, run WebFetch again with a narrower prompt.)", limit)
 		}
-		return tool.Text(lead + clip.Runes(answer, limit-utf8.RuneCountInString(lead+tail)) + tail)
+		// 余量不足时仍至少截到 1 个字符: clip.Runes 对非正上限不截断
+		return tool.Text(lead + clip.Runes(answer, max(limit-utf8.RuneCountInString(lead+tail), 1)) + tail)
 	})
 }
 

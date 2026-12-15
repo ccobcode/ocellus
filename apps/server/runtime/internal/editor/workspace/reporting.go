@@ -2,11 +2,22 @@ package workspace
 
 import "github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 
-// reportingFS 包装 fsx.FS, 在写, 新建, 移动, 删除与改写成功后触发变更回调.
+// reportingFS 包装 fsx.FS, 在写, 新建, 移动, 删除与改写成功后触发变更回调;
+// 写入口均经 Reach/ReachLink 取落点再写其 Root, 故落点的 Root 同样包装.
 type reportingFS struct {
 	fsx.FS
 	changed func()
 }
+
+func (f reportingFS) spot(at fsx.Spot, err error) (fsx.Spot, error) {
+	if err == nil && at.Root != nil {
+		at.Root = reportingFS{FS: at.Root, changed: f.changed}
+	}
+	return at, err
+}
+
+func (f reportingFS) Reach(in string) (fsx.Spot, error)     { return f.spot(f.FS.Reach(in)) }
+func (f reportingFS) ReachLink(in string) (fsx.Spot, error) { return f.spot(f.FS.ReachLink(in)) }
 
 func (f reportingFS) after(err error) error {
 	if err == nil {

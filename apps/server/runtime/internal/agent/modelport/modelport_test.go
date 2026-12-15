@@ -202,6 +202,11 @@ func TestProbingModelsUsesTheSavedKeyAndMarksUpstreamFailures(t *testing.T) {
 	if err != nil || len(models) != 1 || models[0].ID != "m-1" {
 		t.Fatalf("没给密钥用已保存的: %+v %v (Authorization %v)", models, err, auth.Load())
 	}
+	// 复用已存密钥时只发往已存地址, 请求方传入的地址不参与
+	models, err = port.ProbeModels(ctx, "anthropic", "http://127.0.0.1:1", "", saved.ID)
+	if err != nil || len(models) != 1 {
+		t.Fatalf("复用已存密钥应发往已存地址: %+v %v", models, err)
+	}
 	_, err = port.ProbeModels(ctx, "openai", srv.URL, "sk-wrong", 0)
 	var upstream *UpstreamError
 	if !errors.As(err, &upstream) {

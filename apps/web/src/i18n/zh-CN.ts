@@ -232,4 +232,5 @@ export const zhCN: ZhMessages<typeof en> = {
     "errors.plugin.disabled": "插件 {id} 已停用, 启用时重新加载",
     "errors.plugin.gone": "插件已卸载",
     "errors.plugin.noAnswer": "插件 {plugin} 无响应",
+    "errors.plugin.badStatus": "插件返回了无效的HTTP状态码 {status}",
 };

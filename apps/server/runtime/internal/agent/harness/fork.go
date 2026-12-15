@@ -53,11 +53,7 @@ func (h *Harness) Fork(ctx context.Context, id int64, before int) (*session.Sess
 			return nil, err
 		}
 	}
-	title := strings.TrimSpace(src.Title)
-	if title == "" {
-		title = fmt.Sprintf("会话 #%d", src.ID)
-	}
-	ss := forkOf(src, title+" (分叉)")
+	ss := forkOf(src, src.Title)
 	err = h.st.InTx(ctx, func(tx *store.Tx) error {
 		if err := tx.CreateSession(ctx, ss); err != nil {
 			return err

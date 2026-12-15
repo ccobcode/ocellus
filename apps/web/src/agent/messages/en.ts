@@ -667,8 +667,12 @@ export const agentEn = {
     "errors.session.agentOnly":
         "New sessions are with the built-in assistant. {role} sessions are started by an Automator.",
     "errors.session.emptyPatch": "Nothing to change",
+    "errors.form.running": "A session of this Role is already running in the workspace",
+    "errors.form.notFound": "The session is not a form session",
+    "errors.form.notFormRole": "{role} is not a form Role",
     "errors.session.ownedBy.archive": "Session #{id} belongs to team {team} and can't be archived",
     "errors.session.ownedBy.delete": "Session #{id} belongs to team {team} and can't be deleted",
+    "errors.session.ownedBy.rename": "Session #{id} belongs to team {team} and can't be renamed",
     "errors.session.ownedBy.rewrite": "Session #{id} belongs to team {team} and can't be rewritten",
     "errors.settings.invalid": "Invalid settings: {error}",
     "errors.skill.badName": "A name is lowercase letters, digits and single hyphens, at most 64 characters",

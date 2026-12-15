@@ -3,6 +3,7 @@ package sqldb_test
 import (
 	"context"
 	"database/sql"
+	"net/url"
 	"testing"
 	"time"
 
@@ -130,11 +131,11 @@ func TestWritesOnASchemaAreSerial(t *testing.T) {
 // WithSchema 的连接串连上来落在那个 schema 里.
 func TestWithSchemaPointsTheSearchPathAtTheSchema(t *testing.T) {
 	schema := storetest.Schema(t)
-	url, err := sqldb.WithSchema(storetest.URL(t), schema)
+	dsn, err := sqldb.WithSchema(storetest.URL(t), schema)
 	if err != nil {
 		t.Fatal(err)
 	}
-	db, err := sql.Open("pgx", url)
+	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,6 +143,27 @@ func TestWithSchemaPointsTheSearchPathAtTheSchema(t *testing.T) {
 	var got string
 	if err := db.QueryRowContext(context.Background(), `SELECT current_schema()`).Scan(&got); err != nil || got != schema {
 		t.Fatalf("current_schema() = %q (%v), want %q", got, err, schema)
+	}
+	// 连接串原有的 options 保留, search_path 追加在后
+	u, err := url.Parse(storetest.URL(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	q.Set("options", "-c application_name=kept")
+	u.RawQuery = q.Encode()
+	withOpts, err := sqldb.WithSchema(u.String(), schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db2, err := sql.Open("pgx", withOpts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db2.Close()
+	var app string
+	if err := db2.QueryRowContext(context.Background(), `SELECT current_schema(), current_setting('application_name')`).Scan(&got, &app); err != nil || got != schema || app != "kept" {
+		t.Fatalf("current_schema() = %q, application_name = %q (%v)", got, app, err)
 	}
 }
 
