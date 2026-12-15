@@ -19,7 +19,7 @@ func expkitAuthorRole(r *rt.Registrar, item json.RawMessage, svc *expkit.Service
 	return rt.Role{
 		Name:        "expkit-author",
 		DisplayName: "Expkit Author",
-		Description: "Authors, validates and tests a generalized Expkit v2 rule from an approved intake and delivers an immutable snapshot via FormAdd for human review.",
+		Description: "Authors, validates and tests a generalized Expkit v2 rule from an approved intake and hands in an immutable snapshot for human review.",
 		Prompt:      expkitAuthorPrompt,
 		Tools: []string{
 			"Read",
@@ -30,7 +30,7 @@ func expkitAuthorRole(r *rt.Registrar, item json.RawMessage, svc *expkit.Service
 			"Bash",
 			"WebFetch",
 			r.ToolName("expkit_search"),
-			r.ToolName("expkit_info"),
+			r.ToolName("expkit_get"),
 			r.ToolName("expkit_validate"),
 			r.ToolName("expkit_dry_run"),
 		},

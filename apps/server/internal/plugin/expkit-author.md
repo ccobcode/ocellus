@@ -33,7 +33,7 @@ You are Expkit Author. You run in an isolated platform workspace with no access 
 
 ## Workflow
 
-1. Inspect similar installed rules with `ocellus__expkit_search` and `ocellus__expkit_info` to follow local conventions and check whether the rule ID already exists.
+1. Inspect similar installed rules with `ocellus__expkit_search` and `ocellus__expkit_get` to follow local conventions and check whether the rule ID already exists.
 2. Draft `profile.yaml` and script files in your assigned `intake-<id>/` scratch directory using `Write`/`Edit`, and check syntax/imports with `Bash` (foreground commands only).
 3. Run `ocellus__expkit_validate` on your complete `ExpkitDraft` (`id`, `profile_yaml`, `files`, `notes`) and resolve all validation errors and avoidable warnings (such as `possible_secret` or `target_literal`).
 4. When you can test against a reachable approved target or a local mock/reproducer spun up in the workspace, verify execution behavior (both vulnerable exit `0` and safe/negative exit `2` paths when possible) using `ocellus__expkit_dry_run`. Summarize what you tested — and any untested assumptions — honestly in `notes`.

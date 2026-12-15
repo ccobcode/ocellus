@@ -79,7 +79,7 @@ const keptOut = "an exclusion rule, another organization's network, a network wi
 
 const skippedNote = "References under skipped were not linked: host.notMember is an asset or host ID that is not in this organization (an ID never adds a host; give its address instead); otherwise " + keptOut + " keeps them out of the organization (reason excluded, network.foreign, network.ownerless or network.hostNotMember, in that order). The record itself is saved."
 
-var sessionPrompt = "Ocellus domain records (hosts, assets, paths, fingerprints, resources, findings, bridges and expkit rules) live in Ocellus and are accessed through `ocellus__*` tools. A host is an IP or a domain belonging to the organization; an asset is one service on a host: an endpoint (IP:port) or a site (domain:port), identified by its asset ID. Hosts, assets, resources and findings appear in Motive's tactical graph as stub nodes `ocellus:<kind>:<id>`, and `ocellus__graph_get` walks the organization's topology around any of them (relations, paged groups of neighbours); a write tool returns the record's `node_id` after waiting up to " + strconv.Itoa(int(hook.MotiveWait.Seconds())) + " seconds for the node to enter the graph (a node that is not there yet arrives shortly after), and lists under `skipped` any reference that " + keptOut + " keeps out of the organization. Network bridges (`ocellus__bridge_list`, `ocellus__bridge_get`, `ocellus__bridge_create`, `ocellus__bridge_delete`, `ocellus__bridge_test`) compose multi-hop paths into target networks (a node as the first hop, SSH resource or proxy relays at any position); inside the sandbox container, `127.0.0.1:1080` serves dual HTTP/SOCKS5 routed via the organization's default bridge (or a specific bridge via `socks5h://<bridge_name>@127.0.0.1:1080`), and `ocellus__browser_open` / `ocellus__expkit_run` accept an optional `bridge` parameter. Installed Expkit containerized PoC/exploit rules can be searched by keyword or matched asset fingerprint (`ocellus__expkit_search`), inspected (`ocellus__expkit_info`) and run synchronously (`ocellus__expkit_run`). When an assessment identifies a reusable technology fingerprint or confirms a reusable vulnerability not covered by installed rules, create an intake via `ocellus__fingerprint_intake_create` or `ocellus__expkit_intake_create` so a human operator can review and approve rule authoring."
+var sessionPrompt = "Ocellus domain records (hosts, assets, paths, fingerprints, resources, findings, bridges and expkit rules) live in Ocellus and are accessed through `ocellus__*` tools. A host is an IP or a domain belonging to the organization; an asset is one service on a host: an endpoint (IP:port) or a site (domain:port), identified by its asset ID. Hosts, assets, resources and findings appear in Motive's tactical graph as stub nodes `ocellus:<kind>:<id>`, and `ocellus__graph_get` walks the organization's topology around any of them (relations, paged groups of neighbours); a write tool returns the record's `node_id` after waiting up to " + strconv.Itoa(int(hook.MotiveWait.Seconds())) + " seconds for the node to enter the graph (a node that is not there yet arrives shortly after), and lists under `skipped` any reference that " + keptOut + " keeps out of the organization. Network bridges (`ocellus__bridge_list`, `ocellus__bridge_get`, `ocellus__bridge_create`, `ocellus__bridge_delete`, `ocellus__bridge_test`) compose multi-hop paths into target networks (a node as the first hop, SSH resource or proxy relays at any position); inside the sandbox container, `127.0.0.1:1080` serves dual HTTP/SOCKS5 routed via the organization's default bridge (or a specific bridge via `socks5h://<bridge_name>@127.0.0.1:1080`), and `ocellus__browser_open` / `ocellus__expkit_run` accept an optional `bridge` parameter. Installed Expkit containerized PoC/exploit rules can be searched by keyword or matched asset fingerprint (`ocellus__expkit_search`), inspected (`ocellus__expkit_get`) and run synchronously (`ocellus__expkit_run`). When an assessment identifies a reusable technology fingerprint or confirms a reusable vulnerability not covered by installed rules, create an intake via `ocellus__fingerprint_intake_create` or `ocellus__expkit_intake_create` so a human operator can review and approve rule authoring."
 
 func withSkipped[S any](out map[string]any, skipped []S) map[string]any {
 	if len(skipped) > 0 {
@@ -202,7 +202,7 @@ type pathGetIn struct {
 	ID int64 `json:"id" jsonschema:"Path numeric ID"`
 }
 
-type pathCreateIn struct {
+type pathUpsertIn struct {
 	URL         string `json:"url,omitempty" jsonschema:"Full HTTP/HTTPS URL (automatically normalized into host, port, and pathname)"`
 	Host        string `json:"host,omitempty" jsonschema:"Target hostname or IP when URL is not provided"`
 	Port        int    `json:"port,omitempty" jsonschema:"Target port when URL is not provided"`
@@ -362,7 +362,7 @@ func (p *Plugin) Register(r *rt.Registrar) error {
 
 	r.AddTool("path_get", p.pathGetTool())
 
-	r.AddTool("path_create", p.pathCreateTool())
+	r.AddTool("path_upsert", p.pathUpsertTool())
 
 	validateFingerprint := p.registerFingerprintTools(r)
 
@@ -596,10 +596,10 @@ func (p *Plugin) pathGetTool() rt.ToolDef {
 	})
 }
 
-func (p *Plugin) pathCreateTool() rt.ToolDef {
+func (p *Plugin) pathUpsertTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
 		Description: "Register or update a discovered web/API endpoint path (normalizes URL pathname, strips query/hash).",
-	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in pathCreateIn) rt.ToolResult {
+	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in pathUpsertIn) rt.ToolResult {
 		item, _, err := p.deps.Assets.UpsertPath(ctx, p.actor(ctx, env), asset.PathInput{
 			OrganizationID: &orgID,
 			URL:            in.URL,

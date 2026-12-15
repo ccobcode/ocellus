@@ -863,7 +863,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
             if (!item || item.node_type !== type) throw new Error(`${type} ${ref} not found`);
             return item;
         }
-        if (short === "path_create") {
+        if (short === "path_upsert") {
             const seq = nextOcellusID++;
             const pid = `path:${seq}`;
             const record = {

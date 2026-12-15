@@ -151,7 +151,7 @@ test("role.layers: the function layer lists base prompts under prompts/; the exp
                     "ocellus__finding_get",
                     "ocellus__fingerprint_search",
                     "ocellus__expkit_search",
-                    "ocellus__expkit_info",
+                    "ocellus__expkit_get",
                     "ocellus__browser_list",
                     "ocellus__bridge_list",
                     "ocellus__bridge_get",

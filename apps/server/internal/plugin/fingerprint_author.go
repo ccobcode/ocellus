@@ -19,7 +19,7 @@ func fingerprintAuthorRole(r *rt.Registrar, item json.RawMessage, assets *asset.
 	return rt.Role{
 		Name:        "fingerprint-author",
 		DisplayName: "Fingerprint Author",
-		Description: "Authors and validates a generalized Ocellus boolean DSL fingerprint rule from an approved intake and delivers an immutable snapshot via FormAdd for human review.",
+		Description: "Authors and validates a generalized Ocellus boolean DSL fingerprint rule from an approved intake and hands in an immutable snapshot for human review.",
 		Prompt:      fingerprintAuthorPrompt,
 		Tools: []string{
 			"WebFetch",

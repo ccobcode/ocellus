@@ -175,7 +175,7 @@ func browserSessionOut(v wiring.BrowserSessionView) map[string]any {
 
 func (p *Plugin) browserHibernateTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Hibernate a browser session: persist its cold storage state into PostgreSQL and close its hot context; the next ocellus__browser_eval on it resumes it from that state.",
+		Description: "Hibernate a browser session: save its storage state (cookies and local storage) and close its live context; the next ocellus__browser_eval on it resumes it from that state.",
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in browserSessionRefIn) rt.ToolResult {
 		id, err := parseRef(in.BrowserSessionID, "browser_session")
 		if err != nil {

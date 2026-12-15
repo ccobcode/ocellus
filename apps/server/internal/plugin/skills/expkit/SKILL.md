@@ -6,7 +6,7 @@ description: Expkit 容器化 PoC/EXP 规则的检索, 规格查阅, 同步执�
 ## 检索与执行
 
 1. **检索适用规则**: 查看 `ocellus__asset_get` 返回的 `matched_expkit_rules`, 或调 `ocellus__expkit_search` 按 `asset` (自动按资产指纹匹配), `query`, `scheme`, `category`, `severity` 查找已安装规则.
-2. **查阅规格**: 执行前调用 `ocellus__expkit_info(id=...)` 确认规则的 `target.schemes`, 环境变量 (`env`), 载荷结构 (`payload.schema`), 外带端口 (`ports`) 与默认 `timeout`.
+2. **查阅规格**: 执行前调用 `ocellus__expkit_get(id=...)` 确认规则的 `target.schemes`, 环境变量 (`env`), 载荷结构 (`payload.schema`), 外带端口 (`ports`) 与默认 `timeout`.
 3. **运行规则 (`ocellus__expkit_run`)**:
     - `target` 传入带主机名的完整 URL, 与规则声明的 `target.schemes` 对应.
     - 需要认证资源或运行配置时直接通过 `env` 传入规则声明的环境变量名与对应值 (已有资源的口令可用 `ocellus__resource_get` 读取).

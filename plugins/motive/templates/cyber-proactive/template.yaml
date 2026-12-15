@@ -30,7 +30,7 @@ roles:
           - ocellus__fingerprint_search
           - ocellus__fingerprint_intake_create
           - ocellus__expkit_search
-          - ocellus__expkit_info
+          - ocellus__expkit_get
           - ocellus__expkit_intake_create
           - ocellus__browser_list
           - ocellus__bridge_list
@@ -127,7 +127,7 @@ roles:
           - ocellus__asset_upsert
           - ocellus__path_search
           - ocellus__path_get
-          - ocellus__path_create
+          - ocellus__path_upsert
           - ocellus__resource_search
           - ocellus__resource_get
           - ocellus__resource_create
@@ -137,7 +137,7 @@ roles:
           - ocellus__finding_create
           - ocellus__fingerprint_search
           - ocellus__expkit_search
-          - ocellus__expkit_info
+          - ocellus__expkit_get
           - ocellus__expkit_run
           - ocellus__browser_open
           - ocellus__browser_list
@@ -214,7 +214,7 @@ roles:
           - ocellus__asset_upsert
           - ocellus__path_search
           - ocellus__path_get
-          - ocellus__path_create
+          - ocellus__path_upsert
           - ocellus__resource_search
           - ocellus__resource_get
           - ocellus__resource_create
@@ -224,7 +224,7 @@ roles:
           - ocellus__finding_create
           - ocellus__fingerprint_search
           - ocellus__expkit_search
-          - ocellus__expkit_info
+          - ocellus__expkit_get
           - ocellus__expkit_run
           - ocellus__browser_open
           - ocellus__browser_list
@@ -272,7 +272,7 @@ roles:
           - ocellus__asset_upsert
           - ocellus__path_search
           - ocellus__path_get
-          - ocellus__path_create
+          - ocellus__path_upsert
           - ocellus__resource_search
           - ocellus__resource_get
           - ocellus__resource_create
@@ -282,7 +282,7 @@ roles:
           - ocellus__finding_create
           - ocellus__fingerprint_search
           - ocellus__expkit_search
-          - ocellus__expkit_info
+          - ocellus__expkit_get
           - ocellus__expkit_run
           - ocellus__browser_open
           - ocellus__browser_list
@@ -325,7 +325,7 @@ roles:
           - ocellus__finding_get
           - ocellus__fingerprint_search
           - ocellus__expkit_search
-          - ocellus__expkit_info
+          - ocellus__expkit_get
           - ocellus__browser_list
           - ocellus__bridge_list
           - ocellus__bridge_get
@@ -361,7 +361,7 @@ roles:
           - ocellus__finding_get
           - ocellus__fingerprint_search
           - ocellus__expkit_search
-          - ocellus__expkit_info
+          - ocellus__expkit_get
           - ocellus__browser_list
           - ocellus__bridge_list
           - ocellus__bridge_get
@@ -401,7 +401,7 @@ roles:
           - ocellus__finding_update
           - ocellus__fingerprint_search
           - ocellus__expkit_search
-          - ocellus__expkit_info
+          - ocellus__expkit_get
           - ocellus__browser_list
           - ocellus__bridge_list
           - ocellus__bridge_get

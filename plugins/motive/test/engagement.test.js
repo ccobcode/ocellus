@@ -354,7 +354,7 @@ test("reviewers check knowledge entries and original basis as needed, keeping in
         assert.ok(!role.tools.includes("Bash"), name);
         assert.ok(!role.tools.includes("motive__knowledge_create"), name);
         assert.ok(!role.tools.includes("ocellus__host_register"), name);
-        assert.ok(!role.tools.includes("ocellus__path_create"), name);
+        assert.ok(!role.tools.includes("ocellus__path_upsert"), name);
         assert.deepEqual(
             role.tools.filter((tool) => /^motive__/.test(tool) && !/_submit$|_finish$/.test(tool)).sort(),
             withDetails(["asset_link", "graph_chain", "knowledge_get"]),

@@ -39,7 +39,7 @@ func (expkitSearchIn) RefineSchema(s *jsonschema.Schema) {
 	s.Properties["severity"].Enum = enumAny(finding.Severities)
 }
 
-type expkitInfoIn struct {
+type expkitGetIn struct {
 	ID string `json:"id" jsonschema:"Expkit rule ID from ocellus__expkit_search"`
 }
 
@@ -75,7 +75,7 @@ type expkitDryRunIn struct {
 
 func (p *Plugin) registerExpkitTools(r *rt.Registrar) rt.ToolDef {
 	r.AddTool("expkit_search", p.expkitSearchTool())
-	r.AddTool("expkit_info", p.expkitInfoTool())
+	r.AddTool("expkit_get", p.expkitGetTool())
 	r.AddTool("expkit_run", p.expkitRunTool())
 	r.MarkBase("expkit_run")
 	r.AddTool("expkit_intake_create", p.expkitIntakeCreateTool())
@@ -120,11 +120,11 @@ func (p *Plugin) expkitSearchTool() rt.ToolDef {
 	})
 }
 
-func (p *Plugin) expkitInfoTool() rt.ToolDef {
+func (p *Plugin) expkitGetTool() rt.ToolDef {
 	return rt.TypedTool(rt.ToolDef{
 		Description: "Get the complete profile specification of an Expkit rule, including fingerprint DSL, target schemes, payload schema, declared env variables, OOB ports, timeout and local image readiness.",
 		ReadOnly:    true,
-	}, func(ctx context.Context, _ rt.ToolEnv, in expkitInfoIn) rt.ToolResult {
+	}, func(ctx context.Context, _ rt.ToolEnv, in expkitGetIn) rt.ToolResult {
 		detail, err := p.deps.Expkit.Get(ctx, in.ID)
 		if err != nil {
 			return rt.ErrorResult("%v", err)
@@ -135,7 +135,7 @@ func (p *Plugin) expkitInfoTool() rt.ToolDef {
 
 func (p *Plugin) expkitRunTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Synchronously execute an installed Expkit containerized rule against a single target with live streamed output. Inspect the rule with ocellus__expkit_info first to verify required env variables, target schemes and payload schema.",
+		Description: "Synchronously execute an installed Expkit containerized rule against a single target with live streamed output. Inspect the rule with ocellus__expkit_get first to verify required env variables, target schemes and payload schema.",
 		Timeout:     maxExpkitRunTimeoutSec * time.Second,
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in expkitRunIn) rt.ToolResult {
 		if in.Timeout < 0 || in.Timeout > maxExpkitRunTimeoutSec {
@@ -263,7 +263,7 @@ func (p *Plugin) expkitValidateTool() rt.ToolDef {
 
 func (p *Plugin) expkitDryRunTool() rt.ToolDef {
 	return rt.TypedTool(rt.ToolDef{
-		Description: "Dry-run an Expkit rule draft inside an ephemeral read-only container using the exact Expkit execution isolation without installing it into runtime/expkit/rules. Only available inside the isolated rule authoring workspace.",
+		Description: "Dry-run an Expkit rule draft inside an ephemeral read-only container with the same isolation as an installed rule, without installing it. Only available inside the isolated rule authoring workspace.",
 		Timeout:     maxExpkitRunTimeoutSec * time.Second,
 	}, func(ctx context.Context, env rt.ToolEnv, in expkitDryRunIn) rt.ToolResult {
 		if env.WorkspaceID() != organization.AuthorWorkspaceID {

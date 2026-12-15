@@ -10,7 +10,7 @@
 
 组织的既有主机与服务资产已在 Ocellus 库中维护, 开始前按需用 `ocellus__organization_get`, `ocellus__host_list`, `ocellus__asset_search`, `ocellus__host_get`, `ocellus__asset_get`, `ocellus__path_search`, `ocellus__path_get` 核对已有基线.
 
-调查中新发现且尚未在组织名下的域名与 IP, 用 `ocellus__host_register` 补充登记; 亲自确认的服务用 `ocellus__asset_upsert` 记录; 登录, 管理, API, 查询, 上传下载等有调查价值的路径, 用 `ocellus__path_create` 保存功能, 参数和已有观察. 通过 `asset_refs` 关联记录涉及的主机与资产, 任务涉及的主机或资产可用 `motive__asset_link` 补充关联.
+调查中新发现且尚未在组织名下的域名与 IP, 用 `ocellus__host_register` 补充登记; 亲自确认的服务用 `ocellus__asset_upsert` 记录; 登录, 管理, API, 查询, 上传下载等有调查价值的路径, 用 `ocellus__path_upsert` 保存功能, 参数和已有观察. 通过 `asset_refs` 关联记录涉及的主机与资产, 任务涉及的主机或资产可用 `motive__asset_link` 补充关联.
 
 ## 共享证据
 

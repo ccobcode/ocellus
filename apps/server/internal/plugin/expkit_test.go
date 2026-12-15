@@ -92,9 +92,9 @@ timeout: 30
 	}
 
 	// 2. Info
-	infoRes := p.expkitInfoTool().Call(context.Background(), env, json.RawMessage(`{"id":"cve-2026-1000"}`))
+	infoRes := p.expkitGetTool().Call(context.Background(), env, json.RawMessage(`{"id":"cve-2026-1000"}`))
 	if infoRes.IsError {
-		t.Fatalf("expkit_info failed: %s", infoRes.Output)
+		t.Fatalf("expkit_get failed: %s", infoRes.Output)
 	}
 	var detail expkit.RuleDetail
 	if err := json.Unmarshal([]byte(infoRes.Output), &detail); err != nil {

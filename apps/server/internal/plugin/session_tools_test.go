@@ -259,14 +259,14 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 		t.Fatalf("finding_update journal = %+v, want status_changed by the session", e)
 	}
 
-	// path_create is journaled by the session
+	// path_upsert is journaled by the session
 	var path struct {
 		ID int64 `json:"id"`
 	}
-	res = call(t, p.pathCreateTool(), env, map[string]any{"url": "https://" + web + "/admin"})
-	decode(t, "path_create", res.Output, res.IsError, &path)
+	res = call(t, p.pathUpsertTool(), env, map[string]any{"url": "https://" + web + "/admin"})
+	decode(t, "path_upsert", res.Output, res.IsError, &path)
 	if e := h.lastEntry(t, org.ID, journal.KindPath, path.ID); e.Op != journal.OpCreated || e.Actor != session {
-		t.Fatalf("path_create journal = %+v, want created by the session", e)
+		t.Fatalf("path_upsert journal = %+v, want created by the session", e)
 	}
 
 	// graph_get: the topology around a node, grouped by relation; a group pages from where the last page ended
