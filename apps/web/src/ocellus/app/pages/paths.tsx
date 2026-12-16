@@ -27,7 +27,6 @@ import {
 import { EMPTY_TEXT } from "@ocellus/design";
 import { ExternalLink, Plus, Route, Trash2 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { useSearchParam } from "@/navigation";
@@ -55,11 +54,6 @@ export function PathsPage({
     const t = useT();
     const sections = useSectionTabs("paths", scopedID);
     const scoped = scopedID > 0;
-    const copyURL = (url: string) =>
-        navigator.clipboard.writeText(url).then(
-            () => toast.success(t("common.copied")),
-            () => undefined,
-        );
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
     const [method, setMethod] = React.useState("");
@@ -186,7 +180,7 @@ export function PathsPage({
                         )}
                         <TimeCell at={p.updated_at} />
                         <ActionsCell
-                            primary={{ label: t("paths.copyURL"), onSelect: () => void copyURL(pathURL(p)) }}
+                            primary={{ label: t("paths.copyURL"), copy: pathURL(p) }}
                             more={[
                                 (!p.method || p.method.toUpperCase() === "GET") && {
                                     label: t("common.visit"),

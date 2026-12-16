@@ -925,7 +925,6 @@ export const ocellusEn = {
     "resource.access.show": "Show",
     "resource.access.hide": "Hide",
     "resource.copySecret": "Copy secret",
-    "resource.secretCopied": "Secret copied",
     "dsl.field.host.network": "Network key (public, private:...)",
     "dsl.field.asset.network_id": "Network numeric ID",
     "resource.runProbe": "Run probe",

@@ -2,12 +2,12 @@ import {
     ChoiceGroup,
     Button,
     ConfirmDialog,
+    CopyAction,
     CopyButton,
     card,
     cn,
     formatRelative,
     formatTimeTZ,
-    HeaderAction,
     HeaderMenu,
     InlineError,
     ListLine,
@@ -20,18 +20,7 @@ import {
     useNow,
     WidestOf,
 } from "@ocellus/design";
-import {
-    ArrowRight,
-    CircleCheck,
-    CircleSlash,
-    Copy,
-    Eye,
-    EyeOff,
-    KeyRound,
-    Radar,
-    Trash2,
-    Waypoints,
-} from "lucide-react";
+import { ArrowRight, CircleCheck, CircleSlash, Eye, EyeOff, KeyRound, Radar, Trash2, Waypoints } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
@@ -140,14 +129,6 @@ export function ResourceDetailPage({
     }
 
     const organization = c ? organizations.find((o) => o.id === c.organization_id) : undefined;
-    const copySecret = async () => {
-        if (!c) return;
-        const secret = await fetchSecret(c);
-        if (secret === null) return;
-        await navigator.clipboard.writeText(secret);
-        toast.success(t("resource.secretCopied"));
-    };
-
     const sections: DetailSection[] = c
         ? [
               { key: "access", label: t("resource.sec.access"), body: <AccessCard resource={c} /> },
@@ -288,9 +269,9 @@ export function ResourceDetailPage({
                         <>
                             <HeaderMenu items={menuItems} />
                             {c.has_secret ? (
-                                <HeaderAction icon={Copy} primary onClick={() => void copySecret()}>
+                                <CopyAction primary value={() => fetchSecret(c)}>
                                     {t("resource.copySecret")}
-                                </HeaderAction>
+                                </CopyAction>
                             ) : null}
                         </>
                     ) : null

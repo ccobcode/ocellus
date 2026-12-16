@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, Copy, Folder, FolderPlus, Star, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Folder, FolderPlus, Star, X } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { BAND_ROW, Band, CategoryTag } from "@ocellus/design";
 import { SkeletonLines } from "@ocellus/design";
 import { ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineAction, ListLineRow } from "@ocellus/design";
+import { CopiedStatus, useCopied } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { chooseWorkspaceDirs, DirectoryPicker, useWorkspaceDirectory } from "@/editor";
 import { useT } from "@/i18n";
@@ -27,14 +28,10 @@ export function DirectoryBand({ workspaceID }: { workspaceID: number }) {
         [next[i], next[i + by]] = [next[i + by], next[i]];
         void save(next);
     };
-    const copyPath = async (value: string) => {
-        try {
-            await navigator.clipboard.writeText(value);
-            toast.success(t("copy.done"));
-        } catch {}
-    };
+    const { copied, copy: copyPath } = useCopied();
     return (
         <div className={BAND_ROW}>
+            <CopiedStatus copied={copied !== null} />
             <Band
                 title={t("workspace.dir.title")}
                 actions={
@@ -80,7 +77,7 @@ export function DirectoryBand({ workspaceID }: { workspaceID: number }) {
                                     actions={
                                         <>
                                             <ListLineAction
-                                                icon={Copy}
+                                                icon={copied === path ? Check : Copy}
                                                 label={t("workspace.dir.copy")}
                                                 onClick={() => void copyPath(path)}
                                             />

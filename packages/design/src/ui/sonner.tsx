@@ -9,10 +9,10 @@ export function Toaster({ dark }: { dark: boolean }) {
     const button =
         "-my-0.5 h-6 shrink-0 rounded-md px-2 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-inverse-foreground/40 outline-none pointer-coarse:h-8";
     return (
-        <div className="toast-region pointer-events-none fixed top-4 right-4 z-50 isolate max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl">
+        <div className="toast-region pointer-events-none fixed right-4 bottom-4 z-50 isolate max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-xl">
             <Sonner
                 theme={dark ? "dark" : "light"}
-                position="top-right"
+                position="bottom-right"
                 containerAriaLabel={t("settings.notifications")}
                 closeButton
                 expand

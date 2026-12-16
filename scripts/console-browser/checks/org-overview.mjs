@@ -1,4 +1,4 @@
-// - a toast floats in the window's top right corner (16px in from both edges on every page), never in the page's flow;
+// - a toast floats in the window's bottom right corner (16px in from both edges on every page), clear of the page header's actions, never in the page's flow;
 // - an organization's overview heads with Recon and New Goal, neither waiting for hosts; New Goal is one button and dialog
 //   (the goal's type as tiles, Custom a whole row starting from the preset chosen before) shared by the overview and the
 //   goals ledger, a plugin header action (Motive's goal-new) the console mounts by name;
@@ -58,17 +58,17 @@ export default async function ({ evaluate, wait, open }) {
         "Map the payment APIs",
         "the overview's New Goal creates the goal in Motive",
     );
-    // The toast floats in the window's top right corner, 16px in from both edges, out of the page's flow: the page does not grow
+    // The toast floats in the window's bottom right corner, 16px in from both edges, clear of the page header's actions and out of the page's flow: the page does not grow
     await wait(`!!document.querySelector('.toast-region [data-sonner-toast]')`, "the created goal's toast");
     const toastPlace = await evaluate(`(()=>{const region=document.querySelector('.toast-region');
             const r=region.querySelector('[data-sonner-toast]').getBoundingClientRect();
             const root=document.documentElement;
-            return {fixed:getComputedStyle(region).position==="fixed",corner:[Math.round(r.top),Math.round(innerWidth-r.right)],
+            return {fixed:getComputedStyle(region).position==="fixed",corner:[Math.round(innerHeight-r.bottom),Math.round(innerWidth-r.right)],
                 grown:root.scrollHeight>innerHeight||root.scrollWidth>innerWidth}})()`);
     assert.deepEqual(
         toastPlace,
         { fixed: true, corner: [16, 16], grown: false },
-        "a toast floats in the window's top right corner and does not grow the page",
+        "a toast floats in the window's bottom right corner and does not grow the page",
     );
     // The goals ledger's New Goal is the same button and dialog
     await open("/organizations/101?tab=motive/goals");

@@ -1,33 +1,11 @@
 import { Check, Copy, type LucideIcon } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import { useDesignT } from "../provider.js";
 import { Button } from "../ui/button.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
+import { CopiedStatus, useCopied } from "../use-copied.js";
 import { cn } from "../utils.js";
-
-function useCopy(value: string) {
-    const [done, setDone] = React.useState(false);
-    const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    React.useEffect(
-        () => () => {
-            clearTimeout(timer.current);
-            setDone(false);
-        },
-        [],
-    );
-    const copy = async () => {
-        try {
-            await navigator.clipboard.writeText(value);
-        } catch {
-            return;
-        }
-        setDone(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setDone(false), 1500);
-    };
-    return { done, copy };
-}
+import { HeaderAction } from "./page-header.js";
 
 function CopyTrigger({
     hint,
@@ -98,10 +76,11 @@ export function CopyButton({
     icon?: LucideIcon;
 }) {
     const t = useDesignT();
-    const { done, copy } = useCopy(value);
+    const { copied, copy } = useCopied();
+    const done = copied !== null;
     const hint = label ?? t("copy.label");
     return (
-        <CopyTrigger hint={hint} done={done} onCopy={copy}>
+        <CopyTrigger hint={hint} done={done} onCopy={() => void copy(value)}>
             <Button
                 type="button"
                 variant="ghost"
@@ -115,33 +94,58 @@ export function CopyButton({
     );
 }
 
-/** 复制文本并以通知回报结果, 失败时带上原因. */
-export function useCopyNotice() {
-    const t = useDesignT();
-    return React.useCallback(
-        (value: string) =>
-            navigator.clipboard.writeText(value).then(
-                () => void toast.success(t("copy.done")),
-                (err) =>
-                    void toast.error(t("copy.failed"), {
-                        description: err instanceof Error ? err.message : String(err),
-                    }),
-            ),
-        [t],
+/** 页头的复制操作: 复制成功时按钮图标就地换成对勾, 文案与宽度不变; value 可异步取得, 取不到 (null) 时不复制. */
+export function CopyAction({
+    value,
+    primary,
+    children,
+}: {
+    value: string | (() => Promise<string | null>);
+    primary?: boolean;
+    children: React.ReactNode;
+}) {
+    const { copied, copy } = useCopied();
+    return (
+        <>
+            <HeaderAction
+                icon={copied === null ? Copy : Check}
+                primary={primary}
+                onClick={async () => {
+                    const text = typeof value === "string" ? value : await value();
+                    if (text !== null) await copy(text);
+                }}
+            >
+                {children}
+            </HeaderAction>
+            <CopiedStatus copied={copied !== null} />
+        </>
     );
 }
 
-/** 记录的标题: 单行截断, 所在行长短标题等高; 悬停 (原生提示) 看全文, 点击复制全文. */
+/**
+ * 记录的标题: 单行截断, 所在行长短标题等高; 悬停 (原生提示) 看全文, 点击复制全文.
+ * 复制成功时标题后的对勾亮起; 对勾位常驻 (未复制时不可见), 亮起不挤动标题与同行元素.
+ */
 export function CopyTitle({ text, className }: { text: string; className?: string }) {
-    const copy = useCopyNotice();
+    const { copied, copy } = useCopied();
     return (
-        <button
-            type="button"
-            title={text}
-            onClick={() => void copy(text)}
-            className={cn("focus-ring block min-w-0 max-w-full cursor-copy truncate rounded-xs text-left", className)}
-        >
-            {text}
-        </button>
+        <>
+            <button
+                type="button"
+                title={text}
+                onClick={() => void copy(text)}
+                className={cn(
+                    "focus-ring inline-flex min-w-0 max-w-full cursor-copy items-center gap-1.5 rounded-xs text-left",
+                    className,
+                )}
+            >
+                <span className="min-w-0 truncate">{text}</span>
+                <Check
+                    aria-hidden
+                    className={cn("size-[0.85em] shrink-0 text-success", copied === null && "invisible")}
+                />
+            </button>
+            <CopiedStatus copied={copied !== null} />
+        </>
     );
 }

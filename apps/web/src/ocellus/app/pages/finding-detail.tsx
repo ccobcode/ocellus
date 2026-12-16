@@ -5,6 +5,7 @@ import {
     CategoryTag,
     cn,
     ConfirmDialog,
+    CopyAction,
     formatRelative,
     formatTimeTZ,
     HeaderAction,
@@ -16,10 +17,9 @@ import {
     pageScroll,
     SeverityBadge,
     SkeletonLines,
-    useCopyNotice,
     useNow,
 } from "@ocellus/design";
-import { Copy, Pencil, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import { Pencil, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import * as React from "react";
 import { ArticleMarkdown } from "@/agent";
 import { type T, useT } from "@/i18n";
@@ -74,7 +74,6 @@ export function FindingDetailPage({
     const listHref = detailBackHref("finding", organizationID);
     const router = useRouter();
     const now = useNow();
-    const copy = useCopyNotice();
     const { data: f, loading, error, failure, reload } = useFinding(findingID);
     const [edit, setEdit] = React.useState({ open: false, key: 0 });
     const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -117,9 +116,7 @@ export function FindingDetailPage({
                         </HeaderAction>
                         {f ? (
                             <>
-                                <HeaderAction icon={Copy} onClick={() => void copy(findingMarkdown(t, f))}>
-                                    {t("finding.copy")}
-                                </HeaderAction>
+                                <CopyAction value={findingMarkdown(t, f)}>{t("finding.copy")}</CopyAction>
                                 <HeaderMenu
                                     items={[
                                         {

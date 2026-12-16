@@ -279,11 +279,12 @@
     scrollbar-gutter: stable both-edges;
 }
 
-/* 浮动通知 (Toaster 的 .toast-region 固定在右上): 一条一块反相的墨, 按顺序排队, 条与条之间留缝; 只有通知本身接收点击. */
+/* 浮动通知 (Toaster 的 .toast-region 固定在右下, 避开页头操作区; 控件自身能回报的结果不发通知, 见 useCopied):
+   一条一块反相的墨, 最新一条贴着窗口下沿 (sonner 把新通知插在最前, 故反向排列), 条与条之间留缝; 只有通知本身接收点击. */
 .toast-region [data-sonner-toaster] {
     position: static !important;
     display: flex;
-    flex-direction: column;
+    flex-direction: column-reverse;
     gap: 0.375rem;
     transform: none !important;
     width: 100% !important;

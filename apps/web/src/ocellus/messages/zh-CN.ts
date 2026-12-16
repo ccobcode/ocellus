@@ -903,7 +903,6 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "resource.access.show": "显示",
     "resource.access.hide": "隐藏",
     "resource.copySecret": "复制口令",
-    "resource.secretCopied": "已复制口令",
     "dsl.field.host.network": "网络标识键 (public, private:...)",
     "dsl.field.asset.network_id": "网络平面编号",
     "resource.runProbe": "执行探针",

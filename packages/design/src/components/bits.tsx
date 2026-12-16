@@ -99,12 +99,13 @@ export function StatusGlyph({ status, open, className }: { status: Status; open?
         }
         return <LiveEye size={14} className={cn("size-3.5", className)} />;
     }
+    // 虚线圈与中性徽标的文字同色: 图形对底色须有 3:1 以上的对比, 不能只靠颜色深浅区分 (色弱同样看得见)
     if (status === "todo" || status === "idle") {
         return (
             <span
                 aria-hidden
                 className={cn(
-                    "grid size-3.5 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-input text-muted-foreground",
+                    "grid size-3.5 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-muted-foreground text-muted-foreground",
                     className,
                 )}
             >

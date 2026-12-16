@@ -12,9 +12,10 @@ import {
 import { Skeleton } from "../ui/skeleton.js";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table.js";
 import { TablePagination } from "../ui/table-pagination.js";
+import { CopiedStatus, useCopied } from "../use-copied.js";
 import type { ListState } from "../use-dialog-action.js";
 import { cn, slots } from "../utils.js";
-import { FreshDot, titleLink } from "./bits.js";
+import { FreshDot, titleLink, WidestOf } from "./bits.js";
 import { ListEmpty } from "./empty-state.js";
 import type { ListLineFact } from "./list-line.js";
 import { RelTime } from "./rel-time.js";
@@ -301,6 +302,8 @@ export interface RowAction {
     icon?: LucideIcon;
     onSelect?: () => void;
     href?: string;
+    /** 复制这段文本: 行尾按钮就地换成 "已复制" (宽度不变), 菜单项复制后随菜单收起; 成功不弹通知. */
+    copy?: string;
     danger?: boolean;
     disabled?: boolean;
 }
@@ -311,6 +314,7 @@ const linkTarget = (href: string) =>
     /^https?:\/\//.test(href) ? { target: "_blank", rel: "noreferrer noopener" } : undefined;
 
 export function MoreMenuItems({ items }: { items: RowAction[] }) {
+    const { copy } = useCopied();
     const safe = items.filter((a) => !a.danger);
     const danger = items.filter((a) => a.danger);
     const item = (a: RowAction) => {
@@ -331,7 +335,7 @@ export function MoreMenuItems({ items }: { items: RowAction[] }) {
                 key={a.label}
                 disabled={a.disabled}
                 variant={a.danger ? "destructive" : "default"}
-                onSelect={() => a.onSelect?.()}
+                onSelect={() => (a.copy === undefined ? a.onSelect?.() : void copy(a.copy))}
             >
                 {body}
             </DropdownMenuItem>
@@ -342,6 +346,27 @@ export function MoreMenuItems({ items }: { items: RowAction[] }) {
             {safe.map(item)}
             {safe.length > 0 && danger.length > 0 ? <DropdownMenuSeparator /> : null}
             {danger.map(item)}
+        </>
+    );
+}
+
+function CopyRowButton({ label, value, disabled }: { label: string; value: string; disabled?: boolean }) {
+    const t = useDesignT();
+    const { copied, copy } = useCopied();
+    return (
+        <>
+            <Button
+                variant="ghost"
+                size="xs"
+                disabled={disabled}
+                onClick={(event) => {
+                    event.stopPropagation();
+                    void copy(value);
+                }}
+            >
+                <WidestOf of={[label, t("copy.done")]}>{copied === null ? label : t("copy.done")}</WidestOf>
+            </Button>
+            <CopiedStatus copied={copied !== null} />
         </>
     );
 }
@@ -361,6 +386,8 @@ export function ActionsCell({ primary, more = [] }: { primary?: MaybeAction; mor
                                 {primary.label}
                             </DesignLink>
                         </Button>
+                    ) : primary.copy !== undefined ? (
+                        <CopyRowButton label={primary.label} value={primary.copy} disabled={primary.disabled} />
                     ) : (
                         <Button
                             variant="ghost"
