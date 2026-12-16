@@ -3,7 +3,7 @@ import { cn } from "@ocellus/design";
 import { t } from "./i18n";
 
 /** 页头里搜索框的宽度 (目标, 黑板, Graph), 同宿主台账的搜索 (FilterBar). */
-export const SEARCH_WIDTH = "w-80 max-w-full max-sm:w-full";
+export const SEARCH_WIDTH = "w-80 max-w-full max-md:w-full";
 
 /** Graph, 目标与黑板共用搜索框 (高 32px, 空时显示 / 提示, 有值时显示清空键, children 渲染下拉结果). */
 export function SearchField({

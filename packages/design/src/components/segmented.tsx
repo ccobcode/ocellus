@@ -27,6 +27,7 @@ export function Segmented<T extends string>({
 }) {
     return (
         <fieldset
+            data-segmented=""
             disabled={disabled}
             className={cn(
                 "m-0 inline-flex min-h-8 w-fit min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-0.5 disabled:opacity-45 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",

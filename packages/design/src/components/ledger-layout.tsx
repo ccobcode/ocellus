@@ -1,6 +1,7 @@
-import { RefreshCw } from "lucide-react";
-import type * as React from "react";
+import { ChevronDownIcon, RefreshCw, SlidersHorizontal } from "lucide-react";
+import * as React from "react";
 import { useDesignT } from "../provider.js";
+import { selectTrigger } from "../ui/select.js";
 import { cn } from "../utils.js";
 import { page, pageScroll } from "./bits.js";
 import type { MaybeAction } from "./data-table.js";
@@ -20,15 +21,57 @@ function Slot({ name, children }: { name: LedgerSlot; children: React.ReactNode 
     );
 }
 
-/** 左右分布的筛选行 (start 放切换, end 放下拉筛选). */
+/**
+ * 筛选行: 宽屏左右分布 (start 放切换, end 放下拉筛选); 窄屏收起为一个整行的筛选键, 默认不展开,
+ * 展开后每项各占一整行. 有下拉筛选生效 (data-filter-active) 时键上亮一个点, 收起时也看得出列表已被筛过.
+ */
 export function FilterRow({ start, end }: { start?: React.ReactNode; end?: React.ReactNode }) {
+    const t = useDesignT();
+    const [open, setOpen] = React.useState(false);
+    const id = React.useId();
     return (
-        <div data-filter-row="" className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-            <div data-filter-row-start="" className="flex flex-wrap items-center gap-2">
-                {start}
-            </div>
-            <div data-filter-row-end="" className="ml-auto flex flex-wrap items-center gap-2">
-                {end}
+        <div
+            data-filter-row=""
+            className="group/filters flex shrink-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between"
+        >
+            <button
+                type="button"
+                data-filter-toggle=""
+                aria-expanded={open}
+                aria-controls={id}
+                onClick={() => setOpen((v) => !v)}
+                className={cn(selectTrigger, "cursor-pointer md:hidden")}
+            >
+                <span className="flex items-center gap-2">
+                    <SlidersHorizontal aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
+                    {t("filter.toggle")}
+                    <span
+                        aria-hidden
+                        className="hidden size-1.5 rounded-full bg-brand group-has-[[data-filter-active]]/filters:block"
+                    />
+                </span>
+                <ChevronDownIcon
+                    aria-hidden
+                    className={cn("size-4 shrink-0 opacity-50 transition-transform", open && "rotate-180")}
+                />
+            </button>
+            <div
+                id={id}
+                data-filter-row-items=""
+                className={cn(
+                    "grid grid-cols-1 gap-2 md:contents max-md:[&_[data-segmented]]:w-full max-md:[&_[data-segmented]>button]:flex-1",
+                    !open && "max-md:hidden",
+                )}
+            >
+                <div data-filter-row-start="" className="contents md:flex md:flex-wrap md:items-center md:gap-2">
+                    {start}
+                </div>
+                <div
+                    data-filter-row-end=""
+                    className="contents md:ml-auto md:flex md:flex-wrap md:items-center md:gap-2"
+                >
+                    {end}
+                </div>
             </div>
         </div>
     );

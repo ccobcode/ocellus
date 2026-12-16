@@ -44,7 +44,7 @@ export function FilterBar({
     }, [value]);
 
     return (
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center max-md:w-full">
             {placeholder && onSearch ? (
                 <form
                     aria-label={placeholder}
@@ -54,7 +54,7 @@ export function FilterBar({
                     }}
                     className={cn(
                         control,
-                        "relative flex h-8 w-80 max-w-full min-w-0 items-center px-2.5 max-sm:w-full",
+                        "relative flex h-8 w-80 max-w-full min-w-0 items-center px-2.5 max-md:w-full",
                     )}
                 >
                     <Search className="size-3.5 shrink-0 text-subtle-foreground mr-2" aria-hidden />
@@ -115,7 +115,10 @@ export function FilterPills<T extends string>({
     const t = useDesignT();
     const all: PillOption<T | ""> = { key: "", label: t("filter.all"), count: allCount };
     return (
-        <fieldset className="m-0 flex min-w-0 items-center gap-2 border-0 p-0 max-sm:overflow-x-auto">
+        <fieldset
+            data-filter-active={value ? "" : undefined}
+            className="m-0 flex min-w-0 items-center gap-2 border-0 p-0 max-sm:overflow-x-auto"
+        >
             <legend className="sr-only">{label}</legend>
             <span className="min-w-8 shrink-0 whitespace-nowrap text-xs text-subtle-foreground" aria-hidden>
                 {label}
@@ -168,7 +171,11 @@ export function FilterSelect<T extends string>({
             value={value || SELECT_EMPTY_VALUE}
             onValueChange={(selected) => onChange(selected === SELECT_EMPTY_VALUE ? "" : (selected as T))}
         >
-            <SelectTrigger aria-label={label} className="w-44 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
+            <SelectTrigger
+                aria-label={label}
+                data-filter-active={value ? "" : undefined}
+                className="w-44 max-md:w-full"
+            >
                 <SelectValue />
             </SelectTrigger>
             {/* 与 FilterSearchSelect 同宽: 弹层不窄于 16rem, 长名与计数不被触发器宽度截断 */}
@@ -246,8 +253,9 @@ export function FilterSearchSelect({
                     aria-expanded={box.open}
                     aria-label={label}
                     data-search-select="filter"
+                    data-filter-active={value ? "" : undefined}
                     disabled={disabled}
-                    className={cn(selectTrigger, "w-44 max-sm:w-auto max-sm:flex-1")}
+                    className={cn(selectTrigger, "w-44 max-md:w-full")}
                 >
                     {current ? <OptionText option={current} /> : <span>{noAll ? "" : all}</span>}
                     <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
