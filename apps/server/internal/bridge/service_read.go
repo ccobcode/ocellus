@@ -137,8 +137,8 @@ func (s *Service) GraphNodes(ctx context.Context, ids []int64) ([]pgdb.GraphNode
 
 func (s *Service) Health(ctx context.Context) Health {
 	h := Health{ListenAddr: s.gatewayAddr, Listening: s.listening.Load(), ConnectedNodes: s.hub.Count()}
-	if active, exposed, err := s.store.Counts(ctx); err == nil {
-		h.ActiveBridges, h.ExposedBridges = active, exposed
+	if enabled, exposed, err := s.store.Counts(ctx); err == nil {
+		h.EnabledBridges, h.ExposedBridges = enabled, exposed
 	}
 	return h
 }
@@ -204,7 +204,7 @@ func (s *Service) present(ctx context.Context, items []Bridge) ([]Bridge, error)
 			r = []int64{}
 		}
 		b.Reach = r
-		b.Ready = b.Status == StatusActive && chainProblem(b.what(), b.Hops, nodes, resources, u) == ""
+		b.Ready = b.Enabled && chainProblem(b.what(), b.Hops, nodes, resources, u) == ""
 		b.Hops = RedactHops(b.Hops)
 		b.GatewayUser = b.ExternalUser()
 		for j := range b.Hops {
@@ -256,7 +256,7 @@ const failClosedDefault = "\x00default"
 // DialForOrg 经指定网桥或组织生效默认网桥拨号; 默认网桥遵循失败关闭, 仅当组织与全局均未配置默认网桥时经 SafeLocalDial 直连.
 func (s *Service) DialForOrg(ctx context.Context, orgID int64, bridgeRef, network, addr string) (net.Conn, error) {
 	if ref := strings.TrimSpace(bridgeRef); ref != "" {
-		b, err := s.resolveActive(ctx, orgID, ref)
+		b, err := s.resolveEnabled(ctx, orgID, ref)
 		if err != nil {
 			return nil, err
 		}
@@ -270,7 +270,7 @@ func (s *Service) DialForOrg(ctx context.Context, orgID int64, bridgeRef, networ
 		base := (&net.Dialer{Timeout: dialer.DefaultConnectTimeout, KeepAlive: 30 * time.Second}).DialContext
 		return dialer.SafeLocalDial(base, dialer.SafeLocalOptions{AllowLoopback: s.AllowLoopbackExit})(ctx, network, addr)
 	}
-	if b.Status != StatusActive {
+	if !b.Enabled {
 		return nil, UnavailableError{Msg: fmt.Sprintf("default bridge %q is disabled: outbound traffic is blocked until it is enabled or no longer the default", b.Name)}
 	}
 	return s.dialUsable(ctx, b, network, addr)
@@ -323,7 +323,7 @@ func (s *Service) ServeContainerConn(ctx context.Context, orgID int64, conn net.
 					return s.DialForOrg(dctx, orgID, "", network, addr)
 				}, nil
 			}
-			b, err := s.resolveActive(rctx, orgID, name)
+			b, err := s.resolveEnabled(rctx, orgID, name)
 			if err != nil {
 				return nil, fmt.Errorf("%w: %v", dialer.ErrProxyForbidden, err)
 			}

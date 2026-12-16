@@ -449,7 +449,7 @@ export function ResourceCreateDialog({
     const bridgeQuery = {
         organizationID: selectedOrg > 0 ? selectedOrg : undefined,
         includeGlobal: selectedOrg > 0,
-        status: "active",
+        enabled: true,
     };
     const bridgesRes = useBridgesList(bridgeQuery, 1, open);
     const bridgeOptions = useBridgeOptions(bridgeQuery, formBridgeID, (b) => bridgeOption(t, b), "id", open);
@@ -656,7 +656,7 @@ export function ProbeTriggerDialog({
         {
             organizationID: sameOrg && firstOrgID > 0 ? firstOrgID : undefined,
             includeGlobal: sameOrg && firstOrgID > 0,
-            status: "active",
+            enabled: true,
         },
         bridgeID,
         (b) => bridgeOption(t, b),

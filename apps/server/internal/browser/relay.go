@@ -30,7 +30,7 @@ func NewRelay(orgs ExclusionMatcher, bridges RelayBridges) func(ctx context.Cont
 					if err != nil {
 						return nil, err
 					}
-					if !found || !b.Active {
+					if !found || !b.Enabled {
 						return nil, fmt.Errorf("%w: bridge #%s is deleted or disabled", dialer.ErrProxyForbidden, ref)
 					}
 				}

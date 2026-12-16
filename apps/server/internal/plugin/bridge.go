@@ -12,10 +12,10 @@ import (
 )
 
 type bridgeListIn struct {
-	Status string `json:"status,omitempty" jsonschema:"Optional status filter: active or disabled"`
-	Query  string `json:"query,omitempty" jsonschema:"Optional keywords on bridge name or remark; space-separated, a record matching any keyword is listed, more matches first"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum bridges to return (default 50)"`
-	Offset int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
+	Enabled *bool  `json:"enabled,omitempty" jsonschema:"Optional filter: true lists only enabled bridges, false only disabled ones"`
+	Query   string `json:"query,omitempty" jsonschema:"Optional keywords on bridge name or remark; space-separated, a record matching any keyword is listed, more matches first"`
+	Limit   int    `json:"limit,omitempty" jsonschema:"Maximum bridges to return (default 50)"`
+	Offset  int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
 }
 
 type bridgeRefIn struct {
@@ -70,7 +70,7 @@ func aiBridge(b wiring.BridgeView) map[string]any {
 		"is_default":       b.IsDefault,
 		"strict":           b.Strict,
 		"expose":           b.Expose,
-		"status":           b.Status,
+		"enabled":          b.Enabled,
 		"ready":            b.Ready,
 		"container_socks5": fmt.Sprintf("socks5h://%s@127.0.0.1:1080", b.Name),
 		"container_http":   fmt.Sprintf("http://%s@127.0.0.1:1080", b.Name),
@@ -93,7 +93,7 @@ func (p *Plugin) bridgeListTool() rt.ToolDef {
 		page, err := p.deps.Bridges.List(ctx, bridge.Filter{
 			OrganizationID: orgID,
 			IncludeGlobal:  true,
-			Status:         in.Status,
+			Enabled:        in.Enabled,
 			Query:          in.Query,
 			Limit:          min(limit, 200),
 			Offset:         in.Offset,

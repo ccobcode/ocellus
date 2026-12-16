@@ -143,10 +143,7 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 	if err != nil {
 		return Bridge{}, err
 	}
-	status, err := NormalizeStatus(in.Status)
-	if err != nil {
-		return Bridge{}, err
-	}
+	enabled := in.Enabled == nil || *in.Enabled
 	hops, err := ValidateHops(in.Hops)
 	if err != nil {
 		return Bridge{}, err
@@ -166,7 +163,7 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 			}
 		}
 		if id, err = insertTx(ctx, tx, row{OrganizationID: in.OrganizationID,
-			Name: name, Hops: hops, IsDefault: in.IsDefault, Strict: in.Strict, Expose: in.Expose, Status: status,
+			Name: name, Hops: hops, IsDefault: in.IsDefault, Strict: in.Strict, Expose: in.Expose, Enabled: enabled,
 			Remark: strings.TrimSpace(in.Remark)}); err != nil {
 			return err
 		}
@@ -281,7 +278,7 @@ func (s *Service) Update(ctx context.Context, actor journal.Actor, id int64, in 
 		if routeChanged(fields) {
 			s.evictPooled(id)
 		}
-		if (before.Expose && !after.Expose) || (before.Status == StatusActive && after.Status != StatusActive) {
+		if (before.Expose && !after.Expose) || (before.Enabled && !after.Enabled) {
 			s.closeGateway(id)
 		}
 	}
@@ -289,7 +286,7 @@ func (s *Service) Update(ctx context.Context, actor journal.Actor, id int64, in 
 }
 
 func routeChanged(fields map[string]any) bool {
-	return fields["hops"] != nil || fields["status"] != nil
+	return fields["hops"] != nil || fields["enabled"] != nil
 }
 
 func applyUpdate(cur Bridge, in UpdateInput) (Bridge, error) {
@@ -309,12 +306,8 @@ func applyUpdate(cur Bridge, in UpdateInput) (Bridge, error) {
 		}
 		next.Hops = hops
 	}
-	if in.Status != nil {
-		st, err := NormalizeStatus(*in.Status)
-		if err != nil {
-			return Bridge{}, err
-		}
-		next.Status = st
+	if in.Enabled != nil {
+		next.Enabled = *in.Enabled
 	}
 	if in.IsDefault != nil {
 		next.IsDefault = *in.IsDefault
@@ -350,8 +343,8 @@ func diffBridge(cur, next Bridge) map[string]any {
 	if cur.Expose != next.Expose {
 		add("expose", cur.Expose, next.Expose)
 	}
-	if cur.Status != next.Status {
-		add("status", cur.Status, next.Status)
+	if cur.Enabled != next.Enabled {
+		add("enabled", cur.Enabled, next.Enabled)
 	}
 	if cur.Remark != next.Remark {
 		out["remark"] = map[string]any{"changed": true}

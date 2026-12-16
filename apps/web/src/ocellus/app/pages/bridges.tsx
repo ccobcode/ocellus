@@ -85,7 +85,7 @@ import {
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
 import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
-type StatusFilter = "all" | "active" | "disabled";
+type EnabledFilter = "all" | "enabled" | "disabled";
 
 function HopNodeSelect({
     value,
@@ -164,7 +164,7 @@ export function BridgesPage({
     const sections = useSectionTabs("bridges", organizationID);
     const scoped = organizationID > 0;
     const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
-    const [status, setStatus] = React.useState<StatusFilter>("all");
+    const [enabledFilter, setEnabledFilter] = React.useState<EnabledFilter>("all");
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
 
@@ -178,14 +178,14 @@ export function BridgesPage({
     const list = useBridgesList({
         organizationID: effectiveOrg || undefined,
         includeGlobal: scoped,
-        status: status === "all" ? undefined : status,
+        enabled: enabledFilter === "all" ? undefined : enabledFilter === "enabled",
         query: query || undefined,
     });
     const healthRes = useBridgeHealth();
     const effectiveRes = useEffectiveBridge(scoped ? organizationID : 0);
 
     const orgByID = React.useMemo(() => new Map(organizations.map((o) => [o.id, o.name])), [organizations]);
-    const hasFilter = status !== "all" || query.trim() !== "" || (!scoped && orgFilter !== "");
+    const hasFilter = enabledFilter !== "all" || query.trim() !== "" || (!scoped && orgFilter !== "");
 
     const openCreate = () => {
         setEditing(null);
@@ -197,13 +197,13 @@ export function BridgesPage({
         setFormOpen(true);
     };
 
-    const toggleStatus = (b: Bridge) => {
-        const next = b.status === "active" ? "disabled" : "active";
+    const toggleEnabled = (b: Bridge) => {
+        const next = !b.enabled;
         saveWithUndo(
             t,
-            () => updateBridge(b.id, { status: next }),
-            () => updateBridge(b.id, { status: b.status }),
-            t("common.toggled", { label: b.name, status: t(next === "active" ? "common.enabled" : "common.disabled") }),
+            () => updateBridge(b.id, { enabled: next }),
+            () => updateBridge(b.id, { enabled: b.enabled }),
+            t("common.toggled", { label: b.name, status: t(next ? "common.enabled" : "common.disabled") }),
         );
     };
 
@@ -243,12 +243,12 @@ export function BridgesPage({
 
     const statusTabs = (
         <Segmented
-            value={status}
-            onChange={setStatus}
+            value={enabledFilter}
+            onChange={setEnabledFilter}
             ariaLabel={t("bridges.col.status")}
             options={[
                 { value: "all", label: t("common.all") },
-                { value: "active", label: t("common.enabled") },
+                { value: "enabled", label: t("common.enabled") },
                 { value: "disabled", label: t("common.disabled") },
             ]}
         />
@@ -363,14 +363,16 @@ export function BridgesPage({
                         <ListEmpty
                             kind="filtered"
                             query={[
-                                status !== "all" ? t(status === "active" ? "common.enabled" : "common.disabled") : "",
+                                enabledFilter !== "all"
+                                    ? t(enabledFilter === "enabled" ? "common.enabled" : "common.disabled")
+                                    : "",
                                 query.trim(),
                                 orgByID.get(Number(orgFilter)) ?? "",
                             ]
                                 .filter(Boolean)
                                 .join(" / ")}
                             onClear={() => {
-                                setStatus("all");
+                                setEnabledFilter("all");
                                 setDraft("");
                                 setQuery("");
                                 if (!scoped) setOrgFilter("");
@@ -467,7 +469,7 @@ export function BridgesPage({
                                         onSelect: () => openEdit(b),
                                     },
                                     canMutate &&
-                                        b.status === "active" &&
+                                        b.enabled &&
                                         !b.is_default && {
                                             label: t("bridges.action.setDefault"),
                                             icon: Pin,
@@ -494,9 +496,9 @@ export function BridgesPage({
                                         onSelect: () => setTokenTarget(b),
                                     },
                                     canMutate && {
-                                        label: t(b.status === "active" ? "common.disable" : "common.enable"),
+                                        label: t(b.enabled ? "common.disable" : "common.enable"),
                                         icon: Power,
-                                        onSelect: () => toggleStatus(b),
+                                        onSelect: () => toggleEnabled(b),
                                     },
                                     canMutate && {
                                         label: t("common.delete"),

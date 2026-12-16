@@ -62,6 +62,6 @@ func (s *store) GraphNodes(ctx context.Context, ids []int64) ([]pgdb.GraphNode, 
 		return []pgdb.GraphNode{}, nil
 	}
 	return pgdb.GraphNodes(ctx, s.db, `
-		SELECT id, CASE WHEN is_default THEN 'default' ELSE 'bridge' END, name, remark, status, organization_id
+		SELECT id, CASE WHEN is_default THEN 'default' ELSE 'bridge' END, name, remark, CASE WHEN enabled THEN 'active' ELSE 'disabled' END, organization_id
 		FROM bridges WHERE id = ANY($1) AND deleted_at IS NULL`, ids)
 }

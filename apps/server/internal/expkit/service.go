@@ -42,7 +42,7 @@ type BridgeRef struct {
 	ID             int64
 	Name           string
 	OrganizationID int64
-	Active         bool
+	Enabled        bool
 	Strict         bool
 }
 
@@ -177,7 +177,7 @@ func (s *Service) route(ctx context.Context, orgID int64, ref string) (route, in
 	if !found {
 		return route{}, 0, fmt.Errorf("%w: %q not found in this organization or globally", ErrBridgeInvalid, ref)
 	}
-	if !b.Active {
+	if !b.Enabled {
 		return route{}, 0, fmt.Errorf("%w: #%d (%s) is disabled", ErrBridgeInvalid, b.ID, b.Name)
 	}
 	return route{org: orgID, ref: strconv.FormatInt(b.ID, 10), proxied: true, strict: b.Strict}, b.ID, nil

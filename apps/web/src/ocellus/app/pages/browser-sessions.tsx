@@ -397,7 +397,7 @@ export function OpenBrowserSessionDialog({
 
     const activeOrgID = fixedOrgID || Number(orgID) || 0;
     const bridgeOptions = useBridgeOptions(
-        { organizationID: activeOrgID || undefined, includeGlobal: activeOrgID > 0, status: "active" },
+        { organizationID: activeOrgID || undefined, includeGlobal: activeOrgID > 0, enabled: true },
         bridgeName === "__default__" ? "" : bridgeName,
         (b) => bridgeOption(t, b),
         "name",

@@ -96,14 +96,14 @@ func TestRouteToAPlaneFollowsTheNodesAndLoginsStandingOnIt(t *testing.T) {
 // TestAnOperatorsBridgeBeatsAResidentNodeAndALogin: 到得了这个平面的网桥是操作员的意图, 排在驻场节点与立足点之前; 它不就绪时才往后找.
 func TestAnOperatorsBridgeBeatsAResidentNodeAndALogin(t *testing.T) {
 	pt := newPathFacts()
-	pt.bridgeList = []Bridge{{ID: 77, OrganizationID: pt.org, Name: "via-a", Status: StatusActive, Hops: []Hop{{Kind: HopNode, NodeID: pt.nodeInA}}}}
+	pt.bridgeList = []Bridge{{ID: 77, OrganizationID: pt.org, Name: "via-a", Enabled: true, Hops: []Hop{{Kind: HopNode, NodeID: pt.nodeInA}}}}
 	inA := ResourceInfo{ID: 400, OrganizationID: pt.org, HostID: pt.hostInA, NetworkID: pt.netA, Kind: "redis", Address: "10.0.0.5:6379", Status: "valid"}
 	pt.resources[inA.ID] = inA
 	plan := pt.plan(t, inA.ID)
 	if !plan.Reachable || plan.Mode != ModeBridge || plan.BridgeID == nil || *plan.BridgeID != 77 {
 		t.Fatalf("the operator's bridge is preferred, got %+v", plan)
 	}
-	pt.bridgeList[0].Status = StatusDisabled
+	pt.bridgeList[0].Enabled = false
 	// 停用的网桥是不能用的候选: 回到驻场节点.
 	plan = pt.plan(t, inA.ID)
 	if !plan.Reachable || plan.BridgeID != nil || plan.EntryNodeID == nil || *plan.EntryNodeID != pt.nodeInA {

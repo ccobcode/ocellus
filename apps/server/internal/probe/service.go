@@ -138,7 +138,7 @@ type Resources interface {
 type Routes interface {
 	PlanResource(ctx context.Context, resourceID, bridgeID int64) (RoutePlan, error)
 	Assemble(ctx context.Context, executor int64, plan RoutePlan) ([]nodeapi.Hop, error)
-	BridgeState(ctx context.Context, id int64) (generation int64, active, found bool, err error)
+	BridgeState(ctx context.Context, id int64) (generation int64, enabled, found bool, err error)
 }
 
 type Organizations interface {
@@ -500,11 +500,11 @@ func (s *Service) BridgeChanged(ctx context.Context, actor journal.Actor, c Brid
 	var targets []int64
 	if c.RouteChanged {
 		current := sql.NullInt64{}
-		gen, active, found, err := s.routes.BridgeState(ctx, c.BridgeID)
+		gen, enabled, found, err := s.routes.BridgeState(ctx, c.BridgeID)
 		if err != nil {
 			return err
 		}
-		if found && active {
+		if found && enabled {
 			current = sql.NullInt64{Int64: gen, Valid: true}
 		}
 		err = s.journal.InTx(ctx, func(tx *journal.Tx) error {

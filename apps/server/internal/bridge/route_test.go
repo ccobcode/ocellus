@@ -198,7 +198,7 @@ func TestPlanRouteDefaultInheritanceAndPrivateBridgeMatching(t *testing.T) {
 	}
 
 	// 3. Adding a global default node bridge routes public resources through that node.
-	f.bridgeList = append(f.bridgeList, Bridge{ID: 1, Name: "edge", Status: StatusActive, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 1}}})
+	f.bridgeList = append(f.bridgeList, Bridge{ID: 1, Name: "edge", Enabled: true, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 1}}})
 	awsViaDef, err := planRoute(f, aws)
 	if err != nil || !awsViaDef.Reachable || awsViaDef.Mode != ModeBridge || awsViaDef.EntryNodeID == nil || awsViaDef.BridgeID == nil || *awsViaDef.BridgeID != 1 {
 		t.Fatalf("expected public probe to use global default node bridge, got %+v (%v)", awsViaDef, err)
@@ -207,7 +207,7 @@ func TestPlanRouteDefaultInheritanceAndPrivateBridgeMatching(t *testing.T) {
 	// 4. The jump host is attached to the VPC and an explicit [resource(101)] bridge of orgA reaches it: RDS is reachable through the
 	// bridge (the operator's intent first); the public node forward-dials it.
 	f.edges = append(f.edges, [2]int64{host7, vpcID})
-	f.bridgeList = append(f.bridgeList, Bridge{ID: 2, OrganizationID: orgA, Name: "vpc-ssh", Status: StatusActive, Hops: []Hop{{Kind: HopResource, ResourceID: 101}}})
+	f.bridgeList = append(f.bridgeList, Bridge{ID: 2, OrganizationID: orgA, Name: "vpc-ssh", Enabled: true, Hops: []Hop{{Kind: HopResource, ResourceID: 101}}})
 	rdsPlan, err := planRoute(f, rds)
 	if err != nil || !rdsPlan.Reachable || rdsPlan.Mode != ModeBridge || rdsPlan.EntryNodeID == nil || *rdsPlan.EntryNodeID != 1 || rdsPlan.BridgeID == nil ||
 		*rdsPlan.BridgeID != 2 || len(rdsPlan.Route) != 1 || rdsPlan.Route[0].Address != "203.0.113.7:2222" {
@@ -256,9 +256,9 @@ func TestPlanRouteNodeAndProxyChains(t *testing.T) {
 			200: {ID: 200, OrganizationID: org, HostID: hostBastion, Kind: "ssh", Address: "203.0.113.50:22", Status: "valid"},
 		},
 		bridgeList: []Bridge{
-			{ID: 11, OrganizationID: org, Name: "node-chain", Status: StatusActive, IsDefault: true,
+			{ID: 11, OrganizationID: org, Name: "node-chain", Enabled: true, IsDefault: true,
 				Hops: []Hop{{Kind: HopNode, NodeID: 7}, {Kind: HopResource, ResourceID: 200}, {Kind: HopProxy, ProxyURL: "socks5h://u:secret@10.9.0.2:1080"}}},
-			{ID: 12, OrganizationID: org, Name: "direct-proxy", Status: StatusActive, Hops: []Hop{{Kind: HopProxy, ProxyURL: "http://u:secret@198.51.100.8:8080"}}},
+			{ID: 12, OrganizationID: org, Name: "direct-proxy", Enabled: true, Hops: []Hop{{Kind: HopProxy, ProxyURL: "http://u:secret@198.51.100.8:8080"}}},
 		},
 	}
 	target := ResourceInfo{ID: 300, OrganizationID: org, NetworkID: PublicNetworkID, Kind: "redis", Address: "198.51.100.30:6379"}
@@ -303,7 +303,7 @@ func TestHostScopedResourcesRouteThroughTheBridgeIntoTheirHostsLocalPlane(t *tes
 		resources: map[int64]ResourceInfo{
 			101: {ID: 101, OrganizationID: org, HostID: h, Kind: "ssh", Address: "203.0.113.7:22", Status: "valid"},
 		},
-		bridgeList: []Bridge{{ID: 5, OrganizationID: org, Name: "h7-local", Status: StatusActive,
+		bridgeList: []Bridge{{ID: 5, OrganizationID: org, Name: "h7-local", Enabled: true,
 			Hops: []Hop{{Kind: HopNode, NodeID: 1}, {Kind: HopResource, ResourceID: 101}}}},
 	}
 	for _, addr := range []string{"127.0.0.1:3306", "169.254.169.254:80", "localhost:6379", "unix:///run/mysqld/mysqld.sock"} {
@@ -344,7 +344,7 @@ func TestPinnedRoutesAndTopologyFootholdRouting(t *testing.T) {
 	}
 
 	// 1. A bridge ending at the inner login reaches every plane its host stands on (the LAN and its local plane).
-	multiBridge := Bridge{ID: 55, OrganizationID: org, Name: "ssh-203-0-113-7", Status: StatusActive,
+	multiBridge := Bridge{ID: 55, OrganizationID: org, Name: "ssh-203-0-113-7", Enabled: true,
 		Hops: []Hop{{Kind: HopNode, NodeID: 1}, {Kind: HopResource, ResourceID: sshInnerID}}}
 	f := baseFacts("valid", []Bridge{multiBridge})
 	planLocal, err := planRoute(f, ResourceInfo{ID: mysqlID, OrganizationID: org, HostID: hBastion, NetworkID: localID, Kind: "mysql", Address: "127.0.0.1:3306"})
@@ -357,7 +357,7 @@ func TestPinnedRoutesAndTopologyFootholdRouting(t *testing.T) {
 	}
 
 	// 2. A pinned route (a copy of a bridge's chain) routes a private 10.20.0.9:5432 without a host directly; an explicit bridge overrides it.
-	otherBridge := Bridge{ID: 56, OrganizationID: org, Name: "override-br", Status: StatusActive,
+	otherBridge := Bridge{ID: 56, OrganizationID: org, Name: "override-br", Enabled: true,
 		Hops: []Hop{{Kind: HopNode, NodeID: 1}, {Kind: HopResource, ResourceID: sshInnerID}}}
 	f.bridgeList = append(f.bridgeList, otherBridge)
 	bound := ResourceInfo{ID: db2ID, OrganizationID: org, NetworkID: lanID, Route: multiBridge.Hops, Kind: "postgresql", Address: "10.20.0.9:5432"}
@@ -379,7 +379,7 @@ func TestPinnedRoutesAndTopologyFootholdRouting(t *testing.T) {
 	}
 
 	// 4. Without a covering bridge, db2 on lanID routes through SSH(101) standing on lanID via the default public node bridge.
-	fFresh := baseFacts("valid", []Bridge{{ID: 10, Name: "node-jump", Status: StatusActive, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 1}}}})
+	fFresh := baseFacts("valid", []Bridge{{ID: 10, Name: "node-jump", Enabled: true, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 1}}}})
 	planTopo, err := planRoute(fFresh, fFresh.resources[db2ID])
 	if err != nil || !planTopo.Reachable || planTopo.Mode != ModeComputed || planTopo.BridgeID != nil || planTopo.BridgeName != "" ||
 		planTopo.EntryNodeID == nil || *planTopo.EntryNodeID != 1 {
@@ -414,8 +414,8 @@ func hostScopedFacts() *topoFacts {
 			ssh2: {ID: ssh2, OrganizationID: org, HostID: h, NetworkID: 1, Kind: "ssh", Address: "203.0.113.7:2222", Status: "valid"},
 		},
 		bridgeList: []Bridge{
-			{ID: 61, OrganizationID: org, Name: "ssh-h7-22", Status: StatusActive, Hops: []Hop{{Kind: HopResource, ResourceID: ssh1}}},
-			{ID: 62, OrganizationID: org, Name: "ssh-h7-2222", Status: StatusActive, Hops: []Hop{{Kind: HopResource, ResourceID: ssh2}}},
+			{ID: 61, OrganizationID: org, Name: "ssh-h7-22", Enabled: true, Hops: []Hop{{Kind: HopResource, ResourceID: ssh1}}},
+			{ID: 62, OrganizationID: org, Name: "ssh-h7-2222", Enabled: true, Hops: []Hop{{Kind: HopResource, ResourceID: ssh2}}},
 		},
 	}
 }
@@ -499,7 +499,7 @@ func TestADualHomedFootholdReachesBothItsPlanes(t *testing.T) {
 		resources: map[int64]ResourceInfo{
 			101: {ID: 101, OrganizationID: org, HostID: host, NetworkID: 1, Kind: "ssh", Address: "203.0.113.7:22", Status: "valid"},
 		},
-		bridgeList: []Bridge{{ID: 5, OrganizationID: org, Name: "dual", Status: StatusActive, Hops: []Hop{{Kind: HopResource, ResourceID: 101}}}},
+		bridgeList: []Bridge{{ID: 5, OrganizationID: org, Name: "dual", Enabled: true, Hops: []Hop{{Kind: HopResource, ResourceID: 101}}}},
 	}
 	public := ResourceInfo{ID: 9, OrganizationID: org, NetworkID: PublicNetworkID, Kind: "redis", Address: "198.51.100.30:6379"}
 
@@ -641,7 +641,7 @@ func TestPlanSkipsUnliftableBridgeWithoutPublicNode(t *testing.T) {
 			sshMid: {ID: sshMid, OrganizationID: org, HostID: hMid, NetworkID: p1, Kind: "ssh", Address: "10.1.0.2:22", Status: "valid"},
 		},
 		bridgeList: []Bridge{
-			{ID: 1, OrganizationID: org, Name: "ssh-to-p1", Status: StatusActive, Hops: []Hop{{Kind: HopResource, ResourceID: sshPub}}},
+			{ID: 1, OrganizationID: org, Name: "ssh-to-p1", Enabled: true, Hops: []Hop{{Kind: HopResource, ResourceID: sshPub}}},
 		},
 	}
 	// 目标在 p1: 网桥 #1 首跳是公网 SSH (需要在线公网节点), 应跳过并选用 p1 驻场节点 #7.
@@ -665,7 +665,7 @@ func TestPublicPlanFollowsADefaultBridgeEndingOnAPrivatePlane(t *testing.T) {
 		nodeList: []NodeState{node(1, "pub", 1), node(2, "priv", priv)},
 		nets:     []NetworkInfo{publicNet, orgNet(priv, "private:corp", "private", org)},
 		bridgeList: []Bridge{
-			{ID: 5, OrganizationID: org, Name: "priv-only", Status: StatusActive, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 2}}},
+			{ID: 5, OrganizationID: org, Name: "priv-only", Enabled: true, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 2}}},
 		},
 	}
 	plan, err := planRoute(f, ResourceInfo{ID: 1, OrganizationID: org, NetworkID: PublicNetworkID, Kind: "aws"})

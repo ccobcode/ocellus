@@ -157,7 +157,7 @@ func (m *routeMemo) invalidate() {
 	m.mu.Unlock()
 }
 
-func (s *state) resolveActive(ctx context.Context, orgID int64, ref string) (Bridge, error) {
+func (s *state) resolveEnabled(ctx context.Context, orgID int64, ref string) (Bridge, error) {
 	k := routeKey{orgID: orgID, named: true, ref: strings.ToLower(strings.TrimSpace(ref))}
 	e, gen, hit := s.routes.get(k)
 	b := e.b
@@ -168,7 +168,7 @@ func (s *state) resolveActive(ctx context.Context, orgID int64, ref string) (Bri
 		}
 		s.routes.put(gen, k, b, true)
 	}
-	if b.Status != StatusActive {
+	if !b.Enabled {
 		return Bridge{}, UnavailableError{Msg: fmt.Sprintf("bridge %q is disabled", b.Name)}
 	}
 	return b, nil
@@ -394,7 +394,7 @@ func (s *state) authenticateExternal(ctx context.Context, user, pass string) (Br
 	if b.authToken == "" || subtle.ConstantTimeCompare([]byte(pass), []byte(b.authToken)) != 1 {
 		return Bridge{}, dialer.ErrProxyAuthRequired
 	}
-	if b.Status != StatusActive || !b.Expose {
+	if !b.Enabled || !b.Expose {
 		return Bridge{}, dialer.ErrProxyForbidden
 	}
 	return b, nil

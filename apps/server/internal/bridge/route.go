@@ -498,8 +498,8 @@ func (r route) chain(org int64) chain {
 }
 
 func problem(f routeFacts, g *graph, c chain) (string, error) {
-	if c.bridge != nil && c.bridge.Status != "" && c.bridge.Status != StatusActive {
-		return fmt.Sprintf("%s is %s", c.what(), c.bridge.Status), nil
+	if c.bridge != nil && !c.bridge.Enabled {
+		return fmt.Sprintf("%s is disabled", c.what()), nil
 	}
 	resources := map[int64]ResourceInfo{}
 	for _, h := range c.hops {

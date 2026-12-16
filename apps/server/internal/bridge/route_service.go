@@ -99,7 +99,7 @@ func (s *Service) AssembleRoute(ctx context.Context, executor int64, route []Hop
 }
 
 // BridgeState 返回网桥当前代次与启用状态; 已删除或不存在时 found 为 false.
-func (s *Service) BridgeState(ctx context.Context, id int64) (generation int64, active, found bool, err error) {
+func (s *Service) BridgeState(ctx context.Context, id int64) (generation int64, enabled, found bool, err error) {
 	b, err := s.store.GetRaw(ctx, id)
 	if errors.As(err, new(NotFoundError)) {
 		return 0, false, false, nil
@@ -107,7 +107,7 @@ func (s *Service) BridgeState(ctx context.Context, id int64) (generation int64, 
 	if err != nil {
 		return 0, false, false, err
 	}
-	return b.Generation, b.Status == StatusActive, true, nil
+	return b.Generation, b.Enabled, true, nil
 }
 
 func (s *Service) planFacts(ctx context.Context) *serviceFacts {

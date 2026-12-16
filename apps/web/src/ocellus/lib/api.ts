@@ -272,7 +272,7 @@ export interface Bridge {
     is_default: boolean;
     strict: boolean;
     expose: boolean;
-    status: "active" | "disabled";
+    enabled: boolean;
     remark?: string;
     ready: boolean;
     created_at: string;
@@ -303,7 +303,7 @@ export interface BridgeUpdateInput {
     is_default?: boolean;
     strict?: boolean;
     expose?: boolean;
-    status?: "active" | "disabled";
+    enabled?: boolean;
     remark?: string;
 }
 
@@ -406,7 +406,7 @@ export interface TopologyBridge {
     id: number;
     organization_id: number;
     name: string;
-    status: string;
+    enabled: boolean;
     is_default: boolean;
     effective_default: boolean;
     strict: boolean;

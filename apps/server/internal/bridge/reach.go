@@ -177,11 +177,11 @@ func RoutingCoverage(reach []int64) []int64 {
 
 // CountByNetwork 统计每个平面被启用网桥覆盖的数量 (orgID 为 0 时统计全部网桥).
 func (s *Service) CountByNetwork(ctx context.Context, orgID int64) (map[int64]int64, error) {
-	active, err := s.store.Active(ctx, orgID)
+	enabled, err := s.store.ListEnabled(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	reach, err := s.ReachInScope(ctx, active)
+	reach, err := s.ReachInScope(ctx, enabled)
 	if err != nil {
 		return nil, err
 	}

@@ -95,8 +95,8 @@ type testHop struct {
 
 type testBridge struct {
 	ID, OrganizationID int64
-	Name, Status       string
-	IsDefault          bool
+	Name               string
+	Enabled, IsDefault bool
 	Generation         int64
 	Hops               []testHop
 }
@@ -171,8 +171,8 @@ func (r *fakeRoutes) PlanResource(_ context.Context, resourceID, requested int64
 	}
 	plan := RoutePlan{Reachable: true, Mode: "direct", TargetNetworkID: publicNetID, TargetNetwork: "public", Route: json.RawMessage("[]")}
 	if b != nil {
-		if b.Status != "" && b.Status != "active" {
-			return unreachable(fmt.Sprintf("bridge %q is %s", b.Name, b.Status))
+		if !b.Enabled {
+			return unreachable(fmt.Sprintf("bridge %q is disabled", b.Name))
 		}
 		if b.Hops[0].Kind == "node" {
 			idx := slices.IndexFunc(r.topo.nodes, func(n OnlineNode) bool { return n.ID == b.Hops[0].NodeID })
@@ -231,7 +231,7 @@ func (r *fakeRoutes) BridgeState(_ context.Context, id int64) (int64, bool, bool
 	defer r.mu.Unlock()
 	for _, b := range r.bridges {
 		if b.ID == id {
-			return b.Generation, b.Status == "" || b.Status == "active", true, nil
+			return b.Generation, b.Enabled, true, nil
 		}
 	}
 	return 0, false, false, nil

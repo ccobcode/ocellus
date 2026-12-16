@@ -431,14 +431,14 @@ func TestDefaultBridgeFailsClosed(t *testing.T) {
 		"hops": []map[string]any{{"kind": "proxy", "proxy_url": "http://198.51.100.10:8080"}}, "is_default": true}, &b); code != http.StatusCreated {
 		t.Fatalf("create default bridge = %d", code)
 	}
-	if code := e.do(t, "PUT", fmt.Sprintf("/api/v1/bridges/%d", b.ID), map[string]any{"status": "disabled"}, &b); code != http.StatusOK || !b.IsDefault || b.Status != bridge.StatusDisabled {
+	if code := e.do(t, "PUT", fmt.Sprintf("/api/v1/bridges/%d", b.ID), map[string]any{"enabled": false}, &b); code != http.StatusOK || !b.IsDefault || b.Enabled {
 		t.Fatalf("disable the default = %d %+v, want it disabled and still the default", code, b)
 	}
 	var eff bridge.EffectiveView
 	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/bridges/effective?organization_id=%d", org.ID), nil, &eff); code != http.StatusOK {
 		t.Fatalf("effective = %d", code)
 	}
-	if eff.Effective == nil || eff.Effective.ID != b.ID || eff.Effective.Status != bridge.StatusDisabled {
+	if eff.Effective == nil || eff.Effective.ID != b.ID || eff.Effective.Enabled {
 		t.Fatalf("effective default = %+v, want the disabled bridge %d", eff.Effective, b.ID)
 	}
 	var resource wiring.ResourceView

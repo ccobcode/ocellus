@@ -787,7 +787,7 @@ export const assignNetwork = (id: number, organizationID: number, admitHosts: bo
 export interface BridgeQuery {
     organizationID?: number;
     includeGlobal?: boolean;
-    status?: string;
+    enabled?: boolean;
     query?: string;
 }
 
@@ -795,7 +795,7 @@ const bridgeParams = (f: BridgeQuery) => {
     const sp = new URLSearchParams();
     if (f.organizationID) sp.set("organization_id", String(f.organizationID));
     if (f.includeGlobal && f.organizationID) sp.set("include_global", "true");
-    if (f.status && f.status !== "all") sp.set("status", f.status);
+    if (f.enabled !== undefined) sp.set("enabled", String(f.enabled));
     if (f.query) sp.set("q", f.query);
     return sp;
 };

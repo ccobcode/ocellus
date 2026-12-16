@@ -273,7 +273,7 @@ func (h *probeHarness) nodeBridge(t *testing.T, n OnlineNode, isDefault bool) te
 		h.org, fmt.Sprintf("br-%d", time.Now().UnixNano())).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	bc := testBridge{ID: id, OrganizationID: h.org, Name: fmt.Sprintf("node-%d", n.ID), Status: "active", IsDefault: isDefault, Generation: 1,
+	bc := testBridge{ID: id, OrganizationID: h.org, Name: fmt.Sprintf("node-%d", n.ID), Enabled: true, IsDefault: isDefault, Generation: 1,
 		Hops: []testHop{{Kind: "node", NodeID: n.ID}}}
 	h.routes.bridges = append(h.routes.bridges, bc)
 	return bc
@@ -359,7 +359,7 @@ func TestServiceTriggerIsAtomicWithItsMaterialization(t *testing.T) {
 	h.topo.resources[sshInner] = ResourceMeta{ID: sshInner, OrganizationID: h.org, HostID: &bastion, SourceResourceID: &sshOuter, Kind: "ssh", Address: "203.0.113.7:2222", Status: "valid"}
 	h.topo.resources[mysql] = ResourceMeta{ID: mysql, OrganizationID: h.org, HostID: &bastion, SourceResourceID: &sshInner, Kind: "mysql", Address: "127.0.0.1:3306", Status: "valid"}
 	h.topo.resources[oss] = ResourceMeta{ID: oss, OrganizationID: h.org, SourceResourceID: &mysql, Kind: "alibaba-cloud", Status: "valid"}
-	h.routes.bridges = append(h.routes.bridges, testBridge{ID: base + 9, Name: "node-jump", Status: "active", IsDefault: true, Generation: 1,
+	h.routes.bridges = append(h.routes.bridges, testBridge{ID: base + 9, Name: "node-jump", Enabled: true, IsDefault: true, Generation: 1,
 		Hops: []testHop{{Kind: "node", NodeID: n.ID}}})
 	busy := h.resource(t, ResourceMeta{Kind: "postgresql", Address: "10.20.0.9:5432", SourceResourceID: &oss})
 	target := h.resource(t, ResourceMeta{Kind: "postgresql", Address: "127.0.0.1:5432", HostID: &bastion, SourceResourceID: &sshInner})
@@ -480,7 +480,7 @@ func TestServiceClaimReplansADirectPlanOnceADefaultIsSet(t *testing.T) {
 		h.org, fmt.Sprintf("px-%d", time.Now().UnixNano())).Scan(&proxyID); err != nil {
 		t.Fatal(err)
 	}
-	h.routes.bridges = append(h.routes.bridges, testBridge{ID: proxyID, OrganizationID: h.org, Name: "egress", Status: "active", IsDefault: true,
+	h.routes.bridges = append(h.routes.bridges, testBridge{ID: proxyID, OrganizationID: h.org, Name: "egress", Enabled: true, IsDefault: true,
 		Generation: 3, Hops: []testHop{{Kind: "proxy", ProxyURL: "http://198.51.100.9:8080"}}})
 	task, ok := h.svc.prepare(ctx, local, h.exec(t))
 	if !ok || len(task.Hops) != 1 || task.Hops[0].Kind != "proxy" {

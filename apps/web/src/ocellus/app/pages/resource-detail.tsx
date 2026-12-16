@@ -392,7 +392,7 @@ function RouteRow({ resource: c, onChanged }: { resource: Resource; onChanged: (
     const t = useT();
     const [viaID, setViaID] = React.useState("0");
     const [busy, setBusy] = React.useState(false);
-    const query = { organizationID: c.organization_id, includeGlobal: true, status: "active" };
+    const query = { organizationID: c.organization_id, includeGlobal: true, enabled: true };
     const bridgeOptions = useBridgeOptions(query, viaID, (b) => bridgeOption(t, b));
     const pinned = (c.route?.length ?? 0) > 0;
     const pin = async (viaBridgeID: number) => {

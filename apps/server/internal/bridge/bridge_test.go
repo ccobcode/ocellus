@@ -361,13 +361,13 @@ func TestRouteMemoFollowsMutations(t *testing.T) {
 	if pol := svc.OrgPolicy(ctx, h.org); !pol.HasDefault || pol.Strict {
 		t.Fatalf("after relaxing the default: %+v", pol)
 	}
-	if _, err := svc.resolveActive(ctx, h.org, "DEF"); err != nil {
+	if _, err := svc.resolveEnabled(ctx, h.org, "DEF"); err != nil {
 		t.Fatalf("resolve by name: %v", err)
 	}
 	if err := svc.Delete(ctx, operatorActor, h.org, b.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.resolveActive(ctx, h.org, "def"); err == nil {
+	if _, err := svc.resolveEnabled(ctx, h.org, "def"); err == nil {
 		t.Fatalf("a deleted bridge still resolves by name")
 	}
 	if pol := svc.OrgPolicy(ctx, h.org); pol.HasDefault {

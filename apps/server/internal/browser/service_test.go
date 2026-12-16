@@ -383,7 +383,7 @@ func newServiceEnv(t *testing.T) *serviceEnv {
 		_, _ = db.Exec(`DELETE FROM browser_sessions WHERE bridge_id = $1`, e.labID)
 		_, _ = db.Exec(`DELETE FROM bridges WHERE id = $1`, e.labID)
 	})
-	lab := BridgeRef{ID: e.labID, Name: "lab", Active: true}
+	lab := BridgeRef{ID: e.labID, Name: "lab", Enabled: true}
 	e.bridges = fakeBridges{strconv.FormatInt(e.labID, 10): lab, "lab": lab, "off": {ID: e.labID + 1000, Name: "off"}}
 	e.svc = e.service(testConfig(t))
 	return e
@@ -1109,7 +1109,7 @@ func TestServiceOpenValidatesTheBridgeByID(t *testing.T) {
 		t.Fatalf("reuse with the same bridge by id: %v", err)
 	}
 	delete(e.bridges, "lab")
-	e.bridges["other"] = BridgeRef{ID: e.labID + 1, Name: "other", Active: true}
+	e.bridges["other"] = BridgeRef{ID: e.labID + 1, Name: "other", Enabled: true}
 	if _, err := e.svc.Open(ctx, agent, e.org.ID, OpenInput{Origin: "https://app.example.com", Name: "lab", Bridge: "other"}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("reuse with another bridge err = %v, want ErrConflict", err)
 	}
@@ -1417,7 +1417,7 @@ func TestRelayGatesEveryConnection(t *testing.T) {
 			go func() { _, _ = io.Copy(c, c); _ = c.Close() }()
 		}
 	}()
-	bridges := &relayBridges{fakeBridges: fakeBridges{"12": {ID: 12, Active: true}, "13": {ID: 13}}, target: ln.Addr().String()}
+	bridges := &relayBridges{fakeBridges: fakeBridges{"12": {ID: 12, Enabled: true}, "13": {ID: 13}}, target: ln.Addr().String()}
 	excluded := hostMatcher{"gov.example": true}
 	relay := NewRelay(excluded, bridges)
 

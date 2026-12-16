@@ -492,7 +492,7 @@ func (p expkitBridges) Ref(ctx context.Context, orgID int64, ref string) (expkit
 	if !found {
 		return expkit.BridgeRef{}, false, err
 	}
-	return expkit.BridgeRef{ID: b.ID, Name: b.Name, OrganizationID: b.OrganizationID, Active: b.Status == bridge.StatusActive, Strict: b.Strict}, true, nil
+	return expkit.BridgeRef{ID: b.ID, Name: b.Name, OrganizationID: b.OrganizationID, Enabled: b.Enabled, Strict: b.Strict}, true, nil
 }
 
 func (p expkitBridges) Policy(ctx context.Context, orgID int64) (bool, bool) {
@@ -506,7 +506,7 @@ func (p browserBridges) Ref(ctx context.Context, orgID int64, ref string) (brows
 	if !found {
 		return browser.BridgeRef{}, false, err
 	}
-	return browser.BridgeRef{ID: b.ID, Name: b.Name, OrganizationID: b.OrganizationID, Active: b.Status == bridge.StatusActive}, true, nil
+	return browser.BridgeRef{ID: b.ID, Name: b.Name, OrganizationID: b.OrganizationID, Enabled: b.Enabled}, true, nil
 }
 
 func (p browserBridges) DialForOrg(ctx context.Context, orgID int64, bridgeRef, network, addr string) (net.Conn, error) {

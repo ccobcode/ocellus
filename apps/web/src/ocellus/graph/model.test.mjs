@@ -51,7 +51,7 @@ function sampleTopology() {
                 id: 10,
                 organization_id: 1,
                 name: "acme-bastion",
-                status: "active",
+                enabled: true,
                 is_default: true,
                 effective_default: true,
                 strict: false,

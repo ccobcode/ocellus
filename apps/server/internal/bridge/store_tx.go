@@ -18,7 +18,7 @@ type row struct {
 	IsDefault      bool
 	Strict         bool
 	Expose         bool
-	Status         string
+	Enabled        bool
 	Remark         string
 }
 
@@ -29,10 +29,10 @@ func insertTx(ctx context.Context, tx *journal.Tx, r row) (int64, error) {
 	}
 	var id int64
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO bridges (organization_id, name, hops, is_default, strict, expose, auth_token, status, remark)
+		INSERT INTO bridges (organization_id, name, hops, is_default, strict, expose, auth_token, enabled, remark)
 		VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9)
 		RETURNING id`,
-		r.OrganizationID, r.Name, string(raw), r.IsDefault, r.Strict, r.Expose, newAuthToken(), r.Status, r.Remark).Scan(&id)
+		r.OrganizationID, r.Name, string(raw), r.IsDefault, r.Strict, r.Expose, newAuthToken(), r.Enabled, r.Remark).Scan(&id)
 	if pgdb.IsUniqueViolation(err) {
 		return 0, ConflictError{Msg: fmt.Sprintf("bridge %q already exists in this organization", r.Name), Key: "bridge.nameExists"}
 	}
@@ -82,9 +82,9 @@ func updateTx(ctx context.Context, tx *journal.Tx, cur, next Bridge) error {
 	}
 	res, err := tx.ExecContext(ctx, `
 		UPDATE bridges SET name = $2, hops = $3::jsonb, is_default = $4, strict = $5, expose = $6,
-			status = $7, remark = $8, generation = generation + 1
+			enabled = $7, remark = $8, generation = generation + 1
 		WHERE id = $1 AND deleted_at IS NULL`,
-		cur.ID, next.Name, string(raw), next.IsDefault, next.Strict, next.Expose, next.Status, next.Remark)
+		cur.ID, next.Name, string(raw), next.IsDefault, next.Strict, next.Expose, next.Enabled, next.Remark)
 	if pgdb.IsUniqueViolation(err) {
 		return ConflictError{Msg: fmt.Sprintf("bridge %q already exists in this organization", next.Name), Key: "bridge.nameExists"}
 	}
@@ -107,7 +107,7 @@ func sameHops(a, b []Hop) bool {
 
 func softDeleteTx(ctx context.Context, tx *journal.Tx, id int64) error {
 	res, err := tx.ExecContext(ctx, `
-		UPDATE bridges SET deleted_at = now(), is_default = FALSE, expose = FALSE, status = 'disabled'
+		UPDATE bridges SET deleted_at = now(), is_default = FALSE, expose = FALSE, enabled = FALSE
 		WHERE id = $1 AND deleted_at IS NULL`, id)
 	if err != nil {
 		return err

@@ -37,7 +37,7 @@ type BridgeRef struct {
 	ID             int64
 	Name           string
 	OrganizationID int64
-	Active         bool
+	Enabled        bool
 }
 
 type Bridges interface {
@@ -155,7 +155,7 @@ func (s *Service) Open(ctx context.Context, actor journal.Actor, orgID int64, in
 		if !found {
 			return Session{}, fmt.Errorf("%w: %q not found in this organization or globally", ErrBridgeInvalid, in.Bridge)
 		}
-		if !b.Active {
+		if !b.Enabled {
 			return Session{}, fmt.Errorf("%w: #%d (%s) is disabled", ErrBridgeInvalid, b.ID, b.Name)
 		}
 		bridgeID = b.ID

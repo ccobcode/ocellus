@@ -491,7 +491,7 @@ func TestAutoProbeTriggersWhenReachabilityCompletedE2E(t *testing.T) {
 	}, &br); code != http.StatusCreated {
 		t.Fatalf("create default bridge = %d", code)
 	}
-	if code := e.do(t, "PUT", fmt.Sprintf("/api/v1/bridges/%d", br.ID), map[string]any{"status": "disabled"}, nil); code != http.StatusOK {
+	if code := e.do(t, "PUT", fmt.Sprintf("/api/v1/bridges/%d", br.ID), map[string]any{"enabled": false}, nil); code != http.StatusOK {
 		t.Fatalf("disable default bridge = %d", code)
 	}
 

@@ -309,6 +309,33 @@ func TestServiceUpdateWritesTheGivenFieldsAndBumpsTheGeneration(t *testing.T) {
 	}
 }
 
+func TestServiceEnabledSwitchStartsOnAndIsRecordedAsAFieldDiff(t *testing.T) {
+	h := newHarness(t, fakeExclusions{})
+	ctx := context.Background()
+	on, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "on", Hops: proxyHops("http://198.51.100.9:8080")})
+	if err != nil || !on.Enabled {
+		t.Fatalf("a bridge created without the switch starts enabled, got %+v (%v)", on, err)
+	}
+	off := false
+	idle, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "idle", Enabled: &off, Hops: proxyHops("http://198.51.100.9:8080")})
+	if err != nil || idle.Enabled || idle.Ready {
+		t.Fatalf("a bridge created off stays disabled and not ready, got %+v (%v)", idle, err)
+	}
+	enable := true
+	got, err := h.svc.Update(ctx, operatorActor, idle.ID, UpdateInput{Enabled: &enable})
+	if err != nil || !got.Enabled || got.Generation != idle.Generation+1 {
+		t.Fatalf("enabling bumps the generation, got %+v (%v)", got, err)
+	}
+	e := h.last(t, idle.ID)
+	diff, _ := e.Entry.Detail["fields"].(map[string]any)["enabled"].(map[string]any)
+	if e.Entry.Detail["route_changed"] != true || diff["from"] != false || diff["to"] != true {
+		t.Fatalf("the switch is a route change recorded as enabled {from, to}, got %+v", e.Entry.Detail)
+	}
+	if gen, enabled, found, err := h.svc.BridgeState(ctx, idle.ID); err != nil || !found || !enabled || gen != got.Generation {
+		t.Fatalf("BridgeState reports the switch, got gen=%d enabled=%v found=%v (%v)", gen, enabled, found, err)
+	}
+}
+
 func isConflict(err error, key string) bool {
 	var c ConflictError
 	return errors.As(err, &c) && c.Key == key
@@ -391,8 +418,8 @@ func TestServiceOrganizationDeletionAndFailClosedDefault(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	disabled := StatusDisabled
-	if _, err := h.svc.Update(ctx, operatorActor, d.ID, UpdateInput{Status: &disabled}); err != nil {
+	off := false
+	if _, err := h.svc.Update(ctx, operatorActor, d.ID, UpdateInput{Enabled: &off}); err != nil {
 		t.Fatal(err)
 	}
 	view, err := h.svc.Effective(ctx, h.org)

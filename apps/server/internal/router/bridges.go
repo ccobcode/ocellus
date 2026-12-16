@@ -54,7 +54,7 @@ func mountBridges(mux *http.ServeMux, d Deps) {
 			GlobalOnly:     globalOnly,
 			IncludeGlobal:  q.Bool("include_global"),
 			Expose:         q.OptBool("expose"),
-			Status:         q.Get("status"),
+			Enabled:        q.OptBool("enabled"),
 			Query:          q.Get("q"),
 			Limit:          limit,
 			Offset:         offset,

@@ -541,7 +541,7 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 	}
 	e.svc.bridge = &bridgeSupport{helperBin: func(string) ([]byte, error) { return []byte("helper"), nil },
 		serveConn: func(context.Context, int64, net.Conn) {}}
-	e.bridges.refs["lab"] = BridgeRef{ID: 12, Name: "lab", Active: true, Strict: true}
+	e.bridges.refs["lab"] = BridgeRef{ID: 12, Name: "lab", Enabled: true, Strict: true}
 	e.bridges.refs["off"] = BridgeRef{ID: 13, Name: "off"}
 	e.orgs.excluded[10] = "gov.example"
 	sess := journal.Session(5, 2, "task:t9:1")

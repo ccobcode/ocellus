@@ -149,7 +149,7 @@ export const ocellusAPI = (p, q) => {
                     is_default: false,
                     effective_default: false,
                     strict: false,
-                    status: "active",
+                    enabled: true,
                     ready: true,
                     hops: [
                         { kind: "node", node_id: 2, label: "cc-usb" },
@@ -442,7 +442,7 @@ export const ocellusAPI = (p, q) => {
         strict: false,
         expose: false,
         generation: 1,
-        status: "active",
+        enabled: true,
         gateway_user: "0.corp-proxy",
         ready: true,
         created_at: iso,
@@ -453,7 +453,7 @@ export const ocellusAPI = (p, q) => {
             listen_addr: "127.0.0.1:10680",
             listening: true,
             connected_nodes: 0,
-            active_bridges: 1,
+            enabled_bridges: 1,
             exposed_bridges: 0,
         };
     if (p === "/api/v1/bridges/effective") {

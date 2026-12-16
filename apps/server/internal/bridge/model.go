@@ -15,9 +15,6 @@ import (
 )
 
 const (
-	StatusActive   = "active"
-	StatusDisabled = "disabled"
-
 	HopNode     = "node"
 	HopResource = "resource"
 	HopProxy    = "proxy"
@@ -91,12 +88,12 @@ type Bridge struct {
 	Strict         bool   `json:"strict"`
 	Expose         bool   `json:"expose"`
 	Generation     int64  `json:"generation"`
-	Status         string `json:"status"`
+	Enabled        bool   `json:"enabled"`
 	Remark         string `json:"remark,omitempty"`
 	GatewayUser    string `json:"gateway_user,omitempty"`
 	// Reach holds the scope-usable network planes derived from the chain's final hop.
 	Reach []int64 `json:"reach"`
-	// Ready reports whether the bridge is active and every hop passes chainProblem (including node lease liveness).
+	// Ready reports whether the bridge is enabled and every hop passes chainProblem (including node lease liveness).
 	Ready     bool      `json:"ready"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -123,7 +120,7 @@ type CreateInput struct {
 	IsDefault      bool   `json:"is_default"`
 	Strict         bool   `json:"strict"`
 	Expose         bool   `json:"expose"`
-	Status         string `json:"status,omitempty"`
+	Enabled        *bool  `json:"enabled,omitempty"` // 缺省为 true
 	Remark         string `json:"remark,omitempty"`
 }
 
@@ -133,7 +130,7 @@ type UpdateInput struct {
 	IsDefault *bool   `json:"is_default,omitempty"`
 	Strict    *bool   `json:"strict,omitempty"`
 	Expose    *bool   `json:"expose,omitempty"`
-	Status    *string `json:"status,omitempty"`
+	Enabled   *bool   `json:"enabled,omitempty"`
 	Remark    *string `json:"remark,omitempty"`
 }
 
@@ -150,7 +147,7 @@ type Filter struct {
 	OrganizationID int64
 	GlobalOnly     bool
 	IncludeGlobal  bool
-	Status         string
+	Enabled        *bool
 	Expose         *bool
 	Query          string
 	Limit          int
@@ -171,7 +168,7 @@ type Health struct {
 	ListenAddr     string `json:"listen_addr"`
 	Listening      bool   `json:"listening"`
 	ConnectedNodes int    `json:"connected_nodes"`
-	ActiveBridges  int64  `json:"active_bridges"`
+	EnabledBridges int64  `json:"enabled_bridges"`
 	ExposedBridges int64  `json:"exposed_bridges"`
 }
 
@@ -199,17 +196,6 @@ func NormalizeName(raw string) (string, error) {
 	}
 	if !nameSlugRe.MatchString(s) {
 		return "", nameInvalidf("bridge name %q must start with a-z/0-9 and contain only lowercase letters, digits, '-' or '_' (max 63 chars)", raw)
-	}
-	return s, nil
-}
-
-func NormalizeStatus(raw string) (string, error) {
-	s := strings.ToLower(strings.TrimSpace(raw))
-	if s == "" {
-		return StatusActive, nil
-	}
-	if s != StatusActive && s != StatusDisabled {
-		return "", invalidf("unsupported bridge status %q (expected active or disabled)", raw)
 	}
 	return s, nil
 }

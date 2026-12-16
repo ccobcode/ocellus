@@ -338,7 +338,7 @@ export function topologyScene(
                 title: b.name,
                 detail: b.effective_default ? labels.defaultBridge : undefined,
                 type: b.is_default ? "default" : "bridge",
-                status: b.ready ? "ready" : b.status === "disabled" ? "disabled" : "unready",
+                status: b.ready ? "ready" : !b.enabled ? "disabled" : "unready",
                 bridge: b,
             },
             {

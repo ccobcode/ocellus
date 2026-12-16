@@ -82,7 +82,7 @@ func TestBridgesREST(t *testing.T) {
 	}, &created); code != http.StatusCreated {
 		t.Fatalf("POST /api/v1/bridges = %d, want 201", code)
 	}
-	if created.Name != "corp-exit" || !created.IsDefault || !created.Strict || !created.Expose || !created.Ready {
+	if created.Name != "corp-exit" || !created.IsDefault || !created.Strict || !created.Expose || !created.Enabled || !created.Ready {
 		t.Fatalf("unexpected created bridge: %+v", created)
 	}
 	if created.GatewayUser != fmt.Sprintf("%d.corp-exit", org.ID) {
@@ -135,13 +135,22 @@ func TestBridgesREST(t *testing.T) {
 	// Update & list & delete.
 	var updated bridge.Bridge
 	if code := e.do(t, "PUT", fmt.Sprintf("/api/v1/bridges/%d", created.ID), map[string]any{
-		"status": "disabled",
-		"remark": "paused",
+		"enabled": false,
+		"remark":  "paused",
 	}, &updated); code != http.StatusOK {
 		t.Fatalf("PUT /api/v1/bridges/%d = %d", created.ID, code)
 	}
-	if updated.Status != bridge.StatusDisabled || updated.Remark != "paused" {
+	if updated.Enabled || updated.Remark != "paused" {
 		t.Fatalf("unexpected updated bridge: %+v", updated)
+	}
+	for enabled, wantListed := range map[string]bool{"false": true, "true": false} {
+		var page httpx.Page[bridge.Bridge]
+		if code := e.do(t, "GET", fmt.Sprintf("/api/v1/bridges?organization_id=%d&enabled=%s", org.ID, enabled), nil, &page); code != http.StatusOK {
+			t.Fatalf("GET /api/v1/bridges?enabled=%s = %d", enabled, code)
+		}
+		if listed := slices.ContainsFunc(page.Items, func(b bridge.Bridge) bool { return b.ID == created.ID }); listed != wantListed {
+			t.Fatalf("enabled=%s lists the disabled bridge = %v, want %v", enabled, listed, wantListed)
+		}
 	}
 	if code := e.do(t, "DELETE", fmt.Sprintf("/api/v1/bridges/%d", created.ID), nil, nil); code != http.StatusOK {
 		t.Fatalf("DELETE /api/v1/bridges/%d = %d", created.ID, code)
@@ -432,8 +441,8 @@ func TestBridgeGlobalInheritanceNodeBridgesAndProbeRouting(t *testing.T) {
 	}
 	e.settle(t)
 	var kept bridge.Bridge
-	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/bridges/%d", viaNode.ID), nil, &kept); code != http.StatusOK || kept.Status != bridge.StatusActive || kept.Ready || len(kept.Reach) != 0 {
-		t.Fatalf("the deleted node's bridge = %d %+v, want it kept, active, not ready and reaching nothing", code, kept)
+	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/bridges/%d", viaNode.ID), nil, &kept); code != http.StatusOK || !kept.Enabled || kept.Ready || len(kept.Reach) != 0 {
+		t.Fatalf("the deleted node's bridge = %d %+v, want it kept, enabled, not ready and reaching nothing", code, kept)
 	}
 	if code := e.do(t, "DELETE", fmt.Sprintf("/api/v1/bridges/%d", viaNode.ID), nil, nil); code != http.StatusOK {
 		t.Fatalf("an operator deletes the bridge = %d", code)

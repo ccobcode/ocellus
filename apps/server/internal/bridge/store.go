@@ -68,7 +68,7 @@ func newStore(db *sql.DB) *store { return &store{db: db} }
 
 const bridgeCols = `
 	b.id, b.organization_id, b.name, b.hops,
-	b.is_default, b.strict, b.expose, b.auth_token, b.generation, b.status,
+	b.is_default, b.strict, b.expose, b.auth_token, b.generation, b.enabled,
 	b.remark, b.created_at, b.updated_at`
 
 func scanBridge(scan func(...any) error) (Bridge, error) {
@@ -76,7 +76,7 @@ func scanBridge(scan func(...any) error) (Bridge, error) {
 	var hopsRaw []byte
 	err := scan(
 		&b.ID, &b.OrganizationID, &b.Name, &hopsRaw,
-		&b.IsDefault, &b.Strict, &b.Expose, &b.authToken, &b.Generation, &b.Status,
+		&b.IsDefault, &b.Strict, &b.Expose, &b.authToken, &b.Generation, &b.Enabled,
 		&b.Remark, &b.CreatedAt, &b.UpdatedAt,
 	)
 	if err != nil {
@@ -124,12 +124,13 @@ func (s *store) GetByNameRaw(ctx context.Context, orgID int64, name string) (Bri
 	return b, err
 }
 
-func (s *store) Active(ctx context.Context, orgID int64) ([]Bridge, error) {
+// ListEnabled 返回启用的网桥 (orgID > 0 时限该组织与全局).
+func (s *store) ListEnabled(ctx context.Context, orgID int64) ([]Bridge, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT `+bridgeCols+`
 		FROM bridges b
-		WHERE b.deleted_at IS NULL AND b.status = $1 AND ($2 = 0 OR b.organization_id IN ($2, 0))
-		ORDER BY b.id`, StatusActive, orgID)
+		WHERE b.deleted_at IS NULL AND b.enabled AND ($1 = 0 OR b.organization_id IN ($1, 0))
+		ORDER BY b.id`, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -156,8 +157,8 @@ func (s *store) List(ctx context.Context, f Filter) (httpx.Page[Bridge], error) 
 	case f.OrganizationID > 0:
 		w.Add("b.organization_id = $%d", f.OrganizationID)
 	}
-	if st := strings.ToLower(strings.TrimSpace(f.Status)); st != "" && st != "all" {
-		w.Add("b.status = $%d", st)
+	if f.Enabled != nil {
+		w.Add("b.enabled = $%d", *f.Enabled)
 	}
 	if f.Expose != nil {
 		w.Add("b.expose = $%d", *f.Expose)
@@ -205,12 +206,12 @@ func preserveMaskedProxySecrets(oldHops, newHops []Hop) []Hop {
 	return out
 }
 
-func (s *store) Counts(ctx context.Context) (active int64, exposed int64, err error) {
+func (s *store) Counts(ctx context.Context) (enabled int64, exposed int64, err error) {
 	err = s.db.QueryRowContext(ctx, `
 		SELECT
-			count(*) FILTER (WHERE status = 'active'),
-			count(*) FILTER (WHERE status = 'active' AND expose)
+			count(*) FILTER (WHERE enabled),
+			count(*) FILTER (WHERE enabled AND expose)
 		FROM bridges
-		WHERE deleted_at IS NULL`).Scan(&active, &exposed)
-	return active, exposed, err
+		WHERE deleted_at IS NULL`).Scan(&enabled, &exposed)
+	return enabled, exposed, err
 }
