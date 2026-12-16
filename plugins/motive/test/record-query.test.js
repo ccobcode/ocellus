@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adoptGoal, fixtureHost } from "./fixtures.js";
+import { adoptGoal, fixtureFinding, fixtureHost, fixtureResource } from "./fixtures.js";
 import { forModel } from "../src/codes.js";
 import { readTools } from "../src/tools/read.js";
-import { RECORD_TYPES } from "../src/record-query.js";
+import { RECORD_TYPES, searchRecords } from "../src/record-query.js";
 import { freshStore } from "./pg.js";
 import { slot } from "../src/store-write.js";
 
@@ -126,6 +126,44 @@ test("the five get kinds keep the raw row, full body, original code, and four re
             /has type|not found/,
         );
     }
+});
+
+test("finding and resource stubs are searched by the values in their payload, never by its key names", async (t) => {
+    const { store } = await fixture(t);
+    const weak = await fixtureFinding(store, { title: "弱口令", summary: "后台使用默认密码", severity: "high" });
+    await fixtureFinding(store, { title: "目录遍历", summary: "download 接口读取任意文件", severity: "medium" });
+    const jump = await fixtureResource(store, {
+        resourceKind: "ssh",
+        title: "跳板机",
+        address: "10.0.0.5:22",
+        username: "root",
+        extra: { note: "运维账号" },
+    });
+    await fixtureResource(store, { resourceKind: "mysql", title: "业务库", address: "10.0.0.9:3306" });
+    const found = async (type, query, options) =>
+        (await searchRecords(store, type, { query }, options)).items.map((item) => item.node_id);
+    for (const key of ["title", "summary", "severity", "category", "ocellus_id", "derivation_reason", "detail"])
+        assert.deepEqual(await found("finding", key), [], `finding key ${key}`);
+    for (const key of ["address", "username", "kind", "extra", "note", "source"])
+        assert.deepEqual(await found("resource", key), [], `resource key ${key}`);
+    assert.deepEqual(await found("finding", "默认密码"), [weak]);
+    assert.deepEqual(await found("finding", "HIGH"), [weak], "values are matched ignoring case");
+    assert.deepEqual(await found("resource", "10.0.0.5"), [jump]);
+    assert.deepEqual(await found("resource", "运维账号"), [jump], "values nested in the payload are searched too");
+    assert.deepEqual(await found("resource", "root 10.0.0.9", { all: true }), []);
+    assert.deepEqual((await found("resource", "root 10.0.0.9")).length, 2, "any word, like the search tools");
+});
+
+test("all makes every word a substring hit, where the default lists a record matching any word, most hits first", async (t) => {
+    const { store, seed } = await fixture(t);
+    const both = await seed("knowledge", "端口 8080 开放", "");
+    const one = await seed("knowledge", "端口 22 关闭", "");
+    const found = async (query, options) =>
+        (await searchRecords(store, "knowledge", { query }, options)).items.map((item) => item.node_id);
+    assert.deepEqual(await found("端口 开放"), [both, one]);
+    assert.deepEqual(await found("端口 开放", { all: true }), [both]);
+    assert.deepEqual(await found("端 8080 放", { all: true }), [both], "each word may be part of a longer word");
+    assert.deepEqual(await found("端口 没有", { all: true }), []);
 });
 
 test("task dispatch bodies are also full-text searchable", async (t) => {

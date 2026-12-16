@@ -65,6 +65,8 @@ test("knowledge entry @ references: the manifest declares knowledge, clicking op
     assert.deepEqual(await keys({ query: "NGINX" }), [ids.refuted]);
     assert.deepEqual(await keys({ query: "8080" }), [ids.verified]);
     assert.deepEqual(await keys({ query: "没有这句" }), []);
+    assert.deepEqual(await keys({ query: "nginx 1.18" }), [ids.refuted], "every word is a substring match");
+    assert.deepEqual(await keys({ query: "nginx 8080" }), [], "a mention narrows as words are typed, no word may miss");
 
     const refuted = await resolve(ids.refuted);
     assert.deepEqual(refuted, {
@@ -125,6 +127,12 @@ test("code @ references (D8): the manifest declares ref and pattern; knowledge e
         (await call("mention.search", { query: "n", limit: 8 })).items.map((item) => item.key),
         ["n3", "n2", "n1"],
     );
+    assert.deepEqual(
+        (await call("mention.search", { query: "n2 nginx", limit: 8 })).items.map((item) => item.key),
+        ["n2"],
+        "the short code and the title are matched together, word by word",
+    );
+    assert.deepEqual((await call("mention.search", { query: "n2 8080", limit: 8 })).items, []);
     assert.equal(await byCode("n9"), undefined, "no node or criterion has this code");
     assert.equal(await byCode("n2", 8), undefined, "the code belongs to another workspace");
 
@@ -231,6 +239,12 @@ test("per-kind @ references: one each for finding, hypothesis, task, log, resour
     assert.equal(found.label, "后台未授权访问");
     assert.match(found.hint, /^f\d+ · 有效$/);
     assert.deepEqual((await search("finding", "没有这句")).items, []);
+    assert.deepEqual(
+        (await search("finding", "后台 未授权")).items.map((item) => item.key),
+        [ids.finding],
+    );
+    assert.deepEqual((await search("finding", "后台 没有这句")).items, [], "every word must match");
+    assert.deepEqual((await search("finding", "title")).items, [], "a JSON key name of the stub is not searched");
     const finding = await resolve("finding", ids.finding);
     assert.match(finding.content, /^Finding f\d+: 后台未授权访问\nSummary: 8080 后台不用登录就能进\nStatus: Valid$/);
     assert.equal(finding.meta.kind, "finding");

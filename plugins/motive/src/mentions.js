@@ -16,10 +16,14 @@ const clipLabel = (value) => clipText(value.replace(/\s+/gu, " "), LABEL_CHARS);
 const kindName = (kind, locale) => (localeOf(locale) === EN ? KIND_EN[kind] : KIND_NAMES[kind]) ?? kind;
 const labelOf = (knowledge) => clipLabel(knowledge.claim);
 const knowledgeText = (knowledge, locale) => statusText(knowledge.status, locale);
-const queryText = (query) =>
+/** 联想的输入按空白分词, 每个词都须以子串命中 (越打越窄). */
+const termsOf = (query) =>
     String(query ?? "")
         .trim()
-        .toLowerCase();
+        .toLowerCase()
+        .split(/\s+/u)
+        .filter(Boolean);
+const hitsAll = (terms, text) => terms.every((term) => text.toLowerCase().includes(term));
 const limitOf = (limit) => (Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_LIMIT);
 
 /** mention.resolve 批量解析包装 (未初始化或已删除工作空间返回空表). */
@@ -42,11 +46,12 @@ export function knowledgeMention(stores) {
         async search(_ctx, { query, limit, workspace_id: workspaceID, locale }) {
             const store = stores.existing(workspaceID);
             if (!store) return { items: [] };
-            const { items } = await searchRecords(store, KNOWLEDGE, {
-                query: String(query ?? ""),
-                limit: limitOf(limit),
-                include_cold: true,
-            });
+            const { items } = await searchRecords(
+                store,
+                KNOWLEDGE,
+                { query: String(query ?? ""), limit: limitOf(limit), include_cold: true },
+                { all: true },
+            );
             return {
                 items: items.map((row) => ({
                     key: row.node_id,
@@ -87,14 +92,14 @@ export function refMention(stores, { refNode, refNodes }) {
     return {
         async search(_ctx, { query, limit, workspace_id: workspaceID, locale }) {
             const store = stores.existing(workspaceID);
-            const text = queryText(query);
+            const terms = termsOf(query);
             const items = [];
             const list = store ? await entriesOf(store) : { entries: [], nodes: [] };
             for (const [index, entry] of list.entries.entries()) {
                 if (items.length >= limitOf(limit)) break;
                 list.nodes[index] ??= await entry.read();
                 const node = list.nodes[index];
-                if (!text || node.short_id.startsWith(text) || node.title.toLowerCase().includes(text))
+                if (hitsAll(terms, `${node.short_id} ${node.title}`))
                     items.push({ key: node.short_id, label: label(node), hint: hint(node, locale) });
             }
             return { items };
@@ -133,11 +138,12 @@ export function recordMention(stores, type, { searchRecords, recordBrief }) {
         async search(_ctx, { query, limit, workspace_id: workspaceID, locale }) {
             const store = stores.existing(workspaceID);
             if (!store) return { items: [] };
-            const { items } = await searchRecords(store, type, {
-                query: String(query ?? ""),
-                limit: limitOf(limit),
-                include_cold: true,
-            });
+            const { items } = await searchRecords(
+                store,
+                type,
+                { query: String(query ?? ""), limit: limitOf(limit), include_cold: true },
+                { all: true },
+            );
             return {
                 items: items.map((row) => ({
                     key: row.node_id,
@@ -186,18 +192,11 @@ export function hostAssetMention(stores, type) {
         async search(_ctx, { query, limit, workspace_id: workspaceID }) {
             const store = stores.existing(workspaceID);
             if (!store) return { items: [] };
-            const terms = String(query ?? "")
-                .trim()
-                .toLowerCase()
-                .split(/\s+/u)
-                .filter(Boolean);
+            const terms = termsOf(query);
             const matched = (
                 await Array.fromAsync((await nodesOf(store)).reverse(), async (node) => await viewOf(store, node))
             )
-                .filter((view) => {
-                    const hay = `${view.label}\n${view.detail}`.toLowerCase();
-                    return terms.every((term) => hay.includes(term));
-                })
+                .filter((view) => hitsAll(terms, `${view.label}\n${view.detail}`))
                 .slice(0, limitOf(limit));
             return { items: matched.map((view) => ({ key: view.id, label: clipLabel(view.label), hint: hint(view) })) };
         },
