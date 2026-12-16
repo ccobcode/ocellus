@@ -524,6 +524,7 @@ export const failedRequests = [
     seq: 1,
     kind: "turn",
     format: "openai",
+    provider_id: 0,
     model,
     url: "https://api.example.test/v1",
     http_status: httpStatus,

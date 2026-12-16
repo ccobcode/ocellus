@@ -11,7 +11,7 @@ import { Skeleton } from "@ocellus/design";
 import { type T, type TKey, useT } from "@/i18n";
 import type { AgentFailedRequest, FailedRequestAttempt, FailedRequestCause } from "@/agent/lib/types";
 import { formatBytes, formatDuration, formatTime, formatTimeTZ } from "@ocellus/design";
-import { useFailedRequest } from "@/agent/lib/client";
+import { useFailedRequest, useProviders } from "@/agent/lib/client";
 import { cn } from "@ocellus/design";
 
 const FAILURE_CAUSES: Record<FailedRequestCause, [TKey, TKey]> = {
@@ -66,6 +66,7 @@ function Detail({ f, inSession }: { f: AgentFailedRequest; inSession: boolean })
     const req = React.useMemo(() => requestShape(f.request_body ?? ""), [f.request_body]);
     const retries = f.attempts.length - 1;
     const tailOnly = f.response_size > new Blob([f.response_body ?? ""]).size;
+    const provider = useProviders(f.provider_id > 0).data?.find((p) => p.id === f.provider_id);
 
     return (
         <div className="flex flex-col gap-5">
@@ -77,6 +78,7 @@ function Detail({ f, inSession }: { f: AgentFailedRequest; inSession: boolean })
                             <span className="font-mono select-text">{f.model}</span>
                         </Row>
                     ) : null}
+                    {provider ? <Row label={t("failure.provider")}>{provider.name}</Row> : null}
                     <Row label={t("failure.at")}>
                         <span className="tabular-nums">{formatTimeTZ(f.created_at)}</span>
                     </Row>

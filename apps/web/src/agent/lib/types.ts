@@ -461,6 +461,8 @@ export interface AgentFailedRequest {
     seq: number;
     kind: "turn" | "compaction";
     format: string;
+    /** 失败请求所用供应商的 id, 0 表示未记录. */
+    provider_id: number;
     model: string;
     url: string;
     http_status: number;

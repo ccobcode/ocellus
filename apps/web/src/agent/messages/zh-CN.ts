@@ -53,6 +53,7 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
     "failure.at": "时间",
     "failure.status": "状态",
     "failure.noResponse": "没有收到响应",
+    "failure.provider": "供应商",
     "failure.providerSaid": "供应商的错误信息",
     "failure.retries": "重试",
     "failure.retriedFailed.other": "重试{count}次后仍失败",

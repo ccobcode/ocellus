@@ -97,6 +97,7 @@ export const agentEn = {
     "failure.at": "Time",
     "failure.status": "Status",
     "failure.noResponse": "No response received",
+    "failure.provider": "Provider",
     "failure.providerSaid": "Provider's error",
     "failure.retries": "Retries",
     "failure.retriedFailed.one": "Failed after 1 retry",
