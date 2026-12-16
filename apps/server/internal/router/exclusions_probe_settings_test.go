@@ -333,7 +333,7 @@ func TestProbeSettingsAutoTriggerCascadeAndAutoSurveyE2E(t *testing.T) {
 				Username:     "postgres",
 				Password:     "pg-cascade",
 				SourcePath:   "/app/.env",
-				SourceMethod: "env_file",
+				SourceMethod: "process_env",
 			},
 			{
 				Kind:         "aws",
@@ -341,7 +341,7 @@ func TestProbeSettingsAutoTriggerCascadeAndAutoSurveyE2E(t *testing.T) {
 				Username:     "AKIA9876543210CASC01",
 				Password:     "aws-secret-cascade",
 				SourcePath:   "/app/.env",
-				SourceMethod: "env_file",
+				SourceMethod: "process_env",
 			},
 		},
 	}, nil); code != http.StatusOK {

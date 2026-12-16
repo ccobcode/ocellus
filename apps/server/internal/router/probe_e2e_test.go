@@ -262,7 +262,7 @@ func TestNetworksProbeRulesAndRealNodeProbeE2E(t *testing.T) {
 			Username:     "app",
 			Password:     "pg-pass-123",
 			SourcePath:   "/srv/app/.env",
-			SourceMethod: "env_file",
+			SourceMethod: "process_env",
 		}},
 	}, nil); code != http.StatusOK {
 		t.Fatalf("complete ssh probe = %d", code)

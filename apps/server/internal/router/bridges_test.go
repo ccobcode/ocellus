@@ -678,7 +678,7 @@ func TestFootholdRoutesAreComputedNotPersistedE2E(t *testing.T) {
 			Username:     "root",
 			Password:     "mysql-pass",
 			SourcePath:   "/etc/app.env",
-			SourceMethod: "env_file",
+			SourceMethod: "process_env",
 		}},
 	}, nil); code != http.StatusOK {
 		t.Fatalf("complete ssh probe = %d", code)
