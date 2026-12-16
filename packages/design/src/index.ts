@@ -150,6 +150,7 @@ export {
     paneList,
     rowAction,
     rowMeta,
+    searchWidth,
     statusLabel,
     tabCloseFocus,
     tabFocus,

@@ -42,6 +42,7 @@ import {
     Segmented,
     Skeleton,
     cn,
+    searchWidth,
 } from "@ocellus/design";
 import {
     changeText,
@@ -68,7 +69,7 @@ import {
 } from "./data";
 import { automatorOff, displayNodeOf, isNewSince, nodeDisplayState } from "./workbench-model";
 import { matchesSearch, searchQuery, titleStarts } from "./search-model";
-import { SEARCH_WIDTH, SearchField } from "./search-field";
+import { SearchField } from "./search-field";
 import { NodeView } from "./node-view";
 import { LaneLayout } from "./graph3d/layout";
 import { CATS, LENSES, NONE, catCards, laneOrder, lensCards, lensOf, readGraph, seconds } from "./chain-model";
@@ -454,7 +455,7 @@ function GraphSearch({ data, m, folded, onPick, inputRef }) {
             value={query}
             label={t("graph.searchNodes")}
             inputRef={inputRef}
-            className={SEARCH_WIDTH}
+            className={searchWidth}
             onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
             onFocus={() => setOpen(true)}
             onChange={(text) => {

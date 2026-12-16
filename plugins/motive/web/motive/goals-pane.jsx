@@ -22,11 +22,12 @@ import {
     TimeCell,
     TitleCell,
     cn,
+    searchWidth,
     useLocalList,
 } from "@ocellus/design";
 import { openNode, post, put, useGoalOptions, useMotiveGoals, useTeamOptions, useTeamState } from "./data";
 import { useResetOnOpen } from "./dialog-reset";
-import { SEARCH_WIDTH, SearchField } from "./search-field";
+import { SearchField } from "./search-field";
 import { NewTaskDialog } from "./tasks-pane";
 import { KIND_ICON, Shape, StatusCell } from "./node-mark";
 import { PAGE_SIZE } from "./workbench-model";
@@ -411,7 +412,7 @@ export function GoalsPane({ workspaceID, openTab }) {
                             event.preventDefault();
                             event.stopPropagation();
                         }}
-                        className={SEARCH_WIDTH}
+                        className={searchWidth}
                     />
                 }
                 filters={

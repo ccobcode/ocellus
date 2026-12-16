@@ -14,12 +14,13 @@ import {
     TimeCell,
     TitleCell,
     cn,
+    searchWidth,
     useLocalList,
 } from "@ocellus/design";
 import { CATEGORIES, kindLabel, shortID } from "./kind-meta";
 import { openNode, useTeamState, useSinceLast, useWorkbench } from "./data";
 import { filterBoard, searchQuery } from "./search-model";
-import { SEARCH_WIDTH, SearchField } from "./search-field";
+import { SearchField } from "./search-field";
 import { Shape, StatusCell, kindIcon } from "./node-mark";
 import { labels, t } from "./i18n";
 import {
@@ -294,7 +295,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
                 event.preventDefault();
                 event.stopPropagation();
             }}
-            className={SEARCH_WIDTH}
+            className={searchWidth}
         />
     );
     const frame = ({ sub = null, create = null, body }) => (

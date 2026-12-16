@@ -21,6 +21,8 @@ export const titleLink = "rounded-xs text-foreground underline-offset-3 hover:un
 /** 文内次级对象引用链接样式. */
 export const textLink =
     "rounded-sm text-link underline-offset-3 transition-colors hover:text-foreground hover:underline focus-ring";
+/** 页头搜索框的宽度 (台账 FilterBar 与插件页头共用): 宽 20rem, 不超过父宽, 窄屏占满一行. */
+export const searchWidth = "w-80 max-w-full max-md:w-full";
 export const navLabel = "px-2.5 pb-1 text-xs font-medium text-subtle-foreground";
 export const listItemAction =
     "grid size-6 shrink-0 place-items-center rounded-md text-subtle-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground focus-ring";
