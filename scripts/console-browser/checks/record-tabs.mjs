@@ -1,6 +1,6 @@
 // - a badge in its own column hugs its word; a host's and an asset's detail page is one header line, the block of the
-//   record's facts and one row of tabs for the sections it fills; on a phone a table scrolls in its own box under its
-//   pinned first column;
+//   record's facts and one row of tabs for the sections it fills; on a phone a table scrolls in its own box, the first
+//   column with the rest;
 import assert from "node:assert/strict";
 import { findings, pathRows, reconHosts } from "../fixtures/ocellus.mjs";
 import { failedRequests } from "../fixtures/runtime.mjs";
@@ -114,7 +114,7 @@ export default async function ({ evaluate, wait, open, resize }) {
         failedRequests.map((f) => f.model),
     );
 
-    // On a phone the table scrolls in its own box under a pinned first column, which is the path
+    // On a phone the table scrolls in its own box and the first column, which is the path, scrolls with the rest
     await resize(390, 844, true);
     await open("/paths");
     await show("/api/v1/orders", "the paths on a phone");
@@ -123,7 +123,7 @@ export default async function ({ evaluate, wait, open, resize }) {
         rows,
         pathRows.map((p) => p.path),
     );
-    const pinned = await evaluate(`(()=>{
+    const scrolled = await evaluate(`(()=>{
             const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
             const box=main.querySelector('[data-table] .overflow-auto');
             const path=[...main.querySelectorAll('[data-table] tbody *')].find((e)=>e.childElementCount===0&&e.textContent==="/api/v1/orders");
@@ -135,8 +135,8 @@ export default async function ({ evaluate, wait, open, resize }) {
                 page:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth};
         })()`);
     expect(
-        pinned.scroll > 0 && pinned.moved === 0 && pinned.page <= 1,
-        `390 /paths: the table scrolls in its own box under the pinned path, the page does not (${JSON.stringify(pinned)})`,
+        scrolled.scroll > 0 && scrolled.moved === -Math.min(200, scrolled.scroll) && scrolled.page <= 1,
+        `390 /paths: the table scrolls in its own box with its first column, the page does not (${JSON.stringify(scrolled)})`,
     );
     await resize(1440, 900);
     assert.deepEqual(misses, [], "one value per column: record-tabs");

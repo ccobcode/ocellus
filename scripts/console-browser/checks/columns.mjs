@@ -1,7 +1,7 @@
 // - one value per column: where rows differ in what sits before a value (an HTTP method, a status code or none, a target or
 //   port of another width before a transport, a scope or relation badge, a username, an ASN, a severity seal or host kind in
 //   a list, a model of any length), each value still starts on one line in every row, under a header of its own; on a phone
-//   the paths table scrolls in its own box under the pinned path;
+//   the paths table scrolls in its own box, the path with the rest;
 // - the root ledgers (resources, paths) are tables only: an organization column is always a link to that organization's
 //   tab of the ledger's kind, no row is clickable as a whole (a record opens from its title, a path's host is a link), and a
 //   sortable column header cycles ascending, descending and the default order (by id), asking the server each time;

@@ -1,15 +1,13 @@
 import type * as React from "react";
 import { cn, selectedIn } from "../utils.js";
 
-/** 刻线表格原语: 首列 sticky 吸附, 行底色经 --row-bg 下发给单元格以确保吸附首列与同行同步换色. */
+/** 刻线表格原语: 各列随表格整体横向滚动 (不吸附首列), 行底色经 --row-bg 由单元格绘制. */
 function Table({ className, ...props }: React.ComponentProps<"table">) {
     return (
         <table
             data-slot="table"
             className={cn(
                 "isolate w-full table-fixed border-separate border-spacing-0 text-sm",
-                "[&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:z-20 [&_td:first-child]:sticky [&_td:first-child]:left-0 [&_td:first-child]:z-[1]",
-                "max-md:[&_th:first-child]:shadow-[1px_0_0_var(--border)] max-md:[&_td:first-child]:shadow-[1px_0_0_var(--border)]",
                 "[&_th:first-child]:pl-2 [&_td:first-child]:pl-2 [&_th:last-child]:pr-2 [&_td:last-child]:pr-2",
                 className,
             )}
