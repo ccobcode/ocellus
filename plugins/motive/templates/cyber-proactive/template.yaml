@@ -31,7 +31,7 @@ roles:
           - ocellus__finding_search
           - ocellus__finding_get
           - ocellus__fingerprint_search
-          - ocellus__fingerprint_intake_create
+          - ocellus__fingerprint_intake_upsert
           - ocellus__expkit_search
           - ocellus__expkit_get
           - ocellus__expkit_intake_create
@@ -136,7 +136,7 @@ roles:
           - ocellus__path_upsert
           - ocellus__resource_search
           - ocellus__resource_get
-          - ocellus__resource_create
+          - ocellus__resource_upsert
           - ocellus__resource_update
           - ocellus__finding_search
           - ocellus__finding_get
@@ -226,7 +226,7 @@ roles:
           - ocellus__path_upsert
           - ocellus__resource_search
           - ocellus__resource_get
-          - ocellus__resource_create
+          - ocellus__resource_upsert
           - ocellus__resource_update
           - ocellus__finding_search
           - ocellus__finding_get
@@ -287,7 +287,7 @@ roles:
           - ocellus__path_upsert
           - ocellus__resource_search
           - ocellus__resource_get
-          - ocellus__resource_create
+          - ocellus__resource_upsert
           - ocellus__resource_update
           - ocellus__finding_search
           - ocellus__finding_get

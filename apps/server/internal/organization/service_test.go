@@ -157,7 +157,7 @@ func TestOrganizationDeleteRunsParticipantsInOneTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "203.0.113.7"}); err != nil {
+	if _, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "203.0.113.7"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.Delete(ctx, admin, org.ID); err == nil || err.Error() != "boom" {
@@ -229,11 +229,11 @@ func TestExclusionCreateIsIdempotentByNaturalKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = svc.Delete(context.Background(), admin, org.ID) })
-	first, created, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "198.51.100.9", Reason: "customer"})
+	first, created, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "198.51.100.9", Reason: "customer"})
 	if err != nil || !created || first.Pattern != "198.51.100.9/32" {
 		t.Fatalf("create = %+v, %v, %v", first, created, err)
 	}
-	again, created, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "198.51.100.9/32"})
+	again, created, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "198.51.100.9/32"})
 	if err != nil || created || again.ID != first.ID {
 		t.Fatalf("repeat = %+v, %v, %v; want the existing rule", again, created, err)
 	}
@@ -244,7 +244,7 @@ func TestExclusionCreateIsIdempotentByNaturalKey(t *testing.T) {
 	if m, _ := svc.MatchExclusion(ctx, org.ID, rule.ExclusionActionAll, "198.51.100.9"); m == nil {
 		t.Fatal("the new rule is not in effect after the commit")
 	}
-	if _, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: 1 << 50, Pattern: "198.51.100.9"}); !errors.Is(err, ErrNotFound) {
+	if _, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: 1 << 50, Pattern: "198.51.100.9"}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("create for a missing organization = %v", err)
 	}
 }
@@ -259,7 +259,7 @@ func TestExclusionUpdateIsPatchWithExplicitClear(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = svc.Delete(context.Background(), admin, org.ID) })
 	exp := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
-	e, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "192.0.2.0/24", Category: "legal", Reason: "contract", ExpiresAt: &exp})
+	e, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "192.0.2.0/24", Category: "legal", Reason: "contract", ExpiresAt: &exp})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestExclusionUpdateIsPatchWithExplicitClear(t *testing.T) {
 	if len(all) != 3 || fmt.Sprint(all[2].Entry.Detail["fields"]) != "[reason expires_at]" {
 		t.Fatalf("journal = %+v, want created and two updates (the repeat is a no-op)", all)
 	}
-	dup, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "192.0.3.0/24"})
+	dup, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "192.0.3.0/24"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +303,7 @@ func TestExclusionDeleteIsJournaled(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = svc.Delete(context.Background(), admin, org.ID) })
-	e, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "evil.example"})
+	e, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "evil.example"})
 	if err != nil {
 		t.Fatal(err)
 	}

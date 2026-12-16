@@ -400,7 +400,7 @@ func New(d Deps) (http.Handler, error) {
 		if !httpx.DecodeStrict(w, r, &in) {
 			return
 		}
-		res, err := d.Resources.Create(r.Context(), operator(r), in)
+		res, err := d.Resources.Upsert(r.Context(), operator(r), in)
 		if err != nil {
 			resourceErrors.Fail(w, err)
 			return

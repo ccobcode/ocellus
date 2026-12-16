@@ -91,7 +91,7 @@ const remainingText = (item) =>
 /** task_finish 仅收摘要与剩余项, 误填的过程产物在此映射提示对应写回工具. */
 const RECORD_TOOLS = {
     knowledge: "knowledge_create",
-    resources: "ocellus__resource_create",
+    resources: "ocellus__resource_upsert",
     knowledge_updates: "knowledge_invalidate",
     findings: "ocellus__finding_create",
 };

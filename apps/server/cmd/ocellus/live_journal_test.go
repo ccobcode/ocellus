@@ -67,11 +67,11 @@ func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 		t.Fatal(err)
 	}
 	hostID := a.HostID
-	parent, err := svc.Resources.Create(ctx, session, resource.NewInput{OrganizationID: org.ID, Kind: "ssh", Username: "root", Password: "first-secret", HostID: hostID})
+	parent, err := svc.Resources.Upsert(ctx, session, resource.NewInput{OrganizationID: org.ID, Kind: "ssh", Username: "root", Password: "first-secret", HostID: hostID})
 	if err != nil {
 		t.Fatal(err)
 	}
-	child, err := svc.Resources.Create(ctx, session, resource.NewInput{OrganizationID: org.ID, Kind: "ssh", Username: "deploy", Password: "NEVER-IN-MOTIVE",
+	child, err := svc.Resources.Upsert(ctx, session, resource.NewInput{OrganizationID: org.ID, Kind: "ssh", Username: "deploy", Password: "NEVER-IN-MOTIVE",
 		HostID: hostID, Provenance: &resource.Provenance{Method: "file", ResourceID: parent.Resource.ID}})
 	if err != nil {
 		t.Fatal(err)

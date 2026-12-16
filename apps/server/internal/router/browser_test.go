@@ -137,7 +137,7 @@ func TestBrowserRoutesLifecycleTakeoverScreenAndInput(t *testing.T) {
 		!strings.Contains(rec.Body.String(), `"args":{"error":"\"nope\" not found in this organization or globally"}`) {
 		t.Fatalf("open through an unknown bridge: %d %s", rec.Code, rec.Body.String())
 	}
-	if _, _, err := e.svc.Organizations.CreateExclusion(context.Background(), admin, organization.ExclusionInput{OrganizationID: org.ID, Pattern: "blocked.example.com"}); err != nil {
+	if _, _, err := e.svc.Organizations.UpsertExclusion(context.Background(), admin, organization.ExclusionInput{OrganizationID: org.ID, Pattern: "blocked.example.com"}); err != nil {
 		t.Fatal(err)
 	}
 	rec = httptest.NewRecorder()

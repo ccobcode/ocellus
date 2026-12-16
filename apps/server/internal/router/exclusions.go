@@ -55,7 +55,7 @@ func mountExclusions(mux *http.ServeMux, d Deps) {
 		if !httpx.DecodeStrict(w, r, &in) {
 			return
 		}
-		item, _, err := d.Organizations.CreateExclusion(r.Context(), operator(r), in)
+		item, _, err := d.Organizations.UpsertExclusion(r.Context(), operator(r), in)
 		if err != nil {
 			organizationErrors.Fail(w, err)
 			return

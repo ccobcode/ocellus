@@ -23,8 +23,8 @@ func TestCachedExclusionSetDropsExpiredRule(t *testing.T) {
 	defer func() { _ = svc.Delete(context.Background(), admin, org.ID) }()
 
 	exp := time.Now().Add(time.Second)
-	if _, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "203.0.113.0/24", ExpiresAt: &exp}); err != nil {
-		t.Fatalf("CreateExclusion: %v", err)
+	if _, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "203.0.113.0/24", ExpiresAt: &exp}); err != nil {
+		t.Fatalf("UpsertExclusion: %v", err)
 	}
 	if m, err := svc.MatchExclusion(ctx, org.ID, rule.ExclusionActionAll, "203.0.113.5"); err != nil || m == nil {
 		t.Fatalf("MatchExclusion before expiry = %+v, %v; want a match", m, err)
@@ -60,7 +60,7 @@ func TestExclusionActionGatesOnlyItsAction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "*.aliyuncs.com", Action: "survey"})
+	e, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{OrganizationID: org.ID, Pattern: "*.aliyuncs.com", Action: "survey"})
 	if err != nil || e.Action != rule.ExclusionActionSurvey {
 		t.Fatalf("create a survey-only rule = %+v, %v", e, err)
 	}
@@ -89,7 +89,7 @@ func TestExclusionActionGatesOnlyItsAction(t *testing.T) {
 		t.Fatalf("import with an action = %+v, %v", items, err)
 	}
 
-	if _, _, err := svc.CreateExclusion(ctx, admin, ExclusionInput{Pattern: "probe-only-" + uniqueName("x") + ".example", Action: "probe"}); err != nil {
+	if _, _, err := svc.UpsertExclusion(ctx, admin, ExclusionInput{Pattern: "probe-only-" + uniqueName("x") + ".example", Action: "probe"}); err != nil {
 		t.Fatal(err)
 	}
 	clone, err := svc.Create(ctx, admin, uniqueName("ExclusionActionClone"), "")

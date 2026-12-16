@@ -47,8 +47,8 @@ func keyTaken(n Network) error {
 		Key: "network.keyTaken", Args: map[string]any{"network": n.Key, "organization_id": *n.OrganizationID}}
 }
 
-// CreateNetwork 为组织幂等创建私网平面 private:<slug>; 同键归属其余组织或无主时返回 409.
-func (s *Service) CreateNetwork(ctx context.Context, by journal.Actor, in NetworkCreateInput) (Network, bool, error) {
+// UpsertNetwork 按键为组织写入私网平面 private:<slug>: 已是本组织的平面时返回既有行与 created=false, 同键归属其余组织或无主时返回 409.
+func (s *Service) UpsertNetwork(ctx context.Context, by journal.Actor, in NetworkUpsertInput) (Network, bool, error) {
 	if in.OrganizationID <= 0 {
 		return Network{}, false, invalidf("organization_id is required for a private network")
 	}

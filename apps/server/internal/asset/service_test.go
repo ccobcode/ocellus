@@ -151,7 +151,7 @@ func (f *fixture) org(t *testing.T, prefix string) int64 {
 
 func (f *fixture) exclude(t *testing.T, org int64, pattern string) {
 	t.Helper()
-	if _, _, err := f.orgs.CreateExclusion(context.Background(), admin, organization.ExclusionInput{OrganizationID: org, Pattern: pattern}); err != nil {
+	if _, _, err := f.orgs.UpsertExclusion(context.Background(), admin, organization.ExclusionInput{OrganizationID: org, Pattern: pattern}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -176,7 +176,7 @@ func ops(cs []journal.Committed) []string {
 // network 建组织的一张私网.
 func (f *fixture) network(t *testing.T, org int64, slug string) Network {
 	t.Helper()
-	n, _, err := f.svc.CreateNetwork(context.Background(), admin, NetworkCreateInput{OrganizationID: org, Slug: fmt.Sprintf("%s-%d", slug, time.Now().UnixNano())})
+	n, _, err := f.svc.UpsertNetwork(context.Background(), admin, NetworkUpsertInput{OrganizationID: org, Slug: fmt.Sprintf("%s-%d", slug, time.Now().UnixNano())})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -446,16 +446,16 @@ func TestNetworkCreateIsIdempotentForSameOwnerAndConflictsOtherwise(t *testing.T
 	ctx := context.Background()
 	a, b := f.org(t, "NetCreateA"), f.org(t, "NetCreateB")
 	slug := fmt.Sprintf("hq-%d", time.Now().UnixNano())
-	n, created, err := f.svc.CreateNetwork(ctx, admin, NetworkCreateInput{OrganizationID: a, Slug: slug})
+	n, created, err := f.svc.UpsertNetwork(ctx, admin, NetworkUpsertInput{OrganizationID: a, Slug: slug})
 	if err != nil || !created {
 		t.Fatalf("create = %+v, %v, %v", n, created, err)
 	}
-	again, created, err := f.svc.CreateNetwork(ctx, admin, NetworkCreateInput{OrganizationID: a, Slug: slug})
+	again, created, err := f.svc.UpsertNetwork(ctx, admin, NetworkUpsertInput{OrganizationID: a, Slug: slug})
 	if err != nil || created || again.ID != n.ID {
 		t.Fatalf("repeat = %+v, %v, %v", again, created, err)
 	}
 	var conflict ConflictError
-	if _, _, err := f.svc.CreateNetwork(ctx, admin, NetworkCreateInput{OrganizationID: b, Slug: slug}); !errors.As(err, &conflict) || conflict.Key != "network.keyTaken" {
+	if _, _, err := f.svc.UpsertNetwork(ctx, admin, NetworkUpsertInput{OrganizationID: b, Slug: slug}); !errors.As(err, &conflict) || conflict.Key != "network.keyTaken" {
 		t.Fatalf("other owner = %v", err)
 	}
 	if got := ops(f.entries(t, journal.KindNetwork, n.ID)); fmt.Sprint(got) != fmt.Sprintf("[%d:created]", a) {
@@ -464,10 +464,10 @@ func TestNetworkCreateIsIdempotentForSameOwnerAndConflictsOtherwise(t *testing.T
 	if err := f.orgs.Delete(ctx, admin, a); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := f.svc.CreateNetwork(ctx, admin, NetworkCreateInput{OrganizationID: b, Slug: slug}); !errors.As(err, &conflict) || conflict.Key != "network.ownerless" {
+	if _, _, err := f.svc.UpsertNetwork(ctx, admin, NetworkUpsertInput{OrganizationID: b, Slug: slug}); !errors.As(err, &conflict) || conflict.Key != "network.ownerless" {
 		t.Fatalf("ownerless = %v", err)
 	}
-	if _, _, err := f.svc.CreateNetwork(ctx, admin, NetworkCreateInput{OrganizationID: 1 << 50, Slug: slug + "-x"}); err == nil {
+	if _, _, err := f.svc.UpsertNetwork(ctx, admin, NetworkUpsertInput{OrganizationID: 1 << 50, Slug: slug + "-x"}); err == nil {
 		t.Fatal("created a network for a missing organization")
 	}
 }
@@ -706,7 +706,7 @@ func TestDeleteAssetRemovesIDFromFindingsAndIntakes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	intake, _, err := f.svc.CreateFingerprintIntake(ctx, admin, CreateFingerprintIntakeInput{Name: fmt.Sprintf("Svc %d", time.Now().UnixNano()), Rationale: "seen", SourceAssetIDs: []int64{a.Asset.ID, keep.Asset.ID}})
+	intake, _, err := f.svc.UpsertFingerprintIntake(ctx, admin, UpsertFingerprintIntakeInput{Name: fmt.Sprintf("Svc %d", time.Now().UnixNano()), Rationale: "seen", SourceAssetIDs: []int64{a.Asset.ID, keep.Asset.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -767,7 +767,7 @@ func TestMergeNetworksRebindsEveryReferrer(t *testing.T) {
 	srcLoop := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: srcLocal.Key + "/127.0.0.1"}, SourceHostID: srcHost.ID}).Host
 	dstLoop := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: dstLocal.Key + "/127.0.0.1"}, SourceHostID: dstHost.ID}).Host
 
-	intake, _, err := f.svc.CreateFingerprintIntake(ctx, admin, CreateFingerprintIntakeInput{Name: fmt.Sprintf("Merge %d", time.Now().UnixNano()), Rationale: "x",
+	intake, _, err := f.svc.UpsertFingerprintIntake(ctx, admin, UpsertFingerprintIntakeInput{Name: fmt.Sprintf("Merge %d", time.Now().UnixNano()), Rationale: "x",
 		SourceAssetIDs: []int64{newSSH.Asset.ID, oldSSH.Asset.ID, onlySrc.Asset.ID}})
 	if err != nil {
 		t.Fatal(err)
@@ -1022,16 +1022,16 @@ func draftItem(t *testing.T, d FingerprintDraft) json.RawMessage {
 func TestApproveFingerprintIntakeKeepsAuthoringWhenFormStartFails(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
-	intake, created, err := f.svc.CreateFingerprintIntake(ctx, journal.Session(11, 0, ""), CreateFingerprintIntakeInput{Name: fmt.Sprintf("Approve %d", time.Now().UnixNano()), Rationale: "seen twice"})
+	intake, created, err := f.svc.UpsertFingerprintIntake(ctx, journal.Session(11, 0, ""), UpsertFingerprintIntakeInput{Name: fmt.Sprintf("Approve %d", time.Now().UnixNano()), Rationale: "seen twice"})
 	if err != nil || !created || intake.SourceSessionID != 11 {
 		t.Fatalf("create = %+v, %v, %v", intake, created, err)
 	}
 	// 规则编写工作空间里不能提交录入 (与 Expkit 录入同一条规矩, 由 Service 把关)
-	if _, _, err := f.svc.CreateFingerprintIntake(ctx, journal.Session(12, 0, ""), CreateFingerprintIntakeInput{Name: "From The Lab", Rationale: "x",
+	if _, _, err := f.svc.UpsertFingerprintIntake(ctx, journal.Session(12, 0, ""), UpsertFingerprintIntakeInput{Name: "From The Lab", Rationale: "x",
 		SourceOrganizationID: organization.AuthorWorkspaceID}); !errors.As(err, new(InvalidError)) || !strings.Contains(err.Error(), "rule authoring workspace") {
 		t.Fatalf("intake from the author workspace = %v, want an invalid error naming the workspace", err)
 	}
-	if again, created, _ := f.svc.CreateFingerprintIntake(ctx, journal.Session(11, 0, ""), CreateFingerprintIntakeInput{Name: intake.Name, Rationale: "again"}); created || again.ID != intake.ID {
+	if again, created, _ := f.svc.UpsertFingerprintIntake(ctx, journal.Session(11, 0, ""), UpsertFingerprintIntakeInput{Name: intake.Name, Rationale: "again"}); created || again.ID != intake.ID {
 		t.Fatal("the same session's repeat created a second pending intake")
 	}
 	f.forms.startErr = errors.New("runtime busy")
@@ -1060,7 +1060,7 @@ func TestInstallFingerprintIntakeRequiresAuthoringAndSubmittedSnapshot(t *testin
 	f := newFixture(t)
 	ctx := context.Background()
 	n := time.Now().UnixNano()
-	intake, _, err := f.svc.CreateFingerprintIntake(ctx, admin, CreateFingerprintIntakeInput{Name: fmt.Sprintf("Install %d", n), Rationale: "x"})
+	intake, _, err := f.svc.UpsertFingerprintIntake(ctx, admin, UpsertFingerprintIntakeInput{Name: fmt.Sprintf("Install %d", n), Rationale: "x"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1124,7 +1124,7 @@ func TestInstallFingerprintIntakeRequiresAuthoringAndSubmittedSnapshot(t *testin
 func TestRejectFingerprintIntakeArchivesFormByReaction(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
-	intake, _, err := f.svc.CreateFingerprintIntake(ctx, admin, CreateFingerprintIntakeInput{Name: fmt.Sprintf("Reject %d", time.Now().UnixNano()), Rationale: "x"})
+	intake, _, err := f.svc.UpsertFingerprintIntake(ctx, admin, UpsertFingerprintIntakeInput{Name: fmt.Sprintf("Reject %d", time.Now().UnixNano()), Rationale: "x"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1292,7 +1292,7 @@ func TestResolveRefTxNumericRefsResolveOnlyToMembers(t *testing.T) {
 	if r := results[ip+":5432"]; r.Asset == nil || r.Asset.ID != world.Asset.ID {
 		t.Fatalf("address ref to an existing asset = %+v, want asset %d", r, world.Asset.ID)
 	}
-	priv, _, err := f.svc.CreateNetwork(ctx, admin, NetworkCreateInput{OrganizationID: org, Slug: fmt.Sprintf("ref-priv-%d", time.Now().UnixNano()), Name: "RefPriv"})
+	priv, _, err := f.svc.UpsertNetwork(ctx, admin, NetworkUpsertInput{OrganizationID: org, Slug: fmt.Sprintf("ref-priv-%d", time.Now().UnixNano()), Name: "RefPriv"})
 	if err != nil {
 		t.Fatal(err)
 	}

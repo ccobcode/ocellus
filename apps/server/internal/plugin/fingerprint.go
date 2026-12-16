@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/asset"
 )
 
-type fingerprintIntakeCreateIn struct {
+type fingerprintIntakeUpsertIn struct {
 	Name       string   `json:"name" jsonschema:"Unique human-readable fingerprint technology tag name for the new rule (1-64 chars, e.g. Apache Tomcat or Spring Boot)"`
 	Category   string   `json:"category,omitempty" jsonschema:"Component category: protocol, service, server, database, network, middleware, framework, cms, devops, app, or other"`
 	Rationale  string   `json:"rationale" jsonschema:"Why this component deserves a reusable fingerprint rule and how it differs from installed fingerprints"`
@@ -21,7 +21,7 @@ type fingerprintIntakeCreateIn struct {
 	AssetRefs  []string `json:"asset_refs,omitempty" jsonschema:"Optional matched asset references (asset IDs, host:port, or URLs) for traceability"`
 }
 
-func (fingerprintIntakeCreateIn) RefineSchema(s *jsonschema.Schema) {
+func (fingerprintIntakeUpsertIn) RefineSchema(s *jsonschema.Schema) {
 	s.Properties["category"].Enum = enumAny(asset.FingerprintCategories)
 }
 
@@ -54,8 +54,8 @@ func (p *Plugin) registerFingerprintTools(r *rt.Registrar) rt.ToolDef {
 		return jsonResult(page)
 	}))
 
-	r.AddTool("fingerprint_intake_create", p.fingerprintIntakeCreateTool())
-	r.MarkBase("fingerprint_intake_create")
+	r.AddTool("fingerprint_intake_upsert", p.fingerprintIntakeUpsertTool())
+	r.MarkBase("fingerprint_intake_upsert")
 
 	// fingerprint_validate 仅显式授予 ocellus:fingerprint-author 表单 Role (不标 ReadOnly 或 MarkBase).
 	validateTool := p.fingerprintValidateTool()
@@ -63,10 +63,10 @@ func (p *Plugin) registerFingerprintTools(r *rt.Registrar) rt.ToolDef {
 	return validateTool
 }
 
-func (p *Plugin) fingerprintIntakeCreateTool() rt.ToolDef {
+func (p *Plugin) fingerprintIntakeUpsertTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Create a fingerprint rule intake for human review when a reusable technology or product is not covered by installed fingerprints. Never include customer secrets, private keys, or internal hostnames; a human operator approves authoring and final installation.",
-	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in fingerprintIntakeCreateIn) rt.ToolResult {
+		Description: "Submit a fingerprint rule intake for human review when a reusable technology or product is not covered by installed fingerprints; submitting the same component again in the same session returns the pending intake instead of a new one. Never include customer secrets, private keys, or internal hostnames; a human operator approves authoring and final installation.",
+	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in fingerprintIntakeUpsertIn) rt.ToolResult {
 		var assetIDs []int64
 		for _, raw := range in.AssetRefs {
 			if strings.TrimSpace(raw) == "" {
@@ -78,7 +78,7 @@ func (p *Plugin) fingerprintIntakeCreateTool() rt.ToolDef {
 			}
 			assetIDs = append(assetIDs, aid)
 		}
-		intake, _, err := p.deps.Assets.CreateFingerprintIntake(ctx, p.actor(ctx, env), asset.CreateFingerprintIntakeInput{
+		intake, _, err := p.deps.Assets.UpsertFingerprintIntake(ctx, p.actor(ctx, env), asset.UpsertFingerprintIntakeInput{
 			Name:                 in.Name,
 			Category:             in.Category,
 			Rationale:            in.Rationale,

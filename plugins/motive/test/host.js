@@ -758,7 +758,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
             const items = await withStore(async (st) => await st.findings(), wsID);
             return { items, total: items.length, offset: 0, limit: 50, next_offset: null };
         }
-        if (short === "resource_create") {
+        if (short === "resource_upsert") {
             const seq = nextOcellusID++;
             const nodeID = `ocellus:resource:${seq}`;
             const kind = String(args.kind ?? "other").trim() || "other";

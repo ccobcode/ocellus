@@ -84,8 +84,8 @@ func intakeFinalized(r FingerprintIntake) error {
 	return ConflictError{Msg: fmt.Sprintf("fingerprint intake %d is already %s", r.ID, r.Status), Key: "intake.finalized", Args: map[string]any{"status": r.Status}}
 }
 
-// CreateFingerprintIntake 提交待审批指纹录入; 同会话同组件重复提交返回现有 pending 录入 (created=false).
-func (s *Service) CreateFingerprintIntake(ctx context.Context, by journal.Actor, in CreateFingerprintIntakeInput) (FingerprintIntake, bool, error) {
+// UpsertFingerprintIntake 提交待审批指纹录入, 身份为 (会话, 指纹键): 同会话同组件重复提交返回现有 pending 录入 (created=false); 没有会话的调用方 (操作员) 每次新增.
+func (s *Service) UpsertFingerprintIntake(ctx context.Context, by journal.Actor, in UpsertFingerprintIntakeInput) (FingerprintIntake, bool, error) {
 	f, err := normalizeIntake(in)
 	if err != nil {
 		return FingerprintIntake{}, false, err

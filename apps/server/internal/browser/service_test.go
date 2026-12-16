@@ -961,8 +961,8 @@ func (f fakeBridges) Ref(_ context.Context, _ int64, ref string) (BridgeRef, boo
 
 func (e *serviceEnv) exclude(t *testing.T, pattern string) {
 	t.Helper()
-	if _, _, err := e.orgs.CreateExclusion(context.Background(), operator, organization.ExclusionInput{OrganizationID: e.org.ID, Kind: rule.ExclusionKindDomain, Pattern: pattern, Reason: "out of scope"}); err != nil {
-		t.Fatalf("CreateExclusion: %v", err)
+	if _, _, err := e.orgs.UpsertExclusion(context.Background(), operator, organization.ExclusionInput{OrganizationID: e.org.ID, Kind: rule.ExclusionKindDomain, Pattern: pattern, Reason: "out of scope"}); err != nil {
+		t.Fatalf("UpsertExclusion: %v", err)
 	}
 }
 

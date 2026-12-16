@@ -22,8 +22,8 @@ func TestFingerprintLearningToolsAndAuthorRole(t *testing.T) {
 
 	// 1. AuthorWorkspaceID cannot create fingerprint intakes
 	authorEnv := &stubToolEnv{sessionID: 99, workspaceID: organization.AuthorWorkspaceID, outputLimit: 8000}
-	if res := p.fingerprintIntakeCreateTool().Call(ctx, authorEnv, json.RawMessage(`{"name":"X","rationale":"desc"}`)); !res.IsError || !strings.Contains(res.Output, "rule authoring workspace") {
-		t.Fatalf("expected fingerprint_intake_create rejected in AuthorWorkspaceID, got: %+v", res)
+	if res := p.fingerprintIntakeUpsertTool().Call(ctx, authorEnv, json.RawMessage(`{"name":"X","rationale":"desc"}`)); !res.IsError || !strings.Contains(res.Output, "rule authoring workspace") {
+		t.Fatalf("expected fingerprint_intake_upsert rejected in AuthorWorkspaceID, got: %+v", res)
 	}
 
 	// 2. An organization workspace creates a pending intake linked to the organization and session
@@ -33,11 +33,11 @@ func TestFingerprintLearningToolsAndAuthorRole(t *testing.T) {
 
 	org := h.org(t, "FingerprintPlug")
 	orgEnv := &stubToolEnv{sessionID: 12, workspaceID: org.ID, outputLimit: 8000}
-	createRes := p.fingerprintIntakeCreateTool().Call(ctx, orgEnv, json.RawMessage(fmt.Sprintf(
+	createRes := p.fingerprintIntakeUpsertTool().Call(ctx, orgEnv, json.RawMessage(fmt.Sprintf(
 		`{"name":%q,"category":"framework","rationale":"Distinct header","dsl_hint":"http.header=\"X-Demo\""}`, fpName,
 	)))
 	if createRes.IsError {
-		t.Fatalf("fingerprint_intake_create failed: %s", createRes.Output)
+		t.Fatalf("fingerprint_intake_upsert failed: %s", createRes.Output)
 	}
 	var createOut struct {
 		Intake asset.FingerprintIntake `json:"intake"`

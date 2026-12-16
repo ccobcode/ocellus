@@ -803,9 +803,9 @@ func (p probeResources) RecordProbeOutcome(ctx context.Context, by probe.Attribu
 	return applied, resourceErr(err)
 }
 
-func (p probeResources) Create(ctx context.Context, by probe.Attribution, organizationID int64, in probe.ExtractedInput) (int64, bool, error) {
+func (p probeResources) Upsert(ctx context.Context, by probe.Attribution, organizationID int64, in probe.ExtractedInput) (int64, bool, error) {
 	c := in.Resource
-	res, err := p.s.Resources.Create(ctx, by.Actor, resource.NewInput{
+	res, err := p.s.Resources.Upsert(ctx, by.Actor, resource.NewInput{
 		OrganizationID: organizationID, Kind: c.Kind, Title: c.Title, Address: c.Address, Username: c.Username, Password: c.Password,
 		Extra: c.Extra, Source: c.SourcePath, HostID: deref(in.HostID), NetworkID: deref(in.NetworkID),
 		Provenance:       &resource.Provenance{Method: c.SourceMethod, HostID: deref(in.SourceHostID), ResourceID: in.SourceResourceID},

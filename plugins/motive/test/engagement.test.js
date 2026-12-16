@@ -464,7 +464,7 @@ test("assignee works from the task input first and expands the link chain only w
         ]),
         "cp-assignee 的 Motive 工具: 按需展开的读取, 知识库, 日志, 主机与资产关联与交卷",
     );
-    for (const name of ["ocellus__resource_get", "ocellus__resource_create", "ocellus__finding_create"])
+    for (const name of ["ocellus__resource_get", "ocellus__resource_upsert", "ocellus__finding_create"])
         assert.ok(tools.includes(name), name);
     for (const name of ["SendMessage", "SessionList"]) assert.ok(tools.includes(name), name);
 });

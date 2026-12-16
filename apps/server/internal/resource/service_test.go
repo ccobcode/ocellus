@@ -182,9 +182,9 @@ func (f *fixture) create(in NewInput) Result {
 	if in.Kind == "" {
 		in.Kind = "ssh"
 	}
-	res, err := f.svc.Create(f.ctx, operatorActor, in)
+	res, err := f.svc.Upsert(f.ctx, operatorActor, in)
 	if err != nil {
-		f.t.Fatalf("Create(%+v): %v", in, err)
+		f.t.Fatalf("Upsert(%+v): %v", in, err)
 	}
 	return res
 }
@@ -237,7 +237,7 @@ func ptr[T any](v T) *T { return &v }
 
 // ---- 创建 ----
 
-func TestCreateDedupsAcrossAllEntries(t *testing.T) {
+func TestUpsertDedupsAcrossAllEntries(t *testing.T) {
 	f := newFixture(t)
 	hostID, ip := f.newHost(f.org, true)
 	in := NewInput{Kind: "ssh", Address: ip + ":22", Username: "root", Password: "s3cret"}
@@ -273,21 +273,21 @@ func TestCreateDedupsAcrossAllEntries(t *testing.T) {
 	}
 }
 
-func TestCreateConcurrentSameSecretCreatesOne(t *testing.T) {
+func TestUpsertConcurrentSameSecretCreatesOne(t *testing.T) {
 	f := newFixture(t)
 	var wg sync.WaitGroup
 	results := make([]Result, 6)
 	errs := make([]error, 6)
 	for i := range results {
 		wg.Go(func() {
-			results[i], errs[i] = f.svc.Create(f.ctx, operatorActor, NewInput{OrganizationID: f.org, Kind: "redis", Address: "203.0.113.9:6379", Password: "same"})
+			results[i], errs[i] = f.svc.Upsert(f.ctx, operatorActor, NewInput{OrganizationID: f.org, Kind: "redis", Address: "203.0.113.9:6379", Password: "same"})
 		})
 	}
 	wg.Wait()
 	created := 0
 	for i, r := range results {
 		if errs[i] != nil {
-			t.Fatalf("Create: %v", errs[i])
+			t.Fatalf("Upsert: %v", errs[i])
 		}
 		if r.Created {
 			created++
@@ -301,7 +301,7 @@ func TestCreateConcurrentSameSecretCreatesOne(t *testing.T) {
 	}
 }
 
-func TestCreateAdmitsToolHostAtomically(t *testing.T) {
+func TestUpsertAdmitsToolHostAtomically(t *testing.T) {
 	f := newFixture(t)
 	hostID, _ := f.newHost(f.org, false)
 	f.hosts.admit = func(ctx context.Context, tx *journal.Tx, org int64, _ string) (int64, string, error) {
@@ -311,9 +311,9 @@ func TestCreateAdmitsToolHostAtomically(t *testing.T) {
 	}
 	// 平面解析返回不存在的外键编号: 插入资源时失败, 前面的入组织写入必须随事务一起回滚.
 	f.nets.resolve = func(NetworkQuery) int64 { return 1 << 50 }
-	_, err := f.svc.Create(f.ctx, journal.Session(7, 0, ""), NewInput{OrganizationID: f.org, Kind: "ssh", Address: "x", Host: "h"})
+	_, err := f.svc.Upsert(f.ctx, journal.Session(7, 0, ""), NewInput{OrganizationID: f.org, Kind: "ssh", Address: "x", Host: "h"})
 	if err == nil {
-		t.Fatal("Create with a missing network FK succeeded")
+		t.Fatal("Upsert with a missing network FK succeeded")
 	}
 	var n int
 	if err := f.db.QueryRowContext(f.ctx, `SELECT count(*) FROM organization_hosts WHERE organization_id = $1 AND host_id = $2`, f.org, hostID).Scan(&n); err != nil {
@@ -328,16 +328,16 @@ func TestCreateAdmitsToolHostAtomically(t *testing.T) {
 	}
 }
 
-func TestCreateExcludedHostSkipped(t *testing.T) {
+func TestUpsertExcludedHostSkipped(t *testing.T) {
 	f := newFixture(t)
 	f.hosts.admit = func(context.Context, *journal.Tx, int64, string) (int64, string, error) { return 0, "excluded", nil }
-	res, err := f.svc.Create(f.ctx, journal.Session(9, 3, "task:t1:1"), NewInput{OrganizationID: f.org, Kind: "mysql",
+	res, err := f.svc.Upsert(f.ctx, journal.Session(9, 3, "task:t1:1"), NewInput{OrganizationID: f.org, Kind: "mysql",
 		Address: "db.example.test:3306", Username: "app", Password: "pw", Host: "db.example.test", BasisRefs: []string{"l3", " l3 "}})
 	if err != nil {
-		t.Fatalf("Create: %v", err)
+		t.Fatalf("Upsert: %v", err)
 	}
 	if !res.Created || res.Resource.HostID != nil || !slices.Equal(res.Skipped, []Skip{{Ref: "db.example.test", Reason: "excluded"}}) {
-		t.Fatalf("Create = %+v, want stored without a host and the ref skipped", res)
+		t.Fatalf("Upsert = %+v, want stored without a host and the ref skipped", res)
 	}
 	e := f.last(res.Resource.ID)
 	skipped, _ := e.Detail["skipped"].([]any)
@@ -347,19 +347,19 @@ func TestCreateExcludedHostSkipped(t *testing.T) {
 	}
 }
 
-func TestCreateRejectsMissingOrgAndNonMemberHost(t *testing.T) {
+func TestUpsertRejectsMissingOrgAndNonMemberHost(t *testing.T) {
 	f := newFixture(t)
-	_, err := f.svc.Create(f.ctx, operatorActor, NewInput{OrganizationID: 1 << 50, Kind: "ssh"})
+	_, err := f.svc.Upsert(f.ctx, operatorActor, NewInput{OrganizationID: 1 << 50, Kind: "ssh"})
 	if status, key := keyOf(err); status != http.StatusNotFound || key != "organization.notFound" {
-		t.Fatalf("Create in a missing organization = %v, want 404 organization.notFound", err)
+		t.Fatalf("Upsert in a missing organization = %v, want 404 organization.notFound", err)
 	}
-	_, err = f.svc.Create(f.ctx, operatorActor, NewInput{OrganizationID: f.org, Kind: "ssh", HostID: 1 << 50})
+	_, err = f.svc.Upsert(f.ctx, operatorActor, NewInput{OrganizationID: f.org, Kind: "ssh", HostID: 1 << 50})
 	if _, key := keyOf(err); key != "resource.hostNotMember" {
-		t.Fatalf("Create with a non-member host = %v, want resource.hostNotMember", err)
+		t.Fatalf("Upsert with a non-member host = %v, want resource.hostNotMember", err)
 	}
 }
 
-func TestCreateAnchorsOnlyHostAddresses(t *testing.T) {
+func TestUpsertAnchorsOnlyHostAddresses(t *testing.T) {
 	f := newFixture(t)
 	hostID, ip := f.newHost(f.org, true)
 	_, foreignIP := f.newHost(f.newOrg(), true)
@@ -383,7 +383,7 @@ func TestCreateAnchorsOnlyHostAddresses(t *testing.T) {
 	}
 }
 
-func TestCreateTombstoneKeepsDeletedSecretAway(t *testing.T) {
+func TestUpsertTombstoneKeepsDeletedSecretAway(t *testing.T) {
 	f := newFixture(t)
 	in := NewInput{Kind: "ssh", Address: "203.0.113.20:22", Username: "ops", Password: "old-key"}
 	first := f.create(in)
@@ -405,7 +405,7 @@ func TestCreateTombstoneKeepsDeletedSecretAway(t *testing.T) {
 	}
 }
 
-func TestCreateNormalizesDefaultPortsAndBackfillsEmptyFields(t *testing.T) {
+func TestUpsertNormalizesDefaultPortsAndBackfillsEmptyFields(t *testing.T) {
 	f := newFixture(t)
 	hostID, ip := f.newHost(f.org, true)
 	lanA, lanB := f.newNetwork(f.org), f.newNetwork(f.org)
@@ -452,9 +452,9 @@ func TestCreateNormalizesDefaultPortsAndBackfillsEmptyFields(t *testing.T) {
 	}
 }
 
-// TestCreateAdoptsTheTwinWhosePlaneIsUndecided: 除平面外身份相同的资源, 一边平面没定一边定了时是同一条: 给出平面的创建认下没定平面的
+// TestUpsertAdoptsTheTwinWhosePlaneIsUndecided: 除平面外身份相同的资源, 一边平面没定一边定了时是同一条: 给出平面的创建认下没定平面的
 // 那条并补上平面; 没给平面的创建认下恰好一条定了平面的; 两个平面各有一条时说不清, 另建一条.
-func TestCreateAdoptsTheTwinWhosePlaneIsUndecided(t *testing.T) {
+func TestUpsertAdoptsTheTwinWhosePlaneIsUndecided(t *testing.T) {
 	f := newFixture(t)
 	lanA, lanB := f.newNetwork(f.org), f.newNetwork(f.org)
 	in := NewInput{Kind: "mysql", Address: "10.9.9.9:3306", Username: "app", Password: "pw"}
@@ -484,16 +484,16 @@ func TestCreateAdoptsTheTwinWhosePlaneIsUndecided(t *testing.T) {
 	}
 }
 
-func TestCreateProvenanceMustBeInOrganization(t *testing.T) {
+func TestUpsertProvenanceMustBeInOrganization(t *testing.T) {
 	f := newFixture(t)
 	other := f.newOrg()
-	parent, err := f.svc.Create(f.ctx, operatorActor, NewInput{OrganizationID: other, Kind: "ssh", Address: "p"})
+	parent, err := f.svc.Upsert(f.ctx, operatorActor, NewInput{OrganizationID: other, Kind: "ssh", Address: "p"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = f.svc.Create(f.ctx, operatorActor, NewInput{OrganizationID: f.org, Kind: "mysql", Provenance: &Provenance{ResourceID: parent.Resource.ID}})
+	_, err = f.svc.Upsert(f.ctx, operatorActor, NewInput{OrganizationID: f.org, Kind: "mysql", Provenance: &Provenance{ResourceID: parent.Resource.ID}})
 	if !errors.Is(err, ErrInvalid) {
-		t.Fatalf("Create from another organization's resource = %v, want invalid", err)
+		t.Fatalf("Upsert from another organization's resource = %v, want invalid", err)
 	}
 	mine := f.create(NewInput{Address: "q"})
 	srcHost, _ := f.newHost(f.org, true)
@@ -811,7 +811,7 @@ func TestReconcileNetworksCollapsesIntoTheResolvedPlane(t *testing.T) {
 	if drop.NetworkID != nil {
 		t.Fatalf("fixture: %+v must have no plane", drop)
 	}
-	// 平面没定的同身份行 (Create 会认下, 这里直接写出存量里的样子).
+	// 平面没定的同身份行 (Upsert 会认下, 这里直接写出存量里的样子).
 	if _, err := f.db.ExecContext(f.ctx, `UPDATE resources SET username = 'app' WHERE id = $1`, drop.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -974,9 +974,9 @@ func (f *fixture) newNetwork(org int64) int64 {
 	return id
 }
 
-// TestCreateResolvesNetworkFromAddressHostAndSource: 登记时按地址的主机部分, 绑定的主机与读到它的主机推出平面, 写进行与流水;
+// TestUpsertResolvesNetworkFromAddressHostAndSource: 登记时按地址的主机部分, 绑定的主机与读到它的主机推出平面, 写进行与流水;
 // 服务商接口的资源按公网推.
-func TestCreateResolvesNetworkFromAddressHostAndSource(t *testing.T) {
+func TestUpsertResolvesNetworkFromAddressHostAndSource(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)
 	hostID, _ := f.newHost(f.org, true)
@@ -1078,8 +1078,8 @@ func TestRecordVerificationAnchorKeepsFittingNetwork(t *testing.T) {
 	}
 }
 
-// TestCreateRespectsTheTombstoneOfAPlaneTwin: 操作员在某个平面删掉的资源, 探针之后在没定平面的情况下再抽到它, 也不再建回来.
-func TestCreateRespectsTheTombstoneOfAPlaneTwin(t *testing.T) {
+// TestUpsertRespectsTheTombstoneOfAPlaneTwin: 操作员在某个平面删掉的资源, 探针之后在没定平面的情况下再抽到它, 也不再建回来.
+func TestUpsertRespectsTheTombstoneOfAPlaneTwin(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)
 	gone := f.create(NewInput{Kind: "redis", Address: "10.7.7.7:6379", Password: "pw", NetworkID: lan}).Resource

@@ -88,7 +88,7 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	env := &stubToolEnv{sessionID: 77, workspaceID: org.ID, outputLimit: 8000}
 	n := time.Now().UnixNano()
 	web, excluded := fmt.Sprintf("web-%d.tools.test", n), fmt.Sprintf("blocked-%d.tools.test", n)
-	if _, _, err := h.svc.Organizations.CreateExclusion(ctx, journal.User("admin"), organization.ExclusionInput{OrganizationID: org.ID, Pattern: excluded, Reason: "out of scope"}); err != nil {
+	if _, _, err := h.svc.Organizations.UpsertExclusion(ctx, journal.User("admin"), organization.ExclusionInput{OrganizationID: org.ID, Pattern: excluded, Reason: "out of scope"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -129,7 +129,7 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 		t.Fatalf("asset_upsert on an excluded host = %s, want refused", res.Output)
 	}
 
-	// resource_create: the excluded host reference is skipped and reported, the resource is saved and in Motive
+	// resource_upsert: the excluded host reference is skipped and reported, the resource is saved and in Motive
 	var resource struct {
 		Resource struct {
 			ID     int64  `json:"id"`
@@ -142,25 +142,25 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 			Reason string `json:"reason"`
 		} `json:"skipped"`
 	}
-	res = call(t, p.resourceCreateTool(), env, map[string]any{
+	res = call(t, p.resourceUpsertTool(), env, map[string]any{
 		"kind": "ssh", "address": excluded + ":22", "username": "root", "password": "s3cret", "host": excluded, "basis_refs": []string{"l1"},
 	})
-	decode(t, "resource_create", res.Output, res.IsError, &resource)
+	decode(t, "resource_upsert", res.Output, res.IsError, &resource)
 	if !resource.Created || resource.Resource.HostID != nil || len(resource.Skipped) != 1 || resource.Skipped[0].Ref != excluded || resource.Skipped[0].Reason != "excluded" ||
 		strings.Contains(res.Output, "s3cret") || strings.Contains(res.Output, "short_id") {
-		t.Fatalf("resource_create = %s, want created without the excluded host, the skip reported, no secret", res.Output)
+		t.Fatalf("resource_upsert = %s, want created without the excluded host, the skip reported, no secret", res.Output)
 	}
 	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpCreated || e.Actor != session {
-		t.Fatalf("resource_create journal = %+v, want created by the session", e)
+		t.Fatalf("resource_upsert journal = %+v, want created by the session", e)
 	}
 	if resource.NodeID != hook.NodeID("resource", resource.Resource.ID) || !h.projected(org.ID, "upsert", resource.NodeID) || !h.signaled(org.ID, "resource.created", resource.NodeID) {
-		t.Fatalf("resource_create returned %q before Motive got its node and signal", resource.NodeID)
+		t.Fatalf("resource_upsert returned %q before Motive got its node and signal", resource.NodeID)
 	}
-	res = call(t, p.resourceCreateTool(), env, map[string]any{"kind": "ssh", "address": excluded + ":22", "username": "root", "password": "s3cret"})
+	res = call(t, p.resourceUpsertTool(), env, map[string]any{"kind": "ssh", "address": excluded + ":22", "username": "root", "password": "s3cret"})
 	var again struct {
 		Created bool `json:"created"`
 	}
-	decode(t, "resource_create again", res.Output, res.IsError, &again)
+	decode(t, "resource_upsert again", res.Output, res.IsError, &again)
 	if again.Created {
 		t.Fatal("storing the same resource again must return the existing one")
 	}

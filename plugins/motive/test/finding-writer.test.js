@@ -7,7 +7,7 @@ import { fakeHost, startPlugin } from "./host.js";
 test("every role that creates resources can update them (bind the host, record a changed secret)", async (t) => {
     const plugin = await startPlugin(t);
     const { manifest } = await fakeHost(plugin);
-    const creators = manifest.agent.roles.filter((role) => role.tools.includes("ocellus__resource_create"));
+    const creators = manifest.agent.roles.filter((role) => role.tools.includes("ocellus__resource_upsert"));
     for (const name of ["cp-assignee", "cp-auditor", "cp-recon"])
         assert.ok(
             creators.some((role) => role.name === name),
@@ -17,7 +17,7 @@ test("every role that creates resources can update them (bind the host, record a
         assert.ok(role.tools.includes("ocellus__resource_update"), `${role.name} has resource_update`);
 });
 
-test("writer slot: cp-writer (overwrite) exposes finding_update without finding_create or resource_create", async (t) => {
+test("writer slot: cp-writer (overwrite) exposes finding_update without finding_create or resource_upsert", async (t) => {
     const plugin = await startPlugin(t);
     const { manifest } = await fakeHost(plugin);
     const byName = Object.fromEntries(manifest.agent.roles.map((role) => [role.name, role]));
@@ -29,7 +29,7 @@ test("writer slot: cp-writer (overwrite) exposes finding_update without finding_
         assert.ok(role.tools.includes("ocellus__finding_get"), `${name} has finding_get`);
         assert.ok(role.tools.includes("ocellus__finding_update"), `${name} has finding_update`);
         assert.ok(role.tools.includes("motive__knowledge_get"), `${name} has knowledge_get`);
-        assert.ok(!role.tools.includes("ocellus__resource_create"), `${name} excludes resource_create`);
+        assert.ok(!role.tools.includes("ocellus__resource_upsert"), `${name} excludes resource_upsert`);
         assert.ok(!role.tools.includes("ocellus__finding_create"), `${name} excludes finding_create`);
         assert.ok(!role.tools.includes("motive__knowledge_create"), `${name} excludes motive write tools`);
     }

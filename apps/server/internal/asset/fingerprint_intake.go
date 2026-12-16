@@ -62,7 +62,7 @@ type FingerprintIntake struct {
 	UpdatedAt              time.Time `json:"updated_at"`
 }
 
-type CreateFingerprintIntakeInput struct {
+type UpsertFingerprintIntakeInput struct {
 	Name                 string  `json:"name"`
 	Category             string  `json:"category"`
 	Rationale            string  `json:"rationale"`
@@ -163,7 +163,7 @@ type intakeFields struct {
 	assetIDs                       []int64
 }
 
-func normalizeIntake(in CreateFingerprintIntakeInput) (intakeFields, error) {
+func normalizeIntake(in UpsertFingerprintIntakeInput) (intakeFields, error) {
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
 		return intakeFields{}, invalidf("fingerprint name is required")

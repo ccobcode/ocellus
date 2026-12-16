@@ -98,7 +98,7 @@ func (f *fakeResources) RecordProbeOutcome(_ context.Context, _ Attribution, id 
 	return cur == o.ExpectFingerprint, nil
 }
 
-func (f *fakeResources) Create(_ context.Context, by Attribution, _ int64, in ExtractedInput) (int64, bool, error) {
+func (f *fakeResources) Upsert(_ context.Context, by Attribution, _ int64, in ExtractedInput) (int64, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if err := f.createErr; err != nil {

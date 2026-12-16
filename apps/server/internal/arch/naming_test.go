@@ -107,6 +107,8 @@ func TestNoLegacyNamesOrRawEnviron(t *testing.T) {
 		// 工具按术语表动词改名 (get 读一条, upsert 按身份合并) 退役的名字.
 		"ocellus__expkit_info",
 		"ocellus__path_create",
+		"ocellus__resource_create",
+		"ocellus__fingerprint_intake_create",
 		// Expkit 的旧缩写 OKE 退役的日志键.
 		"oke_builtin_rules",
 		"oke_rules",

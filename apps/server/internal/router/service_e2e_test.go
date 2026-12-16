@@ -28,7 +28,7 @@ func (e *e2e) ownerlessPlane(t *testing.T, slug, addr string) (asset.Network, as
 	t.Helper()
 	ctx := context.Background()
 	gone := e.org(t, slug+"-gone")
-	n, _, err := e.svc.Assets.CreateNetwork(ctx, admin, asset.NetworkCreateInput{OrganizationID: gone.ID, Slug: fmt.Sprintf("%s-%d", slug, time.Now().UnixNano()), Name: slug, CIDR: "10.66.0.0/16"})
+	n, _, err := e.svc.Assets.UpsertNetwork(ctx, admin, asset.NetworkUpsertInput{OrganizationID: gone.ID, Slug: fmt.Sprintf("%s-%d", slug, time.Now().UnixNano()), Name: slug, CIDR: "10.66.0.0/16"})
 	if err != nil {
 		t.Fatalf("create a plane: %v", err)
 	}

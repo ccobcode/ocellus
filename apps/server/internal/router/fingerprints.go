@@ -93,11 +93,11 @@ func mountFingerprints(mux *http.ServeMux, d Deps) {
 	})
 
 	mux.HandleFunc("POST /api/v1/fingerprints/intakes", func(w http.ResponseWriter, r *http.Request) {
-		var in asset.CreateFingerprintIntakeInput
+		var in asset.UpsertFingerprintIntakeInput
 		if !httpx.DecodeStrict(w, r, &in) {
 			return
 		}
-		intake, _, err := d.Assets.CreateFingerprintIntake(r.Context(), operator(r), in)
+		intake, _, err := d.Assets.UpsertFingerprintIntake(r.Context(), operator(r), in)
 		if err != nil {
 			ownStatus.Fail(w, err)
 			return

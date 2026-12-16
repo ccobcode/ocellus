@@ -596,7 +596,7 @@ func (b *backfill) extracted(ctx context.Context, res nodeapi.ProbeResult) {
 		if !b.live(ctx) {
 			return
 		}
-		id, created, err := s.resources.Create(ctx, b.by, p.OrganizationID, ExtractedInput{HostID: hostID, NetworkID: netIDPtr,
+		id, created, err := s.resources.Upsert(ctx, b.by, p.OrganizationID, ExtractedInput{HostID: hostID, NetworkID: netIDPtr,
 			SourceHostID: anchorID, SourceResourceID: resource.ID, Resource: ec})
 		switch {
 		case err != nil:

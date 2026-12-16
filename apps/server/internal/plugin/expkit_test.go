@@ -227,7 +227,7 @@ timeout: 30
 	if err != nil {
 		t.Fatal(err)
 	}
-	resourceA, err := h.svc.Resources.Create(ctx, admin, resource.NewInput{
+	resourceA, err := h.svc.Resources.Upsert(ctx, admin, resource.NewInput{
 		OrganizationID: orgA.ID,
 		Kind:           "other",
 		Title:          "JWT Secret",
@@ -238,7 +238,7 @@ timeout: 30
 	if err != nil {
 		t.Fatal(err)
 	}
-	resourceB, err := h.svc.Resources.Create(ctx, admin, resource.NewInput{
+	resourceB, err := h.svc.Resources.Upsert(ctx, admin, resource.NewInput{
 		OrganizationID: orgB.ID,
 		Kind:           "other",
 		Title:          "Other Org Secret",

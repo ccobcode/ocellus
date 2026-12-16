@@ -129,8 +129,8 @@ type Resources interface {
 	Fingerprint(ctx context.Context, id int64) (string, error)
 	// RecordProbeOutcome 在指纹匹配 ExpectFingerprint 时应用结论; 指纹不符时 applied 为 false.
 	RecordProbeOutcome(ctx context.Context, by Attribution, resourceID int64, o ProbeOutcome) (applied bool, err error)
-	// Create 按统一去重键创建次生资源并尊重墓碑; 已存在或命中墓碑时 created 为 false.
-	Create(ctx context.Context, by Attribution, organizationID int64, in ExtractedInput) (id int64, created bool, err error)
+	// Upsert 按统一去重键写入次生资源并尊重墓碑; 已存在或命中墓碑时 created 为 false.
+	Upsert(ctx context.Context, by Attribution, organizationID int64, in ExtractedInput) (id int64, created bool, err error)
 	// AnchoredTx 在调用方事务内返回组织中锚定在 hostIDs 上的资源编号 (含已删除行).
 	AnchoredTx(ctx context.Context, tx *journal.Tx, organizationID int64, hostIDs []int64) ([]int64, error)
 }

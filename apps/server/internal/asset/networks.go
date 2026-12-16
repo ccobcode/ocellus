@@ -67,7 +67,7 @@ type NetworkFilter struct {
 	Sort string
 }
 
-type NetworkCreateInput struct {
+type NetworkUpsertInput struct {
 	OrganizationID int64  `json:"organization_id"`
 	Slug           string `json:"slug"`
 	Name           string `json:"name"`

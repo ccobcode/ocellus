@@ -394,9 +394,9 @@ func twinHolder(ctx context.Context, tx *journal.Tx, org int64, kind string, net
 	return ids[0], nil
 }
 
-// Create 在组织身份锁下按 (kind, network_id, address, username, secret_sha256) 去重创建资源.
+// Upsert 在组织身份锁下按 (kind, network_id, address, username, secret_sha256) 去重创建资源.
 // 命中既有存活资源 (含单侧缺省平面的 twinHolder) 时单调补齐空缺字段; RespectTombstone 为 true 且命中软删墓碑时跳过写入.
-func (s *Service) Create(ctx context.Context, actor journal.Actor, in NewInput) (Result, error) {
+func (s *Service) Upsert(ctx context.Context, actor journal.Actor, in NewInput) (Result, error) {
 	org := in.OrganizationID
 	if org <= 0 {
 		return Result{}, invalidf("organization_id is required")

@@ -133,8 +133,8 @@ func utcPtr(t *time.Time) *time.Time {
 	return &u
 }
 
-// CreateExclusion 幂等新建排除规则; 同作用域已存在同类同模式规则时返回既有行与 created=false.
-func (s *Service) CreateExclusion(ctx context.Context, by journal.Actor, in ExclusionInput) (Exclusion, bool, error) {
+// UpsertExclusion 按 (作用域, 类型, 模式) 合并排除规则: 同作用域已存在同类同模式规则时返回既有行与 created=false, 否则新建.
+func (s *Service) UpsertExclusion(ctx context.Context, by journal.Actor, in ExclusionInput) (Exclusion, bool, error) {
 	kind, pattern, err := rule.NormalizeExclusion(in.Kind, in.Pattern)
 	if err != nil {
 		return Exclusion{}, false, InvalidError{Msg: err.Error(), Key: "exclusion.invalid"}
