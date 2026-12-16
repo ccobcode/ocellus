@@ -246,7 +246,6 @@ export const fingerprintSnapshot = () => {
                 rule_dsl: draft.rule_dsl,
                 description: draft.description ?? "",
                 enabled: draft.enabled ?? true,
-                status: (draft.enabled ?? true) ? "active" : "disabled",
                 created_at: iso,
                 updated_at: iso,
             },
