@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type * as React from "react";
 import { Button, cn } from "@ocellus/design";
 import { useT } from "@/i18n";
@@ -41,9 +41,12 @@ export function SidebarPanel({ header, children }: { header?: React.ReactNode; c
     );
 }
 
-const DRAWER_MS = 300;
+const DRAWER_MS = 200;
 
-/** 移动端抽屉侧栏: 关闭后延迟 DRAWER_MS 卸载子内容以停止内部轮询并保留滑出动画. */
+/**
+ * 移动端侧栏: 全屏覆盖层, 盖住整页而不留遮罩, 由头部关闭键或 Esc 收起; 收起时 inert 以免焦点落入,
+ * 并延迟 DRAWER_MS 卸载子内容以停止内部轮询并保留淡出动画.
+ */
 export function SidebarDrawer({
     open,
     onClose,
@@ -64,30 +67,36 @@ export function SidebarDrawer({
         const timer = setTimeout(() => setShown(false), DRAWER_MS);
         return () => clearTimeout(timer);
     }, [open]);
+    const close = useRef(onClose);
+    close.current = onClose;
+    useEffect(() => {
+        if (!open) return;
+        const key = (event: KeyboardEvent) => {
+            // 层内弹出的菜单或对话框先收起自身, 这一下 Esc 不连带收起侧栏
+            if (event.key !== "Escape" || event.defaultPrevented) return;
+            if (document.querySelector("[data-radix-popper-content-wrapper], [role=dialog]")) return;
+            close.current();
+        };
+        document.addEventListener("keydown", key);
+        return () => document.removeEventListener("keydown", key);
+    }, [open]);
     return (
-        <>
-            {open && (
-                <div
-                    role="presentation"
-                    aria-hidden="true"
-                    onClick={onClose}
-                    className="fixed inset-0 z-40 bg-black/40 transition-opacity md:hidden"
-                />
+        <aside
+            data-sidebar-drawer=""
+            data-open={open ? "" : undefined}
+            inert={!open}
+            className={cn(
+                "app-bg fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-[opacity,translate] duration-200 ease-out md:hidden",
+                open ? "translate-x-0 opacity-100" : "pointer-events-none -translate-x-4 opacity-0",
             )}
-            <aside
-                className={cn(
-                    "popover-surface fixed inset-y-2 left-2 z-50 flex w-[260px] flex-col rounded-lg transition-transform duration-300 ease-spring md:hidden",
-                    open ? "translate-x-0" : "-translate-x-[110%]",
-                )}
-            >
-                {open || shown ? (
-                    <>
-                        {header}
-                        <div className={PANEL}>{children}</div>
-                    </>
-                ) : null}
-            </aside>
-        </>
+        >
+            {open || shown ? (
+                <>
+                    {header}
+                    <div className={PANEL}>{children}</div>
+                </>
+            ) : null}
+        </aside>
     );
 }
 
