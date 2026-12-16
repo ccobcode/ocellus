@@ -76,7 +76,7 @@ timeout: 30
 
 	h := newHarness(t, harnessOptions{home: home, runner: runner})
 	p := h.p
-	env := &stubToolEnv{sessionID: 7, workspaceID: h.org(t, "OkeTools").ID, outputLimit: 8000}
+	env := &stubToolEnv{sessionID: 7, workspaceID: h.org(t, "ExpkitTools").ID, outputLimit: 8000}
 
 	// 1. Search by keyword & scheme
 	searchRes := p.expkitSearchTool().Call(context.Background(), env, json.RawMessage(`{"query":"DemoApp","scheme":"https"}`))
@@ -214,7 +214,7 @@ timeout: 30
 	p := h.p
 	admin := journal.User("admin")
 	suffix := time.Now().UnixNano()
-	orgA, orgB := h.org(t, "OkePluginA"), h.org(t, "OkePluginB")
+	orgA, orgB := h.org(t, "ExpkitPluginA"), h.org(t, "ExpkitPluginB")
 
 	// Create matching asset on orgA
 	hostKey := fmt.Sprintf("onlyoffice-%d.test", suffix)
@@ -375,7 +375,7 @@ timeout: 30
 
 	// 2. expkit_dry_run runs only in AuthorWorkspaceID and rejects normal org workspaces
 	dryInput, _ := json.Marshal(expkitDryRunIn{Draft: validDraft, Target: "https://example.test"})
-	orgEnv := &stubToolEnv{sessionID: 12, workspaceID: h.org(t, "OkeAuthor").ID, outputLimit: 8000}
+	orgEnv := &stubToolEnv{sessionID: 12, workspaceID: h.org(t, "ExpkitAuthor").ID, outputLimit: 8000}
 	if res := p.expkitDryRunTool().Call(context.Background(), orgEnv, dryInput); !res.IsError || !strings.Contains(res.Output, "isolated rule authoring workspace") {
 		t.Fatalf("expected dry_run rejected in org workspace, got: %+v", res)
 	}

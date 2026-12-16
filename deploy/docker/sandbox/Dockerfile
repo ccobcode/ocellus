@@ -38,10 +38,10 @@ RUN npm install -g @playwright/cli@${PLAYWRIGHT_CLI_VERSION} playwright-core@${P
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /root/.npm
 
 # 规则容器里 Python 标准库的 HTTP 客户端默认接受自签名证书, 工作空间里照常校验 (条件见 sitecustomize.py).
-COPY sitecustomize.py /tmp/oke-sitecustomize.py
+COPY sitecustomize.py /tmp/expkit-sitecustomize.py
 RUN target=$(python3 -c 'import sitecustomize; print(sitecustomize.__file__)') \
-    && cat /tmp/oke-sitecustomize.py >> "$target" \
-    && rm /tmp/oke-sitecustomize.py
+    && cat /tmp/expkit-sitecustomize.py >> "$target" \
+    && rm /tmp/expkit-sitecustomize.py
 
 # 容器无 user namespace 需关闭 Chromium 沙箱, 并显式指定 chromium (CLI 默认查找 chrome 频道).
 # 配置经环境变量传入以避开工作空间挂载覆盖 cwd, 且规避 `--config` 仅支持全局位置的限制.

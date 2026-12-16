@@ -188,7 +188,7 @@ func TestRunOnceStreamsOutputAndCleansUpContainer(t *testing.T) {
 
 	var out bytes.Buffer
 	res, err := NewClient(sock).RunOnce(context.Background(), RunSpec{
-		Name:        "ocellus-oke-test",
+		Name:        "ocellus-expkit-test",
 		Image:       "ocellus-sandbox:latest",
 		Entrypoint:  []string{"python3", "/rule/main.py"},
 		WorkingDir:  "/rule",

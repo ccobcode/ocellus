@@ -44,7 +44,7 @@ func TestSnapshotPullAndRemoveOverUnixSocket(t *testing.T) {
 		_, _ = w.Write([]byte(`[{"Id":"sha256:abcdef0123456789","RepoTags":["ocellus-sandbox:latest"],"Size":41943040,"Created":1700000000,"Containers":1}]`))
 	})
 	mux.HandleFunc("GET /containers/json", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`[{"Id":"1234567890abcdef","Names":["/ocellus-oke-1"],"Image":"ocellus-sandbox:latest","State":"running","Status":"Up 2 minutes","Created":1700000010}]`))
+		_, _ = w.Write([]byte(`[{"Id":"1234567890abcdef","Names":["/ocellus-expkit-1"],"Image":"ocellus-sandbox:latest","State":"running","Status":"Up 2 minutes","Created":1700000010}]`))
 	})
 	mux.HandleFunc("POST /images/create", func(w http.ResponseWriter, r *http.Request) {
 		pulled = r.URL.Query().Get("fromImage") + ":" + r.URL.Query().Get("tag")
