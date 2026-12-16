@@ -2,7 +2,7 @@
 
 Motive 是 Ocellus 的安全目标, 推理黑板与协作编排插件. 宿主 Ocellus 领域维护主机, 资产, 路径, 资源与漏洞的业务真值, 其中主机, 被引用资产, 资源与漏洞投影为图桩节点 (`graph_nodes`); Motive 原生维护安全目标 (`goals`) 与推理黑板, 专家角色围绕共享黑板协作规划, 调查, 写回知识库, 复核成稿与知识整合. 语义见 `@docs/motive/blackboard-semantic-model.md`, 架构分工见 `@docs/motive/architecture.md`.
 
-Motive 以常驻 Node.js 边车运行在 Ocellus 中 (协议版本 8): 会话, 模型, 沙箱, 工作团队 (`agent_teams`), 事件投递, Artifact 存储与控制台归宿主; Motive 维护关系图 (`graph_nodes`, `relations`), 目标, 任务与派发, 知识库, 假设, 日志, 目标审查, 冷链摘要与推理事件队列.
+Motive 以常驻 Node.js 边车运行在 Ocellus 中 (协议版本 8): 会话, 模型, 沙箱, 工作团队 (`agent_teams`), 事件投递与控制台归宿主; Motive 维护关系图 (`graph_nodes`, `relations`), 目标, 任务与派发, 知识库, 假设, 日志, 目标审查, 冷链摘要与推理事件队列.
 
 ## 安装
 
