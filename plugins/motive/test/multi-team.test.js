@@ -41,7 +41,7 @@ test("multi-team isolation: two Motive teams in one workspace run independent pl
         body: { claim: "Shared workspace fact from workspace" },
     });
     assert.equal(written.status, 200);
-    const searchB = await host.toolOf(plannerB)("knowledge_search", { keywords: "Shared workspace fact" });
+    const searchB = await host.toolOf(plannerB)("knowledge_search", { query: "Shared workspace fact" });
     assert.equal(searchB.items.length, 1);
     const gotB = await host.toolOf(plannerB)("knowledge_get", { node_id: written.body.data.knowledge_id });
     assert.equal(gotB.detail.claim, "Shared workspace fact from workspace");

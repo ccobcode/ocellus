@@ -43,7 +43,7 @@ export function knowledgeMention(stores) {
             const store = stores.existing(workspaceID);
             if (!store) return { items: [] };
             const { items } = await searchRecords(store, KNOWLEDGE, {
-                keywords: String(query ?? ""),
+                query: String(query ?? ""),
                 limit: limitOf(limit),
                 include_cold: true,
             });
@@ -134,7 +134,7 @@ export function recordMention(stores, type, { searchRecords, recordBrief }) {
             const store = stores.existing(workspaceID);
             if (!store) return { items: [] };
             const { items } = await searchRecords(store, type, {
-                keywords: String(query ?? ""),
+                query: String(query ?? ""),
                 limit: limitOf(limit),
                 include_cold: true,
             });

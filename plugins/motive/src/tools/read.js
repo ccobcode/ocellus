@@ -88,7 +88,7 @@ export function readTools(stores) {
                 ...read(
                     stores,
                     `${type}_search`,
-                    `Searches ${type} record titles, summaries and bodies. Empty keywords list all records. Returns a page of summaries, the total and next_offset.`,
+                    `Searches ${type} record titles, summaries and bodies. An empty query lists all records. Returns a page of summaries, the total and next_offset.`,
                     SEARCH_SCHEMA,
                     async ({ store }, input) => await searchRecords(store, type, input),
                 ),

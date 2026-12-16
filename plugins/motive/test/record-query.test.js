@@ -55,39 +55,39 @@ async function fixture(t) {
     return { store, seed, call, tools };
 }
 
-test("the five reasoning search kinds share any-keyword search ranked by hits, empty keywords, and stable paging", async (t) => {
+test("the five reasoning search kinds share any-keyword search ranked by hits, empty query, and stable paging", async (t) => {
     const { store, seed, call, tools } = await fixture(t);
     assert.deepEqual(RECORD_TYPES, ["goal", "knowledge", "log", "hypothesis", "task"]);
     for (const type of RECORD_TYPES) {
         const id = await seed(type, "ÄLPHA 标题", "正文 Beta %_keyword");
         await seed(type, "另一个标题", "Beta");
         await seed(type, "第三条", "其他内容");
-        const match = await call(`${type}_search`, { keywords: " älpha   Beta\t%_keyword " });
+        const match = await call(`${type}_search`, { query: " älpha   Beta\t%_keyword " });
         assert.equal(match.total, 2, type);
         assert.equal(match.items[0].node_id, id, type);
         assert.equal(match.items[0].code, await store.codeOf(id));
-        const upper = await call(`${type}_search`, { keywords: "ÄLPHA BETA %_KEYWORD" });
+        const upper = await call(`${type}_search`, { query: "ÄLPHA BETA %_KEYWORD" });
         assert.deepEqual(
             upper.items.map((item) => item.node_id),
             match.items.map((item) => item.node_id),
             type,
         );
         assert.deepEqual(
-            (await call(`${type}_search`, { keywords: "älpha missing" })).items.map((item) => item.node_id),
+            (await call(`${type}_search`, { query: "älpha missing" })).items.map((item) => item.node_id),
             [id],
         );
-        assert.equal((await call(`${type}_search`, { keywords: "missing absent" })).total, 0);
-        const all = await call(`${type}_search`, { keywords: "  " });
+        assert.equal((await call(`${type}_search`, { query: "missing absent" })).total, 0);
+        const all = await call(`${type}_search`, { query: "  " });
         assert.equal(all.total, 3);
         const page = await call(`${type}_search`, { offset: 1, limit: 1 });
         assert.deepEqual(page.items, [all.items[1]]);
         assert.equal(page.next_offset, 2);
         assert.equal((await call(`${type}_search`, { offset: 2, limit: 1 })).next_offset, null);
         assert.deepEqual((await call(`${type}_search`, { offset: 99 })).items, []);
-        for (const input of [{ offset: -1 }, { offset: 1.5 }, { limit: 0 }, { limit: 201 }, { keywords: [] }])
+        for (const input of [{ offset: -1 }, { offset: 1.5 }, { limit: 0 }, { limit: 201 }, { query: [] }])
             await assert.rejects(async () => await call(`${type}_search`, input));
         assert.deepEqual(Object.keys(tools[`${type}_search`].schema.properties), [
-            "keywords",
+            "query",
             "offset",
             "limit",
             "include_cold",
@@ -132,5 +132,5 @@ test("task dispatch bodies are also full-text searchable", async (t) => {
     const { store, seed, call } = await fixture(t);
     const task = await seed("task", "调查方向", "");
     await store._createDispatch({ taskID: task, role: "assignee", summary: "只出现在派工正文的关键词", createdBy: by });
-    assert.equal((await call("task_search", { keywords: "派工 正文" })).items[0].node_id, task);
+    assert.equal((await call("task_search", { query: "派工 正文" })).items[0].node_id, task);
 });

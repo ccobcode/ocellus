@@ -526,7 +526,7 @@ test("one projection per kind: the store's node title, the graph and @ reference
     const session = JSON.parse(
         await readTools({ for: () => store })
             .find((tool) => tool.name === "knowledge_search")
-            .call({}, { keywords: query, include_cold: true, limit: 50 }, { workspace_id: 1, session_id: 99 }),
+            .call({}, { query: query, include_cold: true, limit: 50 }, { workspace_id: 1, session_id: 99 }),
     ).items.map((item) => item.node_id);
     const mentions = (
         await knowledgeMention({ existing: () => store }).search({}, { query, limit: 50, workspace_id: 1 })

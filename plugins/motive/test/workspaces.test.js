@@ -181,7 +181,7 @@ test("two workspaces in one database: the same short codes, session ids, Ocellus
     assert.equal(await b.knowledgeByID(ka), null);
     await assert.rejects(call(1, "knowledge_get", { node_id: kb }), /knowledge \S+ not found/);
     assert.deepEqual(
-        (await call(2, "knowledge_search", { keywords: "" })).items.map((item) => item.title),
+        (await call(2, "knowledge_search", { query: "" })).items.map((item) => item.title),
         ["乙方 在线"],
     );
     for (const [store, own] of [

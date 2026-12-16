@@ -34,10 +34,10 @@ export const RECORD_TYPES = ["goal", "knowledge", "log", "hypothesis", "task"];
 export const SEARCH_SCHEMA = {
     type: "object",
     properties: {
-        keywords: {
+        query: {
             type: "string",
             description:
-                "Space-separated keywords, ignoring case. Like a search engine, a record matching any keyword is listed, and records matching more keywords come first. Empty keywords list all records.",
+                "Space-separated keywords, ignoring case. Like a search engine, a record matching any keyword is listed, and records matching more keywords come first. An empty query lists all records.",
         },
         offset: { type: "integer", minimum: 0, description: "Number of matching records to skip. Defaults to 0." },
         limit: {
@@ -59,9 +59,9 @@ export const SEARCH_SCHEMA = {
  * 关键词检索, 同常见搜索引擎: 按空白分词, 命中任一词即入选; rank 为命中词数 (多词时用于排序, 绑定参数同 args).
  * 列名由调用方固定, 关键词只作为绑定参数; 大小写折叠在库里对正文与关键词同用 lower(), 仅去重按小写合并.
  */
-export function keywordFilter(fields, keywords = "") {
-    if (typeof keywords !== "string") throw new Error("keywords must be a string");
-    const words = keywords.trim().split(/\s+/u).filter(Boolean);
+export function keywordFilter(fields, query = "") {
+    if (typeof query !== "string") throw new Error("query must be a string");
+    const words = query.trim().split(/\s+/u).filter(Boolean);
     const args = [...new Map(words.map((word) => [word.toLowerCase(), word])).values()];
     const body = fields.map((field) => `COALESCE(${field},'')`).join("||chr(10)||");
     const hits = args.map(() => `strpos(lower(${body}),lower(?))>0`);
@@ -106,13 +106,13 @@ export async function recordBrief(store, type, id) {
 export async function searchRecords(
     store,
     type,
-    { keywords = "", offset = 0, limit = 50, include_cold = false, status = null } = {},
+    { query = "", offset = 0, limit = 50, include_cold = false, status = null } = {},
 ) {
     const config = RECORDS[type];
     if (!config) throw new Error("Unsupported record type");
     if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 200)
         throw new Error("offset must be a nonnegative integer and limit must be an integer from 1 to 200");
-    const { condition, args, rank } = keywordFilter(["n.summary", ...config.fields], keywords);
+    const { condition, args, rank } = keywordFilter(["n.summary", ...config.fields], query);
     const filters = [include_cold ? "" : " AND NOT n.cold", status ? " AND n.status=?" : ""].join("");
     const from = config.table
         ? `FROM ${config.table} d JOIN graph_nodes n ON n.workspace_id=$ws AND n.node_id=d.node_id
