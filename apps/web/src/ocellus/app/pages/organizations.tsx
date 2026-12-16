@@ -229,7 +229,7 @@ export function OrganizationsPage({
                     {
                         key: "actions",
                         header: t("common.actions"),
-                        width: 72,
+                        width: 124,
                         align: "right",
                     },
                 ]}

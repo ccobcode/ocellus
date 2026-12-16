@@ -247,7 +247,7 @@ export function ExpkitPage() {
                     { key: "source", header: t("expkit.col.source"), width: 108 },
                     { key: "fingerprint", header: t("expkit.col.fingerprint") },
                     { key: "image", header: t("expkit.col.image"), width: 112 },
-                    { key: "actions", header: t("common.actions"), width: 124, align: "right" },
+                    { key: "actions", header: t("common.actions"), width: 168, align: "right" },
                 ]}
                 list={listState}
                 empty={

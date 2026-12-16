@@ -50,13 +50,22 @@ export default async function ({ evaluate, wait, open }) {
     );
     // Each ledger's actions column: the inline action is the row's next step in its state, the More menu holds the rest
     // with Delete last; an outside address opens in a new tab
-    const rowActionsOf = () =>
-        evaluate(`(async()=>{
+    // Each call also measures the actions column: every inline action and the More button shows whole inside its cell, in
+    // the longest label the ledger's language gives it (a column sized for More alone cuts "Sessions" off on the left)
+    const rowActionsOf = async () => {
+        const { page, rows, clipped } = await evaluate(`(async()=>{
                 const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
                 const out=[];
+                const clipped=[];
                 for(const row of main.querySelectorAll('[data-table] tbody tr')){
                     const cell=row.querySelector('[data-row-actions]');
                     if(!cell)continue;
+                    const box=cell.closest('td').getBoundingClientRect();
+                    for(const c of cell.querySelectorAll('a,button')){
+                        const r=c.getBoundingClientRect();
+                        if(r.left<box.left-0.5||r.right>box.right+0.5||c.scrollWidth>c.clientWidth+1)
+                            clipped.push(c.getAttribute("aria-label")||c.textContent.trim());
+                    }
                     const inline=[...cell.querySelectorAll('a,button:not([aria-label="More"])')].map((b)=>({
                         text:b.textContent.trim(),href:b.getAttribute("href")??"",blank:b.getAttribute("target")==="_blank"}));
                     const more=cell.querySelector('button[aria-label="More"]');
@@ -70,8 +79,14 @@ export default async function ({ evaluate, wait, open }) {
                     }
                     out.push({inline,menu});
                 }
-                return out;
+                return {page:location.pathname,rows:out,clipped};
             })()`);
+        expect(
+            clipped.length === 0,
+            `${page}: each row action shows whole inside the actions column (cut off: ${JSON.stringify(clipped)})`,
+        );
+        return rows;
+    };
     // The sidebar's badges only flag what needs someone, what is running and what is broken, never a stock total:
     // with nothing pending or running, only Infrastructure carries one (Docker's engine is down)
     const navBadges = await evaluate(`[...document.querySelectorAll('[data-left-sidebar] [data-nav-badge]')]
