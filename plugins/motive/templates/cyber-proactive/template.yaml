@@ -52,7 +52,7 @@ roles:
           - hypothesis_search:
                 description: 分页检索已有假设, 按空格分隔的关键词匹配标题, 概括和正文; 留空列出全部, 按 next_offset 接续.
                 params:
-                    keywords: 每个关键词都须命中, 忽略大小写; 留空不按关键词过滤.
+                    keywords: 忽略大小写, 命中任一关键词即列出, 命中词越多越靠前; 留空不按关键词过滤.
                     offset: 跳过的匹配记录数, 默认 0.
                     limit: 本页最多返回条数, 默认 50, 范围 1-200.
           - hypothesis_create:
@@ -80,7 +80,7 @@ roles:
           - task_search:
                 description: 分页检索已有任务, 按空格分隔的关键词匹配标题, 概括和正文; 留空列出全部, 按 next_offset 接续.
                 params:
-                    keywords: 每个关键词都须命中, 忽略大小写; 留空不按关键词过滤.
+                    keywords: 忽略大小写, 命中任一关键词即列出, 命中词越多越靠前; 留空不按关键词过滤.
                     offset: 跳过的匹配记录数, 默认 0.
                     limit: 本页最多返回条数, 默认 50, 范围 1-200.
           - task_get:
