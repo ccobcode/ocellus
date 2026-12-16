@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -202,6 +203,95 @@ func TestASessionWhoseModelIsGoneEndsWithTheErrorWhenNothingTakesOver(t *testing
 			defer m.mu.Unlock()
 			if len(m.used) != 0 {
 				t.Fatalf("没调用模型: %v", m.used)
+			}
+		})
+	}
+}
+
+// auxModel: 旁路调用 (Complete) 的模型端口. 模型 a 先冷却 (cooling) 或调用时失败 (fail), 由 b 接替; 记下每次调用用的模型与接替询问.
+type auxModel struct {
+	cooling, fail, replace bool
+	mu                     sync.Mutex
+	used                   []string
+	asked                  []error
+	tokens                 []int
+}
+
+func (m *auxModel) Resolve(context.Context, string) (loop.Profile, error) {
+	return loop.Profile{Provider: 1, Model: "a", Window: 200_000, ThinkingOff: "disabled"}, nil
+}
+
+func (m *auxModel) Fallback(_ context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.asked, m.tokens = append(m.asked, cause), append(m.tokens, tokens)
+	if from.Model != "a" || !m.replace || cause == nil && !m.cooling {
+		return loop.Profile{}, false
+	}
+	m.cooling = true
+	return loop.Profile{Provider: 2, Model: "b", Window: 200_000, ThinkingOff: "disabled"}, true
+}
+
+func (m *auxModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
+	if titleRequest(req) {
+		return loop.Reply{}, errNoTitle
+	}
+	m.mu.Lock()
+	m.used = append(m.used, req.Profile.Model)
+	m.mu.Unlock()
+	if req.Profile.Model == "a" && m.fail {
+		return loop.Reply{}, &loop.FailedRequest{Err: errors.New("insufficient_quota"), Model: "a", Status: 429, Cause: "billing"}
+	}
+	return loop.Reply{Stop: loop.StopEnd, Parts: []loop.Part{{Type: "text", Text: "ok from " + req.Profile.Model}}, Usage: loop.Usage{Input: 7}}, nil
+}
+
+// 旁路调用 (会话标题, WebFetch 抽取) 与会话轮次一样绕开故障的模型: 调用前该模型在冷却中就直接换用接替模型, 调用失败且原因可接替时接替一次再调;
+// 接替只管这一次调用: 不记失败请求, 不改会话的模型, 用量记接替模型; 没有可接替的模型时报原来的错误, 并且只调了一次.
+func TestACompletionGoesAroundAFailingModel(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		m    *auxModel
+		want string // 回复
+		used []string
+	}{
+		{"cooling before the call", &auxModel{cooling: true, replace: true}, "ok from b", []string{"b"}},
+		{"failing, replaced once", &auxModel{fail: true, replace: true}, "ok from b", []string{"a", "b"}},
+		{"failing, nothing to take over", &auxModel{fail: true}, "", []string{"a"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			db := openDB(t)
+			e, _ := newEnvFull(t, db, c.m, Config{}, nil, mkRole("chat"))
+			ctx := context.Background()
+			s, err := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, err := e.h.Complete(ctx, Completion{SessionID: s.ID, Kind: "caller", Prompt: strings.Repeat("draft ", 100)})
+			if (err == nil) != (c.want != "") || out != c.want || (err != nil && !strings.Contains(err.Error(), "insufficient_quota")) {
+				t.Fatalf("回复 %q, 错误 %v", out, err)
+			}
+			c.m.mu.Lock()
+			defer c.m.mu.Unlock()
+			if !slices.Equal(c.m.used, c.used) {
+				t.Fatalf("调用的模型: %v, want %v", c.m.used, c.used)
+			}
+			for _, tokens := range c.m.tokens {
+				if tokens < 100 {
+					t.Fatalf("接替询问带着提示词的 token 估算: %v", c.m.tokens)
+				}
+			}
+			if len(c.m.asked) == 0 || c.m.asked[0] != nil {
+				t.Fatalf("先问一次调用前的检查 (cause 为 nil): %v", c.m.asked)
+			}
+			if list, err := e.h.FailedRequests(ctx, FailedRequestQuery{SessionID: s.ID}); err != nil || len(list) != 0 {
+				t.Fatalf("旁路调用不记失败请求: %+v, %v", list, err)
+			}
+			if got, err := e.h.st.Session(ctx, s.ID); err != nil || got.Model != "" {
+				t.Fatalf("会话的模型不动: %q, %v", got.Model, err)
+			}
+			var model string
+			if err := db.QueryRow(`SELECT model FROM agent_usage WHERE session_id = $1 ORDER BY id DESC LIMIT 1`, s.ID).Scan(&model); c.want != "" && (err != nil || model != "b") {
+				t.Fatalf("用量记接替的模型: %q, %v", model, err)
 			}
 		})
 	}

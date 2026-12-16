@@ -25,6 +25,7 @@ type Completion struct {
 }
 
 // Complete 按会话下轮模型执行无工具, 关闭思考的单轮调用并汇总文本回复, 用量按 Kind 异步容错记账; 模型未配置时返回 ErrNoModel.
+// 与会话轮次同一套接替: 调用前该模型在冷却中就换用接替模型, 调用失败且原因可接替时 (先将其冷却) 接替一次再调; 旁路调用不改会话的模型, 也不记失败请求.
 func (h *Harness) Complete(ctx context.Context, c Completion) (string, error) {
 	s, err := h.st.Session(ctx, c.SessionID)
 	if err != nil {
@@ -37,19 +38,34 @@ func (h *Harness) Complete(ctx context.Context, c Completion) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%w: %v", ErrNoModel, err)
 	}
-	req := loop.Request{
-		Profile: profile, Thinking: "disabled", Effort: "low",
-		Messages: []loop.Message{{Role: "user", Parts: []loop.Part{{Type: "text", Text: c.Prompt}}}},
+	build := func(p loop.Profile) loop.Request {
+		req := loop.Request{
+			Profile: p, Thinking: "disabled", Effort: "low",
+			Messages: []loop.Message{{Role: "user", Parts: []loop.Part{{Type: "text", Text: c.Prompt}}}},
+		}
+		if p.ThinkingOff != "" {
+			req.MaxOutput = c.MaxOutput
+		}
+		if c.System != "" {
+			req.System = []string{c.System}
+		}
+		return req
 	}
-	if profile.ThinkingOff != "" {
-		req.MaxOutput = c.MaxOutput
-	}
-	if c.System != "" {
-		req.System = []string{c.System}
+	req := build(profile)
+	tokens := loop.ContextTokens(loop.Spec{System: req.System}, req.Messages)
+	if next, ok := h.model.Fallback(ctx, profile, nil, tokens); ok {
+		profile, req = next, build(next)
 	}
 	reply, err := h.model.Stream(ctx, req, func(loop.Event) error { return nil })
 	if err != nil {
-		return "", fmt.Errorf("call the model: %w", err)
+		next, ok := h.model.Fallback(ctx, profile, err, tokens)
+		if !ok {
+			return "", fmt.Errorf("call the model: %w", err)
+		}
+		profile = next
+		if reply, err = h.model.Stream(ctx, build(next), func(loop.Event) error { return nil }); err != nil {
+			return "", fmt.Errorf("call the model: %w", err)
+		}
 	}
 	u.Model = profile.Model
 	u.Input, u.Output, u.CacheRead, u.CacheWrite, u.Reasoning = reply.Usage.Input, reply.Usage.Output, reply.Usage.CacheRead, reply.Usage.CacheWrite, reply.Usage.Reasoning
