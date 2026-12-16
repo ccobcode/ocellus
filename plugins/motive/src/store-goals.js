@@ -1,4 +1,4 @@
-// 目标与 Ocellus 投影 (Store 混入): 目标作为 Motive 原生节点存在 goals 表; Ocellus 主机/资产/资源/发现经 syncOcellus (ocellus-batch) 投影为 graph_nodes 桩节点; 整合, 审查与删节点也在这里.
+// 目标与 Ocellus 投影 (Store 混入): 目标作为 Motive 原生节点存在 goals 表; Ocellus 主机/资产/资源/漏洞经 syncOcellus (ocellus-batch) 投影为 graph_nodes 桩节点; 整合, 审查与删节点也在这里.
 import { fromModel } from "./codes.js";
 import {
     ACTOR_KINDS,
@@ -456,7 +456,7 @@ export const goalMethods = {
     },
     /**
      * 执行 Ocellus 投影与信号批次 (单事务, 非法条目入 rejected): 依次 merge, upsert/refresh, delete, 补齐声明边,
-     * 回收孤立资产桩, 按 keep 裁剪并入队信号; wake 在有新信号或删除草稿发现时为真.
+     * 回收孤立资产桩, 按 keep 裁剪并入队信号; wake 在有新信号或删除漏洞草稿时为真.
      */
     async syncOcellus(batch = {}) {
         const items = batch?.items ?? [];
@@ -696,7 +696,7 @@ export const goalMethods = {
         if (!RELATION_RULES[kind]?.some(([s, d]) => s === types.get(source) && d === types.get(target))) return false;
         return await this.relate({ sourceNodeID: source, kind, targetNodeID: target, createdBy: OCELLUS_ACTOR });
     },
-    /** 删除桩节点 (主机连带无其他引用的资产桩) 并记录邻居至 affected; 删除草稿发现时返回 true. */
+    /** 删除桩节点 (主机连带无其他引用的资产桩) 并记录邻居至 affected; 删除漏洞草稿时返回 true. */
     async _dropStub(nodeID, affected) {
         const existing = await this._get(
             "SELECT node_type,status FROM graph_nodes WHERE workspace_id=$ws AND node_id=?",

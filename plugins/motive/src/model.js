@@ -30,7 +30,7 @@ export const roundsEnded = (session) => {
 };
 /** 资源有效性枚举 (valid / invalid). */
 export const VALIDITY = new Set(["valid", "invalid"]);
-/** 发现误报状态 (对齐 apps/server/internal/finding). */
+/** 漏洞误报状态 (对齐 apps/server/internal/finding). */
 export const FINDING_REFUTED = "false_positive";
 /** 知识库状态 (新条目仅可为 valid/invalid, superseded 仅由取代关系产生). */
 export const KNOWLEDGE_STATES = new Set(["valid", "invalid", "superseded"]);

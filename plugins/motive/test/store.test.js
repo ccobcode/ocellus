@@ -1360,7 +1360,7 @@ test("event content (what the planner reads with event_list, one JSON object per
         kind: "ssh",
         summary: "读 B",
     });
-    // 发现状态同步为误报 (false_positive) 时记一条 finding.refuted 事件
+    // 漏洞状态同步为误报 (false_positive) 时记一条 finding.refuted 事件
     await store.syncOcellus({
         items: [
             {

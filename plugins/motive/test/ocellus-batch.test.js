@@ -156,7 +156,7 @@ test("ocellus-batch: a changed declaration drops the old projected edge but keep
     const { store, batch, edges, nodes } = await harness(t);
     await batch({ items: [host(5), asset(40, 5), asset(41, 5, "upsert", 80), finding(7, { assetIDs: [40, 41] })] });
     const log = await store.createLog({ kind: "note", summary: "probe", createdBy: SESSION });
-    // 会话自己把资产 41 连到发现与日志 (Motive 自己的关系)
+    // 会话自己把资产 41 连到漏洞与日志 (Motive 自己的关系)
     await store.relate({ sourceNodeID: "ocellus:asset:41", kind: "asset_ref", targetNodeID: log, createdBy: SESSION });
     await batch({ items: [finding(7, { assetIDs: [41] })] });
     assert.deepEqual(await edges(), [

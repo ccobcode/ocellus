@@ -124,7 +124,7 @@ export const RECORD_MENTIONS = ["goal", "finding", "hypothesis", "task", "log", 
 export const HOST = "host";
 export const ASSET = "asset";
 
-/** 通用记录引用 (目标, 发现, 假设, 任务, 日志, 资源; 资源桩仅含名称与摘要, 省略明文凭证). */
+/** 通用记录引用 (目标, 漏洞, 假设, 任务, 日志, 资源; 资源桩仅含名称与摘要, 省略明文凭证). */
 export function recordMention(stores, type, { searchRecords, recordBrief }) {
     const hint = (row, locale) =>
         [row.code, row.status ? statusText(row.status, locale) : ""].filter(Boolean).join(" · ");

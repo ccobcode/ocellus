@@ -177,7 +177,7 @@ export async function fixtureAsset(store, hostID, opts = {}) {
     return nodeID;
 }
 
-/** 测试辅助: 经 syncOcellus 投影 Ocellus 发现图桩 (opts.silent 为假时连同 finding.created 信号). */
+/** 测试辅助: 经 syncOcellus 投影 Ocellus 漏洞图桩 (opts.silent 为假时连同 finding.created 信号). */
 export async function fixtureFinding(store, opts = {}) {
     const seq = ++nextEntitySeq;
     const ocellusID = opts.ocellus_id ?? seq;

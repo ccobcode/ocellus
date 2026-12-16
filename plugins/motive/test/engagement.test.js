@@ -1922,7 +1922,7 @@ test("knowledge entries with short or no excerpts are saved directly without der
                 stance: "maybe",
                 hypothesis_updates: [{ status: "maybe" }],
             });
-            // 发现单独记, 立足于刚记下的两条知识库
+            // 漏洞单独记, 立足于刚记下的两条知识库
             await tool("ocellus__finding_create", {
                 title: "A 与 B 不一致",
                 knowledge_refs: [...first.ids.knowledge, ...facts.receipt.ids.knowledge],
@@ -1947,7 +1947,7 @@ test("knowledge entries with short or no excerpts are saved directly without der
     assert.equal(
         edges(graph, "basis").filter((edge) => edge.source_node_id === finding.id).length,
         2,
-        "发现的依据是写明的知识库",
+        "漏洞的依据是写明的知识库",
     );
 });
 

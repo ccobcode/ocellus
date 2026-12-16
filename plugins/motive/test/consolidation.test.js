@@ -110,7 +110,7 @@ test("consolidation: the new entry takes over logs, tests, conclusions, outputs,
     assert.ok((await store.relations({ source: cited, target: merged, kind: "basis" })).length, "任务的依据连到新条目");
     assert.ok(
         (await store.relations({ source: findingID, target: merged, kind: "basis" })).length,
-        "发现的依据连到新条目",
+        "漏洞的依据连到新条目",
     );
     assert.equal((await store.hypothesisByID(hypothesisID)).status, "valid", "假设状态不变");
     assert.deepEqual((await store.hypothesisBasis(hypothesisID)).sort(), [merged, n443].sort());

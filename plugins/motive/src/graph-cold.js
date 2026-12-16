@@ -10,7 +10,7 @@ const SUMMARY_ORDER = ["task", "goal_review", "hypothesis", "knowledge", "log"];
 
 /**
  * 重算各节点冷热 (graph_nodes.cold) 与终结目标的单层摘要 (digest):
- * 终结目标下过程记录, 失效知识库/误报发现, 仅被终结目标调查的假设及无热引用的日志转冷; 单原件至多归入一份摘要.
+ * 终结目标下过程记录, 失效知识库/误报漏洞, 仅被终结目标调查的假设及无热引用的日志转冷; 单原件至多归入一份摘要.
  */
 export async function refreshCold(store) {
     const nodes = await store._all(

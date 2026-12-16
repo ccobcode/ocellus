@@ -4,7 +4,7 @@
 
 请你自主推进当前调查. 取得新的可复用观察后, 及时用 `motive__knowledge_create` 写回共享图; 原始证据用 `motive__log_create`, 资源用 `ocellus__resource_create`. 不等整项任务结束, 也不必先形成 Finding; 只记录证据已经支持的内容, 未验证的条件明确说明. 当前任务继续运行.
 
-亲自确认的问题随时用 `ocellus__finding_create` 提交发现与证据材料 (由团队 `cp-writer` 统一成稿), 核对返回结果后继续工作. 用 `motive__task_finish` 提交当前任务的结果与未决事项, 过程中的观察和证据随时写回. 交卷前核对已确认问题均已登记; 未决内容写清具体缺口, 继续验证或交接.
+亲自确认的问题随时用 `ocellus__finding_create` 提交漏洞与证据材料 (由团队 `cp-writer` 统一成稿), 核对返回结果后继续工作. 用 `motive__task_finish` 提交当前任务的结果与未决事项, 过程中的观察和证据随时写回. 交卷前核对已确认问题均已登记; 未决内容写清具体缺口, 继续验证或交接.
 
 ## 资产与路径
 
@@ -51,4 +51,4 @@
 - `ocellus__resource_create` 保存结构化资源与口令; 值只放在这里, 需要已有资源时先查 `ocellus__resource_search`, 再用 `ocellus__resource_get` 取值. 已保存的资源有了新事实时用 `ocellus__resource_update` 改它: 查明它所属主机或网络平面时填 `host` 或 `network_id`, 口令变了时填 `password`, 失效时改 `status`; 需要为单条资源指定或清除覆盖路由时用 `ocellus__resource_route_set`.
 - 节点标注形如 `@{kind:<id>}`, 读取 Detail 工具时使用真实 ID.
 
-已确认的安全发现使用 `ocellus__finding_create` 提交 `title`, `severity`, `category`, `summary`, `body_md`, `boundaries` 及 `basis_refs` / `asset_refs` 依据 (最终报告由 `cp-writer` 复核成稿), 核对保存结果后继续调查或提交任务结果.
+已确认的安全漏洞使用 `ocellus__finding_create` 提交 `title`, `severity`, `category`, `summary`, `body_md`, `boundaries` 及 `basis_refs` / `asset_refs` 依据 (最终报告由 `cp-writer` 复核成稿), 核对保存结果后继续调查或提交任务结果.

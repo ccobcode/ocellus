@@ -1,5 +1,5 @@
 // 记录检索: Motive 自有五类记录 (goal / knowledge / log / hypothesis / task) 走详情表检索;
-// 发现与资源作为 graph_nodes 桩节点仅供 @ 引用检索, 资源密码永不存储于本库.
+// 漏洞与资源作为 graph_nodes 桩节点仅供 @ 引用检索, 资源密码永不存储于本库.
 import { nodeLabel, nodeSummary } from "./content.js";
 
 const RECORDS = {
@@ -28,7 +28,7 @@ const RECORDS = {
     },
 };
 
-/** Motive 自身向会话暴露 <type>_search / <type>_get 的记录类型 (发现与资源归 Ocellus). */
+/** Motive 自身向会话暴露 <type>_search / <type>_get 的记录类型 (漏洞与资源归 Ocellus). */
 export const RECORD_TYPES = ["goal", "knowledge", "log", "hypothesis", "task"];
 
 export const SEARCH_SCHEMA = {

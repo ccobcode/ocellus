@@ -332,7 +332,7 @@ async function careRound(store, dispatch, session, { event, own, label = dispatc
 
 /**
  * 单次对账入口: 会话对账 -> planner 批次与重试 -> 派发对账 -> 启停 planner 与推送批次 ->
- * 知识整合 -> 发现成稿 -> 孤儿会话清理 -> 会话置顶/状态与重试计划同步.
+ * 知识整合 -> 漏洞成稿 -> 孤儿会话清理 -> 会话置顶/状态与重试计划同步.
  */
 export async function decide(store, request = {}) {
     const { event = {}, sessions = [] } = request;

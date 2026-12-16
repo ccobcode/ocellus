@@ -14,7 +14,7 @@ import { freshStore, freshStores, writeMark } from "./pg.js";
 const PLANNER = { kind: "session", id: 10, role: "planner" };
 
 /**
- * 一个有点规模的工作空间: 三个目标, 六个假设, tasks 个任务各派发一次并交一笔 (知识库与日志, 一部分检验假设, 每五个同步一条发现桩,
+ * 一个有点规模的工作空间: 三个目标, 六个假设, tasks 个任务各派发一次并交一笔 (知识库与日志, 一部分检验假设, 每五个同步一条漏洞桩,
  * 每七个同步一条资源桩, 每四个写一项还剩什么). 一半知识库与假设的时间改成同一刻, 让先后只能靠建立先后分.
  */
 async function populate(t, tasks = 70) {
@@ -85,7 +85,7 @@ async function populate(t, tasks = 70) {
         const createdLogs = receipt.ids.logs;
         if (i % 5 === 0) {
             await fixtureFinding(store, {
-                title: `发现 ${i}`,
+                title: `漏洞 ${i}`,
                 basisKnowledgeIDs: createdKnowledge,
                 taskLabel: label,
                 sessionID,

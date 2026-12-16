@@ -1,4 +1,4 @@
-// 记录, 以 Store 的方法混入: 引用 (依据与前置), 主机与资产桩关联, 日志, 知识库 (取代与整合), 假设, 以及发现与资源桩读取.
+// 记录, 以 Store 的方法混入: 引用 (依据与前置), 主机与资产桩关联, 日志, 知识库 (取代与整合), 假设, 以及漏洞与资源桩读取.
 import {
     GRAPH_ACTOR,
     KNOWLEDGE_STATES,
@@ -483,7 +483,7 @@ export const recordMethods = {
             async (row) => await this.knowledgeByID(row.node_id),
         );
     },
-    /** 返回单次派发产出的知识库/发现/资源 (常驻专家按派发起止时间窗口截取, 单次串行执行不重叠). */
+    /** 返回单次派发产出的知识库/漏洞/资源 (常驻专家按派发起止时间窗口截取, 单次串行执行不重叠). */
     async productsOfDispatch(dispatch) {
         if (!dispatch) return [];
         if (dispatch.sessionID || !dispatch.residentSessionID) return await this.productsBySession(dispatch.sessionID);
@@ -502,7 +502,7 @@ export const recordMethods = {
             )
         ).filter(Boolean);
     },
-    /** 返回单会话产出的知识库/发现/资源 (资源桩不含明文 password). */
+    /** 返回单会话产出的知识库/漏洞/资源 (资源桩不含明文 password). */
     async productsBySession(sessionID) {
         if (!sessionID) return [];
         return (

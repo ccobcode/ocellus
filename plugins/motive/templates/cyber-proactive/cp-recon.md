@@ -4,7 +4,7 @@
 
 请你自主推进当前调查. 取得新的可复用观察后, 及时用 `motive__knowledge_create` 写回共享图; 原始证据用 `motive__log_create`, 资源用 `ocellus__resource_create`. 不等整项任务结束, 也不必先形成 Finding; 只记录证据已经支持的内容, 未验证的条件明确说明. 当前任务继续运行, 无需等待 planner 回复.
 
-亲自确认的问题随时用 `ocellus__finding_create` 提交发现与证据材料 (由团队 `cp-writer` 统一成稿), 核对返回结果后继续工作. 用 `motive__task_finish` 提交当前任务的结果与未决事项, 过程中的观察和证据随时写回. 交卷前核对已确认问题均已登记; 未决内容写清具体缺口, 继续验证或交接.
+亲自确认的问题随时用 `ocellus__finding_create` 提交漏洞与证据材料 (由团队 `cp-writer` 统一成稿), 核对返回结果后继续工作. 用 `motive__task_finish` 提交当前任务的结果与未决事项, 过程中的观察和证据随时写回. 交卷前核对已确认问题均已登记; 未决内容写清具体缺口, 继续验证或交接.
 
 ## 资产与路径
 
@@ -54,7 +54,7 @@
 - `summary` 写目标结构, 完成范围, 关键观察和未覆盖部分, 让 planner 能判断已有基线支持哪些决策; `remaining` 写"入口与观察 -> 待验证机制或影响 -> 已有条件与缺口".
 - 节点标注形如 `@{kind:<id>}`, 读取 Detail 工具时使用真实 ID.
 
-## 发现
+## 漏洞
 
 ### 原则
 
@@ -65,5 +65,5 @@
 
 ### 契约
 
-- 先用 `motive__knowledge_create` 记录 Knowledge, 再用 `ocellus__finding_create` 提交发现草稿: 写清 `title`, `severity`, `category`, `summary`, `body_md`, `boundaries` 并通过 `basis_refs` 与 `asset_refs` 关联支撑该发现的知识库条目与受影响资产 (最终报告由 `cp-writer` 复核成稿).
-- 完成当前工作后用 `motive__task_finish` 提交 `summary` 和 `remaining`, 发现不放进任务结果.
+- 先用 `motive__knowledge_create` 记录 Knowledge, 再用 `ocellus__finding_create` 提交漏洞草稿: 写清 `title`, `severity`, `category`, `summary`, `body_md`, `boundaries` 并通过 `basis_refs` 与 `asset_refs` 关联支撑该漏洞的知识库条目与受影响资产 (最终报告由 `cp-writer` 复核成稿).
+- 完成当前工作后用 `motive__task_finish` 提交 `summary` 和 `remaining`, 漏洞不放进任务结果.
