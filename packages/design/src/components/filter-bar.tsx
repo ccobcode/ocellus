@@ -14,7 +14,7 @@ import {
     selectTrigger,
 } from "../ui/select.js";
 import { cn } from "../utils.js";
-import { chipButton, chipOn } from "./bits.js";
+import { chipButton, chipOn, searchWidth } from "./bits.js";
 import { ListStatus, matching, OptionText, type SearchOption, SearchContent, useSearchBox } from "./search-select.js";
 
 export function FilterBar({
@@ -52,10 +52,7 @@ export function FilterBar({
                         e.preventDefault();
                         onSearch(text.trim());
                     }}
-                    className={cn(
-                        control,
-                        "relative flex h-8 w-80 max-w-full min-w-0 items-center px-2.5 max-md:w-full",
-                    )}
+                    className={cn(control, "relative flex h-8 min-w-0 items-center px-2.5", searchWidth)}
                 >
                     <Search className="size-3.5 shrink-0 text-subtle-foreground mr-2" aria-hidden />
                     <input
