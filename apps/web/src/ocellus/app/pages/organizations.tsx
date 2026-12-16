@@ -154,10 +154,10 @@ export function OrganizationsPage({
         [stateByOrg],
     );
 
-    // 工作中组织置顶, 其余按最近活动降序
+    // 沿用组织目录顺序 (与侧栏一致), 工作态与最近活动只更新单元格不重排行; 按最近活动排序由用户点列头选择.
     const filtered = React.useMemo(() => {
         const q = query.trim().toLowerCase();
-        const hits = q
+        return q
             ? organizations.filter(
                   (o) =>
                       o.name.toLowerCase().includes(q) ||
@@ -165,12 +165,7 @@ export function OrganizationsPage({
                       o.description.toLowerCase().includes(q),
               )
             : organizations;
-        return hits.toSorted(
-            (a, b) =>
-                Number(stateByOrg.get(b.id)?.working ?? false) - Number(stateByOrg.get(a.id)?.working ?? false) ||
-                (lastActivityAt(b) ?? 0) - (lastActivityAt(a) ?? 0),
-        );
-    }, [query, organizations, stateByOrg, lastActivityAt]);
+    }, [query, organizations]);
 
     const reloadWork = work.reload;
     const handleReload = React.useCallback(() => {

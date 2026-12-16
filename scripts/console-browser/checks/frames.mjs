@@ -74,8 +74,8 @@ export default async function ({ sessionId, evaluate, wait, open, mod, contentTa
         null,
     );
     // The organizations ledger gives the description its own column; the title cell is the name alone, with no line under it.
-    // Each organization says whether it is working (sessions or jobs running) and when it last had activity, the
-    // working ones first.
+    // Each organization says whether it is working (sessions or jobs running) and when it last had activity; rows keep the
+    // catalog order and only the cells change.
     const organizationsLedger =
         await evaluate(`(()=>{const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
             return {heads:[...main.querySelectorAll('[data-table] thead th')].map((h)=>h.textContent.trim()),
