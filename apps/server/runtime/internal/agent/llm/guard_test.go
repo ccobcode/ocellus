@@ -6,11 +6,17 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -946,6 +952,60 @@ func TestRetryAfterFromTheServerIsHonoured(t *testing.T) {
 					t.Fatalf("要等太久就不再重试: err=%v hits=%d", err, hits.Load())
 				}
 			})
+		}
+	}
+}
+
+// 归类写出的每个 Cause 字面量 (Cause: "x" 与 .Cause = "x") 都在 loop.FailureCauses 里: 新增归因必须同步登记, 库的约束才跟着放行.
+func TestEveryClassifiedCauseIsListed(t *testing.T) {
+	files, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	seen := map[string]bool{}
+	str := func(e ast.Expr) (string, bool) {
+		lit, ok := e.(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return "", false
+		}
+		v, err := strconv.Unquote(lit.Value)
+		return v, err == nil
+	}
+	for _, e := range files {
+		if !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, e.Name(), nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.KeyValueExpr:
+				if k, ok := n.Key.(*ast.Ident); ok && k.Name == "Cause" {
+					if v, ok := str(n.Value); ok {
+						seen[v] = true
+					}
+				}
+			case *ast.AssignStmt:
+				for i, l := range n.Lhs {
+					if sel, ok := l.(*ast.SelectorExpr); ok && sel.Sel.Name == "Cause" && len(n.Lhs) == len(n.Rhs) {
+						if v, ok := str(n.Rhs[i]); ok {
+							seen[v] = true
+						}
+					}
+				}
+			}
+			return true
+		})
+	}
+	if len(seen) < 8 {
+		t.Fatalf("没扫到归类的 Cause 字面量: %v", seen)
+	}
+	for cause := range seen {
+		if !slices.Contains(loop.FailureCauses, cause) {
+			t.Errorf("归类会产出 Cause %q, 但不在 loop.FailureCauses 里", cause)
 		}
 	}
 }

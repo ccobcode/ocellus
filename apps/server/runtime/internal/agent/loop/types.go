@@ -167,6 +167,9 @@ const (
 	StopRefusal       = "refusal"
 )
 
+// FailureCauses 为适配器归类产出的 FailedRequest.Cause 全部取值; agent_failed_requests.cause 的约束须全部收下 (store 测试对齐).
+var FailureCauses = []string{"auth", "billing", "rate_limit", "server", "invalid_request", StopContextWindow, "network", "timeout", "malformed", "other"}
+
 // Request 是一次模型调用的输入.
 type Request struct {
 	Profile Profile
@@ -211,7 +214,7 @@ type FailedRequest struct {
 	// Status 为末次尝试 HTTP 状态码 (无响应为 0); RequestID 来自响应头.
 	Status    int
 	RequestID string
-	// Cause 取值: auth | billing | rate_limit | server | invalid_request | context_window | network | timeout | malformed | other.
+	// Cause 取值见 FailureCauses.
 	Cause    string
 	Attempts []Attempt
 	// RequestBody 仅保留末尾两条 messages (OpenAI 首条为 tool 时前补对应 assistant 消息), MessagesOmitted 记录省略条数.

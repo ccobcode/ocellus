@@ -62,7 +62,11 @@ func (s *Store) Provider(ctx context.Context, id int64) (*LLMProvider, error) {
 
 // SaveProvider 新增 (ID==0) 或更新供应商; setKey 为 false 时保留现有 APIKeyEnc.
 func (s *Store) SaveProvider(ctx context.Context, p *LLMProvider, setKey bool) (*LLMProvider, error) {
-	models, err := json.Marshal(p.Models)
+	list := p.Models
+	if list == nil {
+		list = []LLMModel{} // 缺省的 models 落 [] 而不是 JSON null
+	}
+	models, err := json.Marshal(list)
 	if err != nil {
 		return nil, err
 	}

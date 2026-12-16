@@ -3,10 +3,12 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
@@ -119,6 +121,24 @@ func TestFailedRequestsTakeTheRunawayCauses(t *testing.T) {
 	}
 	for _, cause := range []string{"output_limit", "tool_input_limit", "repetition"} {
 		err := st.RecordFailedRequest(ctx, FailedRequest{SessionID: s.ID, RootSessionID: s.ID, WorkspaceID: 7008, Role: "worker", Cause: cause, Error: "x"})
+		if err != nil {
+			t.Fatalf("%s 写得进去: %v", cause, err)
+		}
+	}
+}
+
+// 适配器归类产出的每一种失败归因 (loop.FailureCauses) 都写得进去, 含请求超出上下文窗口的 context_window.
+func TestFailedRequestsTakeEveryClassifiedCause(t *testing.T) {
+	st, ctx := testStore(t), context.Background()
+	s := &session.Session{WorkspaceID: 7009, Role: "worker"}
+	if err := st.CreateSession(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(loop.FailureCauses, "context_window") {
+		t.Fatalf("归因里要有 context_window: %v", loop.FailureCauses)
+	}
+	for i, cause := range loop.FailureCauses {
+		err := st.RecordFailedRequest(ctx, FailedRequest{SessionID: s.ID, RootSessionID: s.ID, WorkspaceID: 7009, Role: "worker", Seq: i + 1, Cause: cause, Error: "x"})
 		if err != nil {
 			t.Fatalf("%s 写得进去: %v", cause, err)
 		}
