@@ -85,6 +85,7 @@ const meta = "inline-flex min-w-0 items-baseline gap-2";
 export default function ProvidersPage() {
     const t = useT();
     const providers = useProviders();
+    const priority = useModelPriority();
     // 新建与复制共用一张未保存的草稿卡片, 保存才落库; n 让复制另一个供应商时重新装载卡片
     const [draft, setDraft] = React.useState<{ n: number; provider: AgentProvider } | null>(null);
     const startDraft = (provider: AgentProvider) => setDraft((d) => ({ n: (d?.n ?? 0) + 1, provider }));
@@ -120,6 +121,7 @@ export default function ProvidersPage() {
                             <ProviderCard
                                 key={`draft:${draft.n}`}
                                 provider={draft.provider}
+                                priority={priority}
                                 isNew
                                 onClose={() => setDraft(null)}
                             />
@@ -128,6 +130,7 @@ export default function ProvidersPage() {
                             <ProviderCard
                                 key={`${p.id}:${JSON.stringify(p)}`}
                                 provider={p}
+                                priority={priority}
                                 onCopy={adding ? undefined : () => startDraft(copyOf(p))}
                             />
                         ))}
@@ -142,15 +145,14 @@ export default function ProvidersPage() {
                     <ListEmpty kind="never" icon={Server} noun={t("settings.providers.nouns")} />
                 ) : null}
             </div>
-            {list.some((p) => p.models.length) ? <ModelPriority providers={list} /> : null}
+            {list.some((p) => p.models.length) ? <ModelPriority providers={list} saved={priority} /> : null}
         </section>
     );
 }
 
 /** 模型优先级: 首项为默认模型; 模型故障时先由别名相同的模型接替, 再按此顺序选用可用模型. 调整即整体保存. */
-function ModelPriority({ providers }: { providers: AgentProvider[] }) {
+function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved: readonly string[] }) {
     const t = useT();
-    const saved = useModelPriority();
     // 调整后先按本地顺序显示, 设置重新读回 (saved 换成新的一份) 后撤掉, 避免先闪回旧顺序
     const [pending, setPending] = React.useState<{ order: string[]; from: readonly string[] } | null>(null);
     const ordered = orderModels(providers, pending?.order ?? saved);
@@ -213,11 +215,14 @@ function ModelPriority({ providers }: { providers: AgentProvider[] }) {
 
 function ProviderCard({
     provider: p,
+    priority,
     isNew,
     onClose,
     onCopy,
 }: {
     provider: AgentProvider;
+    /** 已保存的模型优先级, 由列表统一读取. */
+    priority: readonly string[];
     isNew?: boolean;
     onClose?: () => void;
     /** 以此供应商的已保存配置开一张新建草稿; 已有草稿时为空 (按钮禁用). */
@@ -257,7 +262,6 @@ function ProviderCard({
     const modelsWithID = models.filter((m) => m.id.trim());
     const ids = new Set(modelsWithID.map((m) => m.id.trim()));
     // 批量应用取已保存模型中优先级最高的一个, 忽略未保存编辑
-    const priority = useModelPriority();
     const applyTarget = orderModels([p], priority)[0]?.model;
 
     const applyAll = async () => {
