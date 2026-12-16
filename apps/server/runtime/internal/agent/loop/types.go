@@ -209,8 +209,10 @@ type FailedRequest struct {
 	// Kind 为调用种类: turn | compaction, 由 loop 填充.
 	Kind   string
 	Format string
-	Model  string
-	URL    string
+	// Provider 与 Model 一起标明是哪家供应商的哪个模型失败 (见 Profile.Provider).
+	Provider int64
+	Model    string
+	URL      string
 	// Status 为末次尝试 HTTP 状态码 (无响应为 0); RequestID 来自响应头.
 	Status    int
 	RequestID string

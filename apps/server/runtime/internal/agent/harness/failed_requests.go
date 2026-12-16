@@ -67,7 +67,7 @@ func failedRequestRow(s *session.Session, cause error, seq int) (store.FailedReq
 	}
 	return store.FailedRequest{
 		SessionID: s.ID, RootSessionID: s.RootSessionID, WorkspaceID: s.WorkspaceID, Role: s.Role, Seq: seq, Kind: fr.Kind,
-		Format: fr.Format, Model: fr.Model, URL: fr.URL, HTTPStatus: fr.Status, RequestID: fr.RequestID, Cause: fr.Cause,
+		Format: fr.Format, ProviderID: fr.Provider, Model: fr.Model, URL: fr.URL, HTTPStatus: fr.Status, RequestID: fr.RequestID, Cause: fr.Cause,
 		Error: cause.Error(), Attempts: attempts, RequestHeaders: fr.RequestHeaders, RequestBody: string(fr.RequestBody),
 		MessagesOmitted: fr.MessagesOmitted, ResponseHeaders: fr.ResponseHeaders, ResponseBody: string(fr.ResponseBody),
 		ResponseSize: fr.ResponseSize,

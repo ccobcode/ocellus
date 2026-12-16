@@ -28,7 +28,7 @@ func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 	}
 	a, b := mk("planner"), mk("worker")
 	full := FailedRequest{
-		SessionID: a.ID, RootSessionID: a.ID, WorkspaceID: workspace, Role: "planner", Seq: 7, Kind: "turn", Format: "anthropic", Model: "m",
+		SessionID: a.ID, RootSessionID: a.ID, WorkspaceID: workspace, Role: "planner", Seq: 7, Kind: "turn", Format: "anthropic", ProviderID: 5, Model: "m",
 		URL: "https://api.example.com/v1/messages", HTTPStatus: 400, RequestID: "req_1", Cause: "invalid_request", Error: "bad\x00 request",
 		Attempts:       json.RawMessage(`[{"at":"2026-11-03T00:00:00Z","ms":12,"status":400,"error":"bad\u0000"}]`),
 		RequestHeaders: map[string]string{"Anthropic-Version": "2023-06-01"}, RequestBody: `{"messages":[1,2]}`, MessagesOmitted: 3,
@@ -50,6 +50,9 @@ func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 		t.Fatalf("新的在前: %+v", list)
 	}
 	got := list[1]
+	if got.ProviderID != 5 || list[0].ProviderID != 0 {
+		t.Fatalf("供应商 id 随行记下, 没给的是 0: %d, %d", got.ProviderID, list[0].ProviderID)
+	}
 	if got.RequestBody != "" || got.RequestHeaders != nil || got.RequestSize != len(full.RequestBody) || got.Seq != 7 || strings.ContainsRune(got.Error, 0) {
 		t.Fatalf("列表不带原文, 带请求体大小; 错误文本清洗过: %+v", got)
 	}
@@ -77,7 +80,7 @@ func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if one.RequestBody != full.RequestBody || one.RequestHeaders["Anthropic-Version"] != "2023-06-01" || one.ResponseHeaders["Request-Id"] != "req_1" ||
+	if one.ProviderID != 5 || one.RequestBody != full.RequestBody || one.RequestHeaders["Anthropic-Version"] != "2023-06-01" || one.ResponseHeaders["Request-Id"] != "req_1" ||
 		one.MessagesOmitted != 3 || one.ResponseSize != 99 || !strings.HasPrefix(one.ResponseBody, "tail ") || !strings.HasSuffix(one.ResponseBody, "\ufffd") {
 		t.Fatalf("取一条带原文, 半个字换成替换字符: %+v", one)
 	}

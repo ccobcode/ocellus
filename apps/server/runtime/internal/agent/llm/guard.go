@@ -164,7 +164,7 @@ func (r *recorder) retryAfter() (time.Duration, bool) {
 }
 
 func (g *guarded) failed(req loop.Request, rec *recorder, attempts []loop.Attempt, err error, v verdict) error {
-	fr := &loop.FailedRequest{Err: err, Format: g.format, Model: req.Profile.Model, Attempts: attempts, Cause: v.Cause}
+	fr := &loop.FailedRequest{Err: err, Format: g.format, Provider: req.Profile.Provider, Model: req.Profile.Model, Attempts: attempts, Cause: v.Cause}
 	rec.fill(fr)
 	return fr
 }

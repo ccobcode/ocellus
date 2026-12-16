@@ -17,7 +17,7 @@ func TestAFailedModelRequestIsRecordedAgainstTheErrorMessage(t *testing.T) {
 	m := &scriptModel{handler: func(_ string, _ loop.Request, _ int) (loop.Reply, error) {
 		if round.Add(1) == 1 {
 			return loop.Reply{}, &loop.FailedRequest{
-				Err: errors.New("upstream rejected"), Format: "anthropic", Model: "m", URL: "https://api.example.com/v1/messages",
+				Err: errors.New("upstream rejected"), Format: "anthropic", Provider: 3, Model: "m", URL: "https://api.example.com/v1/messages",
 				Status: 400, RequestID: "req_9", Cause: "invalid_request",
 				Attempts:    []loop.Attempt{{At: time.Now(), Ms: 5, Status: 400, Error: "upstream rejected"}},
 				RequestBody: []byte(`{"messages":[{"role":"user"}]}`), MessagesOmitted: 4,
@@ -53,7 +53,7 @@ func TestAFailedModelRequestIsRecordedAgainstTheErrorMessage(t *testing.T) {
 	}
 	got := list[0]
 	if len(errSeq) != 2 || got.Seq != errSeq[0] || got.Kind != "turn" || got.Role != "chat" || got.WorkspaceID != 1 || got.RootSessionID != s.ID ||
-		got.HTTPStatus != 400 || got.Cause != "invalid_request" || got.Error != "upstream rejected" {
+		got.ProviderID != 3 || got.Model != "m" || got.HTTPStatus != 400 || got.Cause != "invalid_request" || got.Error != "upstream rejected" {
 		t.Fatalf("关联到第一条错误消息 %v, 种类与归属: %+v", errSeq, got)
 	}
 	full, err := e.h.FailedRequest(ctx, got.ID)

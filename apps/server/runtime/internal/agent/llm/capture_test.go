@@ -21,7 +21,7 @@ import (
 // toolRound 是一段以两个并行工具调用和它们的结果结尾的历史.
 func toolRound() loop.Request {
 	return loop.Request{
-		Profile: loop.Profile{Model: "m", MaxOutput: 1024},
+		Profile: loop.Profile{Provider: 7, Model: "m", MaxOutput: 1024},
 		System:  []string{"sys"},
 		Messages: []loop.Message{
 			{Role: "user", Parts: []loop.Part{{Type: "text", Text: "a"}}},
@@ -66,8 +66,8 @@ func TestARejectedRequestCarriesTheLastExchange(t *testing.T) {
 			if fr.Error() != errors.Unwrap(fr).Error() {
 				t.Fatalf("错误文本不变: %q", fr.Error())
 			}
-			if fr.Status != 400 || fr.Cause != "invalid_request" || fr.RequestID != "req_123" || fr.Format != format || fr.Model != "m" {
-				t.Fatalf("状态码, 归类, 请求 id, 格式与模型: %+v", fr)
+			if fr.Status != 400 || fr.Cause != "invalid_request" || fr.RequestID != "req_123" || fr.Format != format || fr.Provider != 7 || fr.Model != "m" {
+				t.Fatalf("状态码, 归类, 请求 id, 格式, 供应商与模型: %+v", fr)
 			}
 			if len(fr.Attempts) != 1 || fr.Attempts[0].Status != 400 || fr.Attempts[0].Error == "" {
 				t.Fatalf("不可重试, 只有一次尝试: %+v", fr.Attempts)

@@ -43,6 +43,7 @@ type FailedRequest struct {
 	Seq             int               `json:"seq"`
 	Kind            string            `json:"kind"`
 	Format          string            `json:"format"`
+	ProviderID      int64             `json:"provider_id"` // 失败请求所用供应商的 id, 0 表示未记录 (供应商之后可能已删除)
 	Model           string            `json:"model"`
 	URL             string            `json:"url"`
 	HTTPStatus      int               `json:"http_status"`
@@ -75,10 +76,10 @@ func (s *Store) RecordFailedRequest(ctx context.Context, f FailedRequest) error 
 		attempts = json.RawMessage("[]")
 	}
 	if _, err := s.q.ExecContext(ctx, `
-INSERT INTO agent_failed_requests (session_id, root_session_id, workspace_id, role, seq, kind, format, model, url, http_status, request_id, cause, error,
+INSERT INTO agent_failed_requests (session_id, root_session_id, workspace_id, role, seq, kind, format, provider_id, model, url, http_status, request_id, cause, error,
     attempts, request_headers, request_body, messages_omitted, response_headers, response_body, response_size)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
-		f.SessionID, f.RootSessionID, f.WorkspaceID, f.Role, f.Seq, cmp.Or(f.Kind, "turn"), f.Format, f.Model, f.URL, f.HTTPStatus,
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+		f.SessionID, f.RootSessionID, f.WorkspaceID, f.Role, f.Seq, cmp.Or(f.Kind, "turn"), f.Format, f.ProviderID, f.Model, f.URL, f.HTTPStatus,
 		f.RequestID, cmp.Or(f.Cause, "other"), CleanErrorText(f.Error), attempts, json.RawMessage(reqHeaders),
 		rawBytes(f.RequestBody), f.MessagesOmitted, json.RawMessage(respHeaders), rawBytes(f.ResponseBody), f.ResponseSize); err != nil {
 		return err
@@ -137,13 +138,13 @@ func (s *Store) FailedRequests(ctx context.Context, q FailedRequestQuery) ([]Fai
 	}
 	args = append(args, min(limit, MaxListLimit), max(q.Offset, 0))
 	rows, err := s.q.QueryContext(ctx, `
-SELECT id, session_id, root_session_id, workspace_id, role, seq, kind, format, model, url, http_status, request_id, cause, error, attempts,
+SELECT id, session_id, root_session_id, workspace_id, role, seq, kind, format, provider_id, model, url, http_status, request_id, cause, error, attempts,
        octet_length(request_body), messages_omitted, response_size, created_at
 FROM agent_failed_requests WHERE `+where+` ORDER BY id DESC LIMIT $`+strconv.Itoa(len(args)-1)+` OFFSET $`+strconv.Itoa(len(args)), args...)
 	return Collect([]FailedRequest{}, rows, err, func(r Scanner) (FailedRequest, error) {
 		var f FailedRequest
 		var attempts []byte
-		err := r.Scan(&f.ID, &f.SessionID, &f.RootSessionID, &f.WorkspaceID, &f.Role, &f.Seq, &f.Kind, &f.Format, &f.Model, &f.URL, &f.HTTPStatus,
+		err := r.Scan(&f.ID, &f.SessionID, &f.RootSessionID, &f.WorkspaceID, &f.Role, &f.Seq, &f.Kind, &f.Format, &f.ProviderID, &f.Model, &f.URL, &f.HTTPStatus,
 			&f.RequestID, &f.Cause, &f.Error, &attempts, &f.RequestSize, &f.MessagesOmitted, &f.ResponseSize, &f.CreatedAt)
 		f.Attempts = attempts
 		return f, err
@@ -158,10 +159,10 @@ func (s *Store) FailedRequest(ctx context.Context, id int64) (*FailedRequest, er
 		requestBody, responseBody         []byte
 	)
 	err := s.q.QueryRowContext(ctx, `
-SELECT id, session_id, root_session_id, workspace_id, role, seq, kind, format, model, url, http_status, request_id, cause, error, attempts,
+SELECT id, session_id, root_session_id, workspace_id, role, seq, kind, format, provider_id, model, url, http_status, request_id, cause, error, attempts,
        request_headers, request_body, messages_omitted, response_headers, response_body, response_size, created_at
 FROM agent_failed_requests WHERE id = $1`, id).Scan(&f.ID, &f.SessionID, &f.RootSessionID, &f.WorkspaceID, &f.Role, &f.Seq, &f.Kind, &f.Format,
-		&f.Model, &f.URL, &f.HTTPStatus, &f.RequestID, &f.Cause, &f.Error, &attempts, &reqHeaders, &requestBody, &f.MessagesOmitted,
+		&f.ProviderID, &f.Model, &f.URL, &f.HTTPStatus, &f.RequestID, &f.Cause, &f.Error, &attempts, &reqHeaders, &requestBody, &f.MessagesOmitted,
 		&respHeaders, &responseBody, &f.ResponseSize, &f.CreatedAt)
 	if err != nil {
 		return nil, NotFound(err)
