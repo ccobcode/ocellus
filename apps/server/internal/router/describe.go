@@ -27,10 +27,11 @@ const (
 	describeMaxRunes = 300
 )
 
-const describeSystem = `You write the description of a target organization in Ocellus, a security audit console.
-From the facts given, say who the organization is (a company, institution or service, and its business) and what its known attack surface covers (its main domains or networks).
-Write one or two plain sentences in %s, at most 60 Chinese characters or 40 English words.
-No Markdown, no quotes, no preamble. State only what the facts support; when they say little, describe only that.`
+// describeSystem 要求说明直述组织是谁, 做什么: 说明长期使用, 主机数量, 登记进度这类随时在变的状态不写进去.
+const describeSystem = `You write the description of a target organization in Ocellus, a security audit console. The description is kept for a long time, so it states only lasting facts about who the organization is.
+State plainly what the organization is (a company, institution, government body or service), what it does, and where it is based when that is clear. The domains, addresses and site titles given are only evidence for identifying it; do not list them.
+Never describe the state of the audit or its data: no counts, nothing about what is registered, known, found, open or missing, no attack surface, and no time words such as currently, yet, so far or for now.
+Write one or two plain declarative sentences in %s, at most 60 Chinese characters or 40 English words. No Markdown, no quotes, no preamble. When the evidence does not identify the organization, describe it from its name alone without inventing details.`
 
 func mountOrganizationDescribe(mux *http.ServeMux, d Deps) {
 	// 只生成草稿, 不写库: 控制台展示给用户, 用户保存时经 PUT /api/v1/organizations/{id} 写入说明.
@@ -64,7 +65,7 @@ func mountOrganizationDescribe(mux *http.ServeMux, d Deps) {
 		}
 		reply, err := d.Completer.Complete(r.Context(), rt.Completion{
 			WorkspaceID: id, Role: describeRole, Kind: describeKind,
-			System: fmt.Sprintf(describeSystem, language), Prompt: describeFacts(org.Name, hosts, assets), MaxOutput: 512,
+			System: fmt.Sprintf(describeSystem, language), Prompt: describeFacts(org.Name, hosts.Items, assets.Items), MaxOutput: 512,
 		})
 		if errors.Is(err, rt.ErrNoModel) {
 			httpx.Fail(w, http.StatusServiceUnavailable, "model.notConfigured", err.Error(), nil)
@@ -82,39 +83,28 @@ func mountOrganizationDescribe(mux *http.ServeMux, d Deps) {
 	})
 }
 
-// describeFacts 列出模型据以描述组织的事实: 名称, 登记的主机, 资产数与站点标题, 技术栈.
-func describeFacts(name string, hosts httpx.Page[asset.HostRow], assets httpx.Page[asset.AssetRow]) string {
+// describeFacts 给出模型据以识别组织的依据: 名称, 登记主机的键 (域名最能说明身份) 与站点标题.
+// 数量, 登记进度与技术栈随时在变, 不属于说明, 不交给模型.
+func describeFacts(name string, hosts []asset.HostRow, assets []asset.AssetRow) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Organization name: %s\n", name)
-	keys := make([]string, 0, len(hosts.Items))
-	for _, h := range hosts.Items {
+	keys := make([]string, 0, len(hosts))
+	for _, h := range hosts {
 		keys = append(keys, h.Key)
 	}
 	if len(keys) > 0 {
-		fmt.Fprintf(&b, "Registered hosts (%d in all): %s\n", hosts.Total, strings.Join(keys, ", "))
-	} else {
-		b.WriteString("Registered hosts: none yet\n")
+		fmt.Fprintf(&b, "Domains and addresses: %s\n", strings.Join(keys, ", "))
 	}
-	fmt.Fprintf(&b, "Assets (open ports and services): %d\n", assets.Total)
-	var titles, techs []string
+	var titles []string
 	seen := map[string]bool{}
-	for _, a := range assets.Items {
-		if t := strings.TrimSpace(a.HTTPTitle); t != "" && !seen["t:"+t] && len(titles) < 12 {
-			seen["t:"+t] = true
+	for _, a := range assets {
+		if t := strings.TrimSpace(a.HTTPTitle); t != "" && !seen[t] && len(titles) < 12 {
+			seen[t] = true
 			titles = append(titles, t)
-		}
-		for _, tech := range a.Technologies {
-			if !seen["s:"+tech] && len(techs) < 15 {
-				seen["s:"+tech] = true
-				techs = append(techs, tech)
-			}
 		}
 	}
 	if len(titles) > 0 {
 		fmt.Fprintf(&b, "Site titles: %s\n", strings.Join(titles, " | "))
-	}
-	if len(techs) > 0 {
-		fmt.Fprintf(&b, "Technologies seen: %s\n", strings.Join(techs, ", "))
 	}
 	return b.String()
 }

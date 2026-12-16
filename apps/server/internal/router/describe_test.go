@@ -11,6 +11,8 @@ import (
 	"time"
 
 	rt "github.com/ccobcode/ocellus/runtime"
+
+	"github.com/ccobcode/ocellus/internal/asset"
 )
 
 type fakeCompleter struct {
@@ -67,6 +69,23 @@ func TestOrganizationDescribeDraftsWithoutSaving(t *testing.T) {
 	}
 	if code := e.do(t, "GET", fmt.Sprintf("/api/v1/organizations/%d", org.ID), nil, &after); code != http.StatusOK || after.Description != "" {
 		t.Fatalf("organization after a draft = %d %q, want it unchanged", code, after.Description)
+	}
+}
+
+// 交给模型的只有识别组织的依据 (名称, 主机的键, 去重后的站点标题): 数量, 登记进度与技术栈随时在变, 不进说明, 也不交给模型.
+func TestDescribeFactsCarryOnlyEvidenceOfIdentity(t *testing.T) {
+	if got := describeFacts("Acme", nil, nil); got != "Organization name: Acme\n" {
+		t.Fatalf("an organization with nothing registered: %q", got)
+	}
+	hosts := []asset.HostRow{{Host: asset.Host{Key: "acme.test"}}, {Host: asset.Host{Key: "203.0.113.5"}}}
+	assets := []asset.AssetRow{
+		{Asset: asset.Asset{HTTPTitle: "Acme Shop", Technologies: []string{"nginx"}}},
+		{Asset: asset.Asset{HTTPTitle: " Acme Shop "}},
+		{Asset: asset.Asset{Technologies: []string{"OpenSSH"}}},
+	}
+	want := "Organization name: Acme\nDomains and addresses: acme.test, 203.0.113.5\nSite titles: Acme Shop\n"
+	if got := describeFacts("Acme", hosts, assets); got != want {
+		t.Fatalf("facts = %q, want %q", got, want)
 	}
 }
 
