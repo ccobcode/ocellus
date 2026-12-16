@@ -443,9 +443,9 @@ func TestShutdownLeavesNoGoroutinesAndNoBusyConnections(t *testing.T) {
 	}
 	h.Close(ctx)
 	waitFor(t, "协程都退出了", func() bool { return runtime.NumGoroutine() <= before+2 })
-	if s := db.Stats(); s.InUse != 0 {
-		t.Fatalf("池里还有在用的连接: %+v", s)
-	}
+	// 取消 ctx 时 database/sql 在 Tx.awaitDone 协程里回滚并归还连接, 调用方的 Rollback 先返回 ErrTxDone,
+	// 所以 Shutdown 返回后连接要再等一次回滚的往返才归还.
+	waitFor(t, "池里的连接都归还了", func() bool { return db.Stats().InUse == 0 })
 }
 
 // 插件重载 (PrepareReconfigure) 发生在一次投递的两次尝试之间: 重试按当前配置取规则, 投给新装配的那一条, 不再调旧的.
