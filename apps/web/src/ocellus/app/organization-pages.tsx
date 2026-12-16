@@ -1,6 +1,7 @@
 import { FileText } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import type { T } from "@/i18n";
 import { useRouter } from "@/navigation";
 import { AssetDetailPage } from "@/ocellus/app/pages/asset-detail";
 import { ResourceDetailPage } from "@/ocellus/app/pages/resource-detail";
@@ -9,8 +10,8 @@ import { HostDetailPage } from "@/ocellus/app/pages/hosts";
 import { ProbeDetailPage } from "@/ocellus/app/pages/probe-detail";
 import { SurveyDetailPage } from "@/ocellus/app/pages/survey-detail";
 import { graphHref, organizationRouteOf } from "@/ocellus/app/places";
-import { organizationSectionIcon } from "@/ocellus/app/section-tabs";
-import { OwnTab } from "@/ocellus/components/page-header";
+import { organizationSectionIcon, organizationSectionLabel } from "@/ocellus/app/section-tabs";
+import { OwnTab, RetitleTab } from "@/ocellus/components/page-header";
 import {
     defineTabKind,
     defineTabMenu,
@@ -45,10 +46,12 @@ export function OrganizationDetail({ path }: { path: string }) {
     return <ResourceDetailPage resourceID={d.id} organizationID={id} organizations={organizations} />;
 }
 
-export function organizationPageTitle(path: string): string {
+/** 子页标签名: 详情页头回填的实体标题 (RetitleTab); 回填前主机详情即主机名, 其余以分区名占位. */
+export function organizationPageTitle(t: T, path: string, title = ""): string {
+    if (title) return title;
     const route = organizationRouteOf(path);
     if (route?.kind !== "detail") return path;
-    return route.detail.kind === "host" ? route.detail.host : `#${route.detail.id}`;
+    return route.detail.kind === "host" ? route.detail.host : organizationSectionLabel(t, route.section);
 }
 
 /** 组织路由命中实体详情时将其开为独立标签, 并将视图地址退回原一级页面 (viewPath, 上一条历史即该页时后退而不留重复条目). */
@@ -60,7 +63,7 @@ export function OpenAsTab({ path, viewPath }: { path: string; viewPath: string }
         if (!open || !route) return;
         // 延后至本轮副作用之后打开, 避免标签宿主按路由变更切回视图
         const timer = setTimeout(() => {
-            const tab: WorkspaceTab = { kind: "organization-page", path, title: organizationPageTitle(path) };
+            const tab: WorkspaceTab = { kind: "organization-page", path, title: "" };
             open(tab, true);
             wantTab(route.id, keyOfTab(tab));
             router.backTo(viewPath);
@@ -72,16 +75,18 @@ export function OpenAsTab({ path, viewPath }: { path: string; viewPath: string }
 
 defineTabKind("organization-page", {
     key: (tab) => `organization-page:${tab.path}`,
-    title: (tab) => tab.title,
+    title: (tab, t) => organizationPageTitle(t, tab.path, tab.title),
     hint: (tab) => tab.path,
     icon: (tab) => {
         const route = organizationRouteOf(tab.path);
         const Icon = route?.kind === "detail" ? organizationSectionIcon(route.section) : FileText;
         return <Icon className="size-4" />;
     },
-    render: (tab) => (
+    render: (tab, ctx) => (
         <OwnTab.Provider value={true}>
-            <OrganizationDetail path={tab.path} />
+            <RetitleTab.Provider value={ctx.retitle}>
+                <OrganizationDetail path={tab.path} />
+            </RetitleTab.Provider>
         </OwnTab.Provider>
     ),
     // i18n-allow: 给模型看的屏幕文字不译

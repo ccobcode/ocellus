@@ -15,7 +15,7 @@ import * as React from "react";
 import { isNotFound } from "@/lib/use-fetch";
 import { useT } from "@/i18n";
 import { Link } from "@/navigation";
-import { backPillLabel, MobileNavButton, OwnTab } from "@/ocellus/components/page-header";
+import { backPillLabel, MobileNavButton, OwnTab, RetitleTab } from "@/ocellus/components/page-header";
 
 /** 详情分块定义; count 为 0 时省略. */
 export interface DetailSection {
@@ -104,6 +104,11 @@ export function DetailHeader({
 }) {
     const t = useT();
     const ownTab = React.useContext(OwnTab);
+    const retitle = React.useContext(RetitleTab);
+    const text = typeof title === "string" ? title : "";
+    React.useEffect(() => {
+        if (text) retitle?.(text);
+    }, [retitle, text]);
     return (
         <header
             data-page-header=""

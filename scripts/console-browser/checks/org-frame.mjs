@@ -16,7 +16,7 @@
 //   and Exclusions are the root ledgers without their organization column or scope (deleting from a row asks first);
 //   what a section opens sits under the organization and its back pill goes up to that section;
 import assert from "node:assert/strict";
-import { fixture } from "../fixtures/ocellus.mjs";
+import { findings, fixture } from "../fixtures/ocellus.mjs";
 import { navigation, recordTransitions, windowTabs } from "../navigation.mjs";
 
 export default async function ({ sessionId, evaluate, wait, open }) {
@@ -130,18 +130,20 @@ export default async function ({ sessionId, evaluate, wait, open }) {
         })()`);
     await wait(`!!document.querySelector('[role="alertdialog"],[role="dialog"]')`, "the delete confirmation");
     await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
-    // A sub-page of an organization opens in a new tab of its own, without a back pill; the view's tab stays on the
-    // section it came from, and opening the same sub-page again goes to the tab already open
+    // A sub-page of an organization opens in a new tab of its own, named after the record once it loads and without a
+    // back pill; the view's tab stays on the section it came from, and opening the same sub-page again goes to the tab
+    // already open
     const visibleFacts = `!![...document.querySelectorAll('[data-detail-facts]')].find((e)=>e.getClientRects().length>0)`;
+    const findingTab = findings[0].title.trim();
+    // The view passes through the sub-page's address before it returns to the section: settled once the view's tab
+    // holds the findings ledger again (hidden behind the sub-page's tab)
+    const settled = `location.pathname==="/organizations/101/findings"&&${visibleFacts}&&${windowTabs}.includes(${JSON.stringify(findingTab)})&&!!document.querySelector('[data-organization-tab] tbody a[href="/organizations/101/findings/501"]')`;
     await click('[data-organization-tab] tbody a[href="/organizations/101/findings/501"]')();
-    await wait(
-        `location.pathname==="/organizations/101/findings"&&${visibleFacts}&&${windowTabs}.includes("Findings")`,
-        "a finding opening in its own tab",
-    );
+    await wait(settled, "a finding opening in its own tab");
     const subTabs = await evaluate(windowTabs);
     expect(
-        subTabs.filter((s) => s === "#501").length === 1 && subTabs.includes("Findings"),
-        `the finding opens in a new tab beside the view's (${JSON.stringify(subTabs)})`,
+        subTabs.filter((s) => s === findingTab).length === 1 && subTabs.includes("Findings"),
+        `the finding opens in a new tab beside the view's, named after the finding (${JSON.stringify(subTabs)})`,
     );
     expect(
         !(await evaluate(
@@ -157,20 +159,17 @@ export default async function ({ sessionId, evaluate, wait, open }) {
         "the view's tab still on the findings section",
     );
     await click('[data-organization-tab] tbody a[href="/organizations/101/findings/501"]')();
-    await wait(
-        `location.pathname==="/organizations/101/findings"&&${visibleFacts}&&${windowTabs}.includes("Findings")`,
-        "the finding's tab again",
-    );
+    await wait(settled, "the finding's tab again");
     const againTabs = await evaluate(windowTabs);
     expect(
-        againTabs.filter((s) => s === "#501").length === 1,
+        againTabs.filter((s) => s === findingTab).length === 1,
         `opening the same sub-page again goes to its open tab (${JSON.stringify(againTabs)})`,
     );
     // Close the sub-page's tab: the workspace's tabs are remembered, and later checks open its sessions
     await evaluate(
-        `[...document.querySelectorAll('[data-window-titlebar] .window-tab')].find((e)=>e.textContent.trim()==="#501").querySelector('button:not([role=tab])').click()`,
+        `[...document.querySelectorAll('[data-window-titlebar] .window-tab')].find((e)=>e.textContent.trim()===${JSON.stringify(findingTab)}).querySelector('button:not([role=tab])').click()`,
     );
-    await wait(`!${windowTabs}.includes("#501")`, "closing the finding's tab");
+    await wait(`!${windowTabs}.includes(${JSON.stringify(findingTab)})`, "closing the finding's tab");
     await relation(
         "an organization's hosts section in the left sidebar",
         click('[data-left-sidebar] a[href="/organizations/101/hosts"]'),

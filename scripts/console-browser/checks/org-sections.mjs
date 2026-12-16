@@ -2,7 +2,7 @@
 //   without its organization column; what a section opens is a sub-page of the organization in its own tab;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
-import { pathRows } from "../fixtures/ocellus.mjs";
+import { pathRows, probeJob } from "../fixtures/ocellus.mjs";
 import { navigation, recordTransitions, windowTabs } from "../navigation.mjs";
 
 export default async function ({ sessionId, evaluate, wait }) {
@@ -56,10 +56,12 @@ export default async function ({ sessionId, evaluate, wait }) {
             JSON.stringify(orgProbes.rows) === JSON.stringify(["/organizations/101/probes/7201"]),
         `the probes section is the probe jobs ledger without its organization column or the rules (${JSON.stringify(orgProbes)}, ${JSON.stringify(orgProbeLinks)})`,
     );
-    // A probe opened from the section is a sub-page of the organization: its own tab, its resource opened there too
+    // A probe opened from the section is a sub-page of the organization: its own tab named after the probe's resource,
+    // its resource opened there too
+    const probeTab = JSON.stringify(probeJob.resource_label);
     await click('[data-organization-tab] tbody a[href="/organizations/101/probes/7201"]')();
     await wait(
-        `location.pathname==="/organizations/101/probes"&&[...document.querySelectorAll('[data-probe-detail="7201"]')].some((e)=>e.getClientRects().length>0)&&${windowTabs}.includes("#7201")&&${windowTabs}.includes("Probes")`,
+        `location.pathname==="/organizations/101/probes"&&[...document.querySelectorAll('[data-probe-detail="7201"]')].some((e)=>e.getClientRects().length>0)&&${windowTabs}.includes(${probeTab})&&${windowTabs}.includes("Probes")`,
         "a probe opening in its own tab under the organization",
     );
     const probeResource = await evaluate(
@@ -73,10 +75,10 @@ export default async function ({ sessionId, evaluate, wait }) {
     // settles first: a sub-page closed the moment it opened would leave its pending switch pointing at a closed tab
     await sleep(600);
     await evaluate(
-        `[...document.querySelectorAll('[data-window-titlebar] .window-tab')].find((e)=>e.textContent.trim()==="#7201").querySelector('button:not([role=tab])').click()`,
+        `[...document.querySelectorAll('[data-window-titlebar] .window-tab')].find((e)=>e.textContent.trim()===${probeTab}).querySelector('button:not([role=tab])').click()`,
     );
     await wait(
-        `!${windowTabs}.includes("#7201")&&[...document.querySelectorAll('[data-organization-tab] tbody a[href="/organizations/101/probes/7201"]')].some((e)=>e.getClientRects().length>0)`,
+        `!${windowTabs}.includes(${probeTab})&&[...document.querySelectorAll('[data-organization-tab] tbody a[href="/organizations/101/probes/7201"]')].some((e)=>e.getClientRects().length>0)`,
         "closing the probe's tab goes back to the probes section",
     );
     await sleep(600);

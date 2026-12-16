@@ -249,7 +249,7 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
             <DetailHeader
                 back={listHref}
                 backLabel={t(detailBackLabel("asset"))}
-                title={a ? hostPort(a.host, a.port) : `#${assetID}`}
+                title={a ? hostPort(a.host, a.port) : undefined}
                 mark={a ? <DetailMark icon={a.kind === "site" ? Globe : Radio} /> : null}
                 actions={
                     <>

@@ -251,7 +251,7 @@ export function OrganizationWorkspaceHost({
             const path = site.pathname;
             return {
                 navKey: route.section,
-                title: organizationPageTitle(path),
+                title: organizationPageTitle(t, path),
                 icon: organizationSectionIcon(route.section),
                 content: (
                     <OpenAsTab

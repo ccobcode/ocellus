@@ -8,6 +8,9 @@ import { useMobileNavOpen } from "@/ocellus/window";
 /** 标记页面运行于独立标签内 (如组织子页), 页头隐藏返回胶囊. */
 export const OwnTab = React.createContext(false);
 
+/** 独立标签的改名回调 (组织子页): 详情页头加载到实体后以其标题回填标签名. */
+export const RetitleTab = React.createContext<((title: string) => void) | undefined>(undefined);
+
 export function PageHeader({ leading, back, backLabel, ...props }: PageHeaderProps) {
     const t = useT();
     if (React.useContext(OwnTab)) back = undefined;
