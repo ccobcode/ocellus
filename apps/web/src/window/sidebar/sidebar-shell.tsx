@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type * as React from "react";
 import { Button, cn } from "@ocellus/design";
 import { useT } from "@/i18n";
+import { useShortcut } from "@/keyboard";
 
 const PANEL = "flex min-h-0 flex-1 flex-col p-2";
 
@@ -44,7 +45,7 @@ export function SidebarPanel({ header, children }: { header?: React.ReactNode; c
 const DRAWER_MS = 200;
 
 /**
- * 移动端侧栏: 全屏覆盖层, 盖住整页而不留遮罩, 由头部关闭键或 Esc 收起; 收起时 inert 以免焦点落入,
+ * 移动端侧栏: 全屏覆盖层, 盖住整页而不留遮罩, 由头部关闭键或 Esc (nav.close) 收起; 收起时 inert 以免焦点落入,
  * 并延迟 DRAWER_MS 卸载子内容以停止内部轮询并保留淡出动画.
  */
 export function SidebarDrawer({
@@ -67,19 +68,8 @@ export function SidebarDrawer({
         const timer = setTimeout(() => setShown(false), DRAWER_MS);
         return () => clearTimeout(timer);
     }, [open]);
-    const close = useRef(onClose);
-    close.current = onClose;
-    useEffect(() => {
-        if (!open) return;
-        const key = (event: KeyboardEvent) => {
-            // 层内弹出的菜单或对话框先收起自身, 这一下 Esc 不连带收起侧栏
-            if (event.key !== "Escape" || event.defaultPrevented) return;
-            if (document.querySelector("[data-radix-popper-content-wrapper], [role=dialog]")) return;
-            close.current();
-        };
-        document.addEventListener("keydown", key);
-        return () => document.removeEventListener("keydown", key);
-    }, [open]);
+    // 展开时的 Esc 先收起这一层: 层内弹出的菜单或对话框自己先消费这一下 (Radix 浮层, 见 keyboard 的 dialog 与 defaultPrevented)
+    useShortcut("nav.close", () => (open ? onClose() : false));
     return (
         <aside
             data-sidebar-drawer=""

@@ -18,6 +18,8 @@ export interface ShortcutContext {
     target: Element | null;
     workspace: boolean;
     dialog: boolean;
+    /** 窄屏的侧栏全屏层已展开: 它盖住整页, Esc 先收起它 (nav.close), 页面层的 Esc 动作让路. */
+    drawer: boolean;
     palette: boolean;
     textInput: boolean;
     composer: boolean;
@@ -63,15 +65,15 @@ export const KEYMAP = {
     },
     "settings.open": { keys: "mod+,", scope: "global" },
     "shortcuts.show": { keys: "?", scope: "global" },
-    "nav.close": { keys: "escape", scope: "global" },
-    "selection.exit": { keys: "escape", scope: "global" },
+    "nav.close": { keys: "escape", scope: "global", when: (c) => c.drawer && !c.dialog },
+    "selection.exit": { keys: "escape", scope: "global", when: (c) => !c.dialog && !c.drawer },
     // 仅 Mac 生效 (其余平台 Ctrl+- 为页面缩放, 终端内留给 shell 撤销).
     "page.back": { keys: "ctrl+-", scope: "global", platform: "mac", when: (c) => !c.dialog && !c.terminal },
     // 触发页头返回键; 存在未保存守卫时由返回键自身跳过 (见 lib/exit-guard).
     "page.return": {
         keys: "escape",
         scope: "global",
-        when: (c) => !c.dialog && !c.textInput && !c.terminal && !c.editor && !c.files,
+        when: (c) => !c.dialog && !c.drawer && !c.textInput && !c.terminal && !c.editor && !c.files,
     },
 
     "terminal.toggle": { keys: "ctrl+`", scope: "workspace" },
@@ -91,7 +93,7 @@ export const KEYMAP = {
     "session.stop": {
         keys: "escape",
         scope: "workspace",
-        when: (c) => c.workspace && !c.dialog && !c.palette && !c.terminal && !c.editor && !c.files,
+        when: (c) => c.workspace && !c.dialog && !c.drawer && !c.palette && !c.terminal && !c.editor && !c.files,
     },
     "files.next": { keys: "arrowdown", scope: "files" },
     "files.previous": { keys: "arrowup", scope: "files" },

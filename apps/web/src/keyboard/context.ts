@@ -16,6 +16,7 @@ export function shortcutContext(target: EventTarget | null): ShortcutContext {
         sessionID: Number(workspace?.dataset.sessionId) || 0,
         target: el,
         dialog: visible('[role="dialog"], [role="alertdialog"]'),
+        drawer: visible("[data-sidebar-drawer][data-open]"),
         palette: visible("[data-command-palette]"),
         textInput: within('input, textarea, select, [contenteditable="true"]'),
         composer: within('[data-keyboard-scope="composer"]'),

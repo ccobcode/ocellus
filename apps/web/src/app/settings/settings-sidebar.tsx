@@ -18,7 +18,6 @@ export function SettingsSidebar({ open, onClose }: { open: boolean; onClose: () 
     const router = useRouter();
     const t = useT();
     const { stored } = useWindowState();
-    useShortcut("nav.close", () => (open ? onClose() : false));
     useShortcut("page.return", () => (hasExitGuard() ? false : router.closeLayer(stored.settingsFrom)));
 
     const header = (mobile: boolean) => (

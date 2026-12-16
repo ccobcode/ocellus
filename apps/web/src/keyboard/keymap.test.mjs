@@ -22,6 +22,7 @@ const context = {
     palette: false,
     workspace: true,
     dialog: false,
+    drawer: false,
     textInput: false,
     composer: false,
     feed: false,
@@ -222,4 +223,14 @@ test("Esc returns like the back button, after inputs and overlays have had it", 
     assert.ok(can("page.return", "escape", { workspace: false }));
     for (const busy of ["textInput", "dialog", "terminal", "editor", "files"])
         assert.equal(can("page.return", "escape", { [busy]: true }), false, busy);
+});
+
+test("Esc folds an open navigation layer first: the page's own Esc routes wait, an open dialog keeps it", () => {
+    assert.ok(can("nav.close", "escape", { drawer: true }));
+    assert.equal(can("nav.close", "escape"), false, "no layer open");
+    assert.equal(can("nav.close", "escape", { drawer: true, dialog: true }), false, "a dialog takes it first");
+    for (const id of ["page.return", "session.stop", "selection.exit"]) {
+        assert.ok(can(id, "escape", { workspace: id === "session.stop" }), `${id} answers Esc with no layer open`);
+        assert.equal(can(id, "escape", { drawer: true }), false, `${id} waits while the layer is open`);
+    }
 });
