@@ -46,12 +46,12 @@ func mountNetworks(mux *http.ServeMux, d Deps) {
 		if !httpx.DecodeStrict(w, r, &in) {
 			return
 		}
-		item, _, err := d.Assets.UpsertNetwork(r.Context(), operator(r), in)
+		item, created, err := d.Assets.UpsertNetwork(r.Context(), operator(r), in)
 		if err != nil {
 			ownStatus.Fail(w, err)
 			return
 		}
-		httpx.Created(w, item)
+		upserted(w, created, item)
 	})
 
 	mux.HandleFunc("POST /api/v1/networks/{id}/assign", func(w http.ResponseWriter, r *http.Request) {

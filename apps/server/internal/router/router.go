@@ -73,6 +73,15 @@ var (
 	}
 )
 
+// upserted 写出幂等 POST 的结果: 新建返回 201, 命中既有记录返回 200.
+func upserted(w http.ResponseWriter, created bool, data any) {
+	if created {
+		httpx.Created(w, data)
+		return
+	}
+	httpx.OK(w, data)
+}
+
 func operator(r *http.Request) journal.Actor {
 	c, _ := auth.ClaimsFromContext(r.Context())
 	if c == nil {
@@ -317,12 +326,12 @@ func New(d Deps) (http.Handler, error) {
 		if !httpx.DecodeStrict(w, r, &in) {
 			return
 		}
-		item, _, err := d.Assets.UpsertPath(r.Context(), operator(r), in)
+		item, created, err := d.Assets.UpsertPath(r.Context(), operator(r), in)
 		if err != nil {
 			ownStatus.Fail(w, err)
 			return
 		}
-		httpx.Created(w, item)
+		upserted(w, created, item)
 	})
 
 	mux.HandleFunc("DELETE /api/v1/paths/{id}", func(w http.ResponseWriter, r *http.Request) {

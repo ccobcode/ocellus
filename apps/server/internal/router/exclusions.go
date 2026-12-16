@@ -55,12 +55,12 @@ func mountExclusions(mux *http.ServeMux, d Deps) {
 		if !httpx.DecodeStrict(w, r, &in) {
 			return
 		}
-		item, _, err := d.Organizations.UpsertExclusion(r.Context(), operator(r), in)
+		item, created, err := d.Organizations.UpsertExclusion(r.Context(), operator(r), in)
 		if err != nil {
 			organizationErrors.Fail(w, err)
 			return
 		}
-		httpx.Created(w, item)
+		upserted(w, created, item)
 	})
 
 	mux.HandleFunc("POST /api/v1/exclusions/batch", func(w http.ResponseWriter, r *http.Request) {
