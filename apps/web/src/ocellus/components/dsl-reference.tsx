@@ -107,7 +107,7 @@ export function DSLHelpPopover({ onInsert }: { onInsert: (field: string) => void
                     <HelpCircle className="size-3.5" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-[min(100vw-2rem,480px)] p-3">
+            <PopoverContent align="end" className="w-[min(100vw-2rem,520px)] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-foreground">{t("assets.dsl.title")}</span>
                     <span className="flex flex-wrap items-center gap-1 text-2xs text-muted-foreground">
@@ -131,9 +131,9 @@ export function DSLHelpPopover({ onInsert }: { onInsert: (field: string) => void
                                     key={item.field}
                                     type="button"
                                     onClick={() => onInsert(item.field)}
-                                    className="focus-ring grid cursor-pointer grid-cols-[152px_1fr] gap-2 rounded-sm px-1.5 py-1 text-left text-xs transition-colors hover:bg-fill"
+                                    className="focus-ring grid cursor-pointer grid-cols-[176px_1fr] gap-2 rounded-sm px-1.5 py-1 text-left text-xs transition-colors hover:bg-fill"
                                 >
-                                    <span className="font-mono text-foreground">{item.field}</span>
+                                    <span className="font-mono whitespace-nowrap text-foreground">{item.field}</span>
                                     <span className="text-muted-foreground">{t(item.labelKey)}</span>
                                 </button>
                             ))}
