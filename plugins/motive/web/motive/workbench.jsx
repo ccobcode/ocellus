@@ -5,6 +5,7 @@ import { Shapes } from "lucide-react";
 import {
     DataRow,
     DataTable,
+    EMPTY_TEXT,
     FilterPills,
     LedgerLayout,
     ListEmpty,
@@ -221,7 +222,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
                 cells = (
                     <>
                         {primaryCell}
-                        <TextCell>{LOG_KIND[node.meta?.kind] ?? node.meta?.kind ?? "—"}</TextCell>
+                        <TextCell>{LOG_KIND[node.meta?.kind] ?? node.meta?.kind ?? EMPTY_TEXT}</TextCell>
                         {sourceCell}
                         {timeCell}
                     </>

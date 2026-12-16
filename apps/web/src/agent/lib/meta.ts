@@ -1,4 +1,5 @@
 import type { Status } from "@ocellus/design";
+import { EMPTY_TEXT } from "@ocellus/design/i18n";
 import type { T, TKey } from "@/i18n";
 import type { AgentSession, StepStatus } from "./types";
 
@@ -38,9 +39,9 @@ export function sessionLabel(t: T, s: SessionState): string {
 
 const TOKENS = new Intl.NumberFormat("en-US", { notation: "compact" });
 
-/** 全站统一 token 紧凑格式 (999 / 1.2K / 34K / 1.2M); 空值同设计系统 EMPTY_TEXT (本模块保持纯函数, 不引入组件库). */
+/** 全站统一 token 紧凑格式 (999 / 1.2K / 34K / 1.2M); 空值同设计系统 EMPTY_TEXT (经纯常量子路径引入, 本模块仍是 node 可直接单测的纯函数). */
 export function formatTokens(n?: number | null): string {
-    return n == null ? "—" : TOKENS.format(n);
+    return n == null ? EMPTY_TEXT : TOKENS.format(n);
 }
 
 const STEP_TO_STATUS: Record<StepStatus, Status> = { pending: "todo", in_progress: "run", completed: "done" };

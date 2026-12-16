@@ -7,6 +7,7 @@ import {
     ChoiceGroup,
     DataRow,
     DataTable,
+    EMPTY_TEXT,
     Field,
     FilterSearchSelect,
     FormDialog,
@@ -507,7 +508,7 @@ export function GoalsPane({ workspaceID, openTab }) {
                                             ? goal.tasks_active > 0
                                                 ? `${goal.tasks_active}/${goal.tasks_total}`
                                                 : String(goal.tasks_total)
-                                            : "—"}
+                                            : EMPTY_TEXT}
                                     </TextCell>
                                     <StatusCell node={node} />
                                     <TimeCell at={goal.updated_at} />
