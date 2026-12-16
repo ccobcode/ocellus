@@ -112,7 +112,7 @@ export default async function ({ sessionId, evaluate, wait }) {
                 scope: false,
                 actions: ["Refresh", "Test Target", "More", "New Rule"],
                 patterns: ["*.gov", "*.aliyuncs.com"],
-                heads: ["Rule", "Type", "Category", "Stops", "Expires", "Status", "Updated", "Actions"],
+                heads: ["Rule", "Kind", "Category", "Stops", "Expires", "Status", "Updated", "Actions"],
                 stops: ["Everything", "Surveys only"],
             }),
         `the exclusions section is the exclusions ledger scoped to the organization (${JSON.stringify(orgExclusions)})`,

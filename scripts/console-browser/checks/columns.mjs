@@ -68,7 +68,7 @@ export default async function ({ sessionId, evaluate, wait, open }) {
     );
     expect(
         JSON.stringify(resourceHeads) ===
-            JSON.stringify(["Username", "Type", "Address", "Title", "Organization", "Status", "Updated", "Actions"]),
+            JSON.stringify(["Username", "Kind", "Address", "Title", "Organization", "Status", "Updated", "Actions"]),
         `/resources: the columns are username, kind, address, title, organization, status, time and actions (${JSON.stringify(resourceHeads)})`,
     );
     expect(

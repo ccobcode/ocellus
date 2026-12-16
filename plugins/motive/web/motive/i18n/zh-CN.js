@@ -211,7 +211,7 @@ export const zhCN = {
     "board.nodes": "节点",
     "board.col.node": "节点",
     "board.col.role": "角色",
-    "board.col.type": "类型",
+    "board.col.type": "种类",
     "board.col.source": "来源",
     "board.col.relation": "关系",
     "board.col.took": "耗时",

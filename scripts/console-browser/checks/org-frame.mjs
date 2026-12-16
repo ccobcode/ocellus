@@ -190,7 +190,7 @@ export default async function ({ sessionId, evaluate, wait, open }) {
     const orgResources = await orgLedger("resources");
     expect(
         JSON.stringify(orgResources.heads) ===
-            JSON.stringify(["Username", "Type", "Address", "Title", "Status", "Updated", "Actions"]) &&
+            JSON.stringify(["Username", "Kind", "Address", "Title", "Status", "Updated", "Actions"]) &&
             orgResources.orgs === 0 &&
             orgResources.boxed &&
             JSON.stringify(orgResources.rows) ===

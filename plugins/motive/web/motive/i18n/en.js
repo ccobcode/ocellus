@@ -213,7 +213,7 @@ export const en = {
     "board.nodes": "nodes",
     "board.col.node": "Node",
     "board.col.role": "Role",
-    "board.col.type": "Type",
+    "board.col.type": "Kind",
     "board.col.source": "Source",
     "board.col.relation": "Relation",
     "board.col.took": "Took",
