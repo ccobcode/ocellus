@@ -67,8 +67,6 @@ export async function toolScope(stores, env = {}) {
         resident: Boolean(identity?.resident),
     };
 }
-/** 判定非本插件 Automator 管辖的普通用户会话 (对 Motive 仅只读). */
-export const userWindow = (scope) => !scope.label && scope.sessionID > 0;
 /** 规划鉴权: 仅当前 planner 及其子会话可修改计划. */
 export async function plannerScope(stores, env) {
     const scope = await toolScope(stores, env);
