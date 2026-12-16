@@ -5,6 +5,7 @@
     "exports": {
         ".": "./src/index.ts",
         "./i18n": "./src/i18n.ts",
+        "./keywords": "./src/keywords.ts",
         "./preset.css": "./styles/preset.css",
         "./base.css": "./styles/base.css"
     },

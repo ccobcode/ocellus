@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterBoard, matchesSearch, searchQuery, titleStarts } from "../web/motive/search-model.js";
+import { filterBoard, matchesSearch, searchQuery, searchText, titleStarts } from "../web/motive/search-model.js";
 
 const knowledgeEntry = { kind: "knowledge", id: "8f1c-uuid", short_id: "n12", title: "Login locks after 5 failures" };
 const finding = { kind: "finding", id: "a07d-uuid", short_id: "f3", title: "验证码开关在 settings 表" };
@@ -34,4 +34,27 @@ test("blackboard filter: unchanged when not searching; while searching each cate
     assert.equal(hits.task[0], task, "留下的是原来的节点");
     assert.deepEqual(filterBoard(lists, "锁").knowledge, [], "知识库的标题是英文, 不中");
     assert.deepEqual(filterBoard(lists, "锁").task, [task]);
+});
+
+test("blackboard filter matches like the ledgers: any word hits, more hits first, the dropdown stays a whole-string substring", () => {
+    const both = { kind: "knowledge", id: "k-both", short_id: "n20", title: "Login lockout after failures" };
+    const login = { kind: "knowledge", id: "k-login", short_id: "n21", title: "Login page layout" };
+    const lockout = { kind: "knowledge", id: "k-lock", short_id: "n22", title: "Account lockout policy" };
+    const none = { kind: "knowledge", id: "k-none", short_id: "n23", title: "Unrelated note" };
+    const lists = { knowledge: [none, login, lockout, both], task: [task] };
+    assert.deepEqual(
+        filterBoard(lists, "login lockout").knowledge,
+        [both, login, lockout],
+        "任一词命中, 命中词多的在前, 同数保持原序",
+    );
+    assert.deepEqual(
+        filterBoard(lists, "  LOCKOUT   login ").knowledge,
+        [both, login, lockout],
+        "大小写与多余空白不影响",
+    );
+    assert.deepEqual(filterBoard(lists, "login nothing").knowledge, [login, both], "未命中的词不拦住别的词");
+    assert.deepEqual(filterBoard(lists, "zzz").knowledge, [], "一个词都没中则为空");
+    assert.ok(searchText(both).includes("n20"), "短编号在可搜文字里");
+    assert.equal(matchesSearch(both, "login page"), false, "联想下拉不分词: 整串必须连续出现");
+    assert.equal(matchesSearch(login, "login page"), true);
 });

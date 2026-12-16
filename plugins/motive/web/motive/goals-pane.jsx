@@ -22,6 +22,7 @@ import {
     TimeCell,
     TitleCell,
     cn,
+    searchKeywords,
     searchWidth,
     useLocalList,
 } from "@ocellus/design";
@@ -331,24 +332,20 @@ export function GoalsPane({ workspaceID, openTab }) {
     }, [all]);
 
     const filtered = React.useMemo(() => {
-        const needle = query.trim().toLowerCase();
         const teamID = Number(teamFilter) || 0;
-        return all.filter((item) => {
-            if (statusTab !== "all" && item.status !== statusTab) return false;
-            if (teamID > 0 && item.team_id !== teamID) return false;
-            if (!needle) return true;
-            return [
-                item.title,
-                item.code,
-                item.remark,
-                item.finish_summary,
-                item.closed_reason,
-                item.parent_goal_title,
-                teamNames.get(item.team_id),
-            ]
-                .filter(Boolean)
-                .some((v) => String(v).toLowerCase().includes(needle));
-        });
+        const inScope = all.filter(
+            (item) => (statusTab === "all" || item.status === statusTab) && (teamID <= 0 || item.team_id === teamID),
+        );
+        // 检索同宿主台账与会话工具: 分词, 命中任一词, 命中多的在前
+        return searchKeywords(inScope, query, (item) => [
+            item.title,
+            item.code,
+            item.remark,
+            item.finish_summary,
+            item.closed_reason,
+            item.parent_goal_title,
+            teamNames.get(item.team_id),
+        ]);
     }, [all, statusTab, teamFilter, query, teamNames]);
 
     const paged = useLocalList(filtered, `${workspaceID}|${statusTab}|${teamFilter}|${query}`, { pageSize: PAGE_SIZE });

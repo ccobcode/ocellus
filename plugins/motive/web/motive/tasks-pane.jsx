@@ -16,6 +16,7 @@ import {
     Textarea,
     TimeCell,
     TitleCell,
+    searchKeywords,
     useLocalList,
 } from "@ocellus/design";
 import { useWorkspaceNav } from "@ocellus/runtime";
@@ -312,17 +313,21 @@ export function TasksBoardSection({ workspaceID, openTab, query = "", onClearSea
     }, [all]);
 
     const filtered = React.useMemo(() => {
-        const needle = query.trim().toLowerCase();
-        return all.filter((item) => {
+        const inScope = all.filter((item) => {
             const st = item.dispatch_status || item.status;
             if (statusTab === "active" && !LIVE.has(st)) return false;
             if (statusTab === "failed" && st !== "failed") return false;
             if (statusTab === "finished" && !TERMINAL.has(st) && st !== "completed") return false;
-            if (!needle) return true;
-            return [item.title, item.code, item.goal_title, item.result, item.error]
-                .filter(Boolean)
-                .some((v) => String(v).toLowerCase().includes(needle));
+            return true;
         });
+        // 检索同宿主台账与会话工具: 分词, 命中任一词, 命中多的在前
+        return searchKeywords(inScope, query, (item) => [
+            item.title,
+            item.code,
+            item.goal_title,
+            item.result,
+            item.error,
+        ]);
     }, [all, statusTab, query]);
 
     const refresh = () => {

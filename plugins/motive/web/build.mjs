@@ -9,6 +9,19 @@ import tailwindcss from "@tailwindcss/postcss";
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(here, "dist");
 const HOST = ["react", "react/jsx-runtime", "sonner", "@ocellus/design", "@ocellus/runtime"];
+// esbuild 的 external 连带包内子路径; 这里只放过宿主提供的单例本身, 设计包的纯函数子路径 (如 @ocellus/design/keywords) 并入产物.
+const hostSingletons = {
+    name: "host-singletons",
+    setup(build) {
+        build.onResolve(
+            { filter: /^(react|react\/jsx-runtime|sonner|@ocellus\/design|@ocellus\/runtime)$/ },
+            (args) => ({
+                path: args.path,
+                external: true,
+            }),
+        );
+    },
+};
 
 export async function buildWeb() {
     // 先清空 dist: 防止上次产物残留进打包, 构建失败时保持空目录以阻断打包.
@@ -21,7 +34,7 @@ export async function buildWeb() {
         jsx: "automatic",
         target: "es2022",
         minify: true,
-        external: HOST,
+        plugins: [hostSingletons],
         metafile: true,
         logLevel: "info",
     });
