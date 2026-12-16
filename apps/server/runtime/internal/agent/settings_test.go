@@ -151,25 +151,25 @@ func TestSavedSettingsTakeEffectAndSurviveARestart(t *testing.T) {
 }
 
 // 模型优先级是切片: 校验失败的更新 (与控制台一样把 JSON 合并进副本) 不能经共用的底层数组改坏现行设置.
-func TestRejectedUpdateLeavesModelPriorityIntact(t *testing.T) {
+func TestRejectedUpdateLeavesPriorityIntact(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 	m := newModule(t, db, t.TempDir(), nil)
 	defer m.Close(ctx)
 	if err := m.UpdateSettings(ctx, func(s *config.Settings) error {
-		s.ModelPriority = []string{"1:a", "1:b", "1:c"}
+		s.Model.Priority = []string{"1:a", "1:b", "1:c"}
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 	before, _ := m.Settings()
 	err := m.UpdateSettings(ctx, func(s *config.Settings) error {
-		return json.Unmarshal([]byte(`{"model_priority": ["2:x", "2:y"], "session": {"max_depth": 0}}`), s)
+		return json.Unmarshal([]byte(`{"model": {"priority": ["2:x", "2:y"]}, "session": {"max_depth": 0}}`), s)
 	})
 	if !errors.Is(err, config.ErrInvalidSettings) {
 		t.Fatalf("不合规要拒绝: %v", err)
 	}
-	if after, _ := m.Settings(); !reflect.DeepEqual(after, before) || !reflect.DeepEqual(after.ModelPriority, []string{"1:a", "1:b", "1:c"}) {
+	if after, _ := m.Settings(); !reflect.DeepEqual(after, before) || !reflect.DeepEqual(after.Model.Priority, []string{"1:a", "1:b", "1:c"}) {
 		t.Fatalf("拒绝的更新不能改动现行设置\n得到 %+v\n期望 %+v", after, before)
 	}
 }
@@ -400,6 +400,56 @@ func TestPatchingSettingsChangesOnlyTheGivenFields(t *testing.T) {
 	defer m2.Close(ctx)
 	if cur, _ := m2.Settings(); !reflect.DeepEqual(cur, want) {
 		t.Fatalf("拒绝的请求不落库: %+v", cur)
+	}
+}
+
+// 模型优先级在 settings.model.priority: 只发它不动 model 组的其他项, 反过来改别的项也不动它; 空数组清空; 响应里它始终是数组.
+func TestPatchingPriorityLeavesTheRestOfTheModelGroup(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	m := newModule(t, db, t.TempDir(), nil)
+	defer m.Close(ctx)
+	req := moduleRequester(t, m)
+	_, def := m.Settings()
+	patch := func(body any) (config.Settings, string) {
+		t.Helper()
+		code, data := req("PATCH", "/settings", body)
+		if code != 200 {
+			t.Fatalf("%v: %d %s", body, code, data)
+		}
+		var view struct {
+			Settings struct {
+				Model struct {
+					Priority json.RawMessage `json:"priority"`
+				} `json:"model"`
+			} `json:"settings"`
+		}
+		if err := json.Unmarshal(data, &view); err != nil {
+			t.Fatal(err)
+		}
+		cur, _ := m.Settings()
+		return cur, string(view.Settings.Model.Priority)
+	}
+	if cur, shape := patch(map[string]any{"model": map[string]any{"max_retries": 3}}); shape != "[]" || cur.Model.MaxRetries != 3 {
+		t.Fatalf("没设过时优先级是空数组: %s, %+v", shape, cur.Model)
+	}
+	cur, shape := patch(map[string]any{"model": map[string]any{"priority": []string{"2:b", "1:a"}}})
+	if shape != `["2:b","1:a"]` || !reflect.DeepEqual(cur.Model, config.ModelSettings{
+		MaxRetries: 3, RequestTimeout: def.Model.RequestTimeout, IdleTimeout: def.Model.IdleTimeout, Priority: []string{"2:b", "1:a"},
+	}) {
+		t.Fatalf("只发 model.priority: model 组的其他项不动: %s, %+v", shape, cur.Model)
+	}
+	if cur, shape := patch(map[string]any{"model": map[string]any{"max_retries": 4}}); shape != `["2:b","1:a"]` || cur.Model.MaxRetries != 4 {
+		t.Fatalf("改别的项不动优先级: %s, %+v", shape, cur.Model)
+	}
+	if code, _ := req("PATCH", "/settings", map[string]any{"model": map[string]any{"priority": []string{"9:z"}}, "session": map[string]any{"max_depth": 0}}); code != 400 {
+		t.Fatalf("不合规的请求要拒绝: %d", code)
+	}
+	if cur, _ := m.Settings(); !reflect.DeepEqual(cur.Model.Priority, []string{"2:b", "1:a"}) {
+		t.Fatalf("拒绝的请求不改优先级: %v", cur.Model.Priority)
+	}
+	if cur, shape := patch(map[string]any{"model": map[string]any{"priority": []string{}}}); shape != "[]" || len(cur.Model.Priority) != 0 {
+		t.Fatalf("空数组清空: %s, %+v", shape, cur.Model)
 	}
 }
 

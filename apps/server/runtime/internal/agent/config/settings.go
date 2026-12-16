@@ -9,7 +9,7 @@ import (
 )
 
 // Settings 为部署级运行设置 (持久化于 agent_settings); 保存后对新轮生效, 零值按字面生效.
-// 除 ModelPriority 切片外均为值类型, 拷贝后改切片前须先克隆 (Module.UpdateSettings 已代为克隆), 否则会改到现行设置的底层数组.
+// 除 Model.Priority 切片外均为值类型, 拷贝后改切片前须先克隆 (Module.UpdateSettings 已代为克隆), 否则会改到现行设置的底层数组.
 type Settings struct {
 	Assistant AssistantSettings `json:"assistant"`
 	Model     ModelSettings     `json:"model"`
@@ -17,9 +17,6 @@ type Settings struct {
 	Tool      ToolSettings      `json:"tool"`
 	Shell     ShellSettings     `json:"shell"`
 	Sandbox   SandboxSettings   `json:"sandbox"`
-	// ModelPriority 为模型优先级 (模型引用, 从高到低): 首项即默认模型, 也是模型故障时的接替顺序;
-	// 未列出的模型按供应商与模型的配置顺序排在其后, 失效引用读取时忽略 (见 modelport.order).
-	ModelPriority []string `json:"model_priority"`
 }
 
 // AssistantSettings 配置内置助手 (BaseRole) 的提示词自称与界面显示名.
@@ -31,6 +28,9 @@ type ModelSettings struct {
 	MaxRetries     int      `json:"max_retries"`     // 失败重试次数, 0 关闭重试
 	RequestTimeout Duration `json:"request_timeout"` // 单次 LLM 调用总超时 (含流式响应)
 	IdleTimeout    Duration `json:"idle_timeout"`    // 流式无新数据空闲超时
+	// Priority 为模型优先级 (模型引用, 从高到低): 首项即默认模型, 也是模型故障时的接替顺序;
+	// 未列出的模型按供应商与模型的配置顺序排在其后, 失效引用读取时忽略 (见 modelport.order).
+	Priority []string `json:"priority"`
 }
 
 type SessionSettings struct {

@@ -33,6 +33,7 @@ func DefaultSettings() config.Settings {
 		Assistant: config.AssistantSettings{Name: h.AssistantName},
 		Model: config.ModelSettings{
 			MaxRetries: llm.DefaultMaxRetries, RequestTimeout: d(llm.DefaultRequestTimeout), IdleTimeout: d(llm.DefaultIdleTimeout),
+			Priority: []string{},
 		},
 		Session: config.SessionSettings{
 			MaxConcurrentRounds: h.MaxConcurrentRounds, MaxDepth: h.MaxDepth,
@@ -161,12 +162,12 @@ func (m *Module) Settings() (current, defaults config.Settings) {
 }
 
 // UpdateSettings 在 settingsMu 下拷贝现行设置交由 fn 修改, 校验并落库后生效; 任一步骤失败均保持原值.
-// 副本的 ModelPriority 先克隆: json.Unmarshal 会复用切片底层数组, 否则校验失败的更新也会改坏现行设置.
+// 副本的 Model.Priority 先克隆: json.Unmarshal 会复用切片底层数组, 否则校验失败的更新也会改坏现行设置.
 func (m *Module) UpdateSettings(ctx context.Context, fn func(*config.Settings) error) error {
 	m.settingsMu.Lock()
 	defer m.settingsMu.Unlock()
 	s := *m.settings.Load()
-	s.ModelPriority = slices.Clone(s.ModelPriority)
+	s.Model.Priority = slices.Clone(s.Model.Priority)
 	if err := fn(&s); err != nil {
 		return err
 	}
@@ -189,7 +190,7 @@ func (m *Module) applySettings(s config.Settings) {
 	m.settings.Store(&s)
 	m.Harness.SetConfig(harnessConfig(s, m.replyLanguage))
 	m.models.SetLLM(llmConfig(s))
-	m.models.SetPriority(s.ModelPriority)
+	m.models.SetPriority(s.Model.Priority)
 	m.Workspaces.Env.Set(s.Sandbox.Env)
 }
 

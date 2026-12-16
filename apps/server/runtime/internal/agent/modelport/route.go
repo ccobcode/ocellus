@@ -96,7 +96,7 @@ func failure(err error) (time.Duration, bool) {
 	return 0, false
 }
 
-// SetPriority 更新模型优先级 (运行设置 model_priority).
+// SetPriority 更新模型优先级 (运行设置 model.priority).
 func (p *Port) SetPriority(priority []string) {
 	p.mu.Lock()
 	p.priority = slices.Clone(priority)
