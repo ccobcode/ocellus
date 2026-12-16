@@ -426,3 +426,43 @@ timeout: 30
 		t.Fatalf("unexpected created intake: %+v", createOut.Intake)
 	}
 }
+
+// The intake cites the finding that motivated it by reference (12 or ocellus:finding:12) in the `finding` parameter.
+func TestExpkitIntakeCitesAFindingByReference(t *testing.T) {
+	h := newHarness(t, harnessOptions{})
+	p := h.p
+	org := h.org(t, "IntakeFinding")
+	env := &stubToolEnv{sessionID: 21, workspaceID: org.ID, outputLimit: 8000}
+
+	var fnd struct {
+		Finding struct {
+			ID int64 `json:"id"`
+		} `json:"finding"`
+	}
+	res := call(t, p.findingCreateTool(), env, map[string]any{"title": "Unauthenticated config read", "severity": "high", "category": "other", "summary": "reads /config"})
+	decode(t, "finding_create", res.Output, res.IsError, &fnd)
+
+	schema, err := json.Marshal(p.expkitIntakeCreateTool().Schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(schema), `"finding"`) || strings.Contains(string(schema), "finding_id") {
+		t.Fatalf("expkit_intake_create schema = %s, want a finding parameter and no finding_id", schema)
+	}
+
+	for _, ref := range []string{fmt.Sprint(fnd.Finding.ID), fmt.Sprintf("ocellus:finding:%d", fnd.Finding.ID)} {
+		res := call(t, p.expkitIntakeCreateTool(), env, map[string]any{
+			"expkit_rule_id": fmt.Sprintf("intake-finding-%d-%d", fnd.Finding.ID, time.Now().UnixNano()), "title": "Config read", "vulnerability": "Unauthenticated config read", "finding": ref,
+		})
+		var out struct {
+			Intake expkit.Intake `json:"intake"`
+		}
+		decode(t, "expkit_intake_create finding="+ref, res.Output, res.IsError, &out)
+		if out.Intake.SourceFindingID != fnd.Finding.ID {
+			t.Fatalf("finding=%q linked finding %d, want %d", ref, out.Intake.SourceFindingID, fnd.Finding.ID)
+		}
+	}
+	if res := call(t, p.expkitIntakeCreateTool(), env, map[string]any{"expkit_rule_id": "intake-finding-bad", "title": "x", "vulnerability": "y", "finding": "not-a-finding"}); !res.IsError {
+		t.Fatalf("a malformed finding reference was accepted: %+v", res)
+	}
+}

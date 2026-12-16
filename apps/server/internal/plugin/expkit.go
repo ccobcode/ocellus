@@ -61,7 +61,7 @@ type expkitIntakeCreateIn struct {
 	FingerprintHint string   `json:"fingerprint_hint,omitempty" jsonschema:"Suggested Ocellus boolean asset DSL fingerprint (e.g. http.body.title=\"Demo\" && http.header=\"X-Powered-By\")"`
 	ReproductionMD  string   `json:"reproduction_md,omitempty" jsonschema:"Sanitized Markdown reproduction steps, HTTP requests/responses, and verification evidence (never include customer secrets)"`
 	TargetHint      string   `json:"target_hint,omitempty" jsonschema:"Optional target URL or service format hint for validation"`
-	FindingID       string   `json:"finding_id,omitempty" jsonschema:"Optional finding ID (e.g. 12 or ocellus:finding:12) in this organization that motivated the intake"`
+	Finding         string   `json:"finding,omitempty" jsonschema:"Optional finding of this organization that motivated the intake (e.g. 12 or ocellus:finding:12)"`
 	AssetRefs       []string `json:"asset_refs,omitempty" jsonschema:"Optional affected asset references (asset IDs, host:port, or URLs) for traceability"`
 }
 
@@ -208,7 +208,7 @@ func (p *Plugin) expkitIntakeCreateTool() rt.ToolDef {
 		Description: "Create an Expkit rule intake for human review when a reusable vulnerability is not covered by installed rules. Never include customer secrets or private keys; a human operator approves rule authoring and final installation.",
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in expkitIntakeCreateIn) rt.ToolResult {
 		var findingID int64
-		if raw := strings.TrimSpace(in.FindingID); raw != "" {
+		if raw := strings.TrimSpace(in.Finding); raw != "" {
 			fid, err := parseRef(raw, "finding")
 			if err != nil {
 				return rt.ErrorResult("%v", err)
