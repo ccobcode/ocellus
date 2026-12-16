@@ -17,7 +17,7 @@ export interface WorkspaceFinding extends Finding {
     workspace_id: number;
 }
 
-/** 聚合多个工作空间最近发现 (每空间至多 10 条, 按时间倒序), 全部完成前 data 为 null. */
+/** 聚合多个工作空间最近漏洞 (每空间至多 10 条, 按时间倒序), 全部完成前 data 为 null. */
 export function useFindings(
     plugin: string | undefined,
     workspaceIDs: number[],
