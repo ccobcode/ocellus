@@ -194,7 +194,7 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
 
     "bug.behavior": "行为问题",
     "bug.product": "产品故障",
-    "bug.behavior.hint": "agent的回答方式, 判断, 语气或范围不对",
+    "bug.behavior.hint": "Agent的回答方式, 判断, 语气或范围不对",
     "bug.product.hint": "工具或运行时出了故障, 或缺少某项能力, 请求做不了",
     "bug.duplicate": "本会话已有同标题的反馈{id}, 请修改标题",
     "bug.recorded": "已记下反馈",

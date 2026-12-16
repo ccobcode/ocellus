@@ -233,8 +233,7 @@ export const agentEn = {
     "status.calls.reply": "Reply",
     "status.calls.compaction": "Compaction",
     "status.calls.failed": "Failed",
-    "status.feedback.hint":
-        "Report a problem: goes to the maintainers, not the agent, and doesn't interrupt the session",
+    "status.feedback.hint": "Report a problem: goes to the maintainers, not Agent, and doesn't interrupt the session",
     "status.feedback": "Report a problem",
 
     "session.backgroundFailed": "Couldn't move to the background: {error}",
@@ -247,7 +246,7 @@ export const agentEn = {
 
     "bug.behavior": "Behavior",
     "bug.product": "Product fault",
-    "bug.behavior.hint": "The agent's answers, judgement, tone or scope were wrong",
+    "bug.behavior.hint": "Agent's answers, judgement, tone or scope were wrong",
     "bug.product.hint": "A tool or the runtime failed, or a capability is missing and the request can't be done",
     "bug.duplicate": "This session already has a report with that title{id}. Use another title",
     "bug.recorded": "Report recorded",
@@ -256,7 +255,7 @@ export const agentEn = {
     "bug.title": "Report a problem",
     "bug.submit": "Submit report",
     "bug.intro":
-        "Goes to the maintainers of Ocellus, not the agent, and doesn't interrupt the current round. The session, model and current state are attached automatically.",
+        "Goes to the maintainers of Ocellus, not Agent, and doesn't interrupt the current round. The session, model and current state are attached automatically.",
     "bug.category": "Category",
     "bug.category.aria": "Problem category",
     "bug.summary": "Title",
