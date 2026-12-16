@@ -444,7 +444,7 @@ export const eventMethods = {
             )
         ).map((row) => ({ key: row.send_key, fromSeq: row.from_seq, toSeq: row.to_seq }));
     },
-    /** 作废开启中的批次并保持游标不变, 留待新 planner 重新消费; 批次内已写的关系保留, 仅解除批次血缘. */
+    /** 作废开启中的批次并保持游标不变, 留待新 planner 重新消费; 批次内已写的关系保留, 批次血缘由外键 ON DELETE SET NULL 解除. */
     async cancelReasoning(batchID) {
         await this._transaction(async () => {
             const open = await this._get(
@@ -452,7 +452,6 @@ export const eventMethods = {
                 batchID,
             );
             if (!open) return;
-            await this.patch("relations", { source_reasoning_batch_id: batchID }, { source_reasoning_batch_id: null });
             await this.drop("reasoning_sends", { batch_id: batchID });
             await this.drop("reasoning_batches", { batch_id: batchID });
         });
