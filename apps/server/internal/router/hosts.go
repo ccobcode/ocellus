@@ -257,7 +257,7 @@ func mountHosts(mux *http.ServeMux, d Deps) {
 			ownStatus.Fail(w, err)
 			return
 		}
-		httpx.Created(w, res.Asset)
+		upserted(w, res.Created, res.Asset)
 	})
 
 	// organization_id 仅用于决定详情中主机成员信息的组织视角, 不作为过滤条件.

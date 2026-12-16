@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// 幂等的 POST (路径, 排除规则, 网络平面, 资源) 新建返回 201, 同一身份再提交返回 200 与同一条记录, 不新增行.
+// 幂等的 POST (路径, 资产, 排除规则, 网络平面, 资源) 新建返回 201, 同一身份再提交返回 200 与同一条记录, 不新增行.
 func TestIdempotentPostsAnswerCreatedThenOK(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "upsert-status")
@@ -23,6 +23,9 @@ func TestIdempotentPostsAnswerCreatedThenOK(t *testing.T) {
 	}{
 		{"path", "/api/v1/paths", "/api/v1/paths" + scoped, map[string]any{
 			"organization_id": org.ID, "url": fmt.Sprintf("https://upsert-%d.acme.test/api/ping", n), "method": "get",
+		}},
+		{"asset", "/api/v1/assets", "/api/v1/assets" + scoped, map[string]any{
+			"organization_id": org.ID, "hostname": fmt.Sprintf("upsert-%d.acme.test", n), "port": 8443,
 		}},
 		{"exclusion", "/api/v1/exclusions", "/api/v1/exclusions" + scoped, map[string]any{
 			"organization_id": org.ID, "pattern": fmt.Sprintf("upsert-%d.excluded.example", n),
