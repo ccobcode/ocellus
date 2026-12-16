@@ -2,7 +2,7 @@ import { BarChart3, BookOpen, FilePlus2, Plus, Save, Trash2 } from "lucide-react
 import { Link, useSearchParams } from "@/navigation";
 
 import * as React from "react";
-import { itemHover, pane, paneHead, paneList, textLink } from "@ocellus/design";
+import { CopyTitle, itemHover, pane, paneHead, paneList, textLink } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
@@ -278,7 +278,9 @@ function SkillDetail({
         <>
             <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2">
-                    <h3 className="min-w-0 truncate font-mono text-sm font-medium select-text">{s.name}</h3>
+                    <h3 className="flex min-w-0 font-mono text-sm font-medium">
+                        <CopyTitle text={s.name} />
+                    </h3>
                     <div className="ml-auto flex items-center gap-1">
                         <Button size="xs" variant="ghost" asChild title={t("settings.skills.statsTitle")}>
                             <Link href="/usage?view=skills">

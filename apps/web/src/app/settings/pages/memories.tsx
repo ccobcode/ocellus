@@ -15,7 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { useExitGuard } from "@/lib/exit-guard";
 import { toast } from "sonner";
-import { itemHover, pane, paneHead, paneList, Tip } from "@ocellus/design";
+import { CopyTitle, itemHover, pane, paneHead, paneList, Tip } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { EmptyState, InlineError, ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
@@ -356,10 +356,14 @@ export default function MemoriesPage() {
                                 <>
                                     <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-3">
                                         <div className="flex min-w-0 items-center gap-3">
-                                            <h2 className="min-w-0 flex-1 truncate text-sm font-medium">
-                                                {current.path === INDEX
-                                                    ? t("memory.index")
-                                                    : current.name || current.path}
+                                            <h2 className="flex min-w-0 flex-1 text-sm font-medium">
+                                                <CopyTitle
+                                                    text={
+                                                        current.path === INDEX
+                                                            ? t("memory.index")
+                                                            : current.name || current.path
+                                                    }
+                                                />
                                             </h2>
                                             <Tip label={t("memory.delete")}>
                                                 <Button

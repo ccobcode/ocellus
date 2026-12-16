@@ -2,7 +2,7 @@ import { BarChart3, BookOpen, BrainCircuit, ScrollText, Wrench } from "lucide-re
 import { Link, useSearchParams } from "@/navigation";
 
 import * as React from "react";
-import { Fold, itemHover, pane, paneHead, paneList } from "@ocellus/design";
+import { CopyTitle, Fold, itemHover, pane, paneHead, paneList } from "@ocellus/design";
 import { EMPTY_TEXT, formatDuration } from "@ocellus/design";
 import { EmptyRow, EmptyState, ListEmpty } from "@ocellus/design";
 import { Markdown } from "@ocellus/design";
@@ -202,7 +202,9 @@ function RoleDetail({ role: r, skills }: { role: AgentRole; skills: AgentSkill[]
         <>
             <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2">
-                    <h3 className="min-w-0 truncate font-mono text-sm font-medium select-text">{r.name}</h3>
+                    <h3 className="flex min-w-0 font-mono text-sm font-medium">
+                        <CopyTitle text={r.name} />
+                    </h3>
                     <div className="ml-auto flex items-center gap-1">
                         <Button size="xs" variant="ghost" asChild title={t("settings.roles.statsTitle")}>
                             <Link href={`/usage?view=tools&role=${encodeURIComponent(r.name)}`}>

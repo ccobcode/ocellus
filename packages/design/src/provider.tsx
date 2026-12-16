@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { DesignLocale, DesignT } from "./i18n.js";
+import { watchTruncatedTitles } from "./truncated-title.js";
 
 export interface DesignLinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
     href: string;
@@ -58,6 +59,9 @@ const DesignContext = React.createContext<DesignConfig | null>(null);
 
 export function DesignProvider({ children, ...props }: DesignProviderProps) {
     const { locale, t, Link, router, useCodeHighlight, renderCodeIcon } = props;
+
+    // 截断的文字悬停看全文 (见 truncated-title).
+    React.useEffect(() => watchTruncatedTitles(document), []);
 
     const value = React.useMemo<DesignConfig>(
         () => ({

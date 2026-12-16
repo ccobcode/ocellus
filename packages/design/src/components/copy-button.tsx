@@ -1,5 +1,6 @@
 import { Check, Copy, type LucideIcon } from "lucide-react";
 import * as React from "react";
+import { toast } from "sonner";
 import { useDesignT } from "../provider.js";
 import { Button } from "../ui/button.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
@@ -111,5 +112,36 @@ export function CopyButton({
                 {done ? <Check className="size-3 text-success" /> : <Icon className="size-3" />}
             </Button>
         </CopyTrigger>
+    );
+}
+
+/** 复制文本并以通知回报结果, 失败时带上原因. */
+export function useCopyNotice() {
+    const t = useDesignT();
+    return React.useCallback(
+        (value: string) =>
+            navigator.clipboard.writeText(value).then(
+                () => void toast.success(t("copy.done")),
+                (err) =>
+                    void toast.error(t("copy.failed"), {
+                        description: err instanceof Error ? err.message : String(err),
+                    }),
+            ),
+        [t],
+    );
+}
+
+/** 记录的标题: 单行截断, 所在行长短标题等高; 悬停 (原生提示) 看全文, 点击复制全文. */
+export function CopyTitle({ text, className }: { text: string; className?: string }) {
+    const copy = useCopyNotice();
+    return (
+        <button
+            type="button"
+            title={text}
+            onClick={() => void copy(text)}
+            className={cn("focus-ring block min-w-0 max-w-full cursor-copy truncate rounded-xs text-left", className)}
+        >
+            {text}
+        </button>
     );
 }

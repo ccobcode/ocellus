@@ -2,6 +2,7 @@ import {
     BackButton,
     chromeSurface,
     cn,
+    CopyTitle,
     HeaderAction,
     ListEmpty,
     pageScroll,
@@ -98,17 +99,16 @@ export function DetailHeader({
 }: {
     back: string;
     backLabel: string;
-    title?: React.ReactNode;
+    title?: string;
     mark?: React.ReactNode;
     actions?: React.ReactNode;
 }) {
     const t = useT();
     const ownTab = React.useContext(OwnTab);
     const retitle = React.useContext(RetitleTab);
-    const text = typeof title === "string" ? title : "";
     React.useEffect(() => {
-        if (text) retitle?.(text);
-    }, [retitle, text]);
+        if (title) retitle?.(title);
+    }, [retitle, title]);
     return (
         <header
             data-page-header=""
@@ -123,11 +123,8 @@ export function DetailHeader({
             </div>
             <div className="flex min-w-0 flex-1 items-center gap-3.5 @max-[48rem]:order-last @max-[48rem]:basis-full">
                 {mark ? <div className="flex shrink-0">{mark}</div> : null}
-                <h1
-                    title={typeof title === "string" ? title : undefined}
-                    className="min-w-0 flex-1 truncate text-md font-medium text-foreground select-text"
-                >
-                    {title}
+                <h1 className="flex min-w-0 flex-1 text-md font-medium text-foreground">
+                    {title ? <CopyTitle text={title} /> : null}
                 </h1>
             </div>
             <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>

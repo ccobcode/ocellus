@@ -168,7 +168,7 @@ export function RiskTicks({
                     )}
                     {at && hover !== null && (
                         <div
-                            className="pointer-events-none absolute -top-8 z-10 max-w-[min(22rem,100%)] truncate rounded-md bg-inverse px-2 py-1 text-xs text-inverse-foreground"
+                            className="pointer-events-none absolute bottom-[calc(100%+0.5rem)] z-10 w-max max-w-[min(22rem,100%)] rounded-md bg-inverse px-2 py-1 text-xs wrap-break-word text-inverse-foreground"
                             style={
                                 hover * pitch < width / 2
                                     ? { left: Math.max(0, hover * pitch - 8) }

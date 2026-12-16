@@ -1,4 +1,4 @@
-import { formatTime, formatTimeTZ } from "@ocellus/design";
+import { CopyTitle, formatTime, formatTimeTZ } from "@ocellus/design";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { Fact } from "@/ocellus/components/detail";
@@ -24,7 +24,9 @@ export function OrganizationProfile({
             />
             <div className="flex min-w-0 flex-col gap-1.5">
                 <div className="flex min-w-0 items-center gap-2.5">
-                    <h2 className="truncate text-2xl leading-tight font-medium text-foreground select-text">{name}</h2>
+                    <h2 className="flex min-w-0 text-2xl leading-tight font-medium text-foreground">
+                        <CopyTitle text={name} />
+                    </h2>
                     {working ? <WorkingStatus working /> : null}
                 </div>
                 {organization?.description ? (

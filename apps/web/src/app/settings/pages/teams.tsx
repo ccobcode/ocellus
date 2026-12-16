@@ -1,7 +1,7 @@
 import { Copy, Pencil, Pin, Star, Trash2, Users, Workflow, Zap } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { CategoryTag, itemHover, pane, paneHead, paneList, SourceTag } from "@ocellus/design";
+import { CategoryTag, CopyTitle, itemHover, pane, paneHead, paneList, SourceTag } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { LedgerLayout } from "@ocellus/design";
@@ -223,7 +223,9 @@ function TemplateDetail({
         <div className="flex flex-col gap-5 px-5 py-4">
             <header className="flex flex-col gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <h2 className="min-w-0 truncate text-md font-medium text-foreground">{tpl.label}</h2>
+                    <h2 className="flex min-w-0 text-md font-medium text-foreground">
+                        <CopyTitle text={tpl.label} />
+                    </h2>
                     <span className="ml-auto flex items-center gap-1.5">
                         <Button size="xs" variant="outline" onClick={onCopy}>
                             <Copy />

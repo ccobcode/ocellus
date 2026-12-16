@@ -159,7 +159,7 @@ export { Brand } from "./components/brand.js";
 export { CodeBlock } from "./components/code-block.js";
 export { CodeFrame, type CodeFrameFile } from "./components/code-frame.js";
 export { ConfirmDialog } from "./components/confirm-dialog.js";
-export { CopyButton } from "./components/copy-button.js";
+export { CopyButton, CopyTitle, useCopyNotice } from "./components/copy-button.js";
 export {
     ActionsCell,
     DataRow,

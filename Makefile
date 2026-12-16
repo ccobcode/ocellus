@@ -182,6 +182,7 @@ test-client: node_modules
 		packages/design/src/frontmatter.test.mjs \
 		packages/design/src/graph3d/graph3d.test.mjs \
 		packages/design/src/markdown-pipeline.test.mjs \
+		packages/design/src/truncated-title.test.mjs \
 		scripts/plugin-styles.test.mjs
 
 check-punct: node_modules
