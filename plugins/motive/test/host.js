@@ -745,13 +745,13 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                     : { key: `ocellus:journal:${seq}`, kind: "finding.created", node_id: nodeID, actor, content: "" },
             );
             const code = await codeOf(nodeID, wsID);
-            return { persisted: true, finding_id: code, node_id: nodeID, ids: { findings: [code] } };
+            return { persisted: true, finding_id: code, graph_node_id: nodeID, ids: { findings: [code] } };
         }
         if (short === "finding_get") {
-            const fid = await refOf(args.finding_id ?? args.node_id, wsID);
+            const fid = await refOf(args.id ?? args.finding_id, wsID);
             const item = await withStore(async (st) => await st.nodeRecord(fid), wsID);
             if (!item || item.node_type !== "finding")
-                throw new Error(`finding ${args.finding_id ?? args.node_id} not found`);
+                throw new Error(`finding ${args.id ?? args.finding_id} not found`);
             return item;
         }
         if (short === "finding_search") {
@@ -793,13 +793,13 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                 { key: `ocellus:journal:${seq}`, kind: "resource.created", node_id: nodeID, actor, content: "" },
             );
             const code = await codeOf(nodeID, wsID);
-            return { persisted: true, resource_id: code, node_id: nodeID, ids: { resources: [code] } };
+            return { persisted: true, resource_id: code, graph_node_id: nodeID, ids: { resources: [code] } };
         }
         if (short === "resource_get") {
-            const cid = await refOf(args.resource_id ?? args.node_id ?? args.id, wsID);
+            const cid = await refOf(args.id ?? args.resource_id, wsID);
             const item = await withStore(async (st) => await st.nodeRecord(cid), wsID);
             if (!item || item.node_type !== "resource")
-                throw new Error(`resource ${args.resource_id ?? args.node_id ?? args.id} not found`);
+                throw new Error(`resource ${args.id ?? args.resource_id} not found`);
             return { ...item, password: resourceSecrets.get(`${wsID}:${cid}`) ?? "" };
         }
         if (short === "resource_search") {
@@ -812,7 +812,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                 .toLowerCase();
             if (!host) throw new Error("target is required");
             const existing = await withStore(async (st) => (await st.hosts()).find((h) => h.host === host), wsID);
-            if (existing) return { already_registered: true, node_id: existing.nodeID };
+            if (existing) return { already_registered: true, graph_node_id: existing.nodeID };
             const seq = nextOcellusID++;
             const nodeID = `ocellus:host:${seq}`;
             await batch(wsID, {
@@ -832,7 +832,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                 },
                 origin: { actor },
             });
-            return { already_registered: false, node_id: nodeID };
+            return { already_registered: false, graph_node_id: nodeID };
         }
         if (short === "asset_search") {
             const items = await withStore(async (st) => await st.assets(), wsID);

@@ -79,7 +79,7 @@ const keptOut = "an exclusion rule, another organization's network, a network wi
 
 const skippedNote = "References under skipped were not linked: host.notMember is an asset or host ID that is not in this organization (an ID never adds a host; give its address instead); otherwise " + keptOut + " keeps them out of the organization (reason excluded, network.foreign, network.ownerless or network.hostNotMember, in that order). The record itself is saved."
 
-var sessionPrompt = "Ocellus domain records (hosts, assets, paths, fingerprints, resources, findings, bridges and expkit rules) live in Ocellus and are accessed through `ocellus__*` tools. A host is an IP or a domain belonging to the organization; an asset is one service on a host: an endpoint (IP:port) or a site (domain:port), identified by its asset ID. Hosts, assets, resources and findings appear in Motive's tactical graph as stub nodes `ocellus:<kind>:<id>`, and `ocellus__graph_get` walks the organization's topology around any of them (relations, paged groups of neighbours); a write tool returns the record's `node_id` after waiting up to " + strconv.Itoa(int(hook.MotiveWait.Seconds())) + " seconds for the node to enter the graph (a node that is not there yet arrives shortly after), and lists under `skipped` any reference that " + keptOut + " keeps out of the organization. Network bridges (`ocellus__bridge_list`, `ocellus__bridge_get`, `ocellus__bridge_create`, `ocellus__bridge_delete`, `ocellus__bridge_test`) compose multi-hop paths into target networks (a node as the first hop, SSH resource or proxy relays at any position); inside the sandbox container, `127.0.0.1:1080` serves dual HTTP/SOCKS5 routed via the organization's default bridge (or a specific bridge via `socks5h://<bridge_name>@127.0.0.1:1080`), and `ocellus__browser_open` / `ocellus__expkit_run` accept an optional `bridge` parameter. Installed Expkit containerized PoC/exploit rules can be searched by keyword or matched asset fingerprint (`ocellus__expkit_search`), inspected (`ocellus__expkit_get`) and run synchronously (`ocellus__expkit_run`). When an assessment identifies a reusable technology fingerprint or confirms a reusable vulnerability not covered by installed rules, create an intake via `ocellus__fingerprint_intake_upsert` or `ocellus__expkit_intake_create` so a human operator can review and approve rule authoring."
+var sessionPrompt = "Ocellus domain records (hosts, assets, paths, fingerprints, resources, findings, bridges and expkit rules) live in Ocellus and are accessed through `ocellus__*` tools. A host is an IP or a domain belonging to the organization; an asset is one service on a host: an endpoint (IP:port) or a site (domain:port), identified by its asset ID. Hosts, assets, resources and findings appear in Motive's tactical graph as stub nodes `ocellus:<kind>:<id>`, and `ocellus__graph_get` walks the organization's topology around any of them (relations, paged groups of neighbours); a write tool returns the record's `graph_node_id` after waiting up to " + strconv.Itoa(int(hook.MotiveWait.Seconds())) + " seconds for the node to enter the graph (a node that is not there yet arrives shortly after), and lists under `skipped` any reference that " + keptOut + " keeps out of the organization. Network bridges (`ocellus__bridge_list`, `ocellus__bridge_get`, `ocellus__bridge_create`, `ocellus__bridge_delete`, `ocellus__bridge_test`) compose multi-hop paths into target networks (a node as the first hop, SSH resource or proxy relays at any position); inside the sandbox container, `127.0.0.1:1080` serves dual HTTP/SOCKS5 routed via the organization's default bridge (or a specific bridge via `socks5h://<bridge_name>@127.0.0.1:1080`), and `ocellus__browser_open` / `ocellus__expkit_run` accept an optional `bridge` parameter. Installed Expkit containerized PoC/exploit rules can be searched by keyword or matched asset fingerprint (`ocellus__expkit_search`), inspected (`ocellus__expkit_get`) and run synchronously (`ocellus__expkit_run`). When an assessment identifies a reusable technology fingerprint or confirms a reusable vulnerability not covered by installed rules, create an intake via `ocellus__fingerprint_intake_upsert` or `ocellus__expkit_intake_create` so a human operator can review and approve rule authoring."
 
 func withSkipped[S any](out map[string]any, skipped []S) map[string]any {
 	if len(skipped) > 0 {
@@ -109,12 +109,12 @@ func parseRef(raw, kind string) (int64, error) {
 
 func aiHost(row asset.HostRow) map[string]any {
 	h := map[string]any{
-		"host":       row.Key,
-		"kind":       row.Kind,
-		"network_id": row.NetworkID,
-		"node_id":    hook.NodeID("host", row.ID),
-		"assets":     row.Assets,
-		"relations":  row.Relations,
+		"host":          row.Key,
+		"kind":          row.Kind,
+		"network_id":    row.NetworkID,
+		"graph_node_id": hook.NodeID("host", row.ID),
+		"assets":        row.Assets,
+		"relations":     row.Relations,
 	}
 	for k, v := range map[string]string{"asn_name": row.ASNName, "country": row.Country, "os": row.OS, "cdn": row.CDN, "cdn_kind": row.CDNKind} {
 		if v != "" {
@@ -136,7 +136,7 @@ func aiHost(row asset.HostRow) map[string]any {
 }
 
 func aiAsset(a asset.Asset) map[string]any {
-	out := map[string]any{"id": a.ID, "node_id": hook.NodeID("asset", a.ID), "kind": a.Kind, "label": a.Ref().Label, "status": a.Status}
+	out := map[string]any{"id": a.ID, "graph_node_id": hook.NodeID("asset", a.ID), "kind": a.Kind, "label": a.Ref().Label, "status": a.Status}
 	for k, v := range map[string]string{"protocol": a.Protocol, "title": a.HTTPTitle} {
 		if v != "" {
 			out[k] = v
@@ -507,11 +507,11 @@ func (p *Plugin) assetGetTool() rt.ToolDef {
 			return rt.ErrorResult("%v", err)
 		}
 		out := map[string]any{
-			"asset":   detail.Asset,
-			"node_id": hook.NodeID("asset", id),
-			"host":    aiHost(detail.Host),
-			"ips":     detail.IPs,
-			"related": detail.Related,
+			"asset":         detail.Asset,
+			"graph_node_id": hook.NodeID("asset", id),
+			"host":          aiHost(detail.Host),
+			"ips":           detail.IPs,
+			"related":       detail.Related,
 		}
 		if matched := p.deps.Expkit.MatchSubject(assetDetailToSubject(detail)); len(matched) > 0 {
 			out["matched_expkit_rules"] = matched
@@ -558,7 +558,7 @@ func (p *Plugin) assetUpsertTool() rt.ToolDef {
 		}
 		p.settle(ctx, orgID)
 		out := aiAsset(res.Asset)
-		out["host_node_id"] = hook.NodeID("host", res.Asset.HostID)
+		out["host_graph_node_id"] = hook.NodeID("host", res.Asset.HostID)
 		return jsonResult(out)
 	})
 }
@@ -720,7 +720,7 @@ func (p *Plugin) resourceUpsertTool() rt.ToolDef {
 			return rt.ErrorResult("%v", err)
 		}
 		return jsonResult(withSkipped(map[string]any{
-			"resource": view, "node_id": hook.NodeID("resource", res.Resource.ID), "created": res.Created,
+			"resource": view, "graph_node_id": hook.NodeID("resource", res.Resource.ID), "created": res.Created,
 		}, res.Skipped))
 	})
 }
@@ -755,7 +755,7 @@ func (p *Plugin) resourceUpdateTool() rt.ToolDef {
 		if err != nil {
 			return rt.ErrorResult("%v", err)
 		}
-		return jsonResult(withSkipped(map[string]any{"resource": view, "node_id": hook.NodeID("resource", item.ID)}, skipped))
+		return jsonResult(withSkipped(map[string]any{"resource": view, "graph_node_id": hook.NodeID("resource", item.ID)}, skipped))
 	})
 }
 
@@ -832,7 +832,7 @@ func (p *Plugin) findingCreateTool() rt.ToolDef {
 		if err != nil {
 			return rt.ErrorResult("%v", err)
 		}
-		return jsonResult(withSkipped(map[string]any{"finding": view, "node_id": hook.NodeID("finding", res.Finding.ID)}, res.Skipped))
+		return jsonResult(withSkipped(map[string]any{"finding": view, "graph_node_id": hook.NodeID("finding", res.Finding.ID)}, res.Skipped))
 	})
 }
 
@@ -865,7 +865,7 @@ func (p *Plugin) findingUpdateTool() rt.ToolDef {
 		if err != nil {
 			return rt.ErrorResult("%v", err)
 		}
-		return jsonResult(withSkipped(map[string]any{"finding": view, "node_id": hook.NodeID("finding", item.ID)}, skipped))
+		return jsonResult(withSkipped(map[string]any{"finding": view, "graph_node_id": hook.NodeID("finding", item.ID)}, skipped))
 	})
 }
 
@@ -879,7 +879,7 @@ func (p *Plugin) hostRegisterTool() rt.ToolDef {
 			return rt.ErrorResult("%v", err)
 		}
 		p.settle(ctx, orgID)
-		out := map[string]any{"host": reg.Host.Key, "node_id": hook.NodeID("host", reg.Host.ID), "assets": reg.Assets}
+		out := map[string]any{"host": reg.Host.Key, "graph_node_id": hook.NodeID("host", reg.Host.ID), "assets": reg.Assets}
 		switch {
 		case reg.AlreadyRegistered:
 			out["note"] = fmt.Sprintf("Already registered in this organization; %d assets are known on it.", reg.Assets)

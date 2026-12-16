@@ -339,6 +339,7 @@ test("tool descriptions state caller intent; role prompts explain usable inputs 
     assert(execContract.includes("ocellus__finding_create"), "ocellus__finding_create");
     assert.match(execContract, /`ids`, `returned` and `notes`/);
     assert.match(execContract, /`ocellus__resource_get` returns a resource with its secret value/);
+    assert.match(execContract, /write results give the record's `graph_node_id`/);
     assert.match(
         basePrompt("reviewer.md"),
         /Submit the review with `motive__goal_review_submit` and check the returned result/,

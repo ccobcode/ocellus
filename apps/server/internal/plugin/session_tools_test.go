@@ -17,7 +17,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/organization"
 )
 
-// 会话读到的略过原因只有一份 (keptOut): 提示词, 结果里的说明与 Motive 的执行约定都是这一句, 包里别处不另写一份; node_id 的等待
+// 会话读到的略过原因只有一份 (keptOut): 提示词, 结果里的说明与 Motive 的执行约定都是这一句, 包里别处不另写一份; graph_node_id 的等待
 // 上限照 hook.MotiveWait 说.
 func TestSessionFacingTextNamesTheSkipReasonsOnce(t *testing.T) {
 	contract, err := os.ReadFile("../../../../plugins/motive/prompts/execution-contract.md")
@@ -35,7 +35,7 @@ func TestSessionFacingTextNamesTheSkipReasonsOnce(t *testing.T) {
 		}
 	}
 	if want := fmt.Sprintf("up to %d seconds", int(hook.MotiveWait.Seconds())); !strings.Contains(sessionPrompt, want) || strings.Contains(sessionPrompt, "once the node is in the graph") {
-		t.Errorf("the prompt does not state the node_id wait as %q", want)
+		t.Errorf("the prompt does not state the graph_node_id wait as %q", want)
 	}
 	files, err := filepath.Glob("*.go")
 	if err != nil {
@@ -68,6 +68,14 @@ func decode(t *testing.T, name, output string, isError bool, out any) {
 	}
 }
 
+// 工具输出里的图节点编号 (ocellus:<kind>:<id>) 叫 graph_node_id; node_id 留给扫描节点的整数编号, 输出里不再出现.
+func graphNodeNamed(t *testing.T, name, output string) {
+	t.Helper()
+	if !strings.Contains(output, `"graph_node_id"`) || strings.Contains(output, `"node_id"`) {
+		t.Fatalf("%s output = %s, want the graph node under graph_node_id and no node_id", name, output)
+	}
+}
+
 // lastEntry 是一种实体在组织里最近的一条流水.
 func (h *harness) lastEntry(t *testing.T, org int64, kind journal.Kind, id int64) journal.Entry {
 	t.Helper()
@@ -78,7 +86,7 @@ func (h *harness) lastEntry(t *testing.T, org int64, kind journal.Kind, id int64
 	return got[len(got)-1].Entry
 }
 
-// 会话工具经 Service 写入: 发起人是会话, 写工具等到本组织的 Motive 投递 (Motive 回答得慢也是) 再返回确定的 node_id, 被闸门略过的引用
+// 会话工具经 Service 写入: 发起人是会话, 写工具等到本组织的 Motive 投递 (Motive 回答得慢也是) 再返回确定的 graph_node_id, 被闸门略过的引用
 // 写在结果里, 会话不能把漏洞推过 draft 之外, 读取限定在会话的组织.
 func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	h := newHarness(t, harnessOptions{deliver: true, motiveDelay: 150 * time.Millisecond})
@@ -94,33 +102,39 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 
 	// host_register: the host joins by the session, its node is in Motive when the tool returns
 	var reg struct {
-		NodeID string `json:"node_id"`
+		GraphNodeID string `json:"graph_node_id"`
 	}
 	res := call(t, p.hostRegisterTool(), env, map[string]any{"target": web})
 	decode(t, "host_register", res.Output, res.IsError, &reg)
+	graphNodeNamed(t, "host_register", res.Output)
 	var hostID int64
-	if _, err := fmt.Sscanf(reg.NodeID, "ocellus:host:%d", &hostID); err != nil {
-		t.Fatalf("host_register node_id = %q", reg.NodeID)
+	if _, err := fmt.Sscanf(reg.GraphNodeID, "ocellus:host:%d", &hostID); err != nil {
+		t.Fatalf("host_register graph_node_id = %q", reg.GraphNodeID)
 	}
 	if e := h.lastEntry(t, org.ID, journal.KindHost, hostID); e.Op != journal.OpJoined || e.Actor != session {
 		t.Fatalf("host_register journal = %+v, want joined by the session", e)
 	}
-	if !h.projected(org.ID, "upsert", reg.NodeID) {
-		t.Fatalf("host_register returned before Motive got %s", reg.NodeID)
+	if !h.projected(org.ID, "upsert", reg.GraphNodeID) {
+		t.Fatalf("host_register returned before Motive got %s", reg.GraphNodeID)
 	}
+	graphNodeNamed(t, "host_get", call(t, p.hostGetTool(), env, map[string]any{"host": web}).Output)
 	if res := call(t, p.hostRegisterTool(), env, map[string]any{"target": excluded}); !res.IsError || !strings.Contains(res.Output, excluded) {
 		t.Fatalf("host_register of an excluded target = %+v, want refused", res)
 	}
 
 	// asset_upsert: an asset on the registered host; an excluded host is refused as a whole
 	var as struct {
-		ID     int64  `json:"id"`
-		NodeID string `json:"node_id"`
+		ID          int64  `json:"id"`
+		GraphNodeID string `json:"graph_node_id"`
 	}
 	res = call(t, p.assetUpsertTool(), env, map[string]any{"host": web, "port": 443, "protocol": "https", "http_title": "Tools"})
 	decode(t, "asset_upsert", res.Output, res.IsError, &as)
-	if as.NodeID != hook.NodeID("asset", as.ID) {
-		t.Fatalf("asset_upsert node_id = %q, want ocellus:asset:%d", as.NodeID, as.ID)
+	graphNodeNamed(t, "asset_upsert", res.Output)
+	if !strings.Contains(res.Output, `"host_graph_node_id"`) {
+		t.Fatalf("asset_upsert output = %s, want the host's graph node under host_graph_node_id", res.Output)
+	}
+	if as.GraphNodeID != hook.NodeID("asset", as.ID) {
+		t.Fatalf("asset_upsert graph_node_id = %q, want ocellus:asset:%d", as.GraphNodeID, as.ID)
 	}
 	if e := h.lastEntry(t, 0, journal.KindAsset, as.ID); e.Op != journal.OpCreated || e.Actor != session {
 		t.Fatalf("asset_upsert journal = %+v, want created by the session", e)
@@ -135,9 +149,9 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 			ID     int64  `json:"id"`
 			HostID *int64 `json:"host_id"`
 		} `json:"resource"`
-		NodeID  string `json:"node_id"`
-		Created bool   `json:"created"`
-		Skipped []struct {
+		GraphNodeID string `json:"graph_node_id"`
+		Created     bool   `json:"created"`
+		Skipped     []struct {
 			Ref    string `json:"ref"`
 			Reason string `json:"reason"`
 		} `json:"skipped"`
@@ -146,6 +160,7 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 		"kind": "ssh", "address": excluded + ":22", "username": "root", "password": "s3cret", "host": excluded, "basis_refs": []string{"l1"},
 	})
 	decode(t, "resource_upsert", res.Output, res.IsError, &resource)
+	graphNodeNamed(t, "resource_upsert", res.Output)
 	if !resource.Created || resource.Resource.HostID != nil || len(resource.Skipped) != 1 || resource.Skipped[0].Ref != excluded || resource.Skipped[0].Reason != "excluded" ||
 		strings.Contains(res.Output, "s3cret") || strings.Contains(res.Output, "short_id") {
 		t.Fatalf("resource_upsert = %s, want created without the excluded host, the skip reported, no secret", res.Output)
@@ -153,8 +168,8 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpCreated || e.Actor != session {
 		t.Fatalf("resource_upsert journal = %+v, want created by the session", e)
 	}
-	if resource.NodeID != hook.NodeID("resource", resource.Resource.ID) || !h.projected(org.ID, "upsert", resource.NodeID) || !h.signaled(org.ID, "resource.created", resource.NodeID) {
-		t.Fatalf("resource_upsert returned %q before Motive got its node and signal", resource.NodeID)
+	if resource.GraphNodeID != hook.NodeID("resource", resource.Resource.ID) || !h.projected(org.ID, "upsert", resource.GraphNodeID) || !h.signaled(org.ID, "resource.created", resource.GraphNodeID) {
+		t.Fatalf("resource_upsert returned %q before Motive got its node and signal", resource.GraphNodeID)
 	}
 	res = call(t, p.resourceUpsertTool(), env, map[string]any{"kind": "ssh", "address": excluded + ":22", "username": "root", "password": "s3cret"})
 	var again struct {
@@ -166,14 +181,14 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	}
 
 	// resource_update: a patch; resource_get records the value read
-	res = call(t, p.resourceUpdateTool(), env, map[string]any{"id": resource.NodeID, "title": "root on blocked"})
+	res = call(t, p.resourceUpdateTool(), env, map[string]any{"id": resource.GraphNodeID, "title": "root on blocked"})
 	if res.IsError || !strings.Contains(res.Output, `"title": "root on blocked"`) || !strings.Contains(res.Output, `"username": "root"`) {
 		t.Fatalf("resource_update = %+v", res)
 	}
 	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpUpdated || e.Actor != session {
 		t.Fatalf("resource_update journal = %+v, want updated by the session", e)
 	}
-	if res := call(t, p.resourceGetTool(), env, map[string]any{"id": resource.NodeID}); res.IsError || !strings.Contains(res.Output, "s3cret") {
+	if res := call(t, p.resourceGetTool(), env, map[string]any{"id": resource.GraphNodeID}); res.IsError || !strings.Contains(res.Output, "s3cret") {
 		t.Fatalf("resource_get = %+v", res)
 	}
 	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpValueRead || e.Actor != session {
@@ -182,13 +197,13 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 
 	// resource_route_set: pins a route through bridge domain, rejects self-loop, and clears with route: []
 	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{
-		"id":    resource.NodeID,
+		"id":    resource.GraphNodeID,
 		"route": []map[string]any{{"kind": "resource", "resource_id": resource.Resource.ID}},
 	}); !res.IsError {
 		t.Fatalf("resource_route_set self-loop = %+v, want refused", res)
 	}
 	res = call(t, p.resourceRouteSetTool(), env, map[string]any{
-		"id":    resource.NodeID,
+		"id":    resource.GraphNodeID,
 		"route": []map[string]any{{"kind": "proxy", "proxy_url": "socks5://203.0.113.10:1080"}},
 	})
 	if res.IsError || !strings.Contains(res.Output, "203.0.113.10:1080") {
@@ -197,7 +212,7 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpUpdated || e.Actor != session {
 		t.Fatalf("resource_route_set pin journal = %+v, want updated by the session", e)
 	}
-	res = call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.NodeID, "route": []any{}})
+	res = call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.GraphNodeID, "route": []any{}})
 	if res.IsError || strings.Contains(res.Output, "203.0.113.10:1080") {
 		t.Fatalf("resource_route_set clear = %+v", res)
 	}
@@ -211,13 +226,13 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 		return b.ID
 	}
 	mine, theirs := proxied(org.ID, "tools-egress", "socks5://203.0.113.11:1080"), proxied(other.ID, "other-egress", "socks5://203.0.113.12:1080")
-	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.NodeID, "via_bridge_id": mine}); res.IsError || !strings.Contains(res.Output, "203.0.113.11:1080") {
+	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.GraphNodeID, "via_bridge_id": mine}); res.IsError || !strings.Contains(res.Output, "203.0.113.11:1080") {
 		t.Fatalf("resource_route_set via_bridge_id = %+v", res)
 	}
-	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.NodeID, "via_bridge_id": theirs}); !res.IsError {
+	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.GraphNodeID, "via_bridge_id": theirs}); !res.IsError {
 		t.Fatalf("resource_route_set via another organization's bridge = %+v, want refused", res)
 	}
-	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.NodeID, "via_bridge_id": mine, "route": []any{}}); !res.IsError {
+	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{"id": resource.GraphNodeID, "via_bridge_id": mine, "route": []any{}}); !res.IsError {
 		t.Fatalf("resource_route_set with via_bridge_id and a clear = %+v, want refused", res)
 	}
 
@@ -228,8 +243,8 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 			Status  string  `json:"status"`
 			HostIDs []int64 `json:"host_ids"`
 		} `json:"finding"`
-		NodeID  string `json:"node_id"`
-		Skipped []struct {
+		GraphNodeID string `json:"graph_node_id"`
+		Skipped     []struct {
 			Ref string `json:"ref"`
 		} `json:"skipped"`
 	}
@@ -238,21 +253,22 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 		"asset_refs": []string{web, excluded},
 	})
 	decode(t, "finding_create", res.Output, res.IsError, &fnd)
+	graphNodeNamed(t, "finding_create", res.Output)
 	if fnd.Finding.Status != "draft" || len(fnd.Finding.HostIDs) != 1 || fnd.Finding.HostIDs[0] != hostID || len(fnd.Skipped) != 1 || fnd.Skipped[0].Ref != excluded {
 		t.Fatalf("finding_create = %s, want a draft on %s with %s skipped", res.Output, web, excluded)
 	}
-	if fnd.NodeID != hook.NodeID("finding", fnd.Finding.ID) || !h.projected(org.ID, "upsert", fnd.NodeID) {
-		t.Fatalf("finding_create returned %q before Motive got it", fnd.NodeID)
+	if fnd.GraphNodeID != hook.NodeID("finding", fnd.Finding.ID) || !h.projected(org.ID, "upsert", fnd.GraphNodeID) {
+		t.Fatalf("finding_create returned %q before Motive got it", fnd.GraphNodeID)
 	}
 	if e := h.lastEntry(t, org.ID, journal.KindFinding, fnd.Finding.ID); e.Op != journal.OpCreated || e.Actor != session {
 		t.Fatalf("finding_create journal = %+v, want created by the session", e)
 	}
 
 	// finding_update: a session cannot move a finding past leaving draft; confirming it is a status change by the session
-	if res := call(t, p.findingUpdateTool(), env, map[string]any{"id": fnd.NodeID, "status": "fixed"}); !res.IsError || !strings.Contains(res.Output, "fixed") {
+	if res := call(t, p.findingUpdateTool(), env, map[string]any{"id": fnd.GraphNodeID, "status": "fixed"}); !res.IsError || !strings.Contains(res.Output, "fixed") {
 		t.Fatalf("finding_update to fixed = %+v, want refused", res)
 	}
-	if res := call(t, p.findingUpdateTool(), env, map[string]any{"id": fnd.NodeID, "status": "confirmed"}); res.IsError || !strings.Contains(res.Output, `"status": "confirmed"`) {
+	if res := call(t, p.findingUpdateTool(), env, map[string]any{"id": fnd.GraphNodeID, "status": "confirmed"}); res.IsError || !strings.Contains(res.Output, `"status": "confirmed"`) {
 		t.Fatalf("finding_update to confirmed = %+v", res)
 	}
 	if e := h.lastEntry(t, org.ID, journal.KindFinding, fnd.Finding.ID); e.Op != journal.OpStatusChanged || e.Actor != session {
@@ -303,12 +319,12 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 		}
 		return false
 	}
-	if around.Node.ID != orgNode || !has(around.Groups, "has_resource", "out", resource.NodeID) || !has(around.Groups, "has_finding", "out", fnd.NodeID) {
+	if around.Node.ID != orgNode || !has(around.Groups, "has_resource", "out", resource.GraphNodeID) || !has(around.Groups, "has_finding", "out", fnd.GraphNodeID) {
 		t.Fatalf("graph_get of the organization = %s, want its resource and finding", res.Output)
 	}
-	res = call(t, p.graphGetTool(), env, map[string]any{"node": reg.NodeID})
+	res = call(t, p.graphGetTool(), env, map[string]any{"node": reg.GraphNodeID})
 	decode(t, "graph_get", res.Output, res.IsError, &around)
-	if around.Node.ID != reg.NodeID || !slices.ContainsFunc(around.Groups, func(g graphGroup) bool { return g.Rel == "member" && g.Dir == "in" }) {
+	if around.Node.ID != reg.GraphNodeID || !slices.ContainsFunc(around.Groups, func(g graphGroup) bool { return g.Rel == "member" && g.Dir == "in" }) {
 		t.Fatalf("graph_get of the host = %s, want its network", res.Output)
 	}
 	var paged struct {
@@ -316,7 +332,7 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	}
 	res = call(t, p.graphGetTool(), env, map[string]any{"node": orgNode, "rel": "has_resource", "dir": "out", "kind": "resource", "offset": 0})
 	decode(t, "graph_get page", res.Output, res.IsError, &paged)
-	if paged.Group.Total < 1 || !has([]graphGroup{paged.Group}, "has_resource", "out", resource.NodeID) {
+	if paged.Group.Total < 1 || !has([]graphGroup{paged.Group}, "has_resource", "out", resource.GraphNodeID) {
 		t.Fatalf("graph_get page = %s, want the resources", res.Output)
 	}
 	if res := call(t, p.graphGetTool(), env, map[string]any{"node": "ocellus:session:1"}); !res.IsError {
@@ -325,18 +341,18 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 
 	// reads stay in the session's organization
 	otherEnv := &stubToolEnv{sessionID: 78, workspaceID: other.ID, outputLimit: 8000}
-	for _, node := range []string{reg.NodeID, fnd.NodeID, resource.NodeID, orgNode} {
+	for _, node := range []string{reg.GraphNodeID, fnd.GraphNodeID, resource.GraphNodeID, orgNode} {
 		if res := call(t, p.graphGetTool(), otherEnv, map[string]any{"node": node}); !res.IsError || !strings.Contains(res.Output, "not a node of this organization") {
 			t.Fatalf("graph_get of %s from another organization = %+v, want refused", node, res)
 		}
 	}
-	if res := call(t, p.hostGetTool(), otherEnv, map[string]any{"host": reg.NodeID}); !res.IsError || !strings.Contains(res.Output, "not found") || strings.Contains(res.Output, web) {
+	if res := call(t, p.hostGetTool(), otherEnv, map[string]any{"host": reg.GraphNodeID}); !res.IsError || !strings.Contains(res.Output, "not found") || strings.Contains(res.Output, web) {
 		t.Fatalf("host_get from another organization = %+v, want not found without the host key", res)
 	}
-	if res := call(t, p.findingGetTool(), otherEnv, map[string]any{"id": fnd.NodeID}); !res.IsError {
+	if res := call(t, p.findingGetTool(), otherEnv, map[string]any{"id": fnd.GraphNodeID}); !res.IsError {
 		t.Fatalf("finding_get from another organization = %s, want not found", res.Output)
 	}
-	if res := call(t, p.resourceSearchTool(), otherEnv, map[string]any{}); res.IsError || strings.Contains(res.Output, resource.NodeID) || strings.Contains(res.Output, `"id": `+fmt.Sprint(resource.Resource.ID)+`,`) {
+	if res := call(t, p.resourceSearchTool(), otherEnv, map[string]any{}); res.IsError || strings.Contains(res.Output, resource.GraphNodeID) || strings.Contains(res.Output, `"id": `+fmt.Sprint(resource.Resource.ID)+`,`) {
 		t.Fatalf("resource_search from another organization = %+v, want none of this organization's", res)
 	}
 }
