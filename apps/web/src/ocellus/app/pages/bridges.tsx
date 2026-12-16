@@ -53,7 +53,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useRouter, useSearchParams } from "@/navigation";
+import { useRouter, useSearchParam } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { resourceLabel } from "@/ocellus/app/pages/resources";
@@ -163,11 +163,7 @@ export function BridgesPage({
     const router = useRouter();
     const sections = useSectionTabs("bridges", organizationID);
     const scoped = organizationID > 0;
-    const urlOrg = useSearchParams().get("organization_id") ?? "";
-    const [orgFilter, setOrgFilter] = React.useState(urlOrg);
-    React.useEffect(() => {
-        setOrgFilter(urlOrg);
-    }, [urlOrg]);
+    const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
     const [status, setStatus] = React.useState<StatusFilter>("all");
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
