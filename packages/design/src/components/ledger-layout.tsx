@@ -22,23 +22,33 @@ function Slot({ name, children }: { name: LedgerSlot; children: React.ReactNode 
 }
 
 /**
- * 筛选行: 宽屏左右分布 (start 放切换, end 放下拉筛选); 窄屏收起为一个整行的筛选键, 默认不展开,
- * 展开后每项各占一整行. 有下拉筛选生效 (data-filter-active) 时键上亮一个点, 收起时也看得出列表已被筛过.
+ * 筛选行: 宽屏左右分布 (start 放切换, end 放下拉筛选, 选择条 selection 跟在 end 之后); 窄屏把 start 与 end 收起为一个整行的筛选键,
+ * 默认不展开, 展开后每项各占一整行. 选择条不是筛选, 窄屏常显为独立的一整行, 不随筛选收起.
+ * 有下拉筛选生效 (data-filter-active) 时键上亮一个点, 收起时也看得出列表已被筛过.
  */
-export function FilterRow({ start, end }: { start?: React.ReactNode; end?: React.ReactNode }) {
+export function FilterRow({
+    start,
+    end,
+    selection,
+}: {
+    start?: React.ReactNode;
+    end?: React.ReactNode;
+    selection?: React.ReactNode;
+}) {
     const t = useDesignT();
     const [open, setOpen] = React.useState(false);
     const id = React.useId();
+    const fold = !open && "max-md:hidden";
     return (
         <div
             data-filter-row=""
-            className="group/filters flex shrink-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between"
+            className="group/filters flex shrink-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between max-md:[&_[data-segmented]]:w-full max-md:[&_[data-segmented]>button]:flex-1"
         >
             <button
                 type="button"
                 data-filter-toggle=""
                 aria-expanded={open}
-                aria-controls={id}
+                aria-controls={`${id}-start ${id}-end`}
                 onClick={() => setOpen((v) => !v)}
                 className={cn(selectTrigger, "cursor-pointer md:hidden")}
             >
@@ -56,22 +66,21 @@ export function FilterRow({ start, end }: { start?: React.ReactNode; end?: React
                 />
             </button>
             <div
-                id={id}
-                data-filter-row-items=""
-                className={cn(
-                    "grid grid-cols-1 gap-2 md:contents max-md:[&_[data-segmented]]:w-full max-md:[&_[data-segmented]>button]:flex-1",
-                    !open && "max-md:hidden",
-                )}
+                id={`${id}-start`}
+                data-filter-row-start=""
+                className={cn("contents md:flex md:flex-wrap md:items-center md:gap-2", fold)}
             >
-                <div data-filter-row-start="" className="contents md:flex md:flex-wrap md:items-center md:gap-2">
-                    {start}
-                </div>
-                <div
-                    data-filter-row-end=""
-                    className="contents md:ml-auto md:flex md:flex-wrap md:items-center md:gap-2"
-                >
+                {start}
+            </div>
+            <div data-filter-row-end="" className="contents md:ml-auto md:flex md:flex-wrap md:items-center md:gap-2">
+                <div id={`${id}-end`} className={cn("contents", fold)}>
                     {end}
                 </div>
+                {selection ? (
+                    <div data-filter-row-selection="" className="flex flex-wrap items-center gap-2 md:contents">
+                        {selection}
+                    </div>
+                ) : null}
             </div>
         </div>
     );
@@ -146,14 +155,16 @@ export function LedgerFilterRow({
     if (!tabs && !organizationFilter && !filters && !selection) return null;
     return (
         <FilterRow
-            start={<Slot name="tabs">{tabs}</Slot>}
+            start={tabs ? <Slot name="tabs">{tabs}</Slot> : undefined}
             end={
-                <>
-                    <Slot name="organization">{organizationFilter}</Slot>
-                    <Slot name="filters">{filters}</Slot>
-                    <Slot name="selection">{selection}</Slot>
-                </>
+                organizationFilter || filters ? (
+                    <>
+                        <Slot name="organization">{organizationFilter}</Slot>
+                        <Slot name="filters">{filters}</Slot>
+                    </>
+                ) : undefined
             }
+            selection={selection ? <Slot name="selection">{selection}</Slot> : undefined}
         />
     );
 }
