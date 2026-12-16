@@ -87,7 +87,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "overview.title": "概览",
     "overview.subtitle": "各组织的未修复风险, 资产与Agent活动",
     "overview.band.risks": "待处理风险",
-    "overview.band.latestRisks": "最近发现",
+    "overview.band.latestRisks": "最近漏洞",
     "overview.latest.resolved": "漏洞均已处理",
     "overview.criticalLabel": "严重漏洞",
     "overview.risk.total": "共{count}项",
