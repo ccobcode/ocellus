@@ -126,7 +126,7 @@ export const appZhCN: ZhMessages<typeof appEn> = {
     "settings.roles.unlimited": "不限",
     "settings.roles.roundLimit": "每轮最长",
     "settings.roles.model": "模型",
-    "settings.roles.modelDefault": "跟随全局默认",
+    "settings.roles.modelDefault": "跟随默认模型",
     "settings.roles.thinking": "思考模式",
     "settings.roles.on": "开启",
     "settings.roles.off": "关闭",
