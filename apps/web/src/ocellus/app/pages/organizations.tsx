@@ -278,7 +278,7 @@ export function OrganizationsPage({
                                     <Button
                                         variant="ghost"
                                         size="xs"
-                                        className="-ml-2 text-muted-foreground"
+                                        className="-ml-2"
                                         data-organization-describe=""
                                         onClick={() => setDescribing(organization)}
                                     >
