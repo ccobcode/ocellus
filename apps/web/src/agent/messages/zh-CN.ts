@@ -490,7 +490,6 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
     "workspace.env.loadEnvFailed": "执行环境读取失败: {error}",
     "workspace.sandbox.rebuildNote": "改了镜像或模式后重建, 让它立即生效 (否则下次新建容器才生效). 工作空间文件保留.",
     "workspace.sandbox.rebuild": "重建沙箱",
-    "workspace.team.nouns": "工作团队",
     "workspace.team.title": "工作团队",
     "workspace.team.running": "{count}运行中",
     "nav.badge.sessions.other": "{count}个会话正在工作",

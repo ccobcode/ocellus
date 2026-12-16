@@ -556,7 +556,6 @@ export const agentEn = {
     "workspace.sandbox.rebuildNote":
         "After changing the image or mode, rebuild to apply it now (otherwise the next new container uses it). Workspace files are kept.",
     "workspace.sandbox.rebuild": "Rebuild sandbox",
-    "workspace.team.nouns": "teams",
     "workspace.team.title": "Team",
     "workspace.team.running": "{count} running",
     "nav.badge.sessions.one": "1 session working",
