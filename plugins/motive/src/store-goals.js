@@ -577,7 +577,6 @@ export const goalMethods = {
             key: str(item.key || existing?.key || nodeID),
             summary: defaultStubSummary(nodeType, item, payload) || existing?.summary || nodeID,
             status: defaultStubStatus(nodeType, item.status ?? existing?.status),
-            remark: str(existing?.remark ?? ""),
             detail_ref: item.detail_ref ??
                 existing?.detail_ref ?? {
                     source: "ocellus",

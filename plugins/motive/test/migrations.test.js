@@ -40,3 +40,16 @@ test("00010 gives resource stubs the Ocellus resource ID taken from the stub ID,
     await migrate();
     assert.deepEqual(await payloads(), expected, "再执行一次结果不变");
 });
+
+test("00011 leaves remark only on dispatches and goals, which write it, and deleted_at on no table", async () => {
+    const url = await freshDatabase();
+    const rows = await query(
+        url,
+        `SELECT table_name,column_name FROM information_schema.columns
+         WHERE table_schema=current_schema() AND column_name IN ('remark','deleted_at') ORDER BY table_name,column_name`,
+    );
+    assert.deepEqual(
+        rows.map((row) => `${row.table_name}.${row.column_name}`),
+        ["dispatches.remark", "goals.remark"],
+    );
+});

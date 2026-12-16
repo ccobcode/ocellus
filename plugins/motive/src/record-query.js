@@ -24,11 +24,11 @@ const RECORDS = {
     },
     finding: {
         table: null,
-        fields: ["n.remark", PAYLOAD_VALUES],
+        fields: [PAYLOAD_VALUES],
     },
     resource: {
         table: null,
-        fields: ["n.remark", PAYLOAD_VALUES],
+        fields: [PAYLOAD_VALUES],
     },
 };
 

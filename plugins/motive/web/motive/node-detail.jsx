@@ -82,7 +82,6 @@ const FIELDS = {
         ["kind", "board.col.type"],
         ["address", "detail.field.address"],
         ["username", "detail.field.username"],
-        ["remark", "detail.field.remark"],
         ["source", "board.col.source"],
         ["ocellusID", "detail.field.ocellusID"],
     ],

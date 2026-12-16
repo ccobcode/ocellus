@@ -402,9 +402,9 @@ export const writeMethods = {
         if (!intoType) {
             await this._run(
                 `INSERT INTO graph_nodes(workspace_id,node_id,node_type,created_by_kind,created_by_id,created_at,summary,status,detail_ref,version,
-                 updated_at,payload,cold,key,remark,deleted_at)
+                 updated_at,payload,cold,key)
                  SELECT workspace_id,:into,node_type,created_by_kind,created_by_id,created_at,summary,status,detail_ref,version,updated_at,payload,
-                 cold,CASE WHEN key=:from THEN :into ELSE key END,remark,deleted_at FROM graph_nodes WHERE workspace_id=$ws AND node_id=:from`,
+                 cold,CASE WHEN key=:from THEN :into ELSE key END FROM graph_nodes WHERE workspace_id=$ws AND node_id=:from`,
                 ids,
             );
             await this._run("UPDATE short_ids SET ref=:into WHERE workspace_id=$ws AND ref=:from", ids);
