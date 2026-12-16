@@ -656,7 +656,7 @@ func (d deltaPort) Stream(ctx context.Context, req loop.Request, onEvent func(lo
 }
 
 // Complete 是一次单轮调用: 提示词是唯一一条 user 消息, 不开思考, 返回回复里的文字; 流式的增量不交给谁, 端口照常流出也不出错.
-// 模型是会话下一轮的模型 (设了的, 否则 Role 声明的, 没声明用全局默认). 每次调用记一条用量, 种类, 工作空间, Role 与会话对得上.
+// 模型是会话下一轮的模型 (设了的, 否则 Role 声明的, 没声明用全局默认), 不属于会话的调用用全局默认. 每次调用记一条用量, 种类, 工作空间, Role 与会话对得上.
 // 解析不出模型报 ErrNoModel, 不调模型也不记用量.
 func TestCompleteChoosesOneModelAndRecordsUsageOfItsKind(t *testing.T) {
 	db := openDB(t)
@@ -690,6 +690,7 @@ func TestCompleteChoosesOneModelAndRecordsUsageOfItsKind(t *testing.T) {
 		{Completion{SessionID: set, Kind: UsageTitle, System: "sys", Prompt: "拟稿", MaxOutput: 128}, "m1", 128, row{set, 5, "chat", "m1", UsageTitle, 100}},
 		{Completion{SessionID: chat, Kind: "caller", Prompt: "拟稿", MaxOutput: 128}, "m2", 0, row{chat, 4, "chat", "m2", "caller", 100}},
 		{Completion{SessionID: plain, Kind: "caller", Prompt: "拟稿"}, "m-default", 0, row{plain, 4, "plain", "m-default", "caller", 100}},
+		{Completion{WorkspaceID: 7, Role: "host", Kind: "caller", Prompt: "拟稿"}, "m-default", 0, row{0, 7, "host", "m-default", "caller", 100}},
 	} {
 		before := len(port.calls)
 		if out, err := e.h.Complete(ctx, c.in); err != nil || out != "ok" {
@@ -710,7 +711,7 @@ func TestCompleteChoosesOneModelAndRecordsUsageOfItsKind(t *testing.T) {
 	if _, err := e.h.Complete(ctx, Completion{SessionID: gone, Kind: "caller", Prompt: "拟稿"}); !errors.Is(err, ErrNoModel) || len(port.calls) != calls {
 		t.Fatalf("解析不出模型: %v, 调了 %d 次模型", err, len(port.calls)-calls)
 	}
-	if n := mustCount(t, db, `SELECT count(*) FROM agent_usage`); n != 3 {
+	if n := mustCount(t, db, `SELECT count(*) FROM agent_usage`); n != 4 {
 		t.Fatalf("用量 %d 条", n)
 	}
 }

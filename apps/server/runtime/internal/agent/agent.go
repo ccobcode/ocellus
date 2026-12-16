@@ -331,6 +331,11 @@ func (m *Module) ArchiveSession(ctx context.Context, sessionID int64) error {
 	return m.Harness.SetArchived(ctx, sessionID, true)
 }
 
+// Complete 以默认模型执行一次无会话的旁路单轮调用 (无工具, 关闭思考), 用量记在工作空间与 role 名下; 模型未配置时返回 harness.ErrNoModel.
+func (m *Module) Complete(ctx context.Context, workspaceID int64, role, kind, system, prompt string, maxOutput int) (string, error) {
+	return m.Harness.Complete(ctx, harness.Completion{WorkspaceID: workspaceID, Role: role, Kind: kind, System: system, Prompt: prompt, MaxOutput: maxOutput})
+}
+
 // StopSession 停止会话及其子树并作废排队输入.
 func (m *Module) StopSession(ctx context.Context, sessionID int64) error {
 	return m.Harness.Stop(ctx, sessionID)

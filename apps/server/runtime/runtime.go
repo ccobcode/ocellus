@@ -49,6 +49,19 @@ type (
 
 const LocaleHeader = locale.Header
 
+// ErrNoModel 表示没有可用的模型 (未配置供应商或模型, 或都缺 API Key).
+var ErrNoModel = harness.ErrNoModel
+
+// Completion 描述一次不属于任何会话的单轮模型调用: 用默认模型, 无工具, 关闭思考; 用量记在 WorkspaceID 与 Role 名下, 种类为 Kind.
+type Completion struct {
+	WorkspaceID int64
+	Role, Kind  string
+	System      string
+	Prompt      string
+	// MaxOutput 为输出上限 (0 用模型默认).
+	MaxOutput int
+}
+
 func NewChangesHub() *ChangesHub { return changes.New() }
 
 // LocaleOf 从请求 Cookie 或 Accept-Language 解析首选语言.
@@ -206,6 +219,11 @@ func (h *Host) StartForm(ctx context.Context, workspaceID int64, roleName, input
 
 func (h *Host) ArchiveSession(ctx context.Context, sessionID int64) error {
 	return h.module.ArchiveSession(ctx, sessionID)
+}
+
+// Complete 执行一次不属于任何会话的单轮模型调用并返回文本回复; 默认模型冷却或失败时按模型优先级接替一次, 无可用模型时返回 ErrNoModel.
+func (h *Host) Complete(ctx context.Context, c Completion) (string, error) {
+	return h.module.Complete(ctx, c.WorkspaceID, c.Role, c.Kind, c.System, c.Prompt, c.MaxOutput)
 }
 
 // StopSession 停止会话及其子树, 并作废排队输入.
