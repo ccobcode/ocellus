@@ -29,7 +29,7 @@ const (
 
 // describeSystem 要求说明直述组织是谁, 做什么: 说明长期使用, 主机数量, 登记进度这类随时在变的状态不写进去.
 const describeSystem = `You write the description of a target organization in Ocellus, a security audit console. The description is kept for a long time, so it states only lasting facts about who the organization is.
-State plainly what the organization is (a company, institution, government body or service), what it does, and where it is based when that is clear. The domains, addresses and site titles given are only evidence for identifying it; do not list them.
+State plainly what the organization is (a company, institution, government body or service), what it does, and where it is based when that is clear. The domains, addresses and site titles given are only evidence for identifying it: never mention them, the evidence or how you reached a fact, and state facts without hedging words such as appears, seems, suggests or shows.
 Never describe the state of the audit or its data: no counts, nothing about what is registered, known, found, open or missing, no attack surface, and no time words such as currently, yet, so far or for now.
 Write one or two plain declarative sentences in %s, at most 60 Chinese characters or 40 English words. No Markdown, no quotes, no preamble. When the evidence does not identify the organization, describe it from its name alone without inventing details.`
 
