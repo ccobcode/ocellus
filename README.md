@@ -15,7 +15,7 @@
 
 ![Ocellus demo](.github/assets/demo.gif)
 
-Ocellus equips every target organization with a complete autonomous audit stack: seven specialized AI roles divide recon, live verification, source auditing and independent review on a shared blackboard, backed by multi-plane network topology, read-only credential probes and up to 8-hop internal bridges. Each organization gets an isolated Docker sandbox, a bridge-routed managed browser with live human takeover, and containerized Expkit verification rules—all persisted across restarts, with shared terminal and editor access whenever you step in.
+Ocellus equips every target organization with a complete autonomous audit stack: seven specialized AI roles divide recon, live verification, source auditing and independent review on a shared blackboard, backed by multi-plane network topology, read-only resource probes and up to 8-hop internal bridges. Each organization gets an isolated Docker sandbox, a bridge-routed managed browser with live human takeover, and containerized Expkit verification rules—all persisted across restarts, with shared terminal and editor access whenever you step in.
 
 ## Investigation and Evidence Graph
 
@@ -46,7 +46,7 @@ Once a scoped audit goal is assigned, seven expert roles work concurrently on th
 
 ## Topology and Rule Verification
 
-Hosts, services, credentials and findings are modeled across public, cloud VPC, isolated private and host-local planes as a live reachability topology: outbound nodes run asset surveys, read-only credential probes expand internal routing automatically, and nodes, valid SSH resources and proxies chain into up to 8-hop bridges serving sandboxes, browsers and external tools. Expkit pairs with the asset fingerprint DSL to run containerized verification rules and promote custom rules through two-gate human approval.
+Hosts, services, resources and findings are modeled across public, cloud VPC, isolated private and host-local planes as a live reachability topology: outbound nodes run asset surveys, read-only resource probes expand internal routing automatically, and nodes, valid SSH resources and proxies chain into up to 8-hop bridges serving sandboxes, browsers and external tools. Expkit pairs with the asset fingerprint DSL to run containerized verification rules and promote custom rules through two-gate human approval.
 
 <table>
   <tr>
@@ -284,7 +284,7 @@ Each workspace runs commands in its own Docker container:
 ### Configuration
 
 - **Environment**: `ocellus` reads `.env` from its install root at startup (`deploy/.env` when running from source), and process environment variables take precedence.
-- **Reference template**: [.env.example](deploy/.env.example) lists all keys and defaults.
+- **Reference template**: [.env.example](deploy/.env.example) lists the production configuration keys and their defaults.
 - **Console settings**: Retries, concurrency limits and sandbox options are configured under **Settings** in the console.
 
 ## License
