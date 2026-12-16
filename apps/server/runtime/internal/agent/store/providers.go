@@ -48,6 +48,9 @@ func scanProvider(r interface{ Scan(...any) error }) (*LLMProvider, error) {
 			return nil, fmt.Errorf("decode provider models: %w", err)
 		}
 	}
+	if p.Models == nil {
+		p.Models = []LLMModel{} // 旧版存成 JSON null 的行也读成空列表
+	}
 	return &p, nil
 }
 

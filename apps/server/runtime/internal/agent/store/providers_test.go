@@ -35,3 +35,19 @@ func TestSaveProviderWithoutModelsStoresAnEmptyArray(t *testing.T) {
 		t.Fatalf("更新: 读回 %#v, 落库 %q", p.Models, stored(p.ID))
 	}
 }
+
+// 旧版缺省 models 时存成 JSON null 的行 (升级时没有再改写过的) 读出来也是空列表, 不是 null.
+func TestAProviderRowWithNullModelsReadsAsAnEmptyList(t *testing.T) {
+	st, ctx := testStore(t), context.Background()
+	var id int64
+	if err := st.db.QueryRowContext(ctx, `INSERT INTO agent_providers (name, kind, models) VALUES ('old', 'openai', 'null') RETURNING id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	p, err := st.Provider(ctx, id)
+	if err != nil || p.Models == nil || len(p.Models) != 0 {
+		t.Fatalf("读回的 models: %#v, %v", p.Models, err)
+	}
+	if all, err := st.Providers(ctx); err != nil || len(all) != 1 || all[0].Models == nil {
+		t.Fatalf("列表里也是: %+v, %v", all, err)
+	}
+}
