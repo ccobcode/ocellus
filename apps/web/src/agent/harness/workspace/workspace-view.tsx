@@ -522,12 +522,12 @@ export function WorkspaceView({
                                             className={`relative flex min-h-0 flex-1 flex-col ${mainSurface}`}
                                         >
                                             {side.dropHint}
-                                            {/* 窄屏留在视图顶部, 宽屏通过 md:contents 与标题栏门户合流 */}
+                                            {/* 窄屏留在视图顶部 (标签在前, 面板开关靠右同标题栏), 宽屏通过 md:contents 与标题栏门户合流 */}
                                             <div className="flex min-w-0 shrink-0 items-center md:contents">
-                                                {workspaceControls}
                                                 <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto md:contents">
                                                     {side.strip}
                                                 </div>
+                                                {workspaceControls}
                                             </div>
                                             <Split editor={side.panes}>
                                                 {side.main}

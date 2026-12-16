@@ -3,8 +3,8 @@ import type { editorEn } from "./en";
 
 /** editor 领域 (文件, 编辑器, 源代码管理, 终端, 内置浏览器) 的简体中文词条 (见 en.ts): 缺键与多键 tsc 都报错. */
 export const editorZhCN: ZhMessages<typeof editorEn> = {
-    "files.show": "展开文件栏",
-    "files.hide": "收起文件栏",
+    "files.show": "显示文件栏",
+    "files.hide": "隐藏文件栏",
     "files.newFolderName": "新建文件夹",
     "files.newFileName": "新建文件.txt",
     "files.createFailed": "无法创建{name}",
@@ -77,8 +77,8 @@ export const editorZhCN: ZhMessages<typeof editorEn> = {
     "files.undoFailed": "撤回失败",
     "files.redoFailed": "重做失败",
 
-    "terminal.hide": "收起终端",
-    "terminal.show": "打开终端",
+    "terminal.hide": "隐藏终端",
+    "terminal.show": "显示终端",
     "terminal.label": "终端",
     "terminal.tabs": "终端标签",
     "terminal.tab": "终端{id}",

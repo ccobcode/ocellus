@@ -330,7 +330,7 @@ defineTabKind("browser-session", {
 
 defineWorkspaceRightView("browsers", {
     order: 40,
-    icon: () => <Globe className="size-3.5" />,
+    icon: Globe,
     label: (open, t) => (open ? t("browsers.panel.hide") : t("browsers.panel.show")),
     render: (ctx) => <BrowserRightPanel {...ctx} />,
 });

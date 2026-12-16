@@ -3,44 +3,10 @@ import { ChevronDown, Plus, RotateCcw, SquareTerminal, X } from "lucide-react";
 import * as React from "react";
 import { listItem, listItemAction, listItemOn, Tip, tabCloseFocus, tabFocus } from "@ocellus/design";
 import { Button } from "@ocellus/design";
-import { forwardsShortcut, KeyHint, matchesShortcut } from "@/keyboard";
+import { forwardsShortcut, matchesShortcut } from "@/keyboard";
 import { cn } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { terminalURL } from "./api";
-
-export function TerminalToggle({
-    open,
-    onToggle,
-    disabled,
-}: {
-    open: boolean;
-    onToggle: () => void;
-    disabled?: boolean;
-}) {
-    const t = useT();
-    const name = open ? t("terminal.hide") : t("terminal.show");
-    return (
-        <Tip
-            label={
-                <>
-                    {name} <KeyHint id="terminal.toggle" />
-                </>
-            }
-        >
-            <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={name}
-                aria-expanded={open}
-                disabled={disabled}
-                onClick={onToggle}
-                className={cn("text-subtle-foreground hover:text-foreground", open && "text-foreground")}
-            >
-                <SquareTerminal className="size-3.5" />
-            </Button>
-        </Tip>
-    );
-}
 
 /** 工作空间底部交互终端: 每个标签维持独立 WebSocket shell, 收起或切换工作空间保持连接. */
 export function TerminalPanel({

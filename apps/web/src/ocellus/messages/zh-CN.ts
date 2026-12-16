@@ -1141,7 +1141,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "browsers.takeover.streamEnded": "实时画面已停止, 这里显示最新的一帧.",
     "browsers.takeover.reconnect": "重新连接",
     "browsers.panel.show": "显示浏览器",
-    "browsers.panel.hide": "收起浏览器",
+    "browsers.panel.hide": "隐藏浏览器",
     "browsers.panel.openSide": "在副栏分屏打开",
     "browsers.panel.openFull": "全屏打开",
     "errors.exclusion.matched": "{target}命中排除规则{pattern}, 已拦截",

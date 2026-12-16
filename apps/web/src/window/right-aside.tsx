@@ -1,9 +1,5 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Tip } from "@ocellus/design";
-import { Button } from "@ocellus/design";
-import { KeyHint, type ShortcutId } from "@/keyboard";
-import { useRightRegionWide } from "@/window/lib/use-wide";
 import { cn } from "@ocellus/design";
 
 const FilesRegion = React.createContext<{
@@ -84,51 +80,6 @@ export function RightAsideHeader({ title, children }: { title: React.ReactNode; 
         <div className="flex h-10 shrink-0 items-center gap-0.5 pr-1 pl-2.5">
             <h2 className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium text-foreground">{title}</h2>
             {children}
-        </div>
-    );
-}
-
-export function RegionToggle({
-    open,
-    onToggle,
-    disabled,
-    label,
-    shortcut,
-    children,
-}: {
-    open: boolean;
-    onToggle: () => void;
-    disabled?: boolean;
-    label: string;
-    shortcut?: ShortcutId;
-    children: React.ReactNode;
-}) {
-    const wide = useRightRegionWide();
-    return (
-        <div className="flex shrink-0">
-            <Tip
-                label={
-                    shortcut ? (
-                        <>
-                            {label} <KeyHint id={shortcut} />
-                        </>
-                    ) : (
-                        label
-                    )
-                }
-            >
-                <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={label}
-                    aria-pressed={open}
-                    disabled={disabled || !wide}
-                    onClick={onToggle}
-                    className="text-subtle-foreground hover:text-foreground aria-pressed:text-foreground"
-                >
-                    {children}
-                </Button>
-            </Tip>
         </div>
     );
 }

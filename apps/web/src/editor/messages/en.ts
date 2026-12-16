@@ -75,7 +75,7 @@ export const editorEn = {
     "files.redoFailed": "Couldn't redo",
 
     "terminal.hide": "Hide terminal",
-    "terminal.show": "Open terminal",
+    "terminal.show": "Show terminal",
     "terminal.label": "Terminal",
     "terminal.tabs": "Terminal tabs",
     "terminal.tab": "Terminal {id}",
