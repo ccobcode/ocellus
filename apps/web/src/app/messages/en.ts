@@ -448,6 +448,10 @@ export const appEn = {
     "settings.providers.saveFailed": "Save failed: {error}",
     "settings.providers.cancel": "Cancel",
     "settings.providers.delete": "Delete provider",
+    "settings.providers.copy": "Duplicate",
+    "settings.providers.copyHint":
+        "Start a new provider with this one's protocol, address and models, without its API key",
+    "settings.providers.copyName": "{name} copy",
     "settings.providers.applyTitle": "Apply {model} to all sessions",
     "settings.providers.noModels": "The provider has no usable model",
     "settings.providers.applyAll": "Apply to all sessions",

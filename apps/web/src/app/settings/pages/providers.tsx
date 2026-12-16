@@ -4,6 +4,7 @@ import {
     ArrowUp,
     Check,
     CloudDownload,
+    Copy,
     Loader2,
     OctagonX,
     Plug,
@@ -84,7 +85,18 @@ const meta = "inline-flex min-w-0 items-baseline gap-2";
 export default function ProvidersPage() {
     const t = useT();
     const providers = useProviders();
-    const [adding, setAdding] = React.useState(false);
+    // 新建与复制共用一张未保存的草稿卡片, 保存才落库; n 让复制另一个供应商时重新装载卡片
+    const [draft, setDraft] = React.useState<{ n: number; provider: AgentProvider } | null>(null);
+    const startDraft = (provider: AgentProvider) => setDraft((d) => ({ n: (d?.n ?? 0) + 1, provider }));
+    // 复制全部配置 (协议, 地址, 模型及其参数), 不含 API Key
+    const copyOf = (p: AgentProvider): AgentProvider => ({
+        ...NEW,
+        name: t("settings.providers.copyName", { name: p.name }),
+        kind: p.kind,
+        base_url: p.base_url,
+        models: p.models.map((m) => ({ ...m })),
+    });
+    const adding = Boolean(draft);
     const list = providers.data ?? [];
 
     return (
@@ -92,7 +104,7 @@ export default function ProvidersPage() {
             <SettingsActions
                 refresh={providers}
                 create={
-                    <HeaderAction icon={Plus} primary disabled={adding} onClick={() => setAdding(true)}>
+                    <HeaderAction icon={Plus} primary disabled={adding} onClick={() => startDraft(NEW)}>
                         {t("settings.providers.add")}
                     </HeaderAction>
                 }
@@ -104,9 +116,20 @@ export default function ProvidersPage() {
                     <CardRowsSkeleton rows={2} avatar />
                 ) : adding || list.length > 0 ? (
                     <ListLine as="div" topBorder>
-                        {adding ? <ProviderCard provider={NEW} isNew onClose={() => setAdding(false)} /> : null}
+                        {draft ? (
+                            <ProviderCard
+                                key={`draft:${draft.n}`}
+                                provider={draft.provider}
+                                isNew
+                                onClose={() => setDraft(null)}
+                            />
+                        ) : null}
                         {list.map((p) => (
-                            <ProviderCard key={`${p.id}:${JSON.stringify(p)}`} provider={p} />
+                            <ProviderCard
+                                key={`${p.id}:${JSON.stringify(p)}`}
+                                provider={p}
+                                onCopy={adding ? undefined : () => startDraft(copyOf(p))}
+                            />
                         ))}
                     </ListLine>
                 ) : null}
@@ -192,13 +215,21 @@ function ProviderCard({
     provider: p,
     isNew,
     onClose,
+    onCopy,
 }: {
     provider: AgentProvider;
     isNew?: boolean;
     onClose?: () => void;
+    /** 以此供应商的已保存配置开一张新建草稿; 已有草稿时为空 (按钮禁用). */
+    onCopy?: () => void;
 }) {
     const t = useT();
     const locale = useLocale();
+    const draftID = React.useId();
+    // 草稿卡片排在列表顶部, 从下方的供应商复制时滚到它
+    React.useEffect(() => {
+        if (isNew) document.getElementById(draftID)?.scrollIntoView({ block: "nearest" });
+    }, [isNew, draftID]);
     const [open, setOpen] = React.useState(Boolean(isNew));
     const [name, setName] = React.useState(p.name);
     const [kind, setKind] = React.useState<"anthropic" | "openai">(p.kind);
@@ -320,6 +351,7 @@ function ProviderCard({
         <>
             <ListLineRow
                 as="div"
+                id={isNew ? draftID : undefined}
                 open={open}
                 onOpenChange={setOpen}
                 lead={<span className={initialTile}>{(name || "?")[0].toUpperCase()}</span>}
@@ -498,6 +530,17 @@ function ProviderCard({
                             onClick={() => setDeleting(true)}
                         >
                             <Trash2 /> {t("settings.providers.delete")}
+                        </Button>
+                    )}
+                    {!isNew && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={!onCopy}
+                            title={t("settings.providers.copyHint")}
+                            onClick={onCopy}
+                        >
+                            <Copy /> {t("settings.providers.copy")}
                         </Button>
                     )}
                     <div className="ml-auto flex items-center gap-2">

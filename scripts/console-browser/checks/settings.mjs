@@ -352,6 +352,42 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         [["PATCH", "/api/v1/agent/settings", { model_priority: ["1:deep-model", "1:house-model"] }]],
         "moving a model saves the whole model priority",
     );
+
+    // Duplicating a provider opens a new provider prefilled with its protocol, address and models but no API key; nothing is
+    // written until it is created, and creating sends the copy without a key.
+    const visibleButton = (text) =>
+        `[...document.querySelectorAll('button')].find((b)=>b.getClientRects().length>0&&b.textContent.trim()===${JSON.stringify(text)})`;
+    await evaluate(
+        `[...document.querySelectorAll('[data-list-line-trigger]')].find((b)=>b.getClientRects().length>0&&!b.closest('[data-model-priority]')&&b.textContent.includes("House provider")).click()`,
+    );
+    await wait(`!!${visibleButton("Duplicate")}`, "the provider's Duplicate");
+    writes.length = 0;
+    await evaluate(`${visibleButton("Duplicate")}.click()`);
+    const draftRow = `[...document.querySelectorAll('input[aria-label="Name"]')].find((i)=>i.value==="House provider copy")?.closest('[data-list-line-row]')`;
+    await wait(`!!${draftRow}`, "the duplicated provider's draft");
+    assert.deepEqual(
+        await evaluate(`(()=>{const row=${draftRow};return {
+            models:[...row.querySelectorAll('input[aria-label="Model ID"]')].map((i)=>i.value),
+            aliases:[...row.querySelectorAll('input[aria-label="Alias"]')].map((i)=>i.value),
+            key:row.querySelector('input[aria-label="API Key"]').value}})()`),
+        { models: ["house-model", "deep-model"], aliases: ["House model", "Deep model"], key: "" },
+        "the duplicate carries the provider's models and no API key",
+    );
+    assert.deepEqual(writes, [], "duplicating a provider writes nothing until it is created");
+    await evaluate(`${visibleButton("Create")}.click()`);
+    for (let i = 0; i < 30 && !writes.length; i++) await sleep(100);
+    assert.deepEqual(
+        writes.map((w) => [
+            w.method,
+            w.path,
+            w.body.name,
+            w.body.kind,
+            w.body.models.map((m) => m.id),
+            "api_key" in w.body,
+        ]),
+        [["POST", "/api/v1/agent/providers", "House provider copy", "anthropic", ["house-model", "deep-model"], false]],
+        "creating the duplicate posts a new provider with the copied models and no key",
+    );
     await open(`${WS}/settings`);
     await wait(`!!document.querySelector('[data-role-preset]')`, "the team role models after the priority changed");
     assert.deepEqual(
