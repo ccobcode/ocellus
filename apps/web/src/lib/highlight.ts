@@ -7,18 +7,6 @@ import { languageNamed, languageOfFile } from "./languages.ts";
 /** 超长内容跳过同步语法分析以防阻塞主线程. */
 export const MAX_HIGHLIGHT_CHARS = 128 * 1024;
 
-export function detectJSON(code: string): "json" | undefined {
-    if (code.length > MAX_HIGHLIGHT_CHARS) return;
-    const first = code.trimStart()[0];
-    if (first !== "{" && first !== "[") return;
-    try {
-        JSON.parse(code);
-        return "json";
-    } catch {
-        return undefined;
-    }
-}
-
 /** 语法标签到 --syn-* 主题类的六分类映射 (多层标签取最内层). */
 const kinds = tagHighlighter([
     { tag: [t.keyword, t.self, t.atom, t.bool, t.null, t.typeName, t.namespace], class: "text-syn-keyword" },

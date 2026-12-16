@@ -1,5 +1,6 @@
 import { FileCode2 } from "lucide-react";
 import * as React from "react";
+import { codeLanguage } from "../code-language.js";
 import { type CodeHighlightToken, useDesign } from "../provider.js";
 import { cn } from "../utils.js";
 import { FOLD_LINES, Fold } from "./bits.js";
@@ -53,7 +54,8 @@ export function CodeBlock({
     const [open, setOpen] = React.useState(false);
     const text = React.useMemo(() => (value ?? "").replace(/\r\n?/g, "\n"), [value]);
     const lines = React.useMemo(() => text.split("\n"), [text]);
-    const tokens = useCodeHighlight(text, lang);
+    const language = React.useMemo(() => codeLanguage(lang, text), [lang, text]);
+    const tokens = useCodeHighlight(text, language);
     const folded = lines.length > FOLD_LINES && !open;
     const shown = lines.slice(0, folded ? (bare ? FOLD_LINES : FOLDED_LINES) : MAX_RENDER_LINES);
     const truncated = open && lines.length > MAX_RENDER_LINES;
@@ -107,11 +109,11 @@ export function CodeBlock({
         <div className={cn("not-md my-2.5 select-none first:mt-0 last:mb-0", className)}>
             <div className="flex h-7 items-center gap-2">
                 {renderCodeIcon ? (
-                    renderCodeIcon(lang, "size-3.5")
+                    renderCodeIcon(language, "size-3.5")
                 ) : (
                     <FileCode2 aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
                 )}
-                <span className="shrink-0 font-mono text-xs font-medium">{lang || "text"}</span>
+                <span className="shrink-0 font-mono text-xs font-medium">{language || "text"}</span>
                 {title ? (
                     <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{title}</span>
                 ) : null}

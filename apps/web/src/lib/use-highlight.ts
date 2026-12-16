@@ -1,12 +1,12 @@
-import type { CodeHighlightToken } from "@ocellus/design";
+import { type CodeHighlightToken, codeLanguage } from "@ocellus/design";
 import * as React from "react";
-import { detectJSON, highlighter } from "./highlight";
+import { highlighter } from "./highlight";
 
 type Highlight = Awaited<ReturnType<typeof highlighter>>;
 
-/** 异步加载语言包并输出逐行高亮 token; 未指定语言时自动识别 JSON, 就绪前返回 null. */
+/** 异步加载语言包并输出逐行高亮 token; 未写语言或写成纯文本时按内容认语言 (见 codeLanguage), 就绪前返回 null. */
 export function useHighlight(code: string, language?: string, file?: string): CodeHighlightToken[][] | null {
-    const lang = React.useMemo(() => language ?? (file ? undefined : detectJSON(code)), [code, language, file]);
+    const lang = React.useMemo(() => (file ? language : codeLanguage(language, code)), [code, language, file]);
     const key = file ? `file:${file}` : lang;
     const [loaded, setLoaded] = React.useState<{ key: string; run: Highlight } | null>(null);
     React.useEffect(() => {

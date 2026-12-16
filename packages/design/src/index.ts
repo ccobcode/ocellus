@@ -43,6 +43,7 @@ export {
 } from "./i18n.js";
 export { useNow } from "./use-now.js";
 export { useDialogAction, useLocalList, type DialogResult, type ListState, type Paged } from "./use-dialog-action.js";
+export { codeLanguage, detectCodeLanguage } from "./code-language.js";
 export { simplePairs, splitFrontmatter } from "./frontmatter.js";
 export {
     rehypePluginsFor,

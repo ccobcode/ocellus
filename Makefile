@@ -178,6 +178,7 @@ test-client: node_modules
 		apps/web/src/window/lib/notify-core.test.mjs \
 		apps/web/src/window/lib/places.test.mjs \
 		apps/web/src/window/lib/quick-open.test.mjs \
+		packages/design/src/code-language.test.mjs \
 		packages/design/src/format.test.mjs \
 		packages/design/src/frontmatter.test.mjs \
 		packages/design/src/graph3d/graph3d.test.mjs \

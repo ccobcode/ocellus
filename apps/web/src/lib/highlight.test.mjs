@@ -1,17 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { detectJSON, highlighter, MAX_HIGHLIGHT_CHARS } from "./highlight.ts";
+import { highlighter, MAX_HIGHLIGHT_CHARS } from "./highlight.ts";
 
 const text = (lines) => lines.map((line) => line.map(({ content }) => content).join("")).join("\n");
 const colored = (lines) => lines.flat().filter(({ className }) => className);
-
-test("auto-detects complete JSON objects and arrays without treating logs or text as code", () => {
-    assert.equal(detectJSON(' \n{"enabled": true}\n'), "json");
-    assert.equal(detectJSON('[false, {"id": 5}]'), "json");
-    for (const text of ['{"enabled":', 'log: {"enabled": true}', '{"ok": true}\n{"ok": false}', "true", "42"])
-        assert.equal(detectJSON(text), undefined);
-    assert.equal(detectJSON(JSON.stringify(["a".repeat(MAX_HIGHLIGHT_CHARS)])), undefined);
-});
 
 test("JSON highlighting distinguishes keys and value types while preserving the source", async () => {
     const run = await highlighter({ lang: "json" });
