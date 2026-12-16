@@ -3,6 +3,7 @@ import {
     Button,
     Checkbox,
     ConfirmDialog,
+    CopiedStatus,
     DataRow,
     DataTable,
     Dialog,
@@ -34,6 +35,8 @@ import {
     TextCell,
     TimeCell,
     TitleCell,
+    useCopied,
+    WidestOf,
 } from "@ocellus/design";
 import { CircleCheck, CircleSlash, KeyRound, Plus, Radar, Trash2 } from "lucide-react";
 import * as React from "react";
@@ -862,11 +865,7 @@ export const toggleResourceStatus = (c: Resource) =>
 /** 查看敏感值: 只读展示, 主按钮复制; 不是表单, 不提示提交快捷键. */
 export function ResourceSecretDialog({ revealed, onClose }: { revealed: RevealedSecret | null; onClose: () => void }) {
     const t = useT();
-    const [copied, setCopied] = React.useState(false);
-
-    React.useEffect(() => {
-        if (revealed) setCopied(false);
-    }, [revealed]);
+    const { copied, copy } = useCopied();
 
     return (
         <Dialog
@@ -896,14 +895,13 @@ export function ResourceSecretDialog({ revealed, onClose }: { revealed: Revealed
                     <Button
                         type="button"
                         disabled={!revealed?.secret}
-                        onClick={async () => {
-                            if (!revealed?.secret) return;
-                            await navigator.clipboard.writeText(revealed.secret);
-                            setCopied(true);
-                        }}
+                        onClick={() => revealed?.secret && void copy(revealed.secret)}
                     >
-                        {copied ? t("common.copied") : t("common.copy")}
+                        <WidestOf of={[t("common.copy"), t("copy.done")]}>
+                            {copied === null ? t("common.copy") : t("copy.done")}
+                        </WidestOf>
                     </Button>
+                    <CopiedStatus copied={copied !== null} />
                 </DialogFooter>
             </DialogContent>
         </Dialog>

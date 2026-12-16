@@ -21,7 +21,6 @@ export const editorZhCN: ZhMessages<typeof editorEn> = {
     "files.uploadHere": "上传到此",
     "files.open": "打开",
     "files.rename": "重命名",
-    "files.copyFailed": "无法复制绝对路径",
     "files.copyPath": "复制绝对路径",
     "files.copyRelativePath": "复制相对路径",
     "files.actions": "{name}的操作",

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ContextMenuItem, ContextMenuSeparator } from "@ocellus/design";
+import { ContextMenuItem, ContextMenuSeparator, useCopied } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { useShortcut } from "@/keyboard";
 import { cn } from "@ocellus/design";
@@ -66,6 +66,7 @@ export function useWorkspaceTabs(
     { dir, blank, views }: { dir: { path: string; home?: string }; blank: () => WorkspaceTab; views: WorkspaceViews },
 ): WorkspaceTabs {
     const t = useT();
+    const { copy } = useCopied();
     const [restored] = React.useState(() => restoreTabs(workspaceID));
     const [tabs, setTabs] = React.useState<WorkspaceTab[]>(restored.tabs);
     const [own, setOwn] = React.useState<ReadonlySet<string>>(restored.own);
@@ -363,7 +364,7 @@ export function useWorkspaceTabs(
                     {independent
                         ? item(t("tabs.menu.toSide"), () => move(key, false), Boolean(dirty[key]))
                         : item(t("tabs.menu.toOwn"), () => move(key, true), Boolean(dirty[key]))}
-                    {tabMenuGroups(tab, { workspaceID, dir, t }).map((group, i) => (
+                    {tabMenuGroups(tab, { workspaceID, dir, t, copy }).map((group, i) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: 登记的组按 order 排, 次序即身份
                         <React.Fragment key={i}>
                             <ContextMenuSeparator />

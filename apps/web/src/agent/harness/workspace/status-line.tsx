@@ -1,6 +1,6 @@
 import { Activity, AlarmClock, Bug, Check, ChevronDown, Copy, Network, Square, Terminal, X } from "lucide-react";
 import * as React from "react";
-import { listItem, type Status, StatusBadge, StatusGlyph, Tip } from "@ocellus/design";
+import { CopiedStatus, listItem, type Status, StatusBadge, StatusGlyph, Tip, useCopied } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { Popover, PopoverContent, PopoverTrigger } from "@ocellus/design";
 import { fetchModelRequest, useModelCalls, useSessionUsage } from "@/agent/lib/client";
@@ -178,22 +178,12 @@ function ScheduleRow({ s, onDelete }: { s: AgentSchedule; onDelete: () => void }
 /** 单次模型调用行: 点击拉取重建请求体并格式化复制到剪贴板. */
 function CallRow({ sessionId, call, n }: { sessionId: number; call: ModelCall; n: number }) {
     const t = useT();
-    const [state, setState] = React.useState<"idle" | "busy" | "done" | "fail">("idle");
-    const [error, setError] = React.useState("");
-    const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    React.useEffect(() => () => clearTimeout(timer.current), []);
-    const copy = async () => {
-        setState("busy");
-        try {
-            const body = await fetchModelRequest(sessionId, call.seq);
-            await navigator.clipboard.writeText(JSON.stringify(JSON.parse(body), null, 4));
-            setState("done");
-        } catch (e) {
-            setError(e instanceof Error ? e.message : String(e));
-            setState("fail");
-        }
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setState("idle"), 1500);
+    const { copied, copy } = useCopied();
+    const [busy, setBusy] = React.useState(false);
+    const copyRequest = async () => {
+        setBusy(true);
+        await copy(async () => JSON.stringify(JSON.parse(await fetchModelRequest(sessionId, call.seq)), null, 4));
+        setBusy(false);
     };
     const label =
         call.kind === "compaction" ? (
@@ -204,30 +194,31 @@ function CallRow({ sessionId, call, n }: { sessionId: number; call: ModelCall; n
             t("status.calls.reply")
         );
     return (
-        <button
-            type="button"
-            onClick={copy}
-            disabled={state === "busy"}
-            aria-label={`#${n} ${t("status.calls.copy")}`}
-            title={state === "fail" ? error : t("status.calls.copy")}
-            className={cn(listItem, "group h-8 w-full gap-2 px-2 text-left text-xs")}
-        >
-            <span className="w-8 shrink-0 font-mono text-2xs tabular-nums text-subtle-foreground">#{n}</span>
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-            {call.failed ? <StatusBadge size="sm" status="fail" label={t("status.calls.failed")} /> : null}
-            {call.input_tokens > 0 ? (
-                <span className="shrink-0 text-2xs tabular-nums text-subtle-foreground">
-                    {formatTokens(call.input_tokens)}
-                </span>
-            ) : null}
-            {state === "done" ? (
-                <Check className="size-3 shrink-0 text-success" />
-            ) : state === "fail" ? (
-                <X className="size-3 shrink-0 text-danger" />
-            ) : (
-                <Copy className="size-3 shrink-0 text-subtle-foreground group-hover:text-foreground" />
-            )}
-        </button>
+        <>
+            <button
+                type="button"
+                onClick={() => void copyRequest()}
+                disabled={busy}
+                aria-label={`#${n} ${t("status.calls.copy")}`}
+                title={t("status.calls.copy")}
+                className={cn(listItem, "group h-8 w-full gap-2 px-2 text-left text-xs")}
+            >
+                <span className="w-8 shrink-0 font-mono text-2xs tabular-nums text-subtle-foreground">#{n}</span>
+                <span className="min-w-0 flex-1 truncate">{label}</span>
+                {call.failed ? <StatusBadge size="sm" status="fail" label={t("status.calls.failed")} /> : null}
+                {call.input_tokens > 0 ? (
+                    <span className="shrink-0 text-2xs tabular-nums text-subtle-foreground">
+                        {formatTokens(call.input_tokens)}
+                    </span>
+                ) : null}
+                {copied !== null ? (
+                    <Check className="size-3 shrink-0 text-success" />
+                ) : (
+                    <Copy className="size-3 shrink-0 text-subtle-foreground group-hover:text-foreground" />
+                )}
+            </button>
+            <CopiedStatus copied={copied !== null} />
+        </>
     );
 }
 

@@ -18,7 +18,6 @@ export const editorEn = {
     "files.uploadHere": "Upload here",
     "files.open": "Open",
     "files.rename": "Rename",
-    "files.copyFailed": "Couldn't copy the absolute path",
     "files.copyPath": "Copy absolute path",
     "files.copyRelativePath": "Copy relative path",
     "files.actions": "Actions for {name}",

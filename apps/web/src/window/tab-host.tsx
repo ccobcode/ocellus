@@ -66,6 +66,8 @@ export interface TabMenuContext {
     workspaceID: number;
     dir: { path: string; home?: string };
     t: T;
+    /** 复制文本到剪贴板, 失败由菜单宿主统一通知 (菜单随点击收起, 成功无处就地回报). */
+    copy: (text: string) => Promise<boolean>;
 }
 
 export interface TabMenuGroup {

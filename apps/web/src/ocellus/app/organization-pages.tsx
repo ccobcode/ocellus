@@ -1,6 +1,5 @@
 import { FileText } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 import type { T } from "@/i18n";
 import { useRouter } from "@/navigation";
 import { AssetDetailPage } from "@/ocellus/app/pages/asset-detail";
@@ -103,18 +102,13 @@ function tabLink(tab: WorkspaceTab): string | null {
 
 defineTabMenu("ocellus.link", {
     order: 10,
-    items: (tab, { t }) => {
+    items: (tab, { t, copy }) => {
         const path = tabLink(tab);
         if (!path) return [];
         return [
             {
                 label: t("common.copyLink"),
-                onSelect: () =>
-                    void navigator.clipboard.writeText(new URL(path, window.location.origin).href).catch((err) =>
-                        toast.error(t("common.copyLinkFailed"), {
-                            description: err instanceof Error ? err.message : String(err),
-                        }),
-                    ),
+                onSelect: () => void copy(new URL(path, window.location.origin).href),
             },
         ];
     },

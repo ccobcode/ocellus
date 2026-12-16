@@ -5,7 +5,6 @@ import { defineTabKind, defineTabMenu, screenTitle } from "@/window";
 import type { GitDiffSide } from "@/editor/api";
 import { absoluteWorkspacePath, baseName, workspacePath } from "./address";
 import { BrowserTab, webTitle } from "./browser-tab";
-import { copyPath } from "./copy-path";
 import { DiffTab } from "./diff-tab";
 import { NewTab } from "./new-tab";
 
@@ -29,14 +28,14 @@ const SIDE_TEXT: Record<GitDiffSide, string> = {
 export function contributeEditorTabs() {
     defineTabMenu("editor.file-path", {
         order: 10,
-        items: (tab, { dir, t }) =>
+        items: (tab, { dir, t, copy }) =>
             tab.kind === "file"
                 ? [
                       {
                           label: t("files.copyRelativePath"),
-                          onSelect: () => void copyPath(t, workspacePath(tab.path, dir.path) || "."),
+                          onSelect: () => void copy(workspacePath(tab.path, dir.path) || "."),
                       },
-                      { label: t("files.copyPath"), onSelect: () => void copyPath(t, tab.path) },
+                      { label: t("files.copyPath"), onSelect: () => void copy(tab.path) },
                   ]
                 : [],
     });

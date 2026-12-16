@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { listItemAction, rowAction, Tip } from "@ocellus/design";
+import { listItemAction, rowAction, Tip, useCopied } from "@ocellus/design";
 import { FileIcon } from "@/components/file-icon";
 import { ListEmpty } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
@@ -52,7 +52,6 @@ import { DirectoryPicker } from "./directory-picker";
 import { useFetchMany } from "@/lib/use-fetch";
 import { cn } from "@ocellus/design";
 import { absoluteWorkspacePath, baseName, PATH_DRAG, splitPath, workspacePath } from "./address";
-import { copyPath } from "./copy-path";
 import { downloadFile } from "./download";
 import { GIT_IGNORED, GIT_TONE, type GitDecoration, useGitDecorations } from "./git-decorations";
 import { newTab, useOpenFile } from "@/editor/open";
@@ -128,6 +127,7 @@ export function FilesPanel({
     reveal?: { path: string; seq: number } | null;
 }) {
     const t = useT();
+    const { copy } = useCopied();
     const directory = useWorkspaceDirectory(workspaceID);
     const git = useGitDecorations(workspaceID, !closed);
     const roots = React.useMemo(
@@ -589,7 +589,7 @@ export function FilesPanel({
         "files.copyPath",
         (e) => {
             const f = focused(e);
-            if (f) void copyPath(t, pathsOf(f.path).join("\n"));
+            if (f) void copy(pathsOf(f.path).join("\n"));
         },
         keys,
     );
@@ -597,7 +597,7 @@ export function FilesPanel({
         "files.copyRelativePath",
         (e) => {
             const f = focused(e);
-            if (f) void copyPath(t, pathsOf(f.path).map(relativeOf).join("\n"));
+            if (f) void copy(pathsOf(f.path).map(relativeOf).join("\n"));
         },
         keys,
     );
@@ -675,10 +675,10 @@ export function FilesPanel({
                             : t("files.pasteMany", { count: pasting.length })}
                     </Item>
                 ) : null}
-                <Item onSelect={() => void copyPath(t, pathsOf(path).map(relativeOf).join("\n"))}>
+                <Item onSelect={() => void copy(pathsOf(path).map(relativeOf).join("\n"))}>
                     <Copy className="size-3.5" /> {t("files.copyRelativePath")}
                 </Item>
-                <Item onSelect={() => void copyPath(t, pathsOf(path).join("\n"))}>
+                <Item onSelect={() => void copy(pathsOf(path).join("\n"))}>
                     <Copy className="size-3.5" /> {t("files.copyPath")}
                 </Item>
                 <Item onSelect={refresh}>

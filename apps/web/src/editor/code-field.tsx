@@ -26,6 +26,7 @@ import {
     ContextMenuItem,
     ContextMenuSeparator,
     ContextMenuTrigger,
+    useCopied,
 } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { codemirrorBindings, KeyHint } from "@/keyboard";
@@ -221,11 +222,19 @@ export default function CodeField({
         const v = view.current;
         return v ? v.state.sliceDoc(v.state.selection.main.from, v.state.selection.main.to) : "";
     };
-    const clipboard = async (run: (v: EditorView) => Promise<void>) => {
+    const { copy } = useCopied();
+    const copySelection = async (cut: boolean) => {
+        const v = view.current;
+        if (!v) return;
+        // 剪切仅在复制成功后才删除选区
+        if ((await copy(selection())) && cut) v.dispatch(v.state.replaceSelection(""));
+        v.focus();
+    };
+    const paste = async () => {
         const v = view.current;
         if (!v) return;
         try {
-            await run(v);
+            v.dispatch(v.state.replaceSelection(await navigator.clipboard.readText()));
         } catch (err) {
             toast.error(t("editor.clipboardFailed", { error: (err as Error).message }));
         }
@@ -301,33 +310,15 @@ export default function CodeField({
                 <div ref={host} className={cn("min-h-0 overflow-hidden", className)} />
             </ContextMenuTrigger>
             <ContextMenuContent className="w-max min-w-52" onCloseAutoFocus={(e) => e.preventDefault()}>
-                <ContextMenuItem
-                    disabled={!selected}
-                    onSelect={() =>
-                        void clipboard(async (v) => {
-                            await navigator.clipboard.writeText(selection());
-                            v.dispatch(v.state.replaceSelection(""));
-                        })
-                    }
-                >
+                <ContextMenuItem disabled={!selected} onSelect={() => void copySelection(true)}>
                     <Scissors className="size-3.5" /> {t("editor.cut")}
                     <KeyHint id="editor.cut" className={menuKey} />
                 </ContextMenuItem>
-                <ContextMenuItem
-                    disabled={!selected}
-                    onSelect={() => void clipboard(() => navigator.clipboard.writeText(selection()))}
-                >
+                <ContextMenuItem disabled={!selected} onSelect={() => void copySelection(false)}>
                     <Copy className="size-3.5" /> {t("editor.copy")}
                     <KeyHint id="editor.copy" className={menuKey} />
                 </ContextMenuItem>
-                <ContextMenuItem
-                    onSelect={() =>
-                        void clipboard(async (v) => {
-                            const text = await navigator.clipboard.readText();
-                            v.dispatch(v.state.replaceSelection(text));
-                        })
-                    }
-                >
+                <ContextMenuItem onSelect={() => void paste()}>
                     <ClipboardPaste className="size-3.5" /> {t("editor.paste")}
                     <KeyHint id="editor.paste" className={menuKey} />
                 </ContextMenuItem>
