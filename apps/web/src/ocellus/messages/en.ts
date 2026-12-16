@@ -268,6 +268,7 @@ export const ocellusEn = {
     "assets.noun": "endpoints or sites",
     "assets.add": "Register Asset",
     "assets.register.action": "Bulk Register",
+    "assets.register.overview": "Register Assets",
     "assets.register.title": "Bulk Register Assets",
     "assets.register.desc":
         "Each line registers its host, its asset when a port is given or implied by http/https, and its path when a URL has one",

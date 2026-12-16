@@ -15,7 +15,6 @@ import {
     FilterBar,
     formatAgo,
     HeaderAction,
-    HeaderMenu,
     InlineError,
     LedgerLayout,
     initialTile,
@@ -506,15 +505,9 @@ export function OrganizationOverviewPane({
                     >
                         {organizationSectionLabel(t, "recon")}
                     </HeaderAction>
-                    <HeaderMenu
-                        items={[
-                            {
-                                label: t("assets.register.action"),
-                                icon: ListPlus,
-                                onSelect: () => setRegistering(true),
-                            },
-                        ]}
-                    />
+                    <HeaderAction icon={ListPlus} onClick={() => setRegistering(true)} data-overview-register="">
+                        {t("assets.register.overview")}
+                    </HeaderAction>
                     <PluginAction plugin="motive" name="goal-new" workspaceID={id} />
                 </div>
             </div>

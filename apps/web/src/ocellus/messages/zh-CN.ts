@@ -262,6 +262,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "assets.noun": "端点或站点",
     "assets.add": "登记资产",
     "assets.register.action": "批量登记",
+    "assets.register.overview": "资产登记",
     "assets.register.title": "批量登记资产",
     "assets.register.desc": "每行登记一台主机, 带端口或http/https时同时登记资产, URL带路径时再登记路径",
     "assets.register.targets": "目标",
