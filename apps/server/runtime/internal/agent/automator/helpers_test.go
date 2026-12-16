@@ -193,6 +193,10 @@ func (blockModel) Resolve(context.Context, string) (loop.Profile, error) {
 	return loop.Profile{Model: "fake", Window: 200_000}, nil
 }
 
+func (blockModel) Fallback(context.Context, loop.Profile, error, int) (loop.Profile, bool) {
+	return loop.Profile{}, false
+}
+
 func (blockModel) Stream(ctx context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
 	if titleRequest(req) {
 		return loop.Reply{}, errNoTitle

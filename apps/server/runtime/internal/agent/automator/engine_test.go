@@ -28,6 +28,9 @@ type fakeModel struct{}
 func (fakeModel) Resolve(context.Context, string) (loop.Profile, error) {
 	return loop.Profile{Model: "fake", Window: 200_000}, nil
 }
+func (fakeModel) Fallback(context.Context, loop.Profile, error, int) (loop.Profile, bool) {
+	return loop.Profile{}, false
+}
 func (fakeModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
 	if titleRequest(req) {
 		return loop.Reply{}, errNoTitle

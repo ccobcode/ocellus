@@ -69,7 +69,7 @@ export const teamModelProviders = [
         base_url: "",
         has_key: true,
         models: [
-            { id: "house-model", name: "House model", is_default: true },
+            { id: "house-model", name: "House model" },
             { id: "deep-model", name: "Deep model" },
         ],
         created_at: iso,

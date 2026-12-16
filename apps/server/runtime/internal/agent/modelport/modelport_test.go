@@ -45,7 +45,7 @@ func TestThePortPassesTheRuntimeConfigToTheAdapter(t *testing.T) {
 	defer close(done)
 	ctx := context.Background()
 	if _, err := st.SaveProvider(ctx, &store.LLMProvider{Name: "p", Kind: "openai", BaseURL: srv.URL, APIKeyEnc: enc,
-		Models: []store.LLMModel{{ID: "m", Name: "m", IsDefault: true}}}, true); err != nil {
+		Models: []store.LLMModel{{ID: "m", Name: "m"}}}, true); err != nil {
 		t.Fatal(err)
 	}
 	port := &Port{Store: st, Key: key, LLM: LLMConfig{IdleTimeout: 200 * time.Millisecond, MaxRetries: -1}}
@@ -77,7 +77,7 @@ func TestThePortOwnsTheEncryptionOfProviderKeys(t *testing.T) {
 	str := func(s string) *string { return &s }
 
 	saved, err := port.SaveProvider(ctx, &Provider{Name: "p", Kind: "openai", BaseURL: "http://x",
-		Models: []Model{{ID: "m", Name: "m", IsDefault: true}}}, str("sk-secret"))
+		Models: []Model{{ID: "m", Name: "m"}}}, str("sk-secret"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestProbingModelsUsesTheSavedKeyAndMarksUpstreamFailures(t *testing.T) {
 	}))
 	defer srv.Close()
 	saved, err := port.SaveProvider(ctx, &Provider{Name: "p", Kind: "openai", BaseURL: srv.URL,
-		Models: []Model{{ID: "m", Name: "m", IsDefault: true}}}, func() *string { s := "sk-saved"; return &s }())
+		Models: []Model{{ID: "m", Name: "m"}}}, func() *string { s := "sk-saved"; return &s }())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fixture } from "../fixtures/ocellus.mjs";
+import { runtimeSettings } from "../fixtures/runtime.mjs";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open, mod, press, WS, settles }) {
@@ -324,6 +325,41 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         followingRoles,
         "with its preset cleared the role follows its Role again, in the muted ink",
     );
+
+    // The model priority on the providers page lists every model, its first entry marked as the default; moving a model
+    // replaces the whole stored order, and the first entry becomes the default model the team roles follow.
+    const priorityRows = () =>
+        evaluate(
+            `[...document.querySelectorAll('[data-model-priority] [data-list-line-row]')].filter((r)=>r.getClientRects().length>0).map((r)=>r.textContent)`,
+        );
+    await open("/settings/providers");
+    await settles(
+        priorityRows,
+        ["1House modelhouse-model·House providerDefault model", "2Deep modeldeep-model·House provider"],
+        "the model priority lists every model in the configured order, the first marked as the default",
+    );
+    writes.length = 0;
+    await evaluate(
+        `[...document.querySelectorAll('[data-model-priority] button[aria-label="Move up"]')].filter((b)=>b.getClientRects().length>0)[1].click()`,
+    );
+    await settles(
+        priorityRows,
+        ["1Deep modeldeep-model·House providerDefault model", "2House modelhouse-model·House provider"],
+        "moving a model up reorders the list",
+    );
+    assert.deepEqual(
+        writes.map((w) => [w.method, w.path, w.body]),
+        [["PATCH", "/api/v1/agent/settings", { model_priority: ["1:deep-model", "1:house-model"] }]],
+        "moving a model saves the whole model priority",
+    );
+    await open(`${WS}/settings`);
+    await wait(`!!document.querySelector('[data-role-preset]')`, "the team role models after the priority changed");
+    assert.deepEqual(
+        (await rolePresets("Ops Runner"))?.rows.map((row) => row.label),
+        ["worker model and reasoning: Deep model"],
+        "a role without a model of its own follows the first model in the priority",
+    );
+    delete runtimeSettings.model_priority;
     fixture.teamModels = false;
 
     // The assistant's name is a runtime setting: its own section heads the runtime page.

@@ -52,7 +52,6 @@ import type {
     MessageMatch,
     MessageTurn,
     ModelCall,
-    RemoteModel,
     SessionContext,
     SessionMessage,
     SessionMeta,
@@ -657,6 +656,19 @@ export const useRuntimeSettings = <T>(enabled = true) => useFetch<T>(enabled ? `
 export const patchRuntimeSettings = <T>(patch: Record<string, unknown>) =>
     saveRow<T>(`${AGENT}/settings`, "PATCH", patch, { refetch: [`${AGENT}/settings`, `${AGENT}/roles`] });
 
+const NO_PRIORITY: readonly string[] = [];
+
+/** 模型优先级 (运行设置 model_priority, 模型引用从高到低): 首项即默认模型, 也是模型故障时的接替顺序. */
+export function useModelPriority(): readonly string[] {
+    return (
+        useRuntimeSettings<{ settings: { model_priority?: string[] | null } }>().data?.settings.model_priority ??
+        NO_PRIORITY
+    );
+}
+
+/** 整体替换模型优先级. */
+export const saveModelPriority = (priority: string[]) => patchRuntimeSettings({ model_priority: priority });
+
 export async function listDockerImages(socket: string | undefined, signal?: AbortSignal): Promise<Outcome<string[]>> {
     try {
         const res = await apiJSON<string[]>(`${AGENT}/settings/docker-images`, {
@@ -759,7 +771,7 @@ export async function probeProvider(input: {
 }): Promise<AgentProbeResult> {
     const t0 = performance.now();
     try {
-        const res = await apiSend<RemoteModel[]>(`${AGENT}/providers/probe`, "POST", input);
+        const res = await apiSend<AgentModel[]>(`${AGENT}/providers/probe`, "POST", input);
         if (!ok(res)) return { ok: false, message: res.message || `HTTP ${res.code}` };
         return { ok: true, latency_ms: Math.round(performance.now() - t0), models: res.data ?? [] };
     } catch (err) {

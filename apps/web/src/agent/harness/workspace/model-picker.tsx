@@ -5,7 +5,7 @@ import { OverflowText } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@ocellus/design";
 import { Popover, PopoverContent, PopoverTrigger } from "@ocellus/design";
-import { patchSession, useRoles } from "@/agent/lib/client";
+import { patchSession, useModelPriority, useRoles } from "@/agent/lib/client";
 import { defaultModel, findModel, type ModelChoice, modelRef } from "@/agent/lib/model-ref";
 import type { AgentProvider, AgentSession } from "@/agent/lib/types";
 import { useT } from "@/i18n";
@@ -22,6 +22,9 @@ export function ModelMenu({
     disabled?: boolean;
 }) {
     const t = useT();
+    const priority = useModelPriority();
+    const first = defaultModel(providers, priority);
+    const defaultRef = first && modelRef(first);
     return (
         <Command>
             <CommandInput placeholder={t("model.search")} />
@@ -51,7 +54,7 @@ export function ModelMenu({
                                     onSelect={() => onSelect(ref)}
                                 >
                                     <OverflowText title={m.name || m.id} className="text-xs" />
-                                    {m.is_default && (
+                                    {defaultRef === ref && (
                                         <span className="shrink-0 text-2xs text-subtle-foreground">
                                             {t("model.default")}
                                         </span>
@@ -85,9 +88,10 @@ export function ModelPicker({
     const [open, setOpen] = React.useState(false);
     const [saving, setSaving] = React.useState(false);
     const roles = useRoles();
+    const priority = useModelPriority();
     const roleModel = session ? roles.data?.find((r) => r.name === session.role)?.model : undefined;
     const ref = session?.model || roleModel;
-    const current = ref ? findModel(providers, ref) : defaultModel(providers);
+    const current = ref ? findModel(providers, ref) : defaultModel(providers, priority);
     const label = current?.model.name || current?.model.id || ref || t("model.defaultModel");
 
     const change = async (model: string) => {

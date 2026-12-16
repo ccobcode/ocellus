@@ -16,6 +16,9 @@ type Settings struct {
 	Tool      ToolSettings      `json:"tool"`
 	Shell     ShellSettings     `json:"shell"`
 	Sandbox   SandboxSettings   `json:"sandbox"`
+	// ModelPriority 为模型优先级 (模型引用, 从高到低): 首项即默认模型, 也是模型故障时的接替顺序;
+	// 未列出的模型按供应商与模型的配置顺序排在其后, 失效引用读取时忽略 (见 modelport.order).
+	ModelPriority []string `json:"model_priority"`
 }
 
 // AssistantSettings 配置内置助手 (BaseRole) 的提示词自称与界面显示名.

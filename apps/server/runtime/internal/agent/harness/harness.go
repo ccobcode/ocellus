@@ -97,6 +97,9 @@ type ModelPort interface {
 	loop.Provider
 	// Resolve 解析模型画像 (空串取默认模型), 每轮开头仅解析一次.
 	Resolve(ctx context.Context, model string) (loop.Profile, error)
+	// Fallback 选出接替 from 的模型 (语义同 loop.Spec.Fallback): cause 为可接替的故障时先冷却 from,
+	// cause 为 nil 时仅在 from 冷却中接替; 无可用模型时返回 false.
+	Fallback(ctx context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, bool)
 }
 
 // Catalog 为 Role 与 Skill 目录端口.

@@ -43,6 +43,10 @@ func newModelsPort(handler func(model, role string, req loop.Request, step int) 
 	return &modelsPort{known: map[string]bool{"m1": true, "m2": true}, handler: handler}
 }
 
+func (m *modelsPort) Fallback(context.Context, loop.Profile, error, int) (loop.Profile, bool) {
+	return loop.Profile{}, false
+}
+
 func (m *modelsPort) Resolve(_ context.Context, id string) (loop.Profile, error) {
 	if id == "" {
 		return loop.Profile{Model: "m-default", Window: 200_000}, nil

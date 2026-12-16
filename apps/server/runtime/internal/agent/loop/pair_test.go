@@ -108,17 +108,17 @@ func TestHistoryIsWrittenForTheTargetModel(t *testing.T) {
 		}
 		return strings.Join(out, " ")
 	}
-	forA, forB := brief(forModel(hist, "A")), brief(forModel(hist, "B"))
+	forA, forB := brief(forModel(hist, Profile{Model: "A"})), brief(forModel(hist, Profile{Model: "B"}))
 	if want := "text: thinking:sa redacted_thinking:ra tool_call:pa tool_result:pa text:pa tool_call:ocellus-2 tool_result:ocellus-2"; forA != want {
 		t.Fatalf("发给 A:\n%s\nwant\n%s", forA, want)
 	}
 	if want := "text: tool_call:ocellus-1 tool_result:ocellus-1 text:ocellus-1 thinking:sb tool_call:pb tool_result:pb"; forB != want {
 		t.Fatalf("发给 B:\n%s\nwant\n%s", forB, want)
 	}
-	again, _ := json.Marshal(forModel(hist, "A"))
-	first, _ := json.Marshal(forModel(hist, "A"))
-	prefix, _ := json.Marshal(forModel(hist[:3], "A"))
-	whole, _ := json.Marshal(forModel(hist, "A")[:3])
+	again, _ := json.Marshal(forModel(hist, Profile{Model: "A"}))
+	first, _ := json.Marshal(forModel(hist, Profile{Model: "A"}))
+	prefix, _ := json.Marshal(forModel(hist[:3], Profile{Model: "A"}))
+	whole, _ := json.Marshal(forModel(hist, Profile{Model: "A"})[:3])
 	if string(again) != string(first) || string(prefix) != string(whole) {
 		t.Fatalf("同一个目标每次相同, 追加消息不改前面的:\n%s\n%s", prefix, whole)
 	}

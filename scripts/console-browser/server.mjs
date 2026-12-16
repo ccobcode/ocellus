@@ -40,6 +40,7 @@ import {
     motiveTeam,
     opsTeam,
     page,
+    runtimeSettings,
     session,
     workspace,
 } from "./fixtures/runtime.mjs";
@@ -84,6 +85,13 @@ export const server = http.createServer(async (req, res) => {
             team.role_overrides = JSON.parse(body).role_overrides;
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify({ code: 200, data: team }));
+            return;
+        }
+        // The model priority replaces the stored one, as the server does: later reads of the runtime settings carry it
+        if (req.method === "PATCH" && url.pathname === "/api/v1/agent/settings" && JSON.parse(body).model_priority) {
+            runtimeSettings.model_priority = JSON.parse(body).model_priority;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ code: 200, data: { settings: runtimeSettings, defaults: runtimeSettings } }));
             return;
         }
         // The recon: starting it (POST /agent/forms), registering the reviewed hosts (POST /hosts), archiving its session

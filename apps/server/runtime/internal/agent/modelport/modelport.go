@@ -75,12 +75,14 @@ func (p *Port) DeleteProvider(ctx context.Context, id int64) error {
 
 type LLMConfig = llm.Config
 
-// Port 实现 harness.ModelPort; mu 保护运行期可变配置 LLM.
+// Port 实现 harness.ModelPort; mu 保护运行期可变配置 (LLM, priority) 与模型冷却表 cooling (仅存内存, 见 Fallback).
 type Port struct {
-	Store *store.Store
-	Key   []byte
-	LLM   LLMConfig
-	mu    sync.Mutex
+	Store    *store.Store
+	Key      []byte
+	LLM      LLMConfig
+	mu       sync.Mutex
+	priority []string
+	cooling  map[string]cooldown
 }
 
 func (p *Port) SetLLM(c LLMConfig) {
@@ -95,18 +97,9 @@ var formatDefaults = map[string]loop.Profile{
 	"openai":    {Window: 128_000},
 }
 
-// Resolve 解析模型引用 (见 store.ModelByRef; 空串取默认模型) 的画像, 供应商缺少 API Key 时报错.
+// Resolve 解析模型引用 (见 store.ModelByRef; 空串取默认模型, 即模型优先级首项) 的画像, 供应商缺少 API Key 时报错.
 func (p *Port) Resolve(ctx context.Context, ref string) (loop.Profile, error) {
-	var (
-		prov *store.LLMProvider
-		m    *store.LLMModel
-		err  error
-	)
-	if ref != "" {
-		prov, m, err = p.Store.ModelByRef(ctx, ref)
-	} else {
-		prov, m, err = p.Store.DefaultModel(ctx)
-	}
+	prov, m, err := p.model(ctx, ref)
 	if err != nil {
 		return loop.Profile{}, noProvider(err)
 	}
@@ -114,6 +107,21 @@ func (p *Port) Resolve(ctx context.Context, ref string) (loop.Profile, error) {
 		return loop.Profile{}, fmt.Errorf("provider %s has no API key yet", prov.Name)
 	}
 	return profileOf(prov, m)
+}
+
+func (p *Port) model(ctx context.Context, ref string) (*store.LLMProvider, *store.LLMModel, error) {
+	if ref != "" {
+		return p.Store.ModelByRef(ctx, ref)
+	}
+	all, err := p.Store.Providers(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	ordered := order(all, p.priorityList())
+	if len(ordered) == 0 {
+		return nil, nil, store.ErrNotFound
+	}
+	return ordered[0].prov, ordered[0].m, nil
 }
 
 func profileOf(prov *store.LLMProvider, m *store.LLMModel) (loop.Profile, error) {
@@ -147,7 +155,7 @@ func profileOf(prov *store.LLMProvider, m *store.LLMModel) (loop.Profile, error)
 func (p *Port) Stream(ctx context.Context, req loop.Request, onEvent func(loop.Event) error) (loop.Reply, error) {
 	prov, err := p.Store.Provider(ctx, req.Profile.Provider)
 	if errors.Is(err, store.ErrNotFound) {
-		return loop.Reply{}, fmt.Errorf("the provider of model %s was deleted", req.Profile.Model)
+		return loop.Reply{}, fmt.Errorf("%w: model %s", errProviderGone, req.Profile.Model)
 	}
 	if err != nil {
 		return loop.Reply{}, err
@@ -170,6 +178,9 @@ func (p *Port) Stream(ctx context.Context, req loop.Request, onEvent func(loop.E
 func (p *Port) RequestBody(ctx context.Context, req loop.Request) ([]byte, error) {
 	return llm.RequestBody(ctx, req)
 }
+
+// errProviderGone 表示模型所属供应商已删除, 可由其他模型接替 (见 failure).
+var errProviderGone = errors.New("the model's provider was deleted")
 
 func noProvider(err error) error {
 	if errors.Is(err, store.ErrNotFound) {

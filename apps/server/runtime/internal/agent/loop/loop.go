@@ -318,12 +318,12 @@ func (l *loop) saveWith(persist func(seq int, m Message) error, m Message) error
 
 func (l *loop) assistantMessage(reply Reply) Message {
 	return Message{Role: "assistant", Parts: reply.Parts, Meta: &MessageMeta{
-		Model: l.spec.Profile.Model, Stop: reply.Stop, Usage: reply.Usage,
+		Model: l.spec.Profile.Model, Provider: l.spec.Profile.Provider, Stop: reply.Stop, Usage: reply.Usage,
 	}}
 }
 
 func (l *loop) requestMessages() []Message {
-	return l.attachMedia(forModel(pairToolResults(cloneMessages(l.msgs)), l.spec.Profile.Model))
+	return l.attachMedia(forModel(pairToolResults(cloneMessages(l.msgs)), l.spec.Profile))
 }
 
 // attachMedia 按时间顺序填充媒体字节直至份数/字节上限 (保持前部消息稳定以命中提示缓存),
@@ -408,7 +408,7 @@ func RequestAt(spec Spec, history []Message, compaction bool) Request {
 }
 
 func (l *loop) call(ctx context.Context) (Reply, error) {
-	reply, err := l.spec.Provider.Stream(ctx, l.request(l.requestMessages()), func(ev Event) error {
+	reply, err := l.stream(ctx, "turn", func() Request { return l.request(l.requestMessages()) }, func(ev Event) error {
 		switch ev.Kind {
 		case "text":
 			l.spec.OnTextDelta(ev.Text)
@@ -426,7 +426,7 @@ func (l *loop) call(ctx context.Context) (Reply, error) {
 		return nil
 	})
 	if err != nil {
-		return Reply{}, markKind(err, "turn")
+		return Reply{}, err
 	}
 	if reply.Usage != (Usage{}) {
 		l.spec.OnUsage("turn", reply.Usage)
@@ -455,6 +455,51 @@ func rejectInvalidInput(parts []Part) map[string]string {
 	return bad
 }
 
+// stream 发起一次模型调用 (kind 为 turn | compaction, 请求经 build 按当前 Profile 构造): 调用前与失败且未流出内容后
+// 经 Spec.Fallback 询问接替模型, 换用后按新 Profile 重建请求重发; 接替模型首次成功后经 Spec.OnSwitch 通知.
+// 已试过的模型不再重试, 已流出内容时不接替 (订阅方已收到部分正文).
+func (l *loop) stream(ctx context.Context, kind string, build func() Request, onEvent func(Event) error) (Reply, error) {
+	type model struct {
+		provider int64
+		id       string
+	}
+	start := l.spec.Profile
+	tried := map[model]bool{}
+	var cause error
+	for {
+		if next, ok := l.fallback(ctx, cause); ok && !tried[model{next.Provider, next.Model}] {
+			l.spec.Profile = next
+		} else if cause != nil {
+			return Reply{}, markKind(cause, kind)
+		}
+		tried[model{l.spec.Profile.Provider, l.spec.Profile.Model}] = true
+		emitted := false
+		reply, err := l.spec.Provider.Stream(ctx, build(), func(ev Event) error {
+			if ev.Kind != "retry" {
+				emitted = true
+			}
+			return onEvent(ev)
+		})
+		if err == nil {
+			if l.spec.Profile != start && l.spec.OnSwitch != nil {
+				l.spec.OnSwitch(l.spec.Profile)
+			}
+			return reply, nil
+		}
+		if emitted || ctx.Err() != nil || l.spec.Fallback == nil {
+			return Reply{}, markKind(err, kind)
+		}
+		cause = err
+	}
+}
+
+func (l *loop) fallback(ctx context.Context, cause error) (Profile, bool) {
+	if l.spec.Fallback == nil {
+		return Profile{}, false
+	}
+	return l.spec.Fallback(ctx, l.spec.Profile, cause, ContextTokens(l.spec, l.msgs))
+}
+
 func markKind(err error, kind string) error {
 	var fr *FailedRequest
 	if errors.As(err, &fr) {
@@ -476,14 +521,15 @@ func (l *loop) assignToolIDs(parts []Part) []Part {
 	return out
 }
 
-// forModel 按目标模型构造出站消息: 仅同模型 assistant 消息保留思考块并映射回 ProviderID;
-// 异模型消息剥离思考块并沿用 Ocellus id, 关联结果随调用 id 同步映射. ledger 片段仅记账, 不出站.
-func forModel(msgs []Message, model string) []Message {
+// forModel 按目标模型构造出站消息: 仅同模型 (同一供应商的同一模型; 未记录供应商的早期消息只比模型) 的 assistant 消息
+// 保留思考块并映射回 ProviderID; 异模型消息剥离思考块并沿用 Ocellus id, 关联结果随调用 id 同步映射. ledger 片段仅记账, 不出站.
+func forModel(msgs []Message, to Profile) []Message {
 	out := cloneMessages(msgs)
 	mapped := map[string]string{} // Ocellus id -> 出站 id
 	for mi := range out {
 		m := &out[mi]
-		same := m.Role == "assistant" && m.Meta != nil && m.Meta.Model == model
+		same := m.Role == "assistant" && m.Meta != nil && m.Meta.Model == to.Model &&
+			(m.Meta.Provider == 0 || m.Meta.Provider == to.Provider)
 		if m.Role == "assistant" && !same {
 			m.Parts = slices.DeleteFunc(m.Parts, func(p Part) bool { return p.Type == "thinking" || p.Type == "redacted_thinking" })
 		}
@@ -599,10 +645,10 @@ func shrinkForSummary(msgs []Message) []Message {
 }
 
 func (l *loop) summarize(ctx context.Context, instructions string) (string, error) {
-	reply, err := l.streamSummary(ctx, l.summaryRequest(instructions, false))
+	reply, err := l.streamSummary(ctx, func() Request { return l.summaryRequest(instructions, false) })
 	if ctx.Err() == nil && (err == nil && reply.Stop == StopContextWindow || err != nil && contextOverflow(err)) {
 		// 摘要请求超窗时降载媒体与工具结果重试一次.
-		reply, err = l.streamSummary(ctx, l.summaryRequest(instructions, true))
+		reply, err = l.streamSummary(ctx, func() Request { return l.summaryRequest(instructions, true) })
 	}
 	if err != nil {
 		return "", err
@@ -614,10 +660,10 @@ func (l *loop) summarize(ctx context.Context, instructions string) (string, erro
 	return text, nil
 }
 
-func (l *loop) streamSummary(ctx context.Context, req Request) (Reply, error) {
-	reply, err := l.spec.Provider.Stream(ctx, req, func(Event) error { return nil })
+func (l *loop) streamSummary(ctx context.Context, build func() Request) (Reply, error) {
+	reply, err := l.stream(ctx, "compaction", build, func(Event) error { return nil })
 	if err != nil {
-		return Reply{}, markKind(err, "compaction")
+		return Reply{}, err
 	}
 	if reply.Usage != (Usage{}) {
 		l.spec.OnUsage("compaction", reply.Usage)

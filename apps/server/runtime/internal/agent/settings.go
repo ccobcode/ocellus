@@ -182,11 +182,12 @@ func (m *Module) UpdateSettings(ctx context.Context, fn func(*config.Settings) e
 	return nil
 }
 
-// applySettings 将运行设置同步至 Harness, 模型端口与沙箱环境变量; 启动阶段外需持有 settingsMu.
+// applySettings 将运行设置同步至 Harness, 模型端口 (调用配置与模型优先级) 与沙箱环境变量; 启动阶段外需持有 settingsMu.
 func (m *Module) applySettings(s config.Settings) {
 	m.settings.Store(&s)
 	m.Harness.SetConfig(harnessConfig(s, m.replyLanguage))
 	m.models.SetLLM(llmConfig(s))
+	m.models.SetPriority(s.ModelPriority)
 	m.Workspaces.Env.Set(s.Sandbox.Env)
 }
 

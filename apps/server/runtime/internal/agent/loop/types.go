@@ -97,8 +97,10 @@ const KindSynthetic = "synthetic"
 // MessageMeta 记录模型回复的元信息 (Stop 取值见 StopEnd 等).
 type MessageMeta struct {
 	Model string `json:"model,omitempty"`
-	Stop  string `json:"stop,omitempty"`
-	Usage Usage  `json:"usage"`
+	// Provider 为产出该消息的供应商 id (早期消息未记录为 0), 与 Model 一起决定思考块能否回传 (见 forModel).
+	Provider int64  `json:"provider,omitempty"`
+	Stop     string `json:"stop,omitempty"`
+	Usage    Usage  `json:"usage"`
 }
 
 // ToolCall 是 assistant 消息里的一个工具调用.
@@ -470,6 +472,11 @@ type Spec struct {
 	OnToolInputDelta func(name, text string)
 	// OnRetry 在适配器退避重试前回调; 可为 nil.
 	OnRetry func(r Retry)
+	// Fallback 在每次模型调用前 (cause 为 nil) 与调用失败且未流出内容后 (cause 为该错误) 询问是否改由其他模型接替 Profile;
+	// tokens 为当前上下文 token 估算. 返回 false 时沿用原模型 (调用前) 或以该错误结束 (失败后). 可为 nil.
+	Fallback func(ctx context.Context, from Profile, cause error, tokens int) (Profile, bool)
+	// OnSwitch 在接替模型首次调用成功后回调一次 (此后本轮沿用该模型); 可为 nil.
+	OnSwitch func(to Profile)
 }
 
 // Result 是一轮的终态.

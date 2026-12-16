@@ -10,10 +10,10 @@ import (
 )
 
 // LLMModel 定义供应商模型及其画像参数; 零值或 nil 项按协议默认值补全 (见 modelport).
+// Name 为别名, 别名相同的模型互为接替 (见 modelport.Port.Fallback); 默认模型由运行设置的模型优先级决定.
 type LLMModel struct {
 	ID            string `json:"id"`
 	Name          string `json:"name"`
-	IsDefault     bool   `json:"is_default,omitempty"`
 	ContextWindow int    `json:"context_window,omitempty"`
 	MaxTokens     int    `json:"max_tokens,omitempty"`
 	Images        *bool  `json:"images,omitempty"`
@@ -60,70 +60,40 @@ func (s *Store) Provider(ctx context.Context, id int64) (*LLMProvider, error) {
 	return scanProvider(s.q.QueryRowContext(ctx, `SELECT `+providerCols+` FROM agent_providers WHERE id=$1`, id))
 }
 
-// SaveProvider 在事务内新增 (ID==0) 或更新供应商并保持全局至多一个默认模型; setKey 为 false 时保留现有 APIKeyEnc.
+// SaveProvider 新增 (ID==0) 或更新供应商; setKey 为 false 时保留现有 APIKeyEnc.
 func (s *Store) SaveProvider(ctx context.Context, p *LLMProvider, setKey bool) (*LLMProvider, error) {
 	models, err := json.Marshal(p.Models)
 	if err != nil {
 		return nil, err
 	}
-	var id int64
-	err = s.InTx(ctx, func(tx *Tx) error {
-		if hasDefault(p.Models) {
-			all, err := tx.Providers(ctx)
-			if err != nil {
-				return err
-			}
-			for _, other := range all {
-				if other.ID == p.ID || !hasDefault(other.Models) {
-					continue
-				}
-				for i := range other.Models {
-					other.Models[i].IsDefault = false
-				}
-				raw, _ := json.Marshal(other.Models)
-				if _, err := tx.q.ExecContext(ctx, `UPDATE agent_providers SET models=$2, updated_at=now() WHERE id=$1`, other.ID, raw); err != nil {
-					return err
-				}
-			}
-		}
-		if p.ID == 0 {
-			return tx.q.QueryRowContext(ctx, `
+	if p.ID == 0 {
+		var id int64
+		err := s.q.QueryRowContext(ctx, `
 INSERT INTO agent_providers (name, kind, base_url, api_key_enc, models)
 VALUES ($1,$2,NULLIF($3,''),NULLIF($4,''),$5) RETURNING id`,
-				p.Name, p.Kind, p.BaseURL, p.APIKeyEnc, models).Scan(&id)
-		}
-		id = p.ID
-		query := `UPDATE agent_providers SET name=$2, kind=$3, base_url=NULLIF($4,''), models=$5, updated_at=now()`
-		args := []any{p.ID, p.Name, p.Kind, p.BaseURL, models}
-		if setKey {
-			query += `, api_key_enc=NULLIF($6,'')`
-			args = append(args, p.APIKeyEnc)
-		}
-		res, err := tx.q.ExecContext(ctx, query+` WHERE id=$1`, args...)
+			p.Name, p.Kind, p.BaseURL, p.APIKeyEnc, models).Scan(&id)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			return ErrNotFound
-		}
-		return nil
-	})
+		return s.Provider(ctx, id)
+	}
+	query := `UPDATE agent_providers SET name=$2, kind=$3, base_url=NULLIF($4,''), models=$5, updated_at=now()`
+	args := []any{p.ID, p.Name, p.Kind, p.BaseURL, models}
+	if setKey {
+		query += `, api_key_enc=NULLIF($6,'')`
+		args = append(args, p.APIKeyEnc)
+	}
+	res, err := s.q.ExecContext(ctx, query+` WHERE id=$1`, args...)
 	if err != nil {
 		return nil, err
 	}
-	return s.Provider(ctx, id)
-}
-
-func hasDefault(models []LLMModel) bool {
-	for _, m := range models {
-		if m.IsDefault {
-			return true
-		}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil, ErrNotFound
 	}
-	return false
+	return s.Provider(ctx, p.ID)
 }
 
-// DeleteProvider 删除供应商; 会话与设置只存模型引用, 删除后由 ModelByRef/DefaultModel 动态解析.
+// DeleteProvider 删除供应商; 会话与设置只存模型引用, 删除后由 ModelByRef 与模型优先级动态解析.
 func (s *Store) DeleteProvider(ctx context.Context, id int64) error {
 	res, err := s.q.ExecContext(ctx, `DELETE FROM agent_providers WHERE id=$1`, id)
 	if err != nil {
@@ -177,33 +147,6 @@ func (s *Store) ModelByRef(ctx context.Context, ref string) (*LLMProvider, *LLMM
 			}
 			if fbP == nil {
 				fbP, fbM = p, &p.Models[i]
-			}
-		}
-	}
-	if fbP != nil {
-		return fbP, fbM, nil
-	}
-	return nil, nil, ErrNotFound
-}
-
-// DefaultModel 返回默认模型; 未显式标记默认时回退至首个含模型的供应商首项.
-func (s *Store) DefaultModel(ctx context.Context) (*LLMProvider, *LLMModel, error) {
-	all, err := s.Providers(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	var fbP *LLMProvider
-	var fbM *LLMModel
-	for _, p := range all {
-		if len(p.Models) == 0 {
-			continue
-		}
-		if fbP == nil {
-			fbP, fbM = p, &p.Models[0]
-		}
-		for i := range p.Models {
-			if p.Models[i].IsDefault {
-				return p, &p.Models[i], nil
 			}
 		}
 	}

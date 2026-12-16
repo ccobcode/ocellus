@@ -285,8 +285,8 @@ export type Feedback =
 /** 缺省按协议回退默认值 (anthropic: 200K/64K/图片+PDF; openai: 128K/无上限/纯文本). */
 export interface AgentModel {
     id: string;
+    /** 别名 (保存时缺省为模型 id); 别名相同的模型故障时互为接替. */
     name: string;
-    is_default?: boolean;
     context_window?: number;
     max_tokens?: number;
     images?: boolean;
@@ -295,8 +295,6 @@ export interface AgentModel {
     thinking_on?: string;
     thinking_off?: string;
 }
-
-export type RemoteModel = Omit<AgentModel, "is_default">;
 
 export interface AgentProvider {
     id: number;
@@ -312,7 +310,7 @@ export interface AgentProvider {
 export interface AgentProbeResult {
     ok: boolean;
     latency_ms?: number;
-    models?: RemoteModel[];
+    models?: AgentModel[];
     message?: string;
 }
 

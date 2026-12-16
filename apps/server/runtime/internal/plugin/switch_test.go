@@ -333,6 +333,10 @@ func (*toolModel) Resolve(context.Context, string) (loop.Profile, error) {
 	return loop.Profile{Model: "fake", Window: 200_000}, nil
 }
 
+func (*toolModel) Fallback(context.Context, loop.Profile, error, int) (loop.Profile, bool) {
+	return loop.Profile{}, false
+}
+
 func (m *toolModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
 	if n := len(req.Messages); n > 0 {
 		for _, part := range req.Messages[n-1].Parts {

@@ -7,7 +7,7 @@ import { RoleMark } from "@/agent/harness/role-mark";
 import { ModelMenu } from "@/agent/harness/workspace/model-picker";
 import { defaultModel, findModel } from "@/agent/lib/model-ref";
 import { ChipLabel, ThinkingEffortFields } from "@/agent/harness/workspace/thinking-effort-picker";
-import { updateWorkspaceTeam, useProviders, useRoles, useWorkspaceTeams } from "@/agent/lib/client";
+import { updateWorkspaceTeam, useModelPriority, useProviders, useRoles, useWorkspaceTeams } from "@/agent/lib/client";
 import { roleLabel } from "@/agent/lib/meta";
 import type { AgentProvider, AgentRole, RoleOverride, WorkspaceTeam } from "@/agent/lib/types";
 import { useT } from "@/i18n";
@@ -112,8 +112,9 @@ function RolePreset({
     onChange: (next: RoleOverride) => void;
 }) {
     const t = useT();
+    const priority = useModelPriority();
     const ref = value.model || declared?.model || "";
-    const choice = ref ? findModel(providers, ref) : defaultModel(providers);
+    const choice = ref ? findModel(providers, ref) : defaultModel(providers, priority);
     const modelText = choice?.model.name || choice?.model.id || ref || t("model.defaultModel");
     const thinking = value.thinking || declared?.thinking || "";
     const effort = value.effort || declared?.effort || "";

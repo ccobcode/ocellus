@@ -25,12 +25,25 @@ export function findModel(providers: AgentProvider[], ref: string): ModelChoice 
     return fallback;
 }
 
-/** 解析默认模型: 优先 is_default, 否则取首个可用供应商的首个模型 (与后端 store.DefaultModel 一致). */
-export function defaultModel(providers: AgentProvider[]): ModelChoice | undefined {
-    for (const provider of providers) {
-        const model = provider.models.find((m) => m.is_default);
-        if (model) return { provider, model };
+/** 按模型优先级 (运行设置 model_priority, 模型引用从高到低) 排列全部模型, 与后端 modelport.order 一致:
+ * 未列出的按供应商与模型的配置顺序排在其后, 失效与重复引用忽略. 首项即默认模型. */
+export function orderModels(providers: AgentProvider[], priority: readonly string[]): ModelChoice[] {
+    const byRef = new Map<string, ModelChoice>();
+    for (const provider of providers)
+        for (const model of provider.models) {
+            const c = { provider, model };
+            if (!byRef.has(modelRef(c))) byRef.set(modelRef(c), c);
+        }
+    const out: ModelChoice[] = [];
+    for (const ref of priority) {
+        const c = byRef.get(ref);
+        if (c && !out.includes(c)) out.push(c);
     }
-    const provider = providers.find((p) => p.models.length > 0);
-    return provider && { provider, model: provider.models[0] };
+    for (const c of byRef.values()) if (!out.includes(c)) out.push(c);
+    return out;
+}
+
+/** 默认模型: 模型优先级首项. */
+export function defaultModel(providers: AgentProvider[], priority: readonly string[]): ModelChoice | undefined {
+    return orderModels(providers, priority)[0];
 }

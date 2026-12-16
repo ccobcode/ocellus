@@ -70,6 +70,7 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 	if err != nil {
 		return loop.Spec{}, err
 	}
+	// profile 为本轮当前模型: 接替模型首次调用成功后改为接替模型, 并锁定为会话模型 (此后各轮直接使用, 不再回试原模型).
 	profile := rs.Profile
 	seq, err := h.st.NextSeq(background(), s.ID)
 	if err != nil {
@@ -128,6 +129,20 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 		},
 		OnRetry: func(r loop.Retry) {
 			u.say(Feedback{Kind: "retry", SessionID: s.ID, Retry: &CallRetry{Attempt: r.Attempt, Max: r.Max, At: r.At, Error: r.Error}})
+		},
+		Fallback: func(ctx context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, bool) {
+			next, ok := h.model.Fallback(ctx, from, cause, tokens)
+			if ok && cause != nil {
+				h.recordFallback(s, cause)
+			}
+			return next, ok
+		},
+		OnSwitch: func(to loop.Profile) {
+			profile = to
+			env.model = store.ModelRef(to.Provider, to.Model)
+			if err := h.st.SetSessionModel(background(), s.ID, env.model); err != nil {
+				slog.Warn("lock the session to its fallback model", "session", s.ID, "model", env.model, "err", err)
+			}
 		},
 		OnEnd: func(_ context.Context, end loop.End) []loop.Part {
 			cause := context.Cause(tctx)

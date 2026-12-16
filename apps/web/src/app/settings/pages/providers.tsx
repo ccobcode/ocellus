@@ -1,5 +1,7 @@
 import {
+    ArrowDown,
     ArrowDownAZ,
+    ArrowUp,
     Check,
     CloudDownload,
     Loader2,
@@ -20,7 +22,7 @@ import { CategoryTag, initialTile, StatusBadge } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { InlineError, ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
-import { ListLine, ListLineFacts, ListLineRow } from "@ocellus/design";
+import { ListLine, ListLineAction, ListLineFacts, ListLineRow } from "@ocellus/design";
 import { CardRowsSkeleton } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
 import { EnabledBadge } from "@ocellus/design";
@@ -39,8 +41,17 @@ import { Popover, PopoverContent, PopoverTrigger } from "@ocellus/design";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ocellus/design";
 import { useLocale, useT } from "@/i18n";
 import type { MessageKey } from "@/i18n";
-import { applyProvider, deleteProvider, probeProvider, saveProvider, useProviders } from "@/agent/lib/client";
-import type { AgentModel, AgentProbeResult, AgentProvider, RemoteModel } from "@/agent/lib/types";
+import {
+    applyProvider,
+    deleteProvider,
+    probeProvider,
+    saveModelPriority,
+    saveProvider,
+    useModelPriority,
+    useProviders,
+} from "@/agent/lib/client";
+import { modelRef, orderModels } from "@/agent/lib/model-ref";
+import type { AgentModel, AgentProbeResult, AgentProvider } from "@/agent/lib/types";
 import { cn, isHttpUrl } from "@ocellus/design";
 import { SettingsHead } from "../settings-head";
 import { SettingsActions } from "../settings-layout";
@@ -108,7 +119,72 @@ export default function ProvidersPage() {
                     <ListEmpty kind="never" icon={Server} noun={t("settings.providers.nouns")} />
                 ) : null}
             </div>
+            {list.some((p) => p.models.length) ? <ModelPriority providers={list} /> : null}
         </section>
+    );
+}
+
+/** 模型优先级: 首项为默认模型; 模型故障时先由别名相同的模型接替, 再按此顺序选用可用模型. 调整即整体保存. */
+function ModelPriority({ providers }: { providers: AgentProvider[] }) {
+    const t = useT();
+    const saved = useModelPriority();
+    // 调整后先按本地顺序显示, 设置重新读回 (saved 换成新的一份) 后撤掉, 避免先闪回旧顺序
+    const [pending, setPending] = React.useState<{ order: string[]; from: readonly string[] } | null>(null);
+    const ordered = orderModels(providers, pending?.order ?? saved);
+    const refs = ordered.map(modelRef);
+    React.useEffect(() => {
+        if (pending && saved !== pending.from) setPending(null);
+    }, [pending, saved]);
+
+    const move = async (from: number, to: number) => {
+        const next = refs.slice();
+        next.splice(to, 0, ...next.splice(from, 1));
+        setPending({ order: next, from: saved });
+        const res = await saveModelPriority(next);
+        if (!res.ok) {
+            setPending(null);
+            toast.error(res.message);
+        }
+    };
+
+    return (
+        <div className="mt-8">
+            <SettingsHead title={t("settings.providers.priority")} note={t("settings.providers.priorityNote")} />
+            <ListLine as="div" topBorder className="mt-3" data-model-priority="">
+                {ordered.map((c, i) => (
+                    <ListLineRow
+                        as="div"
+                        key={refs[i]}
+                        lead={
+                            <span className="w-5 text-center text-xs text-muted-foreground tabular-nums">{i + 1}</span>
+                        }
+                        title={<span className="block truncate">{c.model.name || c.model.id}</span>}
+                        sub={<ListLineFacts facts={[{ text: c.model.id, className: "font-mono" }, c.provider.name]} />}
+                        meta={
+                            i === 0 ? (
+                                <CategoryTag icon={Star}>{t("settings.providers.defaultModel")}</CategoryTag>
+                            ) : undefined
+                        }
+                        actions={
+                            <>
+                                <ListLineAction
+                                    icon={ArrowUp}
+                                    label={t("settings.providers.moveUp")}
+                                    disabled={i === 0 || Boolean(pending)}
+                                    onClick={() => void move(i, i - 1)}
+                                />
+                                <ListLineAction
+                                    icon={ArrowDown}
+                                    label={t("settings.providers.moveDown")}
+                                    disabled={i === ordered.length - 1 || Boolean(pending)}
+                                    onClick={() => void move(i, i + 1)}
+                                />
+                            </>
+                        }
+                    />
+                ))}
+            </ListLine>
+        </div>
     );
 }
 
@@ -129,9 +205,7 @@ function ProviderCard({
     const [baseUrl, setBaseUrl] = React.useState(p.base_url);
     const [apiKey, setApiKey] = React.useState("");
     const [models, setModels] = React.useState<Row[]>(() =>
-        p.models.length
-            ? p.models.map((m) => ({ ...m, key: ++seq }))
-            : [{ id: "", name: "", key: ++seq, is_default: true }],
+        p.models.length ? p.models.map((m) => ({ ...m, key: ++seq })) : [{ id: "", name: "", key: ++seq }],
     );
     const [saving, setSaving] = React.useState(false);
     const [error, setError] = React.useState("");
@@ -151,8 +225,9 @@ function ProviderCard({
     const current = probe?.key === credsKey ? probe : null;
     const modelsWithID = models.filter((m) => m.id.trim());
     const ids = new Set(modelsWithID.map((m) => m.id.trim()));
-    // 批量应用仅取已保存的默认模型 (无默认时取首项), 忽略未保存编辑
-    const applyTarget = p.models.find((m) => m.is_default) ?? p.models[0];
+    // 批量应用取已保存模型中优先级最高的一个, 忽略未保存编辑
+    const priority = useModelPriority();
+    const applyTarget = orderModels([p], priority)[0]?.model;
 
     const applyAll = async () => {
         if (!applyTarget) return;
@@ -178,7 +253,7 @@ function ProviderCard({
         }
     };
 
-    const toggleRemote = (m: RemoteModel) => {
+    const toggleRemote = (m: AgentModel) => {
         setModels((list) =>
             ids.has(m.id)
                 ? list.filter((x) => x.id.trim() !== m.id)
@@ -191,10 +266,6 @@ function ProviderCard({
 
     const patch = (key: number, next: Partial<AgentModel>) => {
         setModels((list) => list.map((m) => (m.key === key ? { ...m, ...next } : m)));
-    };
-
-    const setDefault = (key: number) => {
-        setModels((list) => list.map((m) => ({ ...m, is_default: m.key === key })));
     };
 
     const sortModels = () => {
@@ -215,7 +286,6 @@ function ProviderCard({
         const cleaned = modelsWithID.map((m) => ({
             id: m.id.trim(),
             name: m.name?.trim() || m.id.trim(),
-            is_default: Boolean(m.is_default),
             context_window: Number(m.context_window) || 0,
             max_tokens: Number(m.max_tokens) || 0,
             images: m.images,
@@ -223,9 +293,6 @@ function ProviderCard({
             thinking_on: m.thinking_on,
             thinking_off: m.thinking_off,
         }));
-        if (cleaned.length && (isNew || p.models.some((m) => m.is_default)) && !cleaned.some((m) => m.is_default)) {
-            cleaned[0].is_default = true;
-        }
         const res = await saveProvider(isNew ? 0 : p.id, {
             name: name.trim(),
             kind,
@@ -361,7 +428,7 @@ function ProviderCard({
                         >
                             <ArrowDownAZ /> {t("settings.providers.sortModels")}
                         </Button>
-                        <RemoteModels
+                        <AgentModels
                             disabled={!creds || Boolean(urlError)}
                             probe={current}
                             onFetch={() => void runProbe()}
@@ -381,31 +448,15 @@ function ProviderCard({
                                 />
                                 <InputGroupDivider />
                                 <InputGroupInput
-                                    aria-label={t("settings.providers.displayName")}
+                                    aria-label={t("settings.providers.alias")}
                                     value={m.name ?? ""}
                                     onChange={(e) => patch(m.key, { name: e.target.value })}
-                                    placeholder={t("settings.providers.displayNamePlaceholder")}
+                                    placeholder={t("settings.providers.aliasPlaceholder")}
                                     className="flex-1"
                                 />
                                 <InputGroupDivider />
                                 <InputGroupAddon>
                                     <ModelSettings model={m} kind={kind} onChange={(next) => patch(m.key, next)} />
-                                    <InputGroupButton
-                                        aria-label={
-                                            m.is_default
-                                                ? t("settings.providers.defaultModel")
-                                                : t("settings.providers.setDefault")
-                                        }
-                                        title={
-                                            m.is_default
-                                                ? t("settings.providers.defaultModel")
-                                                : t("settings.providers.setDefault")
-                                        }
-                                        className={cn(m.is_default && "text-brand-text")}
-                                        onClick={() => setDefault(m.key)}
-                                    >
-                                        <Star className={cn("size-3.5", m.is_default && "fill-current")} />
-                                    </InputGroupButton>
                                     <InputGroupButton
                                         aria-label={t("settings.providers.removeModel")}
                                         title={t("settings.providers.remove")}
@@ -623,7 +674,7 @@ function ConnectionStatus({ creds, result, running }: { creds: boolean; result?:
     );
 }
 
-function RemoteModels({
+function AgentModels({
     disabled,
     probe,
     onFetch,
@@ -634,7 +685,7 @@ function RemoteModels({
     probe: { result?: AgentProbeResult } | null;
     onFetch: () => void;
     added: Set<string>;
-    onToggle: (m: RemoteModel) => void;
+    onToggle: (m: AgentModel) => void;
 }) {
     const t = useT();
     const result = probe?.result;
