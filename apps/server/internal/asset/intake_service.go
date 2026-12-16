@@ -17,6 +17,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/organization"
 	"github.com/ccobcode/ocellus/internal/pgdb"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 const FingerprintAuthorRole = "ocellus:fingerprint-author"
@@ -56,12 +57,6 @@ type FingerprintInstall struct {
 	SHA256        string `json:"sha256"`
 	AllowOverride bool   `json:"allow_override"`
 	Note          string `json:"note,omitempty"`
-}
-
-type FingerprintIntakeList struct {
-	Items  []FingerprintIntake `json:"items"`
-	Total  int                 `json:"total"`
-	Counts map[string]int      `json:"counts"`
 }
 
 func intakeEntry(id int64, op journal.Op, by journal.Actor, detail map[string]any) journal.Entry {
@@ -425,8 +420,12 @@ func (s *Service) GetFingerprintIntake(ctx context.Context, id int64) (Fingerpri
 	return intakeByIDTx(ctx, s.store.db, id, false)
 }
 
-func (s *Service) ListFingerprintIntakes(ctx context.Context, status string, limit, offset int) (FingerprintIntakeList, error) {
-	return s.store.ListFingerprintIntakes(ctx, status, limit, offset)
+func (s *Service) ListFingerprintIntakes(ctx context.Context, f FingerprintIntakeFilter) (httpx.Page[FingerprintIntake], error) {
+	return s.store.ListFingerprintIntakes(ctx, f)
+}
+
+func (s *Service) FingerprintIntakeCounts(ctx context.Context, query string) (map[string]int, error) {
+	return s.store.FingerprintIntakeCounts(ctx, query)
 }
 
 func (s *Service) OpenFingerprintIntakeCount(ctx context.Context) (int64, error) {

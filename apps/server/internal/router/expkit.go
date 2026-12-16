@@ -26,16 +26,26 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 
 	mux.HandleFunc("GET /api/v1/expkit/intakes", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
-		limit, offset := q.Page(200, 200)
+		limit, offset := q.Page(50, 200)
+		f := expkit.IntakeFilter{Status: q.Get("status"), Query: q.Get("q"), Limit: limit, Offset: offset}
 		if q.Fail(w) {
 			return
 		}
-		page, err := d.Expkit.ListIntakes(r.Context(), q.Get("status"), limit, offset)
+		page, err := d.Expkit.ListIntakes(r.Context(), f)
 		if err != nil {
 			expkitErrors.Fail(w, err)
 			return
 		}
 		httpx.OK(w, page)
+	})
+
+	mux.HandleFunc("GET /api/v1/expkit/intakes/counts", func(w http.ResponseWriter, r *http.Request) {
+		counts, err := d.Expkit.IntakeCounts(r.Context(), httpx.Query(r).Get("q"))
+		if err != nil {
+			expkitErrors.Fail(w, err)
+			return
+		}
+		httpx.OK(w, counts)
 	})
 
 	mux.HandleFunc("POST /api/v1/expkit/intakes", func(w http.ResponseWriter, r *http.Request) {

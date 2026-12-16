@@ -80,16 +80,26 @@ func mountFingerprints(mux *http.ServeMux, d Deps) {
 
 	mux.HandleFunc("GET /api/v1/fingerprints/intakes", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
-		limit, offset := q.Page(200, 200)
+		limit, offset := q.Page(50, 200)
+		f := asset.FingerprintIntakeFilter{Status: q.Get("status"), Query: q.Get("q"), Limit: limit, Offset: offset}
 		if q.Fail(w) {
 			return
 		}
-		page, err := d.Assets.ListFingerprintIntakes(r.Context(), q.Get("status"), limit, offset)
+		page, err := d.Assets.ListFingerprintIntakes(r.Context(), f)
 		if err != nil {
 			ownStatus.Fail(w, err)
 			return
 		}
 		httpx.OK(w, page)
+	})
+
+	mux.HandleFunc("GET /api/v1/fingerprints/intakes/counts", func(w http.ResponseWriter, r *http.Request) {
+		counts, err := d.Assets.FingerprintIntakeCounts(r.Context(), httpx.Query(r).Get("q"))
+		if err != nil {
+			ownStatus.Fail(w, err)
+			return
+		}
+		httpx.OK(w, counts)
 	})
 
 	mux.HandleFunc("POST /api/v1/fingerprints/intakes", func(w http.ResponseWriter, r *http.Request) {

@@ -1174,10 +1174,8 @@ export interface ExpkitIntake {
     updated_at: string;
 }
 
-export interface ExpkitIntakePage {
-    items: ExpkitIntake[];
-    counts: Record<ExpkitIntakeStatus, number>;
-}
+/** 关键词命中的录入在各状态下的数量. */
+export type ExpkitIntakeCounts = Record<ExpkitIntakeStatus, number>;
 
 export interface ExpkitCreateIntakeInput {
     expkit_rule_id: string;
@@ -1274,10 +1272,8 @@ export interface FingerprintIntake {
     updated_at: string;
 }
 
-export interface FingerprintIntakePage {
-    items: FingerprintIntake[];
-    counts: Record<FingerprintIntakeStatus, number>;
-}
+/** 关键词命中的录入在各状态下的数量. */
+export type FingerprintIntakeCounts = Record<FingerprintIntakeStatus, number>;
 
 export interface FingerprintCreateIntakeInput {
     name: string;

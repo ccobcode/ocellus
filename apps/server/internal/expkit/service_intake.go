@@ -14,6 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/organization"
 	"github.com/ccobcode/ocellus/internal/pgdb"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 type InstallInput struct {
@@ -54,8 +55,12 @@ func (s *Service) GetIntake(ctx context.Context, id int64) (Intake, error) {
 	return s.intakes.Get(ctx, id)
 }
 
-func (s *Service) ListIntakes(ctx context.Context, status string, limit, offset int) (IntakePage, error) {
-	return s.intakes.List(ctx, status, limit, offset)
+func (s *Service) ListIntakes(ctx context.Context, f IntakeFilter) (httpx.Page[Intake], error) {
+	return s.intakes.List(ctx, f)
+}
+
+func (s *Service) IntakeCounts(ctx context.Context, query string) (map[string]int, error) {
+	return s.intakes.Counts(ctx, query)
 }
 
 func (s *Service) OpenIntakeCount(ctx context.Context) (int64, error) {

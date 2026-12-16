@@ -37,10 +37,8 @@ import {
     TextCell,
     TimeCell,
     TitleCell,
-    useLocalList,
     useNow,
 } from "@ocellus/design";
-import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import {
     AlertTriangle,
@@ -70,57 +68,35 @@ import {
     approveExpkitIntake,
     installExpkitIntake,
     type ExpkitIntake,
-    type ExpkitIntakeStatus,
+    type IntakeScope,
     createExpkitIntake,
     rejectExpkitIntake,
-    useIntakeSnapshot,
-    useExpkitIntakes,
     useExpkitAuthorForm,
+    useExpkitIntake,
+    useExpkitIntakeCounts,
+    useExpkitIntakesList,
+    useIntakeSnapshot,
 } from "@/ocellus/lib/client";
 import { useDeveloper } from "@/window";
-
-type IntakeFilter = "open" | ExpkitIntakeStatus | "all";
 
 export function ExpkitIntakesPage() {
     const t = useT();
     const sections = useSectionTabs("expkit-intakes");
     const router = useRouter();
-    const intakesRes = useExpkitIntakes();
-    const items = intakesRes.data?.items ?? [];
-    const counts = intakesRes.data?.counts ?? { pending: 0, authoring: 0, installed: 0, rejected: 0 };
-    const activeCount = (counts.pending ?? 0) + (counts.authoring ?? 0);
-
+    const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
-    const [filter, setFilter] = React.useState<IntakeFilter>("open");
-    const [reviewID, setReviewID] = React.useState<number | null>(null);
+    const [filter, setFilter] = React.useState<IntakeScope>("open");
+    const [review, setReview] = React.useState<ExpkitIntake | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
 
-    const filtered = React.useMemo(
-        () =>
-            searchKeywords(
-                items.filter((r) =>
-                    filter === "open"
-                        ? r.status === "pending" || r.status === "authoring"
-                        : filter === "all" || r.status === filter,
-                ),
-                query,
-                (r) => [r.expkit_rule_id, r.title, r.vulnerability, r.rationale, r.fingerprint_hint, `#${r.id}`],
-            ),
-        [items, filter, query],
-    );
+    const list = useExpkitIntakesList(filter, query.trim());
+    const counts = useExpkitIntakeCounts(query.trim());
+    const total = counts ? counts.pending + counts.authoring + counts.installed + counts.rejected : undefined;
+    const openCount = counts ? counts.pending + counts.authoring : undefined;
 
-    const paged = useLocalList(filtered, `${filter}|${query}`);
-    const listState = {
-        ...paged,
-        loading: intakesRes.loading && items.length === 0,
-        error: intakesRes.error,
-        reload: intakesRes.reload,
-    };
-
-    const selectedIntake = React.useMemo(
-        () => (reviewID !== null ? (items.find((r) => r.id === reviewID) ?? null) : null),
-        [items, reviewID],
-    );
+    // 审阅中的录入以编号读取最新状态, 批准或驳回后不随列表翻页或筛选而消失.
+    const latest = useExpkitIntake(review?.id ?? null);
+    const selectedIntake = review && latest?.id === review.id ? latest : review;
 
     const openRule = (ruleID: string) => router.push(`/expkit/${encodeURIComponent(ruleID)}`);
 
@@ -134,20 +110,20 @@ export function ExpkitIntakesPage() {
             search={
                 <FilterBar
                     placeholder={t("expkit.intake.searchPlaceholder")}
-                    draft={query}
-                    onDraftChange={setQuery}
+                    draft={draft}
+                    onDraftChange={setDraft}
                     onSearch={setQuery}
                     mono
                 />
             }
-            refresh={intakesRes}
+            refresh={list}
             create={
                 <HeaderAction icon={FilePlus2} primary data-intake-create-btn="" onClick={() => setCreateOpen(true)}>
                     {t("expkit.intake.create")}
                 </HeaderAction>
             }
             tabs={
-                <Segmented<IntakeFilter>
+                <Segmented<IntakeScope>
                     value={filter}
                     onChange={setFilter}
                     ariaLabel={t("expkit.intake.filter.label")}
@@ -155,36 +131,34 @@ export function ExpkitIntakesPage() {
                         {
                             value: "open",
                             label: t("expkit.intake.filter.open"),
-                            count: activeCount || undefined,
+                            count: openCount || undefined,
                         },
                         {
                             value: "pending",
                             label: t("expkit.intake.status.pending"),
-                            count: counts.pending || undefined,
+                            count: counts?.pending || undefined,
                         },
                         {
                             value: "authoring",
                             label: t("expkit.intake.status.authoring"),
-                            count: counts.authoring || undefined,
+                            count: counts?.authoring || undefined,
                         },
                         {
                             value: "installed",
                             label: t("expkit.intake.status.installed"),
-                            count: counts.installed || undefined,
+                            count: counts?.installed || undefined,
                         },
                         {
                             value: "rejected",
                             label: t("expkit.intake.status.rejected"),
-                            count: counts.rejected || undefined,
+                            count: counts?.rejected || undefined,
                         },
-                        { value: "all", label: t("common.all"), count: items.length || undefined },
+                        { value: "all", label: t("common.all"), count: total || undefined },
                     ]}
                 />
             }
         >
-            {intakesRes.error && items.length > 0 ? (
-                <InlineError message={intakesRes.error} onRetry={intakesRes.reload} />
-            ) : null}
+            {list.error && list.items.length > 0 ? <InlineError message={list.error} onRetry={list.reload} /> : null}
 
             <DataTable
                 columns={[
@@ -196,10 +170,10 @@ export function ExpkitIntakesPage() {
                     { key: "updated", header: t("expkit.intake.col.updated"), width: 120 },
                     { key: "action", header: t("common.actions"), width: 124, align: "right" },
                 ]}
-                list={listState}
+                list={list}
                 empty={
                     <IntakeEmpty
-                        total={items.length}
+                        total={total ?? 0}
                         open={filter === "open"}
                         query={query}
                         filterLabel={
@@ -212,18 +186,19 @@ export function ExpkitIntakesPage() {
                         noun={t("expkit.intake.noun")}
                         hint={t("expkit.intake.hint")}
                         onShowAll={() => {
+                            setDraft("");
                             setQuery("");
                             setFilter("all");
                         }}
                     />
                 }
             >
-                {paged.items.map((r) => (
+                {list.items.map((r) => (
                     <DataRow key={r.id} data-intake-row={r.id}>
                         <TitleCell
                             title={<span className="font-mono text-xs font-medium">{r.expkit_rule_id}</span>}
                             hint={`#${r.id}`}
-                            onOpen={() => setReviewID(r.id)}
+                            onOpen={() => setReview(r)}
                         />
                         <TextCell hint={r.vulnerability}>{r.title}</TextCell>
                         <TableCell>
@@ -263,7 +238,7 @@ export function ExpkitIntakesPage() {
                         <ActionsCell
                             primary={
                                 r.status === "pending" || r.status === "authoring"
-                                    ? { label: t("expkit.intake.action.review"), onSelect: () => setReviewID(r.id) }
+                                    ? { label: t("expkit.intake.action.review"), onSelect: () => setReview(r) }
                                     : r.status === "installed" && {
                                           label: t("expkit.intake.review.openInstalled"),
                                           href: `/expkit/${encodeURIComponent(r.expkit_rule_id)}`,
@@ -279,14 +254,14 @@ export function ExpkitIntakesPage() {
                     key={selectedIntake.id}
                     intake={selectedIntake}
                     onOpenChange={(open) => {
-                        if (!open) setReviewID(null);
+                        if (!open) setReview(null);
                     }}
                     onInstalled={(ruleID) => {
-                        setReviewID(null);
+                        setReview(null);
                         openRule(ruleID);
                     }}
                     onOpenRule={(ruleID) => {
-                        setReviewID(null);
+                        setReview(null);
                         openRule(ruleID);
                     }}
                 />

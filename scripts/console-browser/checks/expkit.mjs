@@ -1,4 +1,5 @@
-// - the Expkit rule catalog, a rule's own detail page (syntax highlighted) and the two-gate intake workflow;
+// - the Expkit rule catalog, a rule's own detail page (syntax highlighted) and the two-gate intake workflow, whose ledger
+//   searches and counts its tabs on the server;
 // - the sessions frame (/sessions) and an organization's sessions sub-page (/organizations/<id>/sessions), both entered from
 //   their sidebar's Sessions ›: the frame's sidebar lists the top-level sessions outside every organization (unlisted, such as
 //   the Expkit Author's in the Rule Lab workspace; each row's hint names the workspace), the sub-page's the organization's team
@@ -6,6 +7,7 @@
 //   the review's session link opens there in developer mode, an organization's session moves to its sub-page.
 import assert from "node:assert/strict";
 import { fixture } from "../fixtures/ocellus.mjs";
+import { intakeAsks } from "../fixtures/rules.mjs";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open }) {
@@ -76,6 +78,36 @@ export default async function ({ evaluate, wait, open }) {
         ),
         true,
         "/learning/expkit is a page of the sidebar's Learning: Learning highlighted, its two intakes the header's tabs, no back pill",
+    );
+    // The ledger's search and tab counts are the server's: a keyword nothing matches empties the list (the open tab asked with
+    // that keyword), and searching again for one the row matches brings it back
+    const searchFor = (text) =>
+        evaluate(
+            `(()=>{const input=${main}.querySelector('header form input');input.focus();input.select();document.execCommand("insertText",false,${JSON.stringify(text)});input.form.requestSubmit()})()`,
+        );
+    await searchFor("zzznothing");
+    await wait(
+        `${main}.querySelectorAll('[data-intake-row]').length === 0`,
+        "a keyword nothing matches empties the intake ledger",
+    );
+    const asked = (what) =>
+        intakeAsks
+            .filter((a) => a.what === what)
+            .map((a) => Object.fromEntries(new URLSearchParams(a.query)))
+            .find((a) => a.q === "zzznothing");
+    assert.equal(
+        asked("list")?.status,
+        "pending,authoring",
+        "the open tab asks the server for its list with the keyword",
+    );
+    assert.ok(
+        asked("counts") && !asked("counts").status,
+        "the tab counts ask the server with the keyword and no status",
+    );
+    await searchFor("sampleapp");
+    await wait(
+        `${main}.querySelectorAll('[data-intake-row]').length === 1`,
+        "a keyword the intake matches brings it back",
     );
     await evaluate(`${main}?.querySelector('[data-intake-row="801"] [data-title]')?.click()`);
     await wait(

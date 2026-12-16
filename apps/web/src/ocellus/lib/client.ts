@@ -45,7 +45,7 @@ import type {
     ExpkitExistingRuleSource,
     ExpkitInstallResult,
     ExpkitIntake,
-    ExpkitIntakePage,
+    ExpkitIntakeCounts,
     ExpkitIntakeSnapshot,
     ExpkitPage,
     Finding,
@@ -57,8 +57,9 @@ import type {
     FingerprintDraft,
     FingerprintInstallResult,
     FingerprintIntake,
-    FingerprintIntakePage,
+    FingerprintIntakeCounts,
     FingerprintIntakeSnapshot,
+    FingerprintIntakeStatus,
     HostDetail,
     HostGroup,
     HostKind,
@@ -167,7 +168,7 @@ export type {
     ExpkitExistingRuleSource,
     ExpkitInstallResult,
     ExpkitIntake,
-    ExpkitIntakePage,
+    ExpkitIntakeCounts,
     ExpkitIntakeSnapshot,
     ExpkitIntakeStatus,
     ExpkitPage,
@@ -186,7 +187,7 @@ export type {
     FingerprintDraftWarning,
     FingerprintInstallResult,
     FingerprintIntake,
-    FingerprintIntakePage,
+    FingerprintIntakeCounts,
     FingerprintIntakeSnapshot,
     FingerprintIntakeStatus,
     HostBrief,
@@ -900,10 +901,37 @@ export function useFingerprintDetail(id: number | null) {
     return useFetch<Fingerprint>(id !== null ? `/api/v1/fingerprints/${id}` : null);
 }
 
-export function useFingerprintIntakes(status?: string) {
+/** 录入台账的筛选: "open" 为待审批与编写中, "all" 不限状态. */
+export type IntakeScope = "open" | "all" | FingerprintIntakeStatus;
+
+const intakeParams = (scope: IntakeScope, query: string) => {
     const sp = new URLSearchParams();
-    if (status) sp.set("status", status);
-    return useFetch<FingerprintIntakePage>(withQuery("/api/v1/fingerprints/intakes", sp));
+    if (scope === "open") sp.set("status", "pending,authoring");
+    else if (scope !== "all") sp.set("status", scope);
+    if (query) sp.set("q", query);
+    return sp;
+};
+
+const intakeQuery = (query: string) => {
+    const sp = new URLSearchParams();
+    if (query) sp.set("q", query);
+    return sp;
+};
+
+export function useFingerprintIntakesList(scope: IntakeScope, query: string) {
+    return useList<FingerprintIntake>(withQuery("/api/v1/fingerprints/intakes", intakeParams(scope, query)), PAGE);
+}
+
+/** 关键词命中的录入在各状态下的数量, 与列表共用同一个检索. */
+export function useFingerprintIntakeCounts(query: string) {
+    return useFetch<FingerprintIntakeCounts>(withQuery("/api/v1/fingerprints/intakes/counts", intakeQuery(query)), {
+        keepPrevious: true,
+    }).data;
+}
+
+/** 审阅中的录入; 列表翻页或筛选变化后仍按编号读取最新状态. */
+export function useFingerprintIntake(id: number | null) {
+    return useFetch<FingerprintIntake>(id !== null ? `/api/v1/fingerprints/intakes/${id}` : null).data;
 }
 
 export const createFingerprintIntake = (input: FingerprintCreateIntakeInput) =>
@@ -1426,10 +1454,20 @@ export function useExpkitRuleSource(id: string | null) {
     return useFetch<ExpkitExistingRuleSource>(id ? `/api/v1/expkit/rules/${encodeURIComponent(id)}/source` : null);
 }
 
-export function useExpkitIntakes(status?: string) {
-    const sp = new URLSearchParams();
-    if (status) sp.set("status", status);
-    return useFetch<ExpkitIntakePage>(withQuery("/api/v1/expkit/intakes", sp));
+export function useExpkitIntakesList(scope: IntakeScope, query: string) {
+    return useList<ExpkitIntake>(withQuery("/api/v1/expkit/intakes", intakeParams(scope, query)), PAGE);
+}
+
+/** 关键词命中的录入在各状态下的数量, 与列表共用同一个检索. */
+export function useExpkitIntakeCounts(query: string) {
+    return useFetch<ExpkitIntakeCounts>(withQuery("/api/v1/expkit/intakes/counts", intakeQuery(query)), {
+        keepPrevious: true,
+    }).data;
+}
+
+/** 审阅中的录入; 列表翻页或筛选变化后仍按编号读取最新状态. */
+export function useExpkitIntake(id: number | null) {
+    return useFetch<ExpkitIntake>(id !== null ? `/api/v1/expkit/intakes/${id}` : null).data;
 }
 
 export const createExpkitIntake = (input: ExpkitCreateIntakeInput) =>

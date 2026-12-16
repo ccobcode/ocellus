@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 	"time"
 
@@ -129,6 +130,48 @@ func (f *Filter) Keywords(cond, q string) {
 	}
 }
 
+// Where 返回 f 的 WHERE 子句 (带前导空格), 无条件时为空串.
+func (f Filter) Where() string {
+	if len(f.Conds) == 0 {
+		return ""
+	}
+	return " WHERE " + strings.Join(f.Conds, " AND ")
+}
+
+// StatusSet 解析逗号分隔的状态筛选: 取值须在 valid 内, 空或 all 表示不限 (返回 nil); bad 为首个不认识的取值.
+func StatusSet(raw string, valid []string) (set []string, bad string) {
+	for _, part := range strings.Split(raw, ",") {
+		st := strings.ToLower(strings.TrimSpace(part))
+		switch {
+		case st == "" || st == "all":
+		case !slices.Contains(valid, st):
+			return nil, st
+		case !slices.Contains(set, st):
+			set = append(set, st)
+		}
+	}
+	return set, ""
+}
+
+// CountBy 按 col 分组统计 from 中满足 f 的行数; from 与 col 必须为调用方代码常量.
+func CountBy(ctx context.Context, db *sql.DB, from, col string, f Filter) (map[string]int, error) {
+	rows, err := db.QueryContext(ctx, "SELECT "+col+", count(*) FROM "+from+f.Where()+" GROUP BY "+col, f.Args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var key string
+		var n int
+		if err := rows.Scan(&key, &n); err != nil {
+			return nil, err
+		}
+		out[key] = n
+	}
+	return out, rows.Err()
+}
+
 // AnyOf 把逐词命中条件合成 "命中任一词".
 func AnyOf(hits []string) string { return "(" + strings.Join(hits, " OR ") + ")" }
 
@@ -162,10 +205,7 @@ func List[T any](ctx context.Context, db *sql.DB, cols, from string, f Filter, o
 	if limit <= 0 {
 		limit = 50
 	}
-	where := ""
-	if len(f.Conds) > 0 {
-		where = " WHERE " + strings.Join(f.Conds, " AND ")
-	}
+	where := f.Where()
 	page := httpx.Page[T]{Items: []T{}}
 	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM "+from+where, f.Args...).Scan(&page.Total); err != nil {
 		return httpx.Page[T]{}, err

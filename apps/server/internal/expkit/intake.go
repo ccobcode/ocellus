@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/ccobcode/ocellus/internal/pgdb"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 const (
@@ -70,12 +73,6 @@ type CreateIntakeInput struct {
 	SourceSessionID      int64   `json:"-"`
 	SourceFindingID      int64   `json:"source_finding_id"`
 	SourceAssetIDs       []int64 `json:"source_asset_ids"`
-}
-
-type IntakePage struct {
-	Items  []Intake       `json:"items"`
-	Total  int            `json:"total"`
-	Counts map[string]int `json:"counts"`
 }
 
 type intakeStore struct {
@@ -142,64 +139,48 @@ func (s *intakeStore) Get(ctx context.Context, id int64) (Intake, error) {
 	return r, err
 }
 
-// List 按状态分页列出录入 (limit 缺省 50, 上限 200), 附各状态计数; Total 为筛选后的总数.
-func (s *intakeStore) List(ctx context.Context, status string, limit, offset int) (IntakePage, error) {
-	status = strings.TrimSpace(status)
-	if status != "" && !slices.Contains(validIntakeStatuses, status) {
-		return IntakePage{}, fmt.Errorf("%w: unsupported intake status %q", ErrInvalid, status)
-	}
+// IntakeFilter 是录入台账的检索条件: Status 为逗号分隔的状态 (空或 all 不限), Query 按关键词检索 (任一词命中, 命中词多的在前).
+type IntakeFilter struct {
+	Status string
+	Query  string
+	Limit  int
+	Offset int
+}
 
-	counts := map[string]int{
-		IntakeStatusPending:   0,
-		IntakeStatusAuthoring: 0,
-		IntakeStatusInstalled: 0,
-		IntakeStatusRejected:  0,
+// intakeSearch 是录入的关键词条件, 列表与各状态计数共用.
+func intakeSearch(query string) pgdb.Filter {
+	var w pgdb.Filter
+	w.Keywords(`(expkit_rule_id ILIKE $%[1]d OR title ILIKE $%[1]d OR vulnerability ILIKE $%[1]d OR rationale ILIKE $%[1]d OR fingerprint_hint ILIKE $%[1]d OR ('#' || id) ILIKE $%[1]d)`, query)
+	return w
+}
+
+// List 按状态与关键词分页列出录入 (默认 50 条, 上限 200); Total 为筛选后的总数.
+func (s *intakeStore) List(ctx context.Context, f IntakeFilter) (httpx.Page[Intake], error) {
+	set, bad := pgdb.StatusSet(f.Status, validIntakeStatuses)
+	if bad != "" {
+		return httpx.Page[Intake]{}, fmt.Errorf("%w: unsupported intake status %q", ErrInvalid, bad)
 	}
-	cRows, err := s.db.QueryContext(ctx, `SELECT status, COUNT(*) FROM expkit_intakes GROUP BY status`)
+	w := intakeSearch(f.Query)
+	if set != nil {
+		w.Add("status = ANY($%d)", set)
+	}
+	return pgdb.List(ctx, s.db, intakeCols, "expkit_intakes", w,
+		"CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC",
+		f.Limit, f.Offset, scanIntake)
+}
+
+// Counts 统计关键词命中的录入在各状态下的数量 (不受状态筛选影响), 无记录的状态为 0.
+func (s *intakeStore) Counts(ctx context.Context, query string) (map[string]int, error) {
+	counts, err := pgdb.CountBy(ctx, s.db, "expkit_intakes", "status", intakeSearch(query))
 	if err != nil {
-		return IntakePage{}, err
+		return nil, err
 	}
-	for cRows.Next() {
-		var st string
-		var n int
-		if err := cRows.Scan(&st, &n); err != nil {
-			_ = cRows.Close()
-			return IntakePage{}, err
-		}
-		counts[st] = n
-	}
-	_ = cRows.Close()
-
-	total := counts[status]
-	if status == "" {
-		total = 0
-		for _, n := range counts {
-			total += n
+	for _, st := range validIntakeStatuses {
+		if _, ok := counts[st]; !ok {
+			counts[st] = 0
 		}
 	}
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := s.db.QueryContext(ctx, `SELECT `+intakeCols+` FROM expkit_intakes WHERE ($1 = '' OR status = $1)
-		ORDER BY CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC
-		LIMIT $2 OFFSET $3`, status, min(limit, 200), max(offset, 0))
-	if err != nil {
-		return IntakePage{}, err
-	}
-	defer rows.Close()
-
-	items := []Intake{}
-	for rows.Next() {
-		r, err := scanIntake(rows.Scan)
-		if err != nil {
-			return IntakePage{}, err
-		}
-		items = append(items, r)
-	}
-	if err := rows.Err(); err != nil {
-		return IntakePage{}, err
-	}
-	return IntakePage{Items: items, Total: total, Counts: counts}, nil
+	return counts, nil
 }
 
 func formatAuthorInput(intake Intake, reviewNote string) string {

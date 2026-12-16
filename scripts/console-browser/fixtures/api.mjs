@@ -19,6 +19,8 @@ import {
     FINGERPRINT_SNAPSHOT_SHA,
     expkitAuthorForm,
     fingerprintAuthorForm,
+    fingerprintIntakeCountsRead,
+    fingerprintIntakes,
     fingerprintIntakesRead,
     fingerprintRows,
     fingerprintSnapshot,
@@ -70,7 +72,9 @@ export const api = (p, q) => {
     if (ocellus !== undefined) return ocellus;
     if (p === "/api/v1/fingerprints")
         return { items: fingerprintRows.map((r) => ({ ...r })), total: fingerprintRows.length };
-    if (p === "/api/v1/fingerprints/intakes") return fingerprintIntakesRead();
+    if (p === "/api/v1/fingerprints/intakes") return fingerprintIntakesRead(q);
+    if (p === "/api/v1/fingerprints/intakes/counts") return fingerprintIntakeCountsRead(q);
+    if (p === "/api/v1/fingerprints/intakes/901") return { ...fingerprintIntakes[0] };
     if (p === "/api/v1/fingerprints/intakes/901/snapshot")
         return { sha256: FINGERPRINT_SNAPSHOT_SHA, items: [fingerprintSnapshot()] };
     const fpDetailMatch = p.match(/^\/api\/v1\/fingerprints\/(\d+)$/);

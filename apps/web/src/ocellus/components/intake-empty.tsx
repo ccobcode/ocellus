@@ -15,7 +15,7 @@ export function IntakeEmpty({
     hint,
     onShowAll,
 }: {
-    /** 不分状态的录入总数. */
+    /** 不分状态的录入总数 (按当前搜索统计). */
     total: number;
     /** 当前是默认的 "待处理" 筛选. */
     open: boolean;
@@ -27,7 +27,7 @@ export function IntakeEmpty({
     onShowAll: () => void;
 }) {
     const t = useT();
-    if (total === 0) return <ListEmpty kind="never" icon={FilePlus2} noun={noun} hint={hint} />;
+    if (total === 0 && !query.trim()) return <ListEmpty kind="never" icon={FilePlus2} noun={noun} hint={hint} />;
     if (open && !query.trim())
         return (
             <EmptyState icon={CircleCheck} title={t("intake.settled", { noun })}>

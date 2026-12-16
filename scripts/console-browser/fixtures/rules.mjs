@@ -1,5 +1,5 @@
 // Rule fixtures: the Expkit catalog and intakes, the fingerprint rules and intakes, the author forms and snapshots.
-import { assetRows } from "./ocellus.mjs";
+import { assetRows, pageOf } from "./ocellus.mjs";
 import { iso } from "./runtime.mjs";
 
 export const sampleBuiltinSource = {
@@ -143,11 +143,33 @@ export const expkitSnapshot = () => {
         },
     };
 };
-export const expkitIntakesRead = () => {
-    const counts = { pending: 0, authoring: 0, installed: 0, rejected: 0 };
-    for (const r of expkitIntakes) counts[r.status] = (counts[r.status] ?? 0) + 1;
-    return { items: expkitIntakes.map((r) => ({ ...r })), counts };
+// The intake ledgers as the server answers them: any keyword of q matches one of the searched fields or the #id, status is a
+// comma list, and the per-status counts follow the keyword alone
+const intakeMatches = (row, fields, q) => {
+    const words = (q.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = [...fields.map((f) => String(row[f] ?? "")), `#${row.id}`].map((s) => s.toLowerCase());
+    return words.length === 0 || words.some((w) => hay.some((h) => h.includes(w)));
 };
+// What the ledgers asked the server, in order: {what: "list" | "counts", query}
+export const intakeAsks = [];
+const intakeList = (rows, fields, q) => {
+    intakeAsks.push({ what: "list", query: q.toString() });
+    const status = (q.get("status") ?? "").split(",").filter(Boolean);
+    const hit = rows.filter((r) => intakeMatches(r, fields, q) && (status.length === 0 || status.includes(r.status)));
+    return pageOf(
+        hit.map((r) => ({ ...r })),
+        q,
+    );
+};
+const intakeCounts = (rows, fields, q) => {
+    intakeAsks.push({ what: "counts", query: q.toString() });
+    const counts = { pending: 0, authoring: 0, installed: 0, rejected: 0 };
+    for (const r of rows) if (intakeMatches(r, fields, q)) counts[r.status] += 1;
+    return counts;
+};
+const EXPKIT_INTAKE_FIELDS = ["expkit_rule_id", "title", "vulnerability", "rationale", "fingerprint_hint"];
+export const expkitIntakesRead = (q) => intakeList(expkitIntakes, EXPKIT_INTAKE_FIELDS, q);
+export const expkitIntakeCountsRead = (q) => intakeCounts(expkitIntakes, EXPKIT_INTAKE_FIELDS, q);
 export const fingerprintRows = [
     {
         id: 301,
@@ -237,8 +259,6 @@ export const fingerprintSnapshot = () => {
         },
     };
 };
-export const fingerprintIntakesRead = () => {
-    const counts = { pending: 0, authoring: 0, installed: 0, rejected: 0 };
-    for (const r of fingerprintIntakes) counts[r.status] = (counts[r.status] ?? 0) + 1;
-    return { items: fingerprintIntakes.map((r) => ({ ...r })), counts };
-};
+const FINGERPRINT_INTAKE_FIELDS = ["name", "fingerprint_key", "category", "rationale", "dsl_hint"];
+export const fingerprintIntakesRead = (q) => intakeList(fingerprintIntakes, FINGERPRINT_INTAKE_FIELDS, q);
+export const fingerprintIntakeCountsRead = (q) => intakeCounts(fingerprintIntakes, FINGERPRINT_INTAKE_FIELDS, q);

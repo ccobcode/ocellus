@@ -30,6 +30,8 @@ import {
     expkitCatalog,
     expkitIntakesRead,
     expkitSnapshot,
+    expkitIntakeCountsRead,
+    expkitIntakes,
     expkitSources,
     sampleBuiltinSource,
 } from "./rules.mjs";
@@ -485,7 +487,9 @@ export const ocellusAPI = (p, q) => {
     if (p === "/api/v1/exclusions") return listOf(exclusionRows[Number(q.get("organization_id")) || 0] ?? []);
     if (p === "/api/v1/probes") return { items: [], total: 0 };
     if (p === "/api/v1/expkit/rules") return expkitCatalog;
-    if (p === "/api/v1/expkit/intakes") return expkitIntakesRead();
+    if (p === "/api/v1/expkit/intakes") return expkitIntakesRead(q);
+    if (p === "/api/v1/expkit/intakes/counts") return expkitIntakeCountsRead(q);
+    if (p === "/api/v1/expkit/intakes/801") return { ...expkitIntakes[0] };
     if (p === "/api/v1/expkit/intakes/801/snapshot") return { sha256: EXPKIT_SNAPSHOT_SHA, items: [expkitSnapshot()] };
     const expkitSourceMatch = p.match(/^\/api\/v1\/expkit\/rules\/([^/]+)\/source$/);
     if (expkitSourceMatch) {

@@ -13,7 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/ccobcode/ocellus/internal/pgdb"
 	"github.com/ccobcode/ocellus/internal/rule"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 const (
@@ -197,64 +199,48 @@ func (s *store) OpenFingerprintIntakeCount(ctx context.Context) (int64, error) {
 	return n, err
 }
 
-// ListFingerprintIntakes 按状态分页列出录入 (limit 缺省 50, 上限 200), 附各状态计数; Total 为筛选后的总数.
-func (s *store) ListFingerprintIntakes(ctx context.Context, status string, limit, offset int) (FingerprintIntakeList, error) {
-	status = strings.TrimSpace(status)
-	if status != "" && !slices.Contains(validFingerprintIntakeStatuses, status) {
-		return FingerprintIntakeList{}, invalidf("unsupported intake status %q", status)
-	}
+// FingerprintIntakeFilter 是录入台账的检索条件: Status 为逗号分隔的状态 (空或 all 不限), Query 按关键词检索 (任一词命中, 命中词多的在前).
+type FingerprintIntakeFilter struct {
+	Status string
+	Query  string
+	Limit  int
+	Offset int
+}
 
-	counts := map[string]int{
-		FingerprintIntakeStatusPending:   0,
-		FingerprintIntakeStatusAuthoring: 0,
-		FingerprintIntakeStatusInstalled: 0,
-		FingerprintIntakeStatusRejected:  0,
+// fingerprintIntakeSearch 是录入的关键词条件, 列表与各状态计数共用.
+func fingerprintIntakeSearch(query string) pgdb.Filter {
+	var w pgdb.Filter
+	w.Keywords(`(name ILIKE $%[1]d OR fingerprint_key ILIKE $%[1]d OR category ILIKE $%[1]d OR rationale ILIKE $%[1]d OR dsl_hint ILIKE $%[1]d OR ('#' || id) ILIKE $%[1]d)`, query)
+	return w
+}
+
+// ListFingerprintIntakes 按状态与关键词分页列出录入 (默认 50 条, 上限 200); Total 为筛选后的总数.
+func (s *store) ListFingerprintIntakes(ctx context.Context, f FingerprintIntakeFilter) (httpx.Page[FingerprintIntake], error) {
+	set, bad := pgdb.StatusSet(f.Status, validFingerprintIntakeStatuses)
+	if bad != "" {
+		return httpx.Page[FingerprintIntake]{}, invalidf("unsupported intake status %q", bad)
 	}
-	cRows, err := s.db.QueryContext(ctx, `SELECT status, COUNT(*) FROM fingerprint_intakes GROUP BY status`)
+	w := fingerprintIntakeSearch(f.Query)
+	if set != nil {
+		w.Add("status = ANY($%d)", set)
+	}
+	return pgdb.List(ctx, s.db, fpIntakeCols, "fingerprint_intakes", w,
+		"CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC",
+		f.Limit, f.Offset, scanFingerprintIntake)
+}
+
+// FingerprintIntakeCounts 统计关键词命中的录入在各状态下的数量 (不受状态筛选影响), 无记录的状态为 0.
+func (s *store) FingerprintIntakeCounts(ctx context.Context, query string) (map[string]int, error) {
+	counts, err := pgdb.CountBy(ctx, s.db, "fingerprint_intakes", "status", fingerprintIntakeSearch(query))
 	if err != nil {
-		return FingerprintIntakeList{}, err
+		return nil, err
 	}
-	for cRows.Next() {
-		var st string
-		var n int
-		if err := cRows.Scan(&st, &n); err != nil {
-			_ = cRows.Close()
-			return FingerprintIntakeList{}, err
-		}
-		counts[st] = n
-	}
-	_ = cRows.Close()
-
-	total := counts[status]
-	if status == "" {
-		total = 0
-		for _, n := range counts {
-			total += n
+	for _, st := range validFingerprintIntakeStatuses {
+		if _, ok := counts[st]; !ok {
+			counts[st] = 0
 		}
 	}
-	if limit <= 0 {
-		limit = 50
-	}
-	rows, err := s.db.QueryContext(ctx, `SELECT `+fpIntakeCols+` FROM fingerprint_intakes WHERE ($1 = '' OR status = $1)
-		ORDER BY CASE status WHEN 'authoring' THEN 0 WHEN 'pending' THEN 1 WHEN 'installed' THEN 2 ELSE 3 END, updated_at DESC, id DESC
-		LIMIT $2 OFFSET $3`, status, min(limit, 200), max(offset, 0))
-	if err != nil {
-		return FingerprintIntakeList{}, err
-	}
-	defer rows.Close()
-
-	items := []FingerprintIntake{}
-	for rows.Next() {
-		r, err := scanFingerprintIntake(rows.Scan)
-		if err != nil {
-			return FingerprintIntakeList{}, err
-		}
-		items = append(items, r)
-	}
-	if err := rows.Err(); err != nil {
-		return FingerprintIntakeList{}, err
-	}
-	return FingerprintIntakeList{Items: items, Total: total, Counts: counts}, nil
+	return counts, nil
 }
 
 // ValidateFingerprintDraft 校验草稿语法, 冲突与静态告警; includeSamples 为假时跳过实库命中预览以防隔离工作空间跨租户泄露.

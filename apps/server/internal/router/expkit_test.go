@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,6 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/organization"
 	"github.com/ccobcode/ocellus/internal/wiring"
+	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
 func TestExpkitListAndDetailRoutes(t *testing.T) {
@@ -214,11 +216,48 @@ target:
 	// The list pages like the fingerprint intakes; the source session is the server's to set
 	listRec := call(http.MethodGet, "/api/v1/expkit/intakes?limit=1", nil)
 	var listEnv struct {
-		Data expkit.IntakePage `json:"data"`
+		Data httpx.Page[expkit.Intake] `json:"data"`
 	}
 	_ = json.Unmarshal(listRec.Body.Bytes(), &listEnv)
-	if listRec.Code != http.StatusOK || len(listEnv.Data.Items) != 1 || listEnv.Data.Total != 2 || listEnv.Data.Counts[expkit.IntakeStatusPending] != 2 {
+	if listRec.Code != http.StatusOK || len(listEnv.Data.Items) != 1 || listEnv.Data.Total != 2 {
 		t.Fatalf("GET /intakes?limit=1 = %d %s", listRec.Code, listRec.Body.String())
+	}
+	// Search and status narrow the list and the per-status counts alike: any keyword matches, a status filter leaves the counts alone
+	totalOf := func(path string) (code, total int) {
+		t.Helper()
+		rec := call(http.MethodGet, path, nil)
+		var env struct {
+			Data httpx.Page[expkit.Intake] `json:"data"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &env)
+		return rec.Code, env.Data.Total
+	}
+	for path, want := range map[string]int{
+		"/api/v1/expkit/intakes?q=duplicate":                                         1,
+		"/api/v1/expkit/intakes?q=nomatch+duplicate":                                 1,
+		"/api/v1/expkit/intakes?q=nomatch":                                           0,
+		"/api/v1/expkit/intakes?status=pending,authoring":                            2,
+		"/api/v1/expkit/intakes?status=authoring":                                    0,
+		"/api/v1/expkit/intakes?status=installed,pending&q=duplicate":                1,
+		"/api/v1/expkit/intakes?status=all&q=Detects+exposed+admin":                  1,
+		"/api/v1/expkit/intakes?q=" + url.QueryEscape("#"+fmt.Sprint(r2Env.Data.ID)): 1,
+	} {
+		if code, total := totalOf(path); code != http.StatusOK || total != want {
+			t.Fatalf("GET %s = %d total %d, want 200 and %d", path, code, total, want)
+		}
+	}
+	if code, _ := totalOf("/api/v1/expkit/intakes?status=bogus"); code != http.StatusBadRequest {
+		t.Fatalf("an unknown intake status = %d, want 400", code)
+	}
+	for q, want := range map[string]int{"": 2, "?q=duplicate": 1, "?q=nomatch": 0} {
+		var countsEnv struct {
+			Data map[string]int `json:"data"`
+		}
+		rec := call(http.MethodGet, "/api/v1/expkit/intakes/counts"+q, nil)
+		_ = json.Unmarshal(rec.Body.Bytes(), &countsEnv)
+		if rec.Code != http.StatusOK || len(countsEnv.Data) != 4 || countsEnv.Data[expkit.IntakeStatusPending] != want || countsEnv.Data[expkit.IntakeStatusAuthoring] != 0 {
+			t.Fatalf("GET /intakes/counts%s = %d %s, want pending %d and every status present", q, rec.Code, rec.Body.String(), want)
+		}
 	}
 	if rec := call(http.MethodPost, "/api/v1/expkit/intakes", map[string]any{"expkit_rule_id": ruleID, "title": "x", "vulnerability": "y", "source_session_id": 9}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("POST /intakes with source_session_id = %d, want 400", rec.Code)

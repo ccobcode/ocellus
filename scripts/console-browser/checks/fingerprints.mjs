@@ -1,5 +1,7 @@
-// - a fingerprint rule's own detail page (syntax highlighted) and the two-gate intake workflow;
+// - a fingerprint rule's own detail page (syntax highlighted) and the two-gate intake workflow, whose ledger searches and
+//   counts its tabs on the server;
 import assert from "node:assert/strict";
+import { intakeAsks } from "../fixtures/rules.mjs";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open }) {
@@ -45,6 +47,36 @@ export default async function ({ evaluate, wait, open }) {
         ),
         true,
         "/learning/fingerprints is the first page of the sidebar's Learning: Learning highlighted, no back pill",
+    );
+    // The ledger's search and tab counts are the server's: a keyword nothing matches empties the list (the open tab asked with
+    // that keyword), and searching again for one the row matches brings it back
+    const searchFor = (text) =>
+        evaluate(
+            `(()=>{const input=${main}.querySelector('header form input');input.focus();input.select();document.execCommand("insertText",false,${JSON.stringify(text)});input.form.requestSubmit()})()`,
+        );
+    await searchFor("zzznothing");
+    await wait(
+        `${main}.querySelectorAll('[data-fp-intake-row]').length === 0`,
+        "a keyword nothing matches empties the intake ledger",
+    );
+    const asked = (what) =>
+        intakeAsks
+            .filter((a) => a.what === what)
+            .map((a) => Object.fromEntries(new URLSearchParams(a.query)))
+            .find((a) => a.q === "zzznothing");
+    assert.equal(
+        asked("list")?.status,
+        "pending,authoring",
+        "the open tab asks the server for its list with the keyword",
+    );
+    assert.ok(
+        asked("counts") && !asked("counts").status,
+        "the tab counts ask the server with the keyword and no status",
+    );
+    await searchFor("sampleapp");
+    await wait(
+        `${main}.querySelectorAll('[data-fp-intake-row]').length === 1`,
+        "a keyword the intake matches brings it back",
     );
     await evaluate(`${main}?.querySelector('[data-fp-intake-row="901"] [data-title]')?.click()`);
     await wait(

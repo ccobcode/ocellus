@@ -41,10 +41,8 @@ import {
     TextCell,
     TimeCell,
     TitleCell,
-    useLocalList,
     useNow,
 } from "@ocellus/design";
-import { searchKeywords } from "@ocellus/design";
 import {
     AlertTriangle,
     Check,
@@ -72,58 +70,36 @@ import { AssetMatchTag, ProtocolBadge, StatusBadge, statusToVisual } from "@/oce
 import {
     approveFingerprintIntake,
     type FingerprintIntake,
-    type FingerprintIntakeStatus,
+    type IntakeScope,
     installFingerprintIntake,
     createFingerprintIntake,
     rejectFingerprintIntake,
     useFingerprintAuthorForm,
+    useFingerprintIntake,
+    useFingerprintIntakeCounts,
+    useFingerprintIntakesList,
     useIntakeSnapshot,
-    useFingerprintIntakes,
 } from "@/ocellus/lib/client";
 import { useDeveloper } from "@/window";
-
-type IntakeFilter = "open" | FingerprintIntakeStatus | "all";
 
 export function FingerprintIntakesPage() {
     const t = useT();
     const sections = useSectionTabs("fingerprint-intakes");
     const router = useRouter();
-    const intakesRes = useFingerprintIntakes();
-    const items = intakesRes.data?.items ?? [];
-    const counts = intakesRes.data?.counts ?? { pending: 0, authoring: 0, installed: 0, rejected: 0 };
-    const activeCount = (counts.pending ?? 0) + (counts.authoring ?? 0);
-
+    const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
-    const [filter, setFilter] = React.useState<IntakeFilter>("open");
-    const [reviewID, setReviewID] = React.useState<number | null>(null);
+    const [filter, setFilter] = React.useState<IntakeScope>("open");
+    const [review, setReview] = React.useState<FingerprintIntake | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
 
-    const filtered = React.useMemo(
-        () =>
-            searchKeywords(
-                items.filter((r) =>
-                    filter === "open"
-                        ? r.status === "pending" || r.status === "authoring"
-                        : filter === "all" || r.status === filter,
-                ),
-                query,
-                (r) => [r.name, r.fingerprint_key, r.category, r.rationale, r.dsl_hint, `#${r.id}`],
-            ),
-        [items, filter, query],
-    );
+    const list = useFingerprintIntakesList(filter, query.trim());
+    const counts = useFingerprintIntakeCounts(query.trim());
+    const total = counts ? counts.pending + counts.authoring + counts.installed + counts.rejected : undefined;
+    const openCount = counts ? counts.pending + counts.authoring : undefined;
 
-    const paged = useLocalList(filtered, `${filter}|${query}`);
-    const listState = {
-        ...paged,
-        loading: intakesRes.loading && items.length === 0,
-        error: intakesRes.error,
-        reload: intakesRes.reload,
-    };
-
-    const selectedIntake = React.useMemo(
-        () => (reviewID !== null ? (items.find((r) => r.id === reviewID) ?? null) : null),
-        [items, reviewID],
-    );
+    // 审阅中的录入以编号读取最新状态, 批准或驳回后不随列表翻页或筛选而消失.
+    const latest = useFingerprintIntake(review?.id ?? null);
+    const selectedIntake = review && latest?.id === review.id ? latest : review;
 
     const openRule = (ruleID: number) => router.push(`/fingerprints/${ruleID}`);
 
@@ -137,20 +113,20 @@ export function FingerprintIntakesPage() {
             search={
                 <FilterBar
                     placeholder={t("fingerprints.intake.searchPlaceholder")}
-                    draft={query}
-                    onDraftChange={setQuery}
+                    draft={draft}
+                    onDraftChange={setDraft}
                     onSearch={setQuery}
                     mono
                 />
             }
-            refresh={intakesRes}
+            refresh={list}
             create={
                 <HeaderAction icon={FilePlus2} primary data-fp-intake-create-btn="" onClick={() => setCreateOpen(true)}>
                     {t("fingerprints.intake.create")}
                 </HeaderAction>
             }
             tabs={
-                <Segmented<IntakeFilter>
+                <Segmented<IntakeScope>
                     value={filter}
                     onChange={setFilter}
                     ariaLabel={t("fingerprints.intake.filter.label")}
@@ -158,36 +134,34 @@ export function FingerprintIntakesPage() {
                         {
                             value: "open",
                             label: t("fingerprints.intake.filter.open"),
-                            count: activeCount || undefined,
+                            count: openCount || undefined,
                         },
                         {
                             value: "pending",
                             label: t("fingerprints.intake.status.pending"),
-                            count: counts.pending || undefined,
+                            count: counts?.pending || undefined,
                         },
                         {
                             value: "authoring",
                             label: t("fingerprints.intake.status.authoring"),
-                            count: counts.authoring || undefined,
+                            count: counts?.authoring || undefined,
                         },
                         {
                             value: "installed",
                             label: t("fingerprints.intake.status.installed"),
-                            count: counts.installed || undefined,
+                            count: counts?.installed || undefined,
                         },
                         {
                             value: "rejected",
                             label: t("fingerprints.intake.status.rejected"),
-                            count: counts.rejected || undefined,
+                            count: counts?.rejected || undefined,
                         },
-                        { value: "all", label: t("common.all"), count: items.length || undefined },
+                        { value: "all", label: t("common.all"), count: total || undefined },
                     ]}
                 />
             }
         >
-            {intakesRes.error && items.length > 0 ? (
-                <InlineError message={intakesRes.error} onRetry={intakesRes.reload} />
-            ) : null}
+            {list.error && list.items.length > 0 ? <InlineError message={list.error} onRetry={list.reload} /> : null}
 
             <DataTable
                 columns={[
@@ -199,10 +173,10 @@ export function FingerprintIntakesPage() {
                     { key: "updated", header: t("fingerprints.intake.col.updated"), width: 120 },
                     { key: "action", header: t("common.actions"), width: 124, align: "right" },
                 ]}
-                list={listState}
+                list={list}
                 empty={
                     <IntakeEmpty
-                        total={items.length}
+                        total={total ?? 0}
                         open={filter === "open"}
                         query={query}
                         filterLabel={
@@ -215,17 +189,18 @@ export function FingerprintIntakesPage() {
                         noun={t("fingerprints.intake.noun")}
                         hint={t("fingerprints.intake.hint")}
                         onShowAll={() => {
+                            setDraft("");
                             setQuery("");
                             setFilter("all");
                         }}
                     />
                 }
             >
-                {paged.items.map((r) => (
+                {list.items.map((r) => (
                     <DataRow key={r.id} data-fp-intake-row={r.id}>
                         <TitleCell
                             title={<span className="font-mono text-xs font-medium">{r.name}</span>}
-                            onOpen={() => setReviewID(r.id)}
+                            onOpen={() => setReview(r)}
                         />
                         <TableCell>
                             <CategoryTag icon={FingerprintIcon}>{fingerprintCategoryLabel(t, r.category)}</CategoryTag>
@@ -258,7 +233,7 @@ export function FingerprintIntakesPage() {
                                 r.status === "pending" || r.status === "authoring"
                                     ? {
                                           label: t("fingerprints.intake.action.review"),
-                                          onSelect: () => setReviewID(r.id),
+                                          onSelect: () => setReview(r),
                                       }
                                     : r.status === "installed" &&
                                       r.installed_fingerprint_id > 0 && {
@@ -276,14 +251,14 @@ export function FingerprintIntakesPage() {
                     key={selectedIntake.id}
                     intake={selectedIntake}
                     onOpenChange={(open) => {
-                        if (!open) setReviewID(null);
+                        if (!open) setReview(null);
                     }}
                     onInstalled={(ruleID) => {
-                        setReviewID(null);
+                        setReview(null);
                         openRule(ruleID);
                     }}
                     onOpenRule={(ruleID) => {
-                        setReviewID(null);
+                        setReview(null);
                         openRule(ruleID);
                     }}
                 />
