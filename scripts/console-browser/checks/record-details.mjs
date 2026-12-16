@@ -81,11 +81,11 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
             );
         }
         await resize(1440, 900);
-        // The resource's one solid action copies its secret; the access card shows it in place on Show and drops it on Hide
+        // The resource's one solid action copies its secret (the title in the heading copies itself and is no action); the access card shows it in place on Show and drops it on Hide
         await open("/resources/701");
         await wait(`!!document.querySelector('[data-resource-access]')`, "the resource page");
         const solid = await evaluate(
-            `[...document.querySelectorAll('[data-main-surface] header button, [data-main-surface] header a:not(dl a)')].filter((b)=>b.getClientRects().length>0&&b.textContent.trim()).map((b)=>b.textContent.trim())`,
+            `[...document.querySelectorAll('[data-main-surface] header button:not(h1 button), [data-main-surface] header a:not(dl a)')].filter((b)=>b.getClientRects().length>0&&b.textContent.trim()).map((b)=>b.textContent.trim())`,
         );
         expect(
             JSON.stringify(solid) === JSON.stringify(["Resources", "Copy secret"]),
@@ -144,7 +144,7 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
             );
             const d = await evaluate(`(()=>{const m=${main};return {
                 bands:[...m.querySelectorAll('[data-band-head] h2')].map((h)=>h.firstChild.textContent.trim()),
-                solid:[...m.querySelectorAll('header button, header a:not(dl a)')].filter((b)=>b.getClientRects().length>0&&b.textContent.trim()).map((b)=>b.textContent.trim()),
+                solid:[...m.querySelectorAll('header button:not(h1 button), header a:not(dl a)')].filter((b)=>b.getClientRects().length>0&&b.textContent.trim()).map((b)=>b.textContent.trim()),
                 nav:[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href')),
                 text:m.innerText,
             }})()`);

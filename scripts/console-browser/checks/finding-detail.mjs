@@ -1,7 +1,7 @@
 // - a finding's detail page: the findings list opens it, it reads as a document: one page header whose title and facts (the
 //   organization among them) line up with the centred column below, the large seal stamped on that column's right end, its
 //   bands in that column: the
-//   numbered write-up (tables and code blocks in a readable measure, a wide table scrolling inside its own box), boundaries,
+//   numbered write-up (the full column width, its tables and code blocks kept, a wide table scrolling inside its own box), boundaries,
 //   derivation, affected assets (each opening the asset) and the remark; a finding with none of them shows the write-up band
 //   only, holding one quiet row; at 390 nothing overflows the page;
 import assert from "node:assert/strict";
@@ -47,7 +47,6 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
                 tables:md?md.querySelectorAll('table').length:0,
                 code:md?md.querySelectorAll('pre').length:0,
                 measure:md?Math.round(r(md).width):0,
-                measureCap:md?Math.round(parseFloat(getComputedStyle(md.closest('[data-md-sections]')??md).maxWidth)||0):0,
                 tableScroll:wrap?wrap.scrollWidth-wrap.clientWidth:null,
                 assets:[...main.querySelectorAll('[data-band] a[href^="/assets/"]')].map((a)=>a.getAttribute('href')),
                 pageOverflow:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth,
@@ -95,12 +94,8 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
         );
         expect(f.tables === 1 && f.code === 1, `${at}: the write-up keeps its table and code block`);
         expect(
-            f.measure > 0 &&
-                f.measureCap > 0 &&
-                !!f.paper &&
-                f.measure <= f.measureCap &&
-                f.measure >= Math.min(f.paper.width, f.measureCap) - 40,
-            `${at}: the write-up fills the page width less its section gutter, up to a readable measure (${f.measure}px; paper ${f.paper?.width}px, measure ${f.measureCap}px)`,
+            f.measure > 0 && !!f.paper && f.measure <= f.paper.width && f.measure >= f.paper.width - 40,
+            `${at}: the write-up fills the page width less its section gutter (${f.measure}px; paper ${f.paper?.width}px)`,
         );
         expect(
             JSON.stringify(f.assets) === JSON.stringify(["/assets/9001", "/assets/9002"]),
