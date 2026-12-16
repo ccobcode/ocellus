@@ -39,20 +39,7 @@ func (fingerprintValidateIn) RefineSchema(s *jsonschema.Schema) {
 }
 
 func (p *Plugin) registerFingerprintTools(r *rt.Registrar) rt.ToolDef {
-	r.AddTool("fingerprint_search", rt.TypedTool(rt.ToolDef{
-		Description: "List asset fingerprint DSL rules.",
-		ReadOnly:    true,
-	}, func(ctx context.Context, _ rt.ToolEnv, in fingerprintSearchIn) rt.ToolResult {
-		page, err := p.deps.Assets.ListFingerprints(ctx, asset.FingerprintFilter{
-			Query:    in.Query,
-			Category: in.Category,
-			Limit:    in.Limit,
-		})
-		if err != nil {
-			return rt.ErrorResult("%v", err)
-		}
-		return jsonResult(page)
-	}))
+	r.AddTool("fingerprint_search", p.fingerprintSearchTool())
 
 	r.AddTool("fingerprint_intake_upsert", p.fingerprintIntakeUpsertTool())
 	r.MarkBase("fingerprint_intake_upsert")
@@ -61,6 +48,24 @@ func (p *Plugin) registerFingerprintTools(r *rt.Registrar) rt.ToolDef {
 	validateTool := p.fingerprintValidateTool()
 	r.AddTool("fingerprint_validate", validateTool)
 	return validateTool
+}
+
+func (p *Plugin) fingerprintSearchTool() rt.ToolDef {
+	return rt.TypedTool(rt.ToolDef{
+		Description: "Search the installed asset fingerprint rules (boolean asset DSL) by keyword or category.",
+		ReadOnly:    true,
+	}, func(ctx context.Context, _ rt.ToolEnv, in fingerprintSearchIn) rt.ToolResult {
+		page, err := p.deps.Assets.ListFingerprints(ctx, asset.FingerprintFilter{
+			Query:    in.Query,
+			Category: in.Category,
+			Limit:    in.Limit,
+			Offset:   in.Offset,
+		})
+		if err != nil {
+			return rt.ErrorResult("%v", err)
+		}
+		return jsonResult(page)
+	})
 }
 
 func (p *Plugin) fingerprintIntakeUpsertTool() rt.ToolDef {

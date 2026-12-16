@@ -11,6 +11,7 @@ import (
 	rt "github.com/ccobcode/ocellus/runtime"
 
 	"github.com/ccobcode/ocellus/internal/asset"
+	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/organization"
 )
 
@@ -78,5 +79,44 @@ func TestFingerprintLearningToolsAndAuthorRole(t *testing.T) {
 	badJSON, _ := json.Marshal(badDraft)
 	if err := role.Form.Validate(ctx, badJSON); err == nil {
 		t.Fatal("expected invalid DSL rejected by Form.Validate")
+	}
+}
+
+// fingerprint_search pages like the other *_search tools: limit and offset walk the matches, total counts them all.
+func TestFingerprintSearchPagesWithOffset(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t, harnessOptions{})
+	tag := fmt.Sprintf("pagefp%d", time.Now().UnixNano())
+	for i := 1; i <= 3; i++ {
+		if _, err := h.svc.Assets.CreateFingerprint(ctx, journal.User("admin"), asset.Fingerprint{
+			Name: fmt.Sprintf("%s-%d", tag, i), Category: "framework", RuleDSL: fmt.Sprintf(`http.header="X-%s-%d"`, tag, i), Enabled: true,
+		}); err != nil {
+			t.Fatalf("create fingerprint %d: %v", i, err)
+		}
+	}
+	env := &stubToolEnv{sessionID: 5, workspaceID: h.org(t, "FingerprintSearch").ID, outputLimit: 8000}
+	var seen []string
+	for offset := 0; offset < 3; offset++ {
+		res := call(t, h.p.fingerprintSearchTool(), env, map[string]any{"query": tag, "limit": 1, "offset": offset})
+		var page struct {
+			Items []asset.Fingerprint `json:"items"`
+			Total int                 `json:"total"`
+		}
+		decode(t, "fingerprint_search", res.Output, res.IsError, &page)
+		if page.Total != 3 || len(page.Items) != 1 {
+			t.Fatalf("offset %d: total=%d items=%d, want total 3 with one item", offset, page.Total, len(page.Items))
+		}
+		seen = append(seen, page.Items[0].Name)
+	}
+	if seen[0] == seen[1] || seen[1] == seen[2] || seen[0] == seen[2] {
+		t.Fatalf("offsets 0..2 returned %v, want three different rules", seen)
+	}
+	res := call(t, h.p.fingerprintSearchTool(), env, map[string]any{"query": tag, "limit": 1, "offset": 3})
+	var past struct {
+		Items []asset.Fingerprint `json:"items"`
+	}
+	decode(t, "fingerprint_search past the end", res.Output, res.IsError, &past)
+	if len(past.Items) != 0 {
+		t.Fatalf("offset past the end returned %d items, want none", len(past.Items))
 	}
 }

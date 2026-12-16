@@ -214,7 +214,8 @@ type pathUpsertIn struct {
 type fingerprintSearchIn struct {
 	Query    string `json:"query,omitempty" jsonschema:"Keywords on fingerprint rule name or key; space-separated, a record matching any keyword is listed, more matches first"`
 	Category string `json:"category,omitempty" jsonschema:"Filter by fingerprint category"`
-	Limit    int    `json:"limit,omitempty" jsonschema:"Maximum rules to return"`
+	Limit    int    `json:"limit,omitempty" jsonschema:"Maximum rules to return (default 50)"`
+	Offset   int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
 }
 
 type resourceSearchIn struct {
