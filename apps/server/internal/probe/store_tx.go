@@ -63,7 +63,7 @@ func insertProbeTx(ctx context.Context, tx *journal.Tx, in newProbe) (Probe, err
 	var id int64
 	err := tx.QueryRowContext(ctx, `
 		INSERT INTO probes (organization_id, resource_id, resource_kind, created_by_kind, created_by_id, created_by_team_id,
-			created_by_label, bridge_id, bridge_generation, requested_bridge_id, route, target_node_id, cause_journal_id, remark,
+			created_by_label, bridge_id, bridge_generation, requested_bridge_id, route, assigned_node_id, cause_journal_id, remark,
 			target_host_id, target_network_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $16)
 		RETURNING id`,
@@ -116,7 +116,7 @@ func setPlanTx(ctx context.Context, tx *journal.Tx, id int64, plan RoutePlan, re
 		gen = sql.NullInt64{Int64: plan.BridgeGeneration, Valid: true}
 	}
 	_, err := tx.ExecContext(ctx, `
-		UPDATE probes SET bridge_id = $2, bridge_generation = $3, route = $4::jsonb, target_node_id = $5,
+		UPDATE probes SET bridge_id = $2, bridge_generation = $3, route = $4::jsonb, assigned_node_id = $5,
 			node_id = CASE WHEN $6 THEN NULL ELSE node_id END,
 			status = CASE WHEN $6 THEN 'queued' ELSE status END,
 			lease_expires_at = CASE WHEN $6 THEN NULL ELSE lease_expires_at END,
@@ -152,7 +152,7 @@ func finishTx(ctx context.Context, tx *journal.Tx, id int64, status string, resu
 }
 
 func sameRoute(p Probe, plan RoutePlan) bool {
-	if !sameID(p.TargetNodeID, plan.EntryNodeID) || !sameID(p.BridgeID, plan.BridgeID) ||
+	if !sameID(p.AssignedNodeID, plan.EntryNodeID) || !sameID(p.BridgeID, plan.BridgeID) ||
 		!sameID(p.TargetHostID, &plan.TargetHostID) || !sameID(p.TargetNetworkID, &plan.TargetNetworkID) {
 		return false
 	}
@@ -187,7 +187,7 @@ func sameID(a, b *int64) bool {
 }
 
 func routeDetail(bridgeID, nodeID *int64) map[string]any {
-	return map[string]any{"bridge_id": bridgeID, "target_node_id": nodeID}
+	return map[string]any{"bridge_id": bridgeID, "assigned_node_id": nodeID}
 }
 
 func ids(rows *sql.Rows, err error) ([]int64, error) {

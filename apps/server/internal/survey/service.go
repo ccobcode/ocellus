@@ -763,7 +763,7 @@ func (s *Service) excludeClaimed(ctx context.Context, t Task) (int64, bool, erro
 }
 
 func (s *Service) routeClaimed(ctx context.Context, nodeID int64, t Task, org int64, routes map[routeTarget]Route) (Task, bool, error) {
-	if s.routes == nil || t.TargetNodeID == nil || !routed(t) {
+	if s.routes == nil || t.AssignedNodeID == nil || !routed(t) {
 		return t, true, nil
 	}
 	rt := routeTarget{networkID: t.NetworkID, organizationID: org}
@@ -802,7 +802,7 @@ func (s *Service) routeClaimed(ctx context.Context, nodeID int64, t Task, org in
 
 func sameRoute(t Task, r Route) bool {
 	target, bridge, gen, steps := routeColumns(r)
-	return sameID(t.TargetNodeID, target) && sameID(t.BridgeID, bridge) && sameID(t.BridgeGeneration, gen) && sameSteps(t.Route, json.RawMessage(steps))
+	return sameID(t.AssignedNodeID, target) && sameID(t.BridgeID, bridge) && sameID(t.BridgeGeneration, gen) && sameSteps(t.Route, json.RawMessage(steps))
 }
 
 // sameSteps 按解析后的结构比较路线 JSON, 屏蔽 jsonb 与 Go 序列化的键序差异.

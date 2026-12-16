@@ -42,7 +42,7 @@ func (s *Service) Claim(ctx context.Context, nodeID int64, limit int) ([]nodeapi
 }
 
 func (s *Service) claim(ctx context.Context, executor int64, limit int) ([]Probe, error) {
-	cond := "target_node_id = $1"
+	cond := "assigned_node_id = $1"
 	var out []Probe
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		rows, err := scanProbes(tx.QueryContext(ctx, `
@@ -133,7 +133,7 @@ func (s *Service) prepare(ctx context.Context, p Probe, executor int64) (nodeapi
 
 // stickyExecutor 保持抬升计划 (Lifted) 的原锁定公网节点, 避免编号更小的新公网节点上线时触发批量改道.
 func (s *Service) stickyExecutor(ctx context.Context, p Probe, plan *RoutePlan) error {
-	if !plan.Lifted || p.TargetNodeID == nil {
+	if !plan.Lifted || p.AssignedNodeID == nil {
 		return nil
 	}
 	nodes, err := s.topo.ListNodes(ctx)
@@ -141,7 +141,7 @@ func (s *Service) stickyExecutor(ctx context.Context, p Probe, plan *RoutePlan) 
 		return err
 	}
 	for _, n := range nodes {
-		if n.ID == *p.TargetNodeID && n.Active && n.Online && max(n.NetworkID, publicNetID) == publicNetID {
+		if n.ID == *p.AssignedNodeID && n.Active && n.Online && max(n.NetworkID, publicNetID) == publicNetID {
 			id := n.ID
 			plan.EntryNodeID, plan.EntryNodeName = &id, n.Name
 			return nil
@@ -192,7 +192,7 @@ func (s *Service) rerouteClaimed(ctx context.Context, actor journal.Actor, p Pro
 			return err
 		}
 		tx.Record(probeEntry(cur, journal.OpRerouted, actor, map[string]any{
-			"from": routeDetail(cur.BridgeID, cur.TargetNodeID), "to": routeDetail(plan.BridgeID, plan.EntryNodeID),
+			"from": routeDetail(cur.BridgeID, cur.AssignedNodeID), "to": routeDetail(plan.BridgeID, plan.EntryNodeID),
 			"cause": "claim: " + why}))
 		if !keep {
 			tx.Record(probeEntry(cur, journal.OpRequeued, actor, map[string]any{"reason": why, "refund": true, "attempt": max(cur.Attempts-1, 0), "executor": journal.ID(executor)}))
@@ -391,11 +391,11 @@ func stranded(queued []Probe, nodes []OnlineNode, now time.Time) []Probe {
 	}
 	var out []Probe
 	for _, p := range queued {
-		if p.TargetNodeID == nil {
+		if p.AssignedNodeID == nil {
 			out = append(out, p)
 			continue
 		}
-		n, ok := byID[*p.TargetNodeID]
+		n, ok := byID[*p.AssignedNodeID]
 		if ok && n.Active && (n.Online || (!n.LastSeenAt.IsZero() && now.Sub(n.LastSeenAt) < strandedGrace)) {
 			continue
 		}

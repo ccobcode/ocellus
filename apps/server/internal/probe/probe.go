@@ -107,7 +107,7 @@ type Probe struct {
 	// resourceFingerprint 记录领取时的资源指纹, 结算时用于检测资源是否被并发修改.
 	resourceFingerprint string
 	Route               json.RawMessage `json:"route"`
-	TargetNodeID        *int64          `json:"target_node_id,omitempty"`
+	AssignedNodeID      *int64          `json:"assigned_node_id,omitempty"`
 	NodeID              *int64          `json:"node_id,omitempty"`
 	LeaseExpiresAt      *time.Time      `json:"lease_expires_at,omitempty"`
 	Attempts            int             `json:"attempts"`

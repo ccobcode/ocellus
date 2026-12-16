@@ -923,7 +923,7 @@ export interface Probe {
     created_by_id?: string;
     bridge_name?: string;
     route: BridgeHop[];
-    target_node_id?: number;
+    assigned_node_id?: number;
     node_id?: number;
     node_name?: string;
     lease_expires_at?: string;
@@ -1400,7 +1400,7 @@ export interface NodeTask {
     node_id?: number;
     node_name?: string;
     /** 指定的执行节点 (路线起点); 为空时由目标平面任意在线节点领取. */
-    target_node_id?: number;
+    assigned_node_id?: number;
     route?: { kind: string; host?: string; address?: string }[];
     attempts: number;
     lease_expires_at?: string;

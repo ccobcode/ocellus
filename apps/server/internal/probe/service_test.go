@@ -340,7 +340,7 @@ func (h *probeHarness) insertRunningTo(t *testing.T, resource ResourceMeta, atte
 	}
 	if err := h.db.QueryRowContext(context.Background(), `
 		INSERT INTO probes (organization_id, resource_id, resource_kind, created_by_kind, created_by_id, status, attempts,
-			lease_expires_at, started_at, claimed_at, bridge_id, bridge_generation, target_network_id, target_node_id, node_id, resource_fingerprint)
+			lease_expires_at, started_at, claimed_at, bridge_id, bridge_generation, target_network_id, assigned_node_id, node_id, resource_fingerprint)
 		VALUES ($1, $2, $3, 'session', '42', 'running', $4, now() + interval '60 seconds', now(), now(), $5, $6, $7, $8, $8, 'fp-1') RETURNING id`,
 		h.org, resource.ID, resource.Kind, attempts, bridgeID, g, target, exec).Scan(&id); err != nil {
 		t.Fatal(err)
@@ -363,7 +363,7 @@ func TestServiceTriggerIsAtomicWithItsMaterialization(t *testing.T) {
 		Hops: []testHop{{Kind: "node", NodeID: n.ID}}})
 	busy := h.resource(t, ResourceMeta{Kind: "postgresql", Address: "10.20.0.9:5432", SourceResourceID: &oss})
 	target := h.resource(t, ResourceMeta{Kind: "postgresql", Address: "127.0.0.1:5432", HostID: &bastion, SourceResourceID: &sshInner})
-	if _, err := h.db.ExecContext(ctx, `INSERT INTO probes (organization_id, resource_id, resource_kind, target_node_id) VALUES ($1, $2, 'postgresql', $3)`,
+	if _, err := h.db.ExecContext(ctx, `INSERT INTO probes (organization_id, resource_id, resource_kind, assigned_node_id) VALUES ($1, $2, 'postgresql', $3)`,
 		h.org, busy.ID, n.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -391,8 +391,8 @@ func TestServiceTriggerIsAtomicWithItsMaterialization(t *testing.T) {
 	if p.CreatedByKind != "session" || p.CreatedByID != "42" || p.CreatedByTeamID != 7 || p.CreatedByLabel != "task:9:1" {
 		t.Fatalf("the probe must keep its originator, got %+v", p)
 	}
-	if p.TargetNodeID == nil || *p.TargetNodeID != n.ID {
-		t.Fatalf("a node-anchored foothold locks the probe to its node, got %+v", p.TargetNodeID)
+	if p.AssignedNodeID == nil || *p.AssignedNodeID != n.ID {
+		t.Fatalf("a node-anchored foothold locks the probe to its node, got %+v", p.AssignedNodeID)
 	}
 	if err := h.db.QueryRowContext(ctx, `SELECT count(*) FROM resource_routes WHERE resource_id = $1`, target.ID).Scan(&routeCount); err != nil || routeCount != 0 {
 		t.Fatalf("a computed route is never pinned onto the resource, got %d (%v)", routeCount, err)
@@ -419,7 +419,7 @@ func TestServiceClaimRevalidatesTheRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.TargetNodeID == nil || *p.TargetNodeID != n.ID || p.BridgeGeneration == nil || *p.BridgeGeneration != 1 {
+	if p.AssignedNodeID == nil || *p.AssignedNodeID != n.ID || p.BridgeGeneration == nil || *p.BridgeGeneration != 1 {
 		t.Fatalf("the public probe must go through the default node bridge, got %+v", p)
 	}
 
@@ -855,14 +855,14 @@ func TestServiceReplanStrandedMovesCenterQueuedProbesToANode(t *testing.T) {
 		VALUES ($1, $2, 'anthropic', 'session', '42') RETURNING id`, h.org, resource.ID).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	if got := h.probe(t, id); got.Status != StatusQueued || got.TargetNodeID != nil {
+	if got := h.probe(t, id); got.Status != StatusQueued || got.AssignedNodeID != nil {
 		t.Fatalf("a probe queued by the center has no entry node, got %+v", got)
 	}
 	if err := h.svc.replanStranded(ctx); err != nil {
 		t.Fatal(err)
 	}
 	got := h.probe(t, id)
-	if got.Status != StatusQueued || got.TargetNodeID == nil || *got.TargetNodeID != n.ID {
+	if got.Status != StatusQueued || got.AssignedNodeID == nil || *got.AssignedNodeID != n.ID {
 		t.Fatalf("the stranded probe must move to the online public node %d, got %+v", n.ID, got)
 	}
 	if err := h.svc.replanStranded(ctx); err != nil {
@@ -1267,8 +1267,8 @@ func TestStrandedSelectsProbesOfLongOfflineNodes(t *testing.T) {
 		{ID: 3, Active: true, LastSeenAt: now.Add(-strandedGrace - time.Second)},
 		{ID: 4, Active: false, Online: true},
 	}
-	queued := []Probe{{ID: 11, TargetNodeID: id(1)}, {ID: 12, TargetNodeID: id(2)}, {ID: 13, TargetNodeID: id(3)}, {ID: 14, TargetNodeID: id(4)},
-		{ID: 15, TargetNodeID: id(5)}, {ID: 16}}
+	queued := []Probe{{ID: 11, AssignedNodeID: id(1)}, {ID: 12, AssignedNodeID: id(2)}, {ID: 13, AssignedNodeID: id(3)}, {ID: 14, AssignedNodeID: id(4)},
+		{ID: 15, AssignedNodeID: id(5)}, {ID: 16}}
 	var got []int64
 	for _, p := range stranded(queued, nodes, now) {
 		got = append(got, p.ID)

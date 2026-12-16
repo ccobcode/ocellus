@@ -484,7 +484,7 @@ func (e *env) member(org, hostID int64) bool {
 
 // lockTo 把任务锁定给节点 (节点在别的平面上时只领得到锁定给它的任务).
 func (e *env) lockTo(taskID, nodeID int64) {
-	e.exec(`UPDATE node_tasks SET target_node_id = $2 WHERE id = $1`, taskID, nodeID)
+	e.exec(`UPDATE node_tasks SET assigned_node_id = $2 WHERE id = $1`, taskID, nodeID)
 }
 
 func (e *env) claim(nodeID, networkID int64) []Task {
@@ -818,7 +818,7 @@ func TestRunRelocksQueuedTasksWithoutAnyClaim(t *testing.T) {
 		t.Helper()
 		deadline := time.Now().Add(5 * time.Second)
 		for time.Now().Before(deadline) {
-			if cur := e.task(task.ID); cur.TargetNodeID != nil && *cur.TargetNodeID == want {
+			if cur := e.task(task.ID); cur.AssignedNodeID != nil && *cur.AssignedNodeID == want {
 				return
 			}
 			time.Sleep(20 * time.Millisecond)
@@ -843,7 +843,7 @@ func TestClaimReroutesAStaleRouteWithoutCountingTheAttempt(t *testing.T) {
 	e.svc.RouteSoon()
 	e.svc.routeQueued(e.ctx)
 	task := e.task(e.onlyTask(reg.Survey.ID).ID)
-	if task.TargetNodeID == nil || *task.TargetNodeID != n1 || task.BridgeGeneration == nil || *task.BridgeGeneration != 1 {
+	if task.AssignedNodeID == nil || *task.AssignedNodeID != n1 || task.BridgeGeneration == nil || *task.BridgeGeneration != 1 {
 		t.Fatalf("routed task = %+v", task)
 	}
 
@@ -853,7 +853,7 @@ func TestClaimReroutesAStaleRouteWithoutCountingTheAttempt(t *testing.T) {
 		t.Fatalf("n1 got the stale task: %+v", got)
 	}
 	cur := e.task(task.ID)
-	if cur.Status != StatusQueued || cur.Attempts != 0 || *cur.TargetNodeID != n2 || *cur.BridgeGeneration != 2 {
+	if cur.Status != StatusQueued || cur.Attempts != 0 || *cur.AssignedNodeID != n2 || *cur.BridgeGeneration != 2 {
 		t.Fatalf("rerouted task = %+v", cur)
 	}
 	got := e.claim(n2, entryNet)
@@ -1259,10 +1259,10 @@ func TestNonPublicTasksArePerOrganizationAndRoutedForIt(t *testing.T) {
 	e.routes.setFor(b, local, Route{Reachable: true, EntryNodeID: nb, BridgeID: &bb, BridgeGeneration: 1, Steps: json.RawMessage(`[{"hop":1}]`)})
 	e.svc.RouteSoon()
 	e.svc.routeQueued(e.ctx)
-	if got := e.task(ta.ID); got.TargetNodeID == nil || *got.TargetNodeID != na || got.BridgeID == nil || *got.BridgeID != ba {
+	if got := e.task(ta.ID); got.AssignedNodeID == nil || *got.AssignedNodeID != na || got.BridgeID == nil || *got.BridgeID != ba {
 		t.Fatalf("organization a's task must take a's route, got %+v", got)
 	}
-	if got := e.task(tb.ID); got.TargetNodeID == nil || *got.TargetNodeID != nb || got.BridgeID == nil || *got.BridgeID != bb {
+	if got := e.task(tb.ID); got.AssignedNodeID == nil || *got.AssignedNodeID != nb || got.BridgeID == nil || *got.BridgeID != bb {
 		t.Fatalf("organization b's task must take b's route, got %+v", got)
 	}
 }

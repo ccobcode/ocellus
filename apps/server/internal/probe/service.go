@@ -289,7 +289,7 @@ func (s *Service) Trigger(ctx context.Context, actor journal.Actor, in TriggerIn
 		}
 		tx.Record(probeEntry(p, journal.OpCreated, actor, map[string]any{
 			"resource_id": p.ResourceID, "bridge_id": p.BridgeID, "requested_bridge_id": p.RequestedBridgeID,
-			"target_node_id": p.TargetNodeID, "auto": in.CauseJournalID > 0}))
+			"assigned_node_id": p.AssignedNodeID, "auto": in.CauseJournalID > 0}))
 		return nil
 	})
 	if err != nil {
@@ -338,7 +338,7 @@ func (s *Service) Replan(ctx context.Context, actor journal.Actor, probeID int64
 		}
 		rewritten = true
 		tx.Record(probeEntry(cur, journal.OpRerouted, actor, map[string]any{
-			"from": routeDetail(cur.BridgeID, cur.TargetNodeID), "to": routeDetail(plan.BridgeID, plan.EntryNodeID), "cause": cause}))
+			"from": routeDetail(cur.BridgeID, cur.AssignedNodeID), "to": routeDetail(plan.BridgeID, plan.EntryNodeID), "cause": cause}))
 		return nil
 	})
 	if err == nil && rewritten {
@@ -443,7 +443,7 @@ func (s *Service) HostsLeavingTx(ctx context.Context, tx *journal.Tx, orgID int6
 
 // ReplanNode 重算锁定于 nodeID 的排队探针 (节点变更, 吊销或删除反应).
 func (s *Service) ReplanNode(ctx context.Context, actor journal.Actor, nodeID int64, cause string) error {
-	queued, err := ids(s.store.db.QueryContext(ctx, `SELECT id FROM probes WHERE status = 'queued' AND target_node_id = $1 ORDER BY id`, nodeID))
+	queued, err := ids(s.store.db.QueryContext(ctx, `SELECT id FROM probes WHERE status = 'queued' AND assigned_node_id = $1 ORDER BY id`, nodeID))
 	if err != nil {
 		return err
 	}

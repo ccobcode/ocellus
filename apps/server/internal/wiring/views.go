@@ -299,8 +299,8 @@ func (s *Services) ProbeViews(ctx context.Context, items []probe.Probe) ([]Probe
 		switch {
 		case p.NodeID != nil:
 			out[i].NodeName = nodes[*p.NodeID]
-		case p.TargetNodeID != nil:
-			out[i].NodeName = nodes[*p.TargetNodeID]
+		case p.AssignedNodeID != nil:
+			out[i].NodeName = nodes[*p.AssignedNodeID]
 		}
 	}
 	return out, nil

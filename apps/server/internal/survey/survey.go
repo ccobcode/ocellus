@@ -174,7 +174,7 @@ type Filter struct {
 }
 
 // Task 表示下发给节点执行的 ip 或 domain 任务.
-// TargetNodeID 非空时锁定至该入口节点并经 Route 跳转, 为空时由目标平面驻场节点领取.
+// AssignedNodeID 非空时锁定至该入口节点并经 Route 跳转, 为空时由目标平面驻场节点领取.
 type Task struct {
 	ID               int64           `json:"id"`
 	NetworkID        int64           `json:"network_id"`
@@ -182,7 +182,7 @@ type Task struct {
 	Kind             string          `json:"kind"`
 	Payload          nodeapi.Payload `json:"payload"`
 	NodeID           *int64          `json:"node_id,omitempty"`
-	TargetNodeID     *int64          `json:"target_node_id,omitempty"`
+	AssignedNodeID   *int64          `json:"assigned_node_id,omitempty"`
 	BridgeID         *int64          `json:"bridge_id,omitempty"`
 	BridgeGeneration *int64          `json:"bridge_generation,omitempty"`
 	Route            json.RawMessage `json:"route"`

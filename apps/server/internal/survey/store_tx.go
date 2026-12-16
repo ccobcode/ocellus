@@ -118,7 +118,7 @@ func (st *store) claimTx(ctx context.Context, tx *journal.Tx, nodeID, networkID 
 			lease_expires_at = now() + $3::interval, started_at = COALESCE(started_at, now())
 		WHERE id IN (
 			SELECT id FROM node_tasks
-			WHERE status = 'queued' AND (target_node_id = $1 OR (target_node_id IS NULL AND network_id = $4))
+			WHERE status = 'queued' AND (assigned_node_id = $1 OR (assigned_node_id IS NULL AND network_id = $4))
 			ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $2
 		)
 		RETURNING id`, nodeID, max(limit, 1), leaseInterval, networkID)
@@ -417,11 +417,11 @@ func routeColumns(r Route) (target, bridge, generation *int64, steps string) {
 func (st *store) routeNetwork(ctx context.Context, rt routeTarget, r Route) (int64, error) {
 	target, bridge, gen, steps := routeColumns(r)
 	res, err := st.db.ExecContext(ctx, `
-		UPDATE node_tasks t SET target_node_id = $2, bridge_id = $3, bridge_generation = $4, route = $5::jsonb
+		UPDATE node_tasks t SET assigned_node_id = $2, bridge_id = $3, bridge_generation = $4, route = $5::jsonb
 		WHERE t.status = 'queued' AND t.kind = 'ip' AND t.network_id = $1
 		  AND EXISTS (SELECT 1 FROM survey_node_tasks l JOIN surveys s ON s.id = l.survey_id
 			WHERE l.node_task_id = t.id AND s.organization_id = $6 AND s.status IN `+activeStatuses+`)
-		  AND (t.target_node_id IS DISTINCT FROM $2 OR t.bridge_id IS DISTINCT FROM $3 OR t.bridge_generation IS DISTINCT FROM $4
+		  AND (t.assigned_node_id IS DISTINCT FROM $2 OR t.bridge_id IS DISTINCT FROM $3 OR t.bridge_generation IS DISTINCT FROM $4
 			OR t.route <> $5::jsonb)`,
 		rt.networkID, target, bridge, gen, steps, rt.organizationID)
 	if err != nil {
@@ -434,7 +434,7 @@ func (st *store) routeNetwork(ctx context.Context, rt routeTarget, r Route) (int
 func (st *store) rerouteClaimed(ctx context.Context, nodeID, taskID int64, r Route, keep bool) (Task, error) {
 	target, bridge, gen, steps := routeColumns(r)
 	t, err := scanTask(st.db.QueryRowContext(ctx, `
-		UPDATE node_tasks t SET target_node_id = $3, bridge_id = $4, bridge_generation = $5, route = $6::jsonb,
+		UPDATE node_tasks t SET assigned_node_id = $3, bridge_id = $4, bridge_generation = $5, route = $6::jsonb,
 			status = CASE WHEN $7 THEN t.status ELSE 'queued' END,
 			node_id = CASE WHEN $7 THEN t.node_id END,
 			lease_expires_at = CASE WHEN $7 THEN t.lease_expires_at END,

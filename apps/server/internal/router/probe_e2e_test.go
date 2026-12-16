@@ -342,7 +342,7 @@ func TestNetworksProbeRulesAndRealNodeProbeE2E(t *testing.T) {
 		t.Fatalf("secondary loopback resource explicit bridge override = %d %+v, want Reachable=true via localBridge #%d", code, secPlan, localBridge.ID)
 	}
 
-	// 6. Revoking a private-network node must fail its unreachable private probe instead of dropping target_node_id to public nodes.
+	// 6. Revoking a private-network node must fail its unreachable private probe instead of dropping assigned_node_id to public nodes.
 	privNode, privToken := createNode(t, e, fmt.Sprintf("corp-node-%d", time.Now().UnixNano()))
 	if code := e.do(t, "PUT", fmt.Sprintf("/api/v1/nodes/%d", privNode.ID), map[string]any{"network_id": corpNet.ID}, nil); code != http.StatusOK {
 		t.Fatalf("bind corp node network = %d", code)

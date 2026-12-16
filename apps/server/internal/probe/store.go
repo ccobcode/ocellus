@@ -31,7 +31,7 @@ func newStore(db *sql.DB) *store { return &store{db: db} }
 
 const probeCols = `
 	p.id, p.key, p.organization_id, p.resource_id, p.resource_kind, p.created_by_id,
-	p.bridge_id, p.route, p.target_node_id, p.node_id, p.lease_expires_at, p.attempts,
+	p.bridge_id, p.route, p.assigned_node_id, p.node_id, p.lease_expires_at, p.attempts,
 	p.progress, p.result, p.error, p.started_at, p.finished_at, p.status, p.remark, p.created_at, p.updated_at,
 	p.created_by_kind, p.created_by_team_id, p.created_by_label, p.requested_bridge_id, p.bridge_generation, p.cause_journal_id,
 	p.claimed_at, p.resource_fingerprint, p.target_host_id, p.target_network_id`
@@ -41,7 +41,7 @@ func scanProbe(scan func(...any) error) (Probe, error) {
 	var routeRaw, progressRaw, resultRaw []byte
 	err := scan(
 		&p.ID, &p.Key, &p.OrganizationID, &p.ResourceID, &p.ResourceKind, &p.CreatedByID,
-		&p.BridgeID, &routeRaw, &p.TargetNodeID, &p.NodeID, &p.LeaseExpiresAt, &p.Attempts,
+		&p.BridgeID, &routeRaw, &p.AssignedNodeID, &p.NodeID, &p.LeaseExpiresAt, &p.Attempts,
 		&progressRaw, &resultRaw, &p.Error, &p.StartedAt, &p.FinishedAt, &p.Status, &p.Remark, &p.CreatedAt, &p.UpdatedAt,
 		&p.CreatedByKind, &p.CreatedByTeamID, &p.CreatedByLabel, &p.RequestedBridgeID, &p.BridgeGeneration, &p.CauseJournalID,
 		&p.ClaimedAt, &p.resourceFingerprint, &p.TargetHostID, &p.TargetNetworkID,

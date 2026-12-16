@@ -177,7 +177,7 @@ func wireTask(ctx context.Context, d Deps, t survey.Task, netKeys map[int64]stri
 		netKeys[out.NetworkID] = key
 	}
 	out.NetworkKey = key
-	if t.TargetNodeID != nil {
+	if t.AssignedNodeID != nil {
 		// 仅使用领取期重算的原始点链 RawRoute, 已存储的 Route 经口令脱敏无法用于拨号.
 		raw := t.RawRoute
 		if len(raw) == 0 && len(t.Route) > 0 && string(t.Route) != "[]" {
@@ -188,7 +188,7 @@ func wireTask(ctx context.Context, d Deps, t survey.Task, netKeys map[int64]stri
 			if err := json.Unmarshal(raw, &points); err != nil {
 				return out, fmt.Errorf("read the route: %w", err)
 			}
-			hops, err := d.Bridges.AssembleRoute(ctx, *t.TargetNodeID, points, out.NetworkID, out.NetworkKey)
+			hops, err := d.Bridges.AssembleRoute(ctx, *t.AssignedNodeID, points, out.NetworkID, out.NetworkKey)
 			if err != nil {
 				return out, fmt.Errorf("assemble the route: %w", err)
 			}

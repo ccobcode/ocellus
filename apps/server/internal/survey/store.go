@@ -175,7 +175,7 @@ func (st *store) unsettled(ctx context.Context) ([]Survey, error) {
 		AND c.total > 0 AND c.queued = 0 AND c.running = 0`)
 }
 
-const taskCols = `t.id, t.network_id, t.key, t.kind, t.payload, t.node_id, t.target_node_id, t.bridge_id, t.bridge_generation, t.route,
+const taskCols = `t.id, t.network_id, t.key, t.kind, t.payload, t.node_id, t.assigned_node_id, t.bridge_id, t.bridge_generation, t.route,
 	t.lease_expires_at, t.claimed_at, t.attempts, t.progress, t.result, t.error, t.started_at, t.finished_at, t.status, t.created_at, t.updated_at`
 
 const taskFrom = `node_tasks t`
@@ -183,7 +183,7 @@ const taskFrom = `node_tasks t`
 func scanTask(scan func(...any) error) (Task, error) {
 	var t Task
 	var payload, route, progress, result []byte
-	err := scan(&t.ID, &t.NetworkID, &t.Key, &t.Kind, &payload, &t.NodeID, &t.TargetNodeID, &t.BridgeID, &t.BridgeGeneration, &route,
+	err := scan(&t.ID, &t.NetworkID, &t.Key, &t.Kind, &payload, &t.NodeID, &t.AssignedNodeID, &t.BridgeID, &t.BridgeGeneration, &route,
 		&t.LeaseExpiresAt, &t.ClaimedAt, &t.Attempts, &progress, &result, &t.Error, &t.StartedAt, &t.FinishedAt, &t.Status, &t.CreatedAt, &t.UpdatedAt)
 	if err != nil {
 		return t, err
