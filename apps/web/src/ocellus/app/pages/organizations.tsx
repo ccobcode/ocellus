@@ -46,6 +46,7 @@ import {
     Plus,
     Radar,
     Server,
+    Sparkles,
     Split,
     Trash2,
 } from "lucide-react";
@@ -67,6 +68,7 @@ import { useRouter } from "@/navigation";
 import { organizationSectionIcon, organizationSectionLabel } from "@/ocellus/app/section-tabs";
 import { type OrganizationSection, organizationHref, withinOrganization } from "@/ocellus/app/places";
 import { AssetRegisterDialog, AssetsPage } from "@/ocellus/app/pages/assets";
+import { OrganizationDescribeDialog } from "@/ocellus/app/pages/organization-describe";
 import { BridgesPage } from "@/ocellus/app/pages/bridges";
 import { BrowserSessionsPage } from "@/ocellus/app/pages/browser-sessions";
 import { ResourcesPage } from "@/ocellus/app/pages/resources";
@@ -139,6 +141,7 @@ export function OrganizationsPage({
     const [query, setQuery] = React.useState("");
     const [editing, setEditing] = React.useState<Organization | null>(null);
     const [deleting, setDeleting] = React.useState<Organization | null>(null);
+    const [describing, setDescribing] = React.useState<Organization | null>(null);
     const findingsRes = useFindingGroups({ status: "open" }, "organization");
     const postureByOrg = React.useMemo(() => {
         const map = new Map<number, { count: number; highestSev: string }>();
@@ -268,9 +271,22 @@ export function OrganizationsPage({
                                 title={organization.name}
                                 href={href}
                             />
-                            <TextCell hint={organization.description}>
-                                {organization.description || EMPTY_TEXT}
-                            </TextCell>
+                            {organization.description ? (
+                                <TextCell hint={organization.description}>{organization.description}</TextCell>
+                            ) : (
+                                <TableCell>
+                                    <Button
+                                        variant="ghost"
+                                        size="xs"
+                                        className="-ml-2 text-muted-foreground"
+                                        data-organization-describe=""
+                                        onClick={() => setDescribing(organization)}
+                                    >
+                                        <Sparkles />
+                                        {t("organization.describe.action")}
+                                    </Button>
+                                </TableCell>
+                            )}
                             <TableCell data-organization-status={state?.working ? "working" : "idle"}>
                                 <WorkingStatus working={Boolean(state?.working)} />
                             </TableCell>
@@ -328,6 +344,11 @@ export function OrganizationsPage({
                 organization={deleting}
                 onClose={() => setDeleting(null)}
                 onDeleted={handleReload}
+            />
+            <OrganizationDescribeDialog
+                organization={describing}
+                onClose={() => setDescribing(null)}
+                onSaved={handleReload}
             />
         </LedgerLayout>
     );

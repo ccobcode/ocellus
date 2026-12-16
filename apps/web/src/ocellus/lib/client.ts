@@ -5,7 +5,7 @@ import { tNow } from "@/i18n";
 import { errorText } from "@/lib/api";
 import { onFact } from "@/lib/changes";
 import { streamEvents } from "@/lib/sse";
-import type { Page } from "@/lib/types";
+import type { Organization, Page } from "@/lib/types";
 import { fetchOnce, type Refetch, refetchWhere, useFetch, useFetchMany } from "@/lib/use-fetch";
 import { command, deleteRow, saveRow, useList } from "@/lib/use-list";
 import { useOptionLabel, useOptionSearch } from "@/lib/use-options";
@@ -321,6 +321,20 @@ export const deleteOrganization = (organizationID: number) =>
     deleteRow(`/api/v1/organizations/${organizationID}`, {
         refetch: REFETCH_ORGANIZATIONS,
     });
+
+/** AI 按组织名称, 主机与资产拟一段说明草稿, 不写入组织. */
+export const draftOrganizationDescription = (organizationID: number) =>
+    command<{ description: string }>(`/api/v1/organizations/${organizationID}/describe`, "POST");
+
+export const saveOrganizationDescription = (organizationID: number, description: string) =>
+    saveRow<Organization>(
+        `/api/v1/organizations/${organizationID}`,
+        "PUT",
+        { description },
+        {
+            refetch: REFETCH_ORGANIZATIONS,
+        },
+    );
 
 export function useOrganizationDeletePreview(organizationID: number) {
     return useFetch<OrganizationDeletePreview>(

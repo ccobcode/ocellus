@@ -262,6 +262,7 @@ func assemble(ctx context.Context, cfg config.Config, pgDB *sql.DB, hub *rt.Chan
 		NodeReleases: &node.Releases{Dir: cfg.NodesDir, Version: version},
 		Docker:       dockerClient,
 		Agent:        rtHost.AgentHandler(),
+		Completer:    rtHost,
 		Editor:       rtHost.EditorHandler(),
 		Plugins:      rtHost.PluginsHandler(),
 		Changes:      hub,

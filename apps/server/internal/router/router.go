@@ -37,9 +37,11 @@ type Deps struct {
 	NodeReleases *node.Releases
 	Docker       *docker.Client
 	Agent        http.Handler
-	Editor       http.Handler
-	Plugins      http.Handler
-	Changes      http.Handler
+	// Completer 为组织说明草稿调用模型; 为 nil 时该接口回答模型未配置.
+	Completer Completer
+	Editor    http.Handler
+	Plugins   http.Handler
+	Changes   http.Handler
 	// Closing 在中心停机时关闭, 用于立即结束长轮询与 SSE 流.
 	Closing <-chan struct{}
 }
@@ -346,6 +348,7 @@ func New(d Deps) (http.Handler, error) {
 		httpx.OK(w, map[string]string{"status": "deleted"})
 	})
 
+	mountOrganizationDescribe(mux, d)
 	mountHosts(mux, d)
 	mountExclusions(mux, d)
 	mountFindingGroups(mux, d)

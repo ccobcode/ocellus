@@ -77,6 +77,14 @@ export const server = http.createServer(async (req, res) => {
             res.end(JSON.stringify({ code: 200, data: workspace }));
             return;
         }
+        // An organization's description draft takes a moment, as a model call does; each draft is numbered, the organization stays as it was
+        if (req.method === "POST" && url.pathname === "/api/v1/organizations/101/describe") {
+            await sleep(300);
+            const n = writes.filter((w) => w.path === url.pathname).length;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ code: 200, data: { description: `Workspace A runs a storefront (draft ${n})` } }));
+            return;
+        }
         // A team's role presets replace the stored ones, as the server does: later reads of the teams carry them
         const teamPatch =
             req.method === "PATCH" && url.pathname.match(/^\/api\/v1\/agent\/workspaces\/101\/teams\/(\d+)$/);
