@@ -361,7 +361,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     );
     assert.deepEqual(
         writes.map((w) => [w.method, w.path, w.body]),
-        [["PATCH", "/api/v1/agent/settings", { model_priority: ["1:deep-model", "1:house-model"] }]],
+        [["PATCH", "/api/v1/agent/settings", { model: { priority: ["1:deep-model", "1:house-model"] } }]],
         "moving a model saves the whole model priority",
     );
 
@@ -407,7 +407,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         ["worker model and reasoning: Deep model"],
         "a role without a model of its own follows the first model in the priority",
     );
-    delete runtimeSettings.model_priority;
+    delete runtimeSettings.model.priority;
     fixture.teamModels = false;
 
     // The assistant's name is a runtime setting: its own section heads the runtime page.

@@ -658,16 +658,16 @@ export const patchRuntimeSettings = <T>(patch: Record<string, unknown>) =>
 
 const NO_PRIORITY: readonly string[] = [];
 
-/** 模型优先级 (运行设置 model_priority, 模型引用从高到低): 首项即默认模型, 也是模型故障时的接替顺序. */
+/** 模型优先级 (运行设置 model.priority, 模型引用从高到低): 首项即默认模型, 也是模型故障时的接替顺序. */
 export function useModelPriority(): readonly string[] {
     return (
-        useRuntimeSettings<{ settings: { model_priority?: string[] | null } }>().data?.settings.model_priority ??
+        useRuntimeSettings<{ settings: { model?: { priority?: string[] | null } } }>().data?.settings.model?.priority ??
         NO_PRIORITY
     );
 }
 
 /** 整体替换模型优先级. */
-export const saveModelPriority = (priority: string[]) => patchRuntimeSettings({ model_priority: priority });
+export const saveModelPriority = (priority: string[]) => patchRuntimeSettings({ model: { priority } });
 
 export async function listDockerImages(socket: string | undefined, signal?: AbortSignal): Promise<Outcome<string[]>> {
     try {

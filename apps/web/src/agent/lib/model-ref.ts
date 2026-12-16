@@ -25,7 +25,7 @@ export function findModel(providers: AgentProvider[], ref: string): ModelChoice 
     return fallback;
 }
 
-/** 按模型优先级 (运行设置 model_priority, 模型引用从高到低) 排列全部模型, 与后端 modelport.order 一致:
+/** 按模型优先级 (运行设置 model.priority, 模型引用从高到低) 排列全部模型, 与后端 modelport.order 一致:
  * 未列出的按供应商与模型的配置顺序排在其后, 失效与重复引用忽略. 首项即默认模型. */
 export function orderModels(providers: AgentProvider[], priority: readonly string[]): ModelChoice[] {
     const byRef = new Map<string, ModelChoice>();

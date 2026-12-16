@@ -88,8 +88,8 @@ export const server = http.createServer(async (req, res) => {
             return;
         }
         // The model priority replaces the stored one, as the server does: later reads of the runtime settings carry it
-        if (req.method === "PATCH" && url.pathname === "/api/v1/agent/settings" && JSON.parse(body).model_priority) {
-            runtimeSettings.model_priority = JSON.parse(body).model_priority;
+        if (req.method === "PATCH" && url.pathname === "/api/v1/agent/settings" && JSON.parse(body).model?.priority) {
+            runtimeSettings.model = { ...runtimeSettings.model, priority: JSON.parse(body).model.priority };
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify({ code: 200, data: { settings: runtimeSettings, defaults: runtimeSettings } }));
             return;
