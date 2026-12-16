@@ -15,10 +15,18 @@ import (
 )
 
 // requestSpec 组装模型请求公共项 (画像, 思考参数, 系统提示, 工具与媒体读取), 供 buildSpec 与 ModelRequest 共用; 解析后的模型参数记入 env 供子会话继承.
-func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv) (loop.Spec, error) {
+// 会话自己记下的模型已不在任何供应商下时, 按接替的选择另选一个 (msgs 为将发出的历史, 供排除窗口装不下的模型; 可为 nil) 并记入 env.replaced,
+// 由开轮处锁定到会话; 无可选模型时报解析的错误.
+func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv, msgs []loop.Message) (loop.Spec, error) {
 	s, r := env.s, env.r
 	model, thinking, effort := effective(s, r)
 	profile, err := h.model.Resolve(ctx, model)
+	if err != nil && s.Model != "" {
+		providerID, modelID := store.SplitModelRef(s.Model)
+		if next, ok := h.model.Fallback(ctx, loop.Profile{Provider: providerID, Model: modelID}, err, loop.ContextTokens(loop.Spec{}, msgs)); ok {
+			profile, err, env.replaced = next, nil, true
+		}
+	}
 	if err != nil {
 		return loop.Spec{}, err
 	}
@@ -64,11 +72,18 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 	if err != nil {
 		return loop.Spec{}, err
 	}
-	hist = h.life.history(s, hist)
+	msgs := toLoopMessages(h.life.history(s, hist))
 	env := &sessionEnv{h: h, s: s, r: r}
-	rs, err := h.requestSpec(background(), env)
+	rs, err := h.requestSpec(background(), env, msgs)
 	if err != nil {
 		return loop.Spec{}, err
+	}
+	if env.replaced {
+		// 会话记下的模型已不存在: 重新锁定到另选的模型, 此后各轮直接使用.
+		slog.Info("the session's model is gone; moving it to another model", "session", s.ID, "from", s.Model, "to", env.model)
+		if err := h.st.SetSessionModel(background(), s.ID, env.model); err != nil {
+			slog.Warn("lock the session to its replacement model", "session", s.ID, "model", env.model, "err", err)
+		}
 	}
 	// profile 为本轮当前模型: 接替模型首次调用成功后改为接替模型, 并锁定为会话模型 (此后各轮直接使用, 不再回试原模型).
 	profile := rs.Profile
@@ -91,7 +106,7 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 	spec := loop.Spec{
 		Provider: rs.Provider, Profile: profile, Thinking: rs.Thinking, Effort: rs.Effort,
 		System:        rs.System,
-		History:       toLoopMessages(hist),
+		History:       msgs,
 		Tools:         rs.Tools,
 		MaxTurns:      h.maxTurns(r),
 		MaxToolOutput: h.cfg().MaxToolOutput,

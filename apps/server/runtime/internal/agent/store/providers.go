@@ -118,8 +118,8 @@ func ModelRef(providerID int64, modelID string) string {
 	return strconv.FormatInt(providerID, 10) + ":" + modelID
 }
 
-// splitModelRef 在首个冒号处拆分模型引用; 前缀不是正整数时整串为裸模型 id (模型 id 自身可含冒号).
-func splitModelRef(ref string) (providerID int64, modelID string) {
+// SplitModelRef 在首个冒号处拆分模型引用; 前缀不是正整数时整串为裸模型 id (模型 id 自身可含冒号).
+func SplitModelRef(ref string) (providerID int64, modelID string) {
 	head, tail, ok := strings.Cut(ref, ":")
 	if !ok {
 		return 0, ref
@@ -138,7 +138,7 @@ func (s *Store) ModelByRef(ctx context.Context, ref string) (*LLMProvider, *LLMM
 	if err != nil {
 		return nil, nil, err
 	}
-	providerID, modelID := splitModelRef(ref)
+	providerID, modelID := SplitModelRef(ref)
 	var fbP *LLMProvider
 	var fbM *LLMModel
 	for _, p := range all {

@@ -120,3 +120,72 @@ func TestAFailingModelHandsOverToTheSameAliasThenThePriority(t *testing.T) {
 		t.Fatalf("供应商改了配置即解除冷却: %q", got)
 	}
 }
+
+// 记下的模型已不在任何供应商下 (供应商删了, 或不再列出它): Resolve 报它没了, 接替按同别名在前, 再按优先级从高到低选 (冷却中,
+// 没有 API Key, 窗口装不下的跳过); 没得选时仍是解析的那个错误. 其他解析不了的 (没有供应商, 缺 Key) 不属于这一种, 不接替.
+func TestAGoneModelIsReplacedLikeAFailingOne(t *testing.T) {
+	st := openStore(t)
+	port := &Port{Store: st, Key: make([]byte, 32)}
+	ctx := context.Background()
+	if _, err := port.Resolve(ctx, ""); err == nil || errors.Is(err, errModelGone) {
+		t.Fatalf("没有供应商不是模型没了: %v", err)
+	}
+	key, none := "sk", ""
+	save := func(name string, apiKey *string, models ...Model) *Provider {
+		t.Helper()
+		p, err := port.SaveProvider(ctx, &Provider{Name: name, Kind: "openai", Models: models}, apiKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	a := save("A", &key, Model{ID: "m1", Name: "M1"}, Model{ID: "m2", Name: "M2", ContextWindow: 8_000})
+	b := save("B", &key, Model{ID: "ghost-v2", Name: "ghost"})
+	c := save("C", &none, Model{ID: "c1", Name: "C1"})
+	port.SetPriority([]string{Ref(c.ID, "c1"), Ref(a.ID, "m2"), Ref(a.ID, "m1"), Ref(b.ID, "ghost-v2")})
+
+	next := func(model string, tokens int) string {
+		t.Helper()
+		_, err := port.Resolve(ctx, Ref(99, model))
+		if !errors.Is(err, errModelGone) {
+			t.Fatalf("%s 没了要报没了: %v", model, err)
+		}
+		pr, ok := port.Fallback(ctx, loop.Profile{Provider: 99, Model: model}, err, tokens)
+		if !ok {
+			return ""
+		}
+		return Ref(pr.Provider, pr.Model)
+	}
+	if got := next("ghost", 0); got != Ref(b.ID, "ghost-v2") {
+		t.Fatalf("同别名在前, 哪怕优先级更低: %q", got)
+	}
+	if got := next("other", 0); got != Ref(a.ID, "m2") {
+		t.Fatalf("其余按优先级 (C 没有 Key 跳过): %q", got)
+	}
+	if got := next("other", 10_000); got != Ref(a.ID, "m1") {
+		t.Fatalf("窗口装不下的跳过: %q", got)
+	}
+	if _, ok := port.Fallback(ctx, loop.Profile{Provider: a.ID, Model: "m2"}, failed("server"), 0); !ok {
+		t.Fatal("m2 故障要被接替")
+	}
+	if got := next("other", 0); got != Ref(a.ID, "m1") {
+		t.Fatalf("冷却中的跳过: %q", got)
+	}
+	// 没有 Key 的供应商不是模型没了.
+	_, err := port.Resolve(ctx, Ref(c.ID, "c1"))
+	if err == nil || errors.Is(err, errModelGone) {
+		t.Fatalf("缺 Key 不是模型没了: %v", err)
+	}
+	if _, ok := port.Fallback(ctx, loop.Profile{Provider: c.ID, Model: "c1"}, err, 0); ok {
+		t.Fatal("缺 Key 不接替")
+	}
+	// 全部供应商都删了: 没得选, 还是解析的错误.
+	for _, p := range []*Provider{a, b, c} {
+		if err := port.DeleteProvider(ctx, p.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := next("other", 0); got != "" {
+		t.Fatalf("没有供应商可选: %q", got)
+	}
+}

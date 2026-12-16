@@ -75,7 +75,7 @@ type cooldown struct {
 // failure 归类可由其他模型接替的故障, 返回冷却时长: 鉴权, 额度, 限流, 服务端, 网络, 超时, 残缺响应 (重试已用尽),
 // 以及模型不存在 (404); 请求本身有误 (参数, 上下文超窗) 换模型也会失败, 不接替.
 func failure(err error) (time.Duration, bool) {
-	if errors.Is(err, errProviderGone) {
+	if errors.Is(err, errModelGone) {
 		return coolOther, true
 	}
 	var fr *loop.FailedRequest
@@ -142,7 +142,7 @@ func (p *Port) anyCooling(ref string) bool {
 }
 
 // Fallback 选出接替 from 的模型. cause 非空时为 from 刚发生的调用错误: 可接替的故障 (见 failure) 先将 from 冷却,
-// 其余错误不接替. cause 为空时为调用前检查: from 不在冷却期内则不接替.
+// 其余错误不接替; from 已不在任何供应商下 (Resolve 报的 errModelGone) 时没有可冷却的, 直接选出接替. cause 为空时为调用前检查: from 不在冷却期内则不接替.
 // 接替顺序为与 from 别名相同的模型在前, 其余在后, 各按模型优先级从高到低; 跳过冷却中, 缺 API Key,
 // 以及上下文窗口不大于 tokens (当前上下文 token 估算, 0 不限) 的模型. 无可用模型时返回 false.
 func (p *Port) Fallback(ctx context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, bool) {

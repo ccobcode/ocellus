@@ -249,7 +249,7 @@ func (h *Harness) sessionUsage(ctx context.Context, s *session.Session, r *role.
 	var spec loop.Spec
 	if r == nil {
 		spec.Profile = h.nextProfile(ctx, s, r)
-	} else if rs, err := h.requestSpec(ctx, &sessionEnv{h: h, s: s, r: r}); err == nil {
+	} else if rs, err := h.requestSpec(ctx, &sessionEnv{h: h, s: s, r: r}, nil); err == nil {
 		spec = rs
 	}
 	return &SessionUsage{

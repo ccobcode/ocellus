@@ -26,6 +26,8 @@ type sessionEnv struct {
 	r *role.Role
 	// 本轮解析出的模型引用 (带供应商) 与思考参数 (见 requestSpec), 供派生子会话继承缺省项.
 	model, thinking, effort string
+	// replaced 表示会话记下的模型已不存在, model 是另选的接替模型 (见 requestSpec).
+	replaced bool
 
 	once sync.Once
 	ws   tool.Workspace

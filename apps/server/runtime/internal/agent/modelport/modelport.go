@@ -98,8 +98,12 @@ var formatDefaults = map[string]loop.Profile{
 }
 
 // Resolve 解析模型引用 (见 store.ModelByRef; 空串取默认模型, 即模型优先级首项) 的画像, 供应商缺少 API Key 时报错.
+// 引用的模型已不在任何供应商下时报 errModelGone, Fallback 可据此另选模型.
 func (p *Port) Resolve(ctx context.Context, ref string) (loop.Profile, error) {
 	prov, m, err := p.model(ctx, ref)
+	if errors.Is(err, store.ErrNotFound) && ref != "" {
+		return loop.Profile{}, fmt.Errorf("%w: model %s", errModelGone, ref)
+	}
 	if err != nil {
 		return loop.Profile{}, noProvider(err)
 	}
@@ -155,7 +159,7 @@ func profileOf(prov *store.LLMProvider, m *store.LLMModel) (loop.Profile, error)
 func (p *Port) Stream(ctx context.Context, req loop.Request, onEvent func(loop.Event) error) (loop.Reply, error) {
 	prov, err := p.Store.Provider(ctx, req.Profile.Provider)
 	if errors.Is(err, store.ErrNotFound) {
-		return loop.Reply{}, fmt.Errorf("%w: model %s", errProviderGone, req.Profile.Model)
+		return loop.Reply{}, fmt.Errorf("%w: model %s", errModelGone, req.Profile.Model)
 	}
 	if err != nil {
 		return loop.Reply{}, err
@@ -179,8 +183,8 @@ func (p *Port) RequestBody(ctx context.Context, req loop.Request) ([]byte, error
 	return llm.RequestBody(ctx, req)
 }
 
-// errProviderGone 表示模型所属供应商已删除, 可由其他模型接替 (见 failure).
-var errProviderGone = errors.New("the model's provider was deleted")
+// errModelGone 表示模型已不在任何供应商下 (供应商已删除, 或供应商不再列出它), 可由其他模型接替 (见 failure).
+var errModelGone = errors.New("the model is no longer provided: its provider was deleted or no longer lists it")
 
 func noProvider(err error) error {
 	if errors.Is(err, store.ErrNotFound) {

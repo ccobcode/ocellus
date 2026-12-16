@@ -72,7 +72,7 @@ func (h *Harness) ModelRequest(ctx context.Context, id int64, seq int) (ModelReq
 	if !ok {
 		return ModelRequest{}, ErrRoleGone
 	}
-	spec, err := h.requestSpec(ctx, &sessionEnv{h: h, s: s, r: r})
+	spec, err := h.requestSpec(ctx, &sessionEnv{h: h, s: s, r: r}, nil)
 	if err != nil {
 		return ModelRequest{}, err
 	}
