@@ -109,9 +109,10 @@ func TestNoLegacyNamesOrRawEnviron(t *testing.T) {
 		"ocellus__path_create",
 		"ocellus__resource_create",
 		"ocellus__fingerprint_intake_create",
-		// Expkit 的旧缩写 OKE 退役的日志键.
+		// Expkit 的旧缩写 OKE 退役的日志键与规则容器环境变量前缀 (现为 EXPKIT_).
 		"oke_builtin_rules",
 		"oke_rules",
+		"OKE_",
 	}
 
 	err := filepath.WalkDir(repoRoot, func(path string, d fs.DirEntry, err error) error {
@@ -138,7 +139,7 @@ func TestNoLegacyNamesOrRawEnviron(t *testing.T) {
 		}
 		ext := filepath.Ext(path)
 		switch ext {
-		case ".go", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".sql", ".md", ".yaml", ".yml", ".json":
+		case ".go", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".sql", ".md", ".yaml", ".yml", ".json":
 		default:
 			if filepath.Base(path) != "Makefile" {
 				return nil

@@ -489,8 +489,8 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 	}
 
 	envList := []string{
-		"OKE_EXPORT_HOST=" + s.exportHost,
-		"OKE_EXPORT_DOMAIN=" + s.exportDomain,
+		"EXPKIT_EXPORT_HOST=" + s.exportHost,
+		"EXPKIT_EXPORT_DOMAIN=" + s.exportDomain,
 	}
 	names := make([]string, 0, len(resolvedEnv))
 	for k := range resolvedEnv {
@@ -504,7 +504,7 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 	portMappings := make([]docker.PortMapping, 0, len(allocatedPorts))
 	for _, port := range allocatedPorts {
 		n := *port.Number
-		envList = append(envList, "OKE_EXPORT_PORT_"+port.Name+"="+strconv.Itoa(n))
+		envList = append(envList, "EXPKIT_EXPORT_PORT_"+port.Name+"="+strconv.Itoa(n))
 		portMappings = append(portMappings, docker.PortMapping{
 			Protocol:      port.Protocol,
 			HostPort:      n,

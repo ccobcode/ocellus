@@ -280,8 +280,8 @@ func parseProfile(data []byte, dirID, dirPath, defaultImg string) (*compiledProf
 		return invalid(err)
 	}
 	for name := range p.Env {
-		if strings.HasPrefix(name, "OKE_") {
-			return invalid(fmt.Errorf("env name %q uses the reserved OKE_ prefix", name))
+		if strings.HasPrefix(name, "EXPKIT_") {
+			return invalid(fmt.Errorf("env name %q uses the reserved EXPKIT_ prefix", name))
 		}
 	}
 	names, sockets := map[string]bool{}, map[string]bool{}

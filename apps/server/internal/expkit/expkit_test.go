@@ -431,14 +431,14 @@ timeout: 30
 		t.Fatal("expected at least one streamed output frame")
 	}
 
-	// 核对环境变量注入 (OKE_EXPORT_*, API_TOKEN, MODE 默认值, OKE_EXPORT_PORT_callback)
+	// 核对环境变量注入 (EXPKIT_EXPORT_*, API_TOKEN, MODE 默认值, EXPKIT_EXPORT_PORT_callback)
 	envMap := map[string]string{}
 	for _, kv := range runner.lastSpec.Env {
 		if k, v, ok := strings.Cut(kv, "="); ok {
 			envMap[k] = v
 		}
 	}
-	if envMap["OKE_EXPORT_HOST"] != "10.0.0.1" || envMap["OKE_EXPORT_DOMAIN"] != "oob.test" || envMap["API_TOKEN"] != "tok-123" || envMap["MODE"] != "fast" || envMap["OKE_EXPORT_PORT_callback"] == "" {
+	if envMap["EXPKIT_EXPORT_HOST"] != "10.0.0.1" || envMap["EXPKIT_EXPORT_DOMAIN"] != "oob.test" || envMap["API_TOKEN"] != "tok-123" || envMap["MODE"] != "fast" || envMap["EXPKIT_EXPORT_PORT_callback"] == "" {
 		t.Fatalf("unexpected container env: %+v", envMap)
 	}
 	if runner.lastSpec.Network != IsolatedNetwork {
@@ -642,6 +642,31 @@ ports: []
 	}
 	if runner.lastSpec.Image != liveImage || runner.lastSpec.Network != IsolatedNetwork || IsolatedNetwork != "ocellus-sandbox" {
 		t.Fatalf("RunSpec = (image=%q, network=%q), want (%q, ocellus-sandbox)", runner.lastSpec.Image, runner.lastSpec.Network, liveImage)
+	}
+}
+
+// 容器里的 EXPKIT_ 前缀留给 Ocellus 注入的变量 (EXPKIT_EXPORT_*): 规则自己声明的 env 不能占用.
+func TestRuleEnvRejectsTheReservedPrefix(t *testing.T) {
+	runtimeDir := t.TempDir()
+	writeRule(t, runtimeDir, "reserved-env", `
+version: 2
+id: reserved-env
+name: Reserved Env
+description: Declares an env name inside the reserved prefix
+entrypoint: ["python3", "/rule/main.py"]
+target:
+  type: url
+  description: Target URL
+env:
+  EXPKIT_EXPORT_HOST: "10.0.0.9"
+`)
+	svc := newEngine(runtimeDir, "", "127.0.0.1", "", nil)
+	page, err := svc.List(context.Background(), "")
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if len(page.Items) != 0 || len(page.Broken) != 1 || !strings.Contains(page.Broken[0].Error, "reserved EXPKIT_ prefix") {
+		t.Fatalf("items=%d broken=%+v, want the rule rejected for the reserved EXPKIT_ prefix", len(page.Items), page.Broken)
 	}
 }
 
