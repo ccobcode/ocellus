@@ -91,8 +91,14 @@ export default async function ({ evaluate, wait, open }) {
     await show("Workspace A", "the organizations");
     const orgRowActions = await rowActionsOf();
     expect(
-        JSON.stringify(orgRowActions) === JSON.stringify([{ inline: [], menu: ["Edit", "Delete"] }]),
-        `/organizations: a row edits or deletes its organization from the More menu (${JSON.stringify(orgRowActions)})`,
+        JSON.stringify(orgRowActions) ===
+            JSON.stringify([
+                {
+                    inline: [{ text: "Sessions", href: "/organizations/101/sessions", blank: false }],
+                    menu: ["Edit", "Delete"],
+                },
+            ]),
+        `/organizations: a row opens its organization's sessions inline and edits or deletes it from the More menu (${JSON.stringify(orgRowActions)})`,
     );
     await open("/findings");
     await show("Finding 2", "the findings");

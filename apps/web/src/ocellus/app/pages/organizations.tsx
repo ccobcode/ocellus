@@ -61,6 +61,7 @@ import { TaskConcurrencyBand } from "@/ocellus/components/task-concurrency-band"
 import { WorkspaceFormDialog } from "@/agent/workspace/workspace-form";
 import { WorkspaceSettings } from "@/agent/workspace/workspace-menu";
 import { useT } from "@/i18n";
+import { sessionHref } from "@/lib/console";
 import type { Organization } from "@/lib/types";
 import { useRouter } from "@/navigation";
 import { organizationSectionIcon, organizationSectionLabel } from "@/ocellus/app/section-tabs";
@@ -295,6 +296,7 @@ export function OrganizationsPage({
                                 <TextCell className="text-muted-foreground">{EMPTY_TEXT}</TextCell>
                             )}
                             <ActionsCell
+                                primary={{ label: t("nav.sessions"), href: sessionHref(0, organization.id) }}
                                 more={[
                                     {
                                         label: t("common.edit"),
