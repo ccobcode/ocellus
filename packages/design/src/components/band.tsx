@@ -100,7 +100,7 @@ export function BandAside({ children, className }: { children: React.ReactNode; 
     return <span className={cn("text-xs font-normal tabular-nums text-muted-foreground", className)}>{children}</span>;
 }
 
-/** 指标读数块; empty 置淡墨并保留 sub 占位行高, loading 渲染等高骨架线. */
+/** 指标读数块; sub 放不下时折行而不截断 (事实用 ListLineFacts wrap), empty 置淡墨并保留 sub 占位行高, loading 渲染等高骨架线. */
 export function Readout({
     label,
     icon: Icon,
@@ -164,7 +164,7 @@ export function Readout({
                         0
                     </span>
                 ) : (
-                    <span className="truncate text-xs tabular-nums text-muted-foreground">{sub}</span>
+                    <span className="min-w-0 text-xs tabular-nums break-words text-muted-foreground">{sub}</span>
                 )
             ) : null}
         </>

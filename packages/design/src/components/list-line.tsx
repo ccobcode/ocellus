@@ -350,13 +350,41 @@ export type ListLineFact =
           className?: string;
       };
 
+/** 一条事实的图标与文本 (单行, 放不下时省略). */
+function FactText({ fact }: { fact: Exclude<ListLineFact, string> }) {
+    const Icon = fact.icon;
+    return (
+        <span className="flex min-w-0 items-center gap-1">
+            {Icon ? <Icon aria-hidden className="size-3 shrink-0" /> : null}
+            {fact.href ? (
+                <DesignLink
+                    href={fact.href}
+                    data-fact-link=""
+                    className="focus-ring truncate rounded-xs underline-offset-3 hover:text-foreground hover:underline"
+                >
+                    {fact.text}
+                </DesignLink>
+            ) : (
+                <span className="truncate">{fact.text}</span>
+            )}
+        </span>
+    );
+}
+
+/**
+ * 以 · 分隔的一行事实. 默认与 inline 固定一行高, 放不下的省略 (列表行);
+ * wrap 时按需折行且每条完整显示, 用于卡片读数等不能丢事实的位置: 每条前缀分隔符,
+ * 整体左移一个分隔符宽度并裁掉, 折到行首的分隔符因此不可见.
+ */
 export function ListLineFacts({
     facts,
     inline = false,
+    wrap = false,
     className,
 }: {
     facts: Array<ListLineFact | null | undefined | false | "">;
     inline?: boolean;
+    wrap?: boolean;
     className?: string;
 }) {
     const seen = new Map<string, number>();
@@ -369,10 +397,34 @@ export function ListLineFacts({
             return { ...f, key: n ? `${f.text}#${n}` : f.text };
         });
     if (!items.length) return null;
+    const title = items.map((f) => f.text).join(" · ");
+    if (wrap)
+        return (
+            <span
+                data-list-line-facts=""
+                data-wrap=""
+                title={title}
+                className={cn(
+                    "block min-w-0 overflow-hidden text-xs leading-4 whitespace-nowrap text-muted-foreground",
+                    className,
+                )}
+            >
+                <span className="-ml-4 flex flex-wrap items-center">
+                    {items.map((fact) => (
+                        <span key={fact.key} className={cn("flex max-w-full min-w-0 items-center", fact.className)}>
+                            <span aria-hidden className="w-4 shrink-0 text-center text-muted-foreground/50">
+                                ·
+                            </span>
+                            <FactText fact={fact} />
+                        </span>
+                    ))}
+                </span>
+            </span>
+        );
     return (
         <span
             data-list-line-facts=""
-            title={items.map((f) => f.text).join(" · ")}
+            title={title}
             className={cn(
                 "flex h-4 min-w-0 items-center gap-x-1.5 overflow-hidden text-xs leading-4 whitespace-nowrap text-muted-foreground",
                 inline ? "flex-nowrap" : "w-full flex-wrap",
@@ -380,7 +432,6 @@ export function ListLineFacts({
             )}
         >
             {items.map((fact, i) => {
-                const Icon = fact.icon;
                 const last = i === items.length - 1;
                 return (
                     <span
@@ -396,20 +447,7 @@ export function ListLineFacts({
                                 ·
                             </span>
                         ) : null}
-                        <span className="flex min-w-0 items-center gap-1">
-                            {Icon ? <Icon aria-hidden className="size-3 shrink-0" /> : null}
-                            {fact.href ? (
-                                <DesignLink
-                                    href={fact.href}
-                                    data-fact-link=""
-                                    className="focus-ring truncate rounded-xs underline-offset-3 hover:text-foreground hover:underline"
-                                >
-                                    {fact.text}
-                                </DesignLink>
-                            ) : (
-                                <span className="truncate">{fact.text}</span>
-                            )}
-                        </span>
+                        <FactText fact={fact} />
                     </span>
                 );
             })}

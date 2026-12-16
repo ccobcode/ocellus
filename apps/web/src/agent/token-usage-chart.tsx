@@ -184,9 +184,11 @@ export function TokenChart({ series, hourly }: { series: Bucket[]; hourly: boole
                     {peakTotal > 0 && series.length > 3 && (
                         <span
                             aria-hidden
-                            className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap text-2xs font-medium tabular-nums text-foreground"
+                            className="pointer-events-none absolute whitespace-nowrap text-2xs font-medium tabular-nums text-foreground"
                             style={{
+                                // 按位置比例左移自身宽度: 居中时对准柱心, 贴边时与绘图区对齐而不越界
                                 left: `${((peak + 0.5) / series.length) * 100}%`,
+                                translate: `${-((peak + 0.5) / series.length) * 100}% 0`,
                                 bottom: `min(calc(${(peakTotal / max) * 100}% + 4px), calc(100% - 14px))`,
                             }}
                         >

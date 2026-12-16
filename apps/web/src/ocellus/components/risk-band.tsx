@@ -110,8 +110,8 @@ export function RiskBand({
                                     {t("overview.criticalLabel")}
                                 </span>
                                 <ListLineFacts
-                                    inline
-                                    className="h-5 text-sm leading-5 tabular-nums"
+                                    wrap
+                                    className="text-sm leading-5 tabular-nums"
                                     facts={[
                                         t("overview.risk.total", { count: open }),
                                         sev("high") > 0 && t("overview.risk.high", { count: sev("high") }),
@@ -157,7 +157,7 @@ export function RiskBand({
                                 meta={
                                     <span className="flex min-w-0 items-center gap-2.5 text-subtle-foreground">
                                         {organizationName ? (
-                                            <span className="max-w-40 truncate">
+                                            <span className="max-w-40 truncate max-sm:hidden">
                                                 {organizationName(f.organization_id)}
                                             </span>
                                         ) : null}

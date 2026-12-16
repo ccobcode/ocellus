@@ -72,7 +72,7 @@ export function OverviewPage({
     const assetTotal = stats ? stats.hosts + stats.endpoints + stats.sites : 0;
     const assetSub = (
         <ListLineFacts
-            inline
+            wrap
             facts={[
                 stats?.hosts ? t("stat.assets.hosts", { count: stats.hosts }) : null,
                 stats?.endpoints ? t("stat.assets.endpoints", { count: stats.endpoints }) : null,
@@ -145,7 +145,7 @@ export function OverviewPage({
                         empty={runningCount === 0}
                         live={runningCount > 0}
                         glyph={runningCount > 0 ? <LiveEye size={22} /> : <ClosedEye className="size-5" />}
-                        sub={<ListLineFacts inline facts={runningWhere} />}
+                        sub={<ListLineFacts wrap facts={runningWhere} />}
                         href={runningHref}
                         loading={running.loading && !running.data}
                     />
@@ -156,7 +156,7 @@ export function OverviewPage({
                         empty={tokens === 0}
                         sub={
                             <ListLineFacts
-                                inline
+                                wrap
                                 facts={[
                                     total?.input_tokens
                                         ? t("overview.readout.tokensIn", { count: formatTokens(total.input_tokens) })

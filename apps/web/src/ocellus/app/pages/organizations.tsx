@@ -829,7 +829,7 @@ function HostsSub({ domains, ips }: { domains: number; ips: number }) {
     const t = useT();
     return (
         <ListLineFacts
-            inline
+            wrap
             facts={[
                 domains ? t("hosts.readout.domains", { count: domains }) : null,
                 ips ? t("hosts.readout.ips", { count: ips }) : null,
@@ -842,7 +842,7 @@ function SurveyingSub({ running, queued }: { running: number; queued: number }) 
     const t = useT();
     return (
         <ListLineFacts
-            inline
+            wrap
             facts={[
                 running ? t("organization.readout.running", { count: running }) : null,
                 queued ? t("organization.readout.queued", { count: queued }) : null,
@@ -867,7 +867,10 @@ function OrganizationHostRow({ host: h, organizationID }: { host: HostRow; organ
                 <span className="flex items-center gap-2">
                     {active ? <SurveyStatus status={active} /> : null}
                     {edge && h.cdn ? <CDNBadge kind={edge} provider={h.cdn} /> : null}
-                    <span title={sources ? `${t("hosts.col.sources")}: ${sources}` : undefined}>
+                    <span
+                        title={sources ? `${t("hosts.col.sources")}: ${sources}` : undefined}
+                        className="max-sm:hidden"
+                    >
                         <HostSourceBadge source={source} even />
                     </span>
                     <span className="tabular-nums">
