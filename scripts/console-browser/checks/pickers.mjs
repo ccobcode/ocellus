@@ -83,7 +83,7 @@ export default async function ({ evaluate, wait, open, press }) {
             path: "/api/v1/resources",
         },
         { page: "/nodes", button: "New Node", label: "Network", path: "/api/v1/networks" },
-        { page: "/networks", button: "Create Network", label: "Organization", path: "/api/v1/organizations" },
+        { page: "/networks", button: "New Network", label: "Organization", path: "/api/v1/organizations" },
         {
             page: `${ORG}/networks`,
             reach: openOrgMerge,

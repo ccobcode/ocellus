@@ -107,7 +107,7 @@ export default async function ({ sessionId, evaluate, wait, open, WS }) {
     expect(
         JSON.stringify(rootPlaneActions) ===
             JSON.stringify({
-                create: ["Create Network"],
+                create: ["New Network"],
                 menus: { public: [], "lan:host:902": ["Merge"], "private:corp-vpc": ["Merge"] },
             }),
         `/networks creates a private network from its header and merges an organization's private planes from their rows (${JSON.stringify(rootPlaneActions)})`,

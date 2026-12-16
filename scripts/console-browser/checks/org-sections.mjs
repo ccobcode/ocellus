@@ -110,7 +110,7 @@ export default async function ({ sessionId, evaluate, wait }) {
                 title: "Exclusions",
                 search: 1,
                 scope: false,
-                actions: ["Refresh", "Test Target", "More", "Add Rule"],
+                actions: ["Refresh", "Test Target", "More", "New Rule"],
                 patterns: ["*.gov", "*.aliyuncs.com"],
                 heads: ["Rule", "Type", "Category", "Stops", "Expires", "Status", "Updated", "Actions"],
                 stops: ["Everything", "Surveys only"],
@@ -133,7 +133,7 @@ export default async function ({ sessionId, evaluate, wait }) {
     // What a rule stops is single-choice tiles (everything, surveys only, probes only), each saying what it stops and leaves
     const exclusionActions = await evaluate(`(async()=>{
             [...document.querySelectorAll('[data-organization-tab="exclusions"] [data-page-header] [data-ledger-slot] [data-slot=button]')]
-                .find((b)=>b.textContent.trim()==="Add Rule").click();
+                .find((b)=>b.textContent.trim()==="New Rule").click();
             let group=null;
             for(let i=0;i<40&&!(group=document.querySelector('[role=dialog] [role=radiogroup][data-choice-group="tiles"]'));i++)await new Promise((r)=>setTimeout(r,25));
             const out={label:group?.getAttribute('aria-label'),
