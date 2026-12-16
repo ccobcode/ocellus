@@ -758,6 +758,10 @@ export const taskMethods = {
             )
         ).map((row) => record("dispatches", row));
     },
+    /** 本团队此刻需要 planner: 有进行中的目标或未进入终态的外部任务派发 (Automator 据此拉起 planner, 事件清理据此判定谁还在读). */
+    async plannerWanted() {
+        return (await this.goals(true)).length > 0 || (await this.activeExternalDispatches()).length > 0;
+    },
     /** 当前团队尚未进入终态的外部任务派发 (用于无进行中目标时也自动拉起 planner 或推进外部任务). */
     async activeExternalDispatches() {
         return await filterSerial(await this.teamDispatches(), async (dispatch) => {

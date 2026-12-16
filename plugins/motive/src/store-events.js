@@ -470,8 +470,8 @@ export const eventMethods = {
     },
     /**
      * 清理 planner 已消费事件正文 (events_clear): 先写入 events.cleared 再删除 seq<=through 的正文以保持序号单调递增,
-     * event_keys 保留用于长期去重. 本团队私有事件按本团队游标清理; 共享事件须全部团队 planner 均已读过
-     * (各团队游标与开启批次起点的最小值), 其他团队的私有事件不动.
+     * event_keys 保留用于长期去重. 本团队私有事件按本团队游标清理; 共享事件须仍需要 planner 的团队 (plannerWanted)
+     * 均已读过 (这些团队的游标与开启批次起点的最小值), 已闲置团队的旧游标不钉住共享事件, 其他团队的私有事件不动.
      */
     async clearEvents({ createdBy }) {
         return await this._transaction(async () => {
@@ -479,11 +479,19 @@ export const eventMethods = {
             // 开启批次覆盖 (fromSeq, toSeq], 故 fromSeq 本身已消费.
             const through = Math.min(await this.eventCursor(), open ? Number(open.fromSeq ?? 0) : Infinity);
             if (!(through > 0)) return { cleared: 0, through: 0 };
-            const readers = await this._get(
-                `SELECT (SELECT MIN(seq) FROM event_cursors WHERE workspace_id=$ws AND reader LIKE 'planner%') cursor,
-                        (SELECT MIN(from_seq) FROM reasoning_batches WHERE workspace_id=$ws AND status='open') batch`,
-            );
-            const shared = Math.min(through, Number(readers.cursor ?? through), Number(readers.batch ?? through));
+            const batch = (
+                await this._get(
+                    "SELECT MIN(from_seq) seq FROM reasoning_batches WHERE workspace_id=$ws AND status='open'",
+                )
+            ).seq;
+            const cursors = [];
+            for (const { reader, seq } of await this._all(
+                "SELECT reader,seq FROM event_cursors WHERE workspace_id=$ws AND reader LIKE 'planner%'",
+            )) {
+                const team = reader === "planner" ? 0 : Number(reader.slice("planner:".length));
+                if (await this.forTeam(team).plannerWanted()) cursors.push(Number(seq));
+            }
+            const shared = Math.min(through, ...cursors, Number(batch ?? through));
             const cleared = Number(
                 (
                     await this._get(

@@ -400,9 +400,7 @@ export async function decide(store, request = {}) {
         actions.push(...(await dispatchActions(store, dispatch, { event, byLabel, own })));
     }
 
-    const openGoals = await store.goals(true);
-    const externalDispatches = await store.activeExternalDispatches();
-    if (!p && (openGoals.length || externalDispatches.length)) {
+    if (!p && (await store.plannerWanted())) {
         planner ??= await store.addPlanner(sessions);
         if ((await store.openReasoning())?.plannerLabel !== planner.label)
             await store.deliverReasoning({ plannerLabel: planner.label, kind: "start", sentRounds: 0 });

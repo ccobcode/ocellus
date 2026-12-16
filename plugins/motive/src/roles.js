@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { RESIDENT, FUNCTION_ICONS, pluginRoot, registry, verifyContractSchema } from "./templates.js";
+import { ROUND_TIMEOUT } from "./model.js";
 
 export const PLUGIN = "motive";
 export const roleName = (role) => `${PLUGIN}:${role}`;
@@ -12,9 +13,6 @@ const residentContract = (def) => def.lifecycle === RESIDENT && def.slot !== "pl
 /** 返回角色职能层内置提示词文件名 (overwrite 为真时为空, 常驻非 planner 追加 resident.md). */
 export const motivePrompts = (def) =>
     def.overwrite ? [] : residentContract(def) ? [...def.prompts, "resident.md"] : def.prompts;
-
-/** 各槽位单轮超时秒数. */
-const ROUND_TIMEOUT = { planner: 3600, recon: 5400, executor: 5400, reviewer: 1200, curator: 1800, writer: 1200 };
 
 /** 将角色内联工具契约转为宿主格式 [{name, description, params}], 校验工具归属与参数路径. */
 function resolveContracts(def, tools) {

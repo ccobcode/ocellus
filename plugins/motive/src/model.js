@@ -28,6 +28,15 @@ export const roundsEnded = (session) => {
     const round = Number(session?.round) || 0;
     return session?.phase === "running" || session?.phase === "suspended" ? round - 1 : round;
 };
+/** 各槽位单轮超时秒数 (交给宿主限时, 亦是占用类状态判定会话已无人照看的依据). */
+export const ROUND_TIMEOUT = {
+    planner: 3600,
+    recon: 5400,
+    executor: 5400,
+    reviewer: 1200,
+    curator: 1800,
+    writer: 1200,
+};
 /** 资源有效性枚举 (valid / invalid). */
 export const VALIDITY = new Set(["valid", "invalid"]);
 /** 漏洞误报状态 (对齐 apps/server/internal/finding). */

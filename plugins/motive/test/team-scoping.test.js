@@ -1,7 +1,8 @@
 // 同一工作空间多个团队共用黑板时的归属边界: 事件清理, 批次作废, 草稿漏洞认领, 知识整合占用与任务并发计数.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGoal } from "./fixtures.js";
+import { ROUND_TIMEOUT, now } from "../src/model.js";
+import { createGoal, updateGoal } from "./fixtures.js";
 import { freshStore } from "./pg.js";
 
 const USER = { kind: "user", id: "user" };
@@ -16,6 +17,7 @@ async function teams(t) {
 
 test("event clearing by one team keeps shared events another team has not read and that team's own events", async (t) => {
     const { a, b } = await teams(t);
+    await createGoal(b, "b is still working", { silent: true });
     for (const i of [1, 2, 3, 4]) await a.emit("events.cleared", null, `shared:${i}`, {}, USER);
     await b.emit("goal.created", null, "b:private", {}, USER);
     const head = await a.eventHead();
@@ -30,6 +32,25 @@ test("event clearing by one team keeps shared events another team has not read a
         [3, 4, 5, 6],
         "team b still receives its unread shared events, its own event and the clearing notice",
     );
+});
+
+test("a team with nothing left to plan no longer holds shared events back with its old cursor", async (t) => {
+    const { a, b } = await teams(t);
+    const goalID = await createGoal(b, "b works on it", { silent: true });
+    for (const i of [1, 2, 3, 4]) await a.emit("events.cleared", null, `shared:${i}`, {}, USER);
+    const head = await a.eventHead();
+    await a.readEvents(0, head);
+    await b.readEvents(0, 2);
+    assert.equal((await a.clearEvents({ createdBy: USER })).cleared, 2, "b still has a goal: its cursor holds");
+    const later = await a.eventHead();
+    await a.readEvents(head, later);
+    assert.equal((await a.clearEvents({ createdBy: USER })).cleared, 0, "nothing past b's cursor goes while b plans");
+
+    await updateGoal(b, goalID, { status: "abandoned", silent: true });
+    assert.equal(await b.plannerWanted(), false);
+    const result = await a.clearEvents({ createdBy: USER });
+    assert.equal(result.through, later);
+    assert.equal(result.cleared, later - 2, "b has nothing to plan: its old cursor at 2 no longer pins the rest");
 });
 
 test("cancelling an open reasoning batch keeps the relations written in it and drops only their batch lineage", async (t) => {
@@ -91,13 +112,29 @@ test("a consolidation runs in its goal's team: another team neither takes the re
     assert.equal(await b.nextConsolidation(new Map()), null, "team b does not take team a's request");
     const next = await a.nextConsolidation(new Map());
     assert.equal(next?.goalID, goalID);
-    await a.patch("goal_consolidations", { goal_id: goalID }, { started_at: 1 });
     assert.equal(await b.nextConsolidation(new Map()), null);
     assert.equal(
         (await a.consolidationOf(goalID)).activeLabel,
         next.label,
         "team b cannot see team a's session, so it leaves the slot alone",
     );
+});
+
+test("a consolidation team a no longer reconciles is released by any team once it outlasts the curator's round", async (t) => {
+    const { a, b } = await teams(t);
+    const goalID = await createGoal(a, "goal", { remark: "- X", team_id: 1 });
+    await a.requestConsolidation(goalID);
+    const next = await a.nextConsolidation(new Map());
+    await a.patch("goal_consolidations", { goal_id: goalID }, { started_at: now() - ROUND_TIMEOUT.curator + 60 });
+    assert.equal(await b.nextConsolidation(new Map()), null, "still within the round: team a owns the judgment");
+    assert.equal((await a.consolidationOf(goalID)).activeLabel, next.label);
+
+    await a.patch("goal_consolidations", { goal_id: goalID }, { started_at: now() - ROUND_TIMEOUT.curator - 60 });
+    assert.equal(await b.nextConsolidation(new Map()), null);
+    assert.equal((await a.consolidationOf(goalID)).activeLabel, null, "team b released the abandoned slot");
+    const other = await createGoal(b, "b goal", { remark: "- Y", team_id: 2 });
+    await b.requestConsolidation(other);
+    assert.equal((await b.nextConsolidation(new Map()))?.goalID, other, "the slot is free for the next request");
 });
 
 test("resident dispatches do not take task concurrency slots", async (t) => {

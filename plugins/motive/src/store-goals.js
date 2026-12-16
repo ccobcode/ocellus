@@ -6,6 +6,7 @@ import {
     GOAL_TERMINAL,
     GRAPH_ACTOR,
     OCELLUS_ACTOR,
+    ROUND_TIMEOUT,
     USER_ACTOR,
     VALIDITY,
     camel,
@@ -853,7 +854,8 @@ export const goalMethods = {
     },
     /**
      * Automator 整合调度: 活跃整合会话结束后释放占用, 空闲时取最早请求并分配未冲突的轮次标签, 返回 {goalID, label} 或 null.
-     * 整合按目标归属团队执行: 只有目标所属团队 (无归属目标任一团队) 能判定并释放占用或认领请求, 工作空间同时仅一项整合.
+     * 整合按目标归属团队执行: 只有目标所属团队 (无归属目标任一团队) 能判定并释放占用或认领请求, 工作空间同时仅一项整合;
+     * 占用超过 curator 单轮超时仍未被所属团队释放 (团队不再对账) 时, 任一团队都可释放.
      */
     async nextConsolidation(sessions = new Map()) {
         const ours = (goal) => !this.teamID || !goal?.teamID || goal.teamID === this.teamID;
@@ -863,7 +865,8 @@ export const goalMethods = {
             );
             if (active) {
                 // 其他团队的整合会话不在本团队会话快照里, 由其所属团队判定结束.
-                if (!ours(await this.goalByID(active.goal_id))) return null;
+                const abandoned = now() - Number(active.started_at ?? 0) > ROUND_TIMEOUT.curator;
+                if (!abandoned && !ours(await this.goalByID(active.goal_id))) return null;
                 const session = sessions.get(active.active_label);
                 const late = now() - Number(active.started_at ?? 0) > CONSOLIDATION_START_GRACE;
                 const over = session
