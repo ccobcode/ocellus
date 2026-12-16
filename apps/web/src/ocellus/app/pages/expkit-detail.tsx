@@ -143,15 +143,7 @@ export function ExpkitDetailPage({ ruleID }: { ruleID: string }) {
                 back="/expkit"
                 backLabel={t("expkit.title")}
                 title={d ? d.name || d.id : ruleID}
-                mark={
-                    d ? (
-                        d.severity ? (
-                            <SeverityBadge size="lg" severity={d.severity} />
-                        ) : (
-                            <DetailMark icon={FlaskConical} />
-                        )
-                    ) : null
-                }
+                mark={d ? <DetailMark icon={FlaskConical} /> : null}
                 actions={
                     <>
                         <HeaderAction
@@ -191,6 +183,11 @@ export function ExpkitDetailPage({ ruleID }: { ruleID: string }) {
             ) : (
                 <>
                     <DetailFacts>
+                        {d.severity ? (
+                            <Fact label={t("expkit.col.severity")}>
+                                <SeverityBadge size="sm" severity={d.severity} />
+                            </Fact>
+                        ) : null}
                         <Fact label={t("expkit.col.id")}>
                             <span className="font-mono">{d.id}</span>
                         </Fact>

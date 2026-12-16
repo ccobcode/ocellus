@@ -1,5 +1,5 @@
-// - a finding's detail page: the findings list opens it, it reads as a document: one page header whose title and facts (the
-//   organization among them) line up with the centred column below, the large seal stamped on that column's right end, its
+// - a finding's detail page: the findings list opens it, it reads as a document: one page header (the finding's mark, the
+//   title, the actions, no severity), the facts block under it led by the severity (the organization among them), its
 //   bands in that column: the
 //   numbered write-up (the full column width, its tables and code blocks kept, a wide table scrolling inside its own box), boundaries,
 //   derivation, affected assets (each opening the asset) and the remark; a finding with none of them shows the write-up band
@@ -8,8 +8,9 @@ import assert from "node:assert/strict";
 import { findings } from "../fixtures/ocellus.mjs";
 
 export default async function ({ evaluate, wait, open, resize, checkLayout }) {
-    // A finding's detail page spans the standard page width: one slim page header in a single row (back, the large seal leading
-    // the one-line title, the actions), the facts block with the organization under the header, the bands in order below with the
+    // A finding's detail page spans the standard page width: one slim page header in a single row (back, the finding's mark
+    // leading the one-line title, the actions; the severity is a fact, not part of the header), the facts block under the header
+    // led by the severity, the organization among its facts, the bands in order below with the
     // write-up's sections numbered, a table and a code block in it, the affected assets each opening its asset; a finding
     // with nothing written shows the write-up band alone with one quiet row. At 390 the page does not overflow while the wide
     // table scrolls inside its own box. Misses are collected and reported together.
@@ -19,7 +20,9 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
             const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
             const subject=main.querySelector('[data-detail-facts]');
             const head=main.querySelector('[data-page-header]');
-            const seal=head&&[...head.querySelectorAll('[title]')].find((e)=>e.title.startsWith('Severity: '));
+            const sealInHead=!!head&&[...head.querySelectorAll('[title]')].some((e)=>e.title.startsWith('Severity: '));
+            const first=subject?.querySelector(':scope>div');
+            const seal=first&&[...first.querySelectorAll('[title]')].find((e)=>e.title.startsWith('Severity: '));
             const md=main.querySelector('[data-band] .md');
             const wrap=md?.querySelector('table')?.parentElement;
             const r=(el)=>el.getBoundingClientRect();
@@ -34,11 +37,11 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
                     titleLines:Math.round(r(title).height/parseFloat(getComputedStyle(title).lineHeight)),
                     factsInHead:!!subject.closest('[data-page-header]'),
                     factsUnderHead:r(subject).top>=r(head).bottom,
-                    sealInHead:seal?r(seal).top>=r(head).top&&r(seal).bottom<=r(head).bottom:false,
-                    sealLeads:seal?r(seal).right<=r(title).left:false,
+                    sealInHead,
+                    markLeads:!!head.querySelector('h1')&&[...head.querySelectorAll('svg')].some((m)=>r(m).right<=r(title).left),
                     ruled:[...paper.querySelectorAll('[data-band]')].filter((b)=>getComputedStyle(b).borderTopWidth!=="0px").length,
                 }:null,
-                seal:seal?{title:seal.title,width:Math.round(r(seal).width),height:Math.round(r(seal).height)}:null,
+                seal:seal?{title:seal.title,fact:first.querySelector('dt')?.textContent.trim()}:null,
                 headings:[...main.querySelectorAll('h1,h2')].map((h)=>h.textContent.trim()),
                 organization:!!subject?.querySelector('a[href="/organizations/101"]'),
                 bands:[...main.querySelectorAll('[data-band-head] h2')].map((h)=>h.firstChild.textContent.trim()),
@@ -63,8 +66,8 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
         const f = await evaluate(readFinding);
         const at = `${width}px`;
         expect(
-            f.seal?.title === "Severity: Critical" && f.seal.width >= 40 && f.seal.height >= 40,
-            `${at}: the subject leads with the large seal of its severity (${JSON.stringify(f.seal)})`,
+            f.seal?.title === "Severity: Critical" && f.seal.fact === "Severity",
+            `${at}: the facts block leads with the finding's severity (${JSON.stringify(f.seal)})`,
         );
         expect(
             f.headings.includes(title),
@@ -77,10 +80,10 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
                 (mobile || f.paper.head <= 96) &&
                 !f.paper.factsInHead &&
                 f.paper.factsUnderHead &&
-                f.paper.sealInHead &&
-                f.paper.sealLeads &&
+                !f.paper.sealInHead &&
+                f.paper.markLeads &&
                 f.paper.ruled === 0,
-            `${at}: the finding spans the standard page width under one slim page header whose seal leads the one-line title, its facts in a block under the header (${JSON.stringify(f.paper)})`,
+            `${at}: the finding spans the standard page width under one slim page header whose mark (not the severity) leads the one-line title, its facts in a block under the header (${JSON.stringify(f.paper)})`,
         );
         expect(f.organization, `${at}: the subject links the finding's organization`);
         expect(

@@ -31,6 +31,7 @@ import { detailBackHref, detailBackLabel, organizationHref, withinOrganization }
 import {
     DetailFacts,
     DetailHeader,
+    DetailMark,
     DetailPaper,
     DetailUnavailable,
     Fact,
@@ -101,7 +102,7 @@ export function FindingDetailPage({
                 back={listHref}
                 backLabel={t(detailBackLabel("finding"))}
                 title={f?.title}
-                mark={f ? <SeverityBadge size="lg" severity={f.severity} /> : null}
+                mark={f ? <DetailMark icon={ShieldAlert} /> : null}
                 actions={
                     <>
                         {f ? (
@@ -147,6 +148,9 @@ export function FindingDetailPage({
             ) : (
                 <>
                     <DetailFacts>
+                        <Fact label={t("findings.col.severity")}>
+                            <SeverityBadge size="sm" severity={f.severity} />
+                        </Fact>
                         <Fact label={t("finding.fact.organization")}>
                             <FactLink href={organizationHref(f.organization_id)}>
                                 {organization?.name ?? `#${f.organization_id}`}
