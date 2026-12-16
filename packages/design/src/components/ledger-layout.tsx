@@ -22,8 +22,8 @@ function Slot({ name, children }: { name: LedgerSlot; children: React.ReactNode 
 }
 
 /**
- * 筛选行: 宽屏左右分布 (start 放切换, end 放下拉筛选, 选择条 selection 跟在 end 之后); 窄屏把 start 与 end 收起为一个整行的筛选键,
- * 默认不展开, 展开后每项各占一整行. 选择条不是筛选, 窄屏常显为独立的一整行, 不随筛选收起.
+ * 筛选行: 宽屏左右分布 (start 放切换, end 放下拉筛选, 选择条 selection 跟在 end 之后); 窄屏下切换与选择条常显各占一整行,
+ * 只有下拉筛选 (end) 收起为一个整行的筛选键, 默认不展开, 展开后每项各占一整行; 没有下拉筛选就不出筛选键.
  * 有下拉筛选生效 (data-filter-active) 时键上亮一个点, 收起时也看得出列表已被筛过.
  */
 export function FilterRow({
@@ -38,44 +38,46 @@ export function FilterRow({
     const t = useDesignT();
     const [open, setOpen] = React.useState(false);
     const id = React.useId();
-    const fold = !open && "max-md:hidden";
     return (
         <div
             data-filter-row=""
-            className="group/filters flex shrink-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between max-md:[&_[data-segmented]]:w-full max-md:[&_[data-segmented]>button]:flex-1"
+            className="flex shrink-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between max-md:[&_[data-segmented]]:w-full max-md:[&_[data-segmented]>button]:flex-1"
         >
-            <button
-                type="button"
-                data-filter-toggle=""
-                aria-expanded={open}
-                aria-controls={`${id}-start ${id}-end`}
-                onClick={() => setOpen((v) => !v)}
-                className={cn(selectTrigger, "cursor-pointer md:hidden")}
-            >
-                <span className="flex items-center gap-2">
-                    <SlidersHorizontal aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
-                    {t("filter.toggle")}
-                    <span
-                        aria-hidden
-                        className="hidden size-1.5 rounded-full bg-brand group-has-[[data-filter-active]]/filters:block"
-                    />
-                </span>
-                <ChevronDownIcon
-                    aria-hidden
-                    className={cn("size-4 shrink-0 opacity-50 transition-transform", open && "rotate-180")}
-                />
-            </button>
-            <div
-                id={`${id}-start`}
-                data-filter-row-start=""
-                className={cn("contents md:flex md:flex-wrap md:items-center md:gap-2", fold)}
-            >
+            <div data-filter-row-start="" className="contents md:flex md:flex-wrap md:items-center md:gap-2">
                 {start}
             </div>
-            <div data-filter-row-end="" className="contents md:ml-auto md:flex md:flex-wrap md:items-center md:gap-2">
-                <div id={`${id}-end`} className={cn("contents", fold)}>
-                    {end}
-                </div>
+            <div
+                data-filter-row-end=""
+                className="group/filters contents md:ml-auto md:flex md:flex-wrap md:items-center md:gap-2"
+            >
+                {end ? (
+                    <>
+                        <button
+                            type="button"
+                            data-filter-toggle=""
+                            aria-expanded={open}
+                            aria-controls={id}
+                            onClick={() => setOpen((v) => !v)}
+                            className={cn(selectTrigger, "cursor-pointer md:hidden")}
+                        >
+                            <span className="flex items-center gap-2">
+                                <SlidersHorizontal aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
+                                {t("filter.toggle")}
+                                <span
+                                    aria-hidden
+                                    className="hidden size-1.5 rounded-full bg-brand group-has-[[data-filter-active]]/filters:block"
+                                />
+                            </span>
+                            <ChevronDownIcon
+                                aria-hidden
+                                className={cn("size-4 shrink-0 opacity-50 transition-transform", open && "rotate-180")}
+                            />
+                        </button>
+                        <div id={id} data-filter-row-items="" className={cn("contents", !open && "max-md:hidden")}>
+                            {end}
+                        </div>
+                    </>
+                ) : null}
                 {selection ? (
                     <div data-filter-row-selection="" className="flex flex-wrap items-center gap-2 md:contents">
                         {selection}

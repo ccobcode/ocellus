@@ -1,10 +1,11 @@
 // - on a phone (390px) the navigation opens as one layer over the whole viewport (not a half-width panel with a scrim); its
 //   close button and Esc both fold it, Esc closes a menu opened inside it first, and Esc in the settings layer folds the
 //   navigation instead of leaving the layer;
-// - a ledger's filters sit folded behind one Filters button by default (the filter controls are out of view) and, unfolded,
-//   every control takes a full row of the filter row's width;
-// - a ledger's selection (its start button, then the actions of the chosen records) is not a filter: it stays in view while the
-//   filters are folded;
+// - a ledger's switches (its tabs) are always in view, each a full row; only its dropdown filters fold behind one Filters
+//   button (out of view by default) and, unfolded, take a full row each; a ledger without a dropdown filter has no Filters
+//   button, and no page has more than one;
+// - a ledger's selection (its start button, then the actions of the chosen records) is neither: it stays in view while the
+//   dropdown filters are folded;
 // - the workspace offers its right-hand views (files, source control, browsers) only where the right region can open (lg up),
 //   so a phone shows no toggle that does nothing, and keeps the terminal's.
 import assert from "node:assert/strict";
@@ -64,82 +65,118 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
         "Esc with the navigation open folds it and stays in the settings layer",
     );
 
-    // Filters: folded behind one button, a full row each once unfolded
-    const filterRow = `[...document.querySelectorAll('[data-main-surface] [data-filter-row]')].find(${shown})`;
-    const filters = (row) => `[...${row}.querySelectorAll('fieldset,[role=combobox]')]`;
-    const probe = (row) =>
-        `(()=>{
-            const row=${row};
-            const rect=row.getBoundingClientRect();
-            const controls=${filters("row")};
-            const toggle=row.querySelector('[data-filter-toggle]');
-            return {
-                toggle:!!toggle&&(${shown})(toggle),expanded:toggle?.getAttribute('aria-expanded'),
-                row:{left:rect.left,width:rect.width},
-                controls:controls.map((c)=>{const r=c.getBoundingClientRect();return {label:c.getAttribute('aria-label')||c.querySelector('legend')?.textContent||c.tagName,shown:(${shown})(c),left:r.left,width:r.width,top:r.top}}),
-            };
-        })()`;
-    await open("/resources");
-    await wait(`!!${filterRow}`, "the resources ledger's filter row");
-    const closed = await evaluate(probe(filterRow));
-    assert.ok(
-        closed.toggle && closed.expanded === "false",
-        `the filters start folded behind one button (${JSON.stringify(closed)})`,
-    );
-    assert.ok(closed.controls.length >= 2, `the filter row holds its controls, folded (${JSON.stringify(closed)})`);
-    assert.deepEqual(
-        closed.controls.filter((c) => c.shown),
-        [],
-        "no filter control shows while the filters are folded",
-    );
-    await click("[data-main-surface] [data-filter-toggle]");
-    await sleep(200);
-    const unfolded = await evaluate(probe(filterRow));
-    assert.equal(unfolded.expanded, "true", "the filter button unfolds the filters");
-    assert.ok(
-        unfolded.controls.every((c) => c.shown),
-        `every filter control shows once unfolded (${JSON.stringify(unfolded)})`,
-    );
-    for (const c of unfolded.controls)
-        assert.ok(
-            Math.abs(c.left - unfolded.row.left) <= 1 && Math.abs(c.width - unfolded.row.width) <= 1,
-            `${c.label} takes a full row of the filter row (${JSON.stringify(c)} in ${JSON.stringify(unfolded.row)})`,
+    // Switches stay in view, a full row each; the Filters button is there for a page with dropdown filters, one per page
+    const probe = `(()=>{
+        const shown=${shown};
+        const rows=[...document.querySelectorAll('[data-main-surface] [data-filter-row]')].filter(shown);
+        const box=(e)=>{const r=e.getBoundingClientRect();return {left:r.left,width:r.width,top:r.top}};
+        return {
+            toggles:[...document.querySelectorAll('[data-filter-toggle]')].filter(shown).length,
+            rows:rows.map((row)=>{
+                const at=box(row);
+                const items=[...row.querySelectorAll('[data-filter-row-items] fieldset,[data-filter-row-items] [role=combobox]')];
+                const tabs=[...row.querySelectorAll('[data-filter-row-start] fieldset')];
+                const toggle=row.querySelector('[data-filter-toggle]');
+                const full=(e)=>{const r=box(e);return Math.abs(r.left-at.left)<=1&&Math.abs(r.width-at.width)<=1};
+                return {
+                    toggle:!!toggle&&shown(toggle),expanded:toggle?.getAttribute('aria-expanded')??null,
+                    items:items.length,itemsShown:items.filter(shown).length,itemsFull:items.every(full),
+                    tabs:tabs.length,tabsShown:tabs.filter(shown).length,tabsFull:tabs.every(full),
+                    tops:[...tabs,...items].filter(shown).map((e)=>Math.round(box(e).top)),
+                };
+            }),
+        };
+    })()`;
+    const ledgers = [
+        "/resources",
+        "/hosts",
+        "/findings",
+        "/paths",
+        "/exclusions",
+        "/docker",
+        "/probes",
+        "/usage?view=tools",
+        "/organizations/101/usage?view=skills",
+        "/learning/expkit",
+        "/settings/roles",
+        "/settings/sessions",
+        "/settings/memories",
+        "/settings/bug-reports",
+    ];
+    const seen = {};
+    for (const route of ledgers) {
+        await open(route);
+        await wait(
+            `!![...document.querySelectorAll('[data-main-surface] [data-filter-row]')].find(${shown})`,
+            `${route}'s filter row`,
         );
-    assert.deepEqual(
-        unfolded.controls.map((c) => c.top),
-        unfolded.controls.map((c) => c.top).toSorted((a, b) => a - b),
-        "the controls stack in reading order",
+        const page = await evaluate(probe);
+        seen[route] = page;
+        assert.ok(page.toggles <= 1, `${route} has at most one Filters button (${page.toggles})`);
+        for (const row of page.rows) {
+            assert.ok(
+                row.tabsShown === row.tabs && row.tabsFull,
+                `${route}: the switches are always in view, a full row each (${JSON.stringify(row)})`,
+            );
+            assert.equal(
+                row.toggle,
+                row.items > 0,
+                `${route}: the Filters button is there for dropdown filters only (${JSON.stringify(row)})`,
+            );
+            if (row.toggle)
+                assert.ok(
+                    row.expanded === "false" && row.itemsShown === 0,
+                    `${route}: the dropdown filters start folded (${JSON.stringify(row)})`,
+                );
+        }
+    }
+    assert.ok(
+        ledgers.some((route) => seen[route].toggles === 1) && ledgers.some((route) => seen[route].toggles === 0),
+        "the sweep holds pages with and without a Filters button",
     );
-    assert.equal(
-        new Set(unfolded.controls.map((c) => Math.round(c.top))).size,
-        unfolded.controls.length,
-        "each filter control has a row of its own",
-    );
+    // The usage page has two switch rows and four dropdowns and still one button: the tools' own Show switches have no dropdown of theirs
+    await open("/usage?view=tools");
+    await wait(`${probe}.toggles===1`, "the usage page's one Filters button");
     await click("[data-main-surface] [data-filter-toggle]");
     await sleep(200);
-    assert.deepEqual(
-        (await evaluate(probe(filterRow))).controls.filter((c) => c.shown),
-        [],
-        "the filter button folds the filters again",
+    const unfolded = (await evaluate(probe)).rows.find((r) => r.toggle);
+    assert.equal(unfolded.expanded, "true", "the Filters button unfolds the dropdown filters");
+    assert.ok(
+        unfolded.items >= 3 && unfolded.itemsShown === unfolded.items && unfolded.itemsFull,
+        `every dropdown filter takes a full row once unfolded (${JSON.stringify(unfolded)})`,
     );
+    assert.deepEqual(
+        unfolded.tops,
+        unfolded.tops.toSorted((a, b) => a - b),
+        "the switches and filters stack in reading order",
+    );
+    assert.equal(new Set(unfolded.tops).size, unfolded.tops.length, "each switch and filter has a row of its own");
+    await click("[data-main-surface] [data-filter-toggle]");
+    await sleep(200);
+    assert.equal(
+        (await evaluate(probe)).rows.find((r) => r.toggle).itemsShown,
+        0,
+        "the Filters button folds the dropdown filters again",
+    );
+    const filterRow = `[...document.querySelectorAll('[data-main-surface] [data-filter-row]')].find(${shown})`;
 
-    // The selection stays in view with the filters folded: its start button and the actions of the chosen records
+    // The selection stays in view with the dropdown filters folded: its start button and the actions of the chosen records
     const inRow = () =>
         `[...${filterRow}.querySelectorAll('[data-ledger-slot=selection] button')].filter(${shown}).map((b)=>b.textContent.trim())`;
     await open("/settings/sessions");
     await wait(`!!${filterRow}`, "the archived sessions' filter row");
-    await wait(`(${inRow()}).includes("Select")`, "the Select button beside the folded filters");
+    await wait(`(${inRow()}).includes("Select")`, "the Select button");
     await click("[data-main-surface] [data-ledger-slot=selection] button");
-    await wait(`(${inRow()}).includes("Done")`, "the selection's actions beside the folded filters");
+    await wait(`(${inRow()}).includes("Done")`, "the selection's actions");
     const bar = await evaluate(
         `(()=>{const row=${filterRow};const s=row.querySelector('[data-ledger-slot=selection]');
             const row0=row.getBoundingClientRect(),parts=[...s.querySelectorAll('button,span')].filter(${shown}).map((e)=>e.getBoundingClientRect());
-            return {folded:row.querySelector('[data-filter-toggle]').getAttribute('aria-expanded'),
+            return {toggle:!!row.querySelector('[data-filter-toggle]'),
                 inside:parts.every((r)=>r.left>=row0.left-1&&r.right<=row0.right+1),
                 shown:[...s.querySelectorAll('button')].filter(${shown}).map((b)=>b.textContent.trim()),
                 text:s.textContent}})()`,
     );
-    assert.equal(bar.folded, "false", "the filters stay folded while choosing");
+    assert.equal(bar.toggle, false, "a ledger with switches only has no Filters button, its selection bar has the row");
     assert.ok(bar.inside, `the selection's actions sit inside the filter row's width (${JSON.stringify(bar)})`);
     assert.ok(
         /0 selected/.test(bar.text) && bar.shown.includes("Select all"),
@@ -160,8 +197,9 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     assert.equal(
         await evaluate(`${filterRow}.querySelector('[data-filter-toggle]').getAttribute('aria-expanded')`),
         "false",
-        "the filters stay folded while resources are chosen",
+        "the dropdown filters stay folded while resources are chosen",
     );
+    assert.equal((await evaluate(probe)).rows[0].itemsShown, 0, "no dropdown filter shows while the batch probe does");
 
     // The workspace: no right-hand toggle on a phone (its region cannot open there), the terminal's stays
     const panelToggles = `[...document.querySelectorAll('button[aria-pressed][aria-label]')].filter(${shown}).map((b)=>b.getAttribute('aria-label'))`;

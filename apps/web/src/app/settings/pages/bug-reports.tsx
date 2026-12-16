@@ -19,6 +19,7 @@ import { textLink } from "@ocellus/design";
 import { CopyButton } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineAction, ListLineFacts, ListLineRow } from "@ocellus/design";
+import { useWide } from "@/window";
 import { KeyHints } from "@/window/key-hints";
 import { LedgerLayout, ledgerScroll } from "@ocellus/design";
 import { CardRowsSkeleton } from "@ocellus/design";
@@ -55,6 +56,8 @@ interface Change {
 
 export default function BugReportsPage() {
     const t = useT();
+    // 键位提示窄屏不显示 (KeyHints), 此时不把它交给筛选位, 免得窄屏出一个展开后空无一物的筛选键
+    const wide = useWide();
     const [tab, setTab] = React.useState<Tab>("open");
     const page = useBugReports(tab === "archived");
     const counts = useBugReportCounts();
@@ -202,14 +205,16 @@ export default function BugReportsPage() {
                 />
             }
             filters={
-                <KeyHints
-                    items={[
-                        [["J", "K"], t("settings.bugs.move")],
-                        [["E"], tab === "open" ? t("settings.bugs.archive") : t("settings.bugs.moveBack")],
-                        [["#"], t("settings.bugs.delete")],
-                        [["Z"], t("settings.bugs.undo")],
-                    ]}
-                />
+                wide ? (
+                    <KeyHints
+                        items={[
+                            [["J", "K"], t("settings.bugs.move")],
+                            [["E"], tab === "open" ? t("settings.bugs.archive") : t("settings.bugs.moveBack")],
+                            [["#"], t("settings.bugs.delete")],
+                            [["Z"], t("settings.bugs.undo")],
+                        ]}
+                    />
+                ) : undefined
             }
         >
             <div className={cn(ledgerScroll, "pb-5")}>

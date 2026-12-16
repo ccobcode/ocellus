@@ -4,7 +4,7 @@ import { Activity, DatabaseBackup, DatabaseZap, LogIn, LogOut } from "lucide-rea
 import { Band, BandAside, BandColumns, Bands, Readout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { BandEmpty, InlineError } from "@ocellus/design";
-import { FilterSearchSelect } from "@ocellus/design";
+import { FilterSearchSelect, FilterSelect } from "@ocellus/design";
 import { LedgerLayout } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
 import { allTokens, promptTokens, TokenUsageBody, USAGE_RANGES, type UsageRange } from "@/agent/token-usage-chart";
@@ -16,7 +16,7 @@ import { formatTokens, roleLabel } from "@/agent/lib/meta";
 import type { AgentUsageSummary } from "@/agent/lib/types";
 import { formatCompact, formatPercent } from "@ocellus/design";
 import { cn } from "@ocellus/design";
-import { type CallView, ToolCallsView } from "./tool-calls";
+import { type CallView, callSourceOptions, ToolCallsView } from "./tool-calls";
 import { WorkspaceFilter } from "@/window";
 
 const ALL = "0";
@@ -39,6 +39,7 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
     const [workspace, setWorkspace] = React.useState(initialWorkspace);
     const [role, setRole] = React.useState(search.get("role") || ALL);
     const [automator, setAutomator] = React.useState(ALL);
+    const [source, setSource] = React.useState("*");
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     const spec = USAGE_RANGES.find((r) => r.value === range) ?? USAGE_RANGES[0];
@@ -69,7 +70,10 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
                     <Segmented
                         value={view}
                         options={VIEWS.map((v) => ({ value: v.value, label: t(v.label) }))}
-                        onChange={setView}
+                        onChange={(next) => {
+                            setView(next);
+                            setSource("*");
+                        }}
                         ariaLabel={t("usage.view")}
                     />
                     <Segmented
@@ -99,12 +103,20 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
                         {...roleOptions}
                     />
                     {view !== "model" ? (
-                        <FilterSearchSelect
-                            label={t("settings.automators")}
-                            value={automator === ALL ? "" : automator}
-                            onChange={(v) => setAutomator(v || ALL)}
-                            {...automatorOptions}
-                        />
+                        <>
+                            <FilterSearchSelect
+                                label={t("settings.automators")}
+                                value={automator === ALL ? "" : automator}
+                                onChange={(v) => setAutomator(v || ALL)}
+                                {...automatorOptions}
+                            />
+                            <FilterSelect
+                                label={t("settings.calls.source")}
+                                value={source === "*" ? "" : source}
+                                onChange={(v) => setSource(v || "*")}
+                                options={callSourceOptions(calls.data ?? undefined, view, t)}
+                            />
+                        </>
                     ) : null}
                 </>
             }
@@ -118,6 +130,8 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
                             view={view}
                             report={calls.data ?? undefined}
                             loading={calls.loading}
+                            source={source}
+                            onClearSource={() => setSource("*")}
                         />
                     </>
                 ) : null}

@@ -16,13 +16,13 @@ import { BandColumns, Bands, Readout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { type Status, StatusBadge, textLink, WidestOf } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
-import { FilterRow, FilterSelect } from "@ocellus/design";
+import { FilterRow, type PillOption } from "@ocellus/design";
 import { ListLine, ListLineRow } from "@ocellus/design";
 import { RelTime } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
 import { CategoryTag } from "@ocellus/design";
 import { Skeleton } from "@ocellus/design";
-import { useT } from "@/i18n";
+import { type T, useT } from "@/i18n";
 import type { MessageKey } from "@/i18n";
 import { formatTokens, roleLabel } from "@/agent/lib/meta";
 import type { AgentCallStats, AgentToolCallReport, AgentToolUsage, CallOutcome } from "@/agent/lib/types";
@@ -73,6 +73,18 @@ const MCP_SOURCE = "MCP";
 
 const sourceOf = (r: AgentToolUsage) => (r.mcp ? MCP_SOURCE : r.plugin);
 
+const callRows = (report: AgentToolCallReport | undefined, view: CallView): AgentToolUsage[] =>
+    (view === "skills" ? report?.skills : report?.tools) ?? [];
+
+/** 来源下拉的选项, 由页面筛选行与其余下拉筛选同处展示: 内置 (或外部) 固定在前, 其后是出现过的插件与 MCP. */
+export function callSourceOptions(report: AgentToolCallReport | undefined, view: CallView, t: T): PillOption<string>[] {
+    const sources = [...new Set(callRows(report, view).map(sourceOf).filter(Boolean))].sort();
+    return [
+        { key: "-", label: view === "skills" ? t("settings.calls.external") : t("settings.calls.builtin") },
+        ...sources.map((p) => ({ key: p, label: p })),
+    ];
+}
+
 const SORTS: Record<SortKey, (u: AgentToolUsage) => number> = {
     calls: (u) => u.calls,
     offered: (u) => u.offered,
@@ -81,25 +93,28 @@ const SORTS: Record<SortKey, (u: AgentToolUsage) => number> = {
     last: (u) => (u.last_at ? Date.parse(u.last_at) : 0),
 };
 
+/** source 为页面筛选行选定的来源 ("*" 为全部, "-" 为内置或外部, 其余同 callSourceOptions); 空结果里的清除键经 onClearSource 一并清掉它. */
 export function ToolCallsView({
     view,
     report,
     loading,
+    source,
+    onClearSource,
 }: {
     view: CallView;
     report?: AgentToolCallReport;
     loading: boolean;
+    source: string;
+    onClearSource: () => void;
 }) {
     const t = useT();
     const skills = view === "skills";
-    const rows: AgentToolUsage[] = (skills ? report?.skills : report?.tools) ?? [];
+    const rows = callRows(report, view);
     const [show, setShow] = React.useState<Show>("all");
-    const [source, setSource] = React.useState("*");
     const [sort, setSort] = React.useState<{ key: SortKey; asc: boolean }>({ key: "calls", asc: false });
     const [open, setOpen] = React.useState<Set<string>>(() => new Set());
     const names = useWorkspaceNames();
 
-    const sources = React.useMemo(() => [...new Set(rows.map(sourceOf).filter(Boolean))].sort(), [rows]);
     const counts = {
         all: rows.length,
         unused: rows.filter(unused).length,
@@ -209,17 +224,6 @@ export function ToolCallsView({
                         ]}
                     />
                 }
-                end={
-                    <FilterSelect
-                        label={t("settings.calls.source")}
-                        value={source === "*" ? "" : source}
-                        onChange={(v) => setSource(v || "*")}
-                        options={[
-                            { key: "-", label: skills ? t("settings.calls.external") : t("settings.calls.builtin") },
-                            ...sources.map((p) => ({ key: p, label: p })),
-                        ]}
-                    />
-                }
             />
 
             <section>
@@ -299,7 +303,7 @@ export function ToolCallsView({
                         size="sm"
                         onClear={() => {
                             setShow("all");
-                            setSource("*");
+                            onClearSource();
                         }}
                     />
                 ) : (
