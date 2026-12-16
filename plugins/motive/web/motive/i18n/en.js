@@ -167,7 +167,6 @@ export const en = {
     "detail.field.derivationReason": "Derivation",
     "detail.field.address": "Address",
     "detail.field.username": "Username",
-    "detail.field.remark": "Remark",
     "detail.field.extra": "Extra fields",
     "detail.field.action": "Action",
     "detail.field.role": "Assigned role",

@@ -165,7 +165,6 @@ export const zhCN = {
     "detail.field.derivationReason": "推导理由",
     "detail.field.address": "地址",
     "detail.field.username": "用户名",
-    "detail.field.remark": "备注",
     "detail.field.extra": "扩展字段",
     "detail.field.action": "行动",
     "detail.field.role": "执行角色",
