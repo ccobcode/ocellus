@@ -191,7 +191,7 @@ export function FindingDetailPage({
                         <Bands variant="plain">
                             <Band title={t("finding.sec.body")}>
                                 {f.body_md ? (
-                                    <div data-md-sections="" className="max-w-[80ch]">
+                                    <div data-md-sections="">
                                         <ArticleMarkdown text={f.body_md} workspaceID={f.organization_id} />
                                     </div>
                                 ) : (

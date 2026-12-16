@@ -341,16 +341,9 @@
     box-shadow: inset 0 0 0 1px var(--popover-border);
 }
 
+/* 正文用 400: 苹方等中文字体只有离散字重, 400 与 500 之间的字重 (如 450) 按字体匹配规则落到 500, 中文会整段变成中黑 */
 @utility chat-text {
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
-    font-weight: var(--chat-weight, 450);
-}
-@layer theme {
-    :root {
-        --chat-weight: 450;
-    }
-    :root[data-theme-kind="dark"] {
-        --chat-weight: 400;
-    }
+    font-weight: 400;
 }

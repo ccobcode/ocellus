@@ -13,6 +13,8 @@
 @layer components {
     .md[data-md-size="base"] {
         @apply chat-text;
+        /* 阅读面是满宽长文, 行距放宽到 1.625 倍 */
+        line-height: var(--leading-relaxed);
         --md-h1: var(--text-lg);
         --md-h2: var(--text-md);
         --md-table: var(--text-sm);
