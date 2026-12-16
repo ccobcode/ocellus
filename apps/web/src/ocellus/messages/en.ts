@@ -532,6 +532,7 @@ export const ocellusEn = {
     "findings.form.summary": "Impact Summary",
     "findings.form.body": "Reproduction & Evidence (Markdown)",
     "finding.missing": "Finding",
+    "finding.copy": "Copy Full Text",
     "finding.fact.organization": "Organization",
     "finding.fact.created": "Created",
     "finding.fact.updated": "Updated",

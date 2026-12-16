@@ -520,6 +520,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "findings.form.summary": "危害与成因摘要",
     "findings.form.body": "复现过程与证据 (Markdown)",
     "finding.missing": "漏洞",
+    "finding.copy": "复制全文",
     "finding.fact.organization": "组织",
     "finding.fact.created": "创建",
     "finding.fact.updated": "更新",

@@ -8,6 +8,7 @@ import {
     formatRelative,
     formatTimeTZ,
     HeaderAction,
+    HeaderMenu,
     InlineError,
     ListEmpty,
     ListLine,
@@ -15,12 +16,13 @@ import {
     pageScroll,
     SeverityBadge,
     SkeletonLines,
+    useCopyNotice,
     useNow,
 } from "@ocellus/design";
-import { Pencil, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import { Copy, Pencil, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import * as React from "react";
 import { ArticleMarkdown } from "@/agent";
-import { useT } from "@/i18n";
+import { type T, useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { useRouter } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
@@ -37,7 +39,27 @@ import {
 } from "@/ocellus/components/detail";
 import { hostHref } from "@/ocellus/components/asset-kit";
 import { AssetKindBadge, HostKindBadge, StatusBadge, statusToVisual } from "@/ocellus/components/status";
-import { deleteFinding, useFinding } from "@/ocellus/lib/client";
+import { deleteFinding, type Finding, useFinding } from "@/ocellus/lib/client";
+
+/** 漏洞全文的 Markdown: 标题, 摘要, 正文原文与其余文字分块, 次序同详情页. */
+export function findingMarkdown(t: T, f: Finding): string {
+    const section = (title: string, body: string) => `## ${title}\n\n${body.trim()}`;
+    const list = (items: string[]) => items.map((v) => `- \`${v}\``).join("\n");
+    return [
+        `# ${f.title}`,
+        f.summary,
+        f.body_md,
+        f.boundaries && section(t("finding.sec.boundaries"), f.boundaries),
+        f.derivation_reason && section(t("finding.sec.derivation"), f.derivation_reason),
+        f.hosts?.length && section(t("finding.sec.hosts"), list(f.hosts.map((h) => h.key))),
+        f.assets?.length && section(t("finding.sec.assets"), list(f.assets.map((a) => a.label))),
+        f.remark && section(t("finding.sec.remark"), f.remark),
+    ]
+        .filter((part): part is string => typeof part === "string" && part.trim() !== "")
+        .map((part) => part.trim())
+        .join("\n\n")
+        .concat("\n");
+}
 
 export function FindingDetailPage({
     findingID,
@@ -52,6 +74,7 @@ export function FindingDetailPage({
     const listHref = detailBackHref("finding", organizationID);
     const router = useRouter();
     const now = useNow();
+    const copy = useCopyNotice();
     const { data: f, loading, error, failure, reload } = useFinding(findingID);
     const [edit, setEdit] = React.useState({ open: false, key: 0 });
     const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -94,9 +117,19 @@ export function FindingDetailPage({
                         </HeaderAction>
                         {f ? (
                             <>
-                                <HeaderAction icon={Trash2} onClick={() => setConfirmDelete(true)}>
-                                    {t("common.delete")}
+                                <HeaderAction icon={Copy} onClick={() => void copy(findingMarkdown(t, f))}>
+                                    {t("finding.copy")}
                                 </HeaderAction>
+                                <HeaderMenu
+                                    items={[
+                                        {
+                                            label: t("common.delete"),
+                                            icon: Trash2,
+                                            danger: true,
+                                            onSelect: () => setConfirmDelete(true),
+                                        },
+                                    ]}
+                                />
                                 <HeaderAction
                                     icon={Pencil}
                                     primary
