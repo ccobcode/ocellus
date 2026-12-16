@@ -4,8 +4,6 @@ import {
     CategoryTag,
     type Column,
     ConfirmDialog,
-    CountBadge,
-    cn,
     DataRow,
     DataTable,
     Field,
@@ -25,23 +23,20 @@ import {
     SelectTrigger,
     SelectValue,
     SeverityBadge,
-    TableCell,
     Textarea,
     TextCell,
     TimeCell,
     TitleCell,
-    textLink,
 } from "@ocellus/design";
 import { Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { toast } from "sonner";
-import { Link, useSearchParam } from "@/navigation";
+import { useSearchParam } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { withinOrganization } from "@/ocellus/app/places";
-import { hostHref } from "@/ocellus/components/asset-kit";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { MobileNavButton } from "@/ocellus/components/page-header";
@@ -49,7 +44,6 @@ import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { warnSkipped } from "@/ocellus/components/write-skips";
 import { StatusBadge, statusToVisual } from "@/ocellus/components/status";
 import {
-    type AssetRef,
     createFinding,
     deleteFinding,
     FINDING_CATEGORIES,
@@ -57,7 +51,6 @@ import {
     FINDING_OPEN_STATUSES,
     type Finding,
     type FindingCategory,
-    type HostBrief,
     updateFinding,
     useFinding,
     useFindingSummary,
@@ -70,47 +63,6 @@ const parseAssetRefs = (raw: string) =>
         .split(/[\n,]/)
         .map((s) => s.trim())
         .filter(Boolean);
-
-/** 受影响目标: 主机级目标在前, 资产在后, 至多展示两项. */
-function TargetRefsCell({
-    hosts,
-    assets,
-    organizationID,
-}: {
-    hosts?: HostBrief[];
-    assets?: AssetRef[];
-    organizationID?: number;
-}) {
-    const list = [
-        ...(hosts ?? []).map((h) => ({
-            key: `host:${h.id}`,
-            label: h.key,
-            href: withinOrganization(organizationID, hostHref(h.key)),
-        })),
-        ...(assets ?? []).map((a) => ({
-            key: `asset:${a.id}`,
-            label: a.label,
-            href: withinOrganization(organizationID, `/assets/${a.id}`),
-        })),
-    ];
-    if (list.length === 0) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
-    return (
-        <div className="flex min-w-0 items-center gap-1.5" title={list.map((r) => r.label).join("\n")}>
-            {/* 只展开首个目标, 其余计入 +N (悬浮列出全部), 避免两段都被截成碎片 */}
-            {list.slice(0, 1).map((r) => (
-                <Link
-                    key={r.key}
-                    href={r.href}
-                    onClick={(e) => e.stopPropagation()}
-                    className={cn("min-w-0 truncate font-mono text-xs", textLink)}
-                >
-                    {r.label}
-                </Link>
-            ))}
-            {list.length > 1 ? <CountBadge size="sm">+{list.length - 1}</CountBadge> : null}
-        </div>
-    );
-}
 
 export function AffectedFindings({ items, organizationID }: { items: Finding[]; organizationID?: number }) {
     const t = useT();
@@ -176,9 +128,6 @@ function FindingsRows({
                             tab="findings"
                         />
                     ) : null}
-                    <TableCell className="max-w-0">
-                        <TargetRefsCell hosts={f.hosts} assets={f.assets} organizationID={within} />
-                    </TableCell>
                     <TextCell>
                         <StatusBadge
                             size="sm"
@@ -461,7 +410,6 @@ export function FindingsPage({
         { key: "severity", header: t("findings.col.severity"), width: 100, sort: "severity" },
         { key: "category", header: t("findings.col.category"), width: 175 },
         ...(orgID > 0 ? [] : [{ key: "org", header: t("findings.col.organization"), width: 170 }]),
-        { key: "targets", header: t("findings.col.targets"), width: 200 },
         { key: "status", header: t("findings.col.status"), width: 120 },
         { key: "updated", header: t("findings.col.updated"), width: 130, sort: "updated_at" },
         { key: "ops", header: t("common.actions"), width: 124, align: "right" },

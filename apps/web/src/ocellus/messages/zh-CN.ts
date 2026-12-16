@@ -843,7 +843,6 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "sourceMethod.expkitDraft": "Expkit草稿",
     "detail.kv.sourceHost": "派生主机源",
     "detail.kv.sourceSurvey": "派生测绘源",
-    "findings.col.targets": "目标",
     "findings.form.assets": "受影响资产",
     "findings.form.assetsHint": "不存在的资产直接登记. 每行一个或逗号分隔: 资产ID, host:port或URL",
     "nav.infrastructure": "基础设施",

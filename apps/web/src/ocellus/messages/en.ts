@@ -864,7 +864,6 @@ export const ocellusEn = {
     "sourceMethod.expkitDraft": "Expkit draft",
     "detail.kv.sourceHost": "Derived From Host",
     "detail.kv.sourceSurvey": "Derived From Survey",
-    "findings.col.targets": "Targets",
     "findings.form.assets": "Affected Assets",
     "findings.form.assetsHint":
         "One per line or comma-separated: asset ID, host:port or URL. Missing assets are registered.",
