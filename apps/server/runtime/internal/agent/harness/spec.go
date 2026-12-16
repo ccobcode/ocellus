@@ -26,7 +26,7 @@ func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv) (loop.Spec, 
 	if err != nil {
 		return loop.Spec{}, err
 	}
-	env.model, env.thinking, env.effort = profile.Model, thinking, effort
+	env.model, env.thinking, env.effort = store.ModelRef(profile.Provider, profile.Model), thinking, effort
 	return loop.Spec{
 		Provider: h.model, Profile: profile, Thinking: thinking, Effort: effort,
 		System: h.systemPrompt(r),

@@ -6,14 +6,9 @@ import { Button } from "@ocellus/design";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@ocellus/design";
 import { Popover, PopoverContent, PopoverTrigger } from "@ocellus/design";
 import { patchSession, useRoles } from "@/agent/lib/client";
-import type { AgentModel, AgentProvider, AgentSession } from "@/agent/lib/types";
+import { defaultModel, findModel, type ModelChoice, modelRef } from "@/agent/lib/model-ref";
+import type { AgentProvider, AgentSession } from "@/agent/lib/types";
 import { useT } from "@/i18n";
-
-/** 解析默认模型: 优先 is_default, 否则取首个可用供应商的首个模型 (与后端一致). */
-export function defaultModel(providers: AgentProvider[]): AgentModel | undefined {
-    const all = providers.flatMap((p) => p.models);
-    return all.find((m) => m.is_default) ?? providers.find((p) => p.models.length > 0)?.models[0];
-}
 
 export function ModelMenu({
     providers,
@@ -22,8 +17,8 @@ export function ModelMenu({
     disabled = false,
 }: {
     providers: AgentProvider[];
-    current?: AgentModel;
-    onSelect: (model: string) => void;
+    current?: ModelChoice;
+    onSelect: (ref: string) => void;
     disabled?: boolean;
 }) {
     const t = useT();
@@ -44,23 +39,29 @@ export function ModelMenu({
                             </span>
                         }
                     >
-                        {p.models.map((m) => (
-                            <CommandItem
-                                key={`${p.id}:${m.id}`}
-                                className="h-8"
-                                value={`${p.name} ${m.name || m.id}`}
-                                disabled={!p.has_key || disabled}
-                                onSelect={() => onSelect(m.id)}
-                            >
-                                <OverflowText title={m.name || m.id} className="text-xs" />
-                                {m.is_default && (
-                                    <span className="shrink-0 text-2xs text-subtle-foreground">
-                                        {t("model.default")}
-                                    </span>
-                                )}
-                                {m === current && <Check className="size-3 text-brand-text" />}
-                            </CommandItem>
-                        ))}
+                        {p.models.map((m) => {
+                            const ref = modelRef({ provider: p, model: m });
+                            return (
+                                <CommandItem
+                                    key={ref}
+                                    className="h-8"
+                                    value={ref}
+                                    keywords={[p.name, m.name || m.id]}
+                                    disabled={!p.has_key || disabled}
+                                    onSelect={() => onSelect(ref)}
+                                >
+                                    <OverflowText title={m.name || m.id} className="text-xs" />
+                                    {m.is_default && (
+                                        <span className="shrink-0 text-2xs text-subtle-foreground">
+                                            {t("model.default")}
+                                        </span>
+                                    )}
+                                    {current && modelRef(current) === ref && (
+                                        <Check className="size-3 text-brand-text" />
+                                    )}
+                                </CommandItem>
+                            );
+                        })}
                     </CommandGroup>
                 ))}
             </CommandList>
@@ -84,14 +85,10 @@ export function ModelPicker({
     const [open, setOpen] = React.useState(false);
     const [saving, setSaving] = React.useState(false);
     const roles = useRoles();
-    const models = providers.flatMap((p) => p.models);
     const roleModel = session ? roles.data?.find((r) => r.name === session.role)?.model : undefined;
-    const current = session?.model
-        ? models.find((m) => m.id === session.model)
-        : roleModel
-          ? models.find((m) => m.id === roleModel)
-          : defaultModel(providers);
-    const label = current?.name || current?.id || session?.model || roleModel || t("model.defaultModel");
+    const ref = session?.model || roleModel;
+    const current = ref ? findModel(providers, ref) : defaultModel(providers);
+    const label = current?.model.name || current?.model.id || ref || t("model.defaultModel");
 
     const change = async (model: string) => {
         if (onPick) {

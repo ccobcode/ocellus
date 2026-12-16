@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -121,7 +123,7 @@ func hasDefault(models []LLMModel) bool {
 	return false
 }
 
-// DeleteProvider 删除供应商; 会话与设置仅按模型 id 关联, 删除后通过 ModelByID/DefaultModel 动态解析.
+// DeleteProvider 删除供应商; 会话与设置只存模型引用, 删除后由 ModelByRef/DefaultModel 动态解析.
 func (s *Store) DeleteProvider(ctx context.Context, id int64) error {
 	res, err := s.q.ExecContext(ctx, `DELETE FROM agent_providers WHERE id=$1`, id)
 	if err != nil {
@@ -133,17 +135,53 @@ func (s *Store) DeleteProvider(ctx context.Context, id int64) error {
 	return nil
 }
 
-func (s *Store) ModelByID(ctx context.Context, id string) (*LLMProvider, *LLMModel, error) {
+// ModelRef 返回模型引用 "<供应商 id>:<模型 id>"; 同一模型 id 可配置在多个供应商下 (如同一模型的多个账号), 引用须带上供应商.
+// providerID 不大于 0 时返回裸模型 id.
+func ModelRef(providerID int64, modelID string) string {
+	if providerID <= 0 {
+		return modelID
+	}
+	return strconv.FormatInt(providerID, 10) + ":" + modelID
+}
+
+// splitModelRef 在首个冒号处拆分模型引用; 前缀不是正整数时整串为裸模型 id (模型 id 自身可含冒号).
+func splitModelRef(ref string) (providerID int64, modelID string) {
+	head, tail, ok := strings.Cut(ref, ":")
+	if !ok {
+		return 0, ref
+	}
+	id, err := strconv.ParseInt(head, 10, 64)
+	if err != nil || id <= 0 {
+		return 0, ref
+	}
+	return id, tail
+}
+
+// ModelByRef 解析模型引用: 限定引用取该供应商下的该模型; 裸模型 id (Role 声明与插件清单),
+// 以及供应商已删除或不再列出该模型的限定引用, 按模型 id 取首个列出它的供应商.
+func (s *Store) ModelByRef(ctx context.Context, ref string) (*LLMProvider, *LLMModel, error) {
 	all, err := s.Providers(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
+	providerID, modelID := splitModelRef(ref)
+	var fbP *LLMProvider
+	var fbM *LLMModel
 	for _, p := range all {
 		for i := range p.Models {
-			if p.Models[i].ID == id {
+			if p.Models[i].ID != modelID {
+				continue
+			}
+			if p.ID == providerID {
 				return p, &p.Models[i], nil
 			}
+			if fbP == nil {
+				fbP, fbM = p, &p.Models[i]
+			}
 		}
+	}
+	if fbP != nil {
+		return fbP, fbM, nil
 	}
 	return nil, nil, ErrNotFound
 }

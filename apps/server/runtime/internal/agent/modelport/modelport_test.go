@@ -142,6 +142,65 @@ func TestStreamTakesTheCredentialsOfTheProfilesProvider(t *testing.T) {
 	}
 }
 
+// 同一模型配在两个供应商下 (类型, 地址, 模型 id 与名称都相同, 只有供应商名称与密钥不同): "<供应商 id>:<模型 id>" 引用选哪家就用哪家的密钥,
+// 解析出的画像拼回同一个引用 (子会话据此继承); 裸模型 id (Role 声明) 与供应商已删除的引用取首个列出该模型的供应商; 模型 id 自身可含冒号.
+func TestAModelRefKeepsItsProviderWhenTwoProvidersListTheSameModel(t *testing.T) {
+	st := openStore(t)
+	port := &Port{Store: st, Key: make([]byte, 32)}
+	ctx := context.Background()
+	var auth atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth.Store(r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"x","object":"chat.completion","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`))
+	}))
+	defer srv.Close()
+	save := func(name, apiKey string) *Provider {
+		p, err := port.SaveProvider(ctx, &Provider{Name: name, Kind: "openai", BaseURL: srv.URL,
+			Models: []Model{{ID: "gpt-x", Name: "GPT-X"}, {ID: "llama3:8b", Name: "Llama"}}}, &apiKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	a, b := save("账号 A", "sk-a"), save("账号 B", "sk-b")
+	keyOf := func(ref string) string {
+		t.Helper()
+		pr, err := port.Resolve(ctx, ref)
+		if err != nil {
+			t.Fatalf("%s: %v", ref, err)
+		}
+		auth.Store("")
+		if _, err := port.Stream(ctx, loop.Request{Profile: pr}, func(loop.Event) error { return nil }); err != nil {
+			t.Fatalf("%s: %v", ref, err)
+		}
+		return auth.Load().(string)
+	}
+	for ref, want := range map[string]string{
+		Ref(a.ID, "gpt-x"):     "Bearer sk-a",
+		Ref(b.ID, "gpt-x"):     "Bearer sk-b",
+		Ref(b.ID, "llama3:8b"): "Bearer sk-b",
+		"gpt-x":                "Bearer sk-a",
+		"llama3:8b":            "Bearer sk-a",
+	} {
+		if got := keyOf(ref); got != want {
+			t.Errorf("%s: 用了 %q, 想要 %q", ref, got, want)
+		}
+	}
+	if pr, err := port.Resolve(ctx, Ref(b.ID, "gpt-x")); err != nil || Ref(pr.Provider, pr.Model) != Ref(b.ID, "gpt-x") {
+		t.Fatalf("画像拼回原引用: %+v %v", pr, err)
+	}
+	if err := port.DeleteProvider(ctx, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := keyOf(Ref(b.ID, "gpt-x")); got != "Bearer sk-a" {
+		t.Fatalf("供应商删除后引用回落到仍列出该模型的供应商: %q", got)
+	}
+	if _, err := port.Resolve(ctx, Ref(a.ID, "nope")); err == nil {
+		t.Fatal("没有供应商列出的模型应报错")
+	}
+}
+
 // 画像里供应商行没填的项取格式的默认值, 填了的覆盖默认值 (导入的思考写法里空串是"没有", 也覆盖默认值).
 func TestResolveFillsTheFormatDefaults(t *testing.T) {
 	st := openStore(t)

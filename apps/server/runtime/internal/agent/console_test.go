@@ -155,7 +155,8 @@ func itoa(n int64) string {
 	return string(b)
 }
 
-// 供应商页的批量应用: 模型必须属于这个供应商 (别的供应商的模型 400), 所有顶层会话改成它, 子会话不动.
+// 供应商页的批量应用: 模型必须属于这个供应商 (别的供应商的模型 400), 所有顶层会话改成 "<供应商 id>:<模型 id>" 引用, 子会话不动;
+// 两个供应商列出同一模型 id 时, 会话记下的是被应用的那一家.
 func TestApplyingAProviderModelChangesOnlyTheTopLevelSessions(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -177,7 +178,8 @@ func TestApplyingAProviderModelChangesOnlyTheTopLevelSessions(t *testing.T) {
 		_ = json.Unmarshal(data, &p)
 		return p.ID
 	}
-	a, b := provider("A", "a1", "a2"), provider("B", "b1")
+	a, b := provider("A", "a1", "a2", "dup"), provider("B", "b1", "dup")
+	ref := func(provider int64, model string) string { return itoa(provider) + ":" + model }
 	ctx := context.Background()
 	s1, s2 := addSession(t, m, 7), addSession(t, m, 8)
 	child := &session.Session{WorkspaceID: 7, ParentSessionID: &s1, Depth: 1, Role: "agent", Model: "a1", Status: session.Stopped}
@@ -222,17 +224,22 @@ func TestApplyingAProviderModelChangesOnlyTheTopLevelSessions(t *testing.T) {
 		Name     string `json:"name"`
 	}
 	_ = json.Unmarshal(data, &out)
-	if code != 200 || out.Sessions != 2 || out.Model != "a2" || out.Name != "名字-a2" {
+	if code != 200 || out.Sessions != 2 || out.Model != ref(a, "a2") || out.Name != "名字-a2" {
 		t.Fatalf("应用: %d %s", code, data)
 	}
-	if model(s1) != "a2" || model(s2) != "a2" || model(child.ID) != "a1" {
+	if model(s1) != ref(a, "a2") || model(s2) != ref(a, "a2") || model(child.ID) != "a1" {
 		t.Fatalf("顶层会话改了, 子会话不动: %q %q %q", model(s1), model(s2), model(child.ID))
 	}
 	if code, data := req("POST", target(b), map[string]string{"model": "b1"}); code != 200 || !strings.Contains(string(data), `"sessions":2`) {
 		t.Fatalf("再应用别的供应商的模型: %d %s", code, data)
 	}
-	if model(s1) != "b1" || model(child.ID) != "a1" {
+	if model(s1) != ref(b, "b1") || model(child.ID) != "a1" {
 		t.Fatalf("第二次应用: %q %q", model(s1), model(child.ID))
+	}
+	for _, p := range []int64{b, a} {
+		if code, data := req("POST", target(p), map[string]string{"model": "dup"}); code != 200 || model(s1) != ref(p, "dup") {
+			t.Fatalf("同一模型 id 应用自供应商 #%d: %d %s, 会话记下 %q", p, code, data, model(s1))
+		}
 	}
 }
 

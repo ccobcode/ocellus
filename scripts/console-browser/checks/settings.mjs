@@ -273,8 +273,8 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     assert.deepEqual(
         teamWrites(),
         [
-            ["PATCH", { role_overrides: { "motive:planner": { model: "house-model" } } }],
-            ["PATCH", { role_overrides: { "motive:planner": { model: "house-model", effort: "low" } } }],
+            ["PATCH", { role_overrides: { "motive:planner": { model: "1:house-model" } } }],
+            ["PATCH", { role_overrides: { "motive:planner": { model: "1:house-model", effort: "low" } } }],
         ],
         "picking a model and an effort for a role sends the team's role_overrides",
     );

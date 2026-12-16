@@ -19,6 +19,9 @@ type (
 	RemoteModel = llm.RemoteModel
 )
 
+// Ref 返回会话, 偏好与 Role 覆盖所存的模型引用 (见 store.ModelRef).
+func Ref(providerID int64, modelID string) string { return store.ModelRef(providerID, modelID) }
+
 func (p *Port) Providers(ctx context.Context) ([]*Provider, error) { return p.Store.Providers(ctx) }
 
 func (p *Port) GetProvider(ctx context.Context, id int64) (*Provider, error) {
@@ -92,15 +95,15 @@ var formatDefaults = map[string]loop.Profile{
 	"openai":    {Window: 128_000},
 }
 
-// Resolve 解析模型画像 (空串取默认模型), 供应商缺少 API Key 时报错.
-func (p *Port) Resolve(ctx context.Context, modelID string) (loop.Profile, error) {
+// Resolve 解析模型引用 (见 store.ModelByRef; 空串取默认模型) 的画像, 供应商缺少 API Key 时报错.
+func (p *Port) Resolve(ctx context.Context, ref string) (loop.Profile, error) {
 	var (
 		prov *store.LLMProvider
 		m    *store.LLMModel
 		err  error
 	)
-	if modelID != "" {
-		prov, m, err = p.Store.ModelByID(ctx, modelID)
+	if ref != "" {
+		prov, m, err = p.Store.ModelByRef(ctx, ref)
 	} else {
 		prov, m, err = p.Store.DefaultModel(ctx)
 	}

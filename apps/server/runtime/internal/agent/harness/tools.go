@@ -24,7 +24,7 @@ type sessionEnv struct {
 	h *Harness
 	s *session.Session
 	r *role.Role
-	// 本轮解析出的模型与思考参数 (见 requestSpec), 供派生子会话继承缺省项.
+	// 本轮解析出的模型引用 (带供应商) 与思考参数 (见 requestSpec), 供派生子会话继承缺省项.
 	model, thinking, effort string
 
 	once sync.Once

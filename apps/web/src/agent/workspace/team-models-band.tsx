@@ -4,7 +4,8 @@ import { ChevronDown, RotateCcw } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { RoleMark } from "@/agent/harness/role-mark";
-import { defaultModel, ModelMenu } from "@/agent/harness/workspace/model-picker";
+import { ModelMenu } from "@/agent/harness/workspace/model-picker";
+import { defaultModel, findModel } from "@/agent/lib/model-ref";
 import { ChipLabel, ThinkingEffortFields } from "@/agent/harness/workspace/thinking-effort-picker";
 import { updateWorkspaceTeam, useProviders, useRoles, useWorkspaceTeams } from "@/agent/lib/client";
 import { roleLabel } from "@/agent/lib/meta";
@@ -111,10 +112,9 @@ function RolePreset({
     onChange: (next: RoleOverride) => void;
 }) {
     const t = useT();
-    const models = providers.flatMap((p) => p.models);
-    const modelID = value.model || declared?.model || "";
-    const model = modelID ? models.find((m) => m.id === modelID) : defaultModel(providers);
-    const modelText = model?.name || model?.id || modelID || t("model.defaultModel");
+    const ref = value.model || declared?.model || "";
+    const choice = ref ? findModel(providers, ref) : defaultModel(providers);
+    const modelText = choice?.model.name || choice?.model.id || ref || t("model.defaultModel");
     const thinking = value.thinking || declared?.thinking || "";
     const effort = value.effort || declared?.effort || "";
     const hint = t("workspace.teamModels.hint", { name });
@@ -150,8 +150,8 @@ function RolePreset({
                 <div className="max-h-64 overflow-hidden border-b border-border [&_[cmdk-list]]:max-h-52">
                     <ModelMenu
                         providers={providers}
-                        current={value.model ? models.find((m) => m.id === value.model) : undefined}
-                        onSelect={(id) => onChange({ ...value, model: id })}
+                        current={value.model ? findModel(providers, value.model) : undefined}
+                        onSelect={(model) => onChange({ ...value, model })}
                     />
                 </div>
                 <div className="flex flex-col gap-3 p-3">

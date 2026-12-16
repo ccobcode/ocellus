@@ -45,7 +45,7 @@ export interface AgentSession {
     role: string;
     title: string;
     title_manual?: boolean;
-    /** 会话级覆盖; 空串依次回退 Role 声明与全局默认. */
+    /** 会话级覆盖, 存模型引用 (见 model-ref.ts); 空串依次回退 Role 声明与全局默认. */
     model: string;
     thinking: "" | "disabled" | "enabled";
     effort: "" | "low" | "medium" | "high" | "xhigh" | "max";

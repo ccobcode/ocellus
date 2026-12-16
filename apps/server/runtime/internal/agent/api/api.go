@@ -1310,7 +1310,8 @@ func (h *Handler) applyProviderModel(w http.ResponseWriter, r *http.Request) {
 			map[string]any{"model": in.Model, "provider": p.Name})
 		return
 	}
-	n, err := h.Harness.ApplyModel(r.Context(), picked.ID)
+	ref := modelport.Ref(p.ID, picked.ID)
+	n, err := h.Harness.ApplyModel(r.Context(), ref)
 	if err != nil {
 		apiErrors.Fail(w, err)
 		return
@@ -1319,7 +1320,7 @@ func (h *Handler) applyProviderModel(w http.ResponseWriter, r *http.Request) {
 		Sessions int    `json:"sessions"`
 		Model    string `json:"model"`
 		Name     string `json:"name"`
-	}{n, picked.ID, picked.Name})
+	}{n, ref, picked.Name})
 }
 
 func (h *Handler) deleteProvider(w http.ResponseWriter, r *http.Request) {
