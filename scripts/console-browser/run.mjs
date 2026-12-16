@@ -25,6 +25,7 @@ import rowActions from "./checks/row-actions.mjs";
 import recordTabs from "./checks/record-tabs.mjs";
 import recordDetails from "./checks/record-details.mjs";
 import ledgers from "./checks/ledgers.mjs";
+import mobile from "./checks/mobile.mjs";
 import pickers from "./checks/pickers.mjs";
 import graph from "./checks/graph.mjs";
 import derivation from "./checks/derivation.mjs";
@@ -57,6 +58,7 @@ const checks = {
     "record-tabs": recordTabs,
     "record-details": recordDetails,
     ledgers,
+    mobile,
     pickers,
     graph,
     derivation,
