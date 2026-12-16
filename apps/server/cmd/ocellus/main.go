@@ -127,8 +127,8 @@ func run() error {
 			"addr", cfg.PublicListenAddr,
 			"home", cfg.Home,
 			"plugins", strings.Join(cfg.PluginsDirs, ","),
-			"oke_builtin_rules", svc.Expkit.BundledRulesPath(),
-			"oke_rules", svc.Expkit.RulesPath(),
+			"expkit_builtin_rules", svc.Expkit.BundledRulesPath(),
+			"expkit_rules", svc.Expkit.RulesPath(),
 		)
 		if serveErr := srv.Serve(ln); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
 			errCh <- serveErr
