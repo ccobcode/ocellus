@@ -374,7 +374,9 @@ export function RequirementBadge({ required, label }: { required: boolean; label
 export function PortSpecTag({ name, protocol, port }: { name: string; protocol: string; port: string | number }) {
     return (
         <Badge size="sm" variant="outline" icon={Cable} className="font-mono font-normal">
-            {name} · {protocol.toUpperCase()} · {port}
+            {name}
+            <span className="text-muted-foreground">{protocol.toUpperCase()}</span>
+            <span className="text-muted-foreground">{port}</span>
         </Badge>
     );
 }
