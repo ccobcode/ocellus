@@ -899,6 +899,41 @@ func TestOnlyVoidedAttemptsOverrideTheEmittedRule(t *testing.T) {
 	}
 }
 
+// 请求被拒 (4xx) 时, 错误文本里说 malformed 讲的是请求本身, 不是上游响应残缺: 照 4xx 归 invalid_request, 不作废也不重试
+// (归成 malformed 会让该模型被接替并冷却); 流内错误与没有响应的传输错误里的同样文本仍算残缺.
+func TestAClientErrorMentioningMalformedIsNotAMalformedResponse(t *testing.T) {
+	anthropicErr := func(status int, typ, msg string) *anthropic.Error {
+		e := &anthropic.Error{StatusCode: status, Request: httptest.NewRequest("POST", "http://x/v1/messages", nil),
+			Response: &http.Response{StatusCode: status, Header: http.Header{}}}
+		if err := e.UnmarshalJSON([]byte(`{"error":{"type":"` + typ + `","message":"` + msg + `"}}`)); err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	rejected := func(status int) *recorder { return &recorder{last: &exchange{status: status, header: http.Header{}}} }
+	for _, c := range []struct {
+		name      string
+		err       error
+		rec       *recorder
+		cause     string
+		voided    bool
+		retryable bool
+	}{
+		{"openai 400", fmt.Errorf("openai stream: %w: %s", &openai.Error{StatusCode: 400, Type: "invalid_request_error"}, "request body is malformed"), nil, "invalid_request", false, false},
+		{"anthropic 400", fmt.Errorf("anthropic stream: %w", anthropicErr(400, "invalid_request_error", "messages: malformed content")), nil, "invalid_request", false, false},
+		{"anthropic 422", fmt.Errorf("anthropic stream: %w", anthropicErr(422, "invalid_request_error", "malformed")), nil, "invalid_request", false, false},
+		{"没有 SDK 错误, 响应是 400", errors.New("the request was malformed"), rejected(400), "invalid_request", false, false},
+		{"anthropic 流内错误 (状态 200)", fmt.Errorf("anthropic stream: %w", anthropicErr(200, "overloaded_error", "malformed frame")), rejected(200), "malformed", true, true},
+		{"上游 502 的文本", errors.New("502 Bad Gateway: malformed upstream response"), rejected(502), "malformed", true, false},
+		{"没有响应的传输错误", errors.New("Partial response received"), nil, "malformed", true, false},
+	} {
+		v := classify(c.err, c.rec)
+		if v.Cause != c.cause || v.Voided != c.voided || v.Retry != c.retryable {
+			t.Errorf("%s: %+v, want cause %q voided %v retry %v", c.name, v, c.cause, c.voided, c.retryable)
+		}
+	}
+}
+
 // 退避同 Claude Code: 从 500ms 起每次翻倍, 封顶 32 秒, 随机少等至多四分之一.
 func TestBackoffDoublesUpToACapWithJitter(t *testing.T) {
 	for attempt := 0; attempt <= MaxRetriesCap; attempt++ {

@@ -8,9 +8,11 @@ import (
 	"embed"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"time"
 
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
@@ -77,6 +79,16 @@ func (d *dockerAPI) install(ctx context.Context, name, image string) error {
 	return nil
 }
 
+// removeHelper 删除一次性辅助容器 (不用 AutoRemove: block 要在流结束后再读退出码, 自动删除会与等待竞争). 调用方取消后照样删;
+// 删除失败只记 Warn, 不改变 block 的结果.
+func (d *dockerAPI) removeHelper(ctx context.Context, id, target string) {
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+	if _, err := d.ContainerRemove(rctx, id, client.ContainerRemoveOptions{Force: true}); err != nil && !cerrdefs.IsNotFound(err) {
+		slog.Warn("sandbox: remove the helper container", "container", id, "target", target, "err", err)
+	}
+}
+
 // block 以共享目标容器网络命名空间的一次性辅助容器运行 helper block: 仅授予 NET_ADMIN 并启用 no-new-privileges,
 // 程序写入辅助容器自身 (取自镜像) 的文件系统, 目标容器内进程无法替换被执行的程序. 非零退出时返回 stderr.
 func (d *dockerAPI) block(ctx context.Context, target, image string, args []string) error {
@@ -108,11 +120,7 @@ func (d *dockerAPI) block(ctx context.Context, target, image string, args []stri
 	if err != nil {
 		return err
 	}
-	defer func() {
-		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
-		defer cancel()
-		_, _ = d.ContainerRemove(rctx, created.ID, client.ContainerRemoveOptions{Force: true})
-	}()
+	defer d.removeHelper(ctx, created.ID, target)
 	if _, err := d.CopyToContainer(ctx, created.ID, client.CopyToContainerOptions{DestinationPath: "/", Content: archive}); err != nil {
 		return err
 	}

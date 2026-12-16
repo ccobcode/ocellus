@@ -55,15 +55,18 @@ var apiTypes = map[string]verdict{
 
 // classify 归类单次失败尝试, 统一驱动重试决策与失败归因 (rec 提供末次响应状态码与响应头, 可为 nil).
 // 超时作废重试; 服务端错误按类型优先于状态码判断并遵循 X-Should-Retry 头;
-// 其余按传输层错误分类; "prompt is too long" 归为 context_window, 残缺响应标记 Voided.
+// 其余按传输层错误分类; "prompt is too long" 归为 context_window; 残缺响应标记 Voided,
+// 其错误文本只在没有 4xx 状态码时认 (请求被拒的 4xx 文本里提到 malformed 说的是请求, 不是上游响应残缺).
 func classify(err error, rec *recorder) verdict {
 	if errors.Is(err, errIdle) || errors.Is(err, errRequestTimeout) {
 		return verdict{Retry: true, Voided: true, Cause: "timeout"}
 	}
 	status, header := rec.response()
+	code := status
 	var v verdict
 	if e, ok := apiErrorOf(err); ok {
 		v = e.verdict(status)
+		code = e.code(status)
 		if e.status >= 400 {
 			switch header.Get("X-Should-Retry") {
 			case "true":
@@ -87,7 +90,7 @@ func classify(err error, rec *recorder) verdict {
 	if strings.Contains(text, "prompt is too long") {
 		v = verdict{Cause: "context_window"}
 	}
-	if strings.Contains(text, "malformed") || strings.Contains(text, "partial response") {
+	if (code < 400 || code >= 500) && (strings.Contains(text, "malformed") || strings.Contains(text, "partial response")) {
 		v.Voided, v.Cause = true, "malformed"
 	}
 	return v
@@ -115,14 +118,18 @@ func (e apiError) verdict(status int) verdict {
 	if found != nil {
 		return *found
 	}
-	code := e.status
-	if code == 0 || code == http.StatusOK {
-		code = status
-	}
-	if v, ok := statusVerdict(code); ok {
+	if v, ok := statusVerdict(e.code(status)); ok {
 		return v
 	}
 	return verdict{Cause: "other"}
+}
+
+// code 返回错误对应的 HTTP 状态码; 流内错误 (自身状态为 0 或 200) 取末次响应的状态码 status.
+func (e apiError) code(status int) int {
+	if e.status == 0 || e.status == http.StatusOK {
+		return status
+	}
+	return e.status
 }
 
 // statusVerdict 归类 HTTP 错误状态码 (408, 409, 429 与 5xx 可重试, 沿用官方 SDK).

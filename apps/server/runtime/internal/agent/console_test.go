@@ -39,7 +39,7 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 
 	// 供应商里有两个模型 (只解析, 不会真的调用).
 	code, _ := req("POST", "/providers", map[string]any{"name": "p", "kind": "openai", "base_url": "http://127.0.0.1:1", "api_key": "k", "status": 1,
-		"models": []map[string]any{{"id": "m1", "name": "m1", "is_default": true}, {"id": "m2", "name": "m2"}}})
+		"models": []map[string]any{{"id": "m1", "name": "m1"}, {"id": "m2", "name": "m2"}}})
 	if code != 200 {
 		t.Fatalf("配供应商: %d", code)
 	}
@@ -165,8 +165,8 @@ func TestApplyingAProviderModelChangesOnlyTheTopLevelSessions(t *testing.T) {
 	provider := func(name string, models ...string) int64 {
 		t.Helper()
 		var ms []map[string]any
-		for i, id := range models {
-			ms = append(ms, map[string]any{"id": id, "name": "名字-" + id, "is_default": i == 0})
+		for _, id := range models {
+			ms = append(ms, map[string]any{"id": id, "name": "名字-" + id})
 		}
 		code, data := req("POST", "/providers", map[string]any{"name": name, "kind": "openai", "base_url": "http://127.0.0.1:1", "api_key": "k", "status": 1, "models": ms})
 		if code != 200 {
