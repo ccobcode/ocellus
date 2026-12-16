@@ -252,6 +252,8 @@ export function Fold({
 export const page =
     "@container flex h-full min-h-0 flex-col gap-4 [&>*:not(header)]:mx-5 [&>:first-child:not(header)]:mt-5";
 export const pageScroll = `${page} pb-5 scroll-y [&>*]:shrink-0`;
+/** 台账主体的滚动区: 左右各让出 8px 再抵回, 列表行与表格向两侧外扩 8px 的悬停底色不被滚动区裁掉. */
+export const ledgerScroll = "-mx-2 min-h-0 flex-1 scroll-y px-2";
 export const card = "rounded-xl bg-muted";
 export const initialTile = "flex size-8 shrink-0 items-center justify-center rounded-md bg-fill text-sm font-semibold";
 export const chromeSurface = "bg-muted";

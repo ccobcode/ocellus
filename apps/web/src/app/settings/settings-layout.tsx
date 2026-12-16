@@ -1,6 +1,6 @@
 import { usePathname } from "@/navigation";
 import * as React from "react";
-import { LedgerLayout, type LedgerLayoutProps } from "@ocellus/design";
+import { LedgerLayout, type LedgerLayoutProps, ledgerScroll } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { navText, settingsSections } from "@/window/sidebar/sidebar-items";
 
@@ -27,7 +27,7 @@ export default function SettingsLayout({ children }: Readonly<{ children: React.
 
     return (
         <LedgerLayout className="w-full max-w-3xl" title={navText(active, t)} {...toolbar}>
-            <div key={active.id} className="min-h-0 flex-1 scroll-y">
+            <div key={active.id} className={ledgerScroll}>
                 <div className="flex flex-col gap-10 pb-16">
                     <SetToolbar.Provider value={setToolbar}>{children}</SetToolbar.Provider>
                 </div>

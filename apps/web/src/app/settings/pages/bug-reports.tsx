@@ -20,7 +20,7 @@ import { CopyButton } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineAction, ListLineFacts, ListLineRow } from "@ocellus/design";
 import { KeyHints } from "@/window/key-hints";
-import { LedgerLayout } from "@ocellus/design";
+import { LedgerLayout, ledgerScroll } from "@ocellus/design";
 import { CardRowsSkeleton } from "@ocellus/design";
 import { RelTime } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
@@ -212,7 +212,7 @@ export default function BugReportsPage() {
                 />
             }
         >
-            <div className="min-h-0 flex-1 scroll-y pb-5">
+            <div className={cn(ledgerScroll, "pb-5")}>
                 {error ? (
                     <Alert variant="destructive">
                         <AlertDescription>{error}</AlertDescription>

@@ -1,8 +1,9 @@
 // - settings is one layer: Back after switching sections returns to where it was opened in one jump; a switch between two
 //   whole-page sections (Automators, Role, Skills) shows the next section; the layer lists the runtime's sections only, and
 //   Ocellus's infrastructure pages (nodes, Docker) open from the Ocellus frame's left sidebar in that frame;
-// - list-line rows across Organization Settings (WorkspaceSettings) and Settings (Plugins, Teams) share one primitive
-//   (data-list-line / data-list-line-row), whole-row interaction (data-list-line-trigger), and 8px bleed;
+// - list-line rows across Organization Settings (WorkspaceSettings) and Settings (Plugins, Teams, Providers) share one
+//   primitive (data-list-line / data-list-line-row), whole-row interaction (data-list-line-trigger), and an 8px bleed that no
+//   scroller cuts;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fixture } from "../fixtures/ocellus.mjs";
@@ -39,10 +40,19 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
             const trigger=list?.querySelector('[data-list-line-trigger]');
             if(!list||!head||!trigger)return null;
             const lr=list.getBoundingClientRect(),hr=head.getBoundingClientRect();
-            return {leftDiff:Math.round(lr.left-hr.left),rightDiff:Math.round(hr.right-lr.right),hasTrigger:!!trigger};
+            // The bleed must stay visible: no scrolling or clipping ancestor cuts it (a scroller clips at its padding box, inside its scrollbar gutter)
+            let clipL=0,clipR=0;
+            for(let cur=head.parentElement;cur&&cur!==document.documentElement;cur=cur.parentElement){
+                if(getComputedStyle(cur).overflowX==='visible')continue;
+                const cr=cur.getBoundingClientRect(),inner=cr.left+cur.clientLeft;
+                clipL=Math.max(clipL,Math.round(inner-hr.left));
+                clipR=Math.max(clipR,Math.round(hr.right-(inner+cur.clientWidth)));
+            }
+            return {leftDiff:Math.round(lr.left-hr.left),rightDiff:Math.round(hr.right-lr.right),clipped:[clipL,clipR],hasTrigger:!!trigger};
         })()`);
         assert.ok(box && box.hasTrigger, `${label}: renders list-line with whole-row trigger`);
         assert.deepEqual([box.leftDiff, box.rightDiff], [8, 8], `${label}: row head bleeds 8px into each gutter`);
+        assert.deepEqual(box.clipped, [0, 0], `${label}: no scroller or clipping ancestor cuts the row's 8px bleed`);
     };
     // One table for data lists (data-table.tsx): a header row, hairline rows, every row's first cell the shared title cell
     // (title control + facts line), and the table bleeds 8px into each gutter like the list-line.
@@ -338,6 +348,8 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         ["1House modelhouse-model·House providerDefault model", "2Deep modeldeep-model·House provider"],
         "the model priority lists every model in the configured order, the first marked as the default",
     );
+    // A configuration section scrolls inside the settings shell: its provider rows still show their whole hover bleed
+    await checkListBleed("[data-list-line]", "Settings providers");
     writes.length = 0;
     await evaluate(
         `[...document.querySelectorAll('[data-model-priority] button[aria-label="Move up"]')].filter((b)=>b.getClientRects().length>0)[1].click()`,

@@ -7,7 +7,7 @@ import { FilterSearchSelect } from "@ocellus/design";
 import { ListLine, ListLineRow } from "@ocellus/design";
 import { FailedRequestDialog, failureCause } from "@/agent/harness/failed-request-dialog";
 import { useT } from "@/i18n";
-import { LedgerLayout } from "@ocellus/design";
+import { LedgerLayout, ledgerScroll } from "@ocellus/design";
 import { DividedRowsSkeleton } from "@ocellus/design";
 import { RelTime } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
@@ -68,7 +68,7 @@ export default function FailedRequestsPage() {
                 />
             }
         >
-            <div className="min-h-0 flex-1 scroll-y pb-5">
+            <div className={cn(ledgerScroll, "pb-5")}>
                 {failed.error && rows.length === 0 ? (
                     <ListEmpty kind="error" message={failed.error} onRetry={failed.reload} />
                 ) : failed.loading && rows.length === 0 ? (

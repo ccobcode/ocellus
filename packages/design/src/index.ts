@@ -143,6 +143,7 @@ export {
     mainSurface,
     navLabel,
     page,
+    ledgerScroll,
     pageScroll,
     pane,
     paneHead,
