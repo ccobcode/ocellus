@@ -750,8 +750,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         if (short === "finding_get") {
             const fid = await refOf(args.id, wsID);
             const item = await withStore(async (st) => await st.nodeRecord(fid), wsID);
-            if (!item || item.node_type !== "finding")
-                throw new Error(`finding ${args.id} not found`);
+            if (!item || item.node_type !== "finding") throw new Error(`finding ${args.id} not found`);
             return item;
         }
         if (short === "finding_search") {
