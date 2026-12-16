@@ -312,7 +312,10 @@ export async function goalView(store, goal, allGoals = null) {
     };
 }
 
-/** 批量装配任务视图的整表索引 (关系, 短编号, 派发, 目标), 代替逐个任务查库; 语义同 store.relatedIDs, codeOf, dispatchesOf 与 goalByID. */
+/**
+ * 批量装配任务视图的整表索引 (关系, 短编号, 派发, 派发的提交结局, 目标), 代替逐个任务查库;
+ * 语义同 store.relatedIDs, codeOf, dispatchesOf, submissionOutcomeOf 与 goalByID.
+ */
 export async function taskLookup(store) {
     const bySource = new Map();
     for (const relation of await store.relations()) {
@@ -331,6 +334,7 @@ export async function taskLookup(store) {
     for (const list of dispatchesByTask.values()) list.sort((a, b) => a.dispatchSeq - b.dispatchSeq);
     const goals = new Map((await store.goals()).map((goal) => [goal.nodeID, goal]));
     const codes = await store.codes();
+    const outcomes = await store.submissionOutcomes();
     return {
         relatedIDs: (source, kind, targetNodeType = null) =>
             (bySource.get(`${source}\n${kind}`) ?? [])
@@ -338,6 +342,7 @@ export async function taskLookup(store) {
                 .map((relation) => relation.targetNodeID),
         codeOf: (ref) => codes.get(ref) ?? null,
         dispatchesOf: (taskID) => dispatchesByTask.get(taskID) ?? [],
+        submissionOutcomeOf: (dispatchID) => outcomes.get(dispatchID) ?? null,
         goalByID: (id) => goals.get(id) ?? null,
     };
 }
@@ -346,7 +351,7 @@ export async function taskView(store, task, lookup = null) {
     const from = lookup ?? store;
     const dispatches = await from.dispatchesOf(task.nodeID);
     const dispatch = dispatches.at(-1) ?? null;
-    const submission = dispatch ? await store.submissionForDispatch(dispatch.nodeID) : null;
+    const submission = dispatch ? await from.submissionOutcomeOf(dispatch.nodeID) : null;
     const spec = specOf(task.spec);
     const goalID = dispatch?.goalID ?? spec.goalID ?? null;
     const goal = goalID ? await from.goalByID(goalID) : null;

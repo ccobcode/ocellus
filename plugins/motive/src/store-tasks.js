@@ -1190,4 +1190,21 @@ export const taskMethods = {
     async submissionForDispatch(dispatchID) {
         return (await this.submissionsForDispatch(dispatchID)).findLast((item) => !item.payload?.supplement) ?? null;
     },
+    /**
+     * 各派发定格结局的那笔提交 (同 submissionForDispatch) 的状态与概括, 不取 payload; 以派发编号为键,
+     * 给出 dispatchID 时只取该派发.
+     */
+    async submissionOutcomes(dispatchID = null) {
+        const rows = await this._all(
+            `SELECT DISTINCT ON (dispatch_id) dispatch_id,status,summary FROM execution_submissions
+             WHERE workspace_id=$ws AND dispatch_id IS NOT NULL${dispatchID ? " AND dispatch_id=?" : ""}
+               AND payload->'supplement' IS DISTINCT FROM 'true'::jsonb
+             ORDER BY dispatch_id,created_at DESC,rowid DESC`,
+            ...(dispatchID ? [dispatchID] : []),
+        );
+        return new Map(rows.map((row) => [row.dispatch_id, { status: row.status, summary: row.summary }]));
+    },
+    async submissionOutcomeOf(dispatchID) {
+        return (await this.submissionOutcomes(dispatchID)).get(dispatchID) ?? null;
+    },
 };

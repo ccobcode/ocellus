@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { REFERENCE_DIRECTIONS } from "../src/graph-contract.js";
 import { dependentEnd, dependedEnd } from "../src/store-read.js";
 import { eventPage } from "../src/events.js";
-import { ROUTES, buildGraphData, refNode, refNodes, routeHandlers } from "../src/api.js";
+import { ROUTES, buildGraphData, refNode, refNodes, routeHandlers, taskLookup, taskView } from "../src/api.js";
 import { refMention } from "../src/mentions.js";
 import { specOf } from "../src/model.js";
 import { createGoal, fixtureAsset, fixtureResource, fixtureFinding, fixtureHost, updateGoal } from "./fixtures.js";
@@ -322,6 +322,87 @@ test("panel read routes carry the database version: sending back the same versio
     const closed = (await ask("workbench")).body.data;
     assert.equal(closed.graph.nodes.filter((item) => item.kind === "task").length, 10);
     assert.equal(closed.graph.nodes.filter((item) => item.kind === "digest").length, 0);
+});
+
+/** 一个有点规模的工作空间之上再补三种提交结局: 无提交的待启动派发, 只交了产出的进行中派发, 交卷后又补交的材料. */
+async function addSubmissionOutcomes(store, goalID) {
+    const dispatches = await store.dispatches();
+    const finished = dispatches[0];
+    await store.reduceSubmission(
+        { dispatchID: finished.nodeID, sessionID: 1000, run: 1, submissionID: "late" },
+        { submission_id: "late", status: "running", summary: "交卷后补交的材料" },
+    );
+    const open = async (subject) =>
+        await store.createTaskWithDispatch({
+            subject,
+            action: "核对",
+            reason: "需要",
+            role: "assignee",
+            spec: { action: "核对", target: "x", role: "assignee" },
+            goalID,
+            basisKnowledgeIDs: [],
+            blockedBy: [],
+            hypothesisIDs: [],
+            summary: subject,
+            createdBy: PLANNER,
+        });
+    await open("还没启动");
+    const { dispatchID } = await open("只交了产出");
+    await store._attachSession(dispatchID, 2000);
+    await store.startRun(dispatchID);
+    await store.reduceSubmission(
+        { dispatchID, sessionID: 2000, run: 1, submissionID: "partial" },
+        { submission_id: "partial", status: "running", summary: "还在做" },
+    );
+    return finished.nodeID;
+}
+
+/** 数库里实际执行了几条语句. */
+async function queriesOf(store, run) {
+    let count = 0;
+    const call = store._call;
+    store._call = function (...args) {
+        count++;
+        return call.apply(this, args);
+    };
+    try {
+        await run();
+    } finally {
+        delete store._call;
+    }
+    return count;
+}
+
+test("task views from the lookup equal those read one task at a time, and the lookup's queries do not grow with the task count", async (t) => {
+    const small = await populate(t, 6);
+    const large = await populate(t, 24);
+    const finished = await addSubmissionOutcomes(small.store, small.goalIDs[0]);
+    await addSubmissionOutcomes(large.store, large.goalIDs[0]);
+    const { store } = small;
+    const tasks = await store.latestTasks();
+    const lookup = await taskLookup(store);
+    const views = await Array.fromAsync(tasks, async (task) => await taskView(store, task, lookup));
+    assert.deepEqual(views, await Array.fromAsync(tasks, async (task) => await taskView(store, task)));
+    const byDispatch = new Map(views.map((view) => [view.dispatch_id, view]));
+    const late = byDispatch.get(finished);
+    assert.equal(late.execution_status, "succeeded", "交卷后补交的材料不改定格的结局");
+    assert.equal(late.summary, "第 0 项完成");
+    assert.deepEqual(
+        views
+            .filter((view) => view.execution_status !== "succeeded")
+            .map((view) => [view.subject, view.execution_status, view.summary]),
+        [
+            ["只交了产出", "running", "还在做"],
+            ["还没启动", "ready", ""],
+        ],
+    );
+    const queries = async (target) =>
+        await queriesOf(target, async () => {
+            const index = await taskLookup(target);
+            for (const task of await target.latestTasks()) await taskView(target, task, index);
+        });
+    assert.equal(await queries(small.store), await queries(large.store));
+    assert.ok((await large.store.latestTasks()).length > tasks.length);
 });
 
 test("the goals list answers a picker's search: q matches the title or short code (any case), limit cuts, ids picks the chosen goals; a bad limit is 400", async (t) => {
