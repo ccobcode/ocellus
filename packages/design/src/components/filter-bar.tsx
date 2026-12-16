@@ -117,13 +117,13 @@ export function FilterPills<T extends string>({
     return (
         <fieldset
             data-filter-active={value ? "" : undefined}
-            className="m-0 flex min-w-0 items-center gap-2 border-0 p-0 max-sm:overflow-x-auto"
+            className="m-0 flex min-w-0 items-center gap-2 border-0 p-0 max-md:overflow-x-auto"
         >
             <legend className="sr-only">{label}</legend>
             <span className="min-w-8 shrink-0 whitespace-nowrap text-xs text-subtle-foreground" aria-hidden>
                 {label}
             </span>
-            <div className="flex min-w-0 items-center gap-1.5 max-sm:flex-nowrap sm:flex-wrap">
+            <div className="flex min-w-0 items-center gap-1.5 max-md:flex-nowrap md:flex-wrap">
                 {(noAll ? options : [all, ...options]).map((o) => {
                     const active = value === o.key;
                     return (
