@@ -706,8 +706,8 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         };
         if (short === "finding_create" || short === "finding_update") {
             const seq = nextOcellusID++;
-            const update = short === "finding_update" && args.finding_id;
-            const nodeID = update ? await refOf(args.finding_id, wsID) : `ocellus:finding:${seq}`;
+            const update = short === "finding_update" && args.id;
+            const nodeID = update ? await refOf(args.id, wsID) : `ocellus:finding:${seq}`;
             const title = String(args.title ?? "").trim();
             if (!title) throw new Error("title is required");
             const status = args.status ?? "valid";
@@ -748,10 +748,10 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
             return { persisted: true, finding_id: code, graph_node_id: nodeID, ids: { findings: [code] } };
         }
         if (short === "finding_get") {
-            const fid = await refOf(args.id ?? args.finding_id, wsID);
+            const fid = await refOf(args.id, wsID);
             const item = await withStore(async (st) => await st.nodeRecord(fid), wsID);
             if (!item || item.node_type !== "finding")
-                throw new Error(`finding ${args.id ?? args.finding_id} not found`);
+                throw new Error(`finding ${args.id} not found`);
             return item;
         }
         if (short === "finding_search") {
