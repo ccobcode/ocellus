@@ -66,6 +66,12 @@ test("the five reasoning search kinds share any-keyword search ranked by hits, e
         assert.equal(match.total, 2, type);
         assert.equal(match.items[0].node_id, id, type);
         assert.equal(match.items[0].code, await store.codeOf(id));
+        const upper = await call(`${type}_search`, { keywords: "ÄLPHA BETA %_KEYWORD" });
+        assert.deepEqual(
+            upper.items.map((item) => item.node_id),
+            match.items.map((item) => item.node_id),
+            type,
+        );
         assert.deepEqual(
             (await call(`${type}_search`, { keywords: "älpha missing" })).items.map((item) => item.node_id),
             [id],

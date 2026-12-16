@@ -57,13 +57,14 @@ export const SEARCH_SCHEMA = {
 
 /**
  * 关键词检索, 同常见搜索引擎: 按空白分词, 命中任一词即入选; rank 为命中词数 (多词时用于排序, 绑定参数同 args).
- * 列名由调用方固定, 关键词只作为绑定参数.
+ * 列名由调用方固定, 关键词只作为绑定参数; 大小写折叠在库里对正文与关键词同用 lower(), 仅去重按小写合并.
  */
 export function keywordFilter(fields, keywords = "") {
     if (typeof keywords !== "string") throw new Error("keywords must be a string");
-    const args = [...new Set(keywords.trim().toLowerCase().split(/\s+/u).filter(Boolean))];
+    const words = keywords.trim().split(/\s+/u).filter(Boolean);
+    const args = [...new Map(words.map((word) => [word.toLowerCase(), word])).values()];
     const body = fields.map((field) => `COALESCE(${field},'')`).join("||chr(10)||");
-    const hits = args.map(() => `strpos(lower(${body}),?)>0`);
+    const hits = args.map(() => `strpos(lower(${body}),lower(?))>0`);
     return {
         condition: hits.length ? `(${hits.join(" OR ")})` : "TRUE",
         args,
