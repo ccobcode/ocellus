@@ -150,6 +150,30 @@ func TestSavedSettingsTakeEffectAndSurviveARestart(t *testing.T) {
 	}
 }
 
+// 模型优先级是切片: 校验失败的更新 (与控制台一样把 JSON 合并进副本) 不能经共用的底层数组改坏现行设置.
+func TestRejectedUpdateLeavesModelPriorityIntact(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	m := newModule(t, db, t.TempDir(), nil)
+	defer m.Close(ctx)
+	if err := m.UpdateSettings(ctx, func(s *config.Settings) error {
+		s.ModelPriority = []string{"1:a", "1:b", "1:c"}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := m.Settings()
+	err := m.UpdateSettings(ctx, func(s *config.Settings) error {
+		return json.Unmarshal([]byte(`{"model_priority": ["2:x", "2:y"], "session": {"max_depth": 0}}`), s)
+	})
+	if !errors.Is(err, config.ErrInvalidSettings) {
+		t.Fatalf("不合规要拒绝: %v", err)
+	}
+	if after, _ := m.Settings(); !reflect.DeepEqual(after, before) || !reflect.DeepEqual(after.ModelPriority, []string{"1:a", "1:b", "1:c"}) {
+		t.Fatalf("拒绝的更新不能改动现行设置\n得到 %+v\n期望 %+v", after, before)
+	}
+}
+
 // 库里的设置有不认识的字段时照常读出: 不认识的忽略, 认识的取库里的值, 缺的用默认值.
 func TestStoredSettingsIgnoreUnknownFields(t *testing.T) {
 	db := openTestDB(t)

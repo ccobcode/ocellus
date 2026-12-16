@@ -8,7 +8,8 @@ import (
 	"time"
 )
 
-// Settings 为部署级运行设置 (持久化于 agent_settings), 仅含值类型; 保存后对新轮生效, 零值按字面生效.
+// Settings 为部署级运行设置 (持久化于 agent_settings); 保存后对新轮生效, 零值按字面生效.
+// 除 ModelPriority 切片外均为值类型, 拷贝后改切片前须先克隆 (Module.UpdateSettings 已代为克隆), 否则会改到现行设置的底层数组.
 type Settings struct {
 	Assistant AssistantSettings `json:"assistant"`
 	Model     ModelSettings     `json:"model"`
