@@ -281,7 +281,7 @@ export const ocellusAPI = (p, q) => {
                     network_id: 1,
                     source_resource_id: 701,
                     source_host_id: 912,
-                    source_method: "env_file",
+                    source_method: "process_env",
                 },
                 {
                     id: 703,
