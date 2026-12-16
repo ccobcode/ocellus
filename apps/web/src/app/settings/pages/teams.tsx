@@ -296,10 +296,7 @@ function TemplateDetail({
                                     {lifecycleText(t, r.lifecycle)}
                                 </CategoryTag>
                             </td>
-                            <td
-                                className="max-w-0 truncate py-2 text-xs text-muted-foreground select-text"
-                                title={r.description}
-                            >
+                            <td className="max-w-0 truncate py-2 text-xs text-muted-foreground select-text">
                                 {r.description}
                             </td>
                         </tr>

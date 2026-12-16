@@ -704,9 +704,7 @@ function AccessRow({
 }) {
     return (
         <div className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)_auto] items-start gap-x-4 py-2.5">
-            <span className="truncate pt-px text-xs text-muted-foreground" title={label}>
-                {label}
-            </span>
+            <span className="truncate pt-px text-xs text-muted-foreground">{label}</span>
             {empty ? (
                 <span className="text-xs text-subtle-foreground">{empty}</span>
             ) : masked ? (

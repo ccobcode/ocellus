@@ -89,14 +89,7 @@ export function ThinkingEffortFields({
                     ariaLabel={t("thinking.mode")}
                 />
             </Field>
-            <Field
-                label={t("thinking.effort")}
-                hint={
-                    <span className="line-clamp-2 h-8 leading-4" title={hint}>
-                        {hint}
-                    </span>
-                }
-            >
+            <Field label={t("thinking.effort")} hint={<span className="line-clamp-2 h-8 leading-4">{hint}</span>}>
                 <Segmented
                     value={effort || DEFAULT}
                     options={effortOptions}

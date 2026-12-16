@@ -217,10 +217,7 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
                                           }
                                           meta={
                                               p.description ? (
-                                                  <span
-                                                      className="max-w-xs truncate font-sans text-xs text-muted-foreground"
-                                                      title={p.description}
-                                                  >
+                                                  <span className="max-w-xs truncate font-sans text-xs text-muted-foreground">
                                                       {p.description}
                                                   </span>
                                               ) : undefined
@@ -318,11 +315,7 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
                                 <HttpStatus code={a.http_status_code} />
                             </Fact>
                         ) : null}
-                        {a.http_title ? (
-                            <Fact label={t("detail.kv.title")} title={a.http_title}>
-                                {a.http_title}
-                            </Fact>
-                        ) : null}
+                        {a.http_title ? <Fact label={t("detail.kv.title")}>{a.http_title}</Fact> : null}
                         {a.technologies.length ? (
                             <Fact label={t("detail.kv.tech")}>
                                 <TechList items={a.technologies} at={at} />

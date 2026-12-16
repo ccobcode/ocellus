@@ -87,16 +87,10 @@ export default function FailedRequestsPage() {
                                             <span className="w-36 shrink-0 truncate text-xs text-danger max-sm:w-28">
                                                 {failureCause(t, f.cause)?.label ?? f.cause}
                                             </span>
-                                            <span
-                                                className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground"
-                                                title={f.error}
-                                            >
+                                            <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
                                                 {f.error}
                                             </span>
-                                            <span
-                                                className="w-40 shrink-0 truncate font-mono text-xs max-md:hidden"
-                                                title={f.model}
-                                            >
+                                            <span className="w-40 shrink-0 truncate font-mono text-xs max-md:hidden">
                                                 {f.model}
                                             </span>
                                             <span className="w-8 shrink-0 text-right text-xs text-subtle-foreground tabular-nums">

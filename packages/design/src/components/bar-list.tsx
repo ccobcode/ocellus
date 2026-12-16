@@ -37,7 +37,10 @@ export function BarList({
                 const row = (
                     <>
                         <span className="flex h-5 min-w-0 items-center gap-2 text-sm">
-                            <span className={cn("min-w-0 flex-1 truncate", mono && "font-mono")} title={item.key}>
+                            <span
+                                className={cn("min-w-0 flex-1 truncate", mono && "font-mono")}
+                                title={label ? item.key : undefined}
+                            >
                                 {label ? label(item.key) : item.key}
                             </span>
                             <span className="hidden text-xs tabular-nums text-subtle-foreground group-hover:inline group-focus-visible:inline">

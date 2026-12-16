@@ -210,10 +210,7 @@ export function SurveyDetailPage({
                                                     <NodeTaskKindBadge kind={task.kind} />
                                                 </TableCell>
                                                 <TableCell className="max-w-0">
-                                                    <span
-                                                        className="block truncate font-mono text-xs"
-                                                        title={taskTarget(task)}
-                                                    >
+                                                    <span className="block truncate font-mono text-xs">
                                                         {taskTarget(task)}
                                                     </span>
                                                 </TableCell>

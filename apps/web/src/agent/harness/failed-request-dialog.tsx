@@ -199,18 +199,13 @@ function AttemptRow({ n, a }: { n: number; a: FailedRequestAttempt }) {
         <li className="flex min-w-0 items-baseline gap-3">
             <span className="w-10 shrink-0 text-subtle-foreground">{t("failure.attempt", { n })}</span>
             <span className="shrink-0 tabular-nums text-muted-foreground">{formatTime(a.at).slice(11)}</span>
-            <span
-                className="w-16 shrink-0 truncate text-right tabular-nums text-muted-foreground"
-                title={formatDuration(t, a.ms, "milliseconds")}
-            >
+            <span className="w-16 shrink-0 truncate text-right tabular-nums text-muted-foreground">
                 {formatDuration(t, a.ms, "milliseconds")}
             </span>
             <span className={cn("w-8 shrink-0 tabular-nums", a.status ? "text-danger" : "text-subtle-foreground")}>
                 {a.status || EMPTY_TEXT}
             </span>
-            <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground" title={a.error}>
-                {a.error}
-            </span>
+            <span className="min-w-0 flex-1 truncate font-mono text-muted-foreground">{a.error}</span>
         </li>
     );
 }

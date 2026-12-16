@@ -75,7 +75,7 @@ export function DockerImageSelect({
                         aria-label={label}
                         className="w-full justify-between font-normal"
                     >
-                        <span className="min-w-0 truncate" title={value || inherited}>
+                        <span className="min-w-0 truncate">
                             {value ? (
                                 <span className="font-mono">{value}</span>
                             ) : inherited !== undefined ? (

@@ -108,9 +108,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                 <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
                                     <Info className="size-4" />
                                 </span>
-                                <DialogTitle className="truncate text-sm" title={sessionName(t, session)}>
-                                    {sessionName(t, session)}
-                                </DialogTitle>
+                                <DialogTitle className="truncate text-sm">{sessionName(t, session)}</DialogTitle>
                             </div>
 
                             {tab === "prompt" && promptText ? (

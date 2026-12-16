@@ -73,13 +73,13 @@ function NamedTag({ label, href, missing }: { label: string; href: string | null
     );
     if (missing || !href) {
         return (
-            <span title={missing ?? label} className={missing ? missingRefChipClass : refChipClass}>
+            <span title={missing ?? undefined} className={missing ? missingRefChipClass : refChipClass}>
                 {body}
             </span>
         );
     }
     return (
-        <Link href={href} title={label} className={linkChipClass}>
+        <Link href={href} className={linkChipClass}>
             {body}
         </Link>
     );

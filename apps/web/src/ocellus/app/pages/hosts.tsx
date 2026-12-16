@@ -1063,10 +1063,7 @@ export function HostDetailPage({
                                           }
                                           meta={
                                               p.description ? (
-                                                  <span
-                                                      className="max-w-xs truncate font-sans text-xs text-muted-foreground"
-                                                      title={p.description}
-                                                  >
+                                                  <span className="max-w-xs truncate font-sans text-xs text-muted-foreground">
                                                       {p.description}
                                                   </span>
                                               ) : undefined

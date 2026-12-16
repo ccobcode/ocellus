@@ -359,10 +359,7 @@ function ServerCard({ server: s, isNew, onClose }: { server: AgentMcpServer; isN
                             {s.tools.map((tool) => (
                                 <li key={tool.name} className="flex min-w-0 items-baseline gap-2">
                                     <code className="max-w-full shrink-0 truncate font-mono text-xs">{tool.name}</code>
-                                    <span
-                                        className="min-w-0 truncate text-xs text-muted-foreground"
-                                        title={tool.description}
-                                    >
+                                    <span className="min-w-0 truncate text-xs text-muted-foreground">
                                         {tool.description}
                                     </span>
                                 </li>

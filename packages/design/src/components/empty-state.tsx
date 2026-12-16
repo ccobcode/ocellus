@@ -236,9 +236,7 @@ function ListEmptyLine(props: React.ComponentProps<typeof ListEmpty>) {
                     action={props.onRetry && <EmptyAction onClick={props.onRetry}>{t("common.retry")}</EmptyAction>}
                     className={className}
                 >
-                    <span title={props.message}>
-                        {props.message ? t("list.error.inline", { message: props.message }) : t("list.error.title")}
-                    </span>
+                    {props.message ? t("list.error.inline", { message: props.message }) : t("list.error.title")}
                 </BandEmpty>
             );
         case "missing":

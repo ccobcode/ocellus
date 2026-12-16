@@ -118,7 +118,7 @@ function Fields({ entries, ...render }: { entries: [string, unknown][] } & Rende
                                 : "grid min-w-0 grid-cols-1 gap-x-4 gap-y-0.5 @min-[24rem]/fields:grid-cols-[8rem_minmax(0,1fr)]"
                         }
                     >
-                        <dt title={key} className="min-w-0 truncate font-mono text-2xs text-subtle-foreground">
+                        <dt className="min-w-0 truncate font-mono text-2xs text-subtle-foreground">
                             {key}
                             {Array.isArray(value) && value.length > 0 ? (
                                 <span className="ml-2 tabular-nums">{value.length}</span>

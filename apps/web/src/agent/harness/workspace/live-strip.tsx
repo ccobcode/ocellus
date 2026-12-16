@@ -70,11 +70,7 @@ export function LiveStrip({
             >
                 {label}
             </span>
-            {call && summary ? (
-                <span className="min-w-0 truncate text-sm text-muted-foreground" title={summary}>
-                    {summary}
-                </span>
-            ) : null}
+            {call && summary ? <span className="min-w-0 truncate text-sm text-muted-foreground">{summary}</span> : null}
             {stats.length ? (
                 <span className="flex min-w-0 max-w-[40%] shrink-0 items-center gap-2 tabular-nums text-subtle-foreground">
                     {stats.map((stat) => (

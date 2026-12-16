@@ -872,10 +872,7 @@ function FingerprintIntakeReviewDialog({
                                                                 />
                                                             ) : null}
                                                             {row.http_title ? (
-                                                                <span
-                                                                    className="min-w-0 truncate text-muted-foreground"
-                                                                    title={row.http_title}
-                                                                >
+                                                                <span className="min-w-0 truncate text-muted-foreground">
                                                                     {row.http_title}
                                                                 </span>
                                                             ) : null}

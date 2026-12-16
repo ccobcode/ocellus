@@ -1068,11 +1068,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
                     })}
                 </>
             ),
-            end: (
-                <span className="max-w-[24rem] truncate @max-3xl:hidden @3xl:block" title={lensOf(lens).hint}>
-                    {lensOf(lens).hint}
-                </span>
-            ),
+            end: <span className="max-w-[24rem] truncate @max-3xl:hidden @3xl:block">{lensOf(lens).hint}</span>,
         };
     }
 

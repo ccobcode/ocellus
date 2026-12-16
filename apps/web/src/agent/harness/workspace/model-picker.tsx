@@ -35,9 +35,7 @@ export function ModelMenu({
                         key={p.id}
                         heading={
                             <span className="flex h-5 min-w-0 max-w-full items-center gap-1.5">
-                                <span className="min-w-0 flex-1 truncate" title={p.name}>
-                                    {p.name}
-                                </span>
+                                <span className="min-w-0 flex-1 truncate">{p.name}</span>
                                 {!p.has_key && <span className="shrink-0 text-warning">{t("model.noKey")}</span>}
                             </span>
                         }

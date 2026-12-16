@@ -226,7 +226,7 @@ export function FingerprintsPage() {
                                 <span className="truncate">{fingerprintCategoryLabel(t, fp.category)}</span>
                             </CategoryTag>
                         </TableCell>
-                        <TableCell className="max-w-0 truncate text-muted-foreground" title={fp.description}>
+                        <TableCell className="max-w-0 truncate text-muted-foreground">
                             {fp.description || EMPTY_TEXT}
                         </TableCell>
                         <TableCell>
@@ -395,10 +395,7 @@ export function FingerprintFormDialog({
                                             <ProtocolBadge protocol={row.protocol} security={row.security} />
                                         ) : null}
                                         {row.http_title ? (
-                                            <span
-                                                className="min-w-0 truncate text-muted-foreground"
-                                                title={row.http_title}
-                                            >
+                                            <span className="min-w-0 truncate text-muted-foreground">
                                                 {row.http_title}
                                             </span>
                                         ) : null}

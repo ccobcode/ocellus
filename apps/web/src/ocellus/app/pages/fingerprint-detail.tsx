@@ -180,10 +180,7 @@ export function FingerprintDetailPage({ fingerprintID }: { fingerprintID: number
                                                                 />
                                                             ) : null}
                                                             {row.http_title ? (
-                                                                <span
-                                                                    className="min-w-0 truncate text-xs text-muted-foreground"
-                                                                    title={row.http_title}
-                                                                >
+                                                                <span className="min-w-0 truncate text-xs text-muted-foreground">
                                                                     {row.http_title}
                                                                 </span>
                                                             ) : null}

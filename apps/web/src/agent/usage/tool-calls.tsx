@@ -412,7 +412,6 @@ function UsageRow({
                         />
                         <span
                             className={cn("truncate font-mono text-xs select-text", !row.registered && "text-danger")}
-                            title={row.name}
                         >
                             {row.name}
                         </span>
@@ -448,7 +447,6 @@ function UsageRow({
                             COL.p95,
                             "min-w-0 truncate text-right text-2xs text-muted-foreground tabular-nums",
                         )}
-                        title={timing}
                     >
                         {timing}
                     </span>

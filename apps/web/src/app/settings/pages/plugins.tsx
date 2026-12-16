@@ -98,10 +98,7 @@ export default function PluginsPage() {
                                             {p.error}
                                         </span>
                                     ) : p.description ? (
-                                        <span
-                                            className="line-clamp-2 text-xs text-muted-foreground"
-                                            title={p.description}
-                                        >
+                                        <span className="line-clamp-2 text-xs text-muted-foreground">
                                             {p.description}
                                         </span>
                                     ) : undefined
@@ -166,10 +163,7 @@ export default function PluginsPage() {
                                         </>
                                     }
                                 >
-                                    <p
-                                        className="truncate font-mono text-xs text-subtle-foreground select-text"
-                                        title={p.dir}
-                                    >
+                                    <p className="truncate font-mono text-xs text-subtle-foreground select-text">
                                         {p.dir}
                                     </p>
                                     {p.error ? (
