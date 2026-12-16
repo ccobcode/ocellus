@@ -216,8 +216,9 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
             dispatch_id: dispatch ? dispatchID : null,
             status: supplement || direct ? "running" : submission.status,
             summary: text(submission.summary),
+            // 只落读取方用到的键 (files; notes, returned 与 receipt 在后面并入); 正文已写入各自的日志与知识库, 幂等校验只用 payload_hash.
             payload: {
-                ...submission,
+                files: submission.files ?? [],
                 ...(supplement ? { supplement: true } : {}),
             },
             payload_hash: payloadHash,

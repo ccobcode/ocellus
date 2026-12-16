@@ -1580,6 +1580,9 @@ test("write-back tools resending the same write (model retry after timeout): the
     assert.equal(again.duplicate, true);
     assert.equal(again.submissionID, first.submissionID);
     assert.equal((await store.logs()).length, logs.length, "重发的没有再建日志");
+    const stored = await store.submissionByID(first.submissionID);
+    assert.deepEqual(Object.keys(stored.payload).sort(), ["files", "receipt"], "提交只落读取方用到的键, 正文不重复存");
+    assert.ok(stored.payloadHash, "幂等校验仍按完整提交的哈希");
 });
 
 test("the event list is append-only: sequence numbers increase, each thing recorded once; a batch is a sequence range, the cursor advances on completion and stays on void, and cutting into a running round only extends the range", async (t) => {
