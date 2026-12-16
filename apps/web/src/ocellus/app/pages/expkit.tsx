@@ -20,6 +20,7 @@ import {
     TitleCell,
     useLocalList,
 } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { AlertTriangle, Box, FlaskConical, GitPullRequestDraft, Trash2, User } from "lucide-react";
 import * as React from "react";
@@ -109,31 +110,32 @@ export function ExpkitPage() {
             .map(([key, count]) => ({ key, label: findingCategoryLabel(t, key), count }));
     }, [entries, t]);
 
-    const filtered = React.useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return entries.filter((e) => {
-            if (source === "builtin" && !e.builtin) return false;
-            if (source === "user" && e.builtin) return false;
-            if (severity && (e.severity ?? "").toLowerCase() !== severity) return false;
-            if (category && e.category !== category) return false;
-            if (!q) return true;
-            return [
-                e.id,
-                e.name,
-                e.description,
-                e.fingerprint ?? "",
-                e.category ?? "",
-                e.category ? findingCategoryLabel(t, e.category) : "",
-                e.severity ?? "",
-                e.image,
-                ...e.schemes,
-                ...(e.tags ?? []),
-            ]
-                .join(" ")
-                .toLowerCase()
-                .includes(q);
-        });
-    }, [entries, query, source, severity, category, t]);
+    const filtered = React.useMemo(
+        () =>
+            searchKeywords(
+                entries.filter(
+                    (e) =>
+                        !(source === "builtin" && !e.builtin) &&
+                        !(source === "user" && e.builtin) &&
+                        !(severity && (e.severity ?? "").toLowerCase() !== severity) &&
+                        !(category && e.category !== category),
+                ),
+                query,
+                (e) => [
+                    e.id,
+                    e.name,
+                    e.description,
+                    e.fingerprint ?? "",
+                    e.category ?? "",
+                    e.category ? findingCategoryLabel(t, e.category) : "",
+                    e.severity ?? "",
+                    e.image,
+                    ...e.schemes,
+                    ...(e.tags ?? []),
+                ],
+            ),
+        [entries, query, source, severity, category, t],
+    );
 
     const filterKey = `${query}|${source}|${severity}|${category}`;
     const paged = useLocalList(filtered, filterKey);

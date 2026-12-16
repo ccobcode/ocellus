@@ -37,7 +37,7 @@ export const SEARCH_SCHEMA = {
         keywords: {
             type: "string",
             description:
-                "Space-separated keywords. Each must occur in the title, summary or body, ignoring case. Empty keywords list all records.",
+                "Space-separated keywords, ignoring case. Like a search engine, a record matching any keyword is listed, and records matching more keywords come first. Empty keywords list all records.",
         },
         offset: { type: "integer", minimum: 0, description: "Number of matching records to skip. Defaults to 0." },
         limit: {
@@ -55,12 +55,20 @@ export const SEARCH_SCHEMA = {
     additionalProperties: false,
 };
 
-/** 列名由调用方固定, 关键词只作为绑定参数. */
+/**
+ * 关键词检索, 同常见搜索引擎: 按空白分词, 命中任一词即入选; rank 为命中词数 (多词时用于排序, 绑定参数同 args).
+ * 列名由调用方固定, 关键词只作为绑定参数.
+ */
 export function keywordFilter(fields, keywords = "") {
     if (typeof keywords !== "string") throw new Error("keywords must be a string");
     const args = [...new Set(keywords.trim().toLowerCase().split(/\s+/u).filter(Boolean))];
     const body = fields.map((field) => `COALESCE(${field},'')`).join("||chr(10)||");
-    return { condition: args.length ? args.map(() => `strpos(lower(${body}),?)>0`).join(" AND ") : "TRUE", args };
+    const hits = args.map(() => `strpos(lower(${body}),?)>0`);
+    return {
+        condition: hits.length ? `(${hits.join(" OR ")})` : "TRUE",
+        args,
+        rank: hits.length > 1 ? hits.map((hit) => `(${hit})::int`).join("+") : "",
+    };
 }
 
 const brief = (value) => (String(value ?? "").length > 300 ? `${String(value).slice(0, 300)}...` : String(value ?? ""));
@@ -93,7 +101,7 @@ export async function recordBrief(store, type, id) {
     return row ? await item(store, row) : null;
 }
 
-/** 检索指定类型记录 (供 <type>_search 与 @ 引用共用): 关键词按空白分词全命中, 默认过滤冷记录, 按时间倒序. */
+/** 检索指定类型记录 (供 <type>_search 与 @ 引用共用): 关键词命中任一词即入选, 命中词多的在前, 其次按时间倒序; 默认过滤冷记录. */
 export async function searchRecords(
     store,
     type,
@@ -103,7 +111,7 @@ export async function searchRecords(
     if (!config) throw new Error("Unsupported record type");
     if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 200)
         throw new Error("offset must be a nonnegative integer and limit must be an integer from 1 to 200");
-    const { condition, args } = keywordFilter(["n.summary", ...config.fields], keywords);
+    const { condition, args, rank } = keywordFilter(["n.summary", ...config.fields], keywords);
     const filters = [include_cold ? "" : " AND NOT n.cold", status ? " AND n.status=?" : ""].join("");
     const from = config.table
         ? `FROM ${config.table} d JOIN graph_nodes n ON n.workspace_id=$ws AND n.node_id=d.node_id
@@ -113,8 +121,9 @@ export async function searchRecords(
     const params = [...(config.table ? [] : [type]), ...args, ...(status ? [status] : [])];
     const total = (await store._get(`SELECT count(*) n ${from}`, ...params)).n;
     const rows = await store._all(
-        `SELECT n.node_id,n.node_type,n.status,n.created_at,n.updated_at ${from} ORDER BY n.created_at DESC,n.rowid DESC LIMIT ? OFFSET ?`,
+        `SELECT n.node_id,n.node_type,n.status,n.created_at,n.updated_at ${from} ORDER BY ${rank ? `${rank} DESC,` : ""}n.created_at DESC,n.rowid DESC LIMIT ? OFFSET ?`,
         ...params,
+        ...(rank ? args : []),
         limit,
         offset,
     );

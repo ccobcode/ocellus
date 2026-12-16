@@ -116,9 +116,13 @@ func (s *store) ListNetworks(ctx context.Context, f NetworkFilter) ([]Network, e
 		args = append(args, k)
 		conds = append(conds, fmt.Sprintf("n.kind = $%d", len(args)))
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		args = append(args, pgdb.Contains(q))
-		conds = append(conds, fmt.Sprintf("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d)", len(args)))
+	var hits []string
+	for _, word := range pgdb.Words(f.Query) {
+		args = append(args, pgdb.Contains(word))
+		hits = append(hits, fmt.Sprintf("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d)", len(args)))
+	}
+	if len(hits) > 0 {
+		conds = append(conds, pgdb.AnyOf(hits))
 	}
 	where := ""
 	if len(conds) > 0 {
@@ -129,7 +133,7 @@ func (s *store) ListNetworks(ctx context.Context, f NetworkFilter) ([]Network, e
 		SELECT `+networkSelectCols+`
 		FROM networks n
 		`+where+`
-		ORDER BY n.id = 1 DESC, n.kind = 'private' DESC, n.id DESC
+		ORDER BY `+pgdb.ByHits(hits, "n.id = 1 DESC, n.kind = 'private' DESC, n.id DESC")+`
 		LIMIT NULLIF($`+fmt.Sprint(len(args))+`, 0)`, args...)
 	if err != nil {
 		return nil, err

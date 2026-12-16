@@ -9,7 +9,7 @@ import (
 )
 
 type surveyListIn struct {
-	Query  string `json:"query,omitempty" jsonschema:"Substring of the surveyed host (IP or domain)"`
+	Query  string `json:"query,omitempty" jsonschema:"Keywords on the surveyed host (IP or domain), remark, or error; space-separated, a record matching any keyword is listed, more matches first"`
 	Status string `json:"status,omitempty" jsonschema:"Filter by status: queued, running, succeeded or failed"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum surveys to return (default 50, at most 200)"`
 	Offset int    `json:"offset,omitempty" jsonschema:"Pagination offset"`

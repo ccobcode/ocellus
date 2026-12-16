@@ -198,9 +198,7 @@ func (f Filter) where() (pgdb.Filter, error) {
 	if f.NoAssets {
 		w.Conds = append(w.Conds, "cardinality(asset_ids) = 0 AND cardinality(host_ids) = 0")
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(title ILIKE $%[1]d OR summary ILIKE $%[1]d OR category ILIKE $%[1]d OR key ILIKE $%[1]d OR expkit_rule_id ILIKE $%[1]d)", pgdb.Contains(q))
-	}
+	w.Keywords("(title ILIKE $%[1]d OR summary ILIKE $%[1]d OR category ILIKE $%[1]d OR key ILIKE $%[1]d OR expkit_rule_id ILIKE $%[1]d)", f.Query)
 	return w, nil
 }
 

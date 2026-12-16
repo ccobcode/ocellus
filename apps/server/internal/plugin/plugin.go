@@ -163,7 +163,7 @@ type assetSearchIn struct {
 type hostListIn struct {
 	Kind   string `json:"kind,omitempty" jsonschema:"Filter by kind: ip or domain"`
 	Source string `json:"source,omitempty" jsonschema:"Filter by how the host joined the organization: registered, or derived (an IP resolved from a registered domain)"`
-	Query  string `json:"query,omitempty" jsonschema:"Substring of the host"`
+	Query  string `json:"query,omitempty" jsonschema:"Keywords on the host; space-separated, a record matching any keyword is listed, more matches first; or a CIDR to list the hosts inside it"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum hosts to return (default 50, at most 200)"`
 	Offset int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
 }
@@ -193,7 +193,7 @@ type pathSearchIn struct {
 	Host   string `json:"host,omitempty" jsonschema:"Exact hostname or IP filter"`
 	Port   int    `json:"port,omitempty" jsonschema:"Exact port filter"`
 	Method string `json:"method,omitempty" jsonschema:"HTTP method filter (e.g. GET, POST)"`
-	Query  string `json:"query,omitempty" jsonschema:"Keyword filter on host, path, or description"`
+	Query  string `json:"query,omitempty" jsonschema:"Keywords on host, path, description, or remark; space-separated, a record matching any keyword is listed, more matches first"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum paths to return (default 50)"`
 	Offset int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
 }
@@ -212,7 +212,7 @@ type pathUpsertIn struct {
 }
 
 type fingerprintSearchIn struct {
-	Query    string `json:"query,omitempty" jsonschema:"Keyword filter on fingerprint rule name or key"`
+	Query    string `json:"query,omitempty" jsonschema:"Keywords on fingerprint rule name or key; space-separated, a record matching any keyword is listed, more matches first"`
 	Category string `json:"category,omitempty" jsonschema:"Filter by fingerprint category"`
 	Limit    int    `json:"limit,omitempty" jsonschema:"Maximum rules to return"`
 }
@@ -220,7 +220,7 @@ type fingerprintSearchIn struct {
 type resourceSearchIn struct {
 	Kind   string `json:"kind,omitempty" jsonschema:"Filter by kind: ssh, mysql, postgresql, redis, mongodb, aws, alibaba-cloud, tencent-cloud, s3, openai, anthropic, other"`
 	Status string `json:"status,omitempty" jsonschema:"Filter by status: valid or invalid"`
-	Query  string `json:"query,omitempty" jsonschema:"Keyword filter on title, address, username, or remark"`
+	Query  string `json:"query,omitempty" jsonschema:"Keywords on title, address, username, or remark; space-separated, a record matching any keyword is listed, more matches first"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum items to return (default 50)"`
 	Offset int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
 }
@@ -274,7 +274,7 @@ type findingSearchIn struct {
 	Severity string `json:"severity,omitempty" jsonschema:"Filter by severity: critical, high, medium, low"`
 	Category string `json:"category,omitempty" jsonschema:"Filter by OWASP Top 10:2025 vulnerability category"`
 	Status   string `json:"status,omitempty" jsonschema:"Filter by status: one or a comma-separated list of draft, confirmed, dispatched, retesting, fixed, accepted, false_positive; open means draft, confirmed, dispatched, retesting and closed means fixed, accepted, false_positive"`
-	Query    string `json:"query,omitempty" jsonschema:"Keyword filter on title, summary, category, or rule ID"`
+	Query    string `json:"query,omitempty" jsonschema:"Keywords on title, summary, category, or rule ID; space-separated, a record matching any keyword is listed, more matches first"`
 	Limit    int    `json:"limit,omitempty" jsonschema:"Maximum findings to return (default 50)"`
 	Offset   int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
 }

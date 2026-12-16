@@ -24,6 +24,7 @@ import {
     Textarea,
     useNow,
 } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import { ChevronRight, CircleStop } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -365,10 +366,9 @@ function ReconReview({
     }, [items, hosts]);
     const exists = (c: Candidate) => Boolean(c.existingHost) || registered.has(c.key);
     const picked = (c: Candidate) => !exists(c) && !unpicked.has(c.key);
-    const q = query.trim().toLowerCase();
+    const matched = new Set(searchKeywords(candidates, query, (c) => [c.host, c.item.origin_of ?? ""]));
     const visible = (c: Candidate) =>
-        (filter === "new" ? !exists(c) : filter === "exist" ? exists(c) : true) &&
-        (!q || c.host.includes(q) || (c.item.origin_of ?? "").toLowerCase().includes(q));
+        (filter === "new" ? !exists(c) : filter === "exist" ? exists(c) : true) && matched.has(c);
 
     const existCount = candidates.filter(exists).length;
     const chosen = candidates.filter(picked);

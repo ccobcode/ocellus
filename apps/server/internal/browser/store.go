@@ -137,9 +137,7 @@ func (s *store) List(ctx context.Context, f Filter) (httpx.Page[Session], error)
 		}
 		fl.Add("status = $%d", status)
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		fl.Add("(name ILIKE $%[1]d OR origin ILIKE $%[1]d OR current_url ILIKE $%[1]d)", pgdb.Contains(q))
-	}
+	fl.Keywords("(name ILIKE $%[1]d OR origin ILIKE $%[1]d OR current_url ILIKE $%[1]d)", f.Query)
 	return pgdb.List(ctx, s.db, sessionCols, "browser_sessions", fl, "last_active_at DESC, id DESC", f.Limit, f.Offset, scanSession)
 }
 

@@ -25,7 +25,7 @@ const (
 )
 
 type expkitSearchIn struct {
-	Query    string `json:"query,omitempty" jsonschema:"Keyword filter on rule ID, name, description, category, tags, or fingerprint"`
+	Query    string `json:"query,omitempty" jsonschema:"Keywords on rule ID, name, description, category, tags, or fingerprint; space-separated, a record matching any keyword is listed, more matches first"`
 	Asset    string `json:"asset,omitempty" jsonschema:"Asset ID (e.g. 12 or ocellus:asset:12), host:port, or URL to match against rule fingerprint DSLs"`
 	Scheme   string `json:"scheme,omitempty" jsonschema:"Filter by target URL scheme (e.g. http, https, openwire, ajp)"`
 	Category string `json:"category,omitempty" jsonschema:"Filter by OWASP Top 10:2025 vulnerability category"`

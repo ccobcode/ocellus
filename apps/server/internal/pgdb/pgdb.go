@@ -92,12 +92,56 @@ func Contains(s string) string { return "%" + EscapeLike(s) + "%" }
 type Filter struct {
 	Conds []string
 	Args  []any
+	// hits 为多词检索的逐词命中条件, List 据此按命中词数排序 (见 Keywords).
+	hits []string
 }
 
 // Add 加一条条件: cond 里的 %d (或 %[1]d) 填 v 的占位符编号.
 func (f *Filter) Add(cond string, v any) {
 	f.Args = append(f.Args, v)
 	f.Conds = append(f.Conds, fmt.Sprintf(cond, len(f.Args)))
+}
+
+// Words 把检索词按空白切开, 忽略大小写去重.
+func Words(q string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, w := range strings.Fields(q) {
+		if k := strings.ToLower(w); !seen[k] {
+			seen[k] = true
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// Keywords 加关键词检索, 同常见搜索引擎: q 按空白切词, 命中任一词即入选, 多词时 List 把命中词多的排在前面.
+// cond 是单个词的匹配条件, 其中 %[1]d 填该词字面子串 ILIKE 模式的占位符.
+func (f *Filter) Keywords(cond, q string) {
+	var hits []string
+	for _, w := range Words(q) {
+		f.Args = append(f.Args, Contains(w))
+		hits = append(hits, fmt.Sprintf(cond, len(f.Args)))
+	}
+	if len(hits) > 0 {
+		f.Conds = append(f.Conds, AnyOf(hits))
+		f.hits = hits
+	}
+}
+
+// AnyOf 把逐词命中条件合成 "命中任一词".
+func AnyOf(hits []string) string { return "(" + strings.Join(hits, " OR ") + ")" }
+
+// ByHits 在 order 前加上按命中词数从多到少的排序; 不足两个词时原样返回.
+func ByHits(hits []string, order string) string {
+	if len(hits) < 2 {
+		return order
+	}
+	n := make([]string, len(hits))
+	for i, h := range hits {
+		n[i] = "(" + h + ")::int"
+	}
+	return "(" + strings.Join(n, " + ") + ") DESC, " + order
 }
 
 // Order 按白名单 keys 生成 ORDER BY 片段 (前缀 "-" 为倒序, 未知键回落 id DESC, 附加 id DESC 保证翻页稳定).
@@ -126,7 +170,7 @@ func List[T any](ctx context.Context, db *sql.DB, cols, from string, f Filter, o
 	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM "+from+where, f.Args...).Scan(&page.Total); err != nil {
 		return httpx.Page[T]{}, err
 	}
-	rows, err := db.QueryContext(ctx, fmt.Sprintf("SELECT %s FROM %s%s ORDER BY %s LIMIT $%d OFFSET $%d", cols, from, where, order, len(f.Args)+1, len(f.Args)+2),
+	rows, err := db.QueryContext(ctx, fmt.Sprintf("SELECT %s FROM %s%s ORDER BY %s LIMIT $%d OFFSET $%d", cols, from, where, ByHits(f.hits, order), len(f.Args)+1, len(f.Args)+2),
 		append(f.Args, min(limit, 200), max(offset, 0))...)
 	if err != nil {
 		return httpx.Page[T]{}, err

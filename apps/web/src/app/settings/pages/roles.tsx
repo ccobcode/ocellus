@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "@/navigation";
 
 import * as React from "react";
 import { CopyTitle, Fold, itemHover, pane, paneHead, paneList } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT, formatDuration } from "@ocellus/design";
 import { EmptyRow, EmptyState, ListEmpty } from "@ocellus/design";
 import { Markdown } from "@ocellus/design";
@@ -37,10 +38,10 @@ export default function RolesPage() {
     const list = roles.data ?? [];
     const plugins = list.filter((r) => pluginOf(r.name));
     const q = query.trim().toLowerCase();
-    const shown = list.filter(
-        (r) =>
-            (filter === "all" || (filter === "plugin") === Boolean(pluginOf(r.name))) &&
-            (!q || r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)),
+    const shown = searchKeywords(
+        list.filter((r) => filter === "all" || (filter === "plugin") === Boolean(pluginOf(r.name))),
+        q,
+        (r) => [r.name, r.description],
     );
     const current = list.find((r) => r.name === selected) ?? shown[0] ?? null;
     const paged = useLocalList(shown, `${filter}:${q}`);

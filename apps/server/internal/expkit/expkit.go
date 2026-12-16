@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/ccobcode/ocellus/internal/docker"
+	"github.com/ccobcode/ocellus/internal/pgdb"
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
@@ -316,7 +317,7 @@ func (s *engine) Search(ctx context.Context, f SearchFilter) (SearchPage, error)
 		return SearchPage{}, err
 	}
 
-	kw := strings.ToLower(strings.TrimSpace(f.Query))
+	words := pgdb.Words(strings.ToLower(f.Query))
 	scheme := strings.ToLower(strings.TrimSpace(f.Scheme))
 	cat := strings.ToLower(strings.TrimSpace(f.Category))
 	if cat != "" && cat != "all" && !slices.Contains(Categories, cat) {
@@ -328,6 +329,7 @@ func (s *engine) Search(ctx context.Context, f SearchFilter) (SearchPage, error)
 	sev := strings.ToLower(strings.TrimSpace(f.Severity))
 
 	var matched []*compiledProfile
+	hits := map[*compiledProfile]int{}
 	for _, cp := range rules {
 		p := cp.profile
 		if f.Subject != nil {
@@ -344,11 +346,17 @@ func (s *engine) Search(ctx context.Context, f SearchFilter) (SearchPage, error)
 		if sev != "" && strings.ToLower(p.Severity) != sev {
 			continue
 		}
-		if kw != "" && !matchesKeyword(p, kw) {
-			continue
+		if len(words) > 0 {
+			n := keywordHits(p, words)
+			if n == 0 {
+				continue
+			}
+			hits[cp] = n
 		}
 		matched = append(matched, cp)
 	}
+	// 同常见搜索引擎: 命中任一词即入选, 命中词多的排在前面.
+	slices.SortStableFunc(matched, func(a, b *compiledProfile) int { return hits[b] - hits[a] })
 
 	total := len(matched)
 	offset := max(0, f.Offset)
@@ -794,20 +802,16 @@ func (s *engine) dirSignature() (string, []string, []string, error) {
 	return hex.EncodeToString(h.Sum(nil)), bundledDirs, userDirs, nil
 }
 
-func matchesKeyword(p Profile, kw string) bool {
-	if strings.Contains(strings.ToLower(p.ID), kw) ||
-		strings.Contains(strings.ToLower(p.Name), kw) ||
-		strings.Contains(strings.ToLower(p.Description), kw) ||
-		strings.Contains(strings.ToLower(p.Category), kw) ||
-		strings.Contains(strings.ToLower(p.Fingerprint), kw) {
-		return true
-	}
-	for _, tag := range p.Tags {
-		if strings.Contains(strings.ToLower(tag), kw) {
-			return true
+// keywordHits 统计 words (已小写) 中有几个出现在规则的 ID, 名称, 描述, 分类, 指纹或标签里.
+func keywordHits(p Profile, words []string) int {
+	text := strings.ToLower(strings.Join(append([]string{p.ID, p.Name, p.Description, p.Category, p.Fingerprint}, p.Tags...), "\n"))
+	n := 0
+	for _, w := range words {
+		if strings.Contains(text, w) {
+			n++
 		}
 	}
-	return false
+	return n
 }
 
 func imageReadyIn(tags map[string]bool, ref string) bool {

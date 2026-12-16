@@ -20,6 +20,7 @@ import {
     useLocalList,
     TextCell,
 } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import { Container, Download, HardDrive, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -80,27 +81,20 @@ export function DockerPage() {
         return [...counts.entries()].map(([key, count]) => ({ key, label: key, count }));
     }, [containers]);
 
-    const filteredImages = React.useMemo(() => {
-        const q = query.trim().toLowerCase();
-        if (!q) return images;
-        return images.filter(
-            (img) => img.id.toLowerCase().includes(q) || img.repo_tags.some((tag) => tag.toLowerCase().includes(q)),
-        );
-    }, [images, query]);
+    const filteredImages = React.useMemo(
+        () => searchKeywords(images, query, (img) => [img.id, ...img.repo_tags]),
+        [images, query],
+    );
 
-    const filteredContainers = React.useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return containers.filter((ctr) => {
-            if (stateFilter && ctr.state !== stateFilter) return false;
-            if (!q) return true;
-            return (
-                ctr.id.toLowerCase().includes(q) ||
-                ctr.image.toLowerCase().includes(q) ||
-                ctr.status.toLowerCase().includes(q) ||
-                ctr.names.some((n) => n.toLowerCase().includes(q))
-            );
-        });
-    }, [containers, query, stateFilter]);
+    const filteredContainers = React.useMemo(
+        () =>
+            searchKeywords(
+                containers.filter((ctr) => !stateFilter || ctr.state === stateFilter),
+                query,
+                (ctr) => [ctr.id, ctr.image, ctr.status, ...ctr.names],
+            ),
+        [containers, query, stateFilter],
+    );
 
     const imagePage = useLocalList(filteredImages, `images:${query}`);
     const containerPage = useLocalList(filteredContainers, `containers:${query}:${stateFilter}`);

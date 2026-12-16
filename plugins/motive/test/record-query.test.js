@@ -55,7 +55,7 @@ async function fixture(t) {
     return { store, seed, call, tools };
 }
 
-test("the five reasoning search kinds share keyword AND, full-text search, empty keywords, and stable paging", async (t) => {
+test("the five reasoning search kinds share any-keyword search ranked by hits, empty keywords, and stable paging", async (t) => {
     const { store, seed, call, tools } = await fixture(t);
     assert.deepEqual(RECORD_TYPES, ["goal", "knowledge", "log", "hypothesis", "task"]);
     for (const type of RECORD_TYPES) {
@@ -63,10 +63,14 @@ test("the five reasoning search kinds share keyword AND, full-text search, empty
         await seed(type, "另一个标题", "Beta");
         await seed(type, "第三条", "其他内容");
         const match = await call(`${type}_search`, { keywords: " älpha   Beta\t%_keyword " });
-        assert.equal(match.total, 1, type);
+        assert.equal(match.total, 2, type);
         assert.equal(match.items[0].node_id, id, type);
         assert.equal(match.items[0].code, await store.codeOf(id));
-        assert.equal((await call(`${type}_search`, { keywords: "älpha missing" })).total, 0);
+        assert.deepEqual(
+            (await call(`${type}_search`, { keywords: "älpha missing" })).items.map((item) => item.node_id),
+            [id],
+        );
+        assert.equal((await call(`${type}_search`, { keywords: "missing absent" })).total, 0);
         const all = await call(`${type}_search`, { keywords: "  " });
         assert.equal(all.total, 3);
         const page = await call(`${type}_search`, { offset: 1, limit: 1 });

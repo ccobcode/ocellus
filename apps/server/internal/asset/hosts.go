@@ -458,7 +458,7 @@ func (f HostFilter) where() (pgdb.Filter, error) {
 		if p, err := netip.ParsePrefix(q); err == nil {
 			w.Add("h.ip <<= $%d::cidr", p.Masked().String())
 		} else {
-			w.Add("h.key ILIKE $%d", pgdb.Contains(strings.ToLower(q)))
+			w.Keywords("h.key ILIKE $%[1]d", q)
 		}
 	}
 	switch f.Kind {

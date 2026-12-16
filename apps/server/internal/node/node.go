@@ -165,22 +165,26 @@ type Filter struct {
 	Sort string
 }
 
-// searchWhere 拼装筛选条件, 参数自 $start 起编号.
-func searchWhere(f Filter, start int) (string, []any, error) {
-	conds, args := []string{"n.deleted_at IS NULL"}, []any{}
+// searchWhere 拼装筛选条件, 参数自 $start 起编号; hits 为关键词的逐词命中条件 (排序用).
+func searchWhere(f Filter, start int) (where string, args []any, hits []string, err error) {
+	conds := []string{"n.deleted_at IS NULL"}
 	add := func(cond string, arg any) {
 		args = append(args, arg)
 		conds = append(conds, fmt.Sprintf(cond, start+len(args)-1))
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		add("n.name ILIKE $%d", pgdb.Contains(q))
+	for _, word := range pgdb.Words(f.Query) {
+		args = append(args, pgdb.Contains(word))
+		hits = append(hits, fmt.Sprintf("n.name ILIKE $%d", start+len(args)-1))
+	}
+	if len(hits) > 0 {
+		conds = append(conds, pgdb.AnyOf(hits))
 	}
 	switch f.Status {
 	case "":
 	case Active, Revoked:
 		add("n.status = $%d", f.Status)
 	default:
-		return "", nil, invalidf("node status %q is not active or revoked", f.Status)
+		return "", nil, nil, invalidf("node status %q is not active or revoked", f.Status)
 	}
 	if f.NetworkID > 0 {
 		add("n.network_id = $%d", f.NetworkID)
@@ -188,12 +192,12 @@ func searchWhere(f Filter, start int) (string, []any, error) {
 	if len(f.IDs) > 0 {
 		add("n.id = ANY($%d)", f.IDs)
 	}
-	return strings.Join(conds, " AND "), args, nil
+	return strings.Join(conds, " AND "), args, hits, nil
 }
 
 // Search 分页列出节点 (默认 50, 上限由调用方限定).
 func (st *store) Search(ctx context.Context, f Filter) (httpx.Page[Node], error) {
-	where, args, err := searchWhere(f, 1)
+	where, args, _, err := searchWhere(f, 1)
 	if err != nil {
 		return httpx.Page[Node]{}, err
 	}
@@ -202,12 +206,12 @@ func (st *store) Search(ctx context.Context, f Filter) (httpx.Page[Node], error)
 		return httpx.Page[Node]{}, err
 	}
 	// 列里的 $1 是 leaseInterval, 条件自 $2 起编号.
-	where, args, _ = searchWhere(f, 2)
+	where, args, hits, _ := searchWhere(f, 2)
 	limit := f.Limit
 	if limit <= 0 {
 		limit = 50
 	}
-	order := pgdb.Order(f.Sort, map[string]string{"last_heartbeat_at": "n.last_heartbeat_at", "created_at": "n.created_at"}, "n.id")
+	order := pgdb.ByHits(hits, pgdb.Order(f.Sort, map[string]string{"last_heartbeat_at": "n.last_heartbeat_at", "created_at": "n.created_at"}, "n.id"))
 	args = append([]any{leaseInterval}, args...)
 	args = append(args, limit, f.Offset)
 	rows, err := st.db.QueryContext(ctx, `SELECT `+nodeCols+` FROM nodes n WHERE `+where+`

@@ -44,6 +44,7 @@ import {
     useLocalList,
     useNow,
 } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import {
     AlertTriangle,
     Check,
@@ -97,18 +98,19 @@ export function FingerprintIntakesPage() {
     const [reviewID, setReviewID] = React.useState<number | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
 
-    const filtered = React.useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return items.filter((r) => {
-            if (filter === "open" && r.status !== "pending" && r.status !== "authoring") return false;
-            if (filter !== "open" && filter !== "all" && r.status !== filter) return false;
-            if (!q) return true;
-            return [r.name, r.fingerprint_key, r.category, r.rationale, r.dsl_hint, `#${r.id}`]
-                .join(" ")
-                .toLowerCase()
-                .includes(q);
-        });
-    }, [items, filter, query]);
+    const filtered = React.useMemo(
+        () =>
+            searchKeywords(
+                items.filter((r) =>
+                    filter === "open"
+                        ? r.status === "pending" || r.status === "authoring"
+                        : filter === "all" || r.status === filter,
+                ),
+                query,
+                (r) => [r.name, r.fingerprint_key, r.category, r.rationale, r.dsl_hint, `#${r.id}`],
+            ),
+        [items, filter, query],
+    );
 
     const paged = useLocalList(filtered, `${filter}|${query}`);
     const listState = {

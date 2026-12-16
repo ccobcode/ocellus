@@ -176,9 +176,7 @@ func (s *store) EnabledRules(ctx context.Context) (string, []rule.ProbeRule, err
 
 func (s *store) ListRules(ctx context.Context, f RuleFilter) (httpx.Page[Rule], error) {
 	var w pgdb.Filter
-	if text := strings.TrimSpace(f.Query); text != "" {
-		w.Add("(name ILIKE $%[1]d OR key ILIKE $%[1]d OR description ILIKE $%[1]d)", pgdb.Contains(text))
-	}
+	w.Keywords("(name ILIKE $%[1]d OR key ILIKE $%[1]d OR description ILIKE $%[1]d)", f.Query)
 	if k := strings.ToLower(strings.TrimSpace(f.Kind)); k != "" && k != "all" {
 		w.Add("kind = $%d", k)
 	}

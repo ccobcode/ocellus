@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { useExitGuard } from "@/lib/exit-guard";
 import { toast } from "sonner";
 import { CopyTitle, itemHover, pane, paneHead, paneList, Tip } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { EmptyState, InlineError, ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
@@ -74,10 +75,7 @@ export default function MemoriesPage() {
     const list = [...files.values()].sort(
         (a, b) => Number(b.path === INDEX) - Number(a.path === INDEX) || a.path.localeCompare(b.path),
     );
-    const search = query.trim().toLowerCase();
-    const searched = list.filter((file) =>
-        `${file.name}\n${file.path}\n${file.description}\n${file.content}`.toLowerCase().includes(search),
-    );
+    const searched = searchKeywords(list, query, (file) => [file.name, file.path, file.description, file.content]);
     const shown = searched.filter((file) => !type || file.type === type);
     const current = shown.find((file) => file.path === selected) ?? shown[0];
     const key = current ? fileKey(workspace, current.path) : "";

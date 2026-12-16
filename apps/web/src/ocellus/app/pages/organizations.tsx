@@ -34,6 +34,7 @@ import {
     useLocalList,
     useNow,
 } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import {
     AlertTriangle,
@@ -154,17 +155,10 @@ export function OrganizationsPage({
     );
 
     // 沿用组织目录顺序 (与侧栏一致), 工作态与最近活动只更新单元格不重排行; 按最近活动排序由用户点列头选择.
-    const filtered = React.useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return q
-            ? organizations.filter(
-                  (o) =>
-                      o.name.toLowerCase().includes(q) ||
-                      o.key.toLowerCase().includes(q) ||
-                      o.description.toLowerCase().includes(q),
-              )
-            : organizations;
-    }, [query, organizations]);
+    const filtered = React.useMemo(
+        () => searchKeywords(organizations, query, (o) => [o.name, o.key, o.description]),
+        [query, organizations],
+    );
 
     const reloadWork = work.reload;
     const handleReload = React.useCallback(() => {

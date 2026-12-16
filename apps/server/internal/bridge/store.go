@@ -162,9 +162,7 @@ func (s *store) List(ctx context.Context, f Filter) (httpx.Page[Bridge], error) 
 	if f.Expose != nil {
 		w.Add("b.expose = $%d", *f.Expose)
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(b.name ILIKE $%[1]d OR b.remark ILIKE $%[1]d)", pgdb.Contains(q))
-	}
+	w.Keywords("(b.name ILIKE $%[1]d OR b.remark ILIKE $%[1]d)", f.Query)
 	return pgdb.List(ctx, s.db, bridgeCols, "bridges b", w, pgdb.Order(f.Sort, map[string]string{
 		"name":       "b.name",
 		"updated_at": "b.updated_at",

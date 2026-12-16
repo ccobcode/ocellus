@@ -88,9 +88,7 @@ func (s *store) List(ctx context.Context, f Filter) (httpx.Page[Probe], error) {
 	if st := strings.ToLower(strings.TrimSpace(f.Status)); st != "" && st != "all" {
 		w.Add("p.status = $%d", st)
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(p.resource_kind ILIKE $%[1]d OR p.created_by_id ILIKE $%[1]d OR p.error ILIKE $%[1]d OR p.remark ILIKE $%[1]d OR p.key ILIKE $%[1]d)", pgdb.Contains(q))
-	}
+	w.Keywords("(p.resource_kind ILIKE $%[1]d OR p.created_by_id ILIKE $%[1]d OR p.error ILIKE $%[1]d OR p.remark ILIKE $%[1]d OR p.key ILIKE $%[1]d)", f.Query)
 	return pgdb.List(ctx, s.db, probeCols, "probes p", w, pgdb.Order(f.Sort, map[string]string{"created_at": "p.created_at"}, "p.id"), f.Limit, f.Offset, scanProbe)
 }
 

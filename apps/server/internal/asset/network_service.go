@@ -481,9 +481,7 @@ func (s *Service) ListNetworks(ctx context.Context, f NetworkFilter) (httpx.Page
 	if len(f.IDs) > 0 {
 		w.Add("n.id = ANY($%d)", f.IDs)
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		w.Add("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d OR EXISTS (SELECT 1 FROM hosts oh WHERE oh.id = n.owner_host_id AND oh.key ILIKE $%[1]d))", pgdb.Contains(q))
-	}
+	w.Keywords("(n.key ILIKE $%[1]d OR n.name ILIKE $%[1]d OR n.cidr ILIKE $%[1]d OR EXISTS (SELECT 1 FROM hosts oh WHERE oh.id = n.owner_host_id AND oh.key ILIKE $%[1]d))", f.Query)
 	order := "n.id = 1 DESC, n.kind = 'private' DESC, n.id DESC"
 	if f.Sort != "" {
 		order = pgdb.Order(f.Sort, map[string]string{"updated_at": "n.updated_at"}, "n.id")

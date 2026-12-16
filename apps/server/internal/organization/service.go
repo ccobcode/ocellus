@@ -186,9 +186,7 @@ func (s *Service) Get(ctx context.Context, id int64) (Organization, error) {
 
 func (s *Service) List(ctx context.Context, query string, limit, offset int) (httpx.Page[Organization], error) {
 	var w pgdb.Filter
-	if q := strings.TrimSpace(query); q != "" {
-		w.Add("(name ILIKE $%[1]d OR key ILIKE $%[1]d OR description ILIKE $%[1]d)", pgdb.Contains(q))
-	}
+	w.Keywords("(name ILIKE $%[1]d OR key ILIKE $%[1]d OR description ILIKE $%[1]d)", query)
 	return pgdb.List(ctx, s.store.db, organizationCols, "organizations", w, "id DESC", limit, offset, scanOrganization)
 }
 

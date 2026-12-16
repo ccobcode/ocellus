@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "@/navigation";
 
 import * as React from "react";
 import { CopyTitle, itemHover, pane, paneHead, paneList, textLink } from "@ocellus/design";
+import { searchKeywords } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
@@ -50,10 +51,10 @@ export default function SkillsPage() {
     const list = skills.data ?? [];
     const external = list.filter(isExternal);
     const q = query.trim().toLowerCase();
-    const shown = list.filter(
-        (s) =>
-            (filter === "all" || (filter === "external") === isExternal(s)) &&
-            (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)),
+    const shown = searchKeywords(
+        list.filter((s) => filter === "all" || (filter === "external") === isExternal(s)),
+        q,
+        (s) => [s.name, s.description],
     );
     const current = list.find((s) => s.name === selected) ?? shown[0] ?? null;
     const paged = useLocalList(shown, `${filter}:${q}`);

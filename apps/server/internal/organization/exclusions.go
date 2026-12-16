@@ -312,10 +312,7 @@ func (s *store) ListExclusions(ctx context.Context, f ExclusionFilter) (httpx.Pa
 	if f.Enabled != nil {
 		w.Add("enabled = $%d", *f.Enabled)
 	}
-	if q := strings.TrimSpace(f.Query); q != "" {
-		pat := pgdb.Contains(q)
-		w.Add("(pattern ILIKE $%[1]d OR reason ILIKE $%[1]d)", pat)
-	}
+	w.Keywords("(pattern ILIKE $%[1]d OR reason ILIKE $%[1]d)", f.Query)
 	order := pgdb.Order(f.Sort, map[string]string{
 		"updated_at": "updated_at",
 		"created_at": "created_at",

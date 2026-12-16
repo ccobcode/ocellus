@@ -13,7 +13,7 @@ import (
 
 type bridgeListIn struct {
 	Status string `json:"status,omitempty" jsonschema:"Optional status filter: active or disabled"`
-	Query  string `json:"query,omitempty" jsonschema:"Optional keyword filter on bridge name or remark"`
+	Query  string `json:"query,omitempty" jsonschema:"Optional keywords on bridge name or remark; space-separated, a record matching any keyword is listed, more matches first"`
 	Limit  int    `json:"limit,omitempty" jsonschema:"Maximum bridges to return (default 50)"`
 	Offset int    `json:"offset,omitempty" jsonschema:"Pagination offset"`
 }
