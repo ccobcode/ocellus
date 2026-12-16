@@ -1343,7 +1343,7 @@ export const ocellusEn = {
     "exclusions.searchPlaceholder": "Filter by pattern or reason...",
     "exclusions.create": "Add Rule",
     "exclusions.cloneGlobal": "Sync Missing Global",
-    "exclusions.cloned": "Cloned {count} missing rule(s) from global defaults",
+    "exclusions.cloned": "Duplicated {count} missing rule(s) from global defaults",
     "exclusions.clonedNone": "All global rules already exist in this organization",
     "exclusions.kind.cidr": "CIDR",
     "exclusions.kind.ip_range": "IP Range",
