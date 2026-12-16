@@ -711,11 +711,12 @@ export function useNetworksList(organizationID: number, kind: string, query: str
     return useList<Network>(withQuery("/api/v1/networks", sp), PAGE);
 }
 
-/** 私网平面 (归并入口与向导用; organizationID 为 0 时跨组织), 取接口一页的上限 (200 个). */
+/** 私网平面 (归并入口与向导用; organizationID 为 0 时跨组织), 取接口一页的上限 (200 个); total 为服务端的私网总数, 大于 items 时入口计数只是其中一部分. */
 export function usePrivateNetworks(organizationID: number) {
     const sp = new URLSearchParams({ kind: "private", limit: "200" });
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
-    return useFetch<Page<Network>>(`/api/v1/networks?${sp}`).data?.items ?? [];
+    const res = useFetch<Page<Network>>(`/api/v1/networks?${sp}`);
+    return { items: res.data?.items ?? [], total: res.data?.total ?? 0 };
 }
 
 export function useAssetTopology(organizationID: number, focus?: string) {
@@ -840,10 +841,10 @@ export const testBridge = (id: number, target = "") =>
 /** 节点心跳在线状态的轮询间隔 (ms). */
 const NODE_POLL = 10_000;
 
-/** 在册节点 (左栏异常徽标): 取接口一页的上限 (200 个). */
+/** 在册节点 (左栏异常徽标): 取接口一页的上限 (200 个); total 为服务端的在册节点总数, 大于 items 时徽标计数只是下限. */
 export function useActiveNodes() {
     const res = useFetch<Page<Node>>("/api/v1/nodes?status=active&limit=200", { refetchInterval: NODE_POLL });
-    return res.data?.items ?? [];
+    return { items: res.data?.items ?? [], total: res.data?.total ?? 0 };
 }
 
 /** 节点台账: 服务端分页, 轮询心跳在线状态. */

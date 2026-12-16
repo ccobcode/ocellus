@@ -264,6 +264,20 @@ export const retiredNode = {
     created_at: iso,
     updated_at: iso,
 };
+// A node that never reported: it needs attention, so the sidebar badge counts it
+export const waitingNode = {
+    id: 11,
+    network_id: 1,
+    name: "new-runner",
+    protocol: 3,
+    capacity: 2,
+    running: 0,
+    online: false,
+    needs_upgrade: false,
+    status: "active",
+    created_at: iso,
+    updated_at: iso,
+};
 export const probeJob = {
     id: 7201,
     organization_id: 101,
@@ -329,6 +343,8 @@ export const exclusionRows = {
 // Rows for the column checks: each table's rows differ in what a merged cell would put in front of a value (an HTTP method,
 // a status code or none, a transport after ports and targets of other widths, a scope or relation badge, a username, an ASN)
 export const listOf = (items) => ({ items, total: items.length });
+/** A one-page request (limit 200) over a server that holds more: the page keeps its items, the total says there are more. */
+export const capped = (page, q) => (fixture.capped && q.get("limit") === "200" ? { ...page, total: 201 } : page);
 /** One page of items by the request's limit (default 50) and offset. */
 export const pageOf = (items, q) => {
     const offset = Number(q.get("offset")) || 0;
@@ -500,6 +516,8 @@ export const assetDetail = {
 // The overview's empty variant: no organizations, findings, assets, usage or sessions (switched on by the band checks)
 export const fixture = {
     empty: false,
+    // The server holds more than the 200 a one-page list takes (organizations, active nodes, private networks)
+    capped: false,
     hold: false,
     noOrgHosts: false,
     developer: false,

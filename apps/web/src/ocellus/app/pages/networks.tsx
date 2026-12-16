@@ -30,6 +30,7 @@ import { graphHref, organizationHref } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { CreatePrivateNetworkDialog, MergeNetworksDialog } from "@/ocellus/app/pages/organization-networks";
+import { CapNotice } from "@/ocellus/components/cap-notice";
 import { MobileNavButton } from "@/ocellus/components/page-header";
 import { NetworkKindBadge, StatusBadge } from "@/ocellus/components/status";
 import {
@@ -78,15 +79,15 @@ export function NetworksPage({
     // 归并入口按组织的私网数 (至少两个) 显示, 计数取私网平面而不是当前页
     const privateCount = React.useMemo(() => {
         const count = new Map<number, number>();
-        for (const n of privates) {
+        for (const n of privates.items) {
             if (n.organization_id) count.set(n.organization_id, (count.get(n.organization_id) ?? 0) + 1);
         }
         return count;
-    }, [privates]);
+    }, [privates.items]);
     const mergeable = (orgID?: number | null) => (privateCount.get(orgID ?? 0) ?? 0) >= 2;
     const mergePrivates = React.useMemo(
-        () => privates.filter((n) => n.organization_id === mergeAt.organizationID),
-        [privates, mergeAt.organizationID],
+        () => privates.items.filter((n) => n.organization_id === mergeAt.organizationID),
+        [privates.items, mergeAt.organizationID],
     );
     const hasFilter = kind !== "all" || query.trim() !== "" || (!scoped && orgFilter !== "");
     const orgName = (id?: number) => organizations.find((o) => o.id === id)?.name;
@@ -147,6 +148,9 @@ export function NetworksPage({
             }
         >
             {rows.error && rows.items.length > 0 ? <InlineError message={rows.error} onRetry={rows.reload} /> : null}
+            {privates.total > privates.items.length ? (
+                <CapNotice>{t("networks.capped", { shown: privates.items.length, total: privates.total })}</CapNotice>
+            ) : null}
             <DataTable
                 columns={[
                     { key: "plane", header: t("networks.col.plane") },

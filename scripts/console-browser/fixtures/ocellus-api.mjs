@@ -4,6 +4,7 @@ import {
     browserReads,
     browserSession,
     browserSessions,
+    capped,
     emptyOverview,
     exclusionRows,
     findingGroups,
@@ -24,14 +25,15 @@ import {
     resourcesWhere,
     retiredNode,
     sortsAsked,
+    waitingNode,
 } from "./ocellus.mjs";
 import {
     EXPKIT_SNAPSHOT_SHA,
     expkitCatalog,
-    expkitIntakesRead,
-    expkitSnapshot,
     expkitIntakeCountsRead,
     expkitIntakes,
+    expkitIntakesRead,
+    expkitSnapshot,
     expkitSources,
     sampleBuiltinSource,
 } from "./rules.mjs";
@@ -47,14 +49,23 @@ export const ocellusAPI = (p, q) => {
         return browserFrame;
     }
     if (p === "/api/v1/runtime/info") return { username: "tester", developer: fixture.developer };
-    if (p === "/api/v1/overview") return fixture.empty ? emptyOverview : ocellusOverview;
+    // The capped fixture also has Docker up, so the Infrastructure badge shows the nodes' (Docker's takes its place)
+    if (p === "/api/v1/overview")
+        return fixture.empty
+            ? emptyOverview
+            : fixture.capped
+              ? { ...ocellusOverview, docker_available: true }
+              : ocellusOverview;
     if (p === "/api/v1/organizations") {
         // A page of organizations: a filter's options search them by name, the ledger pages them, the sidebar takes 200.
         organizationSearches.push(q.toString());
         const needle = (q.get("q") ?? "").toLowerCase();
         const all = fixture.empty ? [] : [organization];
-        return pageOf(
-            all.filter((o) => o.name.toLowerCase().includes(needle)),
+        return capped(
+            pageOf(
+                all.filter((o) => o.name.toLowerCase().includes(needle)),
+                q,
+            ),
             q,
         );
     }
@@ -428,8 +439,11 @@ export const ocellusAPI = (p, q) => {
                 updated_at: iso,
             },
         ];
-        return pageOf(
-            planes.filter((n) => (!kinds || kinds.includes(n.kind)) && (!ids || ids.includes(n.id))),
+        return capped(
+            pageOf(
+                planes.filter((n) => (!kinds || kinds.includes(n.kind)) && (!ids || ids.includes(n.id))),
+                q,
+            ),
             q,
         );
     }
@@ -466,7 +480,8 @@ export const ocellusAPI = (p, q) => {
         };
     }
     if (p === "/api/v1/bridges") return { items: [sampleProxyBridge], total: 1 };
-    if (p === "/api/v1/nodes") return listOf(q.get("status") === "active" ? [] : [retiredNode]);
+    if (p === "/api/v1/nodes")
+        return capped(listOf(q.get("status") === "active" ? (fixture.capped ? [waitingNode] : []) : [retiredNode]), q);
     if (p === "/api/v1/probes/preview")
         return {
             reachable: true,

@@ -168,13 +168,23 @@ function useNavBadges(overview: OverviewData | null): Record<string, NavBadge | 
     const running = useSessions({ top_level: true, unlisted: true, status: ["running"], limit: 1 }).data?.total ?? 0;
     const badge = (count: number | undefined, tone: NavBadge["tone"], hint: TKey): NavBadge | undefined =>
         count ? { value: count, tone, hint: t(hint, { count }) } : undefined;
-    const nodesAttention = nodes.filter(nodeNeedsAttention).length;
+    const nodesAttention = nodes.items.filter(nodeNeedsAttention).length;
+    // 在册节点超出一页时只统计到前一页, 徽标标成下限
+    const nodesCapped = nodes.total > nodes.items.length;
     const intakes = (overview?.fingerprint_intakes_open ?? 0) + (overview?.expkit_intakes_open ?? 0);
     const docker: NavBadge | undefined =
         overview && !overview.docker_available
             ? { value: "!", tone: "danger", hint: t("nav.badge.docker") }
             : undefined;
-    const nodesBadge = badge(nodesAttention, "warning", "nav.badge.nodes");
+    const nodesBadge = nodesCapped
+        ? nodesAttention
+            ? {
+                  value: `${nodesAttention}+`,
+                  tone: "warning" as const,
+                  hint: t("nav.badge.nodesAtLeast", { count: nodesAttention, shown: nodes.items.length }),
+              }
+            : undefined
+        : badge(nodesAttention, "warning", "nav.badge.nodes");
     const sessions = badge(running, "live", "nav.badge.sessions");
     return {
         sessions: sessions && { ...sessions, working: true },

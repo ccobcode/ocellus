@@ -47,6 +47,10 @@ export const ocellusEn = {
     "nav.badge.intakes.other": "{count} intakes open",
     "nav.badge.nodes.one": "1 node offline, awaiting upgrade or not connected",
     "nav.badge.nodes.other": "{count} nodes offline, awaiting upgrade or not connected",
+    "nav.badge.nodesAtLeast.one":
+        "At least 1 node offline, awaiting upgrade or not connected (nodes beyond the first {shown} are not counted)",
+    "nav.badge.nodesAtLeast.other":
+        "At least {count} nodes offline, awaiting upgrade or not connected (nodes beyond the first {shown} are not counted)",
     "nav.badge.surveys.one": "1 survey queued or running",
     "nav.badge.surveys.other": "{count} surveys queued or running",
     "nav.badge.probes.one": "1 probe queued or running",
@@ -119,6 +123,8 @@ export const ocellusEn = {
     "organizations.subtitle": "Each organization is a workspace with its own scope, assets and working team",
     "organizations.noun": "organizations",
     "organizations.searchPlaceholder": "Search organizations...",
+    "organizations.capped":
+        "Listing the first {shown} of {total} organizations. Search from the command palette to open the others.",
     "organizations.create": "New Organization",
     "organizations.col.name": "Organization",
     "organizations.col.desc": "Description",
@@ -1048,6 +1054,8 @@ export const ocellusEn = {
     "findings.cat.other": "Other",
     "networks.noun": "network planes",
     "networks.searchPlaceholder": "Filter by key, name, CIDR, or owner...",
+    "networks.capped":
+        "Merge entries only count the first {shown} of {total} private networks. Filter by organization for exact entries.",
     "networks.kind.public": "Public",
     "networks.kind.private": "Private",
     "networks.kind.lan": "Discovered LAN",

@@ -238,6 +238,7 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
                             ) : pathname.startsWith("/organizations") ? (
                                 <OrganizationsPage
                                     organizations={organizations}
+                                    total={organizationsRes.total}
                                     loading={organizationsRes.loading}
                                     error={organizationsRes.error}
                                     onReload={organizationsRes.reload}

@@ -79,6 +79,7 @@ import { ProbesPage } from "@/ocellus/app/pages/probes";
 import { type Recon, ReconAction, ReconBand } from "@/ocellus/app/pages/recon";
 import { SurveyStatus, SurveysPage } from "@/ocellus/app/pages/surveys";
 import { hostHref } from "@/ocellus/components/asset-kit";
+import { CapNotice } from "@/ocellus/components/cap-notice";
 import { MobileNavButton, PageHeader } from "@/ocellus/components/page-header";
 import { RiskBand } from "@/ocellus/components/risk-band";
 import {
@@ -119,12 +120,15 @@ function resourceLabel(c: Resource): string {
 
 export function OrganizationsPage({
     organizations,
+    total,
     loading,
     error,
     onReload,
     onOpenCreate,
 }: {
     organizations: Organization[];
+    /** 服务端的组织总数; 大于 organizations 时台账只列出前一页. */
+    total: number;
     loading: boolean;
     error: string | null;
     onReload: () => void;
@@ -201,6 +205,9 @@ export function OrganizationsPage({
             }
         >
             {error && organizations.length > 0 ? <InlineError message={error} onRetry={handleReload} /> : null}
+            {total > organizations.length ? (
+                <CapNotice>{t("organizations.capped", { shown: organizations.length, total })}</CapNotice>
+            ) : null}
 
             <DataTable
                 columns={[

@@ -3,6 +3,8 @@
 //   other actions and create (last), its filter row the switches on the left and the dropdown filters on the right; an
 //   organization's section has its root page's header and filter row, less the organization filter, and a graph's header
 //   (GraphHeadRow) is laid out the same; every page of the sidebars is in the check's table;
+// - a list taken as one page of 200 says so when the server holds more: the organizations ledger and the networks page name
+//   how many they list of how many there are, and the sidebar's node badge counts to a lower bound (1+);
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fixture } from "../fixtures/ocellus.mjs";
@@ -212,4 +214,42 @@ export default async function ({ evaluate, wait, open, resize }) {
         exclusionsHead.spread <= 4 && JSON.stringify(exclusionsHead.actions) === JSON.stringify(["Test Target"]),
         `the exclusions header fits one line at 1440px, one secondary action out and the rest in More (${JSON.stringify(exclusionsHead)})`,
     );
+
+    // A list taken as one page of 200 (the organizations ledger, the private networks behind the merge entries, the active
+    // nodes behind the sidebar badge) says so when the server holds more: the ledgers name how many they list of how
+    // many there are, and the node badge is a lower bound
+    fixture.capped = true;
+    const notice = async (path, what) => {
+        await open(path);
+        await wait(`!![...document.querySelectorAll('[data-cap-notice]')].find(${visible})`, what);
+        return evaluate(`[...document.querySelectorAll('[data-cap-notice]')].find(${visible}).textContent`);
+    };
+    assert.equal(
+        await notice("/organizations", "the organizations ledger's cap notice"),
+        "Listing the first 1 of 201 organizations. Search from the command palette to open the others.",
+        "the organizations ledger says it lists one page of the organizations the server holds",
+    );
+    assert.equal(
+        await notice("/networks", "the networks page's cap notice"),
+        "Merge entries only count the first 2 of 201 private networks. Filter by organization for exact entries.",
+        "the networks page says its merge entries count one page of the private networks",
+    );
+    await open("/nodes");
+    await wait(
+        `!![...document.querySelectorAll('[data-left-sidebar] [data-nav-badge="warning"]')].find(${visible})`,
+        "the nodes badge",
+    );
+    const nodesBadge =
+        await evaluate(`(()=>{const b=[...document.querySelectorAll('[data-left-sidebar] [data-nav-badge="warning"]')].find(${visible});
+        return {href:b.closest('a').getAttribute('href'),value:b.querySelector('[aria-hidden]').textContent,hint:b.title}})()`);
+    assert.deepEqual(
+        nodesBadge,
+        {
+            href: "/nodes",
+            value: "1+",
+            hint: "At least 1 node offline, awaiting upgrade or not connected (nodes beyond the first 1 are not counted)",
+        },
+        "the nodes badge counts the one page of active nodes and says it is a lower bound",
+    );
+    fixture.capped = false;
 }
