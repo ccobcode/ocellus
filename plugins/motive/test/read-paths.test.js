@@ -301,8 +301,10 @@ test("panel read routes carry the database version: sending back the same versio
     const second = await ask("workbench", { v: [first.body.data.version] });
     assert.equal(second.body.data.unchanged, true);
     second.body.data = first.body.data;
-    assert.equal(second.body.data.goals.length, 3);
-    assert.ok(second.body.data.goals.every((goal) => /^g\d+$/.test(goal.code)));
+    assert.deepEqual(Object.keys(second.body.data).sort(), ["graph", "tasks", "version", "workspace_id"]);
+    const goalNodes = second.body.data.graph.nodes.filter((item) => item.kind === "goal");
+    assert.equal(goalNodes.length, 3);
+    assert.ok(goalNodes.every((goal) => /^g\d+$/.test(goal.short_id)));
     const version = second.body.data.version;
     assert.deepEqual((await ask("workbench", { v: [version] })).body.data, { unchanged: true, version });
     assert.ok((await ask("graph", { v: [version], limit: ["50"] })).body.data.unchanged);
@@ -310,7 +312,7 @@ test("panel read routes carry the database version: sending back the same versio
     const after = await ask("workbench", { v: [version] });
     assert.notEqual(after.body.data.version, version);
     assert.equal(after.body.data.unchanged, undefined);
-    assert.ok(after.body.data.hypotheses.some((item) => item.claim === "新的假设"));
+    assert.ok(after.body.data.graph.nodes.some((item) => item.kind === "hypothesis" && item.title === "新的假设"));
     const node = await ask("node", {}, { node_id: goalIDs[0] });
     assert.equal(node.status, 200);
     assert.ok((await ask("node", { v: [node.body.data.version] }, { node_id: goalIDs[0] })).body.data.unchanged);

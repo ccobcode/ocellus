@@ -390,37 +390,13 @@ export async function taskView(store, task, lookup = null) {
     };
 }
 
+/** 黑板的读数: 图节点与连线 (连线只带两端, 类型与验证结论) 和任务视图; 目标, 知识库, 日志与假设的正文从各自路由与节点详情读. */
 async function workbench(store, workspaceID) {
     const graph = await buildGraphData(store, workspaceID, DEFAULT_GRAPH_LIMIT, { include_cold: true });
     const lookup = await taskLookup(store);
     const tasks = await Array.fromAsync(await store.latestTasks(), async (task) => await taskView(store, task, lookup));
-    const goals = await Array.fromAsync(await store.goals(), async (goal) => ({
-        ...goal,
-        code: await store.codeOf(goal.nodeID),
-        record: await store.goalRecord(goal.nodeID),
-        review_refs: (await store.goalReviews(goal.nodeID)).map((review) => review.nodeID),
-    }));
-    const knowledge = (await store.knowledge()).map((item) => ({
-        ...item,
-        log_refs: lookup.relatedIDs(item.nodeID, "basis", "log"),
-    }));
-    const hypotheses = (await store.hypotheses()).map((hypothesis) => ({
-        ...hypothesis,
-        knowledge_refs: lookup.relatedIDs(hypothesis.nodeID, "basis", "knowledge"),
-        log_refs: lookup.relatedIDs(hypothesis.nodeID, "basis", "log"),
-    }));
     return {
         workspace_id: workspaceID,
-        summary: {
-            goals_total: goals.length,
-            goals_met: goals.filter((goal) => goal.status === "met").length,
-            tasks_total: tasks.length,
-            tasks_in_progress: tasks.filter((task) => task.status === "in_progress").length,
-            tasks_completed: tasks.filter((task) => task.status === "completed").length,
-            knowledge_total: knowledge.length,
-            hypotheses_total: hypotheses.length,
-            edges_total: graph.edges.length,
-        },
         // 黑板只按连线类型, 两端与验证结论计数 (支持/反驳, 依据数); 完整连线经 graph 路由读取.
         graph: {
             ...graph,
@@ -431,12 +407,7 @@ async function workbench(store, workspaceID) {
                 outcome,
             })),
         },
-        goals,
-        knowledge,
-        logs: await store.logs(),
-        hypotheses,
         tasks,
-        goal_reviews: await store.goalReviews(),
     };
 }
 

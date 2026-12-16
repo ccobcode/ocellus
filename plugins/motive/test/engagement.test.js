@@ -1243,23 +1243,27 @@ test("HTTP: graph and workbench read models; submitting a knowledge entry reques
         [declared.body.data.log_id],
     );
     const workbench = (await host.http("workbench")).body.data;
-    assert.deepEqual(Object.keys(workbench.summary).sort(), [
-        "edges_total",
-        "goals_met",
-        "goals_total",
-        "hypotheses_total",
-        "knowledge_total",
-        "tasks_completed",
-        "tasks_in_progress",
-        "tasks_total",
-    ]);
-    assert.equal(workbench.summary.goals_total, 2);
+    assert.deepEqual(Object.keys(workbench).sort(), ["graph", "tasks", "version", "workspace_id"]);
+    assert.equal(workbench.workspace_id, 1);
+    assert.deepEqual(workbench.tasks, []);
     assert.deepEqual(
-        workbench.goals.map((goal) => [goal.record.title, goal.record.remark]),
-        [
-            ["主目标", ""],
-            ["追加的目标", "说明一下"],
-        ],
+        workbench.graph.nodes.map((node) => node.id),
+        graph.nodes.map((node) => node.id),
+        "黑板与 graph 路由读到同一批节点",
+    );
+    assert.deepEqual(
+        workbench.graph.edges.map((edge) => Object.keys(edge).sort()),
+        workbench.graph.edges.map(() => ["outcome", "rel", "source_node_id", "target_node_id"]),
+        "黑板的连线只带两端, 类型与验证结论",
+    );
+    assert.deepEqual(
+        workbench.graph.edges.map(({ source_node_id, target_node_id, rel }) => [source_node_id, target_node_id, rel]),
+        graph.edges.map(({ source_node_id, target_node_id, rel }) => [source_node_id, target_node_id, rel]),
+    );
+    assert.deepEqual(
+        Object.fromEntries((await host.http("goals-list")).body.data.items.map((goal) => [goal.title, goal.remark])),
+        { 主目标: "", 追加的目标: "说明一下" },
+        "目标的说明读目标列表",
     );
     assert.equal((await host.http("graph", { id: 2 })).body.data.nodes.length, 0, "按路由里的工作空间分库");
     await host.settle();
