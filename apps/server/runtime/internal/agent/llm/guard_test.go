@@ -394,6 +394,21 @@ func TestAPromptTooLongIsAContextWindowFailure(t *testing.T) {
 	}
 }
 
+// 中转站以 403 报余额不足且不带 billing 类型: 归为 billing (冷却几分钟), 不当作密钥失效 (冷却一天).
+func TestABalanceErrorBehindA403IsABillingFailure(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = io.WriteString(w, `{"code":"INSUFFICIENT_BALANCE","message":"Insufficient account balance"}`)
+	}))
+	defer srv.Close()
+	_, err := stream(provider(t, "anthropic", srv.URL, Config{}), context.Background(), nil)
+	var fr *loop.FailedRequest
+	if !errors.As(err, &fr) || fr.Cause != "billing" {
+		t.Fatalf("归为 billing: %v (%+v)", err, fr)
+	}
+}
+
 // 单次调用的总期限: 即使已交出内容且持续有心跳, 超时也按配置重试, 用尽后报错.
 func TestTheRequestTimeoutBoundsASlowDrippingStream(t *testing.T) {
 	fastRetry(t)

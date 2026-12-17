@@ -59,11 +59,10 @@ func order(all []*store.LLMProvider, priority []string) []choice {
 	return out
 }
 
-// 故障模型的冷却时长: 鉴权失败持续到供应商配置变更 (见 cooldown.updated), 额度不足等待充值或额度重置, 其余为服务端暂时故障.
+// 故障模型的冷却时长: 鉴权失败持续到供应商配置变更 (见 cooldown.updated); 其余 (含额度不足, 充值后几分钟内自动回到原模型) 为暂时故障.
 const (
-	coolAuth    = 24 * time.Hour
-	coolBilling = 30 * time.Minute
-	coolOther   = 5 * time.Minute
+	coolAuth  = 24 * time.Hour
+	coolOther = 5 * time.Minute
 )
 
 // cooldown 为模型故障后的冷却期; updated 为冷却时供应商的修改时间, 供应商随后被修改 (如换了 API Key) 即解除冷却.
@@ -85,9 +84,7 @@ func failure(err error) (time.Duration, bool) {
 	switch fr.Cause {
 	case "auth":
 		return coolAuth, true
-	case "billing":
-		return coolBilling, true
-	case "rate_limit", "server", "network", "timeout", "malformed":
+	case "billing", "rate_limit", "server", "network", "timeout", "malformed":
 		return coolOther, true
 	}
 	if fr.Status == http.StatusNotFound {

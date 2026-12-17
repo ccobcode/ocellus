@@ -55,7 +55,7 @@ var apiTypes = map[string]verdict{
 
 // classify 归类单次失败尝试, 统一驱动重试决策与失败归因 (rec 提供末次响应状态码与响应头, 可为 nil).
 // 超时作废重试; 服务端错误按类型优先于状态码判断并遵循 X-Should-Retry 头;
-// 其余按传输层错误分类; "prompt is too long" 归为 context_window; 残缺响应标记 Voided,
+// 其余按传输层错误分类; 余额不足的文本归为 billing, "prompt is too long" 归为 context_window; 残缺响应标记 Voided,
 // 其错误文本只在没有 4xx 状态码时认 (请求被拒的 4xx 文本里提到 malformed 说的是请求, 不是上游响应残缺).
 func classify(err error, rec *recorder) verdict {
 	if errors.Is(err, errIdle) || errors.Is(err, errRequestTimeout) {
@@ -87,6 +87,10 @@ func classify(err error, rec *recorder) verdict {
 		}
 	}
 	text := strings.ToLower(err.Error())
+	// 中转站常以 401/403 报余额不足 (如 {"code":"INSUFFICIENT_BALANCE"}), 不带标准 billing 类型; 按鉴权冷却要等一天.
+	if strings.Contains(text, "insufficient") && (strings.Contains(text, "balance") || strings.Contains(text, "credit") || strings.Contains(text, "fund")) {
+		v = verdict{Cause: "billing"}
+	}
 	if strings.Contains(text, "prompt is too long") {
 		v = verdict{Cause: "context_window"}
 	}
