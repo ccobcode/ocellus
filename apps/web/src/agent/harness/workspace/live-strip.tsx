@@ -14,7 +14,7 @@ import { formatTokens, phaseText, runPhase } from "@/agent/lib/meta";
 import type { AgentInput, AgentSession } from "@/agent/lib/types";
 import { formatSpan } from "@ocellus/design";
 import { useNow } from "@ocellus/design";
-import { cn } from "@ocellus/design";
+import { cn, stripAnsi } from "@ocellus/design";
 
 /** 运行中实时状态行: 展示当前阶段, 本轮用时, 已输出 token 估算与前台工具耗时. */
 export function LiveStrip({
@@ -127,7 +127,7 @@ export function LiveTail({ items }: { items: FeedItem[] }) {
     const live = outputs[call.use.id] ?? "";
     const output = toolSpec(call.use.name, pluginTools).output;
     const raw = call.status === "run" ? live : output ? output(call) : live ? (call.result?.text ?? live) : "";
-    const text = raw.replace(/\s+$/, "");
+    const text = stripAnsi(raw).trimEnd();
     if (!text) return null;
     return (
         <div className="ml-2 flex max-h-24 flex-col justify-end overflow-hidden border-l border-border pl-4">

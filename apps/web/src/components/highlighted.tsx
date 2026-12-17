@@ -1,5 +1,5 @@
-import type { CodeHighlightToken } from "@ocellus/design";
-import { Fragment } from "react";
+import { ansiLines, type CodeHighlightToken, stripAnsi } from "@ocellus/design";
+import { Fragment, useMemo } from "react";
 import { useHighlight } from "@/lib/use-highlight";
 
 export function TokenLine({ tokens }: { tokens: CodeHighlightToken[] }) {
@@ -7,7 +7,7 @@ export function TokenLine({ tokens }: { tokens: CodeHighlightToken[] }) {
         <>
             {tokens.map((t, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: token 序列固定, 位置即身份
-                <span key={i} className={t.className}>
+                <span key={i} className={t.className} style={t.style}>
                     {t.content}
                 </span>
             ))}
@@ -16,7 +16,11 @@ export function TokenLine({ tokens }: { tokens: CodeHighlightToken[] }) {
 }
 
 export function HighlightedPre({ value, lang, className }: { value: string; lang?: string; className?: string }) {
-    const tokens = useHighlight(value.replace(/\r\n?/g, "\n"), lang);
+    const source = useMemo(() => value.replace(/\r\n?/g, "\n"), [value]);
+    const text = useMemo(() => stripAnsi(source), [source]);
+    const colored = useMemo(() => ansiLines(source), [source]);
+    const highlighted = useHighlight(text, lang);
+    const tokens = colored ?? highlighted;
     return (
         <pre className={className}>
             <code>
@@ -28,7 +32,7 @@ export function HighlightedPre({ value, lang, className }: { value: string; lang
                               <TokenLine tokens={line} />
                           </Fragment>
                       ))
-                    : value}
+                    : text}
             </code>
         </pre>
     );

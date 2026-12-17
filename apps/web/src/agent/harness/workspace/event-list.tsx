@@ -1,4 +1,12 @@
-import { cn, Collapsible, CollapsibleContent, CollapsibleTrigger, type Status, StatusBadge } from "@ocellus/design";
+import {
+    cn,
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+    type Status,
+    StatusBadge,
+    stripAnsi,
+} from "@ocellus/design";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n";
@@ -54,7 +62,7 @@ export function EventList({ lines, ...render }: { lines: EventLine[] } & Rendere
                         key={i}
                         className={cn(ROW, "font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground")}
                     >
-                        {line.raw}
+                        {stripAnsi(line.raw)}
                     </pre>
                 ) : (
                     // biome-ignore lint/suspicious/noArrayIndexKey: 代码块里的行, 次序即身份

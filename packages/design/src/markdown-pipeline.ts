@@ -1,12 +1,15 @@
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
+import { ansiTokens, stripAnsi } from "./ansi.ts";
 
 export type MarkdownSource = "document" | "message";
 export type ResolveUrl = (url: string, key: string) => string;
 
 interface Node {
     type: string;
+    value?: string;
+    url?: string;
     tagName?: string;
     properties?: Record<string, unknown>;
     data?: Record<string, unknown>;
@@ -23,6 +26,26 @@ function remarkHtmlBlocks() {
             }
             walk(child);
         }
+    };
+    return walk;
+}
+
+/** 正文里的终端颜色 (代码块由 CodeBlock 自己着色). */
+function remarkAnsi() {
+    const walk = (node: Node) => {
+        if (node.url) node.url = stripAnsi(node.url);
+        node.children &&= node.children.flatMap((child): Node[] => {
+            if (child.type === "text")
+                return ansiTokens(child.value ?? "").map(({ content, style }) => {
+                    const text = { type: "text", value: content };
+                    return style
+                        ? { type: "ansi", data: { hName: "span", hProperties: { style } }, children: [text] }
+                        : text;
+                });
+            if (child.type === "inlineCode" || child.type === "html") child.value = stripAnsi(child.value ?? "");
+            walk(child);
+            return [child];
+        });
     };
     return walk;
 }
@@ -53,7 +76,7 @@ function rehypeSrcset(resolve: ResolveUrl) {
 }
 
 export const remarkPluginsFor = (source: MarkdownSource) =>
-    source === "document" ? [remarkGfm] : [remarkGfm, remarkHtmlBlocks];
+    source === "document" ? [remarkGfm] : [remarkGfm, remarkAnsi, remarkHtmlBlocks];
 
 export const rehypePluginsFor = (source: MarkdownSource, resolve: ResolveUrl) =>
     source === "document"

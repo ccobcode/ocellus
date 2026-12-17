@@ -3,7 +3,7 @@ import { SentAttachments } from "@/agent/harness/workspace/attachments";
 import { ChatMarkdown } from "@/agent/harness/workspace/chat-markdown";
 import { inputFitsSummary, str } from "@/agent/lib/messages";
 import { BASE_ROLE, roleLabel, sessionLabel, sessionName, sessionStatus } from "@/agent/lib/meta";
-import { type Status, StatusBadge, StatusGlyph } from "@ocellus/design";
+import { ansiLines, stripAnsi, type Status, StatusBadge, StatusGlyph } from "@ocellus/design";
 import { HighlightedPre, TokenLine } from "@/components/highlighted";
 import { ListLineFacts } from "@ocellus/design";
 import { useT } from "@/i18n";
@@ -108,8 +108,10 @@ function numberedLines(text: string) {
 
 export function ReadDetail({ tool: e }: { tool: ToolUse }) {
     const read = React.useMemo(() => numberedLines(e.result?.text ?? ""), [e.result?.text]);
-    const code = React.useMemo(() => read?.lines.join("\n") ?? "", [read]);
-    const tokens = useHighlight(code, undefined, read ? str(e.use.input.file_path) : undefined);
+    const source = React.useMemo(() => read?.lines.join("\n") ?? "", [read]);
+    const colored = React.useMemo(() => ansiLines(source), [source]);
+    const highlighted = useHighlight(source, undefined, read ? str(e.use.input.file_path) : undefined);
+    const tokens = colored ?? highlighted;
     if (!read || e.status === "fail") return <GenericDetail tool={e} />;
     const width = `${String(read.numbers.at(-1)).length}ch`;
     return (
@@ -123,7 +125,9 @@ export function ReadDetail({ tool: e }: { tool: ToolUse }) {
                                 <span style={{ width }} className="text-right text-code-dim tabular-nums select-none">
                                     {read.numbers[i]}
                                 </span>
-                                <span>{tokens?.[i]?.length ? <TokenLine tokens={tokens[i]} /> : line || " "}</span>
+                                <span>
+                                    {tokens?.[i]?.length ? <TokenLine tokens={tokens[i]} /> : stripAnsi(line) || " "}
+                                </span>
                             </span>
                         ))}
                         {read.note ? <span>{read.note}</span> : null}

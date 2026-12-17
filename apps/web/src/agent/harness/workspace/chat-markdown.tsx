@@ -1,4 +1,4 @@
-import { CodeBlock, codeOf, MarkdownBody, type MdSize, WebLink } from "@ocellus/design";
+import { ansiTokens, CodeBlock, codeOf, MarkdownBody, type MdSize, WebLink } from "@ocellus/design";
 import { type ComponentProps, Fragment, memo, type ReactNode, useCallback, useMemo } from "react";
 import { useCommandNames } from "@/agent/lib/command-names";
 import { isPluginKind, renderMentionKinds } from "@/agent/lib/mentions";
@@ -57,16 +57,21 @@ function useEventText() {
     const refs = useRefMatchers();
     return useCallback(
         (raw: string) =>
-            mentionParts(raw, { commands: NO_COMMANDS, aliases, refs }).map((part, i) =>
-                part.type === "text" ? (
-                    part.value
-                ) : (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: 同一段文字拆出来的片段, 次序即身份
-                    <Fragment key={i}>
-                        {mentionTag(dataAttrs(part.data?.hProperties)) ?? part.children?.[0]?.value}
-                    </Fragment>
-                ),
-            ),
+            ansiTokens(raw).map(({ content, style }, at) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 同一段文字拆出来的片段, 次序即身份
+                <span key={at} style={style}>
+                    {mentionParts(content, { commands: NO_COMMANDS, aliases, refs }).map((part, i) =>
+                        part.type === "text" ? (
+                            part.value
+                        ) : (
+                            // biome-ignore lint/suspicious/noArrayIndexKey: 同一段文字拆出来的片段, 次序即身份
+                            <Fragment key={i}>
+                                {mentionTag(dataAttrs(part.data?.hProperties)) ?? part.children?.[0]?.value}
+                            </Fragment>
+                        ),
+                    )}
+                </span>
+            )),
         [aliases, refs],
     );
 }

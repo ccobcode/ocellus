@@ -34,6 +34,7 @@ import timeline from "./checks/timeline.mjs";
 import keyboard from "./checks/keyboard.mjs";
 import history from "./checks/history.mjs";
 import tabs from "./checks/tabs.mjs";
+import terminalColors from "./checks/terminal-colors.mjs";
 import documents from "./checks/documents.mjs";
 import sidebar from "./checks/sidebar.mjs";
 import settings from "./checks/settings.mjs";
@@ -67,6 +68,7 @@ const checks = {
     keyboard,
     history,
     tabs,
+    "terminal-colors": terminalColors,
     documents,
     sidebar,
     settings,

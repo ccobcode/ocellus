@@ -54,6 +54,8 @@ import {
     tableDocument,
     tableMessages,
     tableSession,
+    colorMessages,
+    colorSession,
     teamModelProviders,
     teamModelRoles,
     teamSession,
@@ -142,6 +144,7 @@ export const api = (p, q) => {
     if (p === "/api/v1/surveys/7101") return surveyJobDetail;
     if (p === "/api/v1/surveys") return { items: [], total: 0 };
     if (/\/sessions\/1014\/messages$/.test(p)) return page(tableMessages);
+    if (/\/sessions\/1018\/messages$/.test(p)) return page(colorMessages);
     if (/\/sessions\/1015\/messages$/.test(p)) return page(turnMessages);
     if (/\/sessions\/1015\/turns$/.test(p)) return turnIndex;
     if (/\/sessions\/1016\/messages$/.test(p)) return page(liveMessages);
@@ -170,6 +173,7 @@ export const api = (p, q) => {
     if (/\/sessions\/1099$/.test(p)) return teamSession;
     if (/\/sessions\/1015$/.test(p)) return turnSession;
     if (/\/sessions\/1014$/.test(p)) return tableSession;
+    if (/\/sessions\/1018$/.test(p)) return colorSession;
     if (/\/sessions\/1301$/.test(p)) return authorSession;
     if (/\/sessions\/1301\/messages$/.test(p)) return page(authorMessages);
     if (p === "/api/v1/agent/usage") return fixture.empty ? emptyUsage : usageReport;

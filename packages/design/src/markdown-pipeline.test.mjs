@@ -94,3 +94,14 @@ test("resolveSrcset keeps size descriptors and drops entries that do not resolve
     assert.equal(resolveSrcset("ok/a.png 480w, no/b.png 960w", resolve), "/raw/ok/a.png 480w");
     assert.equal(resolveSrcset("no/a.png", resolve), "");
 });
+
+test("terminal colors in a message color its text, stay out of links and reach code blocks untouched", () => {
+    const E = "\u001b";
+    const html = render(
+        "message",
+        `${E}[32m[ok]${E}[0m see https://a.test/x${E}[0m \`${E}[1mcode${E}[0m\`\n\n\`\`\`\n${E}[31mred\n\`\`\``,
+    );
+    assert.match(html, /<span style="color:var\(--term-green\)">\[ok\]<\/span> see <a href="https:\/\/a\.test\/x">/);
+    assert.match(html, /<code>code<\/code>/);
+    assert.ok(html.includes(`<pre><code>${E}[31mred`));
+});

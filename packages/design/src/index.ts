@@ -43,6 +43,7 @@ export {
 } from "./i18n.js";
 export { useNow } from "./use-now.js";
 export { useDialogAction, useLocalList, type DialogResult, type ListState, type Paged } from "./use-dialog-action.js";
+export { ansiLines, ansiTokens, stripAnsi } from "./ansi.js";
 export { codeLanguage, detectCodeLanguage } from "./code-language.js";
 export { searchKeywords } from "./keywords.js";
 export { simplePairs, splitFrontmatter } from "./frontmatter.js";

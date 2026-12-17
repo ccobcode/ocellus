@@ -10,7 +10,8 @@
         "isolatedModules": true,
         "esModuleInterop": true,
         "verbatimModuleSyntax": true,
-        "noEmit": true
+        "noEmit": true,
+        "allowImportingTsExtensions": true
     },
     "include": ["src/**/*.ts", "src/**/*.tsx"]
 }

@@ -18,8 +18,7 @@ export interface DesignRouter {
 export interface CodeHighlightToken {
     content: string;
     className?: string;
-    color?: string;
-    fontStyle?: number;
+    style?: React.CSSProperties;
 }
 
 export interface DesignProviderProps {

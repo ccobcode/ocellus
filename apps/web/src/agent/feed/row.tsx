@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import * as React from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@ocellus/design";
-import { cn } from "@ocellus/design";
+import { cn, stripAnsi } from "@ocellus/design";
 
 /** 展开或收起前将触发元素设为阅读锚点以稳定滚动位置. */
 export const HoldContext = React.createContext<(el: Element) => void>(() => {});
@@ -11,7 +11,10 @@ export const InChain = React.createContext(false);
 export const LiveOutputs = React.createContext<Record<string, string>>({});
 
 export function firstLine(text: string): string {
-    const line = text.split("\n").find((l) => l.trim()) ?? "";
+    const line =
+        stripAnsi(text)
+            .split("\n")
+            .find((l) => l.trim()) ?? "";
     return line.replace(/^[\s#>*+-]+/, "").replaceAll("**", "");
 }
 

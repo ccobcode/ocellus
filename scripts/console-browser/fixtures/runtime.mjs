@@ -440,6 +440,25 @@ export const tableDocument = `${tableMarkdown}
 </table>`;
 export const tableSession = { ...session, id: 1014, root_session_id: 1014, title: "Markdown tables" };
 export const tableMessages = [{ ...m(0, 1, "assistant", [t(tableMarkdown)]), session_id: 1014 }];
+// Terminal colors in every place of the feed that shows command output. A context tag is XML, so ESC reaches it as U+FFFD.
+const esc = "\u001b";
+const loginBox = (e) =>
+    `\u250f\u2501(${e}[1;36mMessage from Kali${e}[00m)\n\u2517\u2501(${e}[2;37mRun: ${e}[1;36mtouch ~/.hushlogin${e}[00m)`;
+const swatch = (from, to) =>
+    Array.from({ length: to - from + 1 }, (_, i) => `${esc}[${from + i}m c${from + i} ${esc}[0m`);
+const palette = [...swatch(31, 37), ...swatch(90, 97), ...swatch(41, 47), ...swatch(100, 107)].join("");
+export const colorSession = { ...session, id: 1018, root_session_id: 1018, title: "Terminal colors" };
+export const colorMessages = [
+    m(0, 1, "user", [t("show colors")], { kind: "input", meta: { input: "user" } }),
+    m(1, 1, "assistant", [call("c1", "Bash", { command: "id", description: "Check the login" })]),
+    m(2, 1, "user", [result("c1", `exit=0\n${loginBox(esc)}\n${palette}\nGET /x => [2158ms]`)]),
+    m(3, 1, "user", [t(`<system-reminder>\n${loginBox("\ufffd")}\n</system-reminder>`, { source: "memory" })], {
+        kind: "synthetic",
+    }),
+    m(4, 1, "assistant", [
+        t(`Got ${esc}[32mhttps://a.test/x${esc}[0m in [2158ms]\n\n\`\`\`\n${esc}[1;34m"result"${esc}[0m: ok\n\`\`\``),
+    ]),
+].map((msg) => ({ ...msg, session_id: 1018 }));
 export const rewritten = { ...session, id: 1013 };
 // Thirty human turns after an opening that is not one (an Automator's message), and a last answer taller than the view
 export const turnSession = {
@@ -481,7 +500,7 @@ export const liveMessages = [
     m(3, 2, "user", [t("<system-reminder>shell done</system-reminder>", { source: "shells" })], { kind: "synthetic" }),
     m(4, 2, "assistant", [call("b9", "Bash", { command: "make test" })]),
 ].map((msg) => ({ ...msg, session_id: 1016 }));
-const liveOutput = Array.from({ length: 9 }, (_, i) => `line ${i + 1}`).join("\n");
+const liveOutput = `\u001b[32m${Array.from({ length: 9 }, (_, i) => `line ${i + 1}`).join("\n")}\u001b[0m\n`;
 export const liveFrames = [
     { kind: "session", session_id: 1016, session: liveSession },
     { kind: "output", session_id: 1016, tool_use_id: "b9", output: liveOutput },

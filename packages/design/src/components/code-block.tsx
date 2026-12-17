@@ -1,5 +1,6 @@
 import { FileCode2 } from "lucide-react";
 import * as React from "react";
+import { ansiLines, stripAnsi } from "../ansi.js";
 import { codeLanguage } from "../code-language.js";
 import { type CodeHighlightToken, useDesign } from "../provider.js";
 import { cn } from "../utils.js";
@@ -19,15 +20,7 @@ function DefaultTokens({ tokens }: { tokens: CodeHighlightToken[] }) {
     return (
         <>
             {placed.map(({ tok, at }) => (
-                <span
-                    key={at}
-                    className={tok.className}
-                    style={{
-                        color: tok.color,
-                        fontStyle: tok.fontStyle && tok.fontStyle & 1 ? "italic" : undefined,
-                        fontWeight: tok.fontStyle && tok.fontStyle & 2 ? 600 : undefined,
-                    }}
-                >
+                <span key={at} className={tok.className} style={tok.style}>
                     {tok.content}
                 </span>
             ))}
@@ -52,10 +45,13 @@ export function CodeBlock({
 }) {
     const { t, useCodeHighlight, renderCodeIcon } = useDesign();
     const [open, setOpen] = React.useState(false);
-    const text = React.useMemo(() => (value ?? "").replace(/\r\n?/g, "\n"), [value]);
+    const source = React.useMemo(() => (value ?? "").replace(/\r\n?/g, "\n"), [value]);
+    const text = React.useMemo(() => stripAnsi(source), [source]);
+    const colored = React.useMemo(() => ansiLines(source), [source]);
     const lines = React.useMemo(() => text.split("\n"), [text]);
     const language = React.useMemo(() => codeLanguage(lang, text), [lang, text]);
-    const tokens = useCodeHighlight(text, language);
+    const highlighted = useCodeHighlight(text, language);
+    const tokens = colored ?? highlighted;
     const folded = lines.length > FOLD_LINES && !open;
     const shown = lines.slice(0, folded ? (bare ? FOLD_LINES : FOLDED_LINES) : MAX_RENDER_LINES);
     const truncated = open && lines.length > MAX_RENDER_LINES;
