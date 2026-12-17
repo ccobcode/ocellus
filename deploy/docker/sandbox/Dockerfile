@@ -49,7 +49,9 @@ RUN target=$(python3 -c 'import sitecustomize; print(sitecustomize.__file__)') \
 ENV PLAYWRIGHT_MCP_CONFIG=/root/.playwright/cli.config.json
 ENV PLAYWRIGHT_MCP_BROWSER=chromium
 
-RUN mkdir -p /root/.playwright \
+# .hushlogin 关掉 Kali 的登录提示: 命令经带伪终端的登录 shell 执行, 否则每条输出前都带一段.
+RUN touch /root/.hushlogin \
+    && mkdir -p /root/.playwright \
     && printf '%s\n' \
        '{"browser":{"browserName":"chromium","launchOptions":{"args":["--no-sandbox","--disable-dev-shm-usage"]}}}' \
        > /root/.playwright/cli.config.json
