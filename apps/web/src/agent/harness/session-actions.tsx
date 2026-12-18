@@ -2,7 +2,7 @@ import { Archive, ArchiveRestore, type LucideIcon, Square, Trash2 } from "lucide
 import * as React from "react";
 import { toast } from "sonner";
 import { listItemAction, rowAction, Tip } from "@ocellus/design";
-import { archiveSession, deleteSession, interruptSession } from "@/agent/lib/client";
+import { archiveSession, deleteSession, interruptSession, purgeSession } from "@/agent/lib/client";
 import { isTeamSession, sessionName } from "@/agent/lib/meta";
 import type { AgentSession } from "@/agent/lib/types";
 import { useSpotGuard } from "@/lib/use-spot-guard";
@@ -12,11 +12,11 @@ import { type TKey, useT } from "@/i18n";
 
 export type SessionKey = "stop" | "archive" | "restore" | "delete";
 
-/** 后台团队会话仅支持停止与恢复已归档项; 普通会话支持停止/归档/恢复与删除. */
+/** 后台团队会话支持停止, 删除 (团队随后接替) 与恢复已归档项; 普通会话支持停止/归档/恢复与删除. */
 export function sessionKeys(s: AgentSession): SessionKey[] {
     if (isTeamSession(s)) {
         if (s.archived_at) return ["restore"];
-        return s.status === "running" ? ["stop"] : [];
+        return s.status === "running" ? ["stop", "delete"] : ["delete"];
     }
     if (s.archived_at) return ["restore", "delete"];
     return [s.status === "running" ? "stop" : "archive", "delete"];
@@ -27,7 +27,7 @@ export function keysWidth(n: number): string {
     return n >= 2 ? "min-w-[50px]" : "min-w-6";
 }
 
-/** 会话行操作: 删除先本地隐藏并在撤销窗口结束后提交, 停止立即生效. */
+/** 会话行操作: 删除先本地隐藏并在撤销窗口结束后提交 (团队会话不进回收站, 彻底删除), 停止立即生效. */
 export function useSessionActions({
     onChanged,
     onRemoved,
@@ -75,7 +75,7 @@ export function useSessionActions({
             title: sessionName(t, s),
             undo: () => hide(s.id, false),
             settle: async () => {
-                const res = await deleteSession(s.id);
+                const res = await (isTeamSession(s) ? purgeSession : deleteSession)(s.id);
                 if (!res.ok) {
                     hide(s.id, false);
                     toast.error(res.message);

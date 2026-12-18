@@ -1,5 +1,6 @@
 // - the left sidebar's Team roster patrols between running team sessions (planner, resident, workers);
 // - a failed team session's banner retries the round;
+// - deleting a team session purges it (the team replaces it), it never goes to the trash;
 import assert from "node:assert/strict";
 import { fixture } from "../fixtures/ocellus.mjs";
 import { writes } from "../server.mjs";
@@ -17,8 +18,18 @@ export default async function ({ evaluate, wait, open, press, WS }) {
         await evaluate(
             `[...document.querySelectorAll('[data-left-sidebar] [data-team-roster] [data-session-row] button[aria-label]')].map(b=>b.getAttribute('aria-label'))`,
         ),
-        ["Stop Worker B run", "Stop Worker A run"],
-        "running team sessions expose only Stop (never Archive or Delete)",
+        [
+            "Delete Background task run",
+            "Delete Release readiness plan",
+            "Delete Recon specialist",
+            "Stop Worker B run",
+            "Delete Worker B run",
+            "Stop Worker A run",
+            "Delete Worker A run",
+            "Delete Failed audit worker",
+            "Delete Paused audit run",
+        ],
+        "running team sessions offer Stop and Delete, the others Delete (never Archive)",
     );
     assert.equal(
         await evaluate(`document.querySelector('[data-session-id="1098"] button[aria-label="Rewrite and resend"]')`),
@@ -72,6 +83,20 @@ export default async function ({ evaluate, wait, open, press, WS }) {
     assert.ok(
         writes.some((w) => w.method === "POST" && w.path === "/api/v1/agent/sessions/1096/retry"),
         "FailureBanner on a failed team session calls POST /sessions/1096/retry",
+    );
+    // A team session is deleted for good once the undo window closes (the team replaces it), never trashed.
+    writes.length = 0;
+    await evaluate(`document.querySelector('[data-team-roster] button[aria-label="Delete Worker A run"]').click()`);
+    await wait(
+        `!document.querySelector('[data-team-roster] button[aria-label="Delete Worker A run"]')`,
+        "the deleted team session leaves the roster at once",
+    );
+    for (let i = 0; i < 100 && !writes.some((w) => w.method === "DELETE"); i++)
+        await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(
+        writes.filter((w) => w.method === "DELETE").map((w) => w.path + w.search),
+        ["/api/v1/agent/sessions/1101?purge=true"],
+        "deleting a team session purges it after the undo window",
     );
     fixture.advancing = false;
 }

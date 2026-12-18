@@ -70,7 +70,12 @@ export const server = http.createServer(async (req, res) => {
     if (req.method !== "GET" && url.pathname.startsWith("/api/")) {
         let body = "";
         for await (const chunk of req) body += chunk;
-        writes.push({ method: req.method, path: url.pathname, body: body ? JSON.parse(body) : null });
+        writes.push({
+            method: req.method,
+            path: url.pathname,
+            ...(url.search && { search: url.search }),
+            body: body ? JSON.parse(body) : null,
+        });
         // Saving workspace 101 changes the fixture, as the server does: later reads carry its name and description
         if (req.method === "PUT" && url.pathname === "/api/v1/workspaces/101") {
             Object.assign(workspace, JSON.parse(body));

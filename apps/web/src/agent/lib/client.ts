@@ -733,7 +733,11 @@ export async function restoreSession(id: number): Promise<Outcome> {
 }
 
 export const purgeSession = (id: number) =>
-    deleteRow(`${AGENT}/sessions/${id}?purge=true`, { failure: "session.purgeFailed", refetch: SESSIONS });
+    deleteRow(`${AGENT}/sessions/${id}?purge=true`, {
+        failure: "session.purgeFailed",
+        keepalive: true,
+        refetch: SESSIONS,
+    });
 
 /** 移入回收站 (7 天后清除); keepalive 保证撤销窗口关闭页面时请求仍可发出. */
 export const deleteSession = (id: number) =>

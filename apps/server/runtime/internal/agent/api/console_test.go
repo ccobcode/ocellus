@@ -28,6 +28,12 @@ type consoleHarness struct {
 	// 读历史
 	histCall string
 	history  []session.Message
+	purged   []int64
+}
+
+func (c *consoleHarness) Delete(_ context.Context, id int64) error {
+	c.purged = append(c.purged, id)
+	return nil
 }
 
 func (c *consoleHarness) UsageAggregates(_ context.Context, q harness.UsageQuery) ([]harness.UsageAggregate, error) {
@@ -177,6 +183,18 @@ func TestPatchSessionRenamesAndArchives(t *testing.T) {
 		if w := do(h, "PATCH", "/sessions/3", body); w.Code != http.StatusBadRequest {
 			t.Errorf("%s: status = %d", body, w.Code)
 		}
+	}
+}
+
+// 团队会话不进回收站 (Automator 见不到它已删), 只能彻底删除, 由 Automator 接替.
+func TestATeamSessionIsDeletedForGoodNotTrashed(t *testing.T) {
+	c := &consoleHarness{}
+	h := newHandler(t, Deps{Harness: c, Engine: ownedAutomators{}, LookupWorkspace: workspaces(1), Developer: true})
+	if w := do(h, "DELETE", "/sessions/7", ""); w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), `"key":"session.ownedBy.trash"`) {
+		t.Fatalf("trashing a team session must return 409: %d %s", w.Code, w.Body.String())
+	}
+	if w := do(h, "DELETE", "/sessions/7?purge=true", ""); w.Code != http.StatusOK || fmt.Sprint(c.purged) != "[7]" {
+		t.Fatalf("deleting a team session for good must go through: %d %s, purged %v", w.Code, w.Body.String(), c.purged)
 	}
 }
 

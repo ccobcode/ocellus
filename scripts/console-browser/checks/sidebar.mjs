@@ -63,8 +63,14 @@ export default async function ({ sessionId, evaluate, wait, open, WS, settles })
         await evaluate(
             `[...document.querySelectorAll('[data-left-sidebar] [data-team-roster] [data-session-row] button[aria-label]')].map(b=>b.getAttribute('aria-label'))`,
         ),
-        [],
-        "stopped team sessions expose no archive or delete row actions",
+        [
+            "Delete Background task run",
+            "Delete Release readiness plan",
+            "Delete Recon specialist",
+            "Delete Failed audit worker",
+            "Delete Paused audit run",
+        ],
+        "stopped team sessions offer only Delete (never Archive)",
     );
     assert.ok(!sidebarText.includes("Automator"), "Automator heading is not shown in the sidebar");
     assert.equal(

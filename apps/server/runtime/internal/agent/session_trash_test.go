@@ -224,7 +224,7 @@ func TestArchivedSessionsAreListedAcrossWorkspaces(t *testing.T) {
 
 // 团队名下的会话 (连同子会话) 不能人工归档, 删除或改写重发 (均回 409 并什么也不改); 停止, 取消归档与恢复照常,
 // 并且 GET /sessions?origin=user 只列用户会话, origin=team 只列团队会话. 工作空间删除时的清理经 Harness.Delete 照常彻底删除.
-func TestTeamSessionsCannotBeArchivedDeletedOrRewritten(t *testing.T) {
+func TestTeamSessionsCannotBeArchivedTrashedOrRewritten(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
 	defer m.Close(context.Background())
@@ -250,13 +250,12 @@ func TestTeamSessionsCannotBeArchivedDeletedOrRewritten(t *testing.T) {
 		t.Fatalf("origin=team should return only team sessions, got %v", got)
 	}
 
-	// Archive, trash, purge, child delete, and rewrite are refused with 409 and mutate nothing.
+	// Archive, trash, child trash, and rewrite are refused with 409 and mutate nothing.
 	for _, r := range []struct {
 		method, target string
 		body           any
 	}{
 		{"DELETE", fmt.Sprintf("/sessions/%d", sid), nil},
-		{"DELETE", fmt.Sprintf("/sessions/%d?purge=true", sid), nil},
 		{"DELETE", fmt.Sprintf("/sessions/%d", kid), nil},
 		{"PATCH", fmt.Sprintf("/sessions/%d", sid), map[string]any{"archived": true, "title": "changed"}},
 		{"POST", fmt.Sprintf("/sessions/%d/rewrite", sid), map[string]any{"seq": 0, "text": "changed"}},
@@ -286,6 +285,22 @@ func TestTeamSessionsCannotBeArchivedDeletedOrRewritten(t *testing.T) {
 	}
 	if v := c.view("POST", fmt.Sprintf("/sessions/%d/restore", sid), nil); v.DeletedAt != nil {
 		t.Fatalf("restore legacy trashed team session: %+v", v)
+	}
+
+	// Deleting a team session for good goes through: the session is gone, its label stays so the Automator sees it deleted and replaces it.
+	gone := addSession(t, m, 7)
+	if _, err := db.ExecContext(ctx, fmt.Sprintf(`INSERT INTO agent_team_sessions (team_id, session_id, label) VALUES (900, %d, 'helper:2')`, gone)); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, msg := c.call("DELETE", fmt.Sprintf("/sessions/%d?purge=true", gone), nil); code != http.StatusOK {
+		t.Fatalf("purge team session: %d %s", code, msg)
+	}
+	var labels int
+	if _, err := m.Store.Session(ctx, gone); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a purged team session must be gone: %v", err)
+	}
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM agent_team_sessions WHERE session_id = $1`, gone).Scan(&labels); err != nil || labels != 1 {
+		t.Fatalf("a purged team session keeps its label: %d %v", labels, err)
 	}
 
 	m.WorkspaceDeleted(7)
