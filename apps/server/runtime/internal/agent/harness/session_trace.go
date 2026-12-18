@@ -52,7 +52,7 @@ func sessionTraceCall(ctx context.Context, env tool.Env, in sessionTraceInput) t
 	in.Limit = cmp.Or(in.Limit, sessionTraceLimit)
 	id := cmp.Or(int64(in.SessionID), e.s.ID)
 	target, err := e.h.st.Session(ctx, id)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && (target.WorkspaceID != e.s.WorkspaceID || target.DeletedAt != nil)) {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && (target.WorkspaceID != e.s.WorkspaceID || target.DeletedAt != nil || !e.sees(target))) {
 		return tool.Errorf("No session %d in this workspace", id)
 	}
 	if err != nil {

@@ -3,6 +3,7 @@ package harness
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync/atomic"
@@ -268,5 +269,82 @@ func TestSessionListAloneInWorkspace(t *testing.T) {
 	e.waitRoundsDone(t, lister.ID, 1)
 	if out := toolOutput(t, e, lister.ID); out != "There are no other sessions in this workspace." {
 		t.Fatalf("unexpected SessionList output: %q", out)
+	}
+}
+
+// 内部会话: 非内部会话列不出, 读不到, 也发不了消息给它 (答复同不存在); 内部会话看得到全部会话. 子会话随顶层会话, 改标记连子会话一起改.
+func TestAnInternalSessionIsHiddenFromTheOthersAndSeesThemAll(t *testing.T) {
+	db := openDB(t)
+	var hidden atomic.Int64
+	m := &scriptModel{handler: func(role string, _ loop.Request, step int) (loop.Reply, error) {
+		if role != "looker" {
+			return text("好的"), nil
+		}
+		switch step {
+		case 0:
+			return call("c1", "SessionList", `{}`), nil
+		case 1:
+			return call("c2", "SessionTrace", fmt.Sprintf(`{"session_id":"%d"}`, hidden.Load())), nil
+		case 2:
+			return call("c3", "SendMessage", fmt.Sprintf(`{"to":"%d","message":"在吗"}`, hidden.Load())), nil
+		}
+		return text("好的"), nil
+	}}
+	e, _ := newEnvFull(t, db, m, Config{}, nil, mkRole("looker", "SessionList", "SessionTrace", "SendMessage"), mkRole("quiet"))
+	ctx := context.Background()
+	h, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "quiet", Title: "内部的", Internal: true})
+	hidden.Store(h.ID)
+	open, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "quiet", Title: "公开的"})
+	results := func(id int64) []string {
+		msgs, err := e.h.History(ctx, id, -1, 50)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, m := range msgs {
+			var parts []loop.Part
+			_ = json.Unmarshal(m.Parts, &parts)
+			for _, p := range parts {
+				if p.Type == "tool_result" {
+					out = append(out, p.Output)
+				}
+			}
+		}
+		if len(out) != 3 {
+			t.Fatalf("三次调用要有三个结果: %q", out)
+		}
+		return out
+	}
+
+	outsider, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "looker", Input: "看看"})
+	e.waitRoundsDone(t, outsider.ID, 1)
+	got := results(outsider.ID)
+	gone := fmt.Sprintf("No session %d in this workspace", h.ID)
+	if !strings.Contains(got[0], fmt.Sprintf("#%d  quiet", open.ID)) || strings.Contains(got[0], fmt.Sprintf("#%d ", h.ID)) || got[1] != gone || got[2] != gone {
+		t.Fatalf("非内部会话看不到内部会话: %q", got)
+	}
+
+	insider, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "looker", Input: "看看", Internal: true})
+	e.waitRoundsDone(t, insider.ID, 1)
+	e.waitRoundsDone(t, h.ID, 1)
+	got = results(insider.ID)
+	if !strings.Contains(got[0], fmt.Sprintf("#%d  quiet", open.ID)) || !strings.Contains(got[0], fmt.Sprintf("#%d  quiet", h.ID)) ||
+		!strings.Contains(got[1], fmt.Sprintf(`"session_id":%d`, h.ID)) || got[2] != fmt.Sprintf("Message sent to session %d.", h.ID) {
+		t.Fatalf("内部会话看得到全部会话: %q", got)
+	}
+
+	parent := h.ID
+	child := &session.Session{WorkspaceID: 1, ParentSessionID: &parent, Depth: 1, Role: "quiet"}
+	if err := e.st.CreateSession(ctx, child); err != nil || !child.Internal {
+		t.Fatalf("子会话随顶层会话是内部会话: %+v %v", child, err)
+	}
+	if err := e.h.SetInternal(ctx, child.ID, false); !errors.Is(err, ErrNotTopLevel) {
+		t.Fatalf("子会话不单独改: %v", err)
+	}
+	if err := e.h.SetInternal(ctx, h.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := e.st.Session(ctx, child.ID); s.Internal {
+		t.Fatal("改顶层会话的标记连子会话一起改")
 	}
 }

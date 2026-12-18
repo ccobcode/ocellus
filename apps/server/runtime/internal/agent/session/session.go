@@ -65,6 +65,8 @@ type Session struct {
 	// DeletedAt 标记回收站删除时间 (子树同时间戳), 拒绝新输入; ExpiresAt 为到期彻底删除时间.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	// Internal 标记内部会话 (子会话随顶层会话): 工作空间里的非内部会话经 SessionList, SessionTrace 与 SendMessage 看不到它, 它看得到全部会话.
+	Internal bool `json:"internal"`
 	// UserInputAt 仅记录用户直接输入时间 (列表默认排序键), 排除后台通知与外部投递.
 	UserInputAt *time.Time `json:"user_input_at,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`

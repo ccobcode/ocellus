@@ -31,6 +31,8 @@ type CreateParams struct {
 	Model    string
 	Thinking string
 	Effort   string
+	// Internal 建内部会话 (见 session.Session.Internal).
+	Internal bool
 	// OnCreate 在建会话事务内调用, 用于将外部归属记录与会话原子落库.
 	OnCreate func(ctx context.Context, tx *store.Store, s *session.Session) error
 	// Alone 为 true 时, 工作空间存在同 Role 的未停止顶层会话则返回 ErrRoleRunning.
@@ -129,7 +131,7 @@ func (h *Harness) CreateSession(ctx context.Context, p CreateParams) (*session.S
 		Title:       cmp.Or(strings.TrimSpace(p.Title), titleOf("", h.readableMentions(p.WorkspaceID, p.Input))),
 		TitleManual: p.TitleManual && strings.TrimSpace(p.Title) != "",
 		Status:      session.Stopped,
-		Model:       p.Model, Thinking: p.Thinking, Effort: p.Effort,
+		Model:       p.Model, Thinking: p.Thinking, Effort: p.Effort, Internal: p.Internal,
 	}
 	// 单事务写入会话, OnCreate 归属, SessionStart 事件与首条输入; SessionStart hook 延迟至首轮启动前触发 (见 unit.startContext).
 	var first *session.Input

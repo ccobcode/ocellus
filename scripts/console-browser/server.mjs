@@ -142,6 +142,17 @@ export const server = http.createServer(async (req, res) => {
             );
             return;
         }
+        // Marking a session internal changes it, as the server does: later reads carry the mark
+        if (
+            req.method === "PATCH" &&
+            url.pathname === "/api/v1/agent/sessions/1011" &&
+            "internal" in JSON.parse(body)
+        ) {
+            session.internal = JSON.parse(body).internal;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ code: 200, data: session }));
+            return;
+        }
         if (req.method === "PATCH" && url.pathname === "/api/v1/agent/sessions/1201") {
             if (JSON.parse(body).archived) recon.form = null;
             res.setHeader("Content-Type", "application/json");

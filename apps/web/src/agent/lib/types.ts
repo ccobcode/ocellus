@@ -70,6 +70,8 @@ export interface AgentSession {
     archived_at?: string;
     deleted_at?: string | null;
     expires_at?: string | null;
+    /** 内部会话 (子会话随顶层会话): 工作空间里的非内部会话看不到它, 它看得到全部会话. */
+    internal?: boolean;
     match?: MessageMatch;
     user_input_at?: string;
     /** 后台团队会话归属 (子会话继承顶层); 普通用户会话为 null. */

@@ -35,6 +35,7 @@ import keyboard from "./checks/keyboard.mjs";
 import history from "./checks/history.mjs";
 import tabs from "./checks/tabs.mjs";
 import terminalColors from "./checks/terminal-colors.mjs";
+import internalSession from "./checks/internal-session.mjs";
 import modelFallback from "./checks/model-fallback.mjs";
 import documents from "./checks/documents.mjs";
 import sidebar from "./checks/sidebar.mjs";
@@ -71,6 +72,7 @@ const checks = {
     tabs,
     "terminal-colors": terminalColors,
     "model-fallback": modelFallback,
+    "internal-session": internalSession,
     documents,
     sidebar,
     settings,

@@ -1,4 +1,5 @@
-import { ArrowUp, CodeXml, Loader2, Paperclip, Square } from "lucide-react";
+import { ArrowUp, CodeXml, EyeOff, Loader2, Paperclip, Square } from "lucide-react";
+import { toast } from "sonner";
 import * as React from "react";
 import { composerSurface } from "@ocellus/design";
 import { Button } from "@ocellus/design";
@@ -8,6 +9,7 @@ import {
     cutInInputs,
     fetchMessage,
     initialChoice,
+    patchSession,
     sendInput,
     startDraft,
     usePreferences,
@@ -70,6 +72,15 @@ export function Composer({
         : session;
     const roles = useRoles();
     const counterpart = roles.data?.find((r) => r.name === session.role)?.display_name || roleLabel(session.role);
+    const internal = Boolean(drafting ? choice.internal : session.internal);
+    const toggleInternal = async () => {
+        if (drafting) {
+            update((cur) => ({ choice: { ...cur.choice, internal: !internal } }));
+            return;
+        }
+        const res = await patchSession(session.id, { internal: !internal });
+        if (!res.ok) toast.error(res.message);
+    };
     const devMode = useDeveloper();
     const developer = !drafting && devMode && editing.developer;
     const editor = React.useRef<PromptEditorHandle>(null);
@@ -418,6 +429,22 @@ export function Composer({
                     >
                         <Paperclip />
                     </Button>
+                    {session.parent_session_id == null ? (
+                        <Button
+                            type="button"
+                            variant={internal ? "secondary" : "ghost"}
+                            size="icon-sm"
+                            muted={!internal}
+                            className="rounded-full"
+                            aria-label={t("composer.internal")}
+                            aria-pressed={internal}
+                            title={internal ? t("composer.internal.on") : t("composer.internal.off")}
+                            disabled={busy}
+                            onClick={() => void toggleInternal()}
+                        >
+                            <EyeOff />
+                        </Button>
+                    ) : null}
                     {drafting || !devMode ? null : (
                         <Button
                             type="button"

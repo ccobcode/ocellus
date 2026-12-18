@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { SessionChoice } from "@/agent/lib/client";
+import type { DraftChoice } from "@/agent/lib/client";
 import type { AgentSession } from "@/agent/lib/types";
 import type { ComposerFile } from "./attachments";
 
@@ -7,7 +7,7 @@ interface ComposerState {
     text: string;
     caret: number;
     files: ComposerFile[];
-    choice: SessionChoice;
+    choice: DraftChoice;
     developer: boolean;
     busy: boolean;
     error: string | null;

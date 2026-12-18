@@ -24,6 +24,7 @@ type consoleHarness struct {
 	// 改标题与归档
 	renamed  *string
 	archived *bool
+	internal *bool
 	topErr   error
 	// 读历史
 	histCall string
@@ -66,6 +67,11 @@ func (c *consoleHarness) Rename(_ context.Context, id int64, title string) error
 
 func (c *consoleHarness) SetArchived(_ context.Context, id int64, archived bool) error {
 	c.archived = &archived
+	return c.topErr
+}
+
+func (c *consoleHarness) SetInternal(_ context.Context, id int64, internal bool) error {
+	c.internal = &internal
 	return c.topErr
 }
 
@@ -162,6 +168,9 @@ func TestPatchSessionRenamesAndArchives(t *testing.T) {
 		if w.Code != http.StatusOK || c.archived == nil || *c.archived != want || c.model != nil {
 			t.Fatalf("archived=%v: %d %s", want, w.Code, w.Body.String())
 		}
+	}
+	if w := do(h, "PATCH", "/sessions/3", `{"internal":true}`); w.Code != http.StatusOK || c.internal == nil || !*c.internal {
+		t.Fatalf("设为内部会话: %d %s", w.Code, w.Body.String())
 	}
 	c.renamed, c.archived = nil, nil
 	if w := do(h, "PATCH", "/sessions/3", `{"title":"t","archived":true}`); w.Code != http.StatusOK || c.renamed == nil || c.archived == nil || !*c.archived {

@@ -459,8 +459,11 @@ export interface Preferences extends Required<SessionChoice> {
     reply_language: string;
 }
 
+/** 草稿的会话选择: 模型与推理之外, 还可建成内部会话. */
+export type DraftChoice = SessionChoice & { internal?: boolean };
+
 export function createSession(
-    p: { workspace_id: number; role: string; title?: string; input?: string; screen?: string } & SessionChoice,
+    p: { workspace_id: number; role: string; title?: string; input?: string; screen?: string } & DraftChoice,
 ) {
     return command<AgentSession>(`${AGENT}/sessions`, "POST", p, { refetch: SESSIONS });
 }
@@ -510,7 +513,7 @@ export async function startDraft(
     draft: AgentSession,
     text: string,
     attachments: string[],
-    choice: SessionChoice = {},
+    choice: DraftChoice = {},
     screen?: string,
 ): Promise<Outcome<AgentSession | null> & { sendError?: string }> {
     if (attachments.length === 0) {
@@ -711,7 +714,7 @@ export const reconnectMcpServer = (id: number) =>
 
 export const deleteMcpServer = (id: number) => deleteRow(`${AGENT}/mcp-servers/${id}`, { refetch: MCP_SERVERS });
 
-export type SessionPatch = Partial<Pick<AgentSession, "title" | "model" | "thinking" | "effort">> & {
+export type SessionPatch = Partial<Pick<AgentSession, "title" | "model" | "thinking" | "effort" | "internal">> & {
     archived?: boolean;
 };
 

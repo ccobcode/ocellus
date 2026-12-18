@@ -22,7 +22,7 @@ const lastEndReason = `(SELECT r.end_reason FROM agent_rounds r WHERE r.session_
 
 const sessionCols = `id, workspace_id, root_session_id, parent_session_id, parent_tool_use_id, depth, role, model, thinking, effort, title, status,
  phase, round, stop_kind, stop_reason, deadline_at, batch, read_only_reason, archived_at, user_input_at, created_at, updated_at,
- error, error_model, errored_at, deleted_at, title_manual, title_seq, ` + lastEndReason
+ error, error_model, errored_at, deleted_at, title_manual, title_seq, internal, ` + lastEndReason
 
 // TrashRetention 为回收站会话保留时长, 期满后由后台清理任务彻底删除.
 const TrashRetention = 7 * 24 * time.Hour
@@ -36,7 +36,7 @@ func scanSession(r interface{ Scan(...any) error }) (*session.Session, error) {
 	if err := r.Scan(&s.ID, &s.WorkspaceID, &s.RootSessionID, &s.ParentSessionID, &s.ParentToolUseID, &s.Depth,
 		&s.Role, &s.Model, &s.Thinking, &s.Effort, &s.Title, &s.Status, &s.Phase, &s.Round, &s.StopKind, &s.StopReason,
 		&s.DeadlineAt, &batch, &s.ReadOnlyReason, &s.ArchivedAt, &s.UserInputAt, &s.CreatedAt, &s.UpdatedAt,
-		&errMsg, &errModel, &erroredAt, &s.DeletedAt, &s.TitleManual, &s.TitleSeq, &endReason); err != nil {
+		&errMsg, &errModel, &erroredAt, &s.DeletedAt, &s.TitleManual, &s.TitleSeq, &s.Internal, &endReason); err != nil {
 		return nil, NotFound(err)
 	}
 	s.Batch = json.RawMessage(batch)
@@ -123,11 +123,12 @@ var ErrStopping = errors.New("session is stopping")
 func (s *Store) CreateSession(ctx context.Context, ss *session.Session) error {
 	return s.InTx(ctx, func(tx *Tx) error {
 		err := tx.q.QueryRowContext(ctx, `
-INSERT INTO agent_sessions (workspace_id, root_session_id, parent_session_id, parent_tool_use_id, depth, role, model, thinking, effort, title, title_manual, status)
-VALUES ($1, COALESCE((SELECT root_session_id FROM agent_sessions WHERE id=$2), 0), $2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-RETURNING id, root_session_id, created_at, updated_at`,
+INSERT INTO agent_sessions (workspace_id, root_session_id, parent_session_id, parent_tool_use_id, depth, role, model, thinking, effort, title, title_manual, status, internal)
+VALUES ($1, COALESCE((SELECT root_session_id FROM agent_sessions WHERE id=$2), 0), $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,
+        COALESCE((SELECT internal FROM agent_sessions WHERE id=$2), $12))
+RETURNING id, root_session_id, internal, created_at, updated_at`,
 			ss.WorkspaceID, ss.ParentSessionID, ss.ParentToolUseID, ss.Depth, ss.Role, ss.Model, ss.Thinking, ss.Effort, ss.Title, ss.TitleManual,
-			cmp.Or(string(ss.Status), string(session.Stopped))).Scan(&ss.ID, &ss.RootSessionID, &ss.CreatedAt, &ss.UpdatedAt)
+			cmp.Or(string(ss.Status), string(session.Stopped)), ss.Internal).Scan(&ss.ID, &ss.RootSessionID, &ss.Internal, &ss.CreatedAt, &ss.UpdatedAt)
 		if err != nil {
 			return err
 		}
@@ -993,6 +994,11 @@ WHERE id=$1 AND NOT title_manual AND title_seq<$3 AND deleted_at IS NULL RETURNI
 // SetArchived 设置或清除 archived_at (已归档时保留已有时间戳, 不刷新 updated_at); 会话不存在返回 ErrNotFound.
 func (s *Store) SetArchived(ctx context.Context, id int64, archived bool) error {
 	return s.touchOne(ctx, AspectRow, `UPDATE agent_sessions SET archived_at = CASE WHEN $2 THEN COALESCE(archived_at, now()) ELSE NULL END WHERE id=$1 RETURNING id`, id, archived)
+}
+
+// SetInternal 设置顶层会话 id 整棵子树的内部标记.
+func (s *Store) SetInternal(ctx context.Context, id int64, internal bool) error {
+	return s.touchOne(ctx, AspectRow, `UPDATE agent_sessions SET internal=$2, updated_at=now() WHERE root_session_id=$1 RETURNING id`, id, internal)
 }
 
 // SetTopLevelModels 批量更新全部顶层会话的 model (下一轮生效), 返回更新行数.

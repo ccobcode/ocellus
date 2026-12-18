@@ -73,6 +73,7 @@ type harnessAPI interface {
 	SetEffort(ctx context.Context, id int64, effort string) error
 	Rename(ctx context.Context, id int64, title string) error
 	SetArchived(ctx context.Context, id int64, archived bool) error
+	SetInternal(ctx context.Context, id int64, internal bool) error
 	RoleInfo(r *contrib.Role) harness.RoleInfo
 	SessionMeta(ctx context.Context, id int64) (*harness.SessionMeta, error)
 	SessionContext(ctx context.Context, id int64) (*harness.SessionContext, error)
@@ -683,6 +684,7 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 		Model       *string `json:"model"`
 		Thinking    *string `json:"thinking"`
 		Effort      *string `json:"effort"`
+		Internal    bool    `json:"internal"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -718,6 +720,7 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 		Model:    pick(in.Model, last.Model),
 		Thinking: pick(in.Thinking, last.Thinking),
 		Effort:   pick(in.Effort, last.Effort),
+		Internal: in.Internal,
 	})
 	if err != nil {
 		apiErrors.Fail(w, err)
@@ -806,12 +809,13 @@ func (h *Handler) patchSession(w http.ResponseWriter, r *http.Request) {
 		Effort   *string `json:"effort"`
 		Title    *string `json:"title"`
 		Archived *bool   `json:"archived"`
+		Internal *bool   `json:"internal"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if in.Model == nil && in.Thinking == nil && in.Effort == nil && in.Title == nil && in.Archived == nil {
-		httpx.Fail(w, http.StatusBadRequest, "session.emptyPatch", "give model, thinking, effort (an empty string follows the Role again), title or archived", nil)
+	if in.Model == nil && in.Thinking == nil && in.Effort == nil && in.Title == nil && in.Archived == nil && in.Internal == nil {
+		httpx.Fail(w, http.StatusBadRequest, "session.emptyPatch", "give model, thinking, effort (an empty string follows the Role again), title, archived or internal", nil)
 		return
 	}
 	ctx := r.Context()
@@ -854,6 +858,12 @@ func (h *Handler) patchSession(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Archived != nil {
 		if err := h.Harness.SetArchived(ctx, id, *in.Archived); err != nil {
+			apiErrors.Fail(w, err)
+			return
+		}
+	}
+	if in.Internal != nil {
+		if err := h.Harness.SetInternal(ctx, id, *in.Internal); err != nil {
 			apiErrors.Fail(w, err)
 			return
 		}

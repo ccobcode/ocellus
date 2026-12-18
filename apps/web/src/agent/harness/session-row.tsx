@@ -1,4 +1,4 @@
-import { GitFork, Pencil } from "lucide-react";
+import { EyeOff, GitFork, Pencil } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { keysWidth, SESSION_ACTIONS, type SessionKey, SessionKeys, sessionKeys } from "@/agent/harness/session-actions";
@@ -84,6 +84,7 @@ export function SessionRow({
         title,
         [identity, status, formatRelative(t, s.updated_at, now)].filter(Boolean).join(" · "),
         s.pinned ? t("session.pinned") : "",
+        s.internal ? t("session.internal") : "",
     ]
         .filter(Boolean)
         .join("\n");
@@ -125,6 +126,13 @@ export function SessionRow({
             >
                 {icon}
                 <OverflowText title={title} className="text-foreground" />
+                {s.internal ? (
+                    <EyeOff
+                        role="img"
+                        aria-label={t("session.internal")}
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                    />
+                ) : null}
                 <span className="sr-only">{status}</span>
                 <span
                     className={cn(

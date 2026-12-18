@@ -115,6 +115,17 @@ func (h *Harness) SetArchived(ctx context.Context, id int64, archived bool) erro
 	return h.st.SetArchived(ctx, id, archived)
 }
 
+// SetInternal 设置顶层会话 (连同子会话) 是否为内部会话, 下一轮起生效; 子会话返回 ErrNotTopLevel.
+func (h *Harness) SetInternal(ctx context.Context, id int64, internal bool) error {
+	if h.isClosed() {
+		return ErrClosed
+	}
+	if err := h.requireTopLevel(ctx, id); err != nil {
+		return err
+	}
+	return h.st.SetInternal(ctx, id, internal)
+}
+
 func (h *Harness) requireTopLevel(ctx context.Context, id int64) error {
 	s, err := h.st.Session(ctx, id)
 	if err != nil {
