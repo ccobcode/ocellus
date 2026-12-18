@@ -41,6 +41,7 @@ import {
     opsTeam,
     page,
     runtimeSettings,
+    faultProviders,
     session,
     workspace,
 } from "./fixtures/runtime.mjs";
@@ -93,6 +94,15 @@ export const server = http.createServer(async (req, res) => {
             team.role_overrides = JSON.parse(body).role_overrides;
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify({ code: 200, data: team }));
+            return;
+        }
+        // Recovering a failing model clears its fault, as the server does: later reads of the providers no longer mark it
+        const recover = req.method === "POST" && url.pathname.match(/^\/api\/v1\/agent\/providers\/(\d+)\/recover$/);
+        if (recover) {
+            const p = faultProviders.find((fp) => fp.id === Number(recover[1]));
+            if (p?.faults) delete p.faults[JSON.parse(body).model];
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ code: 200, data: null }));
             return;
         }
         // The model priority replaces the stored one, as the server does: later reads of the runtime settings carry it

@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { AgentSession } from "@/agent/lib/types";
+import type { AgentFailedRequest, AgentSession } from "@/agent/lib/types";
 import type { PluginToolTable } from "./registries/tools";
 
 export interface FeedEnv {
@@ -10,7 +10,8 @@ export interface FeedEnv {
     firstParent?: number;
     sessions: Map<number, AgentSession>;
     childByCall: Map<string, AgentSession>;
-    failedBySeq: Map<number, number>;
+    /** 按消息 seq 的失败请求: 该轮的错误, 以及被接替的失败请求 (记在接替后的那条消息上). */
+    failedBySeq: Map<number, AgentFailedRequest[]>;
     commitBySeq: Map<number, string>;
     lastInputSeq?: number;
     running: boolean;

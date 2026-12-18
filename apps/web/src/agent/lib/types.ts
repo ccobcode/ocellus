@@ -191,9 +191,11 @@ export interface SessionMessage {
     role: "user" | "assistant" | "system" | "developer";
     kind?: "" | "input" | "synthetic" | "error" | "retry";
     parts: MessagePart[];
-    /** 助手消息含 model/stop/usage; 输入消息含 input 及 external 的 sender. */
+    /** 助手消息含 provider/model/stop/usage, 接替后的首条回复或接替模型的错误另含 replaced; 输入消息含 input 及 external 的 sender. */
     meta?: {
         model?: string;
+        provider?: number;
+        replaced?: ReplacedModel;
         stop?: string;
         usage?: { input: number; output: number };
         input?: string;
@@ -303,8 +305,23 @@ export interface AgentProvider {
     base_url: string;
     models: AgentModel[];
     has_key: boolean;
+    /** 故障冷却中的模型, 按模型 id; 冷却期间接替时跳过, 到期, 手动恢复或在会话里选定它即解除. */
+    faults?: Record<string, AgentModelFault>;
     created_at: string;
     updated_at: string;
+}
+
+export interface AgentModelFault {
+    cause: FailedRequestCause;
+    /** 预计恢复时间. */
+    until: string;
+}
+
+/** 被接替的模型与原因 (模型已不存在时 cause 为空). */
+export interface ReplacedModel {
+    provider: number;
+    model: string;
+    cause?: FailedRequestCause;
 }
 
 export interface AgentProbeResult {

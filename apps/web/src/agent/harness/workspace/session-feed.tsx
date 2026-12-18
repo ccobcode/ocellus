@@ -18,7 +18,7 @@ import {
 import { isHumanInput } from "@/agent/lib/messages";
 import { endReasonText, isTeamSession, phaseText, runCount, runPhase } from "@/agent/lib/meta";
 import { covers, type Gap, splitAtGaps } from "@/agent/lib/spans";
-import type { AgentRound, AgentSession } from "@/agent/lib/types";
+import type { AgentFailedRequest, AgentRound, AgentSession } from "@/agent/lib/types";
 import { useEnsurePlugins, usePluginTools } from "@/agent/plugin-port";
 import { StatusBadge, ThinkingFeather } from "@ocellus/design";
 import { useShortcut } from "@/keyboard";
@@ -247,13 +247,17 @@ export function SessionFeed({
     // 仅在已加载到 seq 0 时识别子会话的首条父会话任务输入
     const firstParent = messages[0]?.seq === 0 ? messages.find((m) => m.meta?.input === "parent")?.seq : undefined;
     const phase = runPhase(session);
-    // 仅时间线存在错误状态时拉取失败请求映射
-    const lastError = baseItems.findLast((e) => e.category === "status" && e.status.kind === "error")?.seq;
-    const failed = useSessionFailedRequests(lastError === undefined ? 0 : session.id);
-    const failedBySeq = React.useMemo(
-        () => new Map((failed.data?.items ?? []).map((f) => [f.seq, f.id])),
-        [failed.data],
+    // 仅时间线存在错误或接替时拉取失败请求映射 (被接替的失败请求记在接替后的那条消息上)
+    const anyFailure = baseItems.some(
+        (e) =>
+            e.category === "status" && (e.status.kind === "error" || (e.status.kind === "model" && e.status.replaced)),
     );
+    const failed = useSessionFailedRequests(anyFailure ? session.id : 0);
+    const failedBySeq = React.useMemo(() => {
+        const map = new Map<number, AgentFailedRequest[]>();
+        for (const f of failed.data?.items ?? []) map.set(f.seq, [...(map.get(f.seq) ?? []), f]);
+        return map;
+    }, [failed.data]);
     const lastInputSeq = sent?.seq;
     // 仅普通用户顶层会话允许就地改写最后一条输入 (后台团队会话禁用)
     const rewritableSeq = isTeamSession(session) ? undefined : lastInputSeq;

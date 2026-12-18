@@ -1,14 +1,26 @@
 import { Brain, Check, ChevronDown } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { OverflowText } from "@ocellus/design";
+import { formatClock, OverflowText, StatusBadge } from "@ocellus/design";
+import { failureCause } from "@/agent/harness/failed-request-dialog";
 import { Button } from "@ocellus/design";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@ocellus/design";
 import { Popover, PopoverContent, PopoverTrigger } from "@ocellus/design";
-import { patchSession, useModelPriority, useRoles } from "@/agent/lib/client";
+import { patchSession, useModelPriority, useProviders, useRoles } from "@/agent/lib/client";
 import { defaultModel, findModel, type ModelChoice, modelRef } from "@/agent/lib/model-ref";
-import type { AgentProvider, AgentSession } from "@/agent/lib/types";
-import { useT } from "@/i18n";
+import type { AgentModelFault, AgentProvider, AgentSession } from "@/agent/lib/types";
+import { useLocale, useT } from "@/i18n";
+
+/** 故障冷却中的模型标记; 悬停看原因与预计恢复时间. */
+export function ModelFaultBadge({ fault }: { fault: AgentModelFault }) {
+    const t = useT();
+    const locale = useLocale();
+    const hint = t("model.faultHint", {
+        cause: failureCause(t, fault.cause)?.label ?? fault.cause,
+        time: formatClock(locale, fault.until),
+    });
+    return <StatusBadge size="sm" status="fail" label={t("model.fault")} title={hint} className="shrink-0" />;
+}
 
 export function ModelMenu({
     providers,
@@ -23,6 +35,7 @@ export function ModelMenu({
 }) {
     const t = useT();
     const priority = useModelPriority();
+    useProviders(); // 打开菜单时重新读取供应商, 故障标记是实时的
     const first = defaultModel(providers, priority);
     const defaultRef = first && modelRef(first);
     return (
@@ -52,6 +65,7 @@ export function ModelMenu({
                                     onSelect={() => onSelect(ref)}
                                 >
                                     <OverflowText title={m.name || m.id} className="text-xs" />
+                                    {p.faults?.[m.id] && <ModelFaultBadge fault={p.faults[m.id]} />}
                                     {defaultRef === ref && (
                                         <span className="shrink-0 text-2xs text-subtle-foreground">
                                             {t("model.default")}

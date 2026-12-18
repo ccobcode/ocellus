@@ -229,6 +229,10 @@ export function saveProvider(
 
 export const deleteProvider = (id: number) => deleteRow(`${AGENT}/providers/${id}`, { refetch: PROVIDERS });
 
+/** 手动解除模型的故障冷却 (如充值之后), 下次调用直接用它. */
+export const recoverModel = (id: number, model: string) =>
+    saveRow<null>(`${AGENT}/providers/${id}/recover`, "POST", { model }, { refetch: PROVIDERS });
+
 /** 批量切换全部会话至指定模型. */
 export const applyProvider = (id: number, model: string) =>
     saveRow<{ sessions: number; model: string; name: string }>(

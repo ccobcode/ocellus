@@ -459,6 +459,36 @@ export const colorMessages = [
         t(`Got ${esc}[32mhttps://a.test/x${esc}[0m in [2158ms]\n\n\`\`\`\n${esc}[1;34m"result"${esc}[0m: ok\n\`\`\``),
     ]),
 ].map((msg) => ({ ...msg, session_id: 1018 }));
+// Model fallback (fixture.modelFaults): Relay A and Relay B list the same model id, Relay A is out of balance. The first reply
+// came from Relay B in its place; in the next round Relay B was rate limited and Relay C's model failed in turn.
+const provider = (id, name, model, faults) => ({
+    id,
+    name,
+    kind: "anthropic",
+    base_url: "",
+    has_key: true,
+    models: [{ id: model, name: model.toUpperCase() }],
+    ...(faults ? { faults } : {}),
+    created_at: iso,
+    updated_at: iso,
+});
+export const faultProviders = [
+    provider(1, "Relay A", "m", { m: { cause: "billing", until: new Date(Date.now() + 300_000).toISOString() } }),
+    provider(2, "Relay B", "m"),
+    provider(3, "Relay C", "x"),
+];
+export const fallbackSession = { ...session, id: 1019, root_session_id: 1019, title: "Model fallback", model: "1:m" };
+export const fallbackMessages = [
+    m(0, 1, "user", [t("hi")], { kind: "input", meta: { input: "user" } }),
+    m(1, 1, "assistant", [t("from relay b")], {
+        meta: { model: "m", provider: 2, replaced: { provider: 1, model: "m", cause: "billing" } },
+    }),
+    m(2, 2, "user", [t("again")], { kind: "input", meta: { input: "user" } }),
+    m(3, 2, "assistant", [t("400 the conversation is too long")], {
+        kind: "error",
+        meta: { model: "x", provider: 3, replaced: { provider: 2, model: "m", cause: "rate_limit" } },
+    }),
+].map((msg) => ({ ...msg, session_id: 1019 }));
 export const rewritten = { ...session, id: 1013 };
 // Thirty human turns after an opening that is not one (an Automator's message), and a last answer taller than the view
 export const turnSession = {
@@ -531,6 +561,32 @@ export const historyPage = (q) => {
 };
 /** 一页历史 (同 GET /sessions/{id}/messages): 消息, 会话的工作空间与引用. */
 export const page = (msgs) => ({ messages: msgs, workspace_id: 101, refs: {} });
+// The fallback session's failed requests: Relay A's under the reply that replaced it, Relay B's and Relay C's under the error
+export const fallbackFailed = [
+    [81, 1, 1, "m", "billing", 403],
+    [82, 3, 2, "m", "rate_limit", 429],
+    [83, 3, 3, "x", "invalid_request", 400],
+].map(([id, seq, providerID, model, cause, httpStatus]) => ({
+    id,
+    session_id: 1019,
+    root_session_id: 1019,
+    workspace_id: 101,
+    role: "agent",
+    seq,
+    kind: "turn",
+    format: "anthropic",
+    provider_id: providerID,
+    model,
+    url: "https://relay.example.test/v1/messages",
+    http_status: httpStatus,
+    request_id: "",
+    cause,
+    error: cause,
+    attempts: [],
+    request_size: 0,
+    messages_omitted: 0,
+    created_at: iso,
+}));
 export const failedRequests = [
     [71, "rate_limit", "gpt-5", 429, "Too many requests"],
     [72, "auth", "claude-opus-4-1-20250805", 401, "Invalid API key"],

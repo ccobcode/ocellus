@@ -74,13 +74,22 @@ export function classify(
                 });
     };
     pushBlocked(-1);
-    let prevModel = "";
+    let prev: { model: string; provider?: number } | undefined;
     messages.forEach((m, index) => {
-        const model = m.role === "assistant" ? m.meta?.model : undefined;
-        if (model) {
-            if (prevModel && model !== prevModel)
-                out.push({ category: "status", key: `${m.seq}:model`, seq: m.seq, status: { kind: "model", model } });
-            prevModel = model;
+        const meta = m.role === "assistant" ? m.meta : undefined;
+        if (meta?.model) {
+            const { model, provider, replaced } = meta;
+            // 同一模型 id 可配在多个供应商下 (同别名接替常是这种), 两边都记了供应商时一并比较.
+            const changed =
+                prev && (prev.model !== model || (!!prev.provider && !!provider && prev.provider !== provider));
+            if (replaced || (changed && m.kind !== "error"))
+                out.push({
+                    category: "status",
+                    key: `${m.seq}:model`,
+                    seq: m.seq,
+                    status: { kind: "model", model, provider, replaced },
+                });
+            if (m.kind !== "error") prev = { model, provider };
         }
         out.push(...messageItems(m, messages[index - 1], results, running, deps));
         pushBlocked(m.seq);

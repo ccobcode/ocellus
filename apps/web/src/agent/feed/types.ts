@@ -1,5 +1,5 @@
 import type { ToolCall } from "@/agent/lib/messages";
-import type { FileChange } from "@/agent/lib/types";
+import type { FileChange, ReplacedModel } from "@/agent/lib/types";
 import type { TKey } from "@/i18n";
 import type { ContextBlock } from "./blocks";
 
@@ -60,7 +60,8 @@ export interface ToolItem extends Base, ToolUse {
 
 export type StatusInfo =
     | { kind: "compaction"; summary: string }
-    | { kind: "model"; model: string }
+    /** 回复模型变了: replaced 为接替 (故障或模型已不存在), 否则为改选. */
+    | { kind: "model"; model: string; provider?: number; replaced?: ReplacedModel }
     | { kind: "error"; text: string }
     | { kind: "blocked"; textKey: TKey; textArgs?: Record<string, string> }
     | { kind: "retry"; text: string };

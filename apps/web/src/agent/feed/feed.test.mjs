@@ -248,3 +248,27 @@ test("streaming thinking after a notification joins the notification's round to 
         ["a", "3:ctx", "4:t0"],
     );
 });
+
+test("a model switch shows when the model or its provider changes, and a takeover names the model it replaced", () => {
+    const reply = (seq, meta, extra = {}) => msg(seq, 1, "assistant", [text(`r${seq}`)], { meta, ...extra });
+    const messages = [
+        reply(1, { model: "m", provider: 1 }),
+        reply(2, { model: "m", provider: 2, replaced: { provider: 1, model: "m", cause: "billing" } }),
+        reply(3, { model: "m", provider: 2 }),
+        reply(4, { model: "m" }), // 早期消息没记供应商, 不算换了
+        reply(5, { model: "x", provider: 3 }),
+        msg(6, 1, "assistant", [text("too long")], {
+            kind: "error",
+            meta: { model: "y", provider: 4, replaced: { provider: 3, model: "x", cause: "auth" } },
+        }),
+        reply(7, { model: "x", provider: 3 }),
+    ];
+    const rows = classify(messages, [], false, deps)
+        .filter((i) => i.category === "status" && i.status.kind === "model")
+        .map((i) => [i.seq, i.status.model, i.status.provider, i.status.replaced?.cause]);
+    assert.deepEqual(rows, [
+        [2, "m", 2, "billing"],
+        [5, "x", 3, undefined],
+        [6, "y", 4, "auth"],
+    ]);
+});

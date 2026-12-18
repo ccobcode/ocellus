@@ -56,6 +56,10 @@ import {
     tableSession,
     colorMessages,
     colorSession,
+    fallbackFailed,
+    fallbackMessages,
+    fallbackSession,
+    faultProviders,
     teamModelProviders,
     teamModelRoles,
     teamSession,
@@ -101,6 +105,9 @@ export const api = (p, q) => {
     if (p === "/api/v1/hosts/203.0.113.10") return hostDetail;
     if (p === "/api/v1/hosts/derivation") return derivationOf(Number(q.get("organization_id") ?? 0));
     if (p === "/api/v1/agent/failed-requests" && !q.has("session_id")) return listOf(failedRequests);
+    if (p === "/api/v1/agent/failed-requests" && q.get("session_id") === "1019") return listOf(fallbackFailed);
+    if (/^\/api\/v1\/agent\/failed-requests\/8[1-3]$/.test(p))
+        return fallbackFailed.find((f) => p.endsWith(`/${f.id}`));
     // Organization 101's hosts by root domain: a domain under its last two labels, an IP under the domain it was derived from
     const orgHosts = () =>
         fixture.noOrgHosts
@@ -145,6 +152,7 @@ export const api = (p, q) => {
     if (p === "/api/v1/surveys") return { items: [], total: 0 };
     if (/\/sessions\/1014\/messages$/.test(p)) return page(tableMessages);
     if (/\/sessions\/1018\/messages$/.test(p)) return page(colorMessages);
+    if (/\/sessions\/1019\/messages$/.test(p)) return page(fallbackMessages);
     if (/\/sessions\/1015\/messages$/.test(p)) return page(turnMessages);
     if (/\/sessions\/1015\/turns$/.test(p)) return turnIndex;
     if (/\/sessions\/1016\/messages$/.test(p)) return page(liveMessages);
@@ -174,6 +182,7 @@ export const api = (p, q) => {
     if (/\/sessions\/1015$/.test(p)) return turnSession;
     if (/\/sessions\/1014$/.test(p)) return tableSession;
     if (/\/sessions\/1018$/.test(p)) return colorSession;
+    if (/\/sessions\/1019$/.test(p)) return fallbackSession;
     if (/\/sessions\/1301$/.test(p)) return authorSession;
     if (/\/sessions\/1301\/messages$/.test(p)) return page(authorMessages);
     if (p === "/api/v1/agent/usage") return fixture.empty ? emptyUsage : usageReport;
@@ -336,6 +345,7 @@ export const api = (p, q) => {
             ...(fixture.teamModels ? teamModelRoles : []),
         ];
     if (p === "/api/v1/agent/providers" && fixture.teamModels) return teamModelProviders;
+    if (p === "/api/v1/agent/providers" && fixture.modelFaults) return faultProviders;
     // Motive's goals: one open goal of the research team, so a new goal can pick it as its parent
     if (p === "/api/v1/plugins/motive/workspaces/101/goals")
         return {

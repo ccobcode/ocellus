@@ -523,6 +523,7 @@ export const fixture = {
     developer: false,
     realMotive: false,
     teamModels: false,
+    modelFaults: false,
     advancing: false,
 };
 const emptyDistribution = distribution([]);

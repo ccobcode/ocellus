@@ -437,7 +437,8 @@ export const appEn = {
     "settings.providers.defaultModel": "Default model",
     "settings.providers.priority": "Model priority",
     "settings.providers.priorityNote":
-        "The first model is the default. When a model fails, a model with the same alias takes over first, then the next available model in this order.",
+        "The first model is the default. When a model fails, a model with the same alias takes over first, then the next available model in this order. A failing model is skipped while it cools down.",
+    "settings.providers.recover": "Recover",
     "settings.providers.moveUp": "Move up",
     "settings.providers.moveDown": "Move down",
     "settings.providers.removeModel": "Remove model",

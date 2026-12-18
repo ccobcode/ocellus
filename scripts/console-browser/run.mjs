@@ -35,6 +35,7 @@ import keyboard from "./checks/keyboard.mjs";
 import history from "./checks/history.mjs";
 import tabs from "./checks/tabs.mjs";
 import terminalColors from "./checks/terminal-colors.mjs";
+import modelFallback from "./checks/model-fallback.mjs";
 import documents from "./checks/documents.mjs";
 import sidebar from "./checks/sidebar.mjs";
 import settings from "./checks/settings.mjs";
@@ -69,6 +70,7 @@ const checks = {
     history,
     tabs,
     "terminal-colors": terminalColors,
+    "model-fallback": modelFallback,
     documents,
     sidebar,
     settings,

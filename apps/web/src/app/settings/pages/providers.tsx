@@ -9,6 +9,7 @@ import {
     OctagonX,
     Plug,
     Plus,
+    RotateCcw,
     RotateCw,
     Server,
     SlidersHorizontal,
@@ -46,12 +47,14 @@ import {
     applyProvider,
     deleteProvider,
     probeProvider,
+    recoverModel,
     saveModelPriority,
     saveProvider,
     useModelPriority,
     useProviders,
 } from "@/agent/lib/client";
-import { modelRef, orderModels } from "@/agent/lib/model-ref";
+import { ModelFaultBadge } from "@/agent/harness/workspace/model-picker";
+import { type ModelChoice, modelRef, orderModels } from "@/agent/lib/model-ref";
 import type { AgentModel, AgentProbeResult, AgentProvider } from "@/agent/lib/types";
 import { cn, isHttpUrl } from "@ocellus/design";
 import { SettingsHead } from "../settings-head";
@@ -172,42 +175,70 @@ function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved
         }
     };
 
+    const recover = async (c: ModelChoice) => {
+        const res = await recoverModel(c.provider.id, c.model.id);
+        if (!res.ok) toast.error(res.message);
+    };
+
     return (
         <div className="mt-8">
             <SettingsHead title={t("settings.providers.priority")} note={t("settings.providers.priorityNote")} />
             <ListLine as="div" topBorder className="mt-3" data-model-priority="">
-                {ordered.map((c, i) => (
-                    <ListLineRow
-                        as="div"
-                        key={refs[i]}
-                        lead={
-                            <span className="w-5 text-center text-xs text-muted-foreground tabular-nums">{i + 1}</span>
-                        }
-                        title={<span className="block truncate">{c.model.name || c.model.id}</span>}
-                        sub={<ListLineFacts facts={[{ text: c.model.id, className: "font-mono" }, c.provider.name]} />}
-                        meta={
-                            i === 0 ? (
-                                <CategoryTag icon={Star}>{t("settings.providers.defaultModel")}</CategoryTag>
-                            ) : undefined
-                        }
-                        actions={
-                            <>
-                                <ListLineAction
-                                    icon={ArrowUp}
-                                    label={t("settings.providers.moveUp")}
-                                    disabled={i === 0 || Boolean(pending)}
-                                    onClick={() => void move(i, i - 1)}
+                {ordered.map((c, i) => {
+                    const fault = c.provider.faults?.[c.model.id];
+                    return (
+                        <ListLineRow
+                            as="div"
+                            key={refs[i]}
+                            lead={
+                                <span className="w-5 text-center text-xs text-muted-foreground tabular-nums">
+                                    {i + 1}
+                                </span>
+                            }
+                            title={<span className="block truncate">{c.model.name || c.model.id}</span>}
+                            sub={
+                                <ListLineFacts
+                                    facts={[{ text: c.model.id, className: "font-mono" }, c.provider.name]}
                                 />
-                                <ListLineAction
-                                    icon={ArrowDown}
-                                    label={t("settings.providers.moveDown")}
-                                    disabled={i === ordered.length - 1 || Boolean(pending)}
-                                    onClick={() => void move(i, i + 1)}
-                                />
-                            </>
-                        }
-                    />
-                ))}
+                            }
+                            meta={
+                                i === 0 || fault ? (
+                                    <>
+                                        {fault ? <ModelFaultBadge fault={fault} /> : null}
+                                        {i === 0 ? (
+                                            <CategoryTag icon={Star}>
+                                                {t("settings.providers.defaultModel")}
+                                            </CategoryTag>
+                                        ) : null}
+                                    </>
+                                ) : undefined
+                            }
+                            actions={
+                                <>
+                                    {fault ? (
+                                        <ListLineAction
+                                            icon={RotateCcw}
+                                            label={t("settings.providers.recover")}
+                                            onClick={() => void recover(c)}
+                                        />
+                                    ) : null}
+                                    <ListLineAction
+                                        icon={ArrowUp}
+                                        label={t("settings.providers.moveUp")}
+                                        disabled={i === 0 || Boolean(pending)}
+                                        onClick={() => void move(i, i - 1)}
+                                    />
+                                    <ListLineAction
+                                        icon={ArrowDown}
+                                        label={t("settings.providers.moveDown")}
+                                        disabled={i === ordered.length - 1 || Boolean(pending)}
+                                        onClick={() => void move(i, i + 1)}
+                                    />
+                                </>
+                            }
+                        />
+                    );
+                })}
             </ListLine>
         </div>
     );
