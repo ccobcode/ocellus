@@ -533,8 +533,8 @@ func (fakeTarget) Resolve(context.Context, string) (loop.Profile, error) {
 	return loop.Profile{Model: "fake", Window: 200_000}, nil
 }
 
-func (fakeTarget) Fallback(context.Context, loop.Profile, error, int) (loop.Profile, bool) {
-	return loop.Profile{}, false
+func (fakeTarget) Fallback(context.Context, loop.Profile, error, int) (loop.Profile, string, bool) {
+	return loop.Profile{}, "", false
 }
 
 type scriptModel struct {

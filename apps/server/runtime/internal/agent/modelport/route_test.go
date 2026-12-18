@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
@@ -80,12 +81,14 @@ func TestAFailingModelHandsOverToTheSameAliasThenThePriority(t *testing.T) {
 		}
 		return pr
 	}
+	var why string // 最近一次接替的原因
 	next := func(from string, cause error, tokens int) string {
 		t.Helper()
-		pr, ok := port.Fallback(ctx, profile(from), cause, tokens)
+		pr, w, ok := port.Fallback(ctx, profile(from), cause, tokens)
 		if !ok {
 			return ""
 		}
+		why = w
 		return Ref(pr.Provider, pr.Model)
 	}
 
@@ -98,8 +101,11 @@ func TestAFailingModelHandsOverToTheSameAliasThenThePriority(t *testing.T) {
 	if got := next(bOpus, failed("rate_limit"), 0); got != dGPT {
 		t.Fatalf("同别名都不可用时按优先级 (A 的 Opus 冷却中): %q", got)
 	}
-	if got := next(aOpus, nil, 0); got != dGPT {
-		t.Fatalf("冷却中的模型在调用前就换走: %q", got)
+	if got := next(aOpus, nil, 0); got != dGPT || why != "billing" {
+		t.Fatalf("冷却中的模型在调用前就换走, 原因是它的故障: %q %q", got, why)
+	}
+	if f, down := port.Fault(a, &a.Models[0]); !down || f.Cause != "billing" || time.Until(f.Until) <= 0 {
+		t.Fatalf("冷却中的模型报出故障原因与恢复时间: %+v %v", f, down)
 	}
 	if got := next(dGPT, failed("invalid_request"), 0); got != "" {
 		t.Fatalf("请求本身有误不接替: %q", got)
@@ -112,6 +118,12 @@ func TestAFailingModelHandsOverToTheSameAliasThenThePriority(t *testing.T) {
 	}
 	if got := next(dGPT, nil, 0); got != aMini {
 		t.Fatalf("窗口够用时可以接替: %q", got)
+	}
+	if err := port.Recover(ctx, bOpus); err != nil {
+		t.Fatal(err)
+	}
+	if _, down := port.Fault(b, &b.Models[0]); down {
+		t.Fatal("手动恢复即解除冷却")
 	}
 	if _, err := port.SaveProvider(ctx, a, nil); err != nil {
 		t.Fatal(err)
@@ -150,7 +162,7 @@ func TestAGoneModelIsReplacedLikeAFailingOne(t *testing.T) {
 		if !errors.Is(err, errModelGone) {
 			t.Fatalf("%s 没了要报没了: %v", model, err)
 		}
-		pr, ok := port.Fallback(ctx, loop.Profile{Provider: 99, Model: model}, err, tokens)
+		pr, _, ok := port.Fallback(ctx, loop.Profile{Provider: 99, Model: model}, err, tokens)
 		if !ok {
 			return ""
 		}
@@ -165,7 +177,7 @@ func TestAGoneModelIsReplacedLikeAFailingOne(t *testing.T) {
 	if got := next("other", 10_000); got != Ref(a.ID, "m1") {
 		t.Fatalf("窗口装不下的跳过: %q", got)
 	}
-	if _, ok := port.Fallback(ctx, loop.Profile{Provider: a.ID, Model: "m2"}, failed("server"), 0); !ok {
+	if _, _, ok := port.Fallback(ctx, loop.Profile{Provider: a.ID, Model: "m2"}, failed("server"), 0); !ok {
 		t.Fatal("m2 故障要被接替")
 	}
 	if got := next("other", 0); got != Ref(a.ID, "m1") {
@@ -176,7 +188,7 @@ func TestAGoneModelIsReplacedLikeAFailingOne(t *testing.T) {
 	if err == nil || errors.Is(err, errModelGone) {
 		t.Fatalf("缺 Key 不是模型没了: %v", err)
 	}
-	if _, ok := port.Fallback(ctx, loop.Profile{Provider: c.ID, Model: "c1"}, err, 0); ok {
+	if _, _, ok := port.Fallback(ctx, loop.Profile{Provider: c.ID, Model: "c1"}, err, 0); ok {
 		t.Fatal("缺 Key 不接替")
 	}
 	// 全部供应商都删了: 没得选, 还是解析的错误.

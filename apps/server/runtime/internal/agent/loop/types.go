@@ -101,6 +101,15 @@ type MessageMeta struct {
 	Provider int64  `json:"provider,omitempty"`
 	Stop     string `json:"stop,omitempty"`
 	Usage    Usage  `json:"usage"`
+	// Replaced 为该消息的模型接替下来的模型, 仅接替后的首条消息记录 (见 Spec.Fallback).
+	Replaced *Replaced `json:"replaced,omitempty"`
+}
+
+// Replaced 记下被接替的模型与原因 (Cause 取 FailureCauses 之一, 模型已删除时为空).
+type Replaced struct {
+	Provider int64  `json:"provider"`
+	Model    string `json:"model"`
+	Cause    string `json:"cause,omitempty"`
 }
 
 // ToolCall 是 assistant 消息里的一个工具调用.
@@ -219,6 +228,8 @@ type FailedRequest struct {
 	// Cause 取值见 FailureCauses.
 	Cause    string
 	Attempts []Attempt
+	// Replaced 非空表示失败的模型是本次调用接替上来的, 记下被接替的模型, 由 loop 填充.
+	Replaced *Replaced
 	// RequestBody 仅保留末尾两条 messages (OpenAI 首条为 tool 时前补对应 assistant 消息), MessagesOmitted 记录省略条数.
 	RequestHeaders  map[string]string
 	RequestBody     []byte
@@ -478,8 +489,11 @@ type Spec struct {
 	// OnRetry 在适配器退避重试前回调; 可为 nil.
 	OnRetry func(r Retry)
 	// Fallback 在每次模型调用前 (cause 为 nil) 与调用失败且未流出内容后 (cause 为该错误) 询问是否改由其他模型接替 Profile;
-	// tokens 为当前上下文 token 估算. 返回 false 时沿用原模型 (调用前) 或以该错误结束 (失败后). 可为 nil.
-	Fallback func(ctx context.Context, from Profile, cause error, tokens int) (Profile, bool)
+	// tokens 为当前上下文 token 估算; why 为 from 被接替的原因 (FailureCauses 之一, 调用前接替时取冷却原因).
+	// 返回 false 时沿用原模型 (调用前) 或以该错误结束 (失败后). 可为 nil.
+	Fallback func(ctx context.Context, from Profile, cause error, tokens int) (to Profile, why string, ok bool)
+	// Replaced 为开轮前已接替的模型 (会话记下的模型已不存在), 与轮内接替一样记入接替后的首条助手消息; 可为 nil.
+	Replaced *Replaced
 	// OnSwitch 在接替模型首次调用成功后回调一次 (此后本轮沿用该模型); 可为 nil.
 	OnSwitch func(to Profile)
 }

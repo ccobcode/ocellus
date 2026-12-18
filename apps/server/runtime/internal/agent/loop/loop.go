@@ -35,6 +35,8 @@ type loop struct {
 	media map[string][]byte
 	// badInput 记录上一次回复中 JSON 非法的工具调用 (Ocellus id -> 错误说明), 其入参已替换为 {}.
 	badInput map[string]string
+	// replaced 为接替模型首次调用成功后待记入下一条助手消息的被接替模型.
+	replaced *Replaced
 	// schemas 缓存编译后的工具入参 schema, 编译失败记 nil 跳过校验.
 	schemas map[string]*InputSchema
 	// hookStop 记录批内 PreToolUse/PostToolUse 触发的停止原因 (stopMu 保护并发写入).
@@ -44,7 +46,7 @@ type loop struct {
 
 // Run 执行单轮对话循环, 直至自然结束, 触达限额, 被中断或挂起于工具等待点.
 func Run(ctx context.Context, spec Spec) Result {
-	l := &loop{spec: spec, seq: spec.StartSeq, turns: spec.Turns, tools: map[string]*Tool{}}
+	l := &loop{spec: spec, seq: spec.StartSeq, turns: spec.Turns, tools: map[string]*Tool{}, replaced: spec.Replaced}
 	for i := range l.spec.Tools {
 		l.tools[l.spec.Tools[i].Name] = &l.spec.Tools[i]
 	}
@@ -317,9 +319,11 @@ func (l *loop) saveWith(persist func(seq int, m Message) error, m Message) error
 }
 
 func (l *loop) assistantMessage(reply Reply) Message {
-	return Message{Role: "assistant", Parts: reply.Parts, Meta: &MessageMeta{
-		Model: l.spec.Profile.Model, Provider: l.spec.Profile.Provider, Stop: reply.Stop, Usage: reply.Usage,
+	m := Message{Role: "assistant", Parts: reply.Parts, Meta: &MessageMeta{
+		Model: l.spec.Profile.Model, Provider: l.spec.Profile.Provider, Stop: reply.Stop, Usage: reply.Usage, Replaced: l.replaced,
 	}}
+	l.replaced = nil
+	return m
 }
 
 func (l *loop) requestMessages() []Message {
@@ -456,7 +460,8 @@ func rejectInvalidInput(parts []Part) map[string]string {
 }
 
 // stream 发起一次模型调用 (kind 为 turn | compaction, 请求经 build 按当前 Profile 构造): 调用前与失败且未流出内容后
-// 经 Spec.Fallback 询问接替模型, 换用后按新 Profile 重建请求重发; 接替模型首次成功后经 Spec.OnSwitch 通知.
+// 经 Spec.Fallback 询问接替模型, 换用后按新 Profile 重建请求重发; 接替模型首次成功后经 Spec.OnSwitch 通知,
+// 被接替的模型记入下一条助手消息 (MessageMeta.Replaced), 接替后仍失败时记入 FailedRequest.Replaced.
 // 已试过的模型不再重试, 已流出内容时不接替 (订阅方已收到部分正文).
 func (l *loop) stream(ctx context.Context, kind string, build func() Request, onEvent func(Event) error) (Reply, error) {
 	type model struct {
@@ -466,11 +471,15 @@ func (l *loop) stream(ctx context.Context, kind string, build func() Request, on
 	start := l.spec.Profile
 	tried := map[model]bool{}
 	var cause error
+	replaced := l.replaced // 尚未记入消息的接替 (开轮前或此前的压缩), 否则在首次接替时记下原模型与原因, 随回复或失败一起交出
 	for {
-		if next, ok := l.fallback(ctx, cause); ok && !tried[model{next.Provider, next.Model}] {
+		if next, why, ok := l.fallback(ctx, cause); ok && !tried[model{next.Provider, next.Model}] {
+			if replaced == nil {
+				replaced = &Replaced{Provider: start.Provider, Model: start.Model, Cause: why}
+			}
 			l.spec.Profile = next
 		} else if cause != nil {
-			return Reply{}, markKind(cause, kind)
+			return Reply{}, markKind(cause, kind, replaced)
 		}
 		tried[model{l.spec.Profile.Provider, l.spec.Profile.Model}] = true
 		emitted := false
@@ -481,29 +490,30 @@ func (l *loop) stream(ctx context.Context, kind string, build func() Request, on
 			return onEvent(ev)
 		})
 		if err == nil {
+			l.replaced = replaced
 			if l.spec.Profile != start && l.spec.OnSwitch != nil {
 				l.spec.OnSwitch(l.spec.Profile)
 			}
 			return reply, nil
 		}
 		if emitted || ctx.Err() != nil || l.spec.Fallback == nil {
-			return Reply{}, markKind(err, kind)
+			return Reply{}, markKind(err, kind, replaced)
 		}
 		cause = err
 	}
 }
 
-func (l *loop) fallback(ctx context.Context, cause error) (Profile, bool) {
+func (l *loop) fallback(ctx context.Context, cause error) (Profile, string, bool) {
 	if l.spec.Fallback == nil {
-		return Profile{}, false
+		return Profile{}, "", false
 	}
 	return l.spec.Fallback(ctx, l.spec.Profile, cause, ContextTokens(l.spec, l.msgs))
 }
 
-func markKind(err error, kind string) error {
+func markKind(err error, kind string, replaced *Replaced) error {
 	var fr *FailedRequest
 	if errors.As(err, &fr) {
-		fr.Kind = kind
+		fr.Kind, fr.Replaced = kind, replaced
 	}
 	return err
 }

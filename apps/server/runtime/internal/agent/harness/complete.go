@@ -59,12 +59,12 @@ func (h *Harness) Complete(ctx context.Context, c Completion) (string, error) {
 	}
 	req := build(profile)
 	tokens := loop.ContextTokens(loop.Spec{System: req.System}, req.Messages)
-	if next, ok := h.model.Fallback(ctx, profile, nil, tokens); ok {
+	if next, _, ok := h.model.Fallback(ctx, profile, nil, tokens); ok {
 		profile, req = next, build(next)
 	}
 	reply, err := h.model.Stream(ctx, req, func(loop.Event) error { return nil })
 	if err != nil {
-		next, ok := h.model.Fallback(ctx, profile, err, tokens)
+		next, _, ok := h.model.Fallback(ctx, profile, err, tokens)
 		if !ok {
 			return "", fmt.Errorf("call the model: %w", err)
 		}

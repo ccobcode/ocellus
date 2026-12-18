@@ -248,6 +248,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("POST /providers", h.saveProvider)
 	mux.HandleFunc("PUT /providers/{id}", h.saveProvider)
 	mux.HandleFunc("POST /providers/{id}/apply", h.applyProviderModel)
+	mux.HandleFunc("POST /providers/{id}/recover", h.recoverProviderModel)
 	mux.HandleFunc("DELETE /providers/{id}", h.deleteProvider)
 	mux.HandleFunc("POST /providers/probe", h.probeProvider)
 
@@ -699,6 +700,7 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 			apiErrors.Fail(w, err)
 			return
 		}
+		h.recoverPicked(r.Context(), *in.Model)
 	}
 	last, err := h.lastChoice(r.Context())
 	if err != nil {
@@ -824,6 +826,7 @@ func (h *Handler) patchSession(w http.ResponseWriter, r *http.Request) {
 			apiErrors.Fail(w, err)
 			return
 		}
+		h.recoverPicked(ctx, *in.Model)
 	}
 	if in.Thinking != nil {
 		if err := h.Harness.SetThinking(ctx, id, *in.Thinking); err != nil {
@@ -1238,12 +1241,51 @@ func (h *Handler) listProviders(w http.ResponseWriter, r *http.Request) {
 	type view struct {
 		*modelport.Provider
 		HasKey bool `json:"has_key"`
+		// Faults 按模型 id 列出故障冷却中的模型.
+		Faults map[string]modelport.Fault `json:"faults,omitempty"`
 	}
 	out := make([]view, len(list))
 	for i, p := range list {
-		out[i] = view{p, p.APIKeyEnc != ""}
+		out[i] = view{Provider: p, HasKey: p.APIKeyEnc != ""}
+		for j := range p.Models {
+			if f, down := h.Models.Fault(p, &p.Models[j]); down {
+				if out[i].Faults == nil {
+					out[i].Faults = map[string]modelport.Fault{}
+				}
+				out[i].Faults[p.Models[j].ID] = f
+			}
+		}
 	}
 	httpx.OK(w, out)
+}
+
+// recoverProviderModel 手动解除模型的故障冷却 (如充值之后), 下次调用直接用它.
+func (h *Handler) recoverProviderModel(w http.ResponseWriter, r *http.Request) {
+	id, valid := httpx.PathID(w, r, "id")
+	if !valid {
+		return
+	}
+	var in struct {
+		Model string `json:"model"`
+	}
+	if !httpx.Decode(w, r, &in) {
+		return
+	}
+	if err := h.Models.Recover(r.Context(), modelport.Ref(id, in.Model)); err != nil {
+		apiErrors.Fail(w, err)
+		return
+	}
+	httpx.OK(w, nil)
+}
+
+// recoverPicked 在用户明确选定模型 (新会话, 会话改模型, 批量应用) 时解除它的故障冷却: 选了就真用它, 仍然故障再照常接替.
+func (h *Handler) recoverPicked(ctx context.Context, model string) {
+	if model = strings.TrimSpace(model); model == "" {
+		return
+	}
+	if err := h.Models.Recover(ctx, model); err != nil {
+		slog.Warn("recover the picked model", "model", model, "err", err)
+	}
 }
 
 // saveProvider 新增 (POST) 或更新 (PUT) 供应商配置.
@@ -1311,6 +1353,7 @@ func (h *Handler) applyProviderModel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ref := modelport.Ref(p.ID, picked.ID)
+	h.recoverPicked(r.Context(), ref)
 	n, err := h.Harness.ApplyModel(r.Context(), ref)
 	if err != nil {
 		apiErrors.Fail(w, err)

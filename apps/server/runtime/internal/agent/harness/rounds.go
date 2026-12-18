@@ -302,8 +302,13 @@ func (h *Harness) appendRoundError(tx *store.Tx, sessionID int64, cause error) (
 	if err != nil {
 		return nil, err
 	}
-	part := []loop.Part{{Type: "text", Text: store.CleanErrorText(cause.Error())}}
-	return h.appendMessageOut(tx, sessionID, seq, loop.Message{Role: "assistant", Kind: kindError, Parts: part})
+	m := loop.Message{Role: "assistant", Kind: kindError, Parts: []loop.Part{{Type: "text", Text: store.CleanErrorText(cause.Error())}}}
+	// 失败的是接替上来的模型时, 记下它和被接替的模型, 控制台据此说明这一轮为什么用了另一个模型.
+	var fr *loop.FailedRequest
+	if errors.As(cause, &fr) && fr.Replaced != nil {
+		m.Meta = &loop.MessageMeta{Model: fr.Model, Provider: fr.Provider, Replaced: fr.Replaced}
+	}
+	return h.appendMessageOut(tx, sessionID, seq, m)
 }
 
 // withBackground 在结束事务内查询会话直属后台任务以保持与状态一致; 查库失败回滚事务, 避免误报空列表.

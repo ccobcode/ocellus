@@ -21,10 +21,12 @@ func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv, msgs []loop.
 	s, r := env.s, env.r
 	model, thinking, effort := effective(s, r)
 	profile, err := h.model.Resolve(ctx, model)
+	var replaced *loop.Replaced
 	if err != nil && s.Model != "" {
 		providerID, modelID := store.SplitModelRef(s.Model)
-		if next, ok := h.model.Fallback(ctx, loop.Profile{Provider: providerID, Model: modelID}, err, loop.ContextTokens(loop.Spec{}, msgs)); ok {
+		if next, why, ok := h.model.Fallback(ctx, loop.Profile{Provider: providerID, Model: modelID}, err, loop.ContextTokens(loop.Spec{}, msgs)); ok {
 			profile, err, env.replaced = next, nil, true
+			replaced = &loop.Replaced{Provider: providerID, Model: modelID, Cause: why}
 		}
 	}
 	if err != nil {
@@ -36,7 +38,7 @@ func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv, msgs []loop.
 	}
 	env.model, env.thinking, env.effort = store.ModelRef(profile.Provider, profile.Model), thinking, effort
 	return loop.Spec{
-		Provider: h.model, Profile: profile, Thinking: thinking, Effort: effort,
+		Provider: h.model, Profile: profile, Replaced: replaced, Thinking: thinking, Effort: effort,
 		System: h.systemPrompt(r),
 		Tools:  h.bindTools(env, tools),
 		LoadMedia: func(m loop.Media) ([]byte, error) {
@@ -145,12 +147,12 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 		OnRetry: func(r loop.Retry) {
 			u.say(Feedback{Kind: "retry", SessionID: s.ID, Retry: &CallRetry{Attempt: r.Attempt, Max: r.Max, At: r.At, Error: r.Error}})
 		},
-		Fallback: func(ctx context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, bool) {
-			next, ok := h.model.Fallback(ctx, from, cause, tokens)
+		Fallback: func(ctx context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, string, bool) {
+			next, why, ok := h.model.Fallback(ctx, from, cause, tokens)
 			if ok && cause != nil {
 				h.recordFallback(s, cause)
 			}
-			return next, ok
+			return next, why, ok
 		},
 		OnSwitch: func(to loop.Profile) {
 			profile = to

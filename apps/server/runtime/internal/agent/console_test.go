@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -11,7 +12,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
@@ -240,6 +243,57 @@ func TestApplyingAProviderModelChangesOnlyTheTopLevelSessions(t *testing.T) {
 		if code, data := req("POST", target(p), map[string]string{"model": "dup"}); code != 200 || model(s1) != ref(p, "dup") {
 			t.Fatalf("同一模型 id 应用自供应商 #%d: %d %s, 会话记下 %q", p, code, data, model(s1))
 		}
+	}
+}
+
+// 故障冷却中的模型随供应商列表报出原因与恢复时间; 手动恢复, 或在会话里选定它, 都解除冷却 (选了就真用它).
+func TestAFaultedModelIsListedAndRecoveredByHandOrByPickingIt(t *testing.T) {
+	db := openTestDB(t)
+	m := newModule(t, db, t.TempDir(), nil)
+	defer m.Close(context.Background())
+	req := moduleRequester(t, m)
+	ctx := context.Background()
+	code, data := req("POST", "/providers", map[string]any{"name": "A", "kind": "openai", "base_url": "http://127.0.0.1:1", "api_key": "k",
+		"models": []map[string]any{{"id": "a1"}, {"id": "a2"}}})
+	var p struct {
+		ID int64 `json:"id"`
+	}
+	if code != 200 || json.Unmarshal(data, &p) != nil {
+		t.Fatalf("配供应商: %d %s", code, data)
+	}
+	fail := func() { // a1 额度不足失败一次, 进入冷却
+		m.models.Fallback(ctx, loop.Profile{Provider: p.ID, Model: "a1"}, &loop.FailedRequest{Err: errors.New("quota"), Cause: "billing"}, 0)
+	}
+	faults := func() map[string]struct {
+		Cause string    `json:"cause"`
+		Until time.Time `json:"until"`
+	} {
+		t.Helper()
+		code, data := req("GET", "/providers", nil)
+		var list []struct {
+			Faults map[string]struct {
+				Cause string    `json:"cause"`
+				Until time.Time `json:"until"`
+			} `json:"faults"`
+		}
+		if code != 200 || json.Unmarshal(data, &list) != nil || len(list) != 1 {
+			t.Fatalf("供应商列表: %d %s", code, data)
+		}
+		return list[0].Faults
+	}
+	recoverURL := "/providers/" + itoa(p.ID) + "/recover"
+
+	fail()
+	if f := faults(); len(f) != 1 || f["a1"].Cause != "billing" || time.Until(f["a1"].Until) <= 0 {
+		t.Fatalf("冷却中的 a1 报出原因与恢复时间: %+v", f)
+	}
+	if code, data := req("POST", recoverURL, map[string]string{"model": "a1"}); code != 200 || len(faults()) != 0 {
+		t.Fatalf("手动恢复: %d %s, %+v", code, data, faults())
+	}
+	fail()
+	sid := addSession(t, m, 7)
+	if code, data := req("PATCH", "/sessions/"+itoa(sid), map[string]string{"model": itoa(p.ID) + ":a1"}); code != 200 || len(faults()) != 0 {
+		t.Fatalf("在会话里选定 a1 即解除冷却: %d %s, %+v", code, data, faults())
 	}
 }
 

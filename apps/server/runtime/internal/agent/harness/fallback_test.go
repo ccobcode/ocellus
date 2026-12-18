@@ -13,10 +13,11 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// fallbackModel: 默认模型 1:a 额度不足, 由 2:b 接替; 记下每次 (非起标题) 调用用的模型.
+// fallbackModel: 默认模型 1:a 额度不足, 由 2:b 接替 (bFails 时 b 也以请求有误失败); 记下每次 (非起标题) 调用用的模型.
 type fallbackModel struct {
-	mu   sync.Mutex
-	used []string
+	bFails bool
+	mu     sync.Mutex
+	used   []string
 }
 
 func (m *fallbackModel) Resolve(_ context.Context, ref string) (loop.Profile, error) {
@@ -26,11 +27,11 @@ func (m *fallbackModel) Resolve(_ context.Context, ref string) (loop.Profile, er
 	return loop.Profile{Provider: 1, Model: "a", Window: 200_000}, nil
 }
 
-func (m *fallbackModel) Fallback(_ context.Context, from loop.Profile, cause error, _ int) (loop.Profile, bool) {
+func (m *fallbackModel) Fallback(_ context.Context, from loop.Profile, cause error, _ int) (loop.Profile, string, bool) {
 	if from.Model != "a" || cause == nil {
-		return loop.Profile{}, false
+		return loop.Profile{}, "", false
 	}
-	return loop.Profile{Provider: 2, Model: "b", Window: 200_000}, true
+	return loop.Profile{Provider: 2, Model: "b", Window: 200_000}, "billing", true
 }
 
 func (m *fallbackModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
@@ -42,6 +43,9 @@ func (m *fallbackModel) Stream(_ context.Context, req loop.Request, _ func(loop.
 	m.mu.Unlock()
 	if req.Profile.Model == "a" {
 		return loop.Reply{}, &loop.FailedRequest{Err: errors.New("insufficient_quota"), Model: "a", Status: 429, Cause: "billing"}
+	}
+	if m.bFails {
+		return loop.Reply{}, &loop.FailedRequest{Err: errors.New("the conversation is too long"), Provider: 2, Model: "b", Status: 400, Cause: "invalid_request"}
 	}
 	return loop.Reply{Stop: loop.StopEnd, Parts: []loop.Part{{Type: "text", Text: "ok"}}}, nil
 }
@@ -73,6 +77,7 @@ func TestASessionStaysOnTheModelThatTookOver(t *testing.T) {
 
 	msgs, _ := e.h.History(ctx, s.ID, -1, 100)
 	var replies []int
+	var replaced []*loop.Replaced
 	for _, msg := range msgs {
 		var meta loop.MessageMeta
 		if msg.Role == "assistant" && json.Unmarshal(msg.Meta, &meta) == nil {
@@ -80,7 +85,11 @@ func TestASessionStaysOnTheModelThatTookOver(t *testing.T) {
 				t.Fatalf("回复记的是接替模型: %+v", meta)
 			}
 			replies = append(replies, msg.Seq)
+			replaced = append(replaced, meta.Replaced)
 		}
+	}
+	if len(replaced) != 2 || replaced[0] == nil || *replaced[0] != (loop.Replaced{Provider: 1, Model: "a", Cause: "billing"}) || replaced[1] != nil {
+		t.Fatalf("只有接替后的第一条回复记下接替了谁, 为什么: %+v", replaced)
 	}
 	list, err := e.h.FailedRequests(ctx, FailedRequestQuery{SessionID: s.ID})
 	if err != nil {
@@ -88,6 +97,27 @@ func TestASessionStaysOnTheModelThatTookOver(t *testing.T) {
 	}
 	if len(replies) != 2 || len(list) != 1 || list[0].Seq != replies[0] || list[0].Cause != "billing" || list[0].Model != "a" {
 		t.Fatalf("被接替的失败请求关联到接替后的第一条回复 %v: %+v", replies, list)
+	}
+}
+
+// 接替上来的模型也失败时, 错误消息记下失败的接替模型与它接替的模型, 控制台据此说明这一轮为什么用了另一个模型.
+func TestAFailedTakeoverNamesTheModelItReplaced(t *testing.T) {
+	m := &fallbackModel{bFails: true}
+	e, _ := newEnvFull(t, openDB(t), m, Config{}, nil, mkRole("chat"))
+	ctx := context.Background()
+	s, err := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "one"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := e.waitRoundsDone(t, s.ID, 1); got.EndReason != "api_error" || got.ErrorModel != "b" {
+		t.Fatalf("以接替模型的错误结束: end=%s model=%q", got.EndReason, got.ErrorModel)
+	}
+	msgs, _ := e.h.History(ctx, s.ID, -1, 100)
+	last := msgs[len(msgs)-1]
+	var meta loop.MessageMeta
+	if last.Kind != kindError || json.Unmarshal(last.Meta, &meta) != nil || meta.Model != "b" || meta.Provider != 2 ||
+		meta.Replaced == nil || *meta.Replaced != (loop.Replaced{Provider: 1, Model: "a", Cause: "billing"}) {
+		t.Fatalf("错误消息记下 b 接替了额度不足的 a: %s %s", last.Kind, last.Meta)
 	}
 }
 
@@ -111,17 +141,17 @@ func (m *goneModel) Resolve(_ context.Context, ref string) (loop.Profile, error)
 	return loop.Profile{Provider: 1, Model: "a", Window: 200_000}, nil
 }
 
-func (m *goneModel) Fallback(_ context.Context, from loop.Profile, cause error, _ int) (loop.Profile, bool) {
+func (m *goneModel) Fallback(_ context.Context, from loop.Profile, cause error, _ int) (loop.Profile, string, bool) {
 	if errors.Is(cause, errNoTitle) { // 起标题的旁路调用失败也会来问
-		return loop.Profile{}, false
+		return loop.Profile{}, "", false
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.asked = append(m.asked, cause)
 	if !m.replace || from.Provider != 9 || from.Model != "ghost" {
-		return loop.Profile{}, false
+		return loop.Profile{}, "", false
 	}
-	return loop.Profile{Provider: 2, Model: "b", Window: 200_000}, true
+	return loop.Profile{Provider: 2, Model: "b", Window: 200_000}, "billing", true
 }
 
 func (m *goneModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
@@ -221,15 +251,15 @@ func (m *auxModel) Resolve(context.Context, string) (loop.Profile, error) {
 	return loop.Profile{Provider: 1, Model: "a", Window: 200_000, ThinkingOff: "disabled"}, nil
 }
 
-func (m *auxModel) Fallback(_ context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, bool) {
+func (m *auxModel) Fallback(_ context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, string, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.asked, m.tokens = append(m.asked, cause), append(m.tokens, tokens)
 	if from.Model != "a" || !m.replace || cause == nil && !m.cooling {
-		return loop.Profile{}, false
+		return loop.Profile{}, "", false
 	}
 	m.cooling = true
-	return loop.Profile{Provider: 2, Model: "b", Window: 200_000, ThinkingOff: "disabled"}, true
+	return loop.Profile{Provider: 2, Model: "b", Window: 200_000, ThinkingOff: "disabled"}, "server", true
 }
 
 func (m *auxModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
