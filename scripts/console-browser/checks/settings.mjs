@@ -336,7 +336,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         "with its preset cleared the role follows its Role again, in the muted ink",
     );
 
-    // The model priority on the providers page lists every model, its first entry marked as the default; moving a model
+    // The model priority on the providers page lists every model, its first entry marked as the default; dragging a model
     // replaces the whole stored order, and the first entry becomes the default model the team roles follow.
     const priorityRows = () =>
         evaluate(
@@ -351,18 +351,22 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     // A configuration section scrolls inside the settings shell: its provider rows still show their whole hover bleed
     await checkListBleed("[data-list-line]", "Settings providers");
     writes.length = 0;
+    // Dragging by keyboard: the second model's handle picks it up with Space, ArrowUp moves it, Space drops it
     await evaluate(
-        `[...document.querySelectorAll('[data-model-priority] button[aria-label="Move up"]')].filter((b)=>b.getClientRects().length>0)[1].click()`,
+        `[...document.querySelectorAll('[data-model-priority] button[aria-label="Reorder"]')].filter((b)=>b.getClientRects().length>0)[1].focus()`,
     );
+    await press(" ", "Space", 32);
+    await press("ArrowUp", "ArrowUp", 38);
+    await press(" ", "Space", 32);
     await settles(
         priorityRows,
         ["1Deep modeldeep-model·House providerDefault model", "2House modelhouse-model·House provider"],
-        "moving a model up reorders the list",
+        "dragging a model up reorders the list",
     );
     assert.deepEqual(
         writes.map((w) => [w.method, w.path, w.body]),
         [["PATCH", "/api/v1/agent/settings", { model: { priority: ["1:deep-model", "1:house-model"] } }]],
-        "moving a model saves the whole model priority",
+        "dropping a model saves the whole model priority",
     );
 
     // Duplicating a provider opens a new provider prefilled with its protocol, address and models but no API key; nothing is

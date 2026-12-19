@@ -67,6 +67,7 @@ export function ListLineRow({
     ...rest
 }: {
     as?: "li" | "div";
+    ref?: React.Ref<HTMLElement>;
     href?: string;
     onClick?: () => void;
     open?: boolean;

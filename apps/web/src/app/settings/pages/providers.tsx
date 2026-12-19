@@ -1,10 +1,9 @@
 import {
-    ArrowDown,
     ArrowDownAZ,
-    ArrowUp,
     Check,
     CloudDownload,
     Copy,
+    GripVertical,
     Loader2,
     OctagonX,
     Plug,
@@ -18,6 +17,23 @@ import {
     Users,
     X,
 } from "lucide-react";
+import {
+    closestCenter,
+    DndContext,
+    type DragEndEvent,
+    KeyboardSensor,
+    type Modifier,
+    PointerSensor,
+    useSensor,
+    useSensors,
+} from "@dnd-kit/core";
+import {
+    arrayMove,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    useSortable,
+    verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import * as React from "react";
 import { toast } from "sonner";
 import { CategoryTag, initialTile, StatusBadge } from "@ocellus/design";
@@ -56,7 +72,7 @@ import {
 import { ModelFaultBadge } from "@/agent/harness/workspace/model-picker";
 import { type ModelChoice, modelRef, orderModels } from "@/agent/lib/model-ref";
 import type { AgentModel, AgentProbeResult, AgentProvider } from "@/agent/lib/types";
-import { cn, isHttpUrl } from "@ocellus/design";
+import { cn, isHttpUrl, listItemAction } from "@ocellus/design";
 import { SettingsHead } from "../settings-head";
 import { SettingsActions } from "../settings-layout";
 
@@ -153,7 +169,7 @@ export default function ProvidersPage() {
     );
 }
 
-/** 模型优先级: 首项为默认模型; 模型故障时先由别名相同的模型接替, 再按此顺序选用可用模型. 调整即整体保存. */
+/** 模型优先级: 首项为默认模型; 模型故障时先由别名相同的模型接替, 再按此顺序选用可用模型. 拖动 (或聚焦把手后用空格与方向键) 调整, 放下即整体保存. */
 function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved: readonly string[] }) {
     const t = useT();
     // 调整后先按本地顺序显示, 设置重新读回 (saved 换成新的一份) 后撤掉, 避免先闪回旧顺序
@@ -163,10 +179,14 @@ function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved
     React.useEffect(() => {
         if (pending && saved !== pending.from) setPending(null);
     }, [pending, saved]);
+    const sensors = useSensors(
+        useSensor(PointerSensor),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    );
 
-    const move = async (from: number, to: number) => {
-        const next = refs.slice();
-        next.splice(to, 0, ...next.splice(from, 1));
+    const drop = async ({ active, over }: DragEndEvent) => {
+        if (!over || active.id === over.id) return;
+        const next = arrayMove(refs, refs.indexOf(String(active.id)), refs.indexOf(String(over.id)));
         setPending({ order: next, from: saved });
         const res = await saveModelPriority(next);
         if (!res.ok) {
@@ -175,72 +195,82 @@ function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved
         }
     };
 
-    const recover = async (c: ModelChoice) => {
-        const res = await recoverModel(c.provider.id, c.model.id);
-        if (!res.ok) toast.error(res.message);
-    };
-
     return (
         <div className="mt-8">
             <SettingsHead title={t("settings.providers.priority")} note={t("settings.providers.priorityNote")} />
-            <ListLine as="div" topBorder className="mt-3" data-model-priority="">
-                {ordered.map((c, i) => {
-                    const fault = c.provider.faults?.[c.model.id];
-                    return (
-                        <ListLineRow
-                            as="div"
-                            key={refs[i]}
-                            lead={
-                                <span className="w-5 text-center text-xs text-muted-foreground tabular-nums">
-                                    {i + 1}
-                                </span>
-                            }
-                            title={<span className="block truncate">{c.model.name || c.model.id}</span>}
-                            sub={
-                                <ListLineFacts
-                                    facts={[{ text: c.model.id, className: "font-mono" }, c.provider.name]}
-                                />
-                            }
-                            meta={
-                                i === 0 || fault ? (
-                                    <>
-                                        {fault ? <ModelFaultBadge fault={fault} /> : null}
-                                        {i === 0 ? (
-                                            <CategoryTag icon={Star}>
-                                                {t("settings.providers.defaultModel")}
-                                            </CategoryTag>
-                                        ) : null}
-                                    </>
-                                ) : undefined
-                            }
-                            actions={
-                                <>
-                                    {fault ? (
-                                        <ListLineAction
-                                            icon={RotateCcw}
-                                            label={t("settings.providers.recover")}
-                                            onClick={() => void recover(c)}
-                                        />
-                                    ) : null}
-                                    <ListLineAction
-                                        icon={ArrowUp}
-                                        label={t("settings.providers.moveUp")}
-                                        disabled={i === 0 || Boolean(pending)}
-                                        onClick={() => void move(i, i - 1)}
-                                    />
-                                    <ListLineAction
-                                        icon={ArrowDown}
-                                        label={t("settings.providers.moveDown")}
-                                        disabled={i === ordered.length - 1 || Boolean(pending)}
-                                        onClick={() => void move(i, i + 1)}
-                                    />
-                                </>
-                            }
-                        />
-                    );
-                })}
-            </ListLine>
+            <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                modifiers={[verticalOnly]}
+                onDragEnd={(e) => void drop(e)}
+            >
+                <SortableContext items={refs} strategy={verticalListSortingStrategy} disabled={Boolean(pending)}>
+                    <ListLine as="div" topBorder className="mt-3" data-model-priority="">
+                        {ordered.map((c, i) => (
+                            <PriorityRow key={refs[i]} id={refs[i]} choice={c} rank={i + 1} />
+                        ))}
+                    </ListLine>
+                </SortableContext>
+            </DndContext>
         </div>
+    );
+}
+
+const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
+
+function PriorityRow({ id, choice: c, rank }: { id: string; choice: ModelChoice; rank: number }) {
+    const t = useT();
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+        id,
+    });
+    const fault = c.provider.faults?.[c.model.id];
+    const recover = async () => {
+        const res = await recoverModel(c.provider.id, c.model.id);
+        if (!res.ok) toast.error(res.message);
+    };
+    return (
+        <ListLineRow
+            as="div"
+            ref={setNodeRef}
+            style={{ transform: transform ? `translate3d(0, ${transform.y}px, 0)` : undefined, transition }}
+            className={cn(isDragging && "z-10 bg-background [&>[data-list-line-head]]:bg-fill-strong")}
+            lead={
+                <span className="flex items-center gap-1">
+                    <button
+                        type="button"
+                        ref={setActivatorNodeRef}
+                        {...attributes}
+                        {...listeners}
+                        aria-label={t("settings.providers.reorder")}
+                        className={cn(listItemAction, "-ml-1 cursor-grab touch-none active:cursor-grabbing")}
+                    >
+                        <GripVertical className="size-3.5" />
+                    </button>
+                    <span className="w-5 text-center text-xs text-muted-foreground tabular-nums">{rank}</span>
+                </span>
+            }
+            title={<span className="block truncate">{c.model.name || c.model.id}</span>}
+            sub={<ListLineFacts facts={[{ text: c.model.id, className: "font-mono" }, c.provider.name]} />}
+            meta={
+                rank === 1 || fault ? (
+                    <>
+                        {fault ? <ModelFaultBadge fault={fault} /> : null}
+                        {rank === 1 ? (
+                            <CategoryTag icon={Star}>{t("settings.providers.defaultModel")}</CategoryTag>
+                        ) : null}
+                    </>
+                ) : undefined
+            }
+            actions={
+                fault ? (
+                    <ListLineAction
+                        icon={RotateCcw}
+                        label={t("settings.providers.recover")}
+                        onClick={() => void recover()}
+                    />
+                ) : undefined
+            }
+        />
     );
 }
 

@@ -415,8 +415,7 @@ export const appZhCN: ZhMessages<typeof appEn> = {
     "settings.providers.priorityNote":
         "首项为默认模型. 模型故障时先由别名相同的模型接替, 再按此顺序选用可用模型. 故障的模型冷却期间被跳过.",
     "settings.providers.recover": "恢复",
-    "settings.providers.moveUp": "上移",
-    "settings.providers.moveDown": "下移",
+    "settings.providers.reorder": "调整顺序",
     "settings.providers.removeModel": "移除模型",
     "settings.providers.remove": "移除",
     "settings.providers.addModel": "添加模型",
