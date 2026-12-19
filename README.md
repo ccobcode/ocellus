@@ -111,7 +111,7 @@ Ocellus runs across three components:
 Download a package from [Releases](https://github.com/ccobcode/ocellus/releases) and run it on a Linux or macOS server (amd64 or arm64). The server needs Docker (with Compose v2), Node.js 22.18+ and OpenSSL.
 
 ```bash
-VERSION=1.1.0           # release version, without the leading v
+VERSION=1.1.1           # release version, without the leading v
 TARGET=linux_amd64      # linux_amd64, linux_arm64, darwin_amd64 or darwin_arm64
 BASE=https://github.com/ccobcode/ocellus/releases/download/v${VERSION}
 
