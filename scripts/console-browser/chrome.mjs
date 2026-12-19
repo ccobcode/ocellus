@@ -27,6 +27,8 @@ export const chrome = spawn(
         // A desktop with a mouse: headless Chrome on a Linux machine without input devices reports (hover: none), and the
         // console's hover styles sit in @media (hover: hover)
         "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+        // WebGL (the graph canvas) on a machine without a GPU, such as a CI runner, needs the software renderer
+        "--enable-unsafe-swiftshader",
         "--user-data-dir=" + profile,
         ...(process.env.CI ? ["--no-sandbox"] : []),
         "about:blank",
