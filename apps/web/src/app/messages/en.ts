@@ -440,6 +440,13 @@ export const appEn = {
         "The first model is the default. When a model fails, a model with the same alias takes over first, then the next available model in this order. A failing model is skipped while it cools down.",
     "settings.providers.recover": "Recover",
     "settings.providers.reorder": "Reorder",
+    "settings.providers.reorderRole": "sortable",
+    "settings.providers.reorderHelp":
+        "Press Space to pick up a model, use the arrow keys to move it, press Space again to drop it, or Escape to cancel.",
+    "settings.providers.reorderPicked": "Picked up {name}, position {position} of {total}",
+    "settings.providers.reorderMoved": "{name} moved to position {position} of {total}",
+    "settings.providers.reorderDropped": "Dropped {name} at position {position} of {total}",
+    "settings.providers.reorderCanceled": "Reordering canceled. {name} is back at position {position} of {total}",
     "settings.providers.removeModel": "Remove model",
     "settings.providers.remove": "Remove",
     "settings.providers.addModel": "Add model",

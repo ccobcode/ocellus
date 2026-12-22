@@ -363,6 +363,11 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         ["1Deep modeldeep-model·House providerDefault model", "2House modelhouse-model·House provider"],
         "dragging a model up reorders the list",
     );
+    await settles(
+        () => evaluate(`[...document.querySelectorAll('[id^="DndLiveRegion"]')].map((e)=>e.textContent)`),
+        ["Dropped Deep model at position 1 of 2"],
+        "the drop is announced with the model's name and place, from the console's own words",
+    );
     assert.deepEqual(
         writes.map((w) => [w.method, w.path, w.body]),
         [["PATCH", "/api/v1/agent/settings", { model: { priority: ["1:deep-model", "1:house-model"] } }]],

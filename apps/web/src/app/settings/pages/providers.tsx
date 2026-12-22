@@ -18,12 +18,14 @@ import {
     X,
 } from "lucide-react";
 import {
+    type Announcements,
     closestCenter,
     DndContext,
     type DragEndEvent,
     KeyboardSensor,
     type Modifier,
     PointerSensor,
+    type UniqueIdentifier,
     useSensor,
     useSensors,
 } from "@dnd-kit/core";
@@ -195,10 +197,30 @@ function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved
         }
     };
 
+    // 读屏播报: active 的名称与 at 所在的位次
+    const place = (active: UniqueIdentifier, at: UniqueIdentifier = active) => {
+        const model = ordered[refs.indexOf(String(active))]?.model;
+        return {
+            name: model?.name || model?.id || String(active),
+            position: refs.indexOf(String(at)) + 1,
+            total: refs.length,
+        };
+    };
+    const accessibility = {
+        screenReaderInstructions: { draggable: t("settings.providers.reorderHelp") },
+        announcements: {
+            onDragStart: ({ active }) => t("settings.providers.reorderPicked", place(active.id)),
+            onDragOver: ({ active, over }) => t("settings.providers.reorderMoved", place(active.id, over?.id)),
+            onDragEnd: ({ active, over }) => t("settings.providers.reorderDropped", place(active.id, over?.id)),
+            onDragCancel: ({ active }) => t("settings.providers.reorderCanceled", place(active.id)),
+        } satisfies Announcements,
+    };
+
     return (
         <div className="mt-8">
             <SettingsHead title={t("settings.providers.priority")} note={t("settings.providers.priorityNote")} />
             <DndContext
+                accessibility={accessibility}
                 sensors={sensors}
                 collisionDetection={closestCenter}
                 modifiers={[verticalOnly]}
@@ -222,6 +244,7 @@ function PriorityRow({ id, choice: c, rank }: { id: string; choice: ModelChoice;
     const t = useT();
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
         id,
+        attributes: { roleDescription: t("settings.providers.reorderRole") },
     });
     const fault = c.provider.faults?.[c.model.id];
     const recover = async () => {
