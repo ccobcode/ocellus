@@ -1,6 +1,6 @@
 {
     "name": "ocellus",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "private": true,
     "type": "module",
     "description": "Ocellus: a self-hosted security audit and continuous verification platform where a team of AI experts works each target organization's workspace.",
