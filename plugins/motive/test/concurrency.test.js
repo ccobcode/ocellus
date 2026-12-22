@@ -36,8 +36,8 @@ test("events written at once from two processes get unique, gapless sequence num
 test("nodes created at once from two processes get unique, consecutive short codes", async (t) => {
     const { a, b } = await twoProcesses(t);
     const ids = await Promise.all([
-        ...range(10).map((i) => a.createKnowledge({ claim: `A ${i}`, createdBy: USER })),
-        ...range(10).map((i) => b.createKnowledge({ claim: `B ${i}`, createdBy: USER })),
+        ...range(10).map((i) => a.createLibrary({ claim: `A ${i}`, createdBy: USER })),
+        ...range(10).map((i) => b.createLibrary({ claim: `B ${i}`, createdBy: USER })),
     ]);
     const codes = await Promise.all(ids.map((id) => a.codeOf(id)));
     assert.deepEqual(

@@ -1,4 +1,4 @@
-// 记录检索: Motive 自有五类记录 (goal / knowledge / log / hypothesis / task) 走详情表检索;
+// 记录检索: Motive 自有五类记录 (goal / library / log / hypothesis / task) 走详情表检索;
 // 漏洞与资源作为 graph_nodes 桩节点仅供 @ 引用检索, 资源密码永不存储于本库.
 import { nodeLabel, nodeSummary } from "./content.js";
 
@@ -8,7 +8,7 @@ const PAYLOAD_VALUES =
 
 const RECORDS = {
     goal: { table: "goals", fields: ["d.title", "d.remark", "d.finish_summary", "d.closed_reason"] },
-    knowledge: { table: "knowledge", fields: ["d.claim", "d.source_reason", "d.status_reason"] },
+    library: { table: "library", fields: ["d.claim", "d.source_reason", "d.status_reason"] },
     log: { table: "logs", fields: ["d.summary", "d.body"] },
     hypothesis: { table: "hypotheses", fields: ["d.claim", "d.reason", "d.refute_if"] },
     task: {
@@ -33,7 +33,7 @@ const RECORDS = {
 };
 
 /** Motive 自身向会话暴露 <type>_search / <type>_get 的记录类型 (漏洞与资源归 Ocellus). */
-export const RECORD_TYPES = ["goal", "knowledge", "log", "hypothesis", "task"];
+export const RECORD_TYPES = ["goal", "library", "log", "hypothesis", "task"];
 
 export const SEARCH_SCHEMA = {
     type: "object",
@@ -53,7 +53,7 @@ export const SEARCH_SCHEMA = {
         include_cold: {
             type: "boolean",
             description:
-                "Includes cold records in addition to the default active records. Cold records include refuted or superseded knowledge, tasks under closed goals, hypotheses no longer under investigation and logs supporting only those records.",
+                "Includes cold records in addition to the default active records. Cold records include refuted or superseded library entries, tasks under closed goals, hypotheses no longer under investigation and logs supporting only those records.",
         },
     },
     additionalProperties: false,

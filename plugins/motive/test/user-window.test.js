@@ -29,7 +29,7 @@ test("user window sessions cannot write: records, receipts, hypotheses and tasks
     const version = await store.version();
     for (const [name, input] of [
         ["log_create", { quote: "curl -I https://a.test -> 200" }],
-        ["knowledge_create", { claim: "a.test 在线" }],
+        ["library_create", { claim: "a.test 在线" }],
         ["task_finish", { summary: "x" }],
     ])
         await assert.rejects(call(name, input), /no active task/, name);

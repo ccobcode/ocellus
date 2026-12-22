@@ -164,8 +164,8 @@
                 "event_list",
                 "goal_search",
                 "goal_get",
-                "knowledge_search",
-                "knowledge_get",
+                "library_search",
+                "library_get",
                 "log_search",
                 "log_get",
                 "hypothesis_search",
@@ -179,8 +179,8 @@
                 "motive__event_list",
                 "motive__goal_search",
                 "motive__goal_get",
-                "motive__knowledge_search",
-                "motive__knowledge_get",
+                "motive__library_search",
+                "motive__library_get",
                 "motive__log_search",
                 "motive__log_get",
                 "motive__hypothesis_search",
@@ -215,15 +215,15 @@
             "enum": [
                 "task_finish",
                 "asset_link",
-                "knowledge_create",
-                "knowledge_supersede",
-                "knowledge_invalidate",
+                "library_create",
+                "library_supersede",
+                "library_invalidate",
                 "log_create",
                 "motive__task_finish",
                 "motive__asset_link",
-                "motive__knowledge_create",
-                "motive__knowledge_supersede",
-                "motive__knowledge_invalidate",
+                "motive__library_create",
+                "motive__library_supersede",
+                "motive__library_invalidate",
                 "motive__log_create"
             ]
         },
@@ -234,10 +234,10 @@
         "curatorExtraMotiveTool": {
             "type": "string",
             "enum": [
-                "knowledge_merge",
+                "library_merge",
                 "node_remove",
                 "events_clear",
-                "motive__knowledge_merge",
+                "motive__library_merge",
                 "motive__node_remove",
                 "motive__events_clear"
             ]

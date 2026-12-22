@@ -15,6 +15,6 @@ export function lookOf(node) {
     if (node.kind === "log") return { tone: "ink", solid: true };
     const tone = statusTone(node.state, node.kind);
     if (node.kind === "hypothesis") return { tone, solid: node.state === "valid" || node.state === "invalid" };
-    if (node.kind === "knowledge") return { tone, solid: true };
+    if (node.kind === "library") return { tone, solid: true };
     return { tone, solid: node.kind === "goal_review" || !OPEN.has(node.state) };
 }

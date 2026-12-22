@@ -197,7 +197,7 @@ function assignLanes(m) {
         else if (n.kind === "task" || n.kind === "host" || n.kind === "asset") m.lane.set(n.id, goalOr(n.goal));
     }
     for (const n of nodes.values()) {
-        if (n.kind !== "knowledge") continue;
+        if (n.kind !== "library") continue;
         let lane = vote((m.inn.get(n.id) ?? []).filter((r) => r.kind === "produces").map((r) => m.lane.get(r.src)));
         if (lane === NONE) {
             const dispatch = n.by === "session" ? m.sessionDispatch.get(n.byId) : null;
@@ -272,7 +272,7 @@ export const whoLong = (m, by, byId) =>
     by === "session" ? t("who.withSession", { who: whoShort(m, by, byId), id: byId }) : whoShort(m, by, byId);
 
 export function noteOf(m, n) {
-    if (n.kind === "knowledge") {
+    if (n.kind === "library") {
         const conclusions = m.conclOf(n.id);
         if (!conclusions.length) return "";
         const shown = conclusions
@@ -315,7 +315,7 @@ export function isTried(m, n) {
     switch (n.kind) {
         case "goal":
             return n.state === "abandoned";
-        case "knowledge":
+        case "library":
             return n.state === "invalid" || n.state === "superseded";
         case "hypothesis":
             return n.state === "invalid";
@@ -335,7 +335,7 @@ export function isKnown(m, n) {
             return n.state === "valid";
         case "finding":
             return n.state !== FINDING_REFUTED;
-        case "knowledge":
+        case "library":
             return (
                 n.state === "valid" &&
                 (m.citedBy(n.id) >= 2 || m.conclOf(n.id).some((r) => m.nodes.get(r.dst)?.state === "met"))
@@ -372,7 +372,7 @@ export const CATS = {
         cat("now", "goals", (_m, n) => n.kind === "goal" && n.state === "open"),
     ],
     tried: [
-        cat("tried", "invalid", (_m, n) => n.kind === "knowledge" && n.state === "invalid"),
+        cat("tried", "invalid", (_m, n) => n.kind === "library" && n.state === "invalid"),
         cat("tried", "hyp-invalid", (_m, n) => n.kind === "hypothesis" && n.state === "invalid"),
         cat("tried", "failed", (m, n) => n.kind === "task" && isTried(m, n)),
         cat("tried", "abandoned", (_m, n) => n.kind === "goal" && n.state === "abandoned"),
@@ -381,7 +381,7 @@ export const CATS = {
         cat("known", "met", (_m, n) => n.kind === "goal" && n.state === "met"),
         cat("known", "hyp-valid", (_m, n) => n.kind === "hypothesis" && n.state === "valid"),
         cat("known", "findings", (_m, n) => n.kind === "finding" && n.state !== FINDING_REFUTED),
-        cat("known", "relied", (m, n) => n.kind === "knowledge" && isKnown(m, n)),
+        cat("known", "relied", (m, n) => n.kind === "library" && isKnown(m, n)),
     ],
 };
 /** 视角仅统计主图默认展示的节点种类 (MAIN_NODE_KINDS). */
@@ -396,7 +396,7 @@ export const catCards = (m, cat) =>
     [...m.nodes.values()].filter((n) => MAIN_NODE_KINDS.has(n.kind) && cat.test(m, n)).sort((a, b) => b.at - a.at);
 
 // ---------- 列表 ----------
-const VERB = labels("verb", ["goal", "hypothesis", "task", "knowledge", "finding", "resource", "goal_review"]);
+const VERB = labels("verb", ["goal", "hypothesis", "task", "library", "finding", "resource", "goal_review"]);
 /** 按时间倒序组装事件流 (同秒下连接事件排在节点创建前). */
 export function listEvents(m) {
     const events = [];

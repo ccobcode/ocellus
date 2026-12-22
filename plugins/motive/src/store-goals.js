@@ -372,8 +372,8 @@ export const goalMethods = {
             };
         });
     },
-    /** 提交目标收尾结论并标为 met, 建立 knowledge -concludes(holds)-> goal 边并级联收口未完成派发. */
-    async finishGoal(goalID, { summary, knowledgeIDs = [], createdBy = USER_ACTOR, silent = false } = {}) {
+    /** 提交目标收尾结论并标为 met, 建立 library -concludes(holds)-> goal 边并级联收口未完成派发. */
+    async finishGoal(goalID, { summary, libraryIDs = [], createdBy = USER_ACTOR, silent = false } = {}) {
         const cleanSummary = str(summary).trim();
         if (!cleanSummary) throw Object.assign(new Error("summary cannot be empty"), { status: 400 });
         const by =
@@ -402,22 +402,22 @@ export const goalMethods = {
             const why = await this.withTitles(cleanSummary);
             const concludeIDs = [];
             const notes = [];
-            for (const [position, rawRef] of (Array.isArray(knowledgeIDs) ? knowledgeIDs : []).entries()) {
+            for (const [position, rawRef] of (Array.isArray(libraryIDs) ? libraryIDs : []).entries()) {
                 const ref = str(rawRef).trim();
                 if (!ref) continue;
                 const resolved = await fromModel(this, ref);
                 const node = await this.nodeByID(resolved);
                 if (!node) {
-                    notes.push(`knowledge_refs: omitted ${ref} (not found)`);
+                    notes.push(`library_refs: omitted ${ref} (not found)`);
                     continue;
                 }
-                if (node.nodeType !== "knowledge") {
-                    notes.push(`knowledge_refs: omitted ${ref} (type ${node.nodeType}, expected knowledge)`);
+                if (node.nodeType !== "library") {
+                    notes.push(`library_refs: omitted ${ref} (type ${node.nodeType}, expected library)`);
                     continue;
                 }
-                const k = await this.knowledgeByID(node.nodeID);
+                const k = await this.libraryByID(node.nodeID);
                 if (!isValid(k)) {
-                    notes.push(`knowledge_refs: omitted ${ref} (status ${k?.status ?? "invalid"}, expected valid)`);
+                    notes.push(`library_refs: omitted ${ref} (status ${k?.status ?? "invalid"}, expected valid)`);
                     continue;
                 }
                 await this.relate({
@@ -938,17 +938,17 @@ export const goalMethods = {
         });
     },
     /** 返回目标及其名下任务产出的全部有效知识库 (按创建时间倒序). */
-    async goalKnowledge(goalID) {
+    async goalLibrary(goalID) {
         return await Array.fromAsync(
             await this._all(
-                `SELECT DISTINCT k.node_id,k.created_at,k.rowid FROM relations r JOIN knowledge k ON k.workspace_id=$ws AND k.node_id=r.target_node_id
+                `SELECT DISTINCT k.node_id,k.created_at,k.rowid FROM relations r JOIN library k ON k.workspace_id=$ws AND k.node_id=r.target_node_id
              WHERE r.workspace_id=$ws AND r.kind='produces' AND k.status='valid' AND (r.source_node_id=:goal OR r.source_node_id IN (
                  SELECT n.node_id FROM tasks n
                  WHERE n.workspace_id=$ws AND (n.spec->>'goalID')=:goal))
              ORDER BY k.created_at DESC,k.rowid DESC`,
                 { goal: str(goalID) },
             ),
-            async (row) => await this.knowledgeByID(row.node_id),
+            async (row) => await this.libraryByID(row.node_id),
         );
     },
     /** 目标已进入收尾或终态: 阻断新派发启动并催促进行中派发提交结果. */

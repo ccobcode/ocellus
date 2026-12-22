@@ -34,7 +34,7 @@ export const ROUTES = [
     { name: "node", method: "GET", path: "workspaces/{id}/nodes/{node_id}" },
     { name: "workbench", method: "GET", path: "workspaces/{id}/workbench" },
     { name: "events", method: "GET", path: "workspaces/{id}/events" },
-    { name: "knowledge-create", method: "POST", path: "workspaces/{id}/knowledge" },
+    { name: "library-create", method: "POST", path: "workspaces/{id}/library" },
 ];
 
 const text = (value) => String(value ?? "");
@@ -56,7 +56,7 @@ export function nodeView(node, shortID = null) {
         case "log":
             detail = node.body;
             break;
-        case "knowledge":
+        case "library":
             [detail, state] = [node.statusReason, node.status];
             break;
         case "hypothesis":
@@ -385,7 +385,7 @@ export async function taskView(store, task, lookup = null) {
         error: dispatch?.error ?? "",
         end_reason: dispatch?.endReason || dispatch?.error || "",
         blocked_by: await from.relatedIDs(task.nodeID, "blocked_by"),
-        knowledge_refs: await from.relatedIDs(task.nodeID, "basis", "knowledge"),
+        library_refs: await from.relatedIDs(task.nodeID, "basis", "library"),
         session_id: store.sessionOfDispatch(dispatch),
         dispatches: dispatches.length,
         created_at: rfc3339(task.createdAt),
@@ -430,7 +430,7 @@ async function taskIDOfRoute(store, request) {
     return (await store.taskByID(id)) ? id : null;
 }
 
-async function createKnowledge(store, body, request) {
+async function createLibrary(store, body, request) {
     const claim = text(body.claim).trim();
     if (!claim) return failure(400, say(request, "claim must not be empty", "claim不能为空"));
     const logRefs = Array.isArray(body.log_refs) ? body.log_refs : [];
@@ -444,16 +444,16 @@ async function createKnowledge(store, body, request) {
         goalID = resolved;
     }
     const material = text(body.text).trim();
-    const result = await store.recordUserKnowledge({
+    const result = await store.recordUserLibrary({
         claim,
-        summary: text(body.summary).trim() || "Knowledge material recorded by the user",
+        summary: text(body.summary).trim() || "Library material recorded by the user",
         body: material,
         logIDs: logRefs,
         withLog: Boolean(material),
         goalID,
     });
     return ok({
-        knowledge_id: result.knowledgeID,
+        library_id: result.libraryID,
         log_id: result.logID,
         created_by: USER_ACTOR,
         status: "valid",
@@ -463,7 +463,7 @@ async function createKnowledge(store, body, request) {
 async function consolidationView(store, goalID) {
     const record = await store.consolidationOf(goalID);
     return {
-        knowledge: (await store.goalKnowledge(goalID)).length,
+        library: (await store.goalLibrary(goalID)).length,
         sessions: record?.sessions ?? 0,
         requested: Boolean(record?.requestedAt),
         blocker: await store.consolidationBlocker(goalID),
@@ -627,7 +627,7 @@ export function routeHandlers(stores) {
             const body = request.body ?? {};
             const res = await store.finishGoal(goalID, {
                 summary: text(body.summary),
-                knowledgeIDs: Array.isArray(body.knowledge_refs) ? body.knowledge_refs : [],
+                libraryIDs: Array.isArray(body.library_refs) ? body.library_refs : [],
                 createdBy: USER_ACTOR,
             });
             for (const sid of res.stoppedSessions) await stopSession(ctx, sid);
@@ -774,6 +774,6 @@ export function routeHandlers(stores) {
         "goal-consolidate": handle(async (store, _workspaceID, request) => await requestConsolidation(store, request), {
             wakes: true,
         }),
-        "knowledge-create": write(createKnowledge),
+        "library-create": write(createLibrary),
     };
 }

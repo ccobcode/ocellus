@@ -148,21 +148,21 @@ export const eventMethods = {
             return node?.kind === "session" ? node.id : null;
         };
         switch (kind) {
-            case "knowledge.created": {
-                const knowledge = await this.knowledgeByID(nodeID);
+            case "library.created": {
+                const library = await this.libraryByID(nodeID);
                 return compact({
-                    claim: clip(knowledge?.claim, LINE_BYTES),
+                    claim: clip(library?.claim, LINE_BYTES),
                     session_id: await createdBy(nodeID),
                     goal_title: payload.goal_id ? (await this.goalByID(payload.goal_id))?.text : null,
                 });
             }
-            case "knowledge.refuted": {
-                const knowledge = await this.knowledgeByID(nodeID);
+            case "library.refuted": {
+                const library = await this.libraryByID(nodeID);
                 const by = async (relation) =>
                     (await this.relations({ target: nodeID, kind: relation })).map((row) => row.sourceNodeID);
                 return compact({
-                    claim: knowledge?.claim,
-                    reason: knowledge?.statusReason,
+                    claim: library?.claim,
+                    reason: library?.statusReason,
                     refuted_by: await by("refutes"),
                     superseded_by: await by("supersedes"),
                 });
@@ -242,9 +242,9 @@ export const eventMethods = {
         const submissions = await this.submissionsForDispatch(dispatch.nodeID);
         const files = unique(submissions.flatMap((item) => item.payload?.files ?? []));
         const notes = submissions.flatMap((item) => item.payload?.notes ?? []);
-        const knowledge = products.filter((node) => node.nodeType === "knowledge");
+        const library = products.filter((node) => node.nodeType === "library");
         // 过滤后续重交已记录的知识库
-        const recorded = new Set(knowledge.map((item) => claimKey(item.claim)));
+        const recorded = new Set(library.map((item) => claimKey(item.claim)));
         const returned = submissions
             .flatMap((item) => item.payload?.returned ?? [])
             .filter((item) => !recorded.has(claimKey(item.claim)));
@@ -252,7 +252,7 @@ export const eventMethods = {
             await Array.fromAsync(
                 unique(
                     (
-                        await Array.fromAsync(knowledge, async (item) =>
+                        await Array.fromAsync(library, async (item) =>
                             (await this.relations({ source: item.nodeID, kind: "verifies" }))
                                 .filter((relation) => relation.value)
                                 .map((relation) => relation.targetNodeID),
@@ -263,7 +263,7 @@ export const eventMethods = {
             )
         ).filter(Boolean);
         const text = (node) =>
-            node.nodeType === "knowledge"
+            node.nodeType === "library"
                 ? clip(node.claim, PRODUCT_BYTES)
                 : node.nodeType === "resource"
                   ? oneLine(resourceLabel(node))

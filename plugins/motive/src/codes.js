@@ -5,7 +5,7 @@ import { replaceAsync } from "./model.js";
 export const CODE_LETTERS = {
     goal: "g",
     hypothesis: "h",
-    knowledge: "n",
+    library: "n",
     log: "l",
     task: "t",
     finding: "f",

@@ -8,7 +8,7 @@ test("depth strictly keeps direction: forward does not turn to siblings, backwar
     const store = await freshStore();
     t.after(async () => await store.close());
     const actor = { kind: "user", id: "user" };
-    const node = async (claim) => await store.createKnowledge({ claim, createdBy: actor });
+    const node = async (claim) => await store.createLibrary({ claim, createdBy: actor });
     const [a, b, c, d, sibling, otherParent] = await Array.fromAsync(["A", "B", "C", "D", "S", "P"], node);
     const link = async (from, to) =>
         await store.relate({ sourceNodeID: from, kind: "supersedes", targetNodeID: to, createdBy: actor });
@@ -36,7 +36,7 @@ test("depth strictly keeps direction: forward does not turn to siblings, backwar
     await assert.rejects(async () => await queryGraph(store, { node_id: "missing" }), /Node not found/);
 });
 
-test("cold chain: after a goal ends its process records turn cold, folded by default into one goal summary; valid knowledge entries and their logs stay in the hot graph; originals are kept and can be expanded; the summary updates after changes; hypotheses reinvestigated by a new goal turn hot again", async (t) => {
+test("cold chain: after a goal ends its process records turn cold, folded by default into one goal summary; valid library entries and their logs stay in the hot graph; originals are kept and can be expanded; the summary updates after changes; hypotheses reinvestigated by a new goal turn hot again", async (t) => {
     const store = await freshStore();
     t.after(async () => await store.close());
     const actor = { kind: "session", id: 10, role: "planner" };
@@ -61,11 +61,11 @@ test("cold chain: after a goal ends its process records turn cold, folded by def
         status: "succeeded",
         summary: "已核对",
         logs: [{ body: "原文", summary: "观察", kind: "note" }],
-        knowledge: [{ claim: "具体事实", quote_log: 0 }],
+        library: [{ claim: "具体事实", quote_log: 0 }],
     };
     await store.reduceSubmission({ dispatchID, sessionID: 20, submissionID: submission.submission_id }, submission);
-    const [knowledgeEntry] = await store.dispatchKnowledgeIDs(dispatchID);
-    const [logID] = await store.knowledgeLogIDs(knowledgeEntry);
+    const [libraryEntry] = await store.dispatchLibraryIDs(dispatchID);
+    const [logID] = await store.libraryLogIDs(libraryEntry);
     const coldOf = async (id) =>
         (await store._get("SELECT cold FROM graph_nodes WHERE workspace_id=$ws AND node_id=?", id)).cold;
     assert.equal((await queryGraph(store, { overview: true })).folded_nodes, 0, "进行中的目标不折叠");
@@ -73,8 +73,7 @@ test("cold chain: after a goal ends its process records turn cold, folded by def
 
     await updateGoal(store, goal, { status: "met" });
     for (const id of [taskID, hypothesisID]) assert.equal(await coldOf(id), true, id);
-    for (const id of [goal, knowledgeEntry, logID])
-        assert.equal(await coldOf(id), false, "有效的知识库与它的日志是热的");
+    for (const id of [goal, libraryEntry, logID]) assert.equal(await coldOf(id), false, "有效的知识库与它的日志是热的");
     const full = await queryGraph(store, { overview: true, include_cold: true });
     const beforeRead = await store.version();
     const folded = await queryGraph(store, { overview: true });
@@ -83,13 +82,13 @@ test("cold chain: after a goal ends its process records turn cold, folded by def
     assert.equal(digest.id, `digest:${goal}`);
     assert.match(digest.summary, /^Process records for closed goal "目标 1": task 1, hypothesis 1/);
     for (const id of [taskID, hypothesisID]) assert(!folded.nodes.some((n) => n.id === id), id);
-    for (const id of [goal, knowledgeEntry])
+    for (const id of [goal, libraryEntry])
         assert(
             folded.nodes.some((n) => n.id === id),
             id,
         );
     assert(
-        folded.relations.some((r) => r.from === digest.id && r.to === knowledgeEntry && r.type === "produces"),
+        folded.relations.some((r) => r.from === digest.id && r.to === libraryEntry && r.type === "produces"),
         "任务产出知识库的关系接在摘要上",
     );
     const expanded = await queryGraph(store, { overview: true, expand_digest_ids: [digest.id] });
@@ -126,7 +125,7 @@ test("node and relation continuation pages reassemble completely; a version chan
     const actor = { kind: "user", id: "user" };
     const ids = await Array.fromAsync(
         Array.from({ length: 30 }, (_, i) => i),
-        async (i) => await store.createKnowledge({ claim: `N${i}`, createdBy: actor }),
+        async (i) => await store.createLibrary({ claim: `N${i}`, createdBy: actor }),
     );
     for (let i = 1; i < ids.length; i++)
         await store.relate({ sourceNodeID: ids[i - 1], kind: "supersedes", targetNodeID: ids[i], createdBy: actor });
@@ -151,7 +150,7 @@ test("node and relation continuation pages reassemble completely; a version chan
     } while (offset < ids.length || relation_offset < ids.length - 1);
     assert.equal(nodes.size, ids.length);
     assert.equal(relations.size, ids.length - 1);
-    await store.createKnowledge({ claim: "later", createdBy: actor });
+    await store.createLibrary({ claim: "later", createdBy: actor });
     await assert.rejects(
         async () => await graphPage(store, { overview: true, graph_version: version }),
         /graph changed/,
@@ -191,10 +190,10 @@ test("read-only queries derive default task focus without writing or calling the
         createdBy: { kind: "session", id: 10, role: "planner" },
     });
     const key = (await store.dispatchByID(dispatchID)).label;
-    const knowledgeEntry = await store.createKnowledge({ claim: "temporary", createdBy: { kind: "user", id: "user" } });
+    const libraryEntry = await store.createLibrary({ claim: "temporary", createdBy: { kind: "user", id: "user" } });
     const afterWrite = await store.version();
-    const once = JSON.parse(await tool.call(ctx, { node_id: knowledgeEntry }, env));
-    assert.deepEqual(once.focus_node_ids, [knowledgeEntry]);
+    const once = JSON.parse(await tool.call(ctx, { node_id: libraryEntry }, env));
+    assert.deepEqual(once.focus_node_ids, [libraryEntry]);
     const execEnv = { workspace_id: 1, session_id: 71, automator: AUTOMATOR_ACTOR.id, label: key };
     const focused = JSON.parse(await tool.call(ctx, {}, execEnv));
     assert.deepEqual(focused.focus_node_ids, [taskID]);

@@ -192,7 +192,7 @@ export const graphSchema = {
         include_cold: {
             type: "boolean",
             description:
-                "Expands original process records for met or abandoned goals. By default, tasks, reviews, inactive hypotheses, superseded knowledge and their logs are folded into a goal digest.",
+                "Expands original process records for met or abandoned goals. By default, tasks, reviews, inactive hypotheses, superseded library entries and their logs are folded into a goal digest.",
         },
         expand_digest_ids: {
             type: "array",

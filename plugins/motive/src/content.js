@@ -26,7 +26,7 @@ export function nodeContent(node) {
         case "goal":
             description = meta.text ?? meta.summary ?? node.summary ?? node.title;
             break;
-        case "knowledge":
+        case "library":
         case "hypothesis":
             description = meta.claim ?? node.title;
             break;
@@ -84,7 +84,7 @@ export function nodeLabel(node) {
 export function nodeSummary(node) {
     const meta = node.meta ?? node;
     switch (node.nodeType ?? node.kind) {
-        case "knowledge":
+        case "library":
             return text(meta.sourceReason);
         case "finding":
             return text(meta.summary);

@@ -16,7 +16,7 @@ import { GraphPhysics, linkDistance } from "./physics.ts";
 
 /** 一份配置: 目标大, 知识库中等, 其余默认; 三种引用关系各有长短松紧; 目标是车道锚点. */
 const CONFIG = {
-    radius: { goal: 36, knowledge: 26 },
+    radius: { goal: 36, library: 26 },
     defaultRadius: 24,
     links: { basis: [100, 0.6], blocked_by: [140, 0.35], targets: [120, 0.5] },
     defaultLink: [160, 0.15],
@@ -78,7 +78,7 @@ test("drag moves neighbors, release settles, pins and positions survive updates"
     const p = new GraphPhysics(CONFIG);
     const nodes = [
         { key: "a", id: "a", kind: "goal", lane: "a", x: 0, y: 0, z: 0 },
-        { key: "b", id: "b", kind: "knowledge", lane: "a", x: 100, y: 20, z: 20 },
+        { key: "b", id: "b", kind: "library", lane: "a", x: 100, y: 20, z: 20 },
     ];
     const links = [{ source: "a", target: "b", rel: "basis" }];
     p.update(nodes, links);
@@ -147,8 +147,8 @@ test("nodes drift toward their lane anchor's height, nodes without a lane toward
     p.update(
         [
             { key: "goal:g", id: "g", kind: "goal", x: 0, y: -900, z: 0 },
-            { key: "k:1", id: "1", kind: "knowledge", lane: "g", x: 2000, y: 0, z: 0 },
-            { key: "k:2", id: "2", kind: "knowledge", x: -2000, y: -900, z: 0 },
+            { key: "k:1", id: "1", kind: "library", lane: "g", x: 2000, y: 0, z: 0 },
+            { key: "k:2", id: "2", kind: "library", x: -2000, y: -900, z: 0 },
         ],
         [],
     );
@@ -166,7 +166,7 @@ test("all dashed relations attract their endpoints with semantic distances", () 
         p.update(
             [
                 { key: "a", id: "a", kind: "goal", x: 0, y: 0, z: 0 },
-                { key: "b", id: "b", kind: "knowledge", x: 1200, y: 0, z: 0 },
+                { key: "b", id: "b", kind: "library", x: 1200, y: 0, z: 0 },
             ],
             [{ source: "a", target: "b", rel }],
         );
@@ -183,7 +183,7 @@ test("appearance-only updates keep the settled simulation and all effective rela
     const physics = new GraphPhysics(CONFIG);
     const nodes = [
         { key: "a", id: "a", kind: "goal", x: 0, y: 0, z: 0 },
-        { key: "b", id: "b", kind: "knowledge", x: 180, y: 30, z: 0 },
+        { key: "b", id: "b", kind: "library", x: 180, y: 30, z: 0 },
     ];
     const links = [{ source: "a", target: "b", rel: "basis" }];
     physics.update(nodes, links);
@@ -244,7 +244,7 @@ test("a planar simulation keeps every node on z = 0", () => {
     const p = new GraphPhysics({ ...CONFIG, laneKind: undefined, planar: true });
     const nodes = [
         { key: "a", kind: "goal", x: 0, y: 0, z: 0 },
-        { key: "b", kind: "knowledge", x: 40, y: 10, z: 300 },
+        { key: "b", kind: "library", x: 40, y: 10, z: 300 },
         { key: "c", kind: "item", x: -30, y: 25, z: -120 },
     ];
     p.update(nodes, [

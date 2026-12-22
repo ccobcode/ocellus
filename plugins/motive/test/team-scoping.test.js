@@ -56,13 +56,13 @@ test("a team with nothing left to plan no longer holds shared events back with i
 test("cancelling an open reasoning batch keeps the relations written in it and drops only their batch lineage", async (t) => {
     const { a } = await teams(t);
     const goalID = await createGoal(a, "goal", { remark: "- X" });
-    const knowledgeID = await a.createKnowledge({ claim: "a fact", createdBy: USER });
+    const libraryID = await a.createLibrary({ claim: "a fact", createdBy: USER });
     const batch = await a.deliverReasoning({ plannerLabel: "planner", kind: "start" });
     assert.ok(batch?.batchID);
     await a.relate({
         sourceNodeID: goalID,
         kind: "produces",
-        targetNodeID: knowledgeID,
+        targetNodeID: libraryID,
         createdBy: PLANNER,
         sourceReasoningBatchID: batch.batchID,
     });
@@ -70,7 +70,7 @@ test("cancelling an open reasoning batch keeps the relations written in it and d
     await a.cancelReasoning(batch.batchID);
     assert.equal(await a.openReasoning(), null);
     const [relation] = await a.relations({ source: goalID, kind: "produces" });
-    assert.equal(relation.targetNodeID, knowledgeID);
+    assert.equal(relation.targetNodeID, libraryID);
     assert.equal(relation.sourceReasoningBatchID, null);
 });
 

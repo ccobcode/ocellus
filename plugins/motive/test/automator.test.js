@@ -522,29 +522,29 @@ test("pinning: the planner's start_session carries pinned (also when switching t
 /** 把上一批送出的时间往前挪 (假装过了这么多秒). */
 const batches = (actions) => actions.filter((action) => action.type === "send" && /^batch:/.test(action.key));
 
-test("a running task writing a knowledge entry notifies the planner immediately; in-run increments use their own delivery key", async (t) => {
+test("a running task writing a library entry notifies the planner immediately; in-run increments use their own delivery key", async (t) => {
     const store = await workspace(t);
-    await store.emit("knowledge.created", null, "knowledge.created:a");
+    await store.emit("library.created", null, "library.created:a");
     const [first] = batches(await decide(store, { event: { source: "wake" }, sessions: [planner()] }));
     assert.deepEqual(
         eventsIn(await readText(store, first.text))
             .map((event) => event.event)
-            .filter((event) => event === "knowledge.created"),
-        ["knowledge.created"],
+            .filter((event) => event === "library.created"),
+        ["library.created"],
     );
     const busy = planner({ status: "running", phase: "running", round: 3 });
-    await store.emit("knowledge.created", null, "knowledge.created:b");
+    await store.emit("library.created", null, "library.created:b");
     const [again, cut] = batches(await decide(store, { event: { source: "wake" }, sessions: [busy] }));
     assert.equal(again.key, first.key);
     assert.notEqual(cut.key, first.key);
     assert.deepEqual(
         eventsIn(await readText(store, cut.text)).map((event) => event.event),
-        ["knowledge.created"],
+        ["library.created"],
         "插进运行中的一轮的那一次只覆盖新到的事件",
     );
     assert.equal(
         (await store.batchTriggers((await store.openReasoning()).batchID)).filter(
-            (item) => item.triggerKind === "knowledge.created",
+            (item) => item.triggerKind === "library.created",
         ).length,
         2,
     );
@@ -561,8 +561,8 @@ test("wake scope: tasks the planner dispatched wake it when they end, system-ini
     for (const kind of ["task.abandoned", "dispatch.failed", "goal.created", "goal.decided", "resource.changed"])
         assert.equal(await wakesPlanner(store, trigger(kind)), true, kind);
     for (const kind of [
-        "knowledge.created",
-        "knowledge.refuted",
+        "library.created",
+        "library.refuted",
         "finding.created",
         "finding.refuted",
         "resource.created",
@@ -572,13 +572,13 @@ test("wake scope: tasks the planner dispatched wake it when they end, system-ini
     ])
         assert.equal(await wakesPlanner(store, trigger(kind)), true, kind);
     // 用户与执行者写回的知识库都立即投递.
-    const { knowledgeID } = await store.recordUserKnowledge({ claim: "A 成立" });
-    assert.equal(await wakesPlanner(store, trigger("knowledge.created", knowledgeID)), true);
+    const { libraryID } = await store.recordUserLibrary({ claim: "A 成立" });
+    assert.equal(await wakesPlanner(store, trigger("library.created", libraryID)), true);
     await store._run(
         "UPDATE graph_nodes SET created_by_kind='session',created_by_id='41' WHERE workspace_id=$ws AND node_id=?",
-        knowledgeID,
+        libraryID,
     );
-    assert.equal(await wakesPlanner(store, trigger("knowledge.created", knowledgeID)), true);
+    assert.equal(await wakesPlanner(store, trigger("library.created", libraryID)), true);
 });
 
 test("the planner always reuses the current session: past 64K or even 1M it still delivers increments to the same session, leaving compaction to the Harness", async (t) => {
@@ -652,7 +652,7 @@ test("user decisions on tasks: cancel stops the running execution session and wa
 test("PostCompact: report compaction and the current event cursor to the same planner, deduped per compaction event", async (t) => {
     const store = await workspace(t);
     const user = { kind: "user", id: "user" };
-    await store.createKnowledge({ claim: "压缩之前的观察", createdBy: user });
+    await store.createLibrary({ claim: "压缩之前的观察", createdBy: user });
     await fixtureResource(store, { resourceKind: "ssh", title: "测试身份", createdBy: user });
     const handlers = automatorHandlers({ for: () => store });
     const request = {

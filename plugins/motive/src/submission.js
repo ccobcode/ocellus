@@ -5,9 +5,9 @@ import { ID } from "./codes.js";
 import { filterSerial } from "./serial.js";
 import { executes, slotOf } from "./templates.js";
 
-const DOMAIN_ARRAYS = ["logs", "knowledge", "knowledge_updates", "goal_reviews"];
+const DOMAIN_ARRAYS = ["logs", "library", "library_updates", "goal_reviews"];
 /** 含 quote_log 索引的提交项 (指向本次提交 logs 数组的对应下标). */
-const QUOTING = ["knowledge", "knowledge_updates"];
+const QUOTING = ["library", "library_updates"];
 const text = (value) => String(value ?? "").trim();
 const unique = (values) => [...new Set(values)];
 
@@ -67,7 +67,7 @@ export function validateExecutionSubmission(input) {
         if (out[key] !== undefined && !Array.isArray(out[key])) throw new Error(`${key} must be an array`);
         out[key] = (out[key] ?? []).map((item, index) => {
             requireObject(item, `${key}[${index}]`);
-            if (key === "knowledge") delete item.status;
+            if (key === "library") delete item.status;
             rejectUnknownFields(item, submissionSchema.properties[key].items, `${key}[${index}]`);
             if (item.asset_refs !== undefined)
                 item.asset_refs = validateRefs(item.asset_refs, `${key}[${index}].asset_refs`);
@@ -88,22 +88,22 @@ export function validateExecutionSubmission(input) {
                 !(Number.isInteger(item.quote_log) && item.quote_log >= 0 && item.quote_log < out.logs.length)
             )
                 throw new Error(`${key}[${index}].quote_log is not an index into logs in this submission`);
-    for (const [index, knowledge] of out.knowledge.entries()) {
-        requireText(knowledge.claim, `knowledge[${index}].claim`);
-        knowledge.log_refs = validateRefs(knowledge.log_refs, `knowledge[${index}].log_refs`);
-        if (knowledge.hypothesis_ref !== undefined)
-            persistedID(knowledge.hypothesis_ref, `knowledge[${index}].hypothesis_ref`);
+    for (const [index, library] of out.library.entries()) {
+        requireText(library.claim, `library[${index}].claim`);
+        library.log_refs = validateRefs(library.log_refs, `library[${index}].log_refs`);
+        if (library.hypothesis_ref !== undefined)
+            persistedID(library.hypothesis_ref, `library[${index}].hypothesis_ref`);
         for (const relation of ["refutes", "supersedes", "cites"])
-            knowledge[relation] = validateRefs(knowledge[relation], `knowledge[${index}].${relation}`);
-        knowledge.supersedes = knowledge.supersedes.filter((ref) => !knowledge.refutes.includes(ref));
-        if (knowledge.stance !== undefined && !STANCES[knowledge.stance])
-            throw new Error(`knowledge[${index}].stance must be supports or refutes`);
+            library[relation] = validateRefs(library[relation], `library[${index}].${relation}`);
+        library.supersedes = library.supersedes.filter((ref) => !library.refutes.includes(ref));
+        if (library.stance !== undefined && !STANCES[library.stance])
+            throw new Error(`library[${index}].stance must be supports or refutes`);
     }
-    for (const [index, update] of out.knowledge_updates.entries()) {
-        persistedID(update.id, `knowledge_updates[${index}].id`);
+    for (const [index, update] of out.library_updates.entries()) {
+        persistedID(update.id, `library_updates[${index}].id`);
         if (update.status !== "invalid")
-            throw new Error("Existing knowledge can be marked invalid. Its body cannot be edited in place.");
-        update.log_refs = validateRefs(update.log_refs, `knowledge_updates[${index}].log_refs`);
+            throw new Error("An existing library entry can be marked invalid. Its body cannot be edited in place.");
+        update.log_refs = validateRefs(update.log_refs, `library_updates[${index}].log_refs`);
         update.reason = text(update.reason);
     }
     if (
@@ -186,7 +186,7 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
         if (direct && submission.status !== "running")
             dropped.push(`No active dispatch. The outcome (${submission.status}) was not recorded.`);
         const supplement = !direct && !["ready", "running"].includes(dispatch.status);
-        const otherWrites = ["logs", "knowledge", "knowledge_updates", "remaining"];
+        const otherWrites = ["logs", "library", "library_updates", "remaining"];
         const slot = direct ? null : slotOf(dispatch.role);
         if (supplement && !executes(dispatch.role))
             throw new Error(
@@ -226,7 +226,7 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
             updated_at: timestamp,
             session_id: producerSessionID,
         });
-        const ids = { logs: [], knowledge: [], goalReviews: [] };
+        const ids = { logs: [], library: [], goalReviews: [] };
         const softRefs = async (kind, givenRefs, label) =>
             await filterSerial(givenRefs ?? [], async (ref) => {
                 if ((await store.nodeByID(ref))?.nodeType === kind) return true;
@@ -260,8 +260,8 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
         const earlier = new Map(
             (
                 await Array.fromAsync(
-                    direct ? [] : await store.dispatchKnowledgeIDs(dispatchID),
-                    async (id) => await store.knowledgeByID(id),
+                    direct ? [] : await store.dispatchLibraryIDs(dispatchID),
+                    async (id) => await store.libraryByID(id),
                 )
             )
                 .filter((item) => isValid(item))
@@ -269,11 +269,11 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
         );
         const merged = [];
         const returned = [];
-        const hypothesisOf = async (knowledge, label) => {
-            if (knowledge.hypothesis_ref) {
-                if (await store.hypothesisByID(knowledge.hypothesis_ref)) return knowledge.hypothesis_ref;
+        const hypothesisOf = async (library, label) => {
+            if (library.hypothesis_ref) {
+                if (await store.hypothesisByID(library.hypothesis_ref)) return library.hypothesis_ref;
                 notes.push(
-                    `${label}.hypothesis_id: omitted ${knowledge.hypothesis_ref} (${await store.missingText(knowledge.hypothesis_ref, "hypothesis")})`,
+                    `${label}.hypothesis_id: omitted ${library.hypothesis_ref} (${await store.missingText(library.hypothesis_ref, "hypothesis")})`,
                 );
                 return null;
             }
@@ -281,12 +281,12 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
                 return submission.hypothesis_ref;
             return investigated.length === 1 ? investigated[0] : null;
         };
-        for (const [index, knowledge] of submission.knowledge.entries()) {
-            const label = `knowledge[${index}]`;
-            const claim = text(knowledge.claim);
-            const hypothesisID = await hypothesisOf(knowledge, label);
-            const stance = knowledge.stance ?? null;
-            if (stance && !hypothesisID && !knowledge.hypothesis_ref) {
+        for (const [index, library] of submission.library.entries()) {
+            const label = `library[${index}]`;
+            const claim = text(library.claim);
+            const hypothesisID = await hypothesisOf(library, label);
+            const stance = library.stance ?? null;
+            if (stance && !hypothesisID && !library.hypothesis_ref) {
                 if (investigated.length > 1) {
                     returned.push({
                         claim,
@@ -298,33 +298,32 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
                     `${label}.stance: no hypothesis_id and no hypothesis under test. Recorded without a stance.`,
                 );
             }
-            const invalidating = await filterSerial(
-                unique([...knowledge.refutes, ...knowledge.supersedes]),
-                async (id) => isValid(await store.knowledgeByID(id)),
+            const invalidating = await filterSerial(unique([...library.refutes, ...library.supersedes]), async (id) =>
+                isValid(await store.libraryByID(id)),
             );
             if (stance && hypothesisID) {
                 const hypothesis = await store.hypothesisByID(hypothesisID);
                 const basis = (await store.hypothesisBasis(hypothesisID)).filter((id) => !invalidating.includes(id));
-                if (hypothesis.status !== STANCE_STATE[stance] && basis.some((id) => !knowledge.cites.includes(id))) {
+                if (hypothesis.status !== STANCE_STATE[stance] && basis.some((id) => !library.cites.includes(id))) {
                     returned.push({
                         claim,
                         hypothesis_id: hypothesisID,
                         reason: `This claim ${stance} a hypothesis whose current status is ${hypothesis.status}, contrary to that assessment.`,
                         basis: await Array.fromAsync(basis, async (id) => ({
                             id,
-                            claim: clipText((await store.knowledgeByID(id))?.claim, 120),
+                            claim: clipText((await store.libraryByID(id))?.claim, 120),
                         })),
                     });
                     continue;
                 }
             }
-            const logRefs = await logsOf(knowledge, label);
-            const key = claimKey(knowledge.claim);
-            const same = knowledge.supersedes.length ? null : earlier.get(key);
+            const logRefs = await logsOf(library, label);
+            const key = claimKey(library.claim);
+            const same = library.supersedes.length ? null : earlier.get(key);
             let id = same;
             if (same) {
-                const offset = (await store.knowledgeLogIDs(same)).length;
-                const known = new Set(await store.knowledgeLogIDs(same));
+                const offset = (await store.libraryLogIDs(same)).length;
+                const known = new Set(await store.libraryLogIDs(same));
                 await store.addReferences(
                     same,
                     logRefs
@@ -332,27 +331,27 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
                         .map((ref, position) => ({ kind: "log", id: ref, role: "basis", position: offset + position })),
                     by,
                 );
-                merged.push({ claim: knowledge.claim, knowledge_id: same });
+                merged.push({ claim: library.claim, library_id: same });
             } else {
-                id = await store.createKnowledge({
-                    claim: knowledge.claim,
-                    statusReason: knowledge.status_reason,
-                    observedAt: knowledge.observed_at ?? timestamp,
+                id = await store.createLibrary({
+                    claim: library.claim,
+                    statusReason: library.status_reason,
+                    observedAt: library.observed_at ?? timestamp,
                     createdBy,
                     references: logRefs.map((ref, position) => ({ kind: "log", id: ref, role: "basis", position })),
                     sourceSubmissionID: submissionID,
-                    sourceReason: hypothesisID ? "" : text(knowledge.reason),
+                    sourceReason: hypothesisID ? "" : text(library.reason),
                 });
                 earlier.set(key, id);
-                ids.knowledge.push(id);
-                await store.emit("knowledge.created", id);
+                ids.library.push(id);
+                await store.emit("library.created", id);
             }
-            await store.linkAssets(id, knowledge.asset_refs ?? [], by);
+            await store.linkAssets(id, library.asset_refs ?? [], by);
             for (const relation of ["refutes", "supersedes"])
-                for (const oldID of knowledge[relation]) {
-                    const old = await store.knowledgeByID(oldID);
+                for (const oldID of library[relation]) {
+                    const old = await store.libraryByID(oldID);
                     if (!old || !isValid(old)) {
-                        if (knowledge.supersede_required)
+                        if (library.supersede_required)
                             throw new Error(
                                 `${oldID} ${old ? "is invalid or already superseded and cannot be superseded again" : "does not exist"}`,
                             );
@@ -361,10 +360,10 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
                     }
                     const refuting = relation === "refutes";
                     if (!refuting) {
-                        await store._supersedeKnowledge({
+                        await store._supersedeLibrary({
                             newID: id,
                             oldID,
-                            reason: text(knowledge.reason),
+                            reason: text(library.reason),
                             by,
                         });
                         await store._settleHypothesesOf(oldID, timestamp);
@@ -372,10 +371,10 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
                     }
                     await store.update(oldID, {
                         status: "invalid",
-                        status_reason: `Refuted by new knowledge: ${text(knowledge.claim)}`,
+                        status_reason: `Refuted by new library entry: ${text(library.claim)}`,
                         updated_at: timestamp,
                     });
-                    const offset = (await store.knowledgeLogIDs(oldID)).length;
+                    const offset = (await store.libraryLogIDs(oldID)).length;
                     await store.addReferences(
                         oldID,
                         logRefs.map((ref, position) => ({
@@ -386,40 +385,40 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
                         })),
                         by,
                     );
-                    await relate(id, relation, oldID, text(knowledge.reason));
-                    await store.emit("knowledge.refuted", oldID);
+                    await relate(id, relation, oldID, text(library.reason));
+                    await store.emit("library.refuted", oldID);
                     await store._settleHypothesesOf(oldID, timestamp);
                 }
             if (hypothesisID)
                 await store._applyStance({
-                    knowledgeID: id,
+                    libraryID: id,
                     hypothesisID,
                     stance,
                     by,
-                    reason: text(knowledge.reason),
+                    reason: text(library.reason),
                     at: timestamp,
                 });
         }
-        for (const update of submission.knowledge_updates) {
-            const knowledge = await store.knowledgeByID(update.id);
-            if (!knowledge || !isValid(knowledge)) {
-                notes.push(`knowledge_updates: omitted ${update.id} (${knowledge ? "invalid" : "missing"})`);
+        for (const update of submission.library_updates) {
+            const library = await store.libraryByID(update.id);
+            if (!library || !isValid(library)) {
+                notes.push(`library_updates: omitted ${update.id} (${library ? "invalid" : "missing"})`);
                 continue;
             }
-            const logIDs = await logsOf(update, "knowledge_updates");
+            const logIDs = await logsOf(update, "library_updates");
             await store.update(update.id, {
                 status: "invalid",
                 status_reason: text(update.reason),
                 updated_at: timestamp,
             });
-            const offset = (await store.knowledgeLogIDs(update.id)).length;
+            const offset = (await store.libraryLogIDs(update.id)).length;
             await store.addReferences(
                 update.id,
                 logIDs.map((id, position) => ({ kind: "log", id, role: "basis", position: offset + position })),
                 by,
             );
             await store.linkAssets(update.id, update.asset_refs ?? [], by);
-            await store.emit("knowledge.refuted", update.id);
+            await store.emit("library.refuted", update.id);
             await store._settleHypothesesOf(update.id, timestamp);
         }
         for (const review of submission.goal_reviews) {
@@ -457,7 +456,7 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
                     dispatch_id: dispatchID,
                     task_id: dispatch?.taskID ?? null,
                     session_id: producerSessionID,
-                    knowledge_ids: merged.map((item) => item.knowledge_id),
+                    library_ids: merged.map((item) => item.library_id),
                     log_ids: ids.logs,
                     files: submission.files,
                     reviews: ids.goalReviews,
@@ -575,7 +574,7 @@ export const submissionSchema = objectSchema(
                 "Files modified with file tools by the execution session or its children, populated from tool call records",
         },
         hypothesis_ref: idSchema(
-            "Hypothesis tested by this submission's knowledge, used when the record omits hypothesis_ref",
+            "Hypothesis tested by this submission's library entries, used when the record omits hypothesis_ref",
         ),
         logs: arraySchema(
             objectSchema({
@@ -611,7 +610,7 @@ export const submissionSchema = objectSchema(
                 observed_at: { type: "integer" },
             }),
         ),
-        knowledge: arraySchema(
+        library: arraySchema(
             objectSchema(
                 {
                     asset_refs: nodeRefsSchema,
@@ -623,7 +622,7 @@ export const submissionSchema = objectSchema(
                     status_reason: { type: "string" },
                     log_refs: {
                         ...nodeRefsSchema,
-                        description: "IDs of existing logs supporting this knowledge",
+                        description: "IDs of existing logs supporting this library entry",
                     },
                     quote_log: QUOTE_LOG,
                     hypothesis_ref: idSchema(
@@ -641,11 +640,11 @@ export const submissionSchema = objectSchema(
                     },
                     refutes: {
                         ...nodeRefsSchema,
-                        description: "Knowledge records refuted by the new claim and marked invalid",
+                        description: "Library entries refuted by the new claim and marked invalid",
                     },
                     supersedes: {
                         ...nodeRefsSchema,
-                        description: "Knowledge records superseded by the new claim and linked in its revision history",
+                        description: "Library entries superseded by the new claim and linked in its revision history",
                     },
                     supersede_required: { type: "boolean" },
                     reason: { type: "string", description: "Notes on verification or execution" },
@@ -654,11 +653,11 @@ export const submissionSchema = objectSchema(
                 ["claim"],
             ),
         ),
-        knowledge_updates: arraySchema(
+        library_updates: arraySchema(
             objectSchema(
                 {
                     asset_refs: nodeRefsSchema,
-                    id: idSchema("Knowledge record to mark invalid"),
+                    id: idSchema("Library entry to mark invalid"),
                     status: { type: "string", enum: ["invalid"] },
                     log_refs: nodeRefsSchema,
                     quote_log: QUOTE_LOG,

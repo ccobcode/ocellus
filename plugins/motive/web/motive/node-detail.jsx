@@ -60,7 +60,7 @@ const FIELDS = {
         ["protocol", "detail.field.protocol"],
         ["assetID", "detail.field.ocellusID"],
     ],
-    knowledge: [
+    library: [
         ["claim", "detail.field.statement"],
         ["statusReason", "detail.field.statusReason"],
     ],
@@ -358,7 +358,7 @@ function ProofTree({ m, off, node, onSelect }) {
     const tree = build(node.id, 1);
     const none = {
         goal: "detail.proof.noneGoal",
-        knowledge: "detail.proof.noneKnowledge",
+        library: "detail.proof.noneLibrary",
         hypothesis: "detail.proof.noneHypothesis",
         finding: "detail.proof.noneFinding",
     }[node.kind];
@@ -549,7 +549,7 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
             ]);
         }
     }
-    if (node.kind === "knowledge" && note) {
+    if (node.kind === "library" && note) {
         fields.push([t("detail.field.conclusion"), note]);
         const using = goalsUsing(m, node.id);
         if (using > 1) fields.push([t("detail.field.goalsUsing"), String(using)]);
@@ -702,15 +702,15 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
                             <Button
                                 variant="outline"
                                 size="xs"
-                                disabled={goalBusy || Boolean(cons.blocker) || cons.knowledge === 0}
+                                disabled={goalBusy || Boolean(cons.blocker) || cons.library === 0}
                                 title={cons.blocker || undefined}
                                 onClick={() => void consolidateGoal()}
                             >
                                 <Combine />
                                 {cons.requested
                                     ? t("goals.action.consolidating")
-                                    : cons.knowledge > 0
-                                      ? `${t("goals.action.consolidate")} (${cons.knowledge})`
+                                    : cons.library > 0
+                                      ? `${t("goals.action.consolidate")} (${cons.library})`
                                       : t("goals.action.consolidate")}
                             </Button>
                         ) : null}
@@ -866,7 +866,7 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
                     <ArticleMarkdown text={content.body} workspaceID={workspaceID} size="xs" />
                 </Section>
             ) : null}
-            {["goal", "knowledge", "hypothesis", "finding"].includes(node.kind) && m.nodes.has(node.id) ? (
+            {["goal", "library", "hypothesis", "finding"].includes(node.kind) && m.nodes.has(node.id) ? (
                 <ProofTree m={m} off={off} node={model} onSelect={go} />
             ) : null}
             {node.kind === "goal" ? (

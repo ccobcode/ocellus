@@ -6,7 +6,7 @@ export const KIND_LABEL = labels("kind", [
     "host",
     "asset",
     "goal",
-    "knowledge",
+    "library",
     "finding",
     "resource",
     "log",
@@ -16,7 +16,7 @@ export const KIND_LABEL = labels("kind", [
 ]);
 export const kindLabel = (kind) => KIND_LABEL[kind] ?? kind;
 /** Motive 黑板分区的推理与过程记录分类顺序. */
-export const CATEGORIES = ["task", "hypothesis", "knowledge", "log"];
+export const CATEGORIES = ["task", "hypothesis", "library", "log"];
 
 // 主机连接目标, 资产连接它的主机, 主机与资产连接实际引用它们的调查节点; 普通任务的目标归属保存在业务记录里.
 export const REL_LABEL = labels("rel", [

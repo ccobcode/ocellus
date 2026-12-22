@@ -28,17 +28,17 @@ const edge = (src, rel, dst) => ({
 const data = {
     nodes: [
         node("goal", "g"),
-        node("knowledge", "i"),
+        node("library", "i"),
         node("hypothesis", "h"),
         node("task", "t"),
         node("log", "l"),
         node("goal_review", "r"),
     ],
     edges: [
-        edge(["knowledge", "i"], "verifies", ["hypothesis", "h"]),
-        edge(["task", "t"], "produces", ["knowledge", "i"]),
+        edge(["library", "i"], "verifies", ["hypothesis", "h"]),
+        edge(["task", "t"], "produces", ["library", "i"]),
         edge(["goal_review", "r"], "reviews", ["goal", "g"]),
-        edge(["knowledge", "i"], "basis", ["log", "l"]),
+        edge(["library", "i"], "basis", ["log", "l"]),
     ],
 };
 
@@ -69,7 +69,7 @@ test("selectGraph: by default only trunk kinds and trunk edges with both ends vi
     );
 });
 
-test("highlightByFlow: sources / both / uses each walk depth levels along the drawn direction; tests is knowledge entry → hypothesis; basis materials count as sources", () => {
+test("highlightByFlow: sources / both / uses each walk depth levels along the drawn direction; tests is library entry → hypothesis; basis materials count as sources", () => {
     // t 产出 i, i 支持 g, i 检验 h (i → h), r 审查 g; 线 l → i 标作依据
     const links = [
         { id: "1", source: "t", target: "i", rel: "produces" },
@@ -103,7 +103,7 @@ test("highlightByFlow: sources / both / uses each walk depth levels along the dr
 test("referenceLinks: dashed lines follow the stored direction; a task's basis and investigations are drawn by default", () => {
     const nodes = [
         node("goal", "g"),
-        node("knowledge", "i"),
+        node("library", "i"),
         node("hypothesis", "h"),
         node("task", "t"),
         node("task", "t0"),
@@ -111,18 +111,18 @@ test("referenceLinks: dashed lines follow the stored direction; a task's basis a
     ];
     const visible = new Set(nodes.map((item) => nodeKey(item.kind, item.id)));
     const edges = [
-        { edge_id: "e1", ...edge(["task", "t"], "basis", ["knowledge", "i"]) },
+        { edge_id: "e1", ...edge(["task", "t"], "basis", ["library", "i"]) },
         { edge_id: "e2", ...edge(["task", "t"], "blocked_by", ["task", "t0"]) },
         { edge_id: "e3", ...edge(["task", "t"], "targets", ["hypothesis", "h"]) },
-        { edge_id: "e5", ...edge(["knowledge", "i"], "basis", ["log", "l"]) },
-        { edge_id: "e6", ...edge(["task", "t"], "produces", ["knowledge", "i"]) },
+        { edge_id: "e5", ...edge(["library", "i"], "basis", ["log", "l"]) },
+        { edge_id: "e6", ...edge(["task", "t"], "produces", ["library", "i"]) },
     ];
     const drawn = referenceLinks(edges, visible).map((link) => [link.id, link.source, link.target, link.always]);
     assert.deepEqual(drawn, [
-        ["e1", "task:t", "knowledge:i", true],
+        ["e1", "task:t", "library:i", true],
         ["e2", "task:t", "task:t0", false],
         ["e3", "task:t", "hypothesis:h", true],
-        ["e5", "knowledge:i", "log:l", false],
+        ["e5", "library:i", "log:l", false],
     ]);
     // 一端看不见的不画
     assert.deepEqual(
@@ -131,18 +131,18 @@ test("referenceLinks: dashed lines follow the stored direction; a task's basis a
     );
 });
 
-test("referenceLinks: a finding's basis (finding → knowledge entry) is drawn in the stored direction, by default", () => {
-    const nodes = [node("knowledge", "i"), node("finding", "f")];
+test("referenceLinks: a finding's basis (finding → library entry) is drawn in the stored direction, by default", () => {
+    const nodes = [node("library", "i"), node("finding", "f")];
     const visible = new Set(nodes.map((item) => nodeKey(item.kind, item.id)));
-    const edges = [{ edge_id: "b", ...edge(["finding", "f"], "basis", ["knowledge", "i"]) }];
+    const edges = [{ edge_id: "b", ...edge(["finding", "f"], "basis", ["library", "i"]) }];
     assert.deepEqual(
         referenceLinks(edges, visible).map((link) => [link.source, link.target, link.always]),
-        [["finding:f", "knowledge:i", true]],
+        [["finding:f", "library:i", true]],
     );
 });
 
-test("traceLabel: the one-click trace-the-whole-chain button is named by kind: goal basis, knowledge entry logs, hypothesis tests, other sources", () => {
-    assert.deepEqual(["goal", "knowledge", "hypothesis", "task", "log"].map(traceLabel), [
+test("traceLabel: the one-click trace-the-whole-chain button is named by kind: goal basis, library entry logs, hypothesis tests, other sources", () => {
+    assert.deepEqual(["goal", "library", "hypothesis", "task", "log"].map(traceLabel), [
         "依据",
         "日志",
         "检验",
@@ -158,8 +158,8 @@ test("graphChanges / mergeChanges / changeText: nodes and status changes that ap
     const grown = [
         node("goal", "g", { state: "open" }),
         node("task", "t", { state: "completed" }),
-        node("knowledge", "i1", { state: "valid", meta: { createdAt: 10 } }),
-        node("knowledge", "i2", { state: "valid", meta: { createdAt: 20 } }),
+        node("library", "i1", { state: "valid", meta: { createdAt: 10 } }),
+        node("library", "i2", { state: "valid", meta: { createdAt: 20 } }),
         node("log", "l", { meta: { createdAt: 30 } }),
         node("hypothesis", "h", { state: "undetermined", meta: { createdAt: 5 } }),
     ];
@@ -178,7 +178,7 @@ test("graphChanges / mergeChanges / changeText: nodes and status changes that ap
     );
     assert.deepEqual([third.added.length, third.changed], [0, 1]);
     pill = mergeChanges(pill, third);
-    const labels = { knowledge: "知识库", log: "日志", hypothesis: "假设" };
+    const labels = { library: "知识库", log: "日志", hypothesis: "假设" };
     assert.equal(
         changeText(pill, (kind) => labels[kind]),
         "新增4个 · 知识库2, 假设1, 日志1; 2处状态变化",
@@ -203,9 +203,9 @@ test("connectionsByFlow: in/out direction is independent of reference category; 
 });
 
 test("referenceSprings: material references become weak springs only when both ends are visible; a task pulls toward every hypothesis it investigates", () => {
-    const visible = new Set(["knowledge:i", "log:l"]);
-    assert.deepEqual(referenceSprings(data.edges, data.nodes, visible), [{ source: "knowledge:i", target: "log:l" }]);
-    assert.deepEqual(referenceSprings(data.edges, data.nodes, new Set(["knowledge:i"])), []);
+    const visible = new Set(["library:i", "log:l"]);
+    assert.deepEqual(referenceSprings(data.edges, data.nodes, visible), [{ source: "library:i", target: "log:l" }]);
+    assert.deepEqual(referenceSprings(data.edges, data.nodes, new Set(["library:i"])), []);
     const edges = [
         edge(["task", "t"], "targets", ["hypothesis", "h1"]),
         edge(["task", "t"], "targets", ["hypothesis", "h2"]),
@@ -222,12 +222,12 @@ test("referenceSprings: no relations fabricated from node fields", () => {
     assert.deepEqual(referenceSprings([], nodes, new Set(["goal:g", "task:t"])), []);
 });
 
-test("selectGraph: refutes and supersedes between knowledge entries are drawn as trunk edges; sources and uses split by new → old", () => {
+test("selectGraph: refutes and supersedes between library entries are drawn as trunk edges; sources and uses split by new → old", () => {
     const pair = {
-        nodes: [node("knowledge", "old"), node("knowledge", "new"), node("knowledge", "newer")],
+        nodes: [node("library", "old"), node("library", "new"), node("library", "newer")],
         edges: [
-            edge(["knowledge", "new"], "refutes", ["knowledge", "old"]),
-            edge(["knowledge", "newer"], "supersedes", ["knowledge", "new"]),
+            edge(["library", "new"], "refutes", ["library", "old"]),
+            edge(["library", "newer"], "supersedes", ["library", "new"]),
         ],
     };
     assert.deepEqual(
@@ -264,7 +264,7 @@ test("entering Graph focuses the newest in-progress goal by default, the newest 
     assert.equal(defaultFocusGoal(graph({ id: "d", state: "met", at: 40 }, { id: "o", state: "open", at: 5 })), "o");
     assert.equal(defaultFocusGoal(graph({ id: "x", state: "open", at: 7 }, { id: "y", state: "open", at: 7 })), "y");
     const mixed = graph({ id: "g", state: "open", at: 1 });
-    mixed.nodes.set("i", { id: "i", kind: "knowledge", state: "valid", at: 99 });
+    mixed.nodes.set("i", { id: "i", kind: "library", state: "valid", at: 99 });
     assert.equal(defaultFocusGoal(mixed), "g", "只看目标");
     assert.equal(defaultFocusGoal({ nodes: new Map() }), null);
 });

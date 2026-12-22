@@ -90,9 +90,9 @@ const remainingText = (item) =>
 
 /** task_finish 仅收摘要与剩余项, 误填的过程产物在此映射提示对应写回工具. */
 const RECORD_TOOLS = {
-    knowledge: "knowledge_create",
+    library: "library_create",
     resources: "ocellus__resource_upsert",
-    knowledge_updates: "knowledge_invalidate",
+    library_updates: "library_invalidate",
     findings: "ocellus__finding_create",
 };
 
@@ -105,7 +105,7 @@ export function normalizeFinish(input, { domain = true } = {}) {
         summary,
     };
     if (!domain) {
-        for (const key of ["knowledge", "resources", "remaining"])
+        for (const key of ["library", "resources", "remaining"])
             if (list(source[key]).length) notes.push(`${key} omitted: this task only accepts a summary`);
         return { submission, notes };
     }
@@ -145,24 +145,24 @@ export function normalizeRecords(input) {
         };
     };
     const submission = { status: "running" };
-    submission.knowledge = list(source.knowledge).flatMap((item, index) => {
+    submission.library = list(source.library).flatMap((item, index) => {
         const entry = typeof item === "string" ? { claim: item } : objectOf(item);
         const claim = text(entry.claim);
         if (!claim) {
-            notes.push(`knowledge[${index}] omitted: claim missing`);
+            notes.push(`library[${index}] omitted: claim missing`);
             return [];
         }
         const given = text(entry.stance).toLowerCase();
         const stance = STANCE_WORDS[given];
         if (given && !stance)
             notes.push(
-                `knowledge[${index}].stance: unrecognized value ${entry.stance}. Recorded without a stance. Accepted values are supports and refutes.`,
+                `library[${index}].stance: unrecognized value ${entry.stance}. Recorded without a stance. Accepted values are supports and refutes.`,
             );
         const refuted = refs(entry.refutes);
         const superseded = refs(entry.supersedes).filter((id) => {
             if (!refuted.includes(id)) return true;
             notes.push(
-                `knowledge[${index}].supersedes: omitted ${id} because it also appears in refutes and was recorded as refuted`,
+                `library[${index}].supersedes: omitted ${id} because it also appears in refutes and was recorded as refuted`,
             );
             return false;
         });
@@ -179,7 +179,7 @@ export function normalizeRecords(input) {
             },
         ];
     });
-    submission.knowledge_updates = list(source.knowledge_updates).flatMap((item) => {
+    submission.library_updates = list(source.library_updates).flatMap((item) => {
         const entry = objectOf(item);
         if (!text(entry.id)) return [];
         return [{ id: text(entry.id), status: "invalid", reason: text(entry.reason), ...evidence(entry) }];
@@ -205,7 +205,7 @@ export function finishReceipt(receipt) {
     };
 }
 
-const KNOWLEDGE_PROPERTIES = {
+const LIBRARY_PROPERTIES = {
     claim: {
         type: "string",
         minLength: 1,
@@ -215,8 +215,8 @@ const KNOWLEDGE_PROPERTIES = {
         type: "string",
         description: "Verbatim excerpt from a command or output observed in this session that supports the claim",
     },
-    refutes: { ...nodeIDs, description: "IDs of existing knowledge records contradicted by this evidence" },
-    supersedes: { ...nodeIDs, description: "IDs of existing knowledge records that this more accurate claim replaces" },
+    refutes: { ...nodeIDs, description: "IDs of existing library entries contradicted by this evidence" },
+    supersedes: { ...nodeIDs, description: "IDs of existing library entries that this more accurate claim replaces" },
     reason: {
         type: "string",
         description: "How the evidence refutes or supersedes an earlier claim, or supports or refutes the hypothesis",
@@ -261,40 +261,40 @@ const RECORD_LOG_REFS = { ...nodeIDs, description: "IDs of existing logs that su
 
 const WRITE_TOOLS = [
     {
-        name: "knowledge_create",
+        name: "library_create",
         description:
             "Records an observation or conclusion, with optional references to existing logs or a verbatim excerpt.",
-        field: "knowledge",
-        properties: { ...KNOWLEDGE_PROPERTIES, log_refs: RECORD_LOG_REFS },
+        field: "library",
+        properties: { ...LIBRARY_PROPERTIES, log_refs: RECORD_LOG_REFS },
         required: ["claim"],
     },
     {
-        name: "knowledge_supersede",
-        description: "Replaces an existing knowledge record with a more accurate claim and records the reason.",
-        field: "knowledge",
+        name: "library_supersede",
+        description: "Replaces an existing library entry with a more accurate claim and records the reason.",
+        field: "library",
         supersede: true,
         properties: {
-            knowledge_id: { ...nodeID, description: "ID of the knowledge record being replaced" },
-            claim: { ...KNOWLEDGE_PROPERTIES.claim },
+            library_id: { ...nodeID, description: "ID of the library entry being replaced" },
+            claim: { ...LIBRARY_PROPERTIES.claim },
             reason: { type: "string", minLength: 1, description: "Why the new claim supersedes the previous one" },
         },
-        required: ["knowledge_id", "claim", "reason"],
+        required: ["library_id", "claim", "reason"],
     },
     {
-        name: "knowledge_invalidate",
-        description: "Marks an existing knowledge record invalid and records the reason and supporting evidence.",
-        field: "knowledge_updates",
+        name: "library_invalidate",
+        description: "Marks an existing library entry invalid and records the reason and supporting evidence.",
+        field: "library_updates",
         properties: {
-            knowledge_id: { ...nodeID, description: "ID of the knowledge record to mark invalid" },
-            reason: { type: "string", minLength: 1, description: "Why the knowledge record is invalid" },
+            library_id: { ...nodeID, description: "ID of the library entry to mark invalid" },
+            reason: { type: "string", minLength: 1, description: "Why the library entry is invalid" },
             quote: { type: "string", description: "Verbatim tool output supporting the correction" },
             log_refs: RECORD_LOG_REFS,
         },
-        required: ["knowledge_id", "reason"],
+        required: ["library_id", "reason"],
     },
     {
         name: "log_create",
-        description: "Stores verbatim tool output and returns a log ID for use in knowledge records or findings.",
+        description: "Stores verbatim tool output and returns a log ID for use in library entries or findings.",
         field: "logs",
         properties: {
             quote: {
@@ -325,8 +325,8 @@ function writebackTools(stores) {
         async call(ctx, input, env) {
             const { store, identity } = await writerFor(stores, env, ["executor", "recon"], input?.dispatch_id);
             for (const key of required) if (!text(input?.[key])) throw new Error(`${key} cannot be empty`);
-            if (field === "knowledge_updates" && !(await store.knowledgeByID(input.knowledge_id)))
-                throw new Error(await store.missingText(input.knowledge_id, "knowledge"));
+            if (field === "library_updates" && !(await store.libraryByID(input.library_id)))
+                throw new Error(await store.missingText(input.library_id, "library"));
             let submission;
             let notes = [];
             if (field === "logs") {
@@ -347,23 +347,23 @@ function writebackTools(stores) {
                     ? {
                           claim: input.claim,
                           reason: input.reason,
-                          supersedes: [input.knowledge_id],
+                          supersedes: [input.library_id],
                           ...(input.asset_refs !== undefined ? { asset_refs: input.asset_refs } : {}),
                       }
-                    : field === "knowledge_updates"
-                      ? { ...input, id: input.knowledge_id }
+                    : field === "library_updates"
+                      ? { ...input, id: input.library_id }
                       : input;
                 ({ submission, notes } = normalizeRecords({ [field]: [entry] }));
-                if (supersede) submission.knowledge[0].supersede_required = true;
+                if (supersede) submission.library[0].supersede_required = true;
             }
             const receipt = await commit(store, identity, submission, { notes });
             const result = finishReceipt(receipt);
             if (supersede) {
-                const newKnowledgeID = receipt.ids.knowledge[0];
+                const newLibraryID = receipt.ids.library[0];
                 Object.assign(result, {
-                    old_knowledge_id: input.knowledge_id,
-                    new_knowledge_id: newKnowledgeID,
-                    new_revision: (await store.knowledgeByID(newKnowledgeID)).revision,
+                    old_library_id: input.library_id,
+                    new_library_id: newLibraryID,
+                    new_revision: (await store.libraryByID(newLibraryID)).revision,
                 });
             }
             const output = JSON.stringify(result);

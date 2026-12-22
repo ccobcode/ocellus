@@ -3,7 +3,7 @@
 
 export const KIND_NAMES = {
     goal: "目标",
-    knowledge: "知识库",
+    library: "知识库",
     log: "日志",
     hypothesis: "假设",
     task: "任务",
@@ -42,7 +42,7 @@ export const VALIDITY = new Set(["valid", "invalid"]);
 /** 漏洞误报状态 (对齐 apps/server/internal/finding). */
 export const FINDING_REFUTED = "false_positive";
 /** 知识库状态 (新条目仅可为 valid/invalid, superseded 仅由取代关系产生). */
-export const KNOWLEDGE_STATES = new Set(["valid", "invalid", "superseded"]);
+export const LIBRARY_STATES = new Set(["valid", "invalid", "superseded"]);
 export const ACTOR_KINDS = ["session", "user", "automator"];
 export const USER_ACTOR = { kind: "user", id: "user" };
 export const AUTOMATOR_ACTOR = { kind: "automator", id: "motive:automator" };

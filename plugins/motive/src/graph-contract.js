@@ -3,7 +3,7 @@ export const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export const OCELLUS_ID = "ocellus:[a-z_]+:[A-Za-z0-9_.:-]+";
 export const NODE_TYPES = [
     "goal",
-    "knowledge",
+    "library",
     "log",
     "hypothesis",
     "task",
@@ -25,8 +25,8 @@ export const RELATION_RULES = {
     // 域名解析到的 IP (派生进组织的 IP 指回它的域名)
     resolves: [["host", "host"]],
     asset_ref: HOST_ASSET_TYPES.flatMap((src) => RECORD_TYPES.map((type) => [src, type])),
-    context: [["task", "knowledge"]],
-    produces: ["knowledge", "finding", "log", "resource", "goal_review"].flatMap((kind) => [
+    context: [["task", "library"]],
+    produces: ["library", "finding", "log", "resource", "goal_review"].flatMap((kind) => [
         ["task", kind],
         // 删节点时产出链折到目标 (store-write.js 的 remove)
         ["goal", kind],
@@ -35,10 +35,10 @@ export const RELATION_RULES = {
     covers: NODE_TYPES.filter((kind) => kind !== "digest").map((kind) => ["digest", kind]),
     basis: [
         ...["finding"].flatMap((type) => NODE_TYPES.map((other) => [type, other])),
-        ["knowledge", "log"],
-        ["task", "knowledge"],
-        ["hypothesis", "knowledge"],
-        ["finding", "knowledge"],
+        ["library", "log"],
+        ["task", "library"],
+        ["hypothesis", "library"],
+        ["finding", "library"],
         ["resource", "log"],
         // 派生资源凭来源资源取得 (Ocellus 投影)
         ["resource", "resource"],
@@ -46,10 +46,10 @@ export const RELATION_RULES = {
     ],
     blocked_by: [["task", "task"]],
     targets: [["task", "hypothesis"]],
-    concludes: [["knowledge", "goal"]],
-    verifies: [["knowledge", "hypothesis"]],
-    refutes: [["knowledge", "knowledge"]],
-    supersedes: [["knowledge", "knowledge"]],
+    concludes: [["library", "goal"]],
+    verifies: [["library", "hypothesis"]],
+    refutes: [["library", "library"]],
+    supersedes: [["library", "library"]],
 };
 /** 带值的关系与它们的取值. */
 export const RELATION_VALUES = { concludes: ["holds"], verifies: ["supports", "refutes"] };

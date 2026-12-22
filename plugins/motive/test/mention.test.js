@@ -13,27 +13,27 @@ const LONG = `${"很长的说法".repeat(10)}结尾`;
 async function seed(file) {
     const store = await open(file, 7);
     try {
-        const verified = await store.createKnowledge({ claim: "端口 8080 对外开放", createdBy: USER });
+        const verified = await store.createLibrary({ claim: "端口 8080 对外开放", createdBy: USER });
         const log = await store.createLog({
             kind: "note",
             summary: "扫描",
             body: "日志正文 nginx/1.18",
             createdBy: USER,
         });
-        const refuted = await store.createKnowledge({
+        const refuted = await store.createLibrary({
             claim: "服务用的是\n  Nginx 1.18",
             status: "invalid",
             createdBy: USER,
             references: [{ kind: "log", id: log, role: "basis" }],
         });
-        const declared = await store.createKnowledge({ claim: LONG, createdBy: USER });
+        const declared = await store.createLibrary({ claim: LONG, createdBy: USER });
         return { verified, refuted, declared, log };
     } finally {
         await store.close();
     }
 }
 
-test("knowledge entry @ references: the manifest declares knowledge, clicking opens node details; search matches the statement, newest first, honoring limit; resolve reads a list of keys, giving only statement and status and leaving out the unreadable", async (t) => {
+test("library entry @ references: the manifest declares library, clicking opens node details; search matches the statement, newest first, honoring limit; resolve reads a list of keys, giving only statement and status and leaving out the unreadable", async (t) => {
     const plugin = await startPlugin(t);
     const ids = await seed(plugin.db);
     const manifest = await plugin.request("plugin.manifest");
@@ -43,16 +43,16 @@ test("knowledge entry @ references: the manifest declares knowledge, clicking op
         view: "node",
     });
     assert.deepEqual(manifest.agent.mentions[1], {
-        kind: "knowledge",
-        label: { en: "Knowledge", "zh-CN": "知识库" },
+        kind: "library",
+        label: { en: "Library", "zh-CN": "知识库" },
         view: "node",
     });
     assert.ok(manifest.window.views.some((view) => view.key === "node"));
 
     const search = (params) =>
-        plugin.request("mention.search", { kind: "knowledge", query: "", limit: 8, workspace_id: 7, ...params });
+        plugin.request("mention.search", { kind: "library", query: "", limit: 8, workspace_id: 7, ...params });
     const resolveAll = (keys, workspaceID = 7) =>
-        plugin.request("mention.resolve", { kind: "knowledge", keys, workspace_id: workspaceID });
+        plugin.request("mention.resolve", { kind: "library", keys, workspace_id: workspaceID });
     const resolve = async (key, workspaceID = 7) => (await resolveAll([key], workspaceID)).entries[key];
 
     assert.deepEqual((await search()).items, [
@@ -84,7 +84,7 @@ test("knowledge entry @ references: the manifest declares knowledge, clicking op
         query: { limit: "2000" },
     });
     const node = graph.body.data.nodes.find((item) => item.id === ids.refuted);
-    assert.equal(node?.kind, "knowledge");
+    assert.equal(node?.kind, "library");
 
     assert.deepEqual(Object.keys((await resolveAll([ids.verified, "nope", ids.log, ids.refuted])).entries), [
         ids.verified,
@@ -96,7 +96,7 @@ test("knowledge entry @ references: the manifest declares knowledge, clicking op
     await assert.rejects(search({ kind: "unknown" }), /Unknown reference kind unknown/);
 });
 
-test("code @ references (D8): the manifest declares ref and pattern; knowledge entries and logs read by short code, node details open by short code; unrecognized ones error", async (t) => {
+test("code @ references (D8): the manifest declares ref and pattern; library entries and logs read by short code, node details open by short code; unrecognized ones error", async (t) => {
     const plugin = await startPlugin(t);
     const ids = await seed(plugin.db);
     const manifest = await plugin.request("plugin.manifest");
@@ -119,8 +119,8 @@ test("code @ references (D8): the manifest declares ref and pattern; knowledge e
     assert.deepEqual(await byCode("n2"), {
         label: "n2 服务用的是 Nginx 1.18",
         hint: "知识库 · 无效",
-        meta: { status: "invalid", kind: "knowledge", id: ids.refuted },
-        content: "Knowledge n2: 服务用的是 Nginx 1.18\nStatus: Invalid",
+        meta: { status: "invalid", kind: "library", id: ids.refuted },
+        content: "Library n2: 服务用的是 Nginx 1.18\nStatus: Invalid",
     });
     assert.deepEqual((await byCode("l1")).meta, { status: null, kind: "log", id: ids.log });
     assert.deepEqual(
@@ -154,7 +154,7 @@ test("plugin callbacks to host capabilities (capability.call) carry the id of th
     };
     const created = await plugin.request(
         "http.handle",
-        { route: "knowledge-create", method: "POST", path_values: { id: "7" }, body: { claim: "库在 10.0.0.5 上" } },
+        { route: "library-create", method: "POST", path_values: { id: "7" }, body: { claim: "库在 10.0.0.5 上" } },
         caps,
     );
     assert.equal(created.status, 200);
@@ -169,7 +169,7 @@ test("a host call that commits writes reports data.changed before answering, so 
     const caps = async () => null;
     const created = await plugin.request(
         "http.handle",
-        { route: "knowledge-create", method: "POST", path_values: { id: "7" }, body: { claim: "库在 10.0.0.6 上" } },
+        { route: "library-create", method: "POST", path_values: { id: "7" }, body: { claim: "库在 10.0.0.6 上" } },
         caps,
     );
     assert.equal(created.status, 200);
@@ -196,7 +196,7 @@ test("per-kind @ references: one each for finding, hypothesis, task, log, resour
     let ids;
     try {
         const goal = await adoptGoal(store, "测试目标");
-        const knowledgeEntry = await store.createKnowledge({ claim: "端口 8080 对外开放", createdBy: USER });
+        const libraryEntry = await store.createLibrary({ claim: "端口 8080 对外开放", createdBy: USER });
         const log = await store.createLog({ kind: "note", summary: "扫描 8080", body: "nginx/1.18", createdBy: USER });
         const resource = await fixtureResource(store, {
             resourceKind: "ssh",
@@ -207,7 +207,7 @@ test("per-kind @ references: one each for finding, hypothesis, task, log, resour
         const finding = await fixtureFinding(store, {
             title: "后台未授权访问",
             summary: "8080 后台不用登录就能进",
-            basisKnowledgeIDs: [knowledgeEntry],
+            basisLibraryIDs: [libraryEntry],
             createdBy: USER,
         });
         const host = await fixtureHost(store, goal, "admin.example.test", {
@@ -227,7 +227,7 @@ test("per-kind @ references: one each for finding, hypothesis, task, log, resour
     const manifest = await plugin.request("plugin.manifest");
     assert.deepEqual(
         manifest.agent.mentions.map((item) => item.kind),
-        ["goal", "knowledge", "finding", "hypothesis", "task", "log", "resource", "host", "asset", "ref"],
+        ["goal", "library", "finding", "hypothesis", "task", "log", "resource", "host", "asset", "ref"],
     );
     assert.ok(manifest.agent.mentions.every((item) => item.view === "node"));
     const search = (kind, query = "") => plugin.request("mention.search", { kind, query, limit: 8, workspace_id: 7 });

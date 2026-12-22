@@ -730,7 +730,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                         severity: String(args.severity ?? ""),
                     },
                     links: await stubLinks(args.asset_refs, nodeID, wsID),
-                    ...(update ? {} : { origin: { actor, refs: { basis: args.knowledge_refs ?? [], concludes: [] } } }),
+                    ...(update ? {} : { origin: { actor, refs: { basis: args.library_refs ?? [], concludes: [] } } }),
                 },
                 update
                     ? status === "false_positive"
@@ -1156,7 +1156,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                 async (st) =>
                     await Array.fromAsync(await st.dispatches(), async (d) => ({
                         title: (await st.taskByID(d.taskID))?.subject ?? "",
-                        basis: (await st.taskBasisKnowledgeIDs(d.taskID)).map((id) => `motive/knowledge:${id}`),
+                        basis: (await st.taskBasisLibraryIDs(d.taskID)).map((id) => `motive/library:${id}`),
                         ...(await st.dispatchView(d.nodeID)),
                     })),
                 wsID,

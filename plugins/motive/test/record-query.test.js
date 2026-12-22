@@ -17,10 +17,7 @@ async function fixture(t) {
         const id = await store._createNode(type, by);
         const columns = {
             goal: ["goals", { title, remark: body, status: "open", created_at: 1, updated_at: 1 }],
-            knowledge: [
-                "knowledge",
-                { claim: title, source_reason: body, status: "valid", created_at: 1, updated_at: 1 },
-            ],
+            library: ["library", { claim: title, source_reason: body, status: "valid", created_at: 1, updated_at: 1 }],
             log: ["logs", { summary: title, body, created_at: 1 }],
             hypothesis: ["hypotheses", { claim: title, reason: body, status: "undetermined", created_at: 1 }],
             task: [
@@ -57,7 +54,7 @@ async function fixture(t) {
 
 test("the five reasoning search kinds share any-keyword search ranked by hits, empty query, and stable paging", async (t) => {
     const { store, seed, call, tools } = await fixture(t);
-    assert.deepEqual(RECORD_TYPES, ["goal", "knowledge", "log", "hypothesis", "task"]);
+    assert.deepEqual(RECORD_TYPES, ["goal", "library", "log", "hypothesis", "task"]);
     for (const type of RECORD_TYPES) {
         const id = await seed(type, "ÄLPHA 标题", "正文 Beta %_keyword");
         await seed(type, "另一个标题", "Beta");
@@ -156,10 +153,10 @@ test("finding and resource stubs are searched by the values in their payload, ne
 
 test("all makes every word a substring hit, where the default lists a record matching any word, most hits first", async (t) => {
     const { store, seed } = await fixture(t);
-    const both = await seed("knowledge", "端口 8080 开放", "");
-    const one = await seed("knowledge", "端口 22 关闭", "");
+    const both = await seed("library", "端口 8080 开放", "");
+    const one = await seed("library", "端口 22 关闭", "");
     const found = async (query, options) =>
-        (await searchRecords(store, "knowledge", { query }, options)).items.map((item) => item.node_id);
+        (await searchRecords(store, "library", { query }, options)).items.map((item) => item.node_id);
     assert.deepEqual(await found("端口 开放"), [both, one]);
     assert.deepEqual(await found("端口 开放", { all: true }), [both]);
     assert.deepEqual(await found("端 8080 放", { all: true }), [both], "each word may be part of a longer word");

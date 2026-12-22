@@ -36,14 +36,14 @@ test("multi-team isolation: two Motive teams in one workspace run independent pl
         /role must be one of cp-recon\/cp-assignee\/cp-auditor in the current team\. Cross-team delegation uses motive__goal_create\./,
     );
 
-    const written = await host.http("knowledge-create", {
+    const written = await host.http("library-create", {
         method: "POST",
         body: { claim: "Shared workspace fact from workspace" },
     });
     assert.equal(written.status, 200);
-    const searchB = await host.toolOf(plannerB)("knowledge_search", { query: "Shared workspace fact" });
+    const searchB = await host.toolOf(plannerB)("library_search", { query: "Shared workspace fact" });
     assert.equal(searchB.items.length, 1);
-    const gotB = await host.toolOf(plannerB)("knowledge_get", { node_id: written.body.data.knowledge_id });
+    const gotB = await host.toolOf(plannerB)("library_get", { node_id: written.body.data.library_id });
     assert.equal(gotB.detail.claim, "Shared workspace fact from workspace");
 
     assert.equal(storeA.plannerReader(), `planner:${teamA.id}`);
@@ -57,7 +57,7 @@ test("standalone external task: assigned Motive team executes a standalone task 
         agents: {
             planner: async () => {},
             assignee: async ({ tool }) => {
-                await tool("knowledge_create", { claim: "Verified standalone task result on disk" });
+                await tool("library_create", { claim: "Verified standalone task result on disk" });
                 await tool("task_finish", { summary: "Completed standalone check cleanly", remaining: [] });
             },
         },

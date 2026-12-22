@@ -107,7 +107,7 @@ export const ocellusAPI = (p, q) => {
             images: [],
             containers: [],
         };
-    // Motive's Graph: a goal with its host, and a task in it that produced a piece of knowledge
+    // Motive's Graph: a goal with its host, and a task in it that produced a library entry
     if (p === "/api/v1/plugins/motive/workspaces/101/graph")
         return {
             version: "1",
@@ -123,7 +123,7 @@ export const ocellusAPI = (p, q) => {
                     created_at: 1764300200,
                     meta: { spec: JSON.stringify({ goalID: "g1" }) },
                 },
-                { kind: "knowledge", id: "k1", title: "Admin panel on 8080", state: "valid", created_at: 1764300300 },
+                { kind: "library", id: "k1", title: "Admin panel on 8080", state: "valid", created_at: 1764300300 },
             ],
             edges: [
                 {
@@ -139,7 +139,7 @@ export const ocellusAPI = (p, q) => {
                     source_node_type: "task",
                     source_node_id: "t1",
                     rel: "produces",
-                    target_node_type: "knowledge",
+                    target_node_type: "library",
                     target_node_id: "k1",
                 },
             ],

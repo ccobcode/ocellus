@@ -1,4 +1,4 @@
-// 整合工具 (knowledge_merge / node_remove / events_clear, 归属 curator): 单事务内提交改动与事件.
+// 整合工具 (library_merge / node_remove / events_clear, 归属 curator): 单事务内提交改动与事件.
 import { json, nodeIDs, toolScope } from "./scope.js";
 import { refs, text } from "./execution.js";
 import { AUTOMATOR } from "../automator.js";
@@ -8,13 +8,13 @@ const actorOf = (scope) => ({ kind: "session", id: scope.sessionID, ...(scope.ro
 export function consolidationTools(stores) {
     return [
         {
-            name: "knowledge_merge",
+            name: "library_merge",
             description:
-                "Merges duplicate observations, related facts about one subject or conclusions from tested hypotheses into a single knowledge claim. References and source records are linked to the new record. The originals are removed, and an event identifies their replacement for the planner.",
+                "Merges duplicate observations, related facts about one subject or conclusions from tested hypotheses into a single library entry. References and source records are linked to the new record. The originals are removed, and an event identifies their replacement for the planner.",
             schema: {
                 type: "object",
                 properties: {
-                    knowledge_ids: { ...nodeIDs, minItems: 2, description: "IDs of the knowledge records to merge" },
+                    library_ids: { ...nodeIDs, minItems: 2, description: "IDs of the library entries to merge" },
                     claim: {
                         type: "string",
                         minLength: 1,
@@ -22,20 +22,20 @@ export function consolidationTools(stores) {
                     },
                     reason: { type: "string", description: "Why one claim can cover these records" },
                 },
-                required: ["knowledge_ids", "claim"],
+                required: ["library_ids", "claim"],
                 additionalProperties: false,
             },
             readOnly: false,
             async call(_ctx, input, env) {
                 const scope = await toolScope(stores, env);
-                const result = await scope.store.mergeKnowledge({
-                    knowledgeIDs: refs(input.knowledge_ids),
+                const result = await scope.store.mergeLibrary({
+                    libraryIDs: refs(input.library_ids),
                     claim: text(input.claim),
                     reason: text(input.reason),
                     createdBy: actorOf(scope),
                 });
                 const output = json({
-                    knowledge_id: result.knowledgeID,
+                    library_id: result.libraryID,
                     merged: result.merged,
                     ...(result.unchanged ? { note: "Only one valid record remains. No new record was created." } : {}),
                     ...(result.notes.length ? { notes: result.notes } : {}),

@@ -40,15 +40,15 @@ test("native goals: goal lifecycle (create, update, finish with concludes, reope
         [{ name: "automator.wake", args: { automator: "automator", team_id: 2 } }],
     );
 
-    // Prepare knowledge under team 2 and finish goal with concludes ref via short code
-    const kID = await store.createKnowledge({
+    // Prepare a library entry under team 2 and finish goal with concludes ref via short code
+    const kID = await store.createLibrary({
         claim: "JWT alg=none rejected",
         createdBy: { kind: "session", id: "21" },
     });
     const kCode = await store.codeOf(kID);
     await callRoute("goal-finish", {
         path_values: { goal_id: created.code },
-        body: { summary: "JWT validation verified", knowledge_refs: [kCode, "n999"] },
+        body: { summary: "JWT validation verified", library_refs: [kCode, "n999"] },
     });
     assert.equal((await store.goalByID(created.id)).status, "met");
     assert.equal((await store.goalByID(created.id)).finished, true);

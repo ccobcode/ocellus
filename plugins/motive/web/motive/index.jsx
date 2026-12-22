@@ -82,7 +82,7 @@ const kindMark = (kind) =>
 
 export const mentions = {
     goal: { icon: KIND_ICON.goal, Mark: kindMark("goal") },
-    knowledge: { icon: KIND_ICON.knowledge, Mark: kindMark("knowledge") },
+    library: { icon: KIND_ICON.library, Mark: kindMark("library") },
     finding: { icon: KIND_ICON.finding, Mark: kindMark("finding") },
     hypothesis: { icon: FlaskConical, Mark: kindMark("hypothesis") },
     task: { icon: KIND_ICON.task, Mark: kindMark("task") },

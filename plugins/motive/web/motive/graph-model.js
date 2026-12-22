@@ -16,16 +16,7 @@ export const MAIN_RELATIONS = new Set([
     "concludes",
 ]);
 /** 主图默认显示的种类; 其余 (日志, 资源, 审查) 按需展开. */
-export const MAIN_NODE_KINDS = new Set([
-    "host",
-    "asset",
-    "goal",
-    "hypothesis",
-    "task",
-    "knowledge",
-    "finding",
-    "digest",
-]);
+export const MAIN_NODE_KINDS = new Set(["host", "asset", "goal", "hypothesis", "task", "library", "finding", "digest"]);
 
 /** GraphScene 3D 场景配置 (几何体, 半径, 边弹簧 [理想长度, 刚度], 车道锚点种类与色调 token). */
 export const SCENE_CONFIG = {
@@ -36,15 +27,15 @@ export const SCENE_CONFIG = {
         goal: ["octahedron", 30, 0],
         hypothesis: ["tetrahedron", 28, 0],
         task: ["box", 30, 30, 30],
-        knowledge: ["icosahedron", 21, 0],
+        library: ["icosahedron", 21, 0],
         finding: ["dodecahedron", 23, 0],
         resource: ["capsule", 11, 16, 2, 8],
         log: ["box", 32, 10, 12],
         goal_review: ["torus", 15, 4, 6, 24],
     },
-    fallbackShape: "knowledge",
+    fallbackShape: "library",
     scale: { goal: 1.25 },
-    radius: { goal: 36, hypothesis: 34, task: 32, knowledge: 26, finding: 28 },
+    radius: { goal: 36, hypothesis: 34, task: 32, library: 26, finding: 28 },
     defaultRadius: 24,
     links: {
         produces: [100, 0.7],
@@ -146,7 +137,7 @@ export function mergeChanges(pill, { added, changed }) {
     }
     return { counts, changed: (pill?.changed ?? 0) + changed, newest };
 }
-const PILL_ORDER = ["goal", "hypothesis", "task", "knowledge", "finding", "resource", "log", "goal_review"];
+const PILL_ORDER = ["goal", "hypothesis", "task", "library", "finding", "resource", "log", "goal_review"];
 const pillRank = (kind) => (PILL_ORDER.includes(kind) ? PILL_ORDER.indexOf(kind) : PILL_ORDER.length);
 export function changeText(pill, labelOf) {
     const total = [...pill.counts.values()].reduce((sum, n) => sum + n, 0);
@@ -163,7 +154,7 @@ export function changeText(pill, labelOf) {
         .join(t("common.clauseSeparator"));
 }
 
-const TRACE_LABEL = labels("trace", ["goal", "finding", "knowledge", "hypothesis"]);
+const TRACE_LABEL = labels("trace", ["goal", "finding", "library", "hypothesis"]);
 export const traceLabel = (kind) => TRACE_LABEL[kind] ?? t("trace.other");
 
 export const DASHED_RELS = new Set(["basis", "blocked_by", "targets", "context", "asset_ref"]);

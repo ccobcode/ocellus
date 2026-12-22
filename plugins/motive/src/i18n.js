@@ -16,7 +16,7 @@ export function textIn(text, locale) {
 /** 节点种类英文名 (中文见 model.js 的 KIND_NAMES). */
 export const KIND_EN = {
     goal: "Goal",
-    knowledge: "Knowledge",
+    library: "Library",
     log: "Log",
     hypothesis: "Hypothesis",
     task: "Task",

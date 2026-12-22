@@ -476,14 +476,7 @@ test("roles come entirely from the team template; reviewer tools honor explicit 
     const reviewer = raw.roles.find((r) => r.function === "reviewer");
     reviewer.overwrite = true;
     reviewer.overlay = "Research-only editorial instructions.";
-    reviewer.tools = [
-        "SendMessage",
-        "SessionList",
-        "SessionTrace",
-        "graph_chain",
-        "knowledge_get",
-        "goal_review_submit",
-    ];
+    reviewer.tools = ["SendMessage", "SessionList", "SessionTrace", "graph_chain", "library_get", "goal_review_submit"];
     const reg = buildRegistry([raw]);
     const roles = rolesFrom(reg);
     assert.deepEqual(

@@ -159,9 +159,9 @@ const COMMON_MOTIVE_TOOLS = dedup([
 const EXECUTION_MOTIVE_TOOLS = dedup([
     "task_finish",
     "asset_link",
-    "knowledge_create",
-    "knowledge_supersede",
-    "knowledge_invalidate",
+    "library_create",
+    "library_supersede",
+    "library_invalidate",
     "log_create",
     ...COMMON_MOTIVE_TOOLS,
 ]);
@@ -181,7 +181,7 @@ export const SLOT_MOTIVE_TOOLS = {
     recon: EXECUTION_MOTIVE_TOOLS,
     executor: EXECUTION_MOTIVE_TOOLS,
     reviewer: dedup(["goal_review_submit", "asset_link", ...COMMON_MOTIVE_TOOLS]),
-    curator: dedup(["knowledge_merge", "node_remove", "events_clear", ...COMMON_MOTIVE_TOOLS]),
+    curator: dedup(["library_merge", "node_remove", "events_clear", ...COMMON_MOTIVE_TOOLS]),
     writer: COMMON_MOTIVE_TOOLS,
 };
 const SLOT_MOTIVE_SETS = Object.fromEntries(

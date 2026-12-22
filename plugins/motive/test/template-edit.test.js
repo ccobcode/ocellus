@@ -294,7 +294,7 @@ test("keys the page omits on save keep their original values, and saving string 
             ),
         },
     });
-    // 读回检查: Write/Edit 已移除, 而 task_finish 与 knowledge_create 的契约对象在 template.yaml 中被无损保留
+    // 读回检查: Write/Edit 已移除, 而 task_finish 与 library_create 的契约对象在 template.yaml 中被无损保留
     const afterAssignee = registry()
         .templates.get("keep")
         .roles.find((r) => r.name === "keep-assignee");

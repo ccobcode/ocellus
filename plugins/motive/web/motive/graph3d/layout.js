@@ -4,7 +4,7 @@ export const COLUMN_X = [-340, 0, 340];
 export const LANE_GAP = 420;
 const COLUMN = {
     task: 0,
-    knowledge: 1,
+    library: 1,
     finding: 1,
     resource: 1,
     log: 1,

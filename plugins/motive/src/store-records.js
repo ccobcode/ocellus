@@ -1,7 +1,7 @@
 // 记录, 以 Store 的方法混入: 引用 (依据与前置), 主机与资产桩关联, 日志, 知识库 (取代与整合), 假设, 以及漏洞与资源桩读取.
 import {
     GRAPH_ACTOR,
-    KNOWLEDGE_STATES,
+    LIBRARY_STATES,
     OCELLUS_ACTOR,
     STANCE_STATE,
     USER_ACTOR,
@@ -284,8 +284,8 @@ export const recordMethods = {
             )?.task_id ?? null
         );
     },
-    /** 创建知识库条目; 来源提交归属任务时连 task -produces-> knowledge 并携带 sourceReason. */
-    async createKnowledge({
+    /** 创建知识库条目; 来源提交归属任务时连 task -produces-> library 并携带 sourceReason. */
+    async createLibrary({
         claim,
         status = "valid",
         statusReason = "",
@@ -296,14 +296,16 @@ export const recordMethods = {
         sourceReason = "",
     }) {
         return await this._transaction(async () => {
-            if (!createdBy?.id) throw new Error("A knowledge record requires a creator");
+            if (!createdBy?.id) throw new Error("A library entry requires a creator");
             if (createdBy.kind === "session" && slotOf(createdBy.role) === "planner")
-                throw new Error("The planner cannot directly create knowledge records");
-            if (!str(claim).trim()) throw new Error("A knowledge claim cannot be empty");
-            if (!KNOWLEDGE_STATES.has(status) || status === "superseded")
-                throw new Error("New knowledge status must be valid or invalid. Only supersession can set superseded.");
+                throw new Error("The planner cannot directly create library entries");
+            if (!str(claim).trim()) throw new Error("A library entry claim cannot be empty");
+            if (!LIBRARY_STATES.has(status) || status === "superseded")
+                throw new Error(
+                    "New library entry status must be valid or invalid. Only supersession can set superseded.",
+                );
             const id = await this.create(
-                "knowledge",
+                "library",
                 {
                     claim: str(claim).trim(),
                     status,
@@ -330,37 +332,37 @@ export const recordMethods = {
         });
     },
     /** 在归并事务内接上知识库版本链 (取代关系 新 -> 旧); 新条目记修订号, 旧条目只改状态. */
-    async _supersedeKnowledge({ newID, oldID, reason, by }) {
-        const old = await this.knowledgeByID(oldID);
+    async _supersedeLibrary({ newID, oldID, reason, by }) {
+        const old = await this.libraryByID(oldID);
         const newRevision = Number(old.revision) + 1;
         await this.update(newID, { revision: newRevision });
         await this.update(oldID, { status: "superseded" });
         await this.relate({ sourceNodeID: newID, kind: "supersedes", targetNodeID: oldID, ...by, reason });
-        await this.emit("knowledge.superseded", oldID, `knowledge.superseded:${oldID}:${newID}`, {
-            old_knowledge_id: oldID,
+        await this.emit("library.superseded", oldID, `library.superseded:${oldID}:${newID}`, {
+            old_library_id: oldID,
             old_revision: Number(old.revision),
-            new_knowledge_id: newID,
+            new_library_id: newID,
             new_revision: newRevision,
             reason,
         });
         return newRevision;
     },
-    /** 单事务合并多条有效知识库 (拒绝同假设正反冲突): 新条目承接日志与入出关系, 删除源条目并发出 knowledge.merged. */
-    async mergeKnowledge({ knowledgeIDs, claim, reason = "", createdBy }) {
+    /** 单事务合并多条有效知识库 (拒绝同假设正反冲突): 新条目承接日志与入出关系, 删除源条目并发出 library.merged. */
+    async mergeLibrary({ libraryIDs, claim, reason = "", createdBy }) {
         return await this._transaction(async () => {
             const notes = [];
             const heads = [];
-            for (const id of unique(knowledgeIDs.map(str))) {
-                const knowledge = await this.knowledgeByID(id);
-                if (!knowledge) throw new Error(await this.missingText(id, "knowledge"));
-                if (!isValid(knowledge)) {
-                    notes.push(`Omitted ${id} (${knowledge.status === "superseded" ? "superseded" : "invalid"})`);
+            for (const id of unique(libraryIDs.map(str))) {
+                const library = await this.libraryByID(id);
+                if (!library) throw new Error(await this.missingText(id, "library"));
+                if (!isValid(library)) {
+                    notes.push(`Omitted ${id} (${library.status === "superseded" ? "superseded" : "invalid"})`);
                     continue;
                 }
                 heads.push(id);
             }
-            if (!heads.length) throw new Error("No valid knowledge records to merge");
-            if (heads.length === 1) return { knowledgeID: heads[0], merged: [], notes, unchanged: true };
+            if (!heads.length) throw new Error("No valid library entries to merge");
+            if (heads.length === 1) return { libraryID: heads[0], merged: [], notes, unchanged: true };
             const text = str(claim).trim();
             if (!text) throw new Error("claim is required and must cover the source records");
             const marks = heads.map(() => "?").join(",");
@@ -385,23 +387,23 @@ export const recordMethods = {
             const observed = Math.max(
                 ...(await Array.fromAsync(
                     heads,
-                    async (head) => Number((await this.knowledgeByID(head)).observedAt) || 0,
+                    async (head) => Number((await this.libraryByID(head)).observedAt) || 0,
                 )),
             );
             const sources = unique(
                 (
                     await Array.fromAsync(heads, async (head) =>
-                        str((await this.knowledgeByID(head)).sourceReason).trim(),
+                        str((await this.libraryByID(head)).sourceReason).trim(),
                     )
                 ).filter(Boolean),
             );
-            const id = await this.createKnowledge({
+            const id = await this.createLibrary({
                 claim: text,
                 sourceReason: sources.join("; ") || str(reason),
                 observedAt: observed || null,
                 createdBy,
                 references: unique(
-                    (await Array.fromAsync(heads, async (head) => await this.knowledgeLogIDs(head))).flat(),
+                    (await Array.fromAsync(heads, async (head) => await this.libraryLogIDs(head))).flat(),
                 ).map((logID, position) => ({
                     kind: "log",
                     id: logID,
@@ -438,21 +440,21 @@ export const recordMethods = {
                     });
             await this.remove(heads, { by: createdBy });
             await this.emit(
-                "knowledge.merged",
+                "library.merged",
                 id,
-                `knowledge.merged:${id}`,
+                `library.merged:${id}`,
                 { merged: heads, claim: text, reason: str(reason) },
                 createdBy,
             );
-            return { knowledgeID: id, merged: heads, notes, unchanged: false };
+            return { libraryID: id, merged: heads, notes, unchanged: false };
         });
     },
-    /** 用户登记知识库 (带正文时附建 user 日志), 并写入 knowledge.created (携带可选 goal_id). */
-    async recordUserKnowledge({ claim, summary, logIDs = [], withLog = false, body = "", goalID = null }) {
+    /** 用户登记知识库 (带正文时附建 user 日志), 并写入 library.created (携带可选 goal_id). */
+    async recordUserLibrary({ claim, summary, logIDs = [], withLog = false, body = "", goalID = null }) {
         return await this._transaction(async () => {
             const createdBy = USER_ACTOR;
             const logID = withLog ? await this.createLog({ kind: "user", summary, body, createdBy }) : null;
-            const knowledgeID = await this.createKnowledge({
+            const libraryID = await this.createLibrary({
                 claim,
                 createdBy,
                 references: [...logIDs, ...(logID ? [logID] : [])].map((id, position) => ({
@@ -462,25 +464,25 @@ export const recordMethods = {
                     position,
                 })),
             });
-            await this.emit("knowledge.created", knowledgeID, undefined, goalID ? { goal_id: goalID } : null);
-            return { knowledgeID, logID };
+            await this.emit("library.created", libraryID, undefined, goalID ? { goal_id: goalID } : null);
+            return { libraryID, logID };
         });
     },
-    async knowledgeByID(id) {
-        return await this._typedNode("knowledge", id);
+    async libraryByID(id) {
+        return await this._typedNode("library", id);
     },
-    async knowledge() {
-        return await this._typedNodes("knowledge", "ORDER BY d.created_at,d.rowid");
+    async library() {
+        return await this._typedNodes("library", "ORDER BY d.created_at,d.rowid");
     },
-    async knowledgeBySession(sessionID) {
+    async libraryBySession(sessionID) {
         if (!sessionID) return [];
         return await Array.fromAsync(
             await this._all(
-                `SELECT i.node_id FROM knowledge i JOIN graph_nodes g ON g.workspace_id=$ws AND g.node_id=i.node_id
+                `SELECT i.node_id FROM library i JOIN graph_nodes g ON g.workspace_id=$ws AND g.node_id=i.node_id
              WHERE i.workspace_id=$ws AND g.created_by_kind='session' AND g.created_by_id=? ORDER BY i.created_at,i.rowid`,
                 String(sessionID),
             ),
-            async (row) => await this.knowledgeByID(row.node_id),
+            async (row) => await this.libraryByID(row.node_id),
         );
     },
     /** 返回单次派发产出的知识库/漏洞/资源 (常驻专家按派发起止时间窗口截取, 单次串行执行不重叠). */
@@ -491,7 +493,7 @@ export const recordMethods = {
             await Array.fromAsync(
                 await this._all(
                     `SELECT node_id,node_type FROM graph_nodes
-             WHERE workspace_id=$ws AND created_by_kind='session' AND created_by_id=? AND node_type IN ('knowledge','finding','resource')
+             WHERE workspace_id=$ws AND created_by_kind='session' AND created_by_id=? AND node_type IN ('library','finding','resource')
                AND created_at>=to_timestamp(?) AND created_at<=COALESCE(to_timestamp(?),'infinity')
              ORDER BY created_at,rowid`,
                     String(dispatch.residentSessionID),
@@ -509,7 +511,7 @@ export const recordMethods = {
             await Array.fromAsync(
                 await this._all(
                     `SELECT node_id,node_type FROM graph_nodes
-             WHERE workspace_id=$ws AND created_by_kind='session' AND created_by_id=? AND node_type IN ('knowledge','finding','resource')
+             WHERE workspace_id=$ws AND created_by_kind='session' AND created_by_id=? AND node_type IN ('library','finding','resource')
              ORDER BY created_at,rowid`,
                     String(sessionID),
                 ),
@@ -517,26 +519,26 @@ export const recordMethods = {
             )
         ).filter(Boolean);
     },
-    async knowledgeLogIDs(knowledgeID) {
-        return await this.relatedIDs(knowledgeID, "basis", "log");
+    async libraryLogIDs(libraryID) {
+        return await this.relatedIDs(libraryID, "basis", "log");
     },
-    async dispatchKnowledgeIDs(dispatchID) {
+    async dispatchLibraryIDs(dispatchID) {
         return (
             await this._all(
-                `SELECT DISTINCT i.node_id,i.created_at,i.rowid FROM relations r JOIN knowledge i ON i.workspace_id=$ws AND i.node_id=r.target_node_id
+                `SELECT DISTINCT i.node_id,i.created_at,i.rowid FROM relations r JOIN library i ON i.workspace_id=$ws AND i.node_id=r.target_node_id
              JOIN execution_submissions s ON s.workspace_id=$ws AND s.submission_id=r.source_submission_id
              WHERE r.workspace_id=$ws AND r.kind='produces' AND s.dispatch_id=? ORDER BY i.created_at,i.rowid`,
                 dispatchID,
             )
         ).map((row) => row.node_id);
     },
-    async logSupportsKnowledge(logID, knowledgeID) {
-        return (await this.knowledgeLogIDs(knowledgeID)).includes(logID);
+    async logSupportsLibrary(logID, libraryID) {
+        return (await this.libraryLogIDs(libraryID)).includes(logID);
     },
-    async knowledgeOfLog(logID) {
+    async libraryOfLog(logID) {
         return (
             await this._all(
-                `SELECT DISTINCT r.source_node_id id,i.created_at,i.rowid FROM relations r JOIN knowledge i ON i.workspace_id=$ws AND i.node_id=r.source_node_id
+                `SELECT DISTINCT r.source_node_id id,i.created_at,i.rowid FROM relations r JOIN library i ON i.workspace_id=$ws AND i.node_id=r.source_node_id
              WHERE r.workspace_id=$ws AND r.kind='basis' AND r.target_node_id=? ORDER BY i.created_at,i.rowid`,
                 str(logID),
             )
@@ -549,7 +551,7 @@ export const recordMethods = {
         return await this._typedNodes("log", "ORDER BY d.created_at,d.rowid");
     },
     /** 创建假设 (仅 planner 可调); 相同 claimKey 幂等复用已有假设并补连资产. */
-    async createHypothesis({ claim, reason = "", refuteIf, basisKnowledgeIDs = [], assetIDs = [], createdBy }) {
+    async createHypothesis({ claim, reason = "", refuteIf, basisLibraryIDs = [], assetIDs = [], createdBy }) {
         return await this._transaction(async () => {
             if (!this._mayPlan(createdBy)) throw new Error("Only the planner can propose a hypothesis");
             if (!str(claim).trim()) throw new Error("A hypothesis claim cannot be empty");
@@ -573,21 +575,21 @@ export const recordMethods = {
             );
             await this.addReferences(
                 id,
-                basisKnowledgeIDs.map((ref, position) => ({ kind: "knowledge", id: ref, role: "basis", position })),
+                basisLibraryIDs.map((ref, position) => ({ kind: "library", id: ref, role: "basis", position })),
                 { createdBy },
             );
             await this.linkAssets(id, assetIDs, { createdBy });
             return id;
         });
     },
-    async validKnowledgeOf(hypothesisID) {
+    async validLibraryOf(hypothesisID) {
         return await Array.fromAsync(
             await this._all(
-                `SELECT i.node_id FROM relations r JOIN knowledge i ON i.workspace_id=$ws AND i.node_id=r.source_node_id
+                `SELECT i.node_id FROM relations r JOIN library i ON i.workspace_id=$ws AND i.node_id=r.source_node_id
              WHERE r.workspace_id=$ws AND r.target_node_id=? AND r.kind='verifies' AND i.status='valid' ORDER BY i.created_at,i.rowid`,
                 str(hypothesisID),
             ),
-            async (row) => await this.knowledgeByID(row.node_id),
+            async (row) => await this.libraryByID(row.node_id),
         );
     },
     async hypothesesOfClaim(claim) {
@@ -603,7 +605,7 @@ export const recordMethods = {
         const want = Object.keys(STANCE_STATE).find((stance) => STANCE_STATE[stance] === hypothesis?.status);
         if (!want) return [];
         return await this._list(
-            `SELECT r.source_node_id FROM relations r JOIN knowledge k ON k.workspace_id=$ws AND k.node_id=r.source_node_id
+            `SELECT r.source_node_id FROM relations r JOIN library k ON k.workspace_id=$ws AND k.node_id=r.source_node_id
              WHERE r.workspace_id=$ws AND r.kind='verifies' AND r.target_node_id=? AND r.value=? AND k.status='valid' ORDER BY r.created_at,r.rowid`,
             str(hypothesisID),
             want,
@@ -613,11 +615,11 @@ export const recordMethods = {
         await this.update(hypothesisID, { status, updated_at: at ?? now() });
     },
     /** 写入知识库 -> 假设的 verifies 边; stance 为 supports/refutes 时同步更新假设状态并发出事件. */
-    async _applyStance({ knowledgeID, hypothesisID, stance = null, by, reason = "", at = now() }) {
-        const relation = (await this.relations({ source: knowledgeID, target: hypothesisID, kind: "verifies" }))[0];
+    async _applyStance({ libraryID, hypothesisID, stance = null, by, reason = "", at = now() }) {
+        const relation = (await this.relations({ source: libraryID, target: hypothesisID, kind: "verifies" }))[0];
         if (!relation)
             await this.relate({
-                sourceNodeID: knowledgeID,
+                sourceNodeID: libraryID,
                 kind: "verifies",
                 targetNodeID: hypothesisID,
                 value: stance,
@@ -636,12 +638,12 @@ export const recordMethods = {
         await this.emit("hypothesis.changed", hypothesisID, null, { status, basis });
     },
     /** 知识库失效后, 将其检验过且失去全部有效依据的假设回退为 undetermined. */
-    async _settleHypothesesOf(knowledgeID, at = now()) {
+    async _settleHypothesesOf(libraryID, at = now()) {
         const changed = [];
         for (const id of await this._list(
             `SELECT DISTINCT r.target_node_id FROM relations r JOIN hypotheses h ON h.workspace_id=$ws AND h.node_id=r.target_node_id
              WHERE r.workspace_id=$ws AND r.kind='verifies' AND r.source_node_id=? AND h.status!='undetermined'`,
-            str(knowledgeID),
+            str(libraryID),
         )) {
             if ((await this.hypothesisBasis(id)).length) continue;
             await this._setHypothesis(id, "undetermined", at);
@@ -665,8 +667,8 @@ export const recordMethods = {
     async findings() {
         return await this._stubNodes("finding");
     },
-    async findingKnowledgeIDs(findingID) {
-        return await this.relatedIDs(findingID, "basis", "knowledge");
+    async findingLibraryIDs(findingID) {
+        return await this.relatedIDs(findingID, "basis", "library");
     },
     /**
      * 归属本团队的草稿态漏洞: 有明确团队 (自身 team_id 或所属目标) 的归该团队; 无归属的由首个来对账的团队

@@ -10,7 +10,7 @@ import { filterSerial } from "../src/serial.js";
 const PLANNER = { kind: "session", id: 10, role: "planner" };
 const CURATOR = { kind: "session", id: 5, role: "curator" };
 
-/** 目标 goalID 下一件任务 (调查 hypothesisID) 的一次派发, 交了这些端口各一条支持它的知识库, 各带一条日志. 返回 {dispatchID, knowledge}. */
+/** 目标 goalID 下一件任务 (调查 hypothesisID) 的一次派发, 交了这些端口各一条支持它的知识库, 各带一条日志. 返回 {dispatchID, library}. */
 async function work(store, goalID, hypothesisID, ports, sessionID = 21) {
     const { dispatchID } = await store.createTaskWithDispatch({
         goalID,
@@ -30,14 +30,14 @@ async function work(store, goalID, hypothesisID, ports, sessionID = 21) {
         status: "succeeded",
         summary: "扫完了",
         logs: ports.map((port) => ({ body: `${port}/tcp open`, summary: `${port}`, kind: "note" })),
-        knowledge: ports.map((port, index) => ({
+        library: ports.map((port, index) => ({
             claim: `端口 ${port} 开放`,
             quote_log: index,
             stance: "supports",
         })),
     };
     await store.reduceSubmission({ dispatchID, sessionID, submissionID: submission.submission_id }, submission);
-    return { dispatchID, knowledge: await store.dispatchKnowledgeIDs(dispatchID) };
+    return { dispatchID, library: await store.dispatchLibraryIDs(dispatchID) };
 }
 
 /** 目标 1 下一件任务, 交了 count 条支持假设"主机开放常见端口"的知识库. */
@@ -46,13 +46,13 @@ async function seeded(t, count = 2) {
     t.after(async () => await store.close());
     const goalID = await createGoal(store, { title: "目标 1" });
     const hypothesisID = await store.createHypothesis({ claim: "主机开放常见端口", createdBy: PLANNER });
-    const { dispatchID, knowledge } = await work(store, goalID, hypothesisID, [22, 80, 443].slice(0, count), 21);
-    return { store, goalID, hypothesisID, dispatchID, knowledge };
+    const { dispatchID, library } = await work(store, goalID, hypothesisID, [22, 80, 443].slice(0, count), 21);
+    return { store, goalID, hypothesisID, dispatchID, library };
 }
 
 test("consolidation: the new entry takes over logs, tests, conclusions, outputs, and references; old entries are removed with the relations pointing at them; hypotheses stay consistent; the planner is told when a removed entry was used by an in-progress goal", async (t) => {
-    const { store, goalID, hypothesisID, knowledge } = await seeded(t, 3);
-    const [n22, n80, n443] = knowledge;
+    const { store, goalID, hypothesisID, library } = await seeded(t, 3);
+    const [n22, n80, n443] = library;
     const { taskID: cited } = await store.createTaskWithDispatch({
         goalID,
         subject: "看 22 上的服务",
@@ -61,20 +61,20 @@ test("consolidation: the new entry takes over logs, tests, conclusions, outputs,
         role: "assignee",
         spec: { role: "assignee" },
         summary: "看 22 上跑的是什么",
-        basisKnowledgeIDs: [n22],
+        basisLibraryIDs: [n22],
         createdBy: PLANNER,
     });
     const findingID = await fixtureFinding(store, {
         title: "SSH 对外",
         derivationReason: "22 开放",
-        basisKnowledgeIDs: [n22],
+        basisLibraryIDs: [n22],
         createdBy: CURATOR,
     });
     const otherGoal = await createGoal(store, { title: "目标 2" });
     await finishGoal(store, {
         goalID: otherGoal,
         summary: "端口列出来了",
-        knowledgeIDs: [n22, n80],
+        libraryIDs: [n22, n80],
         createdBy: PLANNER,
     });
     assert.deepEqual(
@@ -83,8 +83,8 @@ test("consolidation: the new entry takes over logs, tests, conclusions, outputs,
     );
     const events = await store.eventHead();
 
-    const { knowledgeID: merged, merged: heads } = await store.mergeKnowledge({
-        knowledgeIDs: [n22, n80],
+    const { libraryID: merged, merged: heads } = await store.mergeLibrary({
+        libraryIDs: [n22, n80],
         claim: "主机开放 22 与 80",
         reason: "同一台主机的端口",
         createdBy: CURATOR,
@@ -102,7 +102,7 @@ test("consolidation: the new entry takes over logs, tests, conclusions, outputs,
             "没有关系再指向旧条目",
         );
     }
-    assert.equal((await store.knowledgeLogIDs(merged)).length, 2, "日志取并集");
+    assert.equal((await store.libraryLogIDs(merged)).length, 2, "日志取并集");
     assert.deepEqual(
         (await store.relations({ source: merged, kind: "verifies" })).map((r) => [r.targetNodeID, r.value]),
         [[hypothesisID, "supports"]],
@@ -120,30 +120,30 @@ test("consolidation: the new entry takes over logs, tests, conclusions, outputs,
         "目标收尾的依据跟着改连",
     );
     assert.deepEqual(
-        (await store.goalKnowledge(goalID)).map((item) => item.nodeID),
+        (await store.goalLibrary(goalID)).map((item) => item.nodeID),
         [merged, n443].sort((a, b) => (a === merged ? -1 : b === merged ? 1 : 0)),
         "产出旧条目的提交连到新条目, 目标名下按它认",
     );
-    const merges = (await store.events({ after: events })).filter((event) => event.triggerKind === "knowledge.merged");
+    const merges = (await store.events({ after: events })).filter((event) => event.triggerKind === "library.merged");
     assert.deepEqual(
         merges.map((event) => [event.triggerNodeID, event.payload.merged]),
         [[merged, [n22, n80]]],
         "进行中的目标用到旧条目: 一条事件告诉 planner 换成了哪一条",
     );
     assert.deepEqual(
-        (await searchRecords(store, "knowledge", {})).items.map((item) => item.node_id).sort(),
+        (await searchRecords(store, "library", {})).items.map((item) => item.node_id).sort(),
         [merged, n443].sort(),
     );
     await assert.rejects(
-        async () => await store.mergeKnowledge({ knowledgeIDs: [n22, n443], claim: "再来", createdBy: CURATOR }),
-        /knowledge .* not found/,
+        async () => await store.mergeLibrary({ libraryIDs: [n22, n443], claim: "再来", createdBy: CURATOR }),
+        /library .* not found/,
         "删去的编号不再认得",
     );
 });
 
 test("consolidation: entries that both support and refute the same hypothesis are not merged; when only one valid entry remains it is returned as is; all invalid is an error", async (t) => {
-    const { store, knowledge } = await seeded(t, 2);
-    const [a, b] = knowledge;
+    const { store, library } = await seeded(t, 2);
+    const [a, b] = library;
     const other = await store.createHypothesis({ claim: "80 上是 nginx", createdBy: PLANNER });
     await store.relate({
         sourceNodeID: a,
@@ -160,23 +160,23 @@ test("consolidation: entries that both support and refute the same hypothesis ar
         createdBy: CURATOR,
     });
     await assert.rejects(
-        async () => await store.mergeKnowledge({ knowledgeIDs: [a, b], claim: "合在一起", createdBy: CURATOR }),
+        async () => await store.mergeLibrary({ libraryIDs: [a, b], claim: "合在一起", createdBy: CURATOR }),
         /claims cannot be merged/,
     );
-    assert.equal((await store.knowledgeByID(a)).status, "valid", "整笔回滚");
+    assert.equal((await store.libraryByID(a)).status, "valid", "整笔回滚");
     await store.update(b, { status: "invalid" });
-    const single = await store.mergeKnowledge({ knowledgeIDs: [a, b], claim: "合在一起", createdBy: CURATOR });
-    assert.deepEqual([single.knowledgeID, single.unchanged], [a, true]);
+    const single = await store.mergeLibrary({ libraryIDs: [a, b], claim: "合在一起", createdBy: CURATOR });
+    assert.deepEqual([single.libraryID, single.unchanged], [a, true]);
     assert.match(single.notes[0], /invalid/);
     await store.update(a, { status: "invalid" });
     await assert.rejects(
-        async () => await store.mergeKnowledge({ knowledgeIDs: [a, b], claim: "合在一起", createdBy: CURATOR }),
-        /No valid knowledge records to merge/,
+        async () => await store.mergeLibrary({ libraryIDs: [a, b], claim: "合在一起", createdBy: CURATOR }),
+        /No valid library entries to merge/,
     );
 });
 
 test("consolidation is user-initiated, can be requested any time, one at a time; after the session ends the program deletes nothing on the curator's behalf", async (t) => {
-    const { store, goalID, hypothesisID, dispatchID, knowledge } = await seeded(t, 1);
+    const { store, goalID, hypothesisID, dispatchID, library } = await seeded(t, 1);
     const other = await createGoal(store, { title: "目标 2" });
     const snapshot = (sessions = []) => ({
         event: { source: "wake" },
@@ -195,7 +195,7 @@ test("consolidation is user-initiated, can be requested any time, one at a time;
     const [session] = starts(await decide(store, snapshot()));
     assert.equal(session.label, `consolidate:${goalID}`);
     assert.equal(session.role, "motive:cp-curator");
-    assert.match(session.input, /is in progress\. Its knowledge records are ready for consolidation/);
+    assert.match(session.input, /is in progress\. Its library entries are ready for consolidation/);
     assert.match(session.input, /Tasks for this goal \(\d+\)/);
     assert.match(session.input, /Events received by the planner: \d+/);
     await assert.rejects(
@@ -217,10 +217,7 @@ test("consolidation is user-initiated, can be requested any time, one at a time;
         automator: "motive:automator",
         label: (await store.dispatchByID(dispatchID)).label,
     };
-    assert.equal(
-        JSON.parse(await merge.call({}, { knowledge_ids: knowledge, claim: "x" }, env)).knowledge_id,
-        knowledge[0],
-    );
+    assert.equal(JSON.parse(await merge.call({}, { library_ids: library, claim: "x" }, env)).library_id, library[0]);
 
     const events = await store.eventHead();
     const stopped = [{ label: session.label, session_id: 31, status: "stopped", phase: "none", round: 1 }];
@@ -272,7 +269,7 @@ test("goal page consolidation route: reads the entry count and how many times it
     const read = await routes["goal-consolidation"](ctx, request);
     assert.deepEqual(
         { ...read.body.data, version: undefined },
-        { knowledge: 2, sessions: 0, requested: false, blocker: "", version: undefined },
+        { library: 2, sessions: 0, requested: false, blocker: "", version: undefined },
     );
     const asked = await routes["goal-consolidate"](ctx, request);
     assert.equal(asked.status, 200);
@@ -286,9 +283,9 @@ test("goal page consolidation route: reads the entry count and how many times it
 });
 
 test("node removal: a task is removed with its dispatches, submissions, and sessions that only executed it; its results become outputs of the goal; goal reviews remain readable; other goals' references to removed nodes are removed too and written into the event; removing again changes nothing", async (t) => {
-    const { store, goalID, hypothesisID, dispatchID, knowledge } = await seeded(t, 2);
+    const { store, goalID, hypothesisID, dispatchID, library } = await seeded(t, 2);
     const { taskID } = await store.dispatchByID(dispatchID);
-    const [n22, n80] = knowledge;
+    const [n22, n80] = library;
     const receipt = `${dispatchID}:receipt`;
     // 另一个目标的任务也调查这个假设
     const otherGoal = await createGoal(store, { title: "目标 2" });
@@ -297,7 +294,7 @@ test("node removal: a task is removed with its dispatches, submissions, and sess
     const findingID = await fixtureFinding(store, {
         title: "SSH 对外",
         derivationReason: "22 开放",
-        basisKnowledgeIDs: [n22],
+        basisLibraryIDs: [n22],
         sessionID: 21,
         taskLabel: (await store.dispatchByID(dispatchID)).label,
         createdBy: { kind: "session", id: 21 },
@@ -349,7 +346,7 @@ test("node removal: a task is removed with its dispatches, submissions, and sess
     assert.ok(await store.goalReviewByID(review.nodeID), "目标审查留着");
     assert.equal((await store.goalReviewByID(review.nodeID)).dispatchID, null, "指向删去的派发的列置空");
     assert.deepEqual(
-        (await store.goalKnowledge(goalID)).map((item) => item.nodeID).sort(),
+        (await store.goalLibrary(goalID)).map((item) => item.nodeID).sort(),
         [n22, n80].sort(),
         "结果改由目标产出, 仍在目标名下",
     );
@@ -364,7 +361,7 @@ test("node removal: a task is removed with its dispatches, submissions, and sess
         (await store.relations({ source: goalID, target: n22, kind: "produces" })).length,
         "产出它的提交删去, 改由目标产出",
     );
-    assert.ok((await store.knowledgeLogIDs(n22)).length, "知识库引用的日志留着");
+    assert.ok((await store.libraryLogIDs(n22)).length, "知识库引用的日志留着");
     assert.ok(await store.hypothesisByID(hypothesisID), "没点名的假设留着");
 
     const gone = await store.removeNodes({ nodeIDs: [hypothesisID], reason: "结论已在知识库里", createdBy: curator });
@@ -427,13 +424,13 @@ test("a removed dispatch still running: Automator stops the orphan session; late
             status: "succeeded",
             summary: "扫完了",
             logs: [{ body: "8443/tcp open", summary: "8443", kind: "note" }],
-            knowledge: [{ claim: "端口 8443 开放", quote_log: 0 }],
+            library: [{ claim: "端口 8443 开放", quote_log: 0 }],
         },
     );
     assert.match(late.notes.join("\n"), /This dispatch was removed/);
     assert.equal((await store.submissionByID("late")).dispatchID, null);
     assert.ok(
-        (await store.knowledge()).some((item) => item.claim === "端口 8443 开放"),
+        (await store.library()).some((item) => item.claim === "端口 8443 开放"),
         "产物照收",
     );
 });
@@ -479,9 +476,9 @@ test("host purges a session: its submissions without a dispatch are removed and 
     await store.removeNodes({ nodeIDs: [removed.taskID], createdBy: CURATOR });
     const written = await store.reduceSubmission(
         { dispatchID: removed.dispatchID, sessionID: 99, submissionID: "late-99" },
-        { submission_id: "late-99", status: "running", knowledge: [{ claim: "主机名是 h1" }] },
+        { submission_id: "late-99", status: "running", library: [{ claim: "主机名是 h1" }] },
     );
-    const [knowledgeID] = written.ids.knowledge;
+    const [libraryID] = written.ids.library;
     assert.equal((await store.submissionByID("late-99")).dispatchID, null);
     const handlers = automatorHandlers({ existing: () => store, for: () => store });
     await handlers["session-purged"](
@@ -492,8 +489,8 @@ test("host purges a session: its submissions without a dispatch are removed and 
         },
     );
     assert.equal(await store.submissionByID("late-99"), null, "不挂派发的提交随会话删去");
-    assert.ok(await store.knowledgeByID(knowledgeID), "它写下的知识库留着");
-    assert.equal((await store.nodeByID(knowledgeID)).createdByID, "99", "建立者照旧记着它");
+    assert.ok(await store.libraryByID(libraryID), "它写下的知识库留着");
+    assert.equal((await store.nodeByID(libraryID)).createdByID, "99", "建立者照旧记着它");
 
     const { dispatchID } = await store.createTaskWithDispatch({
         goalID,
@@ -525,21 +522,21 @@ test("provenance notes merge into one: the old entries' notes are deduped and jo
     const by = { kind: "user", id: "user" };
     const [a, b, c] = await Array.fromAsync(
         ["来自 A 文档", "来自 B 实测", "来自 A 文档"],
-        async (note, n) => await store.createKnowledge({ claim: `事实 ${n}`, sourceReason: note, createdBy: by }),
+        async (note, n) => await store.createLibrary({ claim: `事实 ${n}`, sourceReason: note, createdBy: by }),
     );
-    const merged = await store.mergeKnowledge({
-        knowledgeIDs: [a, b, c],
+    const merged = await store.mergeLibrary({
+        libraryIDs: [a, b, c],
         claim: "合起来",
         reason: "同一对象",
         createdBy: by,
     });
-    assert.equal((await store.knowledgeByID(merged.knowledgeID)).sourceReason, "来自 A 文档; 来自 B 实测");
+    assert.equal((await store.libraryByID(merged.libraryID)).sourceReason, "来自 A 文档; 来自 B 实测");
     const [d, e] = await Array.fromAsync(
         ["x", "y"],
-        async (claim) => await store.createKnowledge({ claim, createdBy: by }),
+        async (claim) => await store.createLibrary({ claim, createdBy: by }),
     );
-    const bare = await store.mergeKnowledge({ knowledgeIDs: [d, e], claim: "xy", reason: "同一对象", createdBy: by });
-    assert.equal((await store.knowledgeByID(bare.knowledgeID)).sourceReason, "同一对象");
-    const event = (await store.events({ after: 0 })).findLast((item) => item.triggerKind === "knowledge.merged");
+    const bare = await store.mergeLibrary({ libraryIDs: [d, e], claim: "xy", reason: "同一对象", createdBy: by });
+    assert.equal((await store.libraryByID(bare.libraryID)).sourceReason, "同一对象");
+    const event = (await store.events({ after: 0 })).findLast((item) => item.triggerKind === "library.merged");
     assert.equal(event.payload.reason, "同一对象");
 });

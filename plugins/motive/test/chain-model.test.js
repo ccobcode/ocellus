@@ -69,18 +69,18 @@ const data = {
             },
             by: { kind: "session", id: "1" },
         }),
-        node("knowledge", "i1", {
+        node("library", "i1", {
             state: "invalid",
             at: 40,
             by: { kind: "session", id: "11" },
         }),
-        node("knowledge", "i2", {
+        node("library", "i2", {
             state: "valid",
             meta: {},
             at: 50,
             by: { kind: "session", id: "11" },
         }),
-        node("knowledge", "i3", {
+        node("library", "i3", {
             state: "valid",
             meta: {},
             at: 9,
@@ -91,19 +91,19 @@ const data = {
         node("goal_review", "r", { meta: { goalID: "g2", recommendation: "continue" } }),
     ],
     edges: [
-        edge(["task", "t1"], "produces", ["knowledge", "i1"], 40),
-        edge(["task", "t1"], "produces", ["knowledge", "i2"], 50),
-        edge(["knowledge", "i1"], "verifies", ["hypothesis", "h"], 41),
+        edge(["task", "t1"], "produces", ["library", "i1"], 40),
+        edge(["task", "t1"], "produces", ["library", "i2"], 50),
+        edge(["library", "i1"], "verifies", ["hypothesis", "h"], 41),
         edge(["task", "t1"], "targets", ["hypothesis", "h"], 20),
         edge(["task", "t2"], "blocked_by", ["task", "t1"], 30),
-        edge(["knowledge", "i1"], "basis", ["log", "l1"], 40),
-        edge(["knowledge", "i2"], "refutes", ["knowledge", "i1"], 51),
+        edge(["library", "i1"], "basis", ["log", "l1"], 40),
+        edge(["library", "i2"], "refutes", ["library", "i1"], 51),
         edge(["goal_review", "r"], "reviews", ["goal", "g2"], 70),
     ],
 };
 const m = readGraph(data, { now: 100 });
 
-test("readGraph: produces reads as task → knowledge entry, tests is knowledge entry → hypothesis, refutes is new knowledge entry → old knowledge entry; basis, prerequisite, and investigates read as edges", () => {
+test("readGraph: produces reads as task → library entry, tests is library entry → hypothesis, refutes is new library entry → old library entry; basis, prerequisite, and investigates read as edges", () => {
     const rels = m.rels.map((r) => `${r.kind}:${r.src}>${r.dst}`).sort();
     assert.deepEqual(rels, [
         "basis:i1>l1",
@@ -121,28 +121,25 @@ test("readGraph: produces reads as task → knowledge entry, tests is knowledge 
     assert.equal(m.dispatchesOf.get("t1")[0].started, 21);
 });
 
-test("readGraph: a node's owning goal — the one recorded on a task; a knowledge entry follows the task whose execution produced it or the dispatch of the session that registered it; a hypothesis follows the knowledge entries that test it", () => {
+test("readGraph: a node's owning goal — the one recorded on a task; a library entry follows the task whose execution produced it or the dispatch of the session that registered it; a hypothesis follows the library entries that test it", () => {
     assert.equal(m.lane.get("t1"), "g1");
     assert.equal(m.lane.get("i1"), "g1");
     assert.equal(m.lane.get("i3"), "g2"); // 没有执行边: 登记它的会话 20 的派发 k3 属于任务 t3
     assert.equal(m.lane.get("h"), "g1");
-    const orphan = readGraph({ nodes: [node("knowledge", "x")], edges: [] });
+    const orphan = readGraph({ nodes: [node("library", "x")], edges: [] });
     assert.equal(orphan.lane.get("x"), NONE);
 });
 
-test("finding: belongs to goals via the knowledge entries it is based on; the description states how many knowledge entries it rests on; findings not judged false positive are under settled, false positives under excluded", () => {
+test("finding: belongs to goals via the library entries it is based on; the description states how many library entries it rests on; findings not judged false positive are under settled, false positives under excluded", () => {
     const g = readGraph({
         nodes: [
             node("goal", "g", { state: "open" }),
             node("task", "t", { meta: { spec: JSON.stringify({ goalID: "g" }) } }),
-            node("knowledge", "i", { state: "valid", meta: {} }),
+            node("library", "i", { state: "valid", meta: {} }),
             node("finding", "f", { state: "confirmed", meta: { summary: "摘要" } }),
             node("finding", "old", { state: "false_positive" }),
         ],
-        edges: [
-            edge(["task", "t"], "produces", ["knowledge", "i"]),
-            edge(["finding", "f"], "basis", ["knowledge", "i"]),
-        ],
+        edges: [edge(["task", "t"], "produces", ["library", "i"]), edge(["finding", "f"], "basis", ["library", "i"])],
     });
     assert.equal(g.lane.get("f"), "g");
     assert.equal(g.nodes.get("f").summary, "摘要");
@@ -170,10 +167,10 @@ test("duration: seconds, minutes and seconds, hours and minutes", () => {
     assert.equal(duration(7440), "2小时 4分钟");
 });
 
-test("perspective: now holds in-progress goals and hypotheses and tasks yet to start; excluded holds refuted knowledge entries; settled holds met goals", () => {
+test("perspective: now holds in-progress goals and hypotheses and tasks yet to start; excluded holds refuted library entries; settled holds met goals", () => {
     assert.deepEqual([...lensCards(m, "now")].sort(), ["g1", "h", "t2"]);
     assert.deepEqual([...lensCards(m, "tried")], ["i1"]);
-    assert.equal(isTried(m, { kind: "knowledge", state: "superseded" }), true);
+    assert.equal(isTried(m, { kind: "library", state: "superseded" }), true);
     assert.deepEqual([...lensCards(m, "known")], ["g2"]);
     assert.equal(lensCards(m, "all"), null);
     const ready = CATS.now.find((cat) => cat.id === "ready");
@@ -198,7 +195,7 @@ test("listEvents: newest first; node registrations, dispatch starts and ends, li
     assert.ok(!events.some((e) => e.verb === '连接"产出"'));
 });
 
-test("readGraph: dispatches attach to their task, a review follows its goal, and a log follows the knowledge entries that reference it", () => {
+test("readGraph: dispatches attach to their task, a review follows its goal, and a log follows the library entries that reference it", () => {
     assert.equal(m.dispatchesOf.get("t1")[0].task, "t1");
     assert.equal(m.lane.get("r"), "g2");
     assert.equal(m.lane.get("l1"), "g1");
@@ -207,6 +204,6 @@ test("readGraph: dispatches attach to their task, a review follows its goal, and
 test("laneOrder: in-progress goals first (those with running work at the very front), then met ones, unowned last", () => {
     const order = laneOrder(m, [...m.nodes.keys()]);
     assert.deepEqual(order.slice(0, 2), ["g1", "g2"]);
-    const orphan = readGraph({ nodes: [...data.nodes, node("knowledge", "x")], edges: data.edges });
+    const orphan = readGraph({ nodes: [...data.nodes, node("library", "x")], edges: data.edges });
     assert.equal(laneOrder(orphan, [...orphan.nodes.keys()]).at(-1), NONE);
 });

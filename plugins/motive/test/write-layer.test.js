@@ -36,10 +36,7 @@ test("graph tables change only through create / relate / unrelate / remove", asy
         async () => await store.put("relations", { relation_id: "x" }),
         /created with create or relate/,
     );
-    await assert.rejects(
-        async () => await store.drop("knowledge", { node_id: "x" }),
-        /deleted with unrelate or remove/,
-    );
+    await assert.rejects(async () => await store.drop("library", { node_id: "x" }), /deleted with unrelate or remove/);
     await assert.rejects(
         async () => await store.drop("graph_nodes", { node_id: "x" }),
         /deleted with unrelate or remove/,
@@ -83,19 +80,19 @@ test("no-op writes keep version and skip cold refresh: a patch matching no row, 
     await store.put("planners", { label: "a", sequence: 1 });
     const by = { kind: "user", id: "user" };
     const goal = await createGoal(store, "goal");
-    const knowledge = await store.createKnowledge({ claim: "claim", createdBy: by });
+    const library = await store.createLibrary({ claim: "claim", createdBy: by });
     const hypothesis = await store.createHypothesis({
         claim: "h",
         createdBy: { kind: "session", id: 1, role: "planner" },
     });
-    await store.relate({ sourceNodeID: knowledge, kind: "verifies", targetNodeID: hypothesis, createdBy: by });
+    await store.relate({ sourceNodeID: library, kind: "verifies", targetNodeID: hypothesis, createdBy: by });
     await store.emit("resource.changed", null, "resource.changed:x", { content: "x" });
-    const node = (await store.nodeByID(knowledge)).version;
+    const node = (await store.nodeByID(library)).version;
     const version = await store.version();
     const writes = store.writes;
     assert.equal(await store.patch("planners", { label: "missing" }, { error: "x" }), 0);
     assert.equal(await store.patch("planners", { label: "a" }, { sequence: 1 }), 0);
-    assert.equal(await store.update(knowledge, { claim: "claim", updated_at: 99 }), 0);
+    assert.equal(await store.update(library, { claim: "claim", updated_at: 99 }), 0);
     assert.equal(
         await store.put(
             "planners",
@@ -106,13 +103,13 @@ test("no-op writes keep version and skip cold refresh: a patch matching no row, 
     );
     assert.equal(await store.emit("resource.changed", null, "resource.changed:x", { content: "x" }), false);
     assert.equal(
-        await store.relate({ sourceNodeID: knowledge, kind: "verifies", targetNodeID: hypothesis, createdBy: by }),
+        await store.relate({ sourceNodeID: library, kind: "verifies", targetNodeID: hypothesis, createdBy: by }),
         false,
     );
     assert.equal(await store.update(goal, { title: "goal" }), 0);
     assert.equal(store.writes, writes);
     assert.equal(await store.version(), version);
-    assert.equal((await store.nodeByID(knowledge)).version, node);
+    assert.equal((await store.nodeByID(library)).version, node);
     assert.equal(await store.patch("planners", { label: "a" }, { sequence: 2 }), 1);
     assert.equal(store.writes, writes + 1, "a real change counts once");
 });

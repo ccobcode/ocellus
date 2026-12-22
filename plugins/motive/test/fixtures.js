@@ -56,10 +56,10 @@ export const adoptGoal = async (store, title, fields = {}) => await createGoal(s
 /** 更新或转换原生 Motive 目标状态. */
 export async function updateGoal(store, goalID, patch = {}) {
     const resolved = (await store.refOf(goalID)) ?? goalID;
-    if (patch.kind === "goal.finished" || (patch.status === "met" && (patch.finished || patch.knowledgeIDs?.length))) {
+    if (patch.kind === "goal.finished" || (patch.status === "met" && (patch.finished || patch.libraryIDs?.length))) {
         const res = await store.finishGoal(resolved, {
             summary: patch.finish_summary ?? patch.reason ?? patch.closed_reason ?? "met",
-            knowledgeIDs: patch.knowledgeIDs ?? [],
+            libraryIDs: patch.libraryIDs ?? [],
             createdBy: patch.createdBy ?? { kind: "user", id: "user" },
             silent: Boolean(patch.silent),
         });
@@ -79,11 +79,11 @@ export async function updateGoal(store, goalID, patch = {}) {
 /** 将目标标记为 planner 收尾达成并连上 concludes 依据. */
 export async function finishGoal(
     store,
-    { goalID, summary = "", knowledgeIDs = [], createdBy = { kind: "session", id: "10" } },
+    { goalID, summary = "", libraryIDs = [], createdBy = { kind: "session", id: "10" } },
 ) {
     const res = await store.finishGoal(goalID, {
         summary: summary || "met",
-        knowledgeIDs,
+        libraryIDs,
         createdBy,
     });
     return res.goal;
@@ -203,7 +203,7 @@ export async function fixtureFinding(store, opts = {}) {
                 derivation_reason: String(opts.derivationReason ?? ""),
             },
             links: (opts.assetIDs ?? []).map((id) => ({ kind: "asset_ref", source: id, target: nodeID })),
-            origin: { actor, refs: { basis: opts.basisKnowledgeIDs ?? opts.knowledge_refs ?? [], concludes: [] } },
+            origin: { actor, refs: { basis: opts.basisLibraryIDs ?? opts.library_refs ?? [], concludes: [] } },
         },
         opts.silent
             ? null

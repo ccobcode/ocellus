@@ -36,9 +36,9 @@ export async function wakesPlanner(store, trigger) {
         case "survey.batch":
         case "probe.finished":
         case "artifacts.recorded":
-        case "knowledge.created":
-        case "knowledge.refuted":
-        case "knowledge.superseded":
+        case "library.created":
+        case "library.refuted":
+        case "library.superseded":
         case "finding.created":
         case "finding.refuted":
         case "resource.created":
@@ -469,7 +469,7 @@ async function consolidationActions(store, byLabel) {
             label: next.label,
             role: roleName(await store.slotRole("curator")),
             title: `Consolidation: ${goal.text}`,
-            input: push("knowledge.consolidation", "Consolidate knowledge", {
+            input: push("library.consolidation", "Consolidate library entries", {
                 goal: `@{goal:${next.goalID}}`,
                 body_markdown: await consolidationPrompt(store, next.goalID),
             }),

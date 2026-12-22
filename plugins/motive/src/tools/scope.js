@@ -87,21 +87,21 @@ export function persistedIDs(value, label) {
         throw new Error(`${label} must be an array of node IDs`);
     return [...new Set(value)];
 }
-/** 宽进过滤 knowledge_refs: 仅保留知识库节点, 非知识库项记入 notes 并说明实际类型或关联知识库. */
-export async function knowledgeRefs(store, ids, label = "knowledge_refs") {
+/** 宽进过滤 library_refs: 仅保留知识库节点, 非知识库项记入 notes 并说明实际类型或关联知识库. */
+export async function libraryRefs(store, ids, label = "library_refs") {
     const notes = [];
     const kept = await filterSerial(ids, async (id) => {
         const node = await store.nodeByID(id);
-        if (node?.nodeType === "knowledge") return true;
+        if (node?.nodeType === "library") return true;
         const other = node ? null : await store.kindOfRef(id);
-        if (other) notes.push(`${label}: omitted ${id} (type ${other}, expected knowledge)`);
+        if (other) notes.push(`${label}: omitted ${id} (type ${other}, expected library)`);
         else if (!node) notes.push(`${label}: omitted ${id} (not found)`);
         else if (node.nodeType === "log") {
-            const owners = await store.knowledgeOfLog(id);
+            const owners = await store.libraryOfLog(id);
             notes.push(
-                `${label}: omitted ${id} (log, expected knowledge. ${owners.length ? `Referencing knowledge records: ${owners.join(", ")}` : "No knowledge record references this log yet."})`,
+                `${label}: omitted ${id} (log, expected library. ${owners.length ? `Referencing library entries: ${owners.join(", ")}` : "No library entry references this log yet."})`,
             );
-        } else notes.push(`${label}: omitted ${id} (type ${node.nodeType}, expected knowledge)`);
+        } else notes.push(`${label}: omitted ${id} (type ${node.nodeType}, expected library)`);
         return false;
     });
     return { ids: kept, notes };

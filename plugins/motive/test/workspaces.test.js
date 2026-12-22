@@ -15,19 +15,19 @@ import { createGoal, fixtureResource, fixtureFinding, fixtureHost } from "./fixt
 import { freshStores, writeMark } from "./pg.js";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
-const TABLES = new Set(["graph_nodes", "relations", "knowledge"]);
+const TABLES = new Set(["graph_nodes", "relations", "library"]);
 
 test("scope check: every reference to a workspace table needs its own workspace_id=$ws (left joins in ON), inserts write workspace_id; string literals and other tables do not count", () => {
     const ok = (sql) => assert.deepEqual(scopeProblems(sql, TABLES), [], sql);
     const bad = (sql, pattern) => assert.match(scopeProblems(sql, TABLES).join("; "), pattern, sql);
     ok("SELECT * FROM graph_nodes WHERE workspace_id=$ws AND node_id=?");
     ok("SELECT 1 FROM information_schema.tables WHERE table_name='graph_nodes'");
-    ok("SELECT value FROM jsonb_array_elements_text(?::jsonb) value WHERE value='FROM knowledge'");
+    ok("SELECT value FROM jsonb_array_elements_text(?::jsonb) value WHERE value='FROM library'");
     ok(
         "SELECT r.* FROM relations r JOIN graph_nodes n ON n.workspace_id=$ws AND n.node_id=r.source_node_id WHERE r.workspace_id=$ws",
     );
     ok(
-        'INSERT INTO "knowledge"("workspace_id","node_id") VALUES($ws,?) ON CONFLICT("workspace_id","node_id") DO NOTHING',
+        'INSERT INTO "library"("workspace_id","node_id") VALUES($ws,?) ON CONFLICT("workspace_id","node_id") DO NOTHING',
     );
     ok(
         "DELETE FROM relations WHERE workspace_id=$ws AND EXISTS (SELECT 1 FROM relations o WHERE o.workspace_id=$ws AND o.source_node_id=relations.source_node_id)",
@@ -44,9 +44,9 @@ test("scope check: every reference to a workspace table needs its own workspace_
         "SELECT * FROM relations r WHERE r.workspace_id=$ws AND EXISTS (SELECT 1 FROM relations r WHERE r.kind='x')",
         /r\.workspace_id=\$ws is missing/,
     );
-    bad("SELECT * FROM knowledge k, graph_nodes n WHERE k.workspace_id=$ws", /knowledge is joined with a comma/);
-    bad("INSERT INTO knowledge(node_id) VALUES(?)", /the columns inserted into knowledge lack workspace_id/);
-    bad("UPDATE knowledge SET claim=? WHERE node_id=?", /workspace_id=\$ws is missing for knowledge/);
+    bad("SELECT * FROM library k, graph_nodes n WHERE k.workspace_id=$ws", /library is joined with a comma/);
+    bad("INSERT INTO library(node_id) VALUES(?)", /the columns inserted into library lack workspace_id/);
+    bad("UPDATE library SET claim=? WHERE node_id=?", /workspace_id=\$ws is missing for library/);
 });
 
 test("every SQL text in the source is scoped to the workspace (the Store also refuses to prepare unscoped SQL); only template-edit.js reads across workspaces", async () => {
@@ -134,20 +134,20 @@ test("two workspaces in one database: the same short codes, session ids, Ocellus
         });
         const { planner, executor, dispatchLabel } = await sessionsOf(store, workspaceID, goalID);
         const log = await call(executor, "log_create", { quote: `${word} 的原文` });
-        const knowledge = await call(executor, "knowledge_create", {
+        const library = await call(executor, "library_create", {
             claim: `${word} 在线`,
             log_refs: log.ids.logs,
         });
         await fixtureFinding(store, {
             node_id: "ocellus:finding:1",
             title: `${word} 对外开放`,
-            basisKnowledgeIDs: knowledge.ids.knowledge,
+            basisLibraryIDs: library.ids.library,
             sessionID: 40,
             taskLabel: dispatchLabel,
         });
         await call(planner, "hypothesis_create", {
             claim: `${word} 是测试环境`,
-            knowledge_refs: knowledge.ids.knowledge,
+            library_refs: library.ids.library,
         });
         await fixtureResource(store, {
             node_id: "ocellus:resource:1",
@@ -157,10 +157,10 @@ test("two workspaces in one database: the same short codes, session ids, Ocellus
             taskLabel: dispatchLabel,
         });
         await fixtureHost(store, goalID, "shared.test", { node_id: "ocellus:host:1" });
-        return { goalID, knowledgeID: await store.refOf(knowledge.ids.knowledge[0]) };
+        return { goalID, libraryID: await store.refOf(library.ids.library[0]) };
     };
-    const { goalID: ga, knowledgeID: ka } = await fill(a, 1, "甲方");
-    const { goalID: gb, knowledgeID: kb } = await fill(b, 2, "乙方");
+    const { goalID: ga, libraryID: ka } = await fill(a, 1, "甲方");
+    const { goalID: gb, libraryID: kb } = await fill(b, 2, "乙方");
 
     assert.deepEqual([await a.codeOf(ka), await b.codeOf(kb)], ["n1", "n1"]);
     assert.deepEqual([await a.refOf("n1"), await b.refOf("n1")], [ka, kb]);
@@ -170,7 +170,7 @@ test("two workspaces in one database: the same short codes, session ids, Ocellus
         ["shared.test"],
     ]);
     assert.deepEqual(
-        await Array.fromAsync([a, b], async (store) => (await store.knowledge()).map((item) => item.claim)),
+        await Array.fromAsync([a, b], async (store) => (await store.library()).map((item) => item.claim)),
         [["甲方 在线"], ["乙方 在线"]],
     );
     assert.deepEqual(await Array.fromAsync([a, b], async (store) => (await store.goals()).map((goal) => goal.text)), [
@@ -178,10 +178,10 @@ test("two workspaces in one database: the same short codes, session ids, Ocellus
         ["乙方的目标"],
     ]);
     assert.equal(await a.nodeByID(kb), null);
-    assert.equal(await b.knowledgeByID(ka), null);
-    await assert.rejects(call(1, "knowledge_get", { node_id: kb }), /knowledge \S+ not found/);
+    assert.equal(await b.libraryByID(ka), null);
+    await assert.rejects(call(1, "library_get", { node_id: kb }), /library \S+ not found/);
     assert.deepEqual(
-        (await call(2, "knowledge_search", { query: "" })).items.map((item) => item.title),
+        (await call(2, "library_search", { query: "" })).items.map((item) => item.title),
         ["乙方 在线"],
     );
     for (const [store, own] of [
@@ -194,7 +194,7 @@ test("two workspaces in one database: the same short codes, session ids, Ocellus
             graph.nodes.every((node) => !String(node.title ?? "").includes(own === "甲方" ? "乙方" : "甲方")),
             "图里只有本工作空间的节点",
         );
-        for (const type of ["knowledge", "finding", "hypothesis", "resource", "log"])
+        for (const type of ["library", "finding", "hypothesis", "resource", "log"])
             assert.equal((await searchRecords(store, type, { include_cold: true })).total, 1, type);
     }
     assert.deepEqual(
@@ -231,9 +231,9 @@ test("two workspaces in one database: the same short codes, session ids, Ocellus
     assert.ok(await b.submissionByID("sub-shared"));
 
     const version = await b.version();
-    await a.createKnowledge({ claim: "只在甲方", createdBy: { kind: "user", id: "user" } });
+    await a.createLibrary({ claim: "只在甲方", createdBy: { kind: "user", id: "user" } });
     assert.equal(await b.version(), version);
-    assert.equal((await b.knowledge()).length, 1);
+    assert.equal((await b.library()).length, 1);
     await a.removeNodes({
         nodeIDs: [(await a.hypotheses())[0].nodeID],
         reason: "清理",
@@ -250,7 +250,7 @@ test("a workspace that never used Motive reads empty everywhere and gets no rows
     t.after(async () => await stores.close());
     const used = stores.for(1);
     await createGoal(used, { title: "用过的", remark: "- 甲" });
-    await used.createKnowledge({ claim: "已有的知识库", createdBy: { kind: "user", id: "user" } });
+    await used.createLibrary({ claim: "已有的知识库", createdBy: { kind: "user", id: "user" } });
     const { db } = used;
     const rows = async (workspaceID) => {
         let sum = 0;
@@ -265,7 +265,7 @@ test("a workspace that never used Motive reads empty everywhere and gets no rows
     assert.deepEqual(
         [
             await unused.goals(),
-            await unused.knowledge(),
+            await unused.library(),
             await unused.tasks(),
             await unused.events({ after: 0 }),
             await unused.nodeIdentities(),

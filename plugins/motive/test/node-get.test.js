@@ -20,7 +20,7 @@ test("node_get keeps the raw row, the matching table's detail or stub payload, a
         goalID: goal,
         createdBy: by,
     });
-    const knowledge = await store.createKnowledge({
+    const library = await store.createLibrary({
         claim: `${goal}\n${"原文".repeat(6000)}`,
         createdBy: { kind: "user", id: "user" },
     });
@@ -34,7 +34,7 @@ test("node_get keeps the raw row, the matching table's detail or stub payload, a
     const finding = await fixtureFinding(store, {
         title: "test finding",
         summary: "finding summary",
-        basisKnowledgeIDs: [knowledge],
+        basisLibraryIDs: [library],
     });
     const host = await fixtureHost(store, goal, "api.example.test", {
         assets: [{ id: 7, kind: "site", label: "api.example.test:443", port: 443, protocol: "https" }],
@@ -59,7 +59,7 @@ test("node_get keeps the raw row, the matching table's detail or stub payload, a
     for (const [id, table, key = "node_id"] of [
         [goal, "goals"],
         [task, "tasks"],
-        [knowledge, "knowledge"],
+        [library, "library"],
         [hypothesis, "hypotheses"],
     ]) {
         const expected = JSON.parse(
@@ -91,7 +91,7 @@ test("node_get keeps the raw row, the matching table's detail or stub payload, a
     }
     assert.equal((await store.nodeRecord(resource)).detail.password, undefined);
     assert.equal(typeof (await store.nodeRecord(task)).detail.spec, "object");
-    assert.equal((await store.nodeRecord(knowledge)).detail.checked, undefined);
+    assert.equal((await store.nodeRecord(library)).detail.checked, undefined);
     assert.equal(await store.nodeRecord(dispatch), null);
     assert.equal(await store.nodeRecord(submission), null);
     await assert.rejects(tool.call({}, { node_id: dispatch }, { workspace_id: 1 }), /not found/);

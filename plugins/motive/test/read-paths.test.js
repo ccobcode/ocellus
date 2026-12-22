@@ -37,7 +37,7 @@ async function populate(t, tasks = 70) {
                 createdBy: PLANNER,
             }),
     );
-    const knowledgeItems = [];
+    const libraryItems = [];
     for (let i = 0; i < tasks; i++) {
         const { dispatchID } = await store.createTaskWithDispatch({
             subject: `第 ${i} 项: 核对组件 ${i % 9}`,
@@ -46,7 +46,7 @@ async function populate(t, tasks = 70) {
             role: "assignee",
             spec: { action: "核对", target: "x", role: "assignee" },
             goalID: goalIDs[i % 3],
-            basisKnowledgeIDs: knowledgeItems.slice(-2),
+            basisLibraryIDs: libraryItems.slice(-2),
             blockedBy: [],
             hypothesisIDs: [hypotheses[i % 6]],
             summary: `请核对第 ${i} 项`,
@@ -69,7 +69,7 @@ async function populate(t, tasks = 70) {
                     summary: `输出 ${i}`,
                 },
             ],
-            knowledge: [
+            library: [
                 {
                     claim: `组件 ${i % 9} 的细节 ${i}`,
                     quote_log: 0,
@@ -81,12 +81,12 @@ async function populate(t, tasks = 70) {
             { dispatchID, sessionID, run: 1, submissionID: submission.submission_id },
             submission,
         );
-        const createdKnowledge = receipt.ids.knowledge;
+        const createdLibrary = receipt.ids.library;
         const createdLogs = receipt.ids.logs;
         if (i % 5 === 0) {
             await fixtureFinding(store, {
                 title: `漏洞 ${i}`,
-                basisKnowledgeIDs: createdKnowledge,
+                basisLibraryIDs: createdLibrary,
                 taskLabel: label,
                 sessionID,
                 createdBy: { kind: "session", id: String(sessionID) },
@@ -102,11 +102,9 @@ async function populate(t, tasks = 70) {
                 createdBy: { kind: "session", id: String(sessionID) },
             });
         }
-        knowledgeItems.push(...(await store.dispatchKnowledgeIDs(dispatchID)));
+        libraryItems.push(...(await store.dispatchLibraryIDs(dispatchID)));
     }
-    await store._run(
-        "UPDATE knowledge SET updated_at=to_timestamp(1700000000) WHERE workspace_id=$ws AND rowid % 2 = 0",
-    );
+    await store._run("UPDATE library SET updated_at=to_timestamp(1700000000) WHERE workspace_id=$ws AND rowid % 2 = 0");
     await store._run(
         "UPDATE hypotheses SET updated_at=to_timestamp(1700000000) WHERE workspace_id=$ws AND rowid % 2 = 0",
     );
@@ -199,7 +197,7 @@ test("a list read in one query equals one read by fetching ids first and then ea
             ),
             (row) => read(row.node_id),
         );
-    assert.deepEqual(await store.knowledge(), await each("knowledge", async (id) => await store.knowledgeByID(id)));
+    assert.deepEqual(await store.library(), await each("library", async (id) => await store.libraryByID(id)));
     assert.deepEqual(await store.tasks(), await each("tasks", async (id) => await store.taskByID(id)));
     assert.deepEqual(await store.dispatches(), await each("dispatches", async (id) => await store.dispatchByID(id)));
     assert.deepEqual(await store.logs(), await each("logs", async (id) => await store.logByID(id)));
@@ -243,7 +241,7 @@ test("reading tasks and dispatches by goal: same result as comparing spec.goalID
 test("the event list pages by sequence number to every event: at most limit per page, next_after continues, null when done; kinds selects only those kinds", async (t) => {
     const { store } = await populate(t, 50);
     const all = await store.events();
-    assert.ok(all.filter((item) => item.triggerKind === "knowledge.created").length > 45);
+    assert.ok(all.filter((item) => item.triggerKind === "library.created").length > 45);
     const read = [];
     let after = 0;
     for (;;) {
@@ -258,8 +256,8 @@ test("the event list pages by sequence number to every event: at most limit per 
         all.map((item) => item.seq),
     );
     assert.equal(
-        (await eventPage(store, { kinds: ["knowledge.created"], limit: 100 })).events.length,
-        all.filter((item) => item.triggerKind === "knowledge.created").length,
+        (await eventPage(store, { kinds: ["library.created"], limit: 100 })).events.length,
+        all.filter((item) => item.triggerKind === "library.created").length,
     );
 });
 
@@ -340,7 +338,7 @@ async function addSubmissionOutcomes(store, goalID) {
             role: "assignee",
             spec: { action: "核对", target: "x", role: "assignee" },
             goalID,
-            basisKnowledgeIDs: [],
+            basisLibraryIDs: [],
             blockedBy: [],
             hypothesisIDs: [],
             summary: subject,
@@ -485,7 +483,7 @@ test("GET routes write no row and leave the version unchanged; a workspace witho
 
 test("one projection per kind: the store's node title, the graph and @ reference titles, and search results all come from nodeLabel", async (t) => {
     const { store } = await populate(t, 12);
-    const { knowledgeMention } = await import("../src/mentions.js");
+    const { libraryMention } = await import("../src/mentions.js");
     const { readTools } = await import("../src/tools/read.js");
     const { nodeLabel } = await import("../src/content.js");
     const { searchRecords } = await import("../src/record-query.js");
@@ -511,9 +509,9 @@ test("one projection per kind: the store's node title, the graph and @ reference
                 node.nodeType,
             );
     }
-    for (const kind of ["goal", "knowledge", "hypothesis", "task", "log", "finding", "resource", "host", "asset"])
+    for (const kind of ["goal", "library", "hypothesis", "task", "log", "finding", "resource", "host", "asset"])
         assert(kinds.has(kind), kind);
-    for (const type of ["knowledge", "log", "hypothesis", "task"])
+    for (const type of ["library", "log", "hypothesis", "task"])
         for (const item of (await searchRecords(store, type, { limit: 200, include_cold: true })).items)
             assert.equal(
                 item.title,
@@ -521,15 +519,15 @@ test("one projection per kind: the store's node title, the graph and @ reference
                     ((await store.nodeTitle(item.node_id)).length > 300 ? "…" : ""),
             );
 
-    // 知识库只有一条检索: 会话的 knowledge_search 与 @ 引用列出同样的条目
+    // 知识库只有一条检索: 会话的 library_search 与 @ 引用列出同样的条目
     const query = "组件 细节";
     const session = JSON.parse(
         await readTools({ for: () => store })
-            .find((tool) => tool.name === "knowledge_search")
+            .find((tool) => tool.name === "library_search")
             .call({}, { query: query, include_cold: true, limit: 50 }, { workspace_id: 1, session_id: 99 }),
     ).items.map((item) => item.node_id);
     const mentions = (
-        await knowledgeMention({ existing: () => store }).search({}, { query, limit: 50, workspace_id: 1 })
+        await libraryMention({ existing: () => store }).search({}, { query, limit: 50, workspace_id: 1 })
     ).items.map((item) => item.key);
     assert(session.length > 1);
     assert.deepEqual(mentions, session);

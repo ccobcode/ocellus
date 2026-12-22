@@ -12,7 +12,7 @@ const str = (value) => String(value ?? "");
 export const NODE_ROWS = {
     goal: ["goals", "node_id"],
     log: ["logs", "node_id"],
-    knowledge: ["knowledge", "node_id"],
+    library: ["library", "node_id"],
     hypothesis: ["hypotheses", "node_id"],
     task: ["tasks", "node_id"],
     goal_review: ["goal_reviews", "node_id"],

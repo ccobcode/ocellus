@@ -48,7 +48,7 @@ const stubTools = () =>
                 properties: {
                     dispatch_id: { type: "string", description: "原 dispatch_id" },
                     summary: { type: "string", description: "原 summary" },
-                    knowledge: {
+                    library: {
                         type: "array",
                         items: {
                             type: "object",
@@ -81,7 +81,7 @@ test("templates rewrite tool contracts per role via inline objects in tools: the
             {
                 task_finish: {
                     description: "本团队的交卷说明",
-                    params: { summary: "一句话交代", "knowledge.claim": "看到的事实" },
+                    params: { summary: "一句话交代", "library.claim": "看到的事实" },
                 },
             },
         ]),
@@ -92,7 +92,7 @@ test("templates rewrite tool contracts per role via inline objects in tools: the
     const [c] = exec.toolContracts;
     assert.equal(c.name, "motive__task_finish");
     assert.equal(c.description, "本团队的交卷说明");
-    assert.deepEqual(c.params, { summary: "一句话交代", "knowledge.claim": "看到的事实" });
+    assert.deepEqual(c.params, { summary: "一句话交代", "library.claim": "看到的事实" });
     assert.equal(c.schema, undefined);
     assert.equal(rolesFrom(registry).find((role) => role.name === "d-reviewer").toolContracts, undefined);
     setToolSchemas([]);
@@ -119,7 +119,7 @@ test("validateTemplate and saving a template strictly validate tool names, slot 
     );
     assert.throws(() => validateTemplate(team([{ task_finish: { params: { nope: "x" } } }])), /has no parameter nope/);
     assert.throws(
-        () => validateTemplate(team(["Read", "knowledge_create"])),
+        () => validateTemplate(team(["Read", "library_create"])),
         /lacks the core submission tools: motive__task_finish/,
     );
     assert.doesNotThrow(() =>
@@ -152,16 +152,16 @@ test("the receipt tool exposes only receipt parameters: artifact field descripti
     try {
         const template = team([
             { task_finish: { params: { summary: "回执摘要" } } },
-            { knowledge_create: { params: { claim: "现场观察" } } },
+            { library_create: { params: { claim: "现场观察" } } },
             { log_create: { params: { quote: "工具输出" } } },
         ]);
         checkToolContracts(validateTemplate(template).roles);
         const role = rolesFrom(buildRegistry([template])).find((role) => role.name === "d-exec");
         const contracts = Object.fromEntries(role.toolContracts.map((item) => [item.name, item]));
         assert.deepEqual(contracts.motive__task_finish.params, { summary: "回执摘要" });
-        assert.deepEqual(contracts.motive__knowledge_create.params, { claim: "现场观察" });
+        assert.deepEqual(contracts.motive__library_create.params, { claim: "现场观察" });
         assert.deepEqual(contracts.motive__log_create.params, { quote: "工具输出" });
-        for (const param of ["knowledge.claim", "resources.title"])
+        for (const param of ["library.claim", "resources.title"])
             assert.throws(
                 () => validateTemplate(team([{ task_finish: { params: { [param]: "x" } } }])),
                 new RegExp(`tool task_finish has no parameter ${param.replace(".", "\\.")}`),

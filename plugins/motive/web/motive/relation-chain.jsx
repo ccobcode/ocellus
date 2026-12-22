@@ -362,7 +362,7 @@ function Legend() {
         <>
             <h4>{t("legend.shapes")}</h4>
             <Rows>
-                {["goal", "host", "asset", "hypothesis", "task", "knowledge", "finding"].map((kind) => (
+                {["goal", "host", "asset", "hypothesis", "task", "library", "finding"].map((kind) => (
                     <Row key={kind}>
                         <Shape node={{ kind, state: "valid" }} />
                         {kindLabel(kind)}
@@ -817,7 +817,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
         }
         setTracing(true);
         if (focus !== id) focusOn(id);
-        reveal(id, { kinds: raw.kind === "knowledge" ? ["log"] : [], go: false });
+        reveal(id, { kinds: raw.kind === "library" ? ["log"] : [], go: false });
     };
     const toggleRef = React.useRef(toggleTrace);
     toggleRef.current = toggleTrace;

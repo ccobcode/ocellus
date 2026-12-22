@@ -28,10 +28,10 @@ test("writer slot: cp-writer (overwrite) exposes finding_update without finding_
         assert.equal(role.icon, "file-pen", `${name} icon`);
         assert.ok(role.tools.includes("ocellus__finding_get"), `${name} has finding_get`);
         assert.ok(role.tools.includes("ocellus__finding_update"), `${name} has finding_update`);
-        assert.ok(role.tools.includes("motive__knowledge_get"), `${name} has knowledge_get`);
+        assert.ok(role.tools.includes("motive__library_get"), `${name} has library_get`);
         assert.ok(!role.tools.includes("ocellus__resource_upsert"), `${name} excludes resource_upsert`);
         assert.ok(!role.tools.includes("ocellus__finding_create"), `${name} excludes finding_create`);
-        assert.ok(!role.tools.includes("motive__knowledge_create"), `${name} excludes motive write tools`);
+        assert.ok(!role.tools.includes("motive__library_create"), `${name} excludes motive write tools`);
     }
 
     const { templates } = await plugin.request("team.templates", { automator: "automator" });
@@ -44,7 +44,7 @@ test("writer slot: cp-writer (overwrite) exposes finding_update without finding_
 test("draft finding synced to Motive dispatches only the owning team's writer role, nudges if still draft, settles once confirmed and stops the writer once it leaves draft; an unowned draft goes to the first team that claims it", async (t) => {
     const plugin = await startPlugin(t);
     const store = await open(plugin.db, 11);
-    const k1 = await store.createKnowledge({
+    const k1 = await store.createLibrary({
         claim: "GET /api/orders?sort=1/0 返回 SQL 语法错误",
         createdBy: { kind: "session", id: "21" },
     });

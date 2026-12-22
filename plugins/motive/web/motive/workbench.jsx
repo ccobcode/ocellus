@@ -57,9 +57,9 @@ function hypothesisStance(stance) {
 
 function boardColumns(tab) {
     switch (tab) {
-        case "knowledge":
+        case "library":
             return [
-                { key: "node", header: kindLabel("knowledge") },
+                { key: "node", header: kindLabel("library") },
                 { key: "basis", header: t("rel.basis"), width: 96 },
                 { key: "status", header: t("list.col.status"), width: 112 },
                 { key: "source", header: t("board.col.source"), width: 120 },
@@ -185,7 +185,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
 
         const supports = stance?.supports ?? 0;
         const refutes = stance?.refutes ?? 0;
-        const basisCount = node.kind === "knowledge" ? (basisCounts.get(node.id) ?? 0) : 0;
+        const basisCount = node.kind === "library" ? (basisCounts.get(node.id) ?? 0) : 0;
 
         const primaryCell = (
             <TitleCell
@@ -206,7 +206,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
 
         let cells;
         switch (tab) {
-            case "knowledge":
+            case "library":
                 cells = (
                     <>
                         {primaryCell}

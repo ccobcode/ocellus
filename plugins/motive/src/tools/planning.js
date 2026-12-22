@@ -2,7 +2,7 @@
 import { AUTOMATOR } from "../automator.js";
 import { registry } from "../templates.js";
 import {
-    knowledgeRefs,
+    libraryRefs,
     json,
     nodeID,
     nodeIDs,
@@ -69,9 +69,9 @@ const TASK_PROPERTIES = {
         description:
             "Execution role within the current team. Defaults to the current team's executor when omitted. Specify another intra-team role when its function is required.",
     },
-    knowledge_refs: {
+    library_refs: {
         ...nodeIDs,
-        description: "Optional IDs of existing knowledge records that motivated the task and inform its execution",
+        description: "Optional IDs of existing library entries that motivated the task and inform its execution",
     },
     hypothesis_id: {
         ...nodeID,
@@ -98,7 +98,7 @@ async function taskFields(store, scope, input) {
         );
     const goal = await servedGoal(store, input.goal_id);
     const assets = await store.knownAssetRefs(input.asset_refs);
-    const refs = await knowledgeRefs(store, persistedIDs(input.knowledge_refs ?? [], "knowledge_refs"));
+    const refs = await libraryRefs(store, persistedIDs(input.library_refs ?? [], "library_refs"));
     const blockedBy = persistedIDs(input.blocked_by ?? [], "blocked_by");
     for (const id of blockedBy)
         if (!(await store.taskByID(id))) throw new Error(await store.missingText(id, "task", "blocked_by"));
@@ -111,7 +111,7 @@ async function taskFields(store, scope, input) {
             spec: { role },
             goalID: goal.nodeID,
             assetIDs: assets.ids,
-            basisKnowledgeIDs: refs.ids,
+            basisLibraryIDs: refs.ids,
             blockedBy,
             createdBy: scope.createdBy,
         },
@@ -183,7 +183,7 @@ export function planningTools(stores) {
         {
             name: "goal_finish",
             description:
-                "Marks an active goal as met with a final conclusion summary and supporting knowledge_refs, cascading closure to unfinished dispatches.",
+                "Marks an active goal as met with a final conclusion summary and supporting library_refs, cascading closure to unfinished dispatches.",
             readOnly: false,
             schema: {
                 type: "object",
@@ -194,9 +194,9 @@ export function planningTools(stores) {
                         minLength: 1,
                         description: "Final conclusion, findings impact and limitations for this goal",
                     },
-                    knowledge_refs: {
+                    library_refs: {
                         ...nodeIDs,
-                        description: "Supporting knowledge record IDs establishing the goal conclusion",
+                        description: "Supporting library entry IDs establishing the goal conclusion",
                     },
                 },
                 required: ["goal_id", "summary"],
@@ -216,10 +216,10 @@ export function planningTools(stores) {
                 if (goal.finished) {
                     throw new Error(`${label} is already closed`);
                 }
-                const knowledgeIDs = persistedIDs(input.knowledge_refs ?? [], "knowledge_refs");
+                const libraryIDs = persistedIDs(input.library_refs ?? [], "library_refs");
                 const result = await scope.store.finishGoal(goal.nodeID, {
                     summary: input.summary,
-                    knowledgeIDs,
+                    libraryIDs,
                     createdBy: scope.createdBy,
                 });
                 const text = withNotes(`${label} is closed. No further tasks may be created.`, result.notes);
@@ -263,9 +263,9 @@ export function planningTools(stores) {
                         description:
                             "Optional observation that would refute the hypothesis, preferably one that distinguishes competing explanations",
                     },
-                    knowledge_refs: {
+                    library_refs: {
                         ...nodeIDs,
-                        description: "Optional IDs of existing knowledge records that suggested the hypothesis",
+                        description: "Optional IDs of existing library entries that suggested the hypothesis",
                     },
                 },
                 required: ["claim"],
@@ -273,10 +273,7 @@ export function planningTools(stores) {
             },
             async call(_ctx, input, env) {
                 const scope = await plannerScope(stores, env);
-                const refs = await knowledgeRefs(
-                    scope.store,
-                    persistedIDs(input.knowledge_refs ?? [], "knowledge_refs"),
-                );
+                const refs = await libraryRefs(scope.store, persistedIDs(input.library_refs ?? [], "library_refs"));
                 const assets = await scope.store.knownAssetRefs(input.asset_refs);
                 refs.notes.push(...assets.notes);
                 const existing = await scope.store.hypothesisByClaim(input.claim);
@@ -292,7 +289,7 @@ export function planningTools(stores) {
                     reason: input.reason ?? "",
                     refuteIf: input.refute_if,
                     assetIDs: assets.ids,
-                    basisKnowledgeIDs: refs.ids,
+                    basisLibraryIDs: refs.ids,
                     createdBy: scope.createdBy,
                 });
                 return withNotes(

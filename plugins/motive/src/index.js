@@ -13,11 +13,11 @@ import { ROUTES, refNode, refNodes, routeHandlers } from "./api.js";
 import {
     ASSET,
     HOST,
-    KNOWLEDGE,
+    LIBRARY,
     RECORD_MENTIONS,
     REF,
     hostAssetMention,
-    knowledgeMention,
+    libraryMention,
     recordMention,
     refMention,
 } from "./mentions.js";
@@ -58,7 +58,7 @@ async function main() {
                 // @ 引用种类 (均打开节点详情): 各类节点以节点 id 为键, ref 以短编号为键并按 pattern 匹配渲染.
                 mentions: [
                     { kind: "goal", label: both("Goal", "目标"), view: "node" },
-                    { kind: KNOWLEDGE, label: both("Knowledge", "知识库"), view: "node" },
+                    { kind: LIBRARY, label: both("Library", "知识库"), view: "node" },
                     { kind: "finding", label: both("Finding", "漏洞"), view: "node" },
                     { kind: "hypothesis", label: both("Hypothesis", "假设"), view: "node" },
                     { kind: "task", label: both("Task", "任务"), view: "node" },
@@ -87,7 +87,7 @@ async function main() {
         automators: { [AUTOMATOR.id]: automatorHandlers(stores) },
         routes: routeHandlers(stores),
         mentions: {
-            [KNOWLEDGE]: knowledgeMention(stores),
+            [LIBRARY]: libraryMention(stores),
             ...Object.fromEntries(
                 RECORD_MENTIONS.map((type) => [type, recordMention(stores, type, { searchRecords, recordBrief })]),
             ),

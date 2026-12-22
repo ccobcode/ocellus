@@ -7,7 +7,7 @@ import { matchesSearch } from "../web/motive/search-model.js";
 test("description is shared content; claims and actions do not pose as titles; original line breaks are kept", () => {
     for (const [nodeType, key] of [
         ["goal", "text"],
-        ["knowledge", "claim"],
+        ["library", "claim"],
         ["hypothesis", "claim"],
         ["task", "subject"],
         ["dispatch", "summary"],

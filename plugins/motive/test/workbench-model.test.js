@@ -140,7 +140,7 @@ test("newly registered rows: new only when the creation time (seconds) is later 
     );
 });
 
-test("support and refute: counts tests edges pointing at each hypothesis, split by stance at knowledge entry submission; invalid or superseded knowledge entries and other relations are not counted", () => {
+test("support and refute: counts tests edges pointing at each hypothesis, split by stance at library entry submission; invalid or superseded library entries and other relations are not counted", () => {
     const verifies = (src, dst, outcome) => ({ rel: "verifies", source_node_id: src, target_node_id: dst, outcome });
     const nodes = [
         { id: "i1", state: "valid" },

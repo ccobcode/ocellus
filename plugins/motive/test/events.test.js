@@ -99,12 +99,12 @@ test("timeline renders every kind from payload alone: with the graph emptied the
     await submit(work, {
         submission_id: "s1",
         status: "running",
-        knowledge: [{ claim: "X 成立", stance: "supports", hypothesis_ref: hypothesis }],
+        library: [{ claim: "X 成立", stance: "supports", hypothesis_ref: hypothesis }],
     });
-    const [knowledge] = (await store.knowledge()).map((item) => item.nodeID);
+    const [library] = (await store.library()).map((item) => item.nodeID);
     await fixtureFinding(store, {
         title: "X 的取值",
-        basisKnowledgeIDs: [knowledge],
+        basisLibraryIDs: [library],
         sessionID: work.sessionID,
         taskLabel: label,
         createdBy: { kind: "session", id: String(work.sessionID) },
@@ -121,21 +121,21 @@ test("timeline renders every kind from payload alone: with the graph emptied the
         submission_id: "s2",
         status: "succeeded",
         summary: "做完了",
-        knowledge_updates: [{ id: knowledge, status: "invalid", reason: "看错了" }],
+        library_updates: [{ id: library, status: "invalid", reason: "看错了" }],
         remaining: ["复核"],
     });
     const failing = await dispatch("超时的任务");
     await store.failDispatch(failing.dispatchID, "上游一直出错");
     const dropped = await dispatch("撤回的任务");
     await store.abandonDispatch(dropped.dispatchID, "取消: 不需要了");
-    await store.recordUserKnowledge({ claim: "用户说 Y", goalID });
+    await store.recordUserLibrary({ claim: "用户说 Y", goalID });
     await updateGoal(store, goalID, { title: "确认 X 与 Y" });
     await store.removeNodes({ nodeIDs: [failing.taskID], reason: "不需要了", createdBy: CURATOR });
     const kinds = new Set((await store.events()).map((item) => item.triggerKind));
     for (const kind of [
         "goal.created",
-        "knowledge.created",
-        "knowledge.refuted",
+        "library.created",
+        "library.refuted",
         "hypothesis.changed",
         "finding.created",
         "resource.created",
@@ -178,20 +178,20 @@ test("every relation row obeys RELATION_RULES after a full flow: dispatch, submi
         status: "succeeded",
         summary: "做完了",
         logs: [{ summary: "输出", body: "X=1" }],
-        knowledge: [
+        library: [
             { claim: "X 为 1", quote_log: 0, stance: "supports", hypothesis_ref: hypothesis },
             { claim: "X 的来源是配置", quote_log: 0 },
         ],
     });
-    const [first, second] = (await store.knowledge()).map((item) => item.nodeID);
+    const [first, second] = (await store.library()).map((item) => item.nodeID);
     await fixtureFinding(store, {
         title: "X 的取值",
-        basisKnowledgeIDs: [first],
+        basisLibraryIDs: [first],
         sessionID: work.sessionID,
         taskLabel: label,
         createdBy: { kind: "session", id: String(work.sessionID) },
     });
-    await finishGoal(store, { goalID, summary: "答上了", knowledgeIDs: [first], createdBy: PLANNER });
+    await finishGoal(store, { goalID, summary: "答上了", libraryIDs: [first], createdBy: PLANNER });
     const other = await createGoal(store, "第二个目标");
     const review = await dispatch("审查", { role: "reviewer", goalID: other });
     await submit(review, {
@@ -199,7 +199,7 @@ test("every relation row obeys RELATION_RULES after a full flow: dispatch, submi
         status: "succeeded",
         goal_reviews: [{ goal_id: other, recommendation: "abandon", reason: "做不下去" }],
     });
-    await store.mergeKnowledge({ knowledgeIDs: [first, second], claim: "X 为 1, 来自配置", createdBy: CURATOR });
+    await store.mergeLibrary({ libraryIDs: [first, second], claim: "X 为 1, 来自配置", createdBy: CURATOR });
     await store.removeNodes({ nodeIDs: [work.taskID], reason: "整理", createdBy: CURATOR });
     const rows = await store._all(
         `SELECT r.kind,r.value,s.node_type src,d.node_type dst FROM relations r

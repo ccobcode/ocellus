@@ -6,7 +6,7 @@ import { KIND_NAMES, clipText } from "./model.js";
 import { statusText } from "./status.js";
 import { EN, KIND_EN, localeOf } from "./i18n.js";
 
-export const KNOWLEDGE = "knowledge";
+export const LIBRARY = "library";
 export const REF = "ref";
 
 const DEFAULT_LIMIT = 8;
@@ -14,8 +14,8 @@ const LABEL_CHARS = 40;
 
 const clipLabel = (value) => clipText(value.replace(/\s+/gu, " "), LABEL_CHARS);
 const kindName = (kind, locale) => (localeOf(locale) === EN ? KIND_EN[kind] : KIND_NAMES[kind]) ?? kind;
-const labelOf = (knowledge) => clipLabel(knowledge.claim);
-const knowledgeText = (knowledge, locale) => statusText(knowledge.status, locale);
+const labelOf = (library) => clipLabel(library.claim);
+const libraryText = (library, locale) => statusText(library.status, locale);
 /** 联想的输入按空白分词, 每个词都须以子串命中 (越打越窄). */
 const termsOf = (query) =>
     String(query ?? "")
@@ -41,14 +41,14 @@ const resolveKeys =
     };
 
 /** 知识库引用 (search 含冷记录; resolve 仅附陈述与状态). */
-export function knowledgeMention(stores) {
+export function libraryMention(stores) {
     return {
         async search(_ctx, { query, limit, workspace_id: workspaceID, locale }) {
             const store = stores.existing(workspaceID);
             if (!store) return { items: [] };
             const { items } = await searchRecords(
                 store,
-                KNOWLEDGE,
+                LIBRARY,
                 { query: String(query ?? ""), limit: limitOf(limit), include_cold: true },
                 { all: true },
             );
@@ -56,18 +56,18 @@ export function knowledgeMention(stores) {
                 items: items.map((row) => ({
                     key: row.node_id,
                     label: clipLabel(row.title),
-                    hint: knowledgeText(row, locale),
+                    hint: libraryText(row, locale),
                 })),
             };
         },
         resolve: resolveKeys(stores, async (store, key, locale) => {
-            const knowledge = await store.knowledgeByID(key);
-            if (!knowledge) return null;
+            const library = await store.libraryByID(key);
+            if (!library) return null;
             return {
-                label: labelOf(knowledge),
-                hint: knowledgeText(knowledge, locale),
-                meta: { status: knowledge.status },
-                content: `Claim: ${knowledge.claim}\nStatus: ${knowledgeText(knowledge, EN)}`,
+                label: labelOf(library),
+                hint: libraryText(library, locale),
+                meta: { status: library.status },
+                content: `Claim: ${library.claim}\nStatus: ${libraryText(library, EN)}`,
             };
         }),
     };

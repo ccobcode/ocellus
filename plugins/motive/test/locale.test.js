@@ -10,7 +10,7 @@ const USER = { kind: "user", id: "user" };
 test("UI language: team.templates, and reference and route errors follow the locale the call carries, defaulting to Simplified Chinese", async (t) => {
     const plugin = await startPlugin(t);
     const store = await open(plugin.db, 7);
-    const knowledge = await store.createKnowledge({ claim: "端口 8080 对外开放", createdBy: USER });
+    const library = await store.createLibrary({ claim: "端口 8080 对外开放", createdBy: USER });
     await store.close();
 
     const templates = (locale) =>
@@ -38,7 +38,7 @@ test("UI language: team.templates, and reference and route errors follow the loc
 
     const search = (locale) =>
         plugin.request("mention.search", {
-            kind: "knowledge",
+            kind: "library",
             query: "",
             limit: 8,
             workspace_id: 7,
@@ -47,12 +47,12 @@ test("UI language: team.templates, and reference and route errors follow the loc
     assert.equal((await search("en")).items[0].hint, "Valid");
     assert.equal((await search()).items[0].hint, "有效");
     const { entries } = await plugin.request("mention.resolve", {
-        kind: "knowledge",
-        keys: [knowledge],
+        kind: "library",
+        keys: [library],
         workspace_id: 7,
         locale: "en",
     });
-    const resolved = entries[knowledge];
+    const resolved = entries[library];
     assert.equal(resolved.hint, "Valid");
     assert.equal(resolved.content, "Claim: 端口 8080 对外开放\nStatus: Valid");
     const ref = await plugin.request("mention.search", {
@@ -62,7 +62,7 @@ test("UI language: team.templates, and reference and route errors follow the loc
         workspace_id: 7,
         locale: "en",
     });
-    assert.equal(ref.items[0].hint, "Knowledge · Valid");
+    assert.equal(ref.items[0].hint, "Library · Valid");
 
     const handle = (locale) =>
         plugin.request(

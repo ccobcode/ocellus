@@ -8,7 +8,7 @@ import { PAUSED } from "./workbench-model";
 /** 统一使用描线图标的节点种类 (黑板, Graph 列表/搜索/图例, 发现, 主机, 资产, 节点详情与 @ 引用共用). */
 export const KIND_ICON = {
     goal: Target,
-    knowledge: BookOpen,
+    library: BookOpen,
     finding: Lightbulb,
     resource: KeyRound,
     log: ScrollText,

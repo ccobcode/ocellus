@@ -253,15 +253,15 @@ The script downloads the `ocellus-node` binary for that platform, verifies its S
 
 Every organization includes the Cyber Proactive team from the built-in Motive plugin. The planner (`cp-planner`) decomposes goals, dispatches tasks to other experts and reviews their outputs.
 
-| Role     | ID            | Responsibility                                           |
-| :------- | :------------ | :------------------------------------------------------- |
-| Planner  | `cp-planner`  | Plans the audit around the goal and dispatches tasks     |
-| Recon    | `cp-recon`    | Maps exposure and records verifiable field observations  |
-| Assignee | `cp-assignee` | Verifies weaknesses and traces downstream access scope   |
-| Auditor  | `cp-auditor`  | Audits source code and hands off leads for live checks   |
-| Reviewer | `cp-reviewer` | Rebuilds facts in a fresh context and reviews progress   |
-| Curator  | `cp-curator`  | Merges goal knowledge and clears settled tasks and leads |
-| Writer   | `cp-writer`   | Verifies draft findings into reports or false positives  |
+| Role     | ID            | Responsibility                                                     |
+| :------- | :------------ | :----------------------------------------------------------------- |
+| Planner  | `cp-planner`  | Plans the audit around the goal and dispatches tasks               |
+| Recon    | `cp-recon`    | Maps exposure and records verifiable field observations            |
+| Assignee | `cp-assignee` | Verifies weaknesses and traces downstream access scope             |
+| Auditor  | `cp-auditor`  | Audits source code and hands off leads for live checks             |
+| Reviewer | `cp-reviewer` | Rebuilds facts in a fresh context and reviews progress             |
+| Curator  | `cp-curator`  | Merges a goal's library entries and clears settled tasks and leads |
+| Writer   | `cp-writer`   | Verifies draft findings into reports or false positives            |
 
 In developer mode (`OCELLUS_DEVELOPER=1`, enabled by default in `make dev`), **Settings → Teams** can copy and edit templates. Copies are stored in `runtime/plugin-data/motive/templates/`.
 

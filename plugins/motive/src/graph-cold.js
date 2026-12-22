@@ -6,7 +6,7 @@ const COLD_ACTOR = { kind: "automator", id: "motive:cold" };
 
 const TERMINAL = new Set(["met", "abandoned"]);
 const PROCESS = new Set(["task", "goal_review"]);
-const SUMMARY_ORDER = ["task", "goal_review", "hypothesis", "knowledge", "log"];
+const SUMMARY_ORDER = ["task", "goal_review", "hypothesis", "library", "log"];
 
 /**
  * 重算各节点冷热 (graph_nodes.cold) 与终结目标的单层摘要 (digest):
@@ -43,7 +43,7 @@ export async function refreshCold(store) {
         const type = node.node_type;
         if (
             (PROCESS.has(type) && endedOwner(id)) ||
-            (type === "knowledge" && node.status !== "valid") ||
+            (type === "library" && node.status !== "valid") ||
             (type === "finding" && node.status === FINDING_REFUTED) ||
             (type === "hypothesis" && targeting.get(id)?.every(endedOwner))
         )

@@ -3,7 +3,7 @@ const withDetails = (names) =>
     [
         ...new Set([
             ...names.map((n) => `motive__${n}`),
-            ...["goal", "knowledge", "log", "hypothesis", "task"].flatMap((type) => [
+            ...["goal", "library", "log", "hypothesis", "task"].flatMap((type) => [
                 `motive__${type}_search`,
                 `motive__${type}_get`,
             ]),
@@ -69,7 +69,7 @@ const hostTasks = async (host) => await host.tasks();
 const work = (subject, extra = {}) => ({
     subject,
     summary: `${subject}, 保留直接输出并提交.`,
-    knowledge_refs: [],
+    library_refs: [],
     ...extra,
 });
 
@@ -118,7 +118,7 @@ const planner = async (ctx) => {
             claim: "X 成立",
             reason: "目标需要事实",
             refute_if: "输出显示 X 不成立",
-            knowledge_refs: [],
+            library_refs: [],
         }),
     );
     await tool("task_create", {
@@ -129,7 +129,7 @@ const planner = async (ctx) => {
 /** assignee: 跑命令 (宿主记下这次调用) → 记知识库, 照抄输出里的原文 (程序把原文存成日志) → 交回执. */
 const assignee = async ({ tool, run }) => {
     await run("Bash", { command: "check x" }, "X=true\n");
-    await tool("knowledge_create", { claim: "X 为真", quote: "X=true" });
+    await tool("library_create", { claim: "X 为真", quote: "X=true" });
     const receipt = await tool("task_finish", { status: "succeeded", summary: "X 成立" });
     assert.equal(receipt.persisted, true);
 };
@@ -143,7 +143,7 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
     const { manifest } = await fakeHost(await startPlugin(t));
     const tools = new Map(manifest.agent.tools.map((tool) => [tool.name, tool]));
     assert.ok(manifest.agent.tools.every((tool) => tool.schema?.type === "object" && tool.description));
-    for (const name of ["graph_chain", "knowledge_get", "task_search", "node_get"])
+    for (const name of ["graph_chain", "library_get", "task_search", "node_get"])
         assert.equal(tools.get(name).readOnly, true, name);
     for (const name of ["task_create", "task_retry", "task_withdraw", "task_finish"])
         assert.equal(tools.get(name).readOnly, false, name);
@@ -168,7 +168,7 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
             .find((role) => role.name === "cp-reviewer")
             .tools.filter((name) => name.startsWith("motive__"))
             .sort(),
-        withDetails(["graph_chain", "knowledge_get", "goal_review_submit", "asset_link"]),
+        withDetails(["graph_chain", "library_get", "goal_review_submit", "asset_link"]),
     );
     for (const role of manifest.agent.roles) {
         for (const name of ["SendMessage", "SessionList", "SessionTrace"])
@@ -286,7 +286,7 @@ test("planner can discover sessions and communicate with them", async (t) => {
             "goal_create",
             "goal_finish",
             "graph_chain",
-            "knowledge_get",
+            "library_get",
             "hypothesis_create",
             "task_create",
             "task_get",
@@ -334,7 +334,7 @@ test("tool descriptions state caller intent; role prompts explain usable inputs 
     ])
         assert(plannerBase.includes(`motive__${tool}`), tool);
     const execContract = basePrompt("execution-contract.md");
-    for (const tool of ["knowledge_create", "knowledge_supersede", "knowledge_invalidate", "log_create", "task_finish"])
+    for (const tool of ["library_create", "library_supersede", "library_invalidate", "log_create", "task_finish"])
         assert(execContract.includes(`motive__${tool}`), tool);
     assert(execContract.includes("ocellus__finding_create"), "ocellus__finding_create");
     assert.match(execContract, /`ids`, `returned` and `notes`/);
@@ -346,19 +346,19 @@ test("tool descriptions state caller intent; role prompts explain usable inputs 
     );
 });
 
-test("reviewers check knowledge entries and original basis as needed, keeping independent judgment", async (t) => {
+test("reviewers check library entries and original basis as needed, keeping independent judgment", async (t) => {
     const { manifest } = await fakeHost(await startPlugin(t));
     for (const name of ["cp-reviewer"]) {
         const role = manifest.agent.roles.find((item) => item.name === name);
         assert.match(role.prompt, /证据|evidence/i, name);
         assert.ok(role.tools.includes("motive__log_get"), name);
         assert.ok(!role.tools.includes("Bash"), name);
-        assert.ok(!role.tools.includes("motive__knowledge_create"), name);
+        assert.ok(!role.tools.includes("motive__library_create"), name);
         assert.ok(!role.tools.includes("ocellus__host_register"), name);
         assert.ok(!role.tools.includes("ocellus__path_upsert"), name);
         assert.deepEqual(
             role.tools.filter((tool) => /^motive__/.test(tool) && !/_submit$|_finish$/.test(tool)).sort(),
-            withDetails(["asset_link", "graph_chain", "knowledge_get"]),
+            withDetails(["asset_link", "graph_chain", "library_get"]),
             name,
         );
     }
@@ -413,16 +413,16 @@ test("scenario m: retrying a task under an already met goal — the refusal name
     );
 });
 
-test("cyber-proactive roles distinguish reusable knowledge, draft findings, writer finalization and task handoffs", async (t) => {
+test("cyber-proactive roles distinguish reusable library entries, draft findings, writer finalization and task handoffs", async (t) => {
     const { manifest } = await fakeHost(await startPlugin(t));
     const roles = Object.fromEntries(manifest.agent.roles.map((role) => [role.name, role]));
     assert.match(roles["cp-planner"].prompt, /ocellus__host_list/);
     for (const name of ["cp-recon", "cp-assignee", "cp-auditor"]) {
-        const contract = roles[name].toolContracts.find((tool) => tool.name === "motive__knowledge_create");
+        const contract = roles[name].toolContracts.find((tool) => tool.name === "motive__library_create");
         assert.match(contract.description, /取得新的可复用观察或修正就写回/);
         assert(roles[name].tools.includes("ocellus__finding_create"));
         assert(!roles[name].tools.includes("ocellus__finding_update"));
-        assert(roles[name].tools.includes("motive__knowledge_supersede"));
+        assert(roles[name].tools.includes("motive__library_supersede"));
         assert.match(roles[name].prompt, /remaining/);
     }
     assert.match(roles["cp-reviewer"].prompt, /recommendation/);
@@ -445,7 +445,7 @@ test("assignee works from the task input first and expands the link chain only w
     const role = readFileSync(new URL("../prompts/assignee.md", import.meta.url), "utf8");
     assert.match(
         role,
-        /The task body states the task, and the original text of the knowledge it references is included\./,
+        /The task body states the task, and the original text of the library entries it references is included\./,
     );
     assert.doesNotMatch(role, /graph_chain|task_search/, "角色说明不要求先读关联链或先搜历史任务");
     const { tools } = manifest.agent.roles.find((role) => role.name === "cp-assignee");
@@ -453,13 +453,13 @@ test("assignee works from the task input first and expands the link chain only w
         tools.filter((tool) => /^motive__/.test(tool)).sort(),
         withDetails([
             "graph_chain",
-            "knowledge_get",
+            "library_get",
             "log_get",
             "hypothesis_get",
             "task_finish",
-            "knowledge_create",
-            "knowledge_supersede",
-            "knowledge_invalidate",
+            "library_create",
+            "library_supersede",
+            "library_invalidate",
             "log_create",
             "asset_link",
         ]),
@@ -486,7 +486,7 @@ test("research template: after switching, res-planner fills the planner slot; on
                     claim: "X 成立",
                     reason: "目标需要事实",
                     refute_if: "输出显示 X 不成立",
-                    knowledge_refs: [],
+                    library_refs: [],
                 }),
             );
             // 不写 role: 默认取工作空间模板的第一个 executor (res-assignee)
@@ -543,7 +543,7 @@ test("codes shown to the model (D8): relation summaries and events use short cod
     const outputs = { graph_chain: await read("graph_chain", { overview: true }) };
     const graph = await graphOf(host);
     const GETS = {
-        knowledge: ["knowledge_get", "node_id"],
+        library: ["library_get", "node_id"],
         log: ["log_get", "node_id"],
         hypothesis: ["hypothesis_get", "node_id"],
         task: ["task_get", "node_id"],
@@ -566,7 +566,7 @@ test("codes shown to the model (D8): relation summaries and events use short cod
         const text = typeof output === "string" ? output : JSON.stringify(output);
         let checked = text;
         if (name === "graph_chain") checked = JSON.stringify(JSON.parse(text).nodes);
-        else if (/^(knowledge|log|hypothesis|task)_get /.test(name) || name === "task_search") {
+        else if (/^(library|log|hypothesis|task)_get /.test(name) || name === "task_search") {
             assert.match(text, uuid, `${name}: 原始 JSON 保留内部编号`);
             continue;
         }
@@ -576,7 +576,7 @@ test("codes shown to the model (D8): relation summaries and events use short cod
     assert.match(outputs["cp-assignee 的输入"], /@\{task:t1\}[\s\S]*@\{hypothesis:h1\}[\s\S]*@\{goal:g1\}/);
     assert.ok(
         eventsOf(outputs["cp-planner 的输入"], "task.completed").some((event) =>
-            event.products?.includes("@{knowledge:n1} X 为真"),
+            event.products?.includes("@{library:n1} X 为真"),
         ),
         "事件里的产物是短编号",
     );
@@ -645,7 +645,7 @@ test("task: blocked_by starts serially; when a dependency fails (no receipt) the
         assignee: async ({ session, tool, run }) => {
             if (session.title !== "准备环境") return;
             await run("Bash", { command: "show l" }, "env ready");
-            await tool("knowledge_create", { claim: "环境已就绪", quote: "env ready" });
+            await tool("library_create", { claim: "环境已就绪", quote: "env ready" });
             await tool("task_finish", { summary: "环境就绪" });
         },
     };
@@ -706,7 +706,7 @@ test("parallel and prerequisite: branches dispatched in the same reply start tog
         assignee: async ({ session, tool, run }) => {
             if (session.title === "查 B") return; // 一直不交回执: 催满几次后失败
             await run("Bash", { command: "show l" }, `${session.title}: ok`);
-            await tool("knowledge_create", { claim: `${session.title} 已查清`, quote: `${session.title}: ok` });
+            await tool("library_create", { claim: `${session.title} 已查清`, quote: `${session.title}: ok` });
             await tool("task_finish", { summary: session.title });
         },
     };
@@ -793,7 +793,7 @@ test("task: independent tasks start together; sessions (including subsessions) i
         assignee: async ({ session, tool, run }) => {
             const writer = session.title === "查 B" ? host.toolOf(session, { childID: 7000 }) : tool;
             await run("Bash", { command: "show l" }, `${session.title}: ok`);
-            await writer("knowledge_create", { claim: `${session.title} 已查清`, quote: `${session.title}: ok` });
+            await writer("library_create", { claim: `${session.title} 已查清`, quote: `${session.title}: ok` });
             await writer("task_finish", { status: "succeeded", summary: session.title });
         },
     };
@@ -815,7 +815,7 @@ test("task: independent tasks start together; sessions (including subsessions) i
         const session = host.session(dispatch.taskKey);
         assert.equal(dispatch.sessionID, session.id);
         const task = ofKind(graph, "task").find((node) => node.id === dispatch.taskID);
-        assert.ok(ofKind(graph, "knowledge").find((node) => node.title === `${task.title} 已查清`));
+        assert.ok(ofKind(graph, "library").find((node) => node.title === `${task.title} 已查清`));
     }
     const chat = host.chatTool();
     assert.equal((await chat("task_search", {})).total, 2);
@@ -823,10 +823,10 @@ test("task: independent tasks start together; sessions (including subsessions) i
     await assert.rejects(chat("task_finish", { status: "failed", summary: "x" }), /This session has no active task/);
 });
 
-test("hypothesis: one per statement (creating again returns the existing one); a task carries several hypotheses (hypothesis_ids), assignee states on the knowledge entry which one it supports or refutes, and entries that do not say which are returned", async (t) => {
+test("hypothesis: one per statement (creating again returns the existing one); a task carries several hypotheses (hypothesis_ids), assignee states on the library entry which one it supports or refutes, and entries that do not say which are returned", async (t) => {
     const seen = {};
     const create = (tool, claim) =>
-        tool("hypothesis_create", { claim, reason: "清单点名", refute_if: "源码不符", knowledge_refs: [] });
+        tool("hypothesis_create", { claim, reason: "清单点名", refute_if: "源码不符", library_refs: [] });
     const agents = {
         planner: async ({ session, tool }) => {
             if (session.rounds !== 1) return;
@@ -838,19 +838,19 @@ test("hypothesis: one per statement (creating again returns the existing one); a
         assignee: async ({ input, tool, run }) => {
             const [h1, h2] = eventIn(input, "task.assigned").hypotheses.map((item) => codeIn(item.hypothesis));
             await run("Read", { file_path: "src/a.go" }, "7\tconst Limit = 3\n9\tconst Debug = false\n");
-            await tool("knowledge_create", {
+            await tool("library_create", {
                 claim: "第 1 条: Limit 为 3",
                 quote: "const Limit = 3",
                 hypothesis_id: h1,
                 stance: "supports",
             });
-            await tool("knowledge_create", {
+            await tool("library_create", {
                 claim: "源码里只有 Limit 与 Debug 两个常量, 没有第 2 条说的开关",
                 quote: "const Debug = false",
                 hypothesis_id: h2,
                 stance: "refutes",
             });
-            seen.record = await tool("knowledge_create", {
+            seen.record = await tool("library_create", {
                 claim: "两条说法都和源码对得上",
                 stance: "supports",
             });
@@ -1198,13 +1198,13 @@ test("new goals come only from goals created in the host (goal.created); what th
     );
 });
 
-test("HTTP: graph and workbench read models; submitting a knowledge entry requests a wake", async (t) => {
+test("HTTP: graph and workbench read models; submitting a library entry requests a wake", async (t) => {
     const host = await hostWith(t, { planner: idle });
-    const early = await host.http("knowledge-create", { method: "POST", body: { claim: "建目标之前已知 B" } });
+    const early = await host.http("library-create", { method: "POST", body: { claim: "建目标之前已知 B" } });
     assert.equal(early.status, 200);
     assert.equal(early.body.data.status, "valid");
     assert.equal(host.sessions.size, 0, "没有进行中的目标时什么都不做");
-    assert.equal((await host.http("knowledge-create", { method: "POST", body: { claim: " " } })).status, 400);
+    assert.equal((await host.http("library-create", { method: "POST", body: { claim: " " } })).status, 400);
     assert.equal(host.wakes.length, 1, "写入失败不唤醒");
 
     await addGoal(host, "主目标");
@@ -1213,13 +1213,13 @@ test("HTTP: graph and workbench read models; submitting a knowledge entry reques
     assert.deepEqual(
         eventsOf(await readIn(host, opening)).map(({ event, claim }) => [event, claim]),
         [
-            ["knowledge.created", "建目标之前已知 B"],
+            ["library.created", "建目标之前已知 B"],
             ["goal.created", undefined],
         ],
         "游标覆盖建 planner 之前记下的事件, 连同新目标",
     );
     await addGoal(host, "追加的目标", { remark: "说明一下" });
-    const declared = await host.http("knowledge-create", {
+    const declared = await host.http("library-create", {
         method: "POST",
         body: { claim: "用户确认 A 成立", text: "会议纪要: A 已确认" },
     });
@@ -1235,11 +1235,11 @@ test("HTTP: graph and workbench read models; submitting a knowledge entry reques
             ["追加的目标", "open"],
         ],
     );
-    const knowledge = ofKind(graph, "knowledge").find((node) => node.title === "用户确认 A 成立");
-    assert.equal(knowledge.created_by.kind, "user");
+    const library = ofKind(graph, "library").find((node) => node.title === "用户确认 A 成立");
+    assert.equal(library.created_by.kind, "user");
     assert.deepEqual(
         edges(graph, "basis")
-            .filter((edge) => edge.source_node_id === knowledge.id)
+            .filter((edge) => edge.source_node_id === library.id)
             .map((edge) => edge.target_node_id),
         [declared.body.data.log_id],
     );
@@ -1275,33 +1275,33 @@ test("HTTP: graph and workbench read models; submitting a knowledge entry reques
         ),
     );
     assert.ok(
-        eventsOf(later, "knowledge.created").some(
-            (event) => event.title === "New knowledge" && event.claim === "用户确认 A 成立",
+        eventsOf(later, "library.created").some(
+            (event) => event.title === "New library entry" && event.claim === "用户确认 A 成立",
         ),
     );
 });
 
-test("HTTP: the goal page submits a knowledge entry for a goal (goal_id): 400 with no wake when the goal is not in this workspace; the planner event states it was submitted for goal '<title>'; the goal page reads findings", async (t) => {
+test("HTTP: the goal page submits a library entry for a goal (goal_id): 400 with no wake when the goal is not in this workspace; the planner event states it was submitted for goal '<title>'; the goal page reads findings", async (t) => {
     const host = await hostWith(t, { planner: idle });
     const goal = await addGoal(host, "主目标");
     await host.settle();
     const wakes = host.wakes.length;
-    const stranger = await host.http("knowledge-create", {
+    const stranger = await host.http("library-create", {
         method: "POST",
         body: { claim: "A 成立", goal_id: "missing-goal" },
     });
     assert.equal(stranger.status, 400);
     assert.equal(host.wakes.length, wakes);
-    const created = await host.http("knowledge-create", {
+    const created = await host.http("library-create", {
         method: "POST",
         body: { claim: "用户确认 A 成立", text: "会议纪要: A 已确认", goal_id: goal.id },
     });
     assert.equal(created.status, 200);
     await host.settle();
     assert.ok(
-        eventsOf(seen(plannerSession(host)), "knowledge.created").some(
+        eventsOf(seen(plannerSession(host)), "library.created").some(
             (event) =>
-                event.title === "New knowledge" &&
+                event.title === "New library entry" &&
                 event.note === 'Submitted by the user for the goal "主目标".' &&
                 event.claim === "用户确认 A 成立",
         ),
@@ -1326,7 +1326,7 @@ test("HTTP: Motive owns goals, tasks, and ocellus-batch", async (t) => {
 
 const succeed = async ({ session, tool, run }) => {
     await run("Bash", { command: "show l" }, `${session.title}: done`);
-    await tool("knowledge_create", { claim: `${session.title} 已完成`, quote: `${session.title}: done` });
+    await tool("library_create", { claim: `${session.title} 已完成`, quote: `${session.title}: done` });
     await tool("task_finish", { status: "succeeded", summary: `${session.title} 完成` });
 };
 
@@ -1529,7 +1529,7 @@ test("artifact-only submission (no summary) is recorded as usual, the host task 
             runs++;
             if (runs === 1) {
                 await run("Bash", { command: "check 1" }, "第一节核对完");
-                const receipt = await tool("knowledge_create", {
+                const receipt = await tool("library_create", {
                     claim: "第一节描述的接口存在",
                     quote: "第一节核对完",
                 });
@@ -1540,7 +1540,7 @@ test("artifact-only submission (no summary) is recorded as usual, the host task 
                 return;
             }
             await run("Bash", { command: "show l2" }, "第二节核对完");
-            await tool("knowledge_create", { claim: "第二节描述的接口存在", quote: "第二节核对完" });
+            await tool("library_create", { claim: "第二节描述的接口存在", quote: "第二节核对完" });
             await tool("task_finish", { summary: "两节都核对完" });
         },
     };
@@ -1564,14 +1564,14 @@ test("artifact-only submission (no summary) is recorded as usual, the host task 
     );
     assert.doesNotMatch(sessions[0].history, /task receipt is pending/, "交过产物之后的停下不算没提交");
     assert.equal(
-        eventsOf(plannerSession(host).history, "knowledge.created").filter(
+        eventsOf(plannerSession(host).history, "library.created").filter(
             (event) => event.claim === "第一节描述的接口存在",
         ).length,
         1,
         "产物可独立通知 planner",
     );
     assert.deepEqual(
-        ofKind(await graphOf(host), "knowledge")
+        ofKind(await graphOf(host), "library")
             .map((node) => node.title)
             .sort(),
         ["第一节描述的接口存在", "第二节描述的接口存在"],
@@ -1754,20 +1754,20 @@ const closingPlanner = (facts, after) => async (ctx) => {
 /** 查 X 的 assignee: 一次观察, 一条知识库; 目标没有验收项, 不用给验收项下结论. */
 const lookAtX = async ({ tool, run }) => {
     await run("Bash", { command: "show x" }, "X=true\n");
-    await tool("knowledge_create", { claim: "X 为真", quote: "X=true\n" });
+    await tool("library_create", { claim: "X 为真", quote: "X=true\n" });
     await tool("task_finish", { status: "succeeded", summary: "X 为真" });
 };
 
-test("goal without criteria (origin of workspace 65): no acceptance items, no acceptance; after its task finishes the planner closes it with goal_finish, stating results and basis — the host goal is met directly, the end note is the results note, knowledge entries link to the goal", async (t) => {
+test("goal without criteria (origin of workspace 65): no acceptance items, no acceptance; after its task finishes the planner closes it with goal_finish, stating results and basis — the host goal is met directly, the end note is the results note, library entries link to the goal", async (t) => {
     const facts = {};
     const agents = {
         planner: closingPlanner(facts, async ({ input, tool }) => {
-            const knowledgeEntry = idOf(input, "knowledge");
-            if (!knowledgeEntry || facts.receipt) return;
+            const libraryEntry = idOf(input, "library");
+            if (!libraryEntry || facts.receipt) return;
             facts.receipt = await tool("goal_finish", {
                 goal_id: facts.goal,
                 summary: "X 的取值是 true",
-                knowledge_refs: [knowledgeEntry],
+                library_refs: [libraryEntry],
             });
         }),
         assignee: lookAtX,
@@ -1795,7 +1795,7 @@ test("goal without criteria (origin of workspace 65): no acceptance items, no ac
     );
     const graph = await graphOf(host);
     const [node] = ofKind(graph, "goal");
-    const [knowledge] = ofKind(graph, "knowledge");
+    const [library] = ofKind(graph, "library");
     assert.equal(node.state, "met");
     assert.deepEqual(
         edges(graph, "concludes").map((edge) => [
@@ -1804,31 +1804,31 @@ test("goal without criteria (origin of workspace 65): no acceptance items, no ac
             edge.target_node_id,
             edge.verdict,
         ]),
-        [[knowledge.id, "goal", node.id, "holds"]],
+        [[library.id, "goal", node.id, "holds"]],
         "链路: 知识库 → 目标",
     );
     assert.deepEqual(host.errors, []);
 });
 
-test("lenient submission, receipt, and direct goal close: excerpts are saved directly and linked to knowledge entries; what remains, as written in the receipt, reaches the planner with the event and it decides whether to dispatch; the program records why a task exists; the planner closes the goal and it becomes met", async (t) => {
+test("lenient submission, receipt, and direct goal close: excerpts are saved directly and linked to library entries; what remains, as written in the receipt, reaches the planner with the event and it decides whether to dispatch; the program records why a task exists; the planner closes the goal and it becomes met", async (t) => {
     const facts = {};
     const agents = {
         planner: async ({ session, input, tool }) => {
             if (session.rounds === 1) {
                 facts.goal = idOf(session.history, "goal");
-                // 用户建的目标直接派发; knowledge_refs 可省略
-                const { knowledge_refs: _refs, ...plain } = work("摸底");
+                // 用户建的目标直接派发; library_refs 可省略
+                const { library_refs: _refs, ...plain } = work("摸底");
                 await tool("task_create", plain);
                 return;
             }
             // 回执里写的还剩什么: 查 Y 值得做就派, 查 W 不派
             if (eventsOf(input, "task.completed").some((event) => event.remaining) && !facts.dispatched) {
-                facts.x = idOf(input, "knowledge");
+                facts.x = idOf(input, "library");
                 facts.dispatched = await tool("task_create", {
                     subject: "查 Y",
                     goal_id: facts.goal,
                     summary: "查清 Y 的取值",
-                    knowledge_refs: [facts.x],
+                    library_refs: [facts.x],
                 });
                 return;
             }
@@ -1836,22 +1836,22 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
                 facts.finished = await tool("goal_finish", {
                     goal_id: facts.goal,
                     summary: "X 答上了; Y 没查到",
-                    knowledge_refs: [facts.x],
+                    library_refs: [facts.x],
                 });
             }
         },
         assignee: async ({ session, input, tool, run }) => {
             if (session.title === "摸底") {
                 await run("Bash", { command: "show x" }, "X = 1 in settings.yaml\n");
-                await tool("knowledge_create", { claim: "X 为 1", quote: "X = 1 in settings.yaml" });
-                await tool("knowledge_create", { claim: "Z 大概是 3", quote: "Z = 3 in settings.yaml" });
+                await tool("library_create", { claim: "X 为 1", quote: "X = 1 in settings.yaml" });
+                await tool("library_create", { claim: "Z 大概是 3", quote: "Z = 3 in settings.yaml" });
                 facts.first = await tool("task_finish", {
                     summary: "X 为 1; 没看到 Y",
                     remaining: ["查 Y: 摸底时没看到 Y", "查 W"],
                     extra_field: "多写的字段不看",
                 });
                 // 回执之后再记一条: 作为补充记下, 同一条论断归到已有的那条上
-                facts.again = await tool("knowledge_create", { claim: "X 为 1.", quote: "X = 1 in settings.yaml" });
+                facts.again = await tool("library_create", { claim: "X 为 1.", quote: "X = 1 in settings.yaml" });
                 return;
             }
             facts.input = input;
@@ -1870,7 +1870,7 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
     assert.equal(facts.again.merged.length, 1, "同一个任务里同样的论断归到已有的那条上");
     const graph = await graphOf(host);
     assert.deepEqual(
-        ofKind(graph, "knowledge").map((node) => [node.title, node.state]),
+        ofKind(graph, "library").map((node) => [node.title, node.state]),
         [
             ["X 为 1", "valid"],
             ["Z 大概是 3", "valid"],
@@ -1885,7 +1885,7 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
     // 派发时写明的依据进任务输入; 程序记的来由 (这一轮收到的事件里的知识库) 不进
     const basisItems = eventIn(facts.input, "task.assigned").basis;
     assert.equal(basisItems.length, 1);
-    assert.match(basisItems[0].knowledge, /^@\{knowledge:n\d+\}$/);
+    assert.match(basisItems[0].library, /^@\{library:n\d+\}$/);
     assert.equal(basisItems[0].claim, "X 为 1");
     const check = ofKind(graph, "task").find((node) => node.title === "查 Y");
     const basis = [...edges(graph, "basis"), ...edges(graph, "context")].filter(
@@ -1894,7 +1894,7 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
     assert.equal(edges(graph, "context").filter((edge) => edge.source_node_id === check.id).length, 1);
     const byKind = Object.fromEntries(
         basis.map((edge) => [
-            ofKind(graph, "knowledge").find((n) => n.id === edge.target_node_id).title,
+            ofKind(graph, "library").find((n) => n.id === edge.target_node_id).title,
             edge.connected_by.kind,
         ]),
     );
@@ -1910,13 +1910,13 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
     assert.deepEqual(host.errors, []);
 });
 
-test("knowledge entries with short or no excerpts are saved directly without derived check marks; unrecognized references drop that item and the rest is accepted", async (t) => {
+test("library entries with short or no excerpts are saved directly without derived check marks; unrecognized references drop that item and the rest is accepted", async (t) => {
     const facts = {};
     const agents = {
         planner: dispatchOnce,
         assignee: async ({ tool }) => {
-            const first = await tool("knowledge_create", { claim: "A 是 1" });
-            facts.receipt = await tool("knowledge_create", {
+            const first = await tool("library_create", { claim: "A 是 1" });
+            facts.receipt = await tool("library_create", {
                 claim: "B 是 2",
                 quote: "B",
                 refutes: ["n99"],
@@ -1926,7 +1926,7 @@ test("knowledge entries with short or no excerpts are saved directly without der
             // 漏洞单独记, 立足于刚记下的两条知识库
             await tool("ocellus__finding_create", {
                 title: "A 与 B 不一致",
-                knowledge_refs: [...first.ids.knowledge, ...facts.receipt.ids.knowledge],
+                library_refs: [...first.ids.library, ...facts.receipt.ids.library],
             });
             await tool("task_finish", { summary: "凭记忆写的" });
         },
@@ -1936,12 +1936,12 @@ test("knowledge entries with short or no excerpts are saved directly without der
     await host.run();
     const { receipt } = facts;
     assert.equal(receipt.persisted, true);
-    assert.ok(receipt.notes.some((note) => /knowledge\[0\]\.stance: unrecognized value maybe/.test(note)));
+    assert.ok(receipt.notes.some((note) => /library\[0\]\.stance: unrecognized value maybe/.test(note)));
     assert.ok(!receipt.notes.some((note) => /hypothesis_updates/.test(note)), "多写的字段不看");
     assert.ok(receipt.notes.some((note) => /refutes: omitted n99/.test(note)));
     const graph = await graphOf(host);
     assert.deepEqual(
-        ofKind(graph, "knowledge").map((node) => node.state),
+        ofKind(graph, "library").map((node) => node.state),
         ["valid", "valid"],
     );
     const [finding] = ofKind(graph, "finding");
@@ -1980,26 +1980,26 @@ test("a hypothesis's refutation condition is optional, and goal_finish closes th
     assert.equal((await host.goal(hostGoal.id)).closed_reason, "X 为真");
 });
 
-test("task basis: dispatch carries basis → host task carries basis (each item a full reference motive/knowledge:<knowledge entry id>)", async (t) => {
+test("task basis: dispatch carries basis → host task carries basis (each item a full reference motive/library:<library entry id>)", async (t) => {
     const facts = {};
     const agents = {
         planner: async ({ session, tool }) => {
             if (session.rounds !== 1) return;
             await tool("task_create", {
                 ...work("全量扫描", { detail: "扫一遍全部日志", rationale: "找出异常来源" }),
-                knowledge_refs: [facts.knowledgeEntry],
+                library_refs: [facts.libraryEntry],
             });
         },
         assignee: succeed,
     };
     const host = await hostWith(t, agents);
-    facts.knowledgeEntry = (
-        await host.http("knowledge-create", { method: "POST", body: { claim: "日志里有异常" } })
-    ).body.data.knowledge_id;
+    facts.libraryEntry = (
+        await host.http("library-create", { method: "POST", body: { claim: "日志里有异常" } })
+    ).body.data.library_id;
     await addGoal(host, "找出异常来源");
     await host.run();
     const [task] = await hostTasks(host);
-    const basis = [`motive/knowledge:${facts.knowledgeEntry}`];
+    const basis = [`motive/library:${facts.libraryEntry}`];
     assert.deepEqual(task.basis, basis, "宿主任务带依据 (任务依据的知识库), 控制台按引用种类打开");
     assert.deepEqual(host.errors, []);
 });

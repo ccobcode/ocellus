@@ -45,7 +45,7 @@ roles:
                     in_depth: 向前只沿入边继续, 默认 1; 0 不展开. 与向后深度独立.
                     out_depth: 向后只沿出边继续, 默认 1; 0 不展开. 不转向共同父节点或兄弟.
                     overview: 显式 true 读取全图, 仍按返回位置分页.
-          - knowledge_get: &cp_knowledge_get
+          - library_get: &cp_library_get
                 description: "读取知识库条目的原始 JSON: 图字段与 detail 原始业务行, 保留 incoming, outgoing, refs, referenced_by 关系; 原文, 列名, 编号和 JSON 文本保持原值."
                 params:
                     node_id: 节点短编号或内部 ID; 返回数据中的内部编号保持原值.
@@ -62,7 +62,7 @@ roles:
                     claim: 针对具体对象提出一项机制猜想, 描述该机制成立时预计出现的可观察表现.
                     reason: 现场事实怎样引出这项解释, 同一现象还有哪些解释, 以及下一项实验要区分什么; 按需要展开.
                     refute_if: 与该机制预测直接矛盾的具体观察, 注明对应的接口, 输入位置, 身份, 版本或配置.
-                    knowledge_refs: 引出这项解释的已有 Knowledge 编号; 尚无直接记录时省略或传 [].
+                    library_refs: 引出这项解释的已有 Library 条目编号; 尚无直接记录时省略或传 [].
           - task_create:
                 description: 以目标为重心创建探索, 验证或利用任务, 将现场线索, 已有原语和要取得的目标结果交给对应专家; 具体方法由执行者选择, 同一方向连续推进.
                 params:
@@ -73,7 +73,7 @@ roles:
                     detail: 任务的补充说明; 执行者需要的正文写入 summary.
                     rationale: "选择这条路线的依据: 哪项证据提供了当前前提, 本任务如何推进目标或解锁下游动作."
                     role: 常规执行任务省略此字段, 使用当前团队默认的 cp-assignee; 攻击面测绘填写 cp-recon, 源码静态审计填写 cp-auditor.
-                    knowledge_refs: 执行者需要阅读的已有 Knowledge 编号, 用于传递现场观察和已完成的调查结果.
+                    library_refs: 执行者需要阅读的已有 Library 条目编号, 用于传递现场观察和已完成的调查结果.
                     hypothesis_id: 当前任务直接检验的一项假设编号.
                     hypothesis_ids: 当前实验直接检验的多个假设编号, 例如同一观察的竞争解释; 最多 20 项.
                     blocked_by: 需要先取得结果的任务编号数组; 接续时读取并判断其中的支持, 反驳与未决知识库条目.
@@ -158,7 +158,7 @@ roles:
           - ocellus__bridge_test
           - ocellus__resource_route_set
           - graph_chain: *cp_graph_chain
-          - knowledge_get: *cp_knowledge_get
+          - library_get: *cp_library_get
           - log_get: &cp_log_get
                 description: "读取日志的原始 JSON: 图字段与 detail 原始业务行, 保留 incoming, outgoing, refs, referenced_by 关系; 原文, 列名, 编号和 JSON 文本保持原值."
                 params:
@@ -173,18 +173,18 @@ roles:
                     dispatch_id: 本次任务输入给出的 dispatch_id.
                     summary: 当前任务的结果, 写实际执行与已验证机制; 执行任务写已取得的原语/资源/权限或控制能力和实际影响, 测绘任务写已建立的对象关系与覆盖, 审计任务写静态论证与待运行环节; 并写已保存的 Finding, 先核对已确认问题均已登记, 未达到目标时说明最后到达的环节和阻断条件.
                     remaining: 本次结果引出的后续探索, 验证, 利用或审计方向数组, 一项一个方向; 交代对象, 已有依据, 下一动作及希望取得的能力, 关系, 代码结论或观察.
-          - knowledge_create: &cp_knowledge_create
+          - library_create: &cp_library_create
                 description: 取得新的可复用观察或修正就写回, 不等任务结束或最终漏洞结论. 已有日志可直接引用; 原任务继续, 无需等待回复.
                 params:
                     asset_refs: 本条记录涉及的资产编号数组, 可多选或省略; 使用现场已有编号.
                     claim: 本次实际操作, 直接观察或实际读到的源码实现, 明确对象, 接口或符号, 输入位置及结果.
                     quote: 能直接支持本条判断的工具原文, 从本次命令, 响应, 源码或其他输出中逐字摘录, 保留相关字段和实际内容.
                     reason: 这些观察怎样联系到当前机制, 分别说明原文支持的内容和仍需验证的解释; 修正已有判断时说明对应差异.
-                    refutes: 被当前证据直接推翻且适用条件已获实际覆盖的已有 Knowledge 编号数组; 单次失败, 过滤, 无回显, 工具故障或部分变体未成功只记录实际观察, 不用于推翻已有论断.
-                    supersedes: 由本条更准确或更完整的知识库条目取代的已有 Knowledge 编号数组.
+                    refutes: 被当前证据直接推翻且适用条件已获实际覆盖的已有 Library 条目编号数组; 单次失败, 过滤, 无回显, 工具故障或部分变体未成功只记录实际观察, 不用于推翻已有论断.
+                    supersedes: 由本条更准确或更完整的知识库条目取代的已有 Library 条目编号数组.
                     hypothesis_id: 本条知识库条目直接检验的 Hypothesis 编号; 任务只关联一项假设时可以省略, 多项时指明对应编号.
                     stance: 当前证据支持该机制时使用 supports; 观察与假设预测直接矛盾且实际覆盖其身份, 输入, 版本与配置时使用 refutes; 单次受阻, 部分变体失败或仅记录观察时省略.
-                    cites: 本次核对过的已有 Knowledge 编号. 提交与假设当前状态不同的判断时, 引用其现有依据并在 reason 中解释差异.
+                    cites: 本次核对过的已有 Library 条目编号. 提交与假设当前状态不同的判断时, 引用其现有依据并在 reason 中解释差异.
                     log_refs: 支持这条知识库条目的真实日志编号, 可先用 log_create 保存原文.
           - log_create: &cp_log_create
                 description: 保存工具输出原文, 取得稳定的日志编号供后续知识库条目与漏洞引用.
@@ -248,11 +248,11 @@ roles:
           - ocellus__bridge_test
           - ocellus__resource_route_set
           - graph_chain: *cp_graph_chain
-          - knowledge_get: *cp_knowledge_get
+          - library_get: *cp_library_get
           - log_get: *cp_log_get
           - hypothesis_get: *cp_hypothesis_get
           - task_finish: *cp_task_finish
-          - knowledge_create: *cp_knowledge_create
+          - library_create: *cp_library_create
           - log_create: *cp_log_create
     - name: cp-auditor
       function: executor
@@ -309,11 +309,11 @@ roles:
           - ocellus__bridge_test
           - ocellus__resource_route_set
           - graph_chain: *cp_graph_chain
-          - knowledge_get: *cp_knowledge_get
+          - library_get: *cp_library_get
           - log_get: *cp_log_get
           - hypothesis_get: *cp_hypothesis_get
           - task_finish: *cp_task_finish
-          - knowledge_create: *cp_knowledge_create
+          - library_create: *cp_library_create
           - log_create: *cp_log_create
     - name: cp-reviewer
       function: reviewer
@@ -345,7 +345,7 @@ roles:
           - ocellus__bridge_list
           - ocellus__bridge_get
           - graph_chain: *cp_graph_chain
-          - knowledge_get: *cp_knowledge_get
+          - library_get: *cp_library_get
           - goal_review_submit:
                 description: 提交独立审查结果, 填写 summary, recommendation, reason 和 suggestions, 结论附具体依据与尚未回答的问题.
                 params:
@@ -384,10 +384,10 @@ roles:
           - ocellus__browser_list
           - ocellus__bridge_list
           - ocellus__bridge_get
-          - knowledge_merge:
+          - library_merge:
                 description: 把同一资产或同一机制上的重复观察, 零散测绘事实与已检验假设的结论整合成一条涵盖它们的说法; 新条目接过日志, 检验, 结论与引用, 被涵盖的旧条目删除.
                 params:
-                    knowledge_ids: 要合并的知识库条目编号, 属于同一对象且互不矛盾.
+                    library_ids: 要合并的知识库条目编号, 属于同一对象且互不矛盾.
                     claim: 关于对象本身的说法, 保留端口, 版本, 路径, 参数, 响应特征与测过的条件, 从中读得出每一条原条目.
                     reason: 这几条为什么属于同一对象或同一机制, 能由这一说法涵盖.
           - node_remove:
@@ -428,7 +428,7 @@ roles:
           - ocellus__bridge_list
           - ocellus__bridge_get
           - graph_chain: *cp_graph_chain
-          - knowledge_get: *cp_knowledge_get
+          - library_get: *cp_library_get
           - log_get: *cp_log_get
           - hypothesis_get: *cp_hypothesis_get
 planner:

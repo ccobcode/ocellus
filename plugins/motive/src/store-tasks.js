@@ -447,7 +447,7 @@ export const taskMethods = {
                     existing.role === role &&
                     sameJSON(existing.spec, spec) &&
                     same(targets.hypotheses, targetIDs(r).hypotheses) &&
-                    same(await this.taskStatedBasisIDs(existing.nodeID), r.basisKnowledgeIDs) &&
+                    same(await this.taskStatedBasisIDs(existing.nodeID), r.basisLibraryIDs) &&
                     same(await this.taskDependencies(existing.nodeID), r.blockedBy) &&
                     last?.summary === prompt;
                 if (unchanged) {
@@ -510,8 +510,8 @@ export const taskMethods = {
         await this.addReferences(
             id,
             [
-                ...(r.basisKnowledgeIDs ?? []).map((ref, position) => ({
-                    kind: "knowledge",
+                ...(r.basisLibraryIDs ?? []).map((ref, position) => ({
+                    kind: "library",
                     id: ref,
                     role: "basis",
                     position,
@@ -526,14 +526,14 @@ export const taskMethods = {
             { createdBy },
         );
         if (createdBy?.kind === "session") {
-            const stated = new Set(r.basisKnowledgeIDs ?? []);
+            const stated = new Set(r.basisLibraryIDs ?? []);
             await this.addReferences(
                 id,
-                (await this.receivedKnowledgeIDs())
-                    .filter((knowledgeID) => !stated.has(knowledgeID))
-                    .map((knowledgeID, position) => ({
-                        kind: "knowledge",
-                        id: knowledgeID,
+                (await this.receivedLibraryIDs())
+                    .filter((libraryID) => !stated.has(libraryID))
+                    .map((libraryID, position) => ({
+                        kind: "library",
+                        id: libraryID,
                         role: "context",
                         position,
                     })),
@@ -586,8 +586,8 @@ export const taskMethods = {
     async taskDependencies(taskID) {
         return await this.relatedIDs(taskID, "blocked_by");
     },
-    async taskBasisKnowledgeIDs(taskID) {
-        return await this.relatedIDs(taskID, "basis", "knowledge");
+    async taskBasisLibraryIDs(taskID) {
+        return await this.relatedIDs(taskID, "basis", "library");
     },
     /** 将回执后补充提交中的 remaining 去重并入任务回执. */
     async _addRemaining(taskID, items) {
@@ -602,12 +602,12 @@ export const taskMethods = {
     async taskStatedBasisIDs(taskID) {
         const creator = (await this.nodeByID(taskID))?.createdByKind;
         return (await this.relations({ source: taskID, kind: "basis" }))
-            .filter((relation) => relation.targetNodeType === "knowledge" && relation.createdByKind === creator)
+            .filter((relation) => relation.targetNodeType === "library" && relation.createdByKind === creator)
             .sort((a, b) => a.position - b.position)
             .map((relation) => relation.targetNodeID);
     },
     /** 提取 planner 上次派发以来经推理批次收到的知识库 ID (自动记为新任务 context 边). */
-    async receivedKnowledgeIDs() {
+    async receivedLibraryIDs() {
         const start = (await this.openReasoning())?.createdAt ?? now();
         const since =
             (
@@ -628,20 +628,20 @@ export const taskMethods = {
                     since,
                 ),
                 async ({ trigger_kind: kind, trigger_node_id: id }) => {
-                    if (["knowledge.created", "knowledge.refuted", "knowledge.superseded"].includes(kind)) return [id];
+                    if (["library.created", "library.refuted", "library.superseded"].includes(kind)) return [id];
                     if (kind === "task.completed" || kind === "task.abandoned")
                         return await produced(
                             `SELECT DISTINCT i.node_id,i.created_at,i.rowid FROM relations r
-                     JOIN knowledge i ON i.workspace_id=$ws AND i.node_id=r.target_node_id
+                     JOIN library i ON i.workspace_id=$ws AND i.node_id=r.target_node_id
                      WHERE r.workspace_id=$ws AND r.kind='produces' AND r.source_node_id=? ORDER BY i.created_at,i.rowid`,
                             id,
                         );
-                    if (kind === "dispatch.failed") return await this.dispatchKnowledgeIDs(id);
+                    if (kind === "dispatch.failed") return await this.dispatchLibraryIDs(id);
                     return [];
                 },
             )
         ).flat();
-        return await filterSerial(unique(ids), async (id) => await this.knowledgeByID(id));
+        return await filterSerial(unique(ids), async (id) => await this.libraryByID(id));
     },
     async _createDispatch({ taskID, goalID = null, role, summary, key }) {
         const prompt = str(summary).trim();

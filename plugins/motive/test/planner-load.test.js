@@ -19,7 +19,7 @@ const GOALS = [
 const work = (subject, extra = {}) => ({
     subject,
     summary: `${subject}: 读源码, 逐条给出结论与代码位置, 保留直接输出.`,
-    knowledge_refs: [],
+    library_refs: [],
     ...extra,
 });
 /**
@@ -73,7 +73,7 @@ async function planner({ input, tool }) {
     }
     const focus = [
         ...new Set(
-            [...input.matchAll(new RegExp(`@\\{(?:knowledge|task|hypothesis):(${CODE})\\}`, "g"))].map((m) => m[1]),
+            [...input.matchAll(new RegExp(`@\\{(?:library|task|hypothesis):(${CODE})\\}`, "g"))].map((m) => m[1]),
         ),
     ];
     if (focus.length) await tool("graph_chain", { node_ids: focus.slice(0, 8), in_depth: 1, out_depth: 1 });
@@ -95,7 +95,7 @@ async function assignee({ session, input, tool, run }) {
     await run("Bash", { command: `grep -n 设置 src/module${n}.go` }, output);
     const recheck = session.title.startsWith("复核");
     const holds = n % 2 === 1;
-    await tool("knowledge_create", {
+    await tool("library_create", {
         claim: `${item ?? session.title}: src/module${n}.go 第 ${n * 7} 行 Limit${n} = ${n * 3}`,
         quote: `const Limit${n} = ${n * 3}`,
         ...(recheck ? {} : { stance: holds ? "supports" : "refutes" }),

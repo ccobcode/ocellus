@@ -45,7 +45,7 @@ const toolTable = (factory, store) =>
 const hypothesisCreator = (store) => async (claim) =>
     await toolTable(planningTools, store).hypothesis_create.call(
         {},
-        { claim, reason: "清单里点名的说法", refute_if: "源码与说法不一致", knowledge_refs: [] },
+        { claim, reason: "清单里点名的说法", refute_if: "源码与说法不一致", library_refs: [] },
         envOf(PLANNER, "planner"),
     );
 /**
@@ -162,21 +162,21 @@ test("relations: only registered kinds and endpoints are accepted; a relation is
         /Unregistered relation supports/,
     );
     await assert.rejects(
-        async () => await store.addReferences(h, [{ kind: "knowledge", id: goalID }]),
+        async () => await store.addReferences(h, [{ kind: "library", id: goalID }]),
         /Reference type mismatch/,
     );
-    const knowledgeEntry = await store.createKnowledge({ claim: "旁证", createdBy: { kind: "user", id: "user" } });
-    await store.addReferences(h, [{ kind: "knowledge", id: knowledgeEntry }]);
-    assert.deepEqual(await store.hypothesisBasisIDs(h, "knowledge"), [knowledgeEntry]);
+    const libraryEntry = await store.createLibrary({ claim: "旁证", createdBy: { kind: "user", id: "user" } });
+    await store.addReferences(h, [{ kind: "library", id: libraryEntry }]);
+    assert.deepEqual(await store.hypothesisBasisIDs(h, "library"), [libraryEntry]);
     await store.relate({
-        sourceNodeID: knowledgeEntry,
+        sourceNodeID: libraryEntry,
         kind: "verifies",
         targetNodeID: h,
         createdBy: by,
         reason: "第一次",
     });
     await store.relate({
-        sourceNodeID: knowledgeEntry,
+        sourceNodeID: libraryEntry,
         kind: "verifies",
         targetNodeID: h,
         createdBy: by,
@@ -186,31 +186,26 @@ test("relations: only registered kinds and endpoints are accepted; a relation is
     // 节点详情只分两块: 它依赖 (或针对) 的与依赖 (或针对) 它的; 依据的建立者省略时是引用者自己的产生者
     const detail = async (id) => await store.nodeDetails(id);
     assert.deepEqual(
-        (await detail(knowledgeEntry)).dependsOn.map((entry) => [
-            entry.rel,
-            entry.nodeID,
-            entry.nodeType,
-            entry.reason,
-        ]),
+        (await detail(libraryEntry)).dependsOn.map((entry) => [entry.rel, entry.nodeID, entry.nodeType, entry.reason]),
         [["verifies", h, "hypothesis", "第一次"]],
     );
     assert.deepEqual(
         (await detail(h)).dependsOn.map((entry) => [entry.rel, entry.nodeID, entry.createdByKind, entry.createdByID]),
-        [["basis", knowledgeEntry, "session", String(PLANNER)]],
+        [["basis", libraryEntry, "session", String(PLANNER)]],
     );
     assert.deepEqual(
-        await Array.fromAsync([h, knowledgeEntry], async (id) =>
+        await Array.fromAsync([h, libraryEntry], async (id) =>
             (await detail(id)).dependedBy
                 .filter((entry) => entry.rel !== "creates")
                 .map((entry) => [entry.rel, entry.nodeID]),
         ),
-        [[["verifies", knowledgeEntry]], [["basis", h]]],
+        [[["verifies", libraryEntry]], [["basis", h]]],
     );
     for (const key of ["incoming", "outgoing", "refs", "referencedBy"])
-        assert.ok(Array.isArray((await detail(knowledgeEntry))[key]), key);
+        assert.ok(Array.isArray((await detail(libraryEntry))[key]), key);
     await assert.rejects(
-        async () => await store.createKnowledge({ claim: "x", createdBy: PLANNER_ACTOR }),
-        /planner cannot directly create knowledge/,
+        async () => await store.createLibrary({ claim: "x", createdBy: PLANNER_ACTOR }),
+        /planner cannot directly create library/,
     );
 });
 
@@ -225,7 +220,7 @@ test("the graph read summary carries no body; node details and relation directio
         payload_hash: "summary-hash",
         created_at: 0,
     });
-    const knowledgeID = await store.createKnowledge({
+    const libraryID = await store.createLibrary({
         claim: "核对完成",
         createdBy: { kind: "session", id: 20 },
         sourceSubmissionID: "summary-sub",
@@ -244,7 +239,7 @@ test("the graph read summary carries no body; node details and relation directio
             async (r) =>
                 r.type === "produces" &&
                 r.from === (await store.codeOf(work.taskID)) &&
-                r.to === (await store.codeOf(knowledgeID)),
+                r.to === (await store.codeOf(libraryID)),
         ),
     );
 });
@@ -269,7 +264,7 @@ async function largeChain(t) {
     const own = await Array.fromAsync(
         [1, 2, 3],
         async (n) =>
-            await store.createKnowledge({
+            await store.createLibrary({
                 claim: `第 ${n} 条自己的观察`,
                 createdBy: by,
                 sourceSubmissionID: "own",
@@ -278,7 +273,7 @@ async function largeChain(t) {
     const filler = "源码里这一处的配置与说法一致, 默认值也与文档写的相同; ".repeat(4);
     const others = await Array.fromAsync(
         Array.from({ length: 150 }, (_, n) => n),
-        async (n) => await store.createKnowledge({ claim: `第 ${n} 条别的观察: ${filler}`, createdBy: by }),
+        async (n) => await store.createLibrary({ claim: `第 ${n} 条别的观察: ${filler}`, createdBy: by }),
     );
     const tools = toolTable(readTools, store);
     // 读图写的是短编号, 换回内部 id 再和库里的比
@@ -403,7 +398,7 @@ test("hypothesis: in exam 3 the planner created several for the same statement a
         submission_id: "s",
         status: "succeeded",
         logs: [{ body: 'mount := r.Group("/mcp")' }],
-        knowledge: [{ claim: "第 14 条: MCP 挂在 /mcp 上", quote_log: 0, stance: "supports" }],
+        library: [{ claim: "第 14 条: MCP 挂在 /mcp 上", quote_log: 0, stance: "supports" }],
     });
     for (const claim of ["第 14 条说法属实", "第14条说法属实\u3002", "第 14 条\uff1a说法属实"])
         assert.equal(
@@ -430,27 +425,27 @@ test("hypothesis: in exam 3 the planner created several for the same statement a
     assert.equal((await store.hypothesisBasis(h)).length, 1);
 });
 
-test("task input carries content (in exam 3, 58% of single nodes assignee read were already named in the task input): hypotheses with their statement (even when only one), basis knowledge entries with statement only (knowledge entries are trusted, no status), beyond the limit only count and ids; no logs", async (t) => {
+test("task input carries content (in exam 3, 58% of single nodes assignee read were already named in the task input): hypotheses with their statement (even when only one), basis library entries with statement only (library entries are trusted, no status), beyond the limit only count and ids; no logs", async (t) => {
     const { store, goalID, hypothesis } = await fixture(t);
     const by = { kind: "session", id: 41 };
     const log = await store.createLog({ kind: "file", body: "Limit = 3", createdBy: by });
-    const knowledgeEntry = async (claim) =>
-        await store.createKnowledge({
+    const libraryEntry = async (claim) =>
+        await store.createLibrary({
             claim,
             createdBy: by,
             references: [{ kind: "log", id: log, role: "basis" }],
         });
-    const verified = await knowledgeEntry("配置里 Limit 的默认值是 3");
-    const declared = await knowledgeEntry("文档说 Limit 默认是 5", false);
+    const verified = await libraryEntry("配置里 Limit 的默认值是 3");
+    const declared = await libraryEntry("文档说 Limit 默认是 5", false);
     const h = await hypothesis("第 4 条说法属实");
-    const dispatchWith = async (subject, basisKnowledgeIDs, extra = {}) => {
+    const dispatchWith = async (subject, basisLibraryIDs, extra = {}) => {
         const receipt = await store.createTaskWithDispatch({
             subject,
             action: subject,
             reason: "需要事实",
             role: "assignee",
             goalID,
-            basisKnowledgeIDs,
+            basisLibraryIDs,
             createdBy: PLANNER_ACTOR,
             costScore: 1,
             summary: `去${subject}`,
@@ -461,8 +456,8 @@ test("task input carries content (in exam 3, 58% of single nodes assignee read w
     const input = await dispatchWith("核对第 4 条", [verified, declared], { hypothesisID: h });
     const assigned = eventIn(input, "task.assigned");
     assert.deepEqual(assigned.basis, [
-        { knowledge: `@{knowledge:${verified}}`, claim: "配置里 Limit 的默认值是 3" },
-        { knowledge: `@{knowledge:${declared}}`, claim: "文档说 Limit 默认是 5" },
+        { library: `@{library:${verified}}`, claim: "配置里 Limit 的默认值是 3" },
+        { library: `@{library:${declared}}`, claim: "文档说 Limit 默认是 5" },
     ]);
     assert.deepEqual(assigned.hypotheses, [
         {
@@ -480,14 +475,12 @@ test("task input carries content (in exam 3, 58% of single nodes assignee read w
     // 超出上限: 前 15 条带说法, 其余只列条数与 id
     const many = await Array.fromAsync(
         Array.from({ length: 17 }, (_, n) => n),
-        async (n) => await knowledgeEntry(`第 ${n} 条观察`),
+        async (n) => await libraryEntry(`第 ${n} 条观察`),
     );
     const long = await dispatchWith("核对一批", many);
     assert.deepEqual(
         eventIn(long, "task.assigned").basis,
-        many.map((id, n) =>
-            n < 15 ? { knowledge: `@{knowledge:${id}}`, claim: `第 ${n} 条观察` } : `@{knowledge:${id}}`,
-        ),
+        many.map((id, n) => (n < 15 ? { library: `@{library:${id}}`, claim: `第 ${n} 条观察` } : `@{library:${id}}`)),
     );
     assert.doesNotMatch(long, /第 15 条观察|第 16 条观察/);
 });
@@ -512,56 +505,56 @@ test("task_create's role may be omitted or empty, defaulting to the current team
     }
 });
 
-test("knowledge_refs with codes of other kinds (exam 3 filled in log codes as knowledge entries): those items are dropped and the rest accepted; the receipt says they are logs (listing the knowledge entries citing them) or another kind, without auto-replacing", async (t) => {
+test("library_refs with codes of other kinds (exam 3 filled in log codes as library entries): those items are dropped and the rest accepted; the receipt says they are logs (listing the library entries citing them) or another kind, without auto-replacing", async (t) => {
     const { store, goalID, hypothesis } = await fixture(t);
     const by = { kind: "user", id: "user" };
     const log = await store.createLog({ kind: "note", body: "X=true", createdBy: by });
     const reference = [{ kind: "log", id: log, role: "basis" }];
-    const first = await store.createKnowledge({ claim: "X 为真", createdBy: by, references: reference });
-    const second = await store.createKnowledge({ claim: "X 的取值是 true", createdBy: by, references: reference });
+    const first = await store.createLibrary({ claim: "X 为真", createdBy: by, references: reference });
+    const second = await store.createLibrary({ claim: "X 的取值是 true", createdBy: by, references: reference });
     const lonely = await store.createLog({ kind: "note", body: "没人引用", createdBy: by });
     const planning = toolTable(planningTools, store);
     const env = envOf(PLANNER, "planner");
-    const dispatch = async (subject, knowledge_refs) =>
+    const dispatch = async (subject, library_refs) =>
         JSON.parse(
-            (await planning.task_create.call({}, { subject, goal_id: goalID, summary: subject, knowledge_refs }, env))
+            (await planning.task_create.call({}, { subject, goal_id: goalID, summary: subject, library_refs }, env))
                 .output,
         );
     const mixed = await dispatch("核对 X", [first, log]);
     assert.deepEqual(mixed.notes, [
-        `knowledge_refs: omitted ${log} (log, expected knowledge. Referencing knowledge records: ${first}, ${second})`,
+        `library_refs: omitted ${log} (log, expected library. Referencing library entries: ${first}, ${second})`,
     ]);
     assert.deepEqual(await store.taskStatedBasisIDs(mixed.task_id), [first], "不自动换成引用它的知识库");
     assert.match(
         (await dispatch("核对 Y", [lonely])).notes[0],
-        /log, expected knowledge\. No knowledge record references this log yet/,
+        /log, expected library\. No library entry references this log yet/,
     );
     assert.match(
         (await dispatch("核对 Z", [goalID])).notes[0],
-        /^knowledge_refs: omitted \S+ \(type goal, expected knowledge\)$/,
+        /^library_refs: omitted \S+ \(type goal, expected library\)$/,
     );
     const h = await hypothesis();
     assert.deepEqual((await dispatch("核对 W", [h])).notes, [
-        `knowledge_refs: omitted ${h} (type hypothesis, expected knowledge)`,
+        `library_refs: omitted ${h} (type hypothesis, expected library)`,
     ]);
-    assert.deepEqual((await dispatch("核对 V", ["nope"])).notes, ["knowledge_refs: omitted nope (not found)"]);
+    assert.deepEqual((await dispatch("核对 V", ["nope"])).notes, ["library_refs: omitted nope (not found)"]);
     assert.equal((await dispatch("核对 U", [first, second])).notes, undefined);
     assert.equal((await store.tasks()).length, 6, "去掉的只是那几项, 派发照收");
     const created = await planning.hypothesis_create.call(
         {},
-        { claim: "Y 成立", refute_if: "Y 不成立", knowledge_refs: [log, first] },
+        { claim: "Y 成立", refute_if: "Y 不成立", library_refs: [log, first] },
         env,
     );
-    assert.match(created, /created[^\n]*\nknowledge_refs: omitted \S+ \(log, expected knowledge\./);
+    assert.match(created, /created[^\n]*\nlibrary_refs: omitted \S+ \(log, expected library\./);
 });
 
 test("lenient intake: an entry marked as both refuting and superseding is recorded as refuting; a goal review without a basis for its judgment is accepted; both are noted in the receipt, the whole submission is not returned", async (t) => {
     const { submission, notes } = normalizeRecords({
-        knowledge: [{ claim: "X 为 2", refutes: ["n1"], supersedes: ["n1", "n2"] }],
+        library: [{ claim: "X 为 2", refutes: ["n1"], supersedes: ["n1", "n2"] }],
     });
-    assert.deepEqual([submission.knowledge[0].refutes, submission.knowledge[0].supersedes], [["n1"], ["n2"]]);
+    assert.deepEqual([submission.library[0].refutes, submission.library[0].supersedes], [["n1"], ["n2"]]);
     assert.deepEqual(notes, [
-        "knowledge[0].supersedes: omitted n1 because it also appears in refutes and was recorded as refuted",
+        "library[0].supersedes: omitted n1 because it also appears in refutes and was recorded as refuted",
     ]);
     const { store, goalID, dispatch } = await fixture(t);
     const work = await dispatch({ subject: "审查", role: "reviewer" });
@@ -888,7 +881,7 @@ test("redispatching the same subject: the receipt states the existing task's tit
                 subject,
                 goal_id: goalID,
                 summary: prompt,
-                knowledge_refs: [],
+                library_refs: [],
             },
             envOf(PLANNER, "planner"),
         );
@@ -971,7 +964,7 @@ test("redispatching the same subject: the receipt states the existing task's tit
     assert.deepEqual([repeat.duplicate, repeat.task_id], [true, again.task_id], "同样的内容再派幂等");
 });
 
-test("knowledge_get accepts short codes, returns the full raw row and relations, and errors clearly on a wrong code", async (t) => {
+test("library_get accepts short codes, returns the full raw row and relations, and errors clearly on a wrong code", async (t) => {
     const { store, dispatch } = await fixture(t);
     const work = await dispatch();
     const [x, y] = (
@@ -979,14 +972,14 @@ test("knowledge_get accepts short codes, returns the full raw row and relations,
             submission_id: "s",
             status: "succeeded",
             logs: [{ body: "X=1 Y=2" }],
-            knowledge: [
+            library: [
                 { claim: "X 是 1", quote_log: 0 },
                 { claim: "Y 是 2", quote_log: 0 },
             ],
         })
-    ).ids.knowledge;
+    ).ids.library;
     const [tool] = forModel({ for: () => store }, readTools({ for: () => store })).filter(
-        (entry) => entry.name === "knowledge_get",
+        (entry) => entry.name === "library_get",
     );
     const get = async (input) => JSON.parse(await tool.call({}, input, envOf(PLANNER, "planner")));
     const result = await get({ node_id: "n1" });
@@ -995,35 +988,35 @@ test("knowledge_get accepts short codes, returns the full raw row and relations,
     assert.equal(result.refs[0].kind, "basis");
     assert.equal(result.refs[0].source_node_id, x);
     assert.equal((await get({ node_id: "n2" })).detail.claim, "Y 是 2");
-    await assert.rejects(async () => await get({ node_id: "n9" }), /knowledge n9 not found/);
+    await assert.rejects(async () => await get({ node_id: "n9" }), /library n9 not found/);
     assert.deepEqual([await store.codeOf(x), await store.codeOf(y)], ["n1", "n2"]);
 });
 
-test("codes written as 'kind:code' (task:t2, knowledge:n20) are recognized too; unrecognized kinds pass to the tool unchanged", async (t) => {
+test("codes written as 'kind:code' (task:t2, library:n20) are recognized too; unrecognized kinds pass to the tool unchanged", async (t) => {
     const { store } = await fixture(t);
-    const knowledgeEntry = await store.createKnowledge({ claim: "X 为 1", createdBy: { kind: "user", id: "user" } });
-    const code = await store.codeOf(knowledgeEntry);
-    assert.equal(await fromModel(store, `knowledge:${code}`), knowledgeEntry);
-    assert.equal(await fromModel(store, `@{knowledge:${code}}`), knowledgeEntry);
+    const libraryEntry = await store.createLibrary({ claim: "X 为 1", createdBy: { kind: "user", id: "user" } });
+    const code = await store.codeOf(libraryEntry);
+    assert.equal(await fromModel(store, `library:${code}`), libraryEntry);
+    assert.equal(await fromModel(store, `@{library:${code}}`), libraryEntry);
     assert.equal(await fromModel(store, `bogus:${code}`), `bogus:${code}`);
 });
 
-test("closing a goal directly: open hypotheses do not block; basis knowledge entries link to the goal via concludes, and the goal is marked finished", async (t) => {
+test("closing a goal directly: open hypotheses do not block; basis library entries link to the goal via concludes, and the goal is marked finished", async (t) => {
     const { store, goalID, dispatch, hypothesis } = await fixture(t);
     await hypothesis("一直开着的说法");
     const work = await dispatch({ subject: "查 X" });
-    const [knowledgeEntry] = (
+    const [libraryEntry] = (
         await submit(store, work, {
             submission_id: "s1",
             status: "succeeded",
             logs: [{ body: "X = 1 in settings" }],
-            knowledge: [{ claim: "X 为 1", quote_log: 0 }],
+            library: [{ claim: "X 为 1", quote_log: 0 }],
         })
-    ).ids.knowledge;
+    ).ids.library;
     await finishGoal(store, {
         goalID,
         summary: "X 已查明为 1",
-        knowledgeIDs: [knowledgeEntry],
+        libraryIDs: [libraryEntry],
         createdBy: PLANNER_ACTOR,
     });
     assert.deepEqual(
@@ -1033,7 +1026,7 @@ test("closing a goal directly: open hypotheses do not block; basis knowledge ent
             relation.value,
             relation.reason,
         ]),
-        [[knowledgeEntry, goalID, "holds", "X 已查明为 1"]],
+        [[libraryEntry, goalID, "holds", "X 已查明为 1"]],
     );
     assert.equal((await store.goalByID(goalID)).finished, true);
     assert.equal((await store.goalFinish(goalID)).by, "planner");
@@ -1045,7 +1038,7 @@ test("receipt: a dispatch submitting only artifacts keeps going; the submission 
     const products = await submit(store, work, {
         submission_id: "p",
         status: "running",
-        knowledge: [{ claim: "A 模块在 src/a" }],
+        library: [{ claim: "A 模块在 src/a" }],
     });
     assert.equal(products.outcome, "In progress: outputs recorded. Completion receipt pending.");
     assert.equal((await store.taskByID(work.taskID)).status, "in_progress");
@@ -1085,7 +1078,7 @@ test("receipt: a dispatch submitting only artifacts keeps going; the submission 
     );
 });
 
-test("when a task verifies several hypotheses, a knowledge entry taking a stance must name which one (one rule kept beyond lenient intake): the one without it is returned and the rest accepted; resubmitted with it, it is accepted", async (t) => {
+test("when a task verifies several hypotheses, a library entry taking a stance must name which one (one rule kept beyond lenient intake): the one without it is returned and the rest accepted; resubmitted with it, it is accepted", async (t) => {
     const { store, dispatch, hypothesis } = await fixture(t);
     const [a, b] = [await hypothesis("A 成立"), await hypothesis("B 成立")];
     const work = await dispatch({ subject: "核对 A 与 B", hypothesisIDs: [a, b] });
@@ -1093,7 +1086,7 @@ test("when a task verifies several hypotheses, a knowledge entry taking a stance
         submission_id: "no",
         status: "running",
         logs: [{ body: "A = on, B = off" }],
-        knowledge: [
+        library: [
             { claim: "A 打开, B 关着", quote_log: 0, stance: "supports" },
             { claim: "B 关着", quote_log: 0, hypothesis_ref: b, stance: "refutes" },
         ],
@@ -1110,7 +1103,7 @@ test("when a task verifies several hypotheses, a knowledge entry taking a stance
         submission_id: "ok",
         status: "succeeded",
         summary: "A 打开, B 关着",
-        knowledge: [{ claim: "A 打开", hypothesis_ref: a, stance: "supports" }],
+        library: [{ claim: "A 打开", hypothesis_ref: a, stance: "supports" }],
     });
     assert.deepEqual(
         [(await store.hypothesisByID(a)).status, (await store.hypothesisByID(b)).status],
@@ -1118,30 +1111,29 @@ test("when a task verifies several hypotheses, a knowledge entry taking a stance
     );
 });
 
-test("hypotheses follow knowledge entries: agreeing or undetermined ones update directly; a contrary one is returned listing the current basis; resubmitted after reviewing and citing that basis, it flips, latest wins; when all basis becomes invalid it reverts to undetermined; the refutation reason is written on the relation", async (t) => {
+test("hypotheses follow library entries: agreeing or undetermined ones update directly; a contrary one is returned listing the current basis; resubmitted after reviewing and citing that basis, it flips, latest wins; when all basis becomes invalid it reverts to undetermined; the refutation reason is written on the relation", async (t) => {
     const { store, dispatch, hypothesis } = await fixture(t);
     const h = await hypothesis("X 成立");
     const work = await dispatch({ subject: "核对 X", hypothesisID: h });
     const state = async () => [(await store.hypothesisByID(h)).status, await store.hypothesisBasis(h)];
-    const send = async (id, knowledge) =>
-        await submit(store, work, { submission_id: id, status: "running", knowledge });
-    const [n1] = (await send("s1", [{ claim: "X 为 1", stance: "supports" }])).ids.knowledge;
+    const send = async (id, library) => await submit(store, work, { submission_id: id, status: "running", library });
+    const [n1] = (await send("s1", [{ claim: "X 为 1", stance: "supports" }])).ids.library;
     assert.deepEqual(await state(), ["valid", [n1]], "无法确定时直接改");
-    const [n2] = (await send("s2", [{ claim: "配置里 X 也是 1", stance: "supports" }])).ids.knowledge;
+    const [n2] = (await send("s2", [{ claim: "配置里 X 也是 1", stance: "supports" }])).ids.library;
     assert.deepEqual(await state(), ["valid", [n1, n2]], "一致的并进依据");
     const back = await send("s3", [{ claim: "X 在新版本里是 0", stance: "refutes" }]);
     assert.deepEqual(
         back.returned.map((item) => [item.claim, item.hypothesis_id, item.basis.map((entry) => entry.id)]),
         [["X 在新版本里是 0", h, [n1, n2]]],
     );
-    assert.deepEqual(back.ids.knowledge, [], "退回的没有记下");
+    assert.deepEqual(back.ids.library, [], "退回的没有记下");
     assert.deepEqual(await state(), ["valid", [n1, n2]]);
     assert.equal(
         (await send("s4", [{ claim: "X 在新版本里是 0", stance: "refutes", cites: [n1] }])).returned.length,
         1,
         "引用不全的照样退回",
     );
-    const [n3] = (await send("s5", [{ claim: "X 在新版本里是 0", stance: "refutes", cites: [n1, n2] }])).ids.knowledge;
+    const [n3] = (await send("s5", [{ claim: "X 在新版本里是 0", stance: "refutes", cites: [n1, n2] }])).ids.library;
     assert.deepEqual(await state(), ["invalid", [n3]], "看过依据之后改判, 以最新的为准");
     assert.deepEqual(
         (await store.relations({ target: h, kind: "verifies" })).map((relation) => relation.value).sort(),
@@ -1150,7 +1142,7 @@ test("hypotheses follow knowledge entries: agreeing or undetermined ones update 
     );
     const [n4] = (
         await send("s6", [{ claim: "新版本还没发布, 0 是草稿分支里的值", refutes: [n3], reason: "看错了分支" }])
-    ).ids.knowledge;
+    ).ids.library;
     assert.deepEqual(await state(), ["undetermined", []], "依据全部无效时回到无法确定");
     assert.deepEqual(
         (await store.relations({ source: n4, kind: "refutes" })).map((relation) => [
@@ -1159,7 +1151,7 @@ test("hypotheses follow knowledge entries: agreeing or undetermined ones update 
         ]),
         [[n3, "看错了分支"]],
     );
-    const [n5] = (await send("s7", [{ claim: "发布版里 X 为 1", stance: "supports" }])).ids.knowledge;
+    const [n5] = (await send("s7", [{ claim: "发布版里 X 为 1", stance: "supports" }])).ids.library;
     // 现在的依据由检验关系推出: 有效且表态和状态一致的都算, 先前支持它的 n1, n2 仍有效
     assert.deepEqual(await state(), ["valid", [n1, n2, n5]]);
     // 每次状态变化记一条事件 (不叫醒 planner, 跟着下一次送达), 带上变成的状态; 事件对象写那一刻的状态与现在的依据
@@ -1181,7 +1173,7 @@ test("hypotheses follow knowledge entries: agreeing or undetermined ones update 
         title: "Hypothesis invalid",
         hypothesis: `@{hypothesis:${h}}`,
         claim: "X 成立",
-        basis: [`@{knowledge:${n3}}`],
+        basis: [`@{library:${n3}}`],
     });
 });
 
@@ -1260,7 +1252,7 @@ test("task end events record the time spent and the tokens at that moment (M7): 
     assert.deepEqual(await ended(probe.taskID), { title: "探测服务", spent: "4 min", tokens: "45.0k" });
 });
 
-test("event content (what the planner reads with event_list, one JSON object per line in an events code block): keys start with event, from, status, title, empty keys omitted; task completion carries the receipt: summary, one line per artifact (knowledge entries, findings, resources by name without value), what remains; the fence lengthens when the content has backticks", async (t) => {
+test("event content (what the planner reads with event_list, one JSON object per line in an events code block): keys start with event, from, status, title, empty keys omitted; task completion carries the receipt: summary, one line per artifact (library entries, findings, resources by name without value), what remains; the fence lengthens when the content has backticks", async (t) => {
     const { store, dispatch } = await fixture(t);
     const work = await dispatch({ subject: "摸底" });
     const finding = await fixtureFinding(store, {
@@ -1282,11 +1274,11 @@ test("event content (what the planner reads with event_list, one JSON object per
         submission_id: "r",
         status: "succeeded",
         summary: "摸清了 A",
-        knowledge: [{ claim: "A 为 1" }, { claim: "B 的配置写在 ```b.yaml``` 里" }],
+        library: [{ claim: "A 为 1" }, { claim: "B 的配置写在 ```b.yaml``` 里" }],
         remaining: ["核对 B 模块"],
         files: ["docs/a.md", "src/b.js"],
     });
-    const [knowledgeEntry, quoted] = (await store.knowledgeBySession(work.sessionID)).map((item) => item.nodeID);
+    const [libraryEntry, quoted] = (await store.libraryBySession(work.sessionID)).map((item) => item.nodeID);
     const triggers = (await store.pendingTriggers()).filter((item) => item.triggerKind === "task.completed");
     const render = (items) => `# New events\n\n${eventsBlock(items.map((trigger) => decisionEvent(trigger)))}`;
     const text = render(triggers);
@@ -1315,8 +1307,8 @@ test("event content (what the planner reads with event_list, one JSON object per
         products: [
             `@{finding:${finding}} A 与 B 不一致`,
             `@{resource:${resource}} 测试库账号`,
-            `@{knowledge:${knowledgeEntry}} A 为 1`,
-            `@{knowledge:${quoted}} B 的配置写在 \`\`\`b.yaml\`\`\` 里`,
+            `@{library:${libraryEntry}} A 为 1`,
+            `@{library:${quoted}} B 的配置写在 \`\`\`b.yaml\`\`\` 里`,
             "file docs/a.md",
             "file src/b.js",
         ],
@@ -1334,8 +1326,8 @@ test("event content (what the planner reads with event_list, one JSON object per
     assert.deepEqual((await kinds(store)).filter((kind) => kind !== "task.completed").sort(), [
         "artifacts.recorded",
         "finding.created",
-        "knowledge.created",
-        "knowledge.created",
+        "library.created",
+        "library.created",
         "resource.created",
     ]);
     assert.deepEqual(
@@ -1444,63 +1436,63 @@ test("typed writes return stable codes, logs are referenced across calls, unknow
     const [logID] = log.reply.ids.logs;
     const input = { claim: "Configured value observed", log_refs: [logID] };
     // 认不出的引用去掉, 写进 notes, 条目照记
-    const loose = await read("knowledge_create", {
+    const loose = await read("library_create", {
         claim: "Another value observed",
         log_refs: ["missing"],
         asset_refs: ["missing-asset"],
     });
     assert.match(loose.reply.notes.join("\n"), /log_refs: omitted missing/);
     assert.match(loose.reply.notes.join("\n"), /asset_refs: omitted missing-asset/);
-    assert.deepEqual(await store.knowledgeLogIDs(loose.reply.ids.knowledge[0]), []);
-    const knowledgeEntry = await read("knowledge_create", input);
-    assert.equal(knowledgeEntry.wake, "automator");
-    const [knowledgeID] = knowledgeEntry.reply.ids.knowledge;
-    assert.equal((await store.knowledgeByID(knowledgeID)).checked, undefined);
-    assert.deepEqual(await store.knowledgeLogIDs(knowledgeID), [logID]);
+    assert.deepEqual(await store.libraryLogIDs(loose.reply.ids.library[0]), []);
+    const libraryEntry = await read("library_create", input);
+    assert.equal(libraryEntry.wake, "automator");
+    const [libraryID] = libraryEntry.reply.ids.library;
+    assert.equal((await store.libraryByID(libraryID)).checked, undefined);
+    assert.deepEqual(await store.libraryLogIDs(libraryID), [logID]);
     assert.equal(ctx.seen.includes("tool_call.list"), false, "过程写回不再读取工具历史核对原文");
     assert.equal((await store.logByID(logID)).body, "Observed configured value");
 
     const pending = await store.pendingTriggers();
-    const retry = await read("knowledge_create", input);
+    const retry = await read("library_create", input);
     assert.equal(retry.reply.duplicate, true);
-    assert.equal(retry.reply.submissionID, knowledgeEntry.reply.submissionID);
-    assert.deepEqual(retry.reply.ids, knowledgeEntry.reply.ids);
+    assert.equal(retry.reply.submissionID, libraryEntry.reply.submissionID);
+    assert.deepEqual(retry.reply.ids, libraryEntry.reply.ids);
     assert.deepEqual(await store.pendingTriggers(), pending);
     assert.deepEqual(
-        (await store.nodeDetails(knowledgeID)).refs.map((edge) => edge.targetNodeID),
+        (await store.nodeDetails(libraryID)).refs.map((edge) => edge.targetNodeID),
         [logID],
     );
     assert.doesNotMatch(JSON.stringify((await eventPage(store)).events), /Handle these events|task.completed/);
 
-    const invalid = await read("knowledge_invalidate", {
-        knowledge_id: knowledgeID,
+    const invalid = await read("library_invalidate", {
+        library_id: libraryID,
         reason: "Replaced configuration",
         log_refs: [logID],
     });
     assert.equal(invalid.wake, "automator");
-    assert.equal((await store.knowledgeByID(knowledgeID)).status, "invalid");
-    assert.deepEqual(await store.knowledgeLogIDs(knowledgeID), [logID]);
+    assert.equal((await store.libraryByID(libraryID)).status, "invalid");
+    assert.deepEqual(await store.libraryLogIDs(libraryID), [logID]);
     assert.equal(ctx.seen.includes("tool_call.list"), false, "过程写回不再读取工具历史核对原文");
     assert.equal((await store.logByID(logID)).body, "Observed configured value");
     assert.equal((await store.dispatchByID(work.dispatchID)).status, "running");
 });
 
-test("knowledge entry supersession forms a two-way version chain, notifying the planner per version; failures roll back, resends add no version", async (t) => {
+test("library entry supersession forms a two-way version chain, notifying the planner per version; failures roll back, resends add no version", async (t) => {
     const { store, dispatch } = await fixture(t);
     const work = await dispatch();
     const tools = toolsOf(store);
     const env = dispatchEnv(work);
     const call = async (input) => {
-        const result = await tools.knowledge_supersede.call({}, input, env);
+        const result = await tools.library_supersede.call({}, input, env);
         return { wake: result.wake, reply: JSON.parse(result.output ?? result) };
     };
-    const first = await store.createKnowledge({
+    const first = await store.createLibrary({
         claim: "X = 1",
         statusReason: "原始说明",
         observedAt: 1,
         createdBy: { kind: "user", id: "user" },
     });
-    const original = await store.knowledgeByID(first);
+    const original = await store.libraryByID(first);
     assert.equal(original.revision, 1);
     // 版本链只在图上: 取代关系 新 → 旧
     const supersedes = async (id) =>
@@ -1509,41 +1501,41 @@ test("knowledge entry supersession forms a two-way version chain, notifying the 
         (await store.relations({ target: id, kind: "supersedes" })).map((edge) => edge.sourceNodeID);
     assert.deepEqual([await supersedes(first), await supersededBy(first)], [[], []]);
 
-    const secondInput = { knowledge_id: first, claim: "X = 2", reason: "新输出更准" };
+    const secondInput = { library_id: first, claim: "X = 2", reason: "新输出更准" };
     const second = await call(secondInput);
-    const secondID = second.reply.new_knowledge_id;
+    const secondID = second.reply.new_library_id;
     assert.equal(second.wake, "automator");
     assert.deepEqual(
         {
-            old_knowledge_id: second.reply.old_knowledge_id,
-            new_knowledge_id: secondID,
+            old_library_id: second.reply.old_library_id,
+            new_library_id: secondID,
             new_revision: second.reply.new_revision,
         },
-        { old_knowledge_id: first, new_knowledge_id: secondID, new_revision: 2 },
+        { old_library_id: first, new_library_id: secondID, new_revision: 2 },
     );
-    const old = await store.knowledgeByID(first);
+    const old = await store.libraryByID(first);
     for (const key of ["claim", "statusReason", "observedAt", "createdAt", "updatedAt"])
         assert.equal(old[key], original[key], key);
     assert.equal(old.status, "superseded");
     assert.deepEqual(await supersededBy(first), [secondID]);
-    assert.deepEqual((({ revision, status }) => ({ revision, status }))(await store.knowledgeByID(secondID)), {
+    assert.deepEqual((({ revision, status }) => ({ revision, status }))(await store.libraryByID(secondID)), {
         revision: 2,
         status: "valid",
     });
     assert.deepEqual([await supersedes(secondID), await supersededBy(secondID)], [[first], []]);
-    const notice = (await store.pendingTriggers()).find((item) => item.triggerKind === "knowledge.superseded");
+    const notice = (await store.pendingTriggers()).find((item) => item.triggerKind === "library.superseded");
     assert.deepEqual(decisionEvent(notice), {
-        event: "knowledge.superseded",
-        old_knowledge_id: first,
+        event: "library.superseded",
+        old_library_id: first,
         old_revision: 1,
-        new_knowledge_id: secondID,
+        new_library_id: secondID,
         new_revision: 2,
         reason: "新输出更准",
     });
 
-    const thirdInput = { knowledge_id: secondID, claim: "X = 3", reason: "再次修正" };
+    const thirdInput = { library_id: secondID, claim: "X = 3", reason: "再次修正" };
     const third = await call(thirdInput);
-    const thirdID = third.reply.new_knowledge_id;
+    const thirdID = third.reply.new_library_id;
     assert.equal(third.reply.new_revision, 3);
     assert.deepEqual(await supersededBy(secondID), [thirdID]);
     assert.deepEqual(await supersedes(thirdID), [secondID]);
@@ -1551,17 +1543,17 @@ test("knowledge entry supersession forms a two-way version chain, notifying the 
     const beforeRetry = await store.pendingTriggers();
     const retry = await call(thirdInput);
     assert.equal(retry.reply.duplicate, true);
-    assert.equal(retry.reply.new_knowledge_id, thirdID);
+    assert.equal(retry.reply.new_library_id, thirdID);
     assert.equal(retry.reply.new_revision, 3);
-    assert.equal((await store.knowledge()).length, 3);
+    assert.equal((await store.library()).length, 3);
     assert.deepEqual(await store.pendingTriggers(), beforeRetry);
 
     await assert.rejects(
-        call({ knowledge_id: first, claim: "X = 4", reason: "重复取代" }),
+        call({ library_id: first, claim: "X = 4", reason: "重复取代" }),
         /invalid or already superseded/,
     );
-    await assert.rejects(call({ knowledge_id: "missing", claim: "X = 4", reason: "没有旧知识库" }), /does not exist/);
-    assert.equal((await store.knowledge()).length, 3);
+    await assert.rejects(call({ library_id: "missing", claim: "X = 4", reason: "没有旧知识库" }), /does not exist/);
+    assert.equal((await store.library()).length, 3);
     assert.deepEqual(await store.pendingTriggers(), beforeRetry);
 });
 
@@ -1571,12 +1563,12 @@ test("write-back tools resending the same write (model retry after timeout): the
     const tools = toolsOf(store);
     const ctx = countingCtx([callOf(work.sessionID, "配置里 X 的取值是 1\n")]);
     const input = { claim: "X 是 1", quote: "X 的取值是 1" };
-    const result = await tools.knowledge_create.call(ctx, input, dispatchEnv(work));
+    const result = await tools.library_create.call(ctx, input, dispatchEnv(work));
     const first = JSON.parse(result.output ?? result);
     assert.equal(first.persisted, true);
     const logs = await store.logs();
     assert.ok(logs.length >= 1 && logs.every((log) => log.body), "第一次建了带正文的日志");
-    const again = JSON.parse(await tools.knowledge_create.call(ctx, input, dispatchEnv(work)));
+    const again = JSON.parse(await tools.library_create.call(ctx, input, dispatchEnv(work)));
     assert.equal(again.duplicate, true);
     assert.equal(again.submissionID, first.submissionID);
     assert.equal((await store.logs()).length, logs.length, "重发的没有再建日志");

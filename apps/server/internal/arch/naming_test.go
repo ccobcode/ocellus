@@ -113,6 +113,19 @@ func TestNoLegacyNamesOrRawEnviron(t *testing.T) {
 		"oke_builtin_rules",
 		"oke_rules",
 		"OKE_",
+		// Motive 的知识库改名为 library (knowledge -> library) 退役的名字; 泛指的 knowledge 不在此列. 以 _ 结尾的是前缀.
+		"knowledge_",
+		"motive__knowledge_",
+		"knowledge.created",
+		"knowledge.superseded",
+		"knowledge.refuted",
+		"knowledge.merged",
+		"motive/knowledge",
+		"\"knowledge\"",
+		"`knowledge`",
+		"knowledgeID",
+		"knowledgeByID",
+		"createKnowledge",
 	}
 
 	err := filepath.WalkDir(repoRoot, func(path string, d fs.DirEntry, err error) error {
@@ -132,9 +145,9 @@ func TestNoLegacyNamesOrRawEnviron(t *testing.T) {
 			}
 			return nil
 		}
-		// 迁移是不再改动的历史: 改名的迁移本就要写出旧名字.
+		// 迁移是不再改动的历史: 改名的迁移与它的测试本就要写出旧名字.
 		if rel == "apps/server/internal/arch/naming_test.go" || rel == "pnpm-lock.yaml" || strings.HasPrefix(rel, "apps/server/runtime/internal/arch/") ||
-			strings.Contains(rel, "/migrations/") {
+			strings.Contains(rel, "/migrations/") || rel == "plugins/motive/test/migrations.test.js" {
 			return nil
 		}
 		ext := filepath.Ext(path)

@@ -25,10 +25,10 @@ const DISPATCH_BASIS = { max: 15, chars: 300 };
 /** 附带前 DISPATCH_BASIS.max 条依据知识库陈述 (其余仅列 ID), 避免执行会话逐条回查. */
 async function basisFields(store, ids) {
     return await Array.fromAsync(ids, async (id, index) => {
-        const knowledge = annotation("knowledge", id);
-        if (index >= DISPATCH_BASIS.max) return knowledge;
-        const item = await store.knowledgeByID(id);
-        return item ? { knowledge, claim: clipLine(item.claim, DISPATCH_BASIS.chars) } : knowledge;
+        const library = annotation("library", id);
+        if (index >= DISPATCH_BASIS.max) return library;
+        const item = await store.libraryByID(id);
+        return item ? { library, claim: clipLine(item.claim, DISPATCH_BASIS.chars) } : library;
     });
 }
 const HYPOTHESIS_BASIS = 5;
@@ -46,8 +46,8 @@ async function hypothesisFields(store, ids) {
             refute_if: item.refuteIf,
             basis: await Array.fromAsync(basis.slice(0, HYPOTHESIS_BASIS), async (ref) =>
                 compact({
-                    knowledge: annotation("knowledge", ref),
-                    claim: truncate(oneLine((await store.knowledgeByID(ref))?.claim ?? ""), 240),
+                    library: annotation("library", ref),
+                    claim: truncate(oneLine((await store.libraryByID(ref))?.claim ?? ""), 240),
                 }),
             ),
             more:
@@ -158,7 +158,7 @@ export async function dispatchInput(
         hypotheses,
         hypothesis_note:
             hypotheses.length > 1
-                ? "The hypothesis_id on each knowledge record identifies the hypothesis it tests."
+                ? "The hypothesis_id on each library entry identifies the hypothesis it tests."
                 : null,
         goal: spec.goalID ? annotation("goal", spec.goalID) : null,
         prerequisites: annotations("task", await store.taskDependencies(dispatch.taskID)),
@@ -317,7 +317,7 @@ function decisionEventBody({ triggerKind: kind, triggerNodeID: id, payload = {} 
                 task: payload.task_id ? annotation("task", payload.task_id) : null,
                 record: payload.record_id ? annotation(payload.record_type, payload.record_id) : null,
                 status: payload.status,
-                knowledge: (payload.knowledge_ids ?? []).map((ref) => annotation("knowledge", ref)),
+                library: (payload.library_ids ?? []).map((ref) => annotation("library", ref)),
                 logs: (payload.log_ids ?? []).map((ref) => annotation("log", ref)),
                 files: payload.files,
                 reviews: (payload.reviews ?? []).map((ref) => annotation("goal_review", ref)),
@@ -338,20 +338,20 @@ function decisionEventBody({ triggerKind: kind, triggerNodeID: id, payload = {} 
                 resource: payload.resource_id ? annotation("resource", payload.resource_id) : null,
                 content: payload.content,
             };
-        case "knowledge.created":
+        case "library.created":
             return {
-                title: "New knowledge",
-                knowledge: annotation("knowledge", id),
+                title: "New library entry",
+                library: annotation("library", id),
                 claim: payload.claim,
                 goal: payload.goal_id ? annotation("goal", payload.goal_id) : null,
                 note: payload.goal_title ? `Submitted by the user for the goal "${payload.goal_title}".` : null,
             };
-        case "knowledge.merged":
+        case "library.merged":
             return {
-                title: "Knowledge merged",
-                knowledge: annotation("knowledge", id),
+                title: "Library entries merged",
+                library: annotation("library", id),
                 claim: clipLine(payload.claim),
-                merged: (payload.merged ?? []).map((ref) => annotation("knowledge", ref)),
+                merged: (payload.merged ?? []).map((ref) => annotation("library", ref)),
                 note: "The original records were merged into a new record. Their IDs are no longer valid.",
             };
         case "node.removed": {
@@ -378,23 +378,23 @@ function decisionEventBody({ triggerKind: kind, triggerNodeID: id, payload = {} 
                 through: payload.through,
                 note: `Delivered events through sequence ${payload.through} were cleared. The event list continues from this entry.`,
             };
-        case "knowledge.superseded":
+        case "library.superseded":
             return {
-                old_knowledge_id: payload.old_knowledge_id,
+                old_library_id: payload.old_library_id,
                 old_revision: payload.old_revision,
-                new_knowledge_id: payload.new_knowledge_id,
+                new_library_id: payload.new_library_id,
                 new_revision: payload.new_revision,
                 reason: payload.reason,
             };
-        case "knowledge.refuted":
+        case "library.refuted":
             return {
                 status: "invalid",
-                title: "Knowledge invalid",
-                knowledge: annotation("knowledge", id),
+                title: "Library entry invalid",
+                library: annotation("library", id),
                 claim: payload.claim,
                 reason: payload.reason,
-                refuted_by: (payload.refuted_by ?? []).map((ref) => annotation("knowledge", ref)),
-                superseded_by: (payload.superseded_by ?? []).map((ref) => annotation("knowledge", ref)),
+                refuted_by: (payload.refuted_by ?? []).map((ref) => annotation("library", ref)),
+                superseded_by: (payload.superseded_by ?? []).map((ref) => annotation("library", ref)),
             };
         case "hypothesis.changed":
             return {
@@ -402,7 +402,7 @@ function decisionEventBody({ triggerKind: kind, triggerNodeID: id, payload = {} 
                 title: `Hypothesis ${payload.status ?? "unknown"}`,
                 hypothesis: annotation("hypothesis", id),
                 claim: payload.claim,
-                basis: (payload.basis ?? []).map((ref) => annotation("knowledge", ref)),
+                basis: (payload.basis ?? []).map((ref) => annotation("library", ref)),
             };
         case "finding.created":
             return {
@@ -476,17 +476,17 @@ function decisionEventBody({ triggerKind: kind, triggerNodeID: id, payload = {} 
 
 // ---- 整合会话输入 ----
 
-const knowledgeLine = (knowledge, chars = 300) => `Knowledge ${knowledge.nodeID}: ${clipText(knowledge.claim, chars)}`;
+const libraryLine = (library, chars = 300) => `Library ${library.nodeID}: ${clipText(library.claim, chars)}`;
 const GOAL_STATE_WORDS = { open: "in progress", met: "met", abandoned: "abandoned" };
-const CONSOLIDATION_KNOWLEDGE = 150;
+const CONSOLIDATION_LIBRARY = 150;
 const CONSOLIDATION_OTHERS = 60;
 const CONSOLIDATION_TASKS = 80;
 
 /** 从图上预展开整合输入: 目标知识库, 同主机/资产关联知识库, 已查假设, 候选归并组与任务清单 (超出上限标明条数). */
 export async function consolidationPrompt(store, goalID) {
     const goal = await store.goalByID(goalID);
-    const own = await store.goalKnowledge(goalID);
-    const ownIDs = new Set(own.map((knowledge) => knowledge.nodeID));
+    const own = await store.goalLibrary(goalID);
+    const ownIDs = new Set(own.map((library) => library.nodeID));
     const targetWord = new Map();
     const assetsOf = async (id) =>
         (await store.relations({ target: id, kind: "asset_ref" })).map((relation) => {
@@ -494,19 +494,18 @@ export async function consolidationPrompt(store, goalID) {
             return relation.sourceNodeID;
         });
     const verified = async (id) => await store.relations({ source: id, kind: "verifies" });
-    const assets = unique((await Array.fromAsync(own, async (knowledge) => await assetsOf(knowledge.nodeID))).flat());
+    const assets = unique((await Array.fromAsync(own, async (library) => await assetsOf(library.nodeID))).flat());
     const onAsset = async (assetID) =>
         (
             await filterSerial(
                 await store.relations({ source: assetID, kind: "asset_ref" }),
                 async (relation) =>
-                    relation.targetNodeType === "knowledge" &&
-                    isValid(await store.knowledgeByID(relation.targetNodeID)),
+                    relation.targetNodeType === "library" && isValid(await store.libraryByID(relation.targetNodeID)),
             )
         ).map((relation) => relation.targetNodeID);
     const others = await Array.fromAsync(
         unique((await Array.fromAsync(assets, onAsset)).flat()).filter((id) => !ownIDs.has(id)),
-        async (id) => await store.knowledgeByID(id),
+        async (id) => await store.libraryByID(id),
     );
     const tasks = await store.tasksOfGoal(goalID);
     const received = (await store.events({ to: await store.eventCursor() })).length;
@@ -518,20 +517,20 @@ export async function consolidationPrompt(store, goalID) {
             async (id) => await store.hypothesisByID(id),
         )
     ).filter(Boolean);
-    const line = async (knowledge) => {
+    const line = async (library) => {
         const tags = [
-            ...(await assetsOf(knowledge.nodeID)).map((assetID) => `${targetWord.get(assetID)} ${assetID}`),
-            ...(await verified(knowledge.nodeID)).map(
+            ...(await assetsOf(library.nodeID)).map((assetID) => `${targetWord.get(assetID)} ${assetID}`),
+            ...(await verified(library.nodeID)).map(
                 (relation) => `${relation.value ?? "tests"} hypothesis ${relation.targetNodeID}`,
             ),
         ];
-        return `- ${knowledgeLine(knowledge, 400)}${tags.length ? ` (${tags.join(", ")})` : ""}`;
+        return `- ${libraryLine(library, 400)}${tags.length ? ` (${tags.join(", ")})` : ""}`;
     };
     const listed = async (items, max) => [
         ...(await Array.fromAsync(items.slice(0, max), line)),
-        ...(items.length > max ? [`Additional knowledge records: ${items.length - max}.`] : []),
+        ...(items.length > max ? [`Additional library entries: ${items.length - max}.`] : []),
     ];
-    const shown = new Set([...own, ...others].map((knowledge) => knowledge.nodeID));
+    const shown = new Set([...own, ...others].map((library) => library.nodeID));
     const groups = [
         ...(await Array.fromAsync(assets, async (assetID) => [
             `${targetWord.get(assetID)} ${assetID}`,
@@ -539,16 +538,16 @@ export async function consolidationPrompt(store, goalID) {
         ])),
         ...(await Array.fromAsync(hypotheses, async (hypothesis) => [
             `Hypothesis ${hypothesis.nodeID}`,
-            (await store.validKnowledgeOf(hypothesis.nodeID))
-                .map((knowledge) => knowledge.nodeID)
+            (await store.validLibraryOf(hypothesis.nodeID))
+                .map((library) => library.nodeID)
                 .filter((id) => shown.has(id)),
         ])),
     ].filter(([, ids]) => ids.length > 1);
     return [
-        `Goal "${goal.text}" (${goalID}) is ${GOAL_STATE_WORDS[goal.status] ?? goal.status}. Its knowledge records are ready for consolidation.`,
-        `Valid knowledge for this goal (${own.length}):\n${(await listed(own, CONSOLIDATION_KNOWLEDGE)).join("\n")}`,
+        `Goal "${goal.text}" (${goalID}) is ${GOAL_STATE_WORDS[goal.status] ?? goal.status}. Its library entries are ready for consolidation.`,
+        `Valid library entries for this goal (${own.length}):\n${(await listed(own, CONSOLIDATION_LIBRARY)).join("\n")}`,
         others.length
-            ? `Valid knowledge from other goals or sessions on the same hosts or assets (${others.length}):\n${(await listed(others, CONSOLIDATION_OTHERS)).join("\n")}`
+            ? `Valid library entries from other goals or sessions on the same hosts or assets (${others.length}):\n${(await listed(others, CONSOLIDATION_OTHERS)).join("\n")}`
             : null,
         hypotheses.length
             ? `Hypotheses investigated by this goal's tasks:\n${(
@@ -587,7 +586,7 @@ export async function findingWritePrompt(store, finding) {
     const ocellusID = Number(finding.ocellusId ?? finding.detailRef?.id ?? 0) || null;
     const rawGoal = String(finding.goalId ?? finding.payload?.goal_id ?? "").trim();
     const goal = rawGoal ? await store.goalByID(rawGoal) : null;
-    const basisIDs = await store.findingKnowledgeIDs(finding.nodeID);
+    const basisIDs = await store.findingLibraryIDs(finding.nodeID);
     const assetRels = await store.relations({ target: finding.nodeID, kind: "asset_ref" });
     return push("finding.write", "Finalize draft finding", {
         ocellus_finding_id: ocellusID ?? finding.nodeID,
