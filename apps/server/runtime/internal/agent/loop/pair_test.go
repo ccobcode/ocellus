@@ -84,6 +84,31 @@ func TestRejectInvalidToolInput(t *testing.T) {
 	}
 }
 
+// 模型给的参数有重复键 (Go 与 JSON.parse 都取后者, 严格的上游却整条请求拒收): 落库前合并, 已落库的回放时合并, 嵌套的也合并,
+// 大整数与 <>& 不走样, 数组里的兄弟对象各算各的; 没有重复键的一个字节不动 (提示缓存), 历史本身不改.
+func TestDuplicateKeysInToolInputKeepTheLastValue(t *testing.T) {
+	dup := `{"basis_refs":["l1"],"note":"a<b&c","n":12345678901234567890,"meta":{"k":1,"k":2},"basis_refs":["l2"]}`
+	want := `{"basis_refs":["l2"],"meta":{"k":2},"n":12345678901234567890,"note":"a<b&c"}`
+	clean := `{ "z": 1, "a": [ {"k": 1}, {"k": 2} ] }`
+	parts := []Part{
+		{Type: "tool_call", ToolUseID: "dup", Input: json.RawMessage(dup)},
+		{Type: "tool_call", ToolUseID: "clean", Input: json.RawMessage(clean)},
+	}
+	if bad := rejectInvalidInput(parts); len(bad) != 0 {
+		t.Fatalf("bad = %v", bad)
+	}
+	if string(parts[0].Input) != want || string(parts[1].Input) != clean {
+		t.Fatalf("inputs = %s, %s", parts[0].Input, parts[1].Input)
+	}
+	hist := []Message{{Role: "assistant", Parts: []Part{{Type: "tool_call", ToolUseID: "x", Input: json.RawMessage(dup)}}}}
+	if got := forModel(hist, Profile{Model: "A"})[0].Parts[0].Input; string(got) != want {
+		t.Fatalf("replayed = %s", got)
+	}
+	if string(hist[0].Parts[0].Input) != dup {
+		t.Fatal("不改历史本身")
+	}
+}
+
 // 历史按目标模型写: 出自同一个模型的助手消息原样 (思考块, redacted_thinking, 供应商的 id), 别的模型的去掉思考, 调用用 Ocellus 的 id;
 // 结果与附着的文字跟着调用的 id. A→B→A 来回换, 发给 A 的两次完全相同, 后来追加的消息不改变前面的 (前缀不变).
 func TestHistoryIsWrittenForTheTargetModel(t *testing.T) {

@@ -1,6 +1,7 @@
 package loop
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/rand"
@@ -440,12 +441,16 @@ func (l *loop) call(ctx context.Context) (Reply, error) {
 	return reply, nil
 }
 
-// rejectInvalidInput 将非法 JSON 入参替换为 {} (避免落库与回传失败), 并返回含原文前缀的错误说明.
+// rejectInvalidInput 将非法 JSON 入参替换为 {} (避免落库与回传失败), 并返回含原文前缀的错误说明; 合法入参的重复键按后者合并.
 func rejectInvalidInput(parts []Part) map[string]string {
 	var bad map[string]string
 	for i := range parts {
 		p := &parts[i]
-		if p.Type != "tool_call" || len(p.Input) == 0 || json.Valid(p.Input) {
+		if p.Type != "tool_call" || len(p.Input) == 0 {
+			continue
+		}
+		if json.Valid(p.Input) {
+			p.Input = uniqueKeys(p.Input)
 			continue
 		}
 		var v any
@@ -457,6 +462,54 @@ func rejectInvalidInput(parts []Part) map[string]string {
 		p.Input = json.RawMessage(`{}`)
 	}
 	return bad
+}
+
+// uniqueKeys 将含重复键的 JSON 按后出现者为准重新编码 (与 encoding/json, JSON.parse 的取值一致), 以免严格的上游拒收整条请求;
+// 无重复键或非法时原样返回, 字节不变以命中提示缓存.
+func uniqueKeys(in json.RawMessage) json.RawMessage {
+	if !json.Valid(in) || !duplicated(json.NewDecoder(bytes.NewReader(in))) {
+		return in
+	}
+	dec := json.NewDecoder(bytes.NewReader(in))
+	dec.UseNumber()
+	var v any
+	if dec.Decode(&v) != nil {
+		return in
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if enc.Encode(v) != nil {
+		return in
+	}
+	return bytes.TrimSuffix(buf.Bytes(), []byte("\n"))
+}
+
+// duplicated 判断 dec 的下一个值 (须为合法 JSON) 中是否有对象含重复键.
+func duplicated(dec *json.Decoder) bool {
+	tok, _ := dec.Token()
+	switch tok {
+	case json.Delim('{'):
+		seen := map[string]bool{}
+		for dec.More() {
+			tok, _ := dec.Token()
+			key, _ := tok.(string)
+			if seen[key] || duplicated(dec) {
+				return true
+			}
+			seen[key] = true
+		}
+	case json.Delim('['):
+		for dec.More() {
+			if duplicated(dec) {
+				return true
+			}
+		}
+	default:
+		return false
+	}
+	_, _ = dec.Token() // 闭合的 } 或 ]
+	return false
 }
 
 // stream 发起一次模型调用 (kind 为 turn | compaction, 请求经 build 按当前 Profile 构造): 调用前与失败且未流出内容后
@@ -532,7 +585,8 @@ func (l *loop) assignToolIDs(parts []Part) []Part {
 }
 
 // forModel 按目标模型构造出站消息: 仅同模型 (同一供应商的同一模型; 未记录供应商的早期消息只比模型) 的 assistant 消息
-// 保留思考块并映射回 ProviderID; 异模型消息剥离思考块并沿用 Ocellus id, 关联结果随调用 id 同步映射. ledger 片段仅记账, 不出站.
+// 保留思考块并映射回 ProviderID; 异模型消息剥离思考块并沿用 Ocellus id, 关联结果随调用 id 同步映射. ledger 片段仅记账, 不出站;
+// 调用入参的重复键按后者合并.
 func forModel(msgs []Message, to Profile) []Message {
 	out := cloneMessages(msgs)
 	mapped := map[string]string{} // Ocellus id -> 出站 id
@@ -548,6 +602,7 @@ func forModel(msgs []Message, to Profile) []Message {
 			p := &m.Parts[pi]
 			switch {
 			case p.Type == "tool_call":
+				p.Input = uniqueKeys(p.Input)
 				if same && p.ProviderID != "" {
 					mapped[p.ToolUseID] = p.ProviderID
 					p.ToolUseID = p.ProviderID
