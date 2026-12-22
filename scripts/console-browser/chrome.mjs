@@ -35,6 +35,16 @@ export const chrome = spawn(
     ],
     { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
 );
+// A Mac whose display sleeps stops headless Chrome's frames: view transitions and closing animations never finish. Wake the
+// display and keep it on until this process exits.
+if (process.platform === "darwin")
+    for (const args of [
+        ["-u", "-t", "1"],
+        ["-d", "-w", String(process.pid)],
+    ])
+        spawn("caffeinate", args, { stdio: "ignore" })
+            .on("error", () => {})
+            .unref();
 let id = 0;
 let buffer = "";
 const pending = new Map();
