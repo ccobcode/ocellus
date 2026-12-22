@@ -19,7 +19,7 @@ var (
 	ErrNotLastInput = errors.New("only the last of the user's inputs can be rewritten")
 )
 
-// Fork 从顶层会话分叉新会话, 复制模型配置, 历史与检查点记录 (不改文件, 不复制步骤/子会话/shell/用量, 跳过 SessionStart).
+// Fork 从顶层会话分叉新会话, 复制模型配置, 内部标记, 历史与检查点记录 (不改文件, 不复制步骤/子会话/shell/用量, 跳过 SessionStart).
 // before 为 -1 时复制全部已结束轮次, 否则截断至指定用户输入 seq 前.
 func (h *Harness) Fork(ctx context.Context, id int64, before int) (*session.Session, error) {
 	if h.isClosed() {
@@ -69,7 +69,7 @@ func (h *Harness) Fork(ctx context.Context, id int64, before int) (*session.Sess
 
 func forkOf(src *session.Session, title string) *session.Session {
 	return &session.Session{WorkspaceID: src.WorkspaceID, Role: src.Role, Title: title, Status: session.Stopped,
-		Model: src.Model, Thinking: src.Thinking, Effort: src.Effort}
+		Model: src.Model, Thinking: src.Thinking, Effort: src.Effort, Internal: src.Internal}
 }
 
 type RewriteParams struct {

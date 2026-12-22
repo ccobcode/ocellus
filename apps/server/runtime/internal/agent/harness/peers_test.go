@@ -255,6 +255,30 @@ func TestSessionListShowsTheWorkspaceWithABrief(t *testing.T) {
 	}
 }
 
+// 内部会话占满最近的列表条数时, 非内部会话仍列得出更早的公开会话.
+func TestInternalSessionsDoNotCrowdOutTheSessionList(t *testing.T) {
+	db := openDB(t)
+	m := &scriptModel{handler: func(_ string, _ loop.Request, step int) (loop.Reply, error) {
+		if step == 0 {
+			return call("c1", "SessionList", `{}`), nil
+		}
+		return text("done"), nil
+	}}
+	e, _ := newEnvFull(t, db, m, Config{}, nil, mkRole("lister", "SessionList"), mkRole("quiet"))
+	ctx := context.Background()
+	open, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "quiet", Title: "公开的"})
+	for range sessionListLimit {
+		if _, err := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "quiet", Title: "内部的", Internal: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lister, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "lister", Input: "看看"})
+	e.waitRoundsDone(t, lister.ID, 1)
+	if out := toolOutput(t, e, lister.ID); !strings.Contains(out, fmt.Sprintf("#%d  quiet", open.ID)) || strings.Contains(out, "内部的") {
+		t.Fatalf("只列公开会话: %q", out)
+	}
+}
+
 // 工作空间里只有当前会话时, SessionList 不应因空 id 列表报错.
 func TestSessionListAloneInWorkspace(t *testing.T) {
 	db := openDB(t)

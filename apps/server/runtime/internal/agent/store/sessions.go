@@ -194,6 +194,8 @@ type ListFilter struct {
 	// Archived 仅列已归档会话 (按归档时间倒序).
 	Archived        bool
 	ExcludeArchived bool
+	// ExcludeInternal 排除内部会话.
+	ExcludeInternal bool
 	// Deleted 仅列回收站会话 (按删除时间倒序, 可配合 DeletedBefore 过滤); WithDeleted 包含回收站.
 	Deleted       bool
 	DeletedBefore time.Time
@@ -284,6 +286,9 @@ func (f ListFilter) where() (string, []any) {
 		where = append(where, "archived_at IS NOT NULL")
 	} else if f.ExcludeArchived {
 		where = append(where, "archived_at IS NULL")
+	}
+	if f.ExcludeInternal {
+		where = append(where, "NOT internal")
 	}
 	switch {
 	case f.Deleted:

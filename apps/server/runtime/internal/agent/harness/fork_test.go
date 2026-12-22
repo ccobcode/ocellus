@@ -3,6 +3,7 @@ package harness
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -117,5 +118,36 @@ func TestForkRewindAndCheckpoints(t *testing.T) {
 	}
 	if _, err := e.h.RestoreFiles(ctx, whole.ID, cp[0].Commit); !errors.Is(err, ErrWorkspaceBusy) {
 		t.Fatalf("工作空间里有会话在跑时拒绝: %v", err)
+	}
+}
+
+// 分叉与改写重发沿用源会话的内部标记: 复制出的历史对其他会话同样不可见, 公开会话复制出来仍公开.
+func TestForkAndRewriteKeepTheInternalMark(t *testing.T) {
+	for _, internal := range []bool{true, false} {
+		t.Run(fmt.Sprintf("internal=%v", internal), func(t *testing.T) {
+			m := &scriptModel{handler: func(string, loop.Request, int) (loop.Reply, error) { return text("reply"), nil }}
+			e, _ := newEnvFull(t, openDB(t), m, Config{}, nil, mkRole("chat"))
+			ctx := context.Background()
+			s, err := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "first", Internal: internal})
+			if err != nil {
+				t.Fatal(err)
+			}
+			e.waitRoundsDone(t, s.ID, 1)
+			e.waitState(t, s.ID, session.Stopped)
+			forked, err := e.h.Fork(ctx, s.ID, -1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rewritten, err := e.h.Rewrite(ctx, s.ID, RewriteParams{Seq: 0, Text: "again"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for what, id := range map[string]int64{"fork": forked.ID, "rewrite": rewritten.ID} {
+				if got, err := e.st.Session(ctx, id); err != nil || got.Internal != internal {
+					t.Fatalf("%s: %+v %v", what, got, err)
+				}
+			}
+			e.waitRoundsDone(t, rewritten.ID, 1)
+		})
 	}
 }

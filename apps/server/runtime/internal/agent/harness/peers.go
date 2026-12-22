@@ -31,7 +31,7 @@ func sessionListDef() tool.Def {
 		ReadOnly: true,
 	}, func(ctx context.Context, env tool.Env, _ struct{}) tool.Result {
 		e := env.(*sessionEnv)
-		top, err := e.h.st.Sessions(ctx, store.ListFilter{WorkspaceID: e.s.WorkspaceID, TopLevel: true, Limit: sessionListLimit})
+		top, err := e.h.st.Sessions(ctx, store.ListFilter{WorkspaceID: e.s.WorkspaceID, TopLevel: true, ExcludeInternal: !e.s.Internal, Limit: sessionListLimit})
 		if err != nil {
 			return tool.Errorf("Could not list the sessions: %v", err)
 		}
@@ -42,7 +42,7 @@ func sessionListDef() tool.Def {
 		var listed []*session.Session
 		var ids []int64
 		for _, s := range append(children, top...) {
-			if s.ID != e.s.RootSessionID && e.sees(s) {
+			if s.ID != e.s.RootSessionID {
 				listed, ids = append(listed, s), append(ids, s.ID)
 			}
 		}
