@@ -586,7 +586,7 @@ func (s *store) SearchAssets(ctx context.Context, f AssetFilter) (httpx.Page[Ass
 			w.Args = append(w.Args, clause.Args...)
 		}
 	}
-	return pgdb.List(ctx, s.db, assetsCols, "assets", w, pgdb.Order(f.Sort, map[string]string{"last_seen_at": "last_seen_at"}, "id"), f.Limit, f.Offset, scanAsset)
+	return pgdb.ListBranches(ctx, s.db, assetsCols, "assets", []string{"asset_endpoints", "asset_sites"}, w, pgdb.Order(f.Sort, map[string]string{"last_seen_at": "last_seen_at"}, "id"), f.Limit, f.Offset, scanAsset)
 }
 
 func (s *store) Asset(ctx context.Context, id int64) (Asset, error) {

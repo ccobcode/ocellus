@@ -116,13 +116,12 @@ func newStore(db *sql.DB) *store { return &store{db: db} }
 
 var leaseInterval = strconv.Itoa(int(nodeapi.LeaseTTL/time.Second)) + " seconds"
 
-const nodeCols = `n.id, n.network_id, n.name, n.instance_id, n.instance_name, n.version, n.protocol, n.capacity,
-	n.last_heartbeat_at, COALESCE(n.status = 'active' AND n.last_heartbeat_at > now() - $1::interval, false),
+// nodeCols 把租约时长 (代码常量) 直接写进在线判定, 列表得以走 pgdb.List.
+var nodeCols = `n.id, n.network_id, n.name, n.instance_id, n.instance_name, n.version, n.protocol, n.capacity,
+	n.last_heartbeat_at, COALESCE(n.status = 'active' AND n.last_heartbeat_at > now() - interval '` + leaseInterval + `', false),
 	n.status, n.created_at, n.updated_at`
 
-// query 中 $1 预留给 leaseInterval, where 参数从 $2 起编号.
 func (st *store) query(ctx context.Context, where string, args ...any) ([]Node, error) {
-	args = append([]any{leaseInterval}, args...)
 	rows, err := st.db.QueryContext(ctx, `SELECT `+nodeCols+` FROM nodes n WHERE n.deleted_at IS NULL AND `+where+`
 		ORDER BY n.id DESC`, args...)
 	if err != nil {
@@ -165,73 +164,36 @@ type Filter struct {
 	Sort string
 }
 
-// searchWhere 拼装筛选条件, 参数自 $start 起编号; hits 为关键词的逐词命中条件 (排序用).
-func searchWhere(f Filter, start int) (where string, args []any, hits []string, err error) {
-	conds := []string{"n.deleted_at IS NULL"}
-	add := func(cond string, arg any) {
-		args = append(args, arg)
-		conds = append(conds, fmt.Sprintf(cond, start+len(args)-1))
-	}
-	for _, word := range pgdb.Words(f.Query) {
-		args = append(args, pgdb.Contains(word))
-		hits = append(hits, fmt.Sprintf("n.name ILIKE $%d", start+len(args)-1))
-	}
-	if len(hits) > 0 {
-		conds = append(conds, pgdb.AnyOf(hits))
-	}
+func (f Filter) where() (pgdb.Filter, error) {
+	w := pgdb.Filter{Conds: []string{"n.deleted_at IS NULL"}}
+	w.Keywords("n.name ILIKE $%[1]d", f.Query)
 	switch f.Status {
 	case "":
 	case Active, Revoked:
-		add("n.status = $%d", f.Status)
+		w.Add("n.status = $%d", f.Status)
 	default:
-		return "", nil, nil, invalidf("node status %q is not active or revoked", f.Status)
+		return w, invalidf("node status %q is not active or revoked", f.Status)
 	}
 	if f.NetworkID > 0 {
-		add("n.network_id = $%d", f.NetworkID)
+		w.Add("n.network_id = $%d", f.NetworkID)
 	}
 	if len(f.IDs) > 0 {
-		add("n.id = ANY($%d)", f.IDs)
+		w.Add("n.id = ANY($%d)", f.IDs)
 	}
-	return strings.Join(conds, " AND "), args, hits, nil
+	return w, nil
 }
 
-// Search 分页列出节点 (默认 50, 上限由调用方限定).
 func (st *store) Search(ctx context.Context, f Filter) (httpx.Page[Node], error) {
-	where, args, _, err := searchWhere(f, 1)
+	w, err := f.where()
 	if err != nil {
 		return httpx.Page[Node]{}, err
 	}
-	page := httpx.Page[Node]{Items: []Node{}}
-	if err := st.db.QueryRowContext(ctx, `SELECT count(*) FROM nodes n WHERE `+where, args...).Scan(&page.Total); err != nil {
-		return httpx.Page[Node]{}, err
-	}
-	// 列里的 $1 是 leaseInterval, 条件自 $2 起编号.
-	where, args, hits, _ := searchWhere(f, 2)
-	limit := f.Limit
-	if limit <= 0 {
-		limit = 50
-	}
-	order := pgdb.ByHits(hits, pgdb.Order(f.Sort, map[string]string{"last_heartbeat_at": "n.last_heartbeat_at", "created_at": "n.created_at"}, "n.id"))
-	args = append([]any{leaseInterval}, args...)
-	args = append(args, limit, f.Offset)
-	rows, err := st.db.QueryContext(ctx, `SELECT `+nodeCols+` FROM nodes n WHERE `+where+`
-		ORDER BY `+order+` LIMIT $`+strconv.Itoa(len(args)-1)+` OFFSET $`+strconv.Itoa(len(args)), args...)
-	if err != nil {
-		return httpx.Page[Node]{}, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		n, err := scanNode(rows.Scan)
-		if err != nil {
-			return httpx.Page[Node]{}, err
-		}
-		page.Items = append(page.Items, n)
-	}
-	return page, rows.Err()
+	order := pgdb.Order(f.Sort, map[string]string{"last_heartbeat_at": "n.last_heartbeat_at NULLS LAST", "created_at": "n.created_at"}, "n.id")
+	return pgdb.List(ctx, st.db, nodeCols, "nodes n", w, order, f.Limit, f.Offset, scanNode)
 }
 
 func (st *store) Get(ctx context.Context, id int64) (Node, error) {
-	items, err := st.query(ctx, `n.id = $2`, id)
+	items, err := st.query(ctx, `n.id = $1`, id)
 	if err != nil {
 		return Node{}, err
 	}

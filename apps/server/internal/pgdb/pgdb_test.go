@@ -42,13 +42,15 @@ func TestOpenPinsTheSearchPathToPublic(t *testing.T) {
 }
 
 func TestOrderSortsByAKnownColumnOrFallsBackToID(t *testing.T) {
-	keys := map[string]string{"updated_at": "c.updated_at"}
+	keys := map[string]string{"updated_at": "c.updated_at", "finished_at": "c.finished_at NULLS LAST"}
 	for sort, want := range map[string]string{
-		"":            "c.id DESC",
-		"updated_at":  "c.updated_at ASC NULLS LAST, c.id DESC",
-		"-updated_at": "c.updated_at DESC NULLS LAST, c.id DESC",
-		"password":    "c.id DESC",
-		"-":           "c.id DESC",
+		"":             "c.id DESC",
+		"updated_at":   "c.updated_at ASC, c.id ASC",
+		"-updated_at":  "c.updated_at DESC, c.id DESC",
+		"finished_at":  "c.finished_at ASC NULLS LAST, c.id ASC",
+		"-finished_at": "c.finished_at DESC NULLS LAST, c.id DESC",
+		"password":     "c.id DESC",
+		"-":            "c.id DESC",
 	} {
 		if got := Order(sort, keys, "c.id"); got != want {
 			t.Errorf("Order(%q) = %q, want %q", sort, got, want)

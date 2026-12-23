@@ -49,7 +49,9 @@ var tableOwners = map[string]string{
 }
 
 var viewOwners = map[string]string{
-	"assets": "internal/asset",
+	"assets":          "internal/asset",
+	"asset_endpoints": "internal/asset",
+	"asset_sites":     "internal/asset",
 }
 
 var (
@@ -207,5 +209,20 @@ func TestOnlyTheOwnerNamesATableInItsSQL(t *testing.T) {
 	}
 	if scanned < 15 {
 		t.Fatalf("only scanned %d Go files; check scan root", scanned)
+	}
+}
+
+// 领域包的分页只经 pgdb (List, ListBranches, QueryLinks): 总数, 上限, 稳定排序与按命中排序在一处维护, 索引用得上与否也只看一处.
+func TestPagingGoesThroughPgdb(t *testing.T) {
+	fset := token.NewFileSet()
+	for _, pkg := range writerPackages {
+		for _, f := range parsePackage(t, fset, pkg) {
+			ast.Inspect(f, func(n ast.Node) bool {
+				if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING && strings.Contains(lit.Value, "OFFSET") {
+					t.Errorf("%s pages with its own OFFSET: use pgdb.List or pgdb.ListBranches", fset.Position(lit.Pos()))
+				}
+				return true
+			})
+		}
 	}
 }

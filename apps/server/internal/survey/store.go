@@ -126,7 +126,7 @@ func (st *store) List(ctx context.Context, f Filter) (httpx.Page[Survey], error)
 		w.Add("s.organization_id = $%d", f.OrganizationID)
 	}
 	w.Keywords("(s.host ILIKE $%[1]d OR s.remark ILIKE $%[1]d OR s.error ILIKE $%[1]d)", f.Query)
-	return pgdb.List(ctx, st.db, surveyCols, surveyFrom, w, pgdb.Order(f.Sort, map[string]string{"created_at": "s.created_at", "finished_at": "s.finished_at"}, "s.id"), f.Limit, f.Offset, scanSurvey)
+	return pgdb.List(ctx, st.db, surveyCols, surveyFrom, w, pgdb.Order(f.Sort, map[string]string{"created_at": "s.created_at", "finished_at": "s.finished_at NULLS LAST"}, "s.id"), f.Limit, f.Offset, scanSurvey)
 }
 
 func (st *store) RunningByOrganization(ctx context.Context) (map[int64]int64, error) {

@@ -316,7 +316,7 @@ func (s *store) ListExclusions(ctx context.Context, f ExclusionFilter) (httpx.Pa
 	order := pgdb.Order(f.Sort, map[string]string{
 		"updated_at": "updated_at",
 		"created_at": "created_at",
-		"expires_at": "expires_at",
+		"expires_at": "expires_at NULLS LAST",
 		"pattern":    "pattern",
 	}, "id")
 	return pgdb.List(ctx, s.db, exclusionCols, "exclusions", w, order, f.Limit, f.Offset, scanExclusion)

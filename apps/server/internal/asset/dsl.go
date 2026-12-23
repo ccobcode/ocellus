@@ -3,6 +3,7 @@ package asset
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -15,6 +16,9 @@ type SQLClause struct {
 	SQL  string
 	Args []any
 }
+
+// addrText 匹配只由 text(inet) 可能输出的字符组成的词.
+var addrText = regexp.MustCompile(`^[0-9A-Fa-f.:/]*$`)
 
 var globReplacer = strings.NewReplacer("*", "%", "?", "_")
 
@@ -92,10 +96,17 @@ func compileSQL(expr rule.Expr) *SQLClause {
 		return joinSQL("AND", compileSQL(e.Left), compileSQL(e.Right))
 	case *rule.BareExpr:
 		p := likePattern(e.Value, rule.OpContains)
-		return &SQLClause{
-			SQL:  "(raw_banner ILIKE ? OR http_body ILIKE ? OR http_title ILIKE ? OR http_headers ILIKE ? OR hostname ILIKE ? OR text(ip) ILIKE ?)",
-			Args: []any{p, p, p, p, p, p},
+		c := &SQLClause{
+			SQL:  "raw_banner ILIKE ? OR http_body ILIKE ? OR http_title ILIKE ? OR http_headers ILIKE ? OR hostname ILIKE ?",
+			Args: []any{p, p, p, p, p},
 		}
+		// 地址没有文本索引, 留着它整组 OR 都得全表扫描; 含地址里不会出现的字符的词命不中地址, 略去这一项结果不变.
+		if addrText.MatchString(e.Value) {
+			c.SQL += " OR text(ip) ILIKE ?"
+			c.Args = append(c.Args, p)
+		}
+		c.SQL = "(" + c.SQL + ")"
+		return c
 	case *rule.PredExpr:
 		return predSQL(e)
 	}

@@ -187,7 +187,8 @@ func ByHits(hits []string, order string) string {
 	return "(" + strings.Join(n, " + ") + ") DESC, " + order
 }
 
-// Order 按白名单 keys 生成 ORDER BY 片段 (前缀 "-" 为倒序, 未知键回落 id DESC, 附加 id DESC 保证翻页稳定).
+// Order 按白名单 keys 生成 ORDER BY 片段 (前缀 "-" 为倒序, 未知键回落 id DESC); 附加同方向的 id 保证翻页稳定, 按 `列 DESC, id DESC` 建的索引正反两个方向都用得上.
+// 可空列在 keys 里写成 "列 NULLS LAST", 空值恒排最后; 非空列不写, 否则倒序与索引的空值次序不符, 排序用不上索引.
 func Order(sort string, keys map[string]string, id string) string {
 	col, ok := keys[strings.TrimPrefix(sort, "-")]
 	if !ok {
@@ -197,20 +198,41 @@ func Order(sort string, keys map[string]string, id string) string {
 	if strings.HasPrefix(sort, "-") {
 		dir = " DESC"
 	}
-	return col + dir + " NULLS LAST, " + id + " DESC"
+	nulls := ""
+	if bare, ok := strings.CutSuffix(col, nullsLast); ok {
+		col, nulls = bare, nullsLast
+	}
+	return col + dir + nulls + ", " + id + dir
 }
+
+const nullsLast = " NULLS LAST"
 
 // List 执行分页查询 (默认 50, 上限 200); cols, from 与 order 必须为调用方代码常量.
 func List[T any](ctx context.Context, db *sql.DB, cols, from string, f Filter, order string, limit, offset int, scan func(func(...any) error) (T, error)) (httpx.Page[T], error) {
+	return list(ctx, db, cols, from+f.Where(), from+f.Where(), f, ByHits(f.hits, order), limit, offset, scan)
+}
+
+// ListBranches 同 List, 查询的 view 是 branches 各视图的 UNION ALL. 排序与 LIMIT 不会下推进 UNION ALL 里带联结的分支, 直接查 view 要读完全部行;
+// 这里让每个分支 (以 view 为别名, 条件照常引用) 各自按 order 取前 offset+limit 行再合并, 分支内的排序索引得以生效.
+func ListBranches[T any](ctx context.Context, db *sql.DB, cols, view string, branches []string, f Filter, order string, limit, offset int, scan func(func(...any) error) (T, error)) (httpx.Page[T], error) {
+	order = ByHits(f.hits, order)
+	parts := make([]string, len(branches))
+	for i, b := range branches {
+		parts[i] = fmt.Sprintf("(SELECT * FROM %s AS %s%s ORDER BY %s LIMIT $%d::bigint + $%d::bigint)", b, view, f.Where(), order, len(f.Args)+1, len(f.Args)+2)
+	}
+	return list(ctx, db, cols, view+f.Where(), "("+strings.Join(parts, " UNION ALL ")+") AS "+view, f, order, limit, offset, scan)
+}
+
+// list 计 countFrom 的总数并取 pageFrom 的一页; pageFrom 里 LIMIT 与 OFFSET 的占位符紧随 f.Args 之后.
+func list[T any](ctx context.Context, db *sql.DB, cols, countFrom, pageFrom string, f Filter, order string, limit, offset int, scan func(func(...any) error) (T, error)) (httpx.Page[T], error) {
 	if limit <= 0 {
 		limit = 50
 	}
-	where := f.Where()
 	page := httpx.Page[T]{Items: []T{}}
-	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM "+from+where, f.Args...).Scan(&page.Total); err != nil {
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM "+countFrom, f.Args...).Scan(&page.Total); err != nil {
 		return httpx.Page[T]{}, err
 	}
-	rows, err := db.QueryContext(ctx, fmt.Sprintf("SELECT %s FROM %s%s ORDER BY %s LIMIT $%d OFFSET $%d", cols, from, where, ByHits(f.hits, order), len(f.Args)+1, len(f.Args)+2),
+	rows, err := db.QueryContext(ctx, fmt.Sprintf("SELECT %s FROM %s ORDER BY %s LIMIT $%d OFFSET $%d", cols, pageFrom, order, len(f.Args)+1, len(f.Args)+2),
 		append(f.Args, min(limit, 200), max(offset, 0))...)
 	if err != nil {
 		return httpx.Page[T]{}, err
