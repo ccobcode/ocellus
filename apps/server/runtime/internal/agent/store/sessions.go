@@ -220,7 +220,8 @@ func likePattern(q string) string {
 
 var textParts = each("m.parts", "p")
 
-var textHit = part("p") + `->>'type' = 'text' AND ` + part("p") + `->>'text' ILIKE $%[1]d ESCAPE '\'`
+// textHit 判定消息 m 的文字片段 p 命中检索词; 先按 trigram 索引列 search_text 筛出命中的消息, 再在其中找片段, 其余消息不必解析 JSON.
+var textHit = `m.search_text ILIKE $%[1]d AND ` + part("p") + `->>'type' = 'text' AND ` + part("p") + `->>'text' ILIKE $%[1]d`
 
 func statusNames(statuses []session.Status) []string {
 	names := make([]string, len(statuses))
@@ -300,8 +301,7 @@ func (f ListFilter) where() (string, []any) {
 		add("deleted_at <= $%d", f.DeletedBefore)
 	}
 	if q := strings.TrimSpace(f.Query); q != "" {
-		add(`(title ILIKE $%[1]d ESCAPE '\' OR EXISTS (SELECT 1 FROM agent_messages m, `+textParts+`
-			WHERE m.session_id = agent_sessions.id AND `+textHit+`))`, likePattern(q))
+		add(`(title ILIKE $%[1]d OR id IN (SELECT m.session_id FROM agent_messages m WHERE m.search_text ILIKE $%[1]d))`, likePattern(q))
 	}
 	return strings.Join(where, " AND "), args
 }
@@ -376,46 +376,28 @@ type MessageMatch struct {
 // SearchSessions 按 f.Query 检索会话并返回每个会话最近一条命中文本消息 (仅标题命中的会话不在 matches 中).
 func (s *Store) SearchSessions(ctx context.Context, f ListFilter) ([]*session.Session, map[int64]MessageMatch, error) {
 	matches := map[int64]MessageMatch{}
+	list, err := s.Sessions(ctx, f)
 	q := strings.TrimSpace(f.Query)
-	if q == "" {
-		list, err := s.Sessions(ctx, f)
+	if err != nil || q == "" || len(list) == 0 {
 		return list, matches, err
 	}
-	f.Query = ""
-	whereSQL, args := f.where()
-	args = append(args, likePattern(q))
-	pattern := len(args)
-	limit, offset := f.Page()
-	args = append(args, limit, offset)
-	rows, err := s.q.QueryContext(ctx, fmt.Sprintf(`SELECT * FROM (
-  SELECT `+sessionCols+`, (
-    SELECT jsonb_build_object('seq', m.seq, 'role', m.role, 'text', `+part("p")+`->>'text', 'at', m.created_at)
-    FROM agent_messages m, `+textParts+`
-    WHERE m.session_id = agent_sessions.id AND `+textHit+`
-    ORDER BY m.seq DESC, p.key LIMIT 1
-  ) AS hit
-  FROM agent_sessions WHERE %[2]s
-) AS page WHERE title ILIKE $%[1]d ESCAPE '\' OR hit IS NOT NULL
-ORDER BY %[3]s LIMIT $%[4]d OFFSET $%[5]d`, pattern, whereSQL, f.order(), len(args)-1, len(args)), args...)
-	list, err := Collect(nil, rows, err, func(r Scanner) (*session.Session, error) {
-		var hit []byte
-		sess, err := scanSession(withExtra{r, []any{&hit}})
-		if err != nil || hit == nil {
-			return sess, err
-		}
-		var h struct {
-			Seq  int       `json:"seq"`
-			Role string    `json:"role"`
-			Text string    `json:"text"`
-			At   time.Time `json:"at"`
-		}
-		if err := json.Unmarshal(hit, &h); err != nil {
-			return nil, err
-		}
-		matches[sess.ID] = MessageMatch{Seq: h.Seq, Role: h.Role, Text: h.Text, At: h.At.UTC()}
-		return sess, nil
-	})
-	if err != nil {
+	ids := make([]int64, len(list))
+	for i, x := range list {
+		ids[i] = x.ID
+	}
+	// 先成批定出每个会话最近的命中, 再解析这几条的片段: 逐会话去查时, 两字以内的词提不出 trigram, 每个会话都要把索引全扫一遍.
+	rows, err := s.q.QueryContext(ctx, `SELECT m.session_id, m.seq, m.role, hit.text, m.created_at
+FROM (SELECT m.session_id, max(m.seq) AS seq FROM agent_messages m WHERE m.session_id = ANY($1) AND m.search_text ILIKE $2 GROUP BY m.session_id) AS last
+JOIN agent_messages m ON m.session_id = last.session_id AND m.seq = last.seq, LATERAL (
+  SELECT `+part("p")+`->>'text' AS text FROM `+textParts+` WHERE `+fmt.Sprintf(textHit, 2)+` ORDER BY p.key LIMIT 1
+) AS hit`, ids, likePattern(q))
+	if _, err := Collect(nil, rows, err, func(r Scanner) (int64, error) {
+		var id int64
+		var x MessageMatch
+		err := r.Scan(&id, &x.Seq, &x.Role, &x.Text, &x.At)
+		matches[id] = x
+		return id, err
+	}); err != nil {
 		return nil, nil, err
 	}
 	return list, matches, nil
@@ -435,13 +417,6 @@ ORDER BY seq DESC LIMIT $3`, sessionID, likePattern(query), limit)
 		return x, err
 	})
 }
-
-type withExtra struct {
-	r     Scanner
-	extra []any
-}
-
-func (w withExtra) Scan(dest ...any) error { return w.r.Scan(append(dest, w.extra...)...) }
 
 // Descendants 返回会话全部子孙, 按 depth 降序 (自底向上, 供级联 stop 使用).
 func (s *Store) Descendants(ctx context.Context, id int64) ([]*session.Session, error) {

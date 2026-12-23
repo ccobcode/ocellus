@@ -76,8 +76,10 @@ db-up: deploy/.env
 db-down: deploy/.env
 	$(COMPOSE) down
 
+# pg_trgm 由两份迁移链各自按需安装, 并行的测试包会同时抢装, 这里先装好.
 test-db: db-up
 	@$(COMPOSE) exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '\''$(TEST_DB)'\''" | grep -q 1 || createdb -U "$$POSTGRES_USER" $(TEST_DB)'
+	@$(COMPOSE) exec -T postgres sh -c 'psql -qX -U "$$POSTGRES_USER" -d $(TEST_DB) -c "SET client_min_messages = warning" -c "CREATE EXTENSION IF NOT EXISTS pg_trgm"'
 
 # ---- 开发 ----
 

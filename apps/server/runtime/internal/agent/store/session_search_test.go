@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/pressly/goose/v3"
 
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
@@ -155,6 +158,64 @@ func TestSearchMessagesInOneSession(t *testing.T) {
 	}
 	if got, _ := st.SearchMessages(ctx, s.ID, "含税价", 1); len(got) != 1 || got[0].Seq != 2 {
 		t.Fatalf("limit 1: %+v", got)
+	}
+}
+
+// 会话搜索走 search_text 的 trigram 索引, 不逐条解析消息; 条件换了写法用不上索引时在这里失败.
+func TestSessionSearchUsesTheTextIndex(t *testing.T) {
+	st, ctx := testStore(t), context.Background()
+	where, args := ListFilter{Query: "ocellus_key"}.where()
+	conn, err := st.db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, `SET enable_seqscan = off`); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := conn.QueryContext(ctx, `EXPLAIN SELECT id FROM agent_sessions WHERE `+where, args...)
+	plan, err := Collect(nil, rows, err, ScanValue[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(plan, "\n"); !strings.Contains(got, "agent_messages_search_idx") || strings.Contains(got, "Seq Scan on agent_messages") {
+		t.Fatalf("the search does not use agent_messages_search_idx:\n%s", got)
+	}
+}
+
+// 升到 00011 时库里已有文字转不出来的消息 (清洗之前写入的 U+0000): 迁移照常完成, 这条消息搜不到, 别的照常.
+func TestSearchTextMigrationToleratesUndecodableMessages(t *testing.T) {
+	db, ctx := testDB(t), context.Background()
+	sub, err := fsSub()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := goose.NewProvider(goose.DialectPostgres, db, sub, goose.WithTableName(versionTable))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.UpTo(ctx, 10); err != nil {
+		t.Fatal(err)
+	}
+	var id int64
+	if err := db.QueryRow(`INSERT INTO agent_sessions (workspace_id, role, title) VALUES (1, 'agent', 'old') RETURNING id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	for seq, parts := range []string{`[{"type":"text","text":"needle\u0000"}]`, `[{"type":"text","text":"a needle"},{"type":"tool_call","text":"skip"},{"type":"text","text":"tail"}]`, `{"type":"text"}`} {
+		if _, err := db.Exec(`INSERT INTO agent_messages (session_id, seq, role, parts) VALUES ($1, $2, 'user', $3)`, id, seq, parts); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st, err := Open(ctx, db)
+	if err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	rows, err := db.Query(`SELECT COALESCE(search_text, '-') FROM agent_messages ORDER BY seq`)
+	if got, err := Collect(nil, rows, err, ScanValue[string]); err != nil || !slices.Equal(got, []string{"-", "a needle\x1ftail", "-"}) {
+		t.Fatalf("search_text = %q (%v)", got, err)
+	}
+	if got, err := st.SearchMessages(ctx, id, "needle", 10); err != nil || len(got) != 1 || got[0].Seq != 1 {
+		t.Fatalf("SearchMessages = %+v (%v)", got, err)
 	}
 }
 
