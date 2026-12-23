@@ -20,6 +20,7 @@ Ocellus 是私有化安全审计与持续验证平台: 管理目标组织的网�
 - `make dev` (`make dev hot` 开启后端与 Motive 热重载): 构建并启动 PostgreSQL, 沙箱镜像, 服务端与 Vite 控制台.
 - `make release`: 打包 Linux / macOS (`amd64`, `arm64`) 发布包与 `SHA256SUMS` 至 `dist/`.
 - `make test`: 运行完整验证 (`go vet`, `go test ./...` 含架构守卫, 前端单测, Motive 测试, 无头浏览器检查, `check-punct`, `check-docs`, `lint`).
+- `make db-stats`: 列出开发库累计耗时最多的 20 条 SQL (`pg_stat_statements`).
 - `make format` / `make format-check`: 对 `apps/server` 运行 `gofmt -s`, 对仓库运行 Prettier 格式化与校验.
 - `make check-punct` / `make fix-punct`: 校验并修复标点与界面文案中英文间距 (`README.zh-CN.md` 豁免全角标点).
 

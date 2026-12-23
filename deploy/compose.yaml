@@ -4,6 +4,15 @@ services:
     postgres:
         image: postgres:18-alpine
         restart: unless-stopped
+        # pg_stat_statements 按归一化的 SQL 累计耗时 (不含参数值), make db-stats 查看; 不跟踪 DDL 等语句, ALTER ROLE 的口令不会记进去.
+        command:
+            [
+                "postgres",
+                "-c",
+                "shared_preload_libraries=pg_stat_statements",
+                "-c",
+                "pg_stat_statements.track_utility=off",
+            ]
         environment:
             POSTGRES_USER: ${POSTGRES_USER:-ocellus}
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}

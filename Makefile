@@ -3,6 +3,7 @@
 #   make test                全部测试, 架构守卫, 浏览器检查, 标点, 文档与代码检查; make format-check 查格式
 #   make release             打包 dist/ocellus_<版本>_<os>_<arch>.tar.gz 与 dist/SHA256SUMS
 #   make db-up | db-down     启停本地 PostgreSQL (数据在 deploy/data); make test-db 建测试库 ocellus_test
+#   make db-stats            累计耗时最多的 20 条 SQL
 #   make clean               删除构建产物, 保留 deploy/{runtime,data,.env}
 
 SOURCE_VERSION := $(shell sed -n 's/^ *"version": *"\(.*\)",$$/\1/p' package.json | head -1)
@@ -46,7 +47,7 @@ test test-motive: export TEST_DATABASE_URL = $(TEST_DB_URL)
 
 .PHONY: dev hot dev-backend dev-console dev-motive \
 	workspace-helper motive-ready browser-ready sandbox-image runtime-ready \
-	db-up db-down test-db release clean hooks \
+	db-up db-down db-stats test-db release clean hooks \
 	test test-client test-motive test-browser test-browser-service check-punct check-docs fix-punct format format-check lint
 
 # ---- 构建 ----
@@ -75,6 +76,9 @@ db-up: deploy/.env
 
 db-down: deploy/.env
 	$(COMPOSE) down
+
+db-stats: db-up
+	@$(COMPOSE) exec -T postgres sh -c 'psql -qX -P pager=off -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < scripts/db-stats.sql
 
 # pg_trgm 由两份迁移链各自按需安装, 并行的测试包会同时抢装, 这里先装好.
 test-db: db-up
