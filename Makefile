@@ -152,49 +152,7 @@ test-browser-service:
 
 test-client: node_modules
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \
-		apps/web/src/agent/feed/feed.test.mjs \
-		apps/web/src/agent/harness/team-roster.test.mjs \
-		apps/web/src/agent/harness/workspace/command-icons.test.mjs \
-		apps/web/src/agent/harness/workspace/streaming-text.test.mjs \
-		apps/web/src/agent/lib/meta.test.mjs \
-		apps/web/src/agent/lib/model-ref.test.mjs \
-		apps/web/src/agent/lib/question-answer.test.mjs \
-		apps/web/src/agent/lib/refs.test.mjs \
-		apps/web/src/agent/lib/spans.test.mjs \
-		apps/web/src/agent/messages/commands.test.mjs \
-		apps/web/src/agent/plugin-port.test.mjs \
-		apps/web/src/components/empty-state.test.mjs \
-		apps/web/src/components/list-line.test.mjs \
-		apps/web/src/domains.test.mjs \
-		apps/web/src/editor/address.test.mjs \
-		apps/web/src/editor/git-gutter.test.mjs \
-		apps/web/src/editor/unified-diff.test.mjs \
-		apps/web/src/i18n/locale.test.mjs \
-		apps/web/src/i18n/no-han.test.mjs \
-		apps/web/src/i18n/unique-keys.test.mjs \
-		apps/web/src/keyboard/keymap.test.mjs \
-		apps/web/src/lib/file-icon-theme.test.mjs \
-		apps/web/src/lib/highlight.test.mjs \
-		apps/web/src/lib/languages.test.mjs \
-		apps/web/src/lib/use-fetch.test.mjs \
-		apps/web/src/ocellus/graph/derivation.test.mjs \
-		apps/web/src/ocellus/graph/model.test.mjs \
-		apps/web/src/ocellus/lib/client.test.mjs \
-		apps/web/src/pickers.test.mjs \
-		apps/web/src/plugins/tab-identity.test.mjs \
-		apps/web/src/window/lib/notify-core.test.mjs \
-		apps/web/src/window/lib/places.test.mjs \
-		apps/web/src/window/lib/quick-open.test.mjs \
-		packages/design/src/ansi.test.mjs \
-		packages/design/src/code-language.test.mjs \
-		packages/design/src/keywords.test.mjs \
-		packages/design/src/format.test.mjs \
-		packages/design/src/frontmatter.test.mjs \
-		packages/design/src/graph3d/graph3d.test.mjs \
-		packages/design/src/markdown-pipeline.test.mjs \
-		packages/design/src/truncated-title.test.mjs \
-		scripts/plugin-styles.test.mjs \
-		scripts/punctuation.test.mjs
+		"apps/web/src/**/*.test.mjs" "packages/design/src/**/*.test.mjs" "scripts/*.test.mjs"
 
 check-punct: node_modules
 	node scripts/punctuation.mjs
