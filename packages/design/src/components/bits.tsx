@@ -25,7 +25,6 @@ export const textLink =
 export const searchWidth = "w-80 max-w-full max-md:w-full";
 /** 页面标题：单页的标题与同组页面的链接行同一样式。 */
 export const pageTitle = "text-lg leading-8 font-semibold tracking-tight";
-export const navLabel = "px-2.5 pb-1 text-xs font-medium text-subtle-foreground";
 export const listItemAction =
     "grid size-6 shrink-0 place-items-center rounded-md text-subtle-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground focus-ring";
 export const rowAction =
@@ -255,7 +254,7 @@ export function Fold({
 
 /** 页面正文：随整页滚动，不自带滚动区。 */
 export const page = "@container flex min-w-0 flex-col gap-4 px-5 pt-5 pb-8";
-/** 占满可视区余下高度的页面（图谱，会话）；--page-h 由外框给出，侧栏内缺省为容器高度。 */
+/** 占满可视区余下高度的页面（图谱、会话）；--page-h 由外框给出，会话副栏内缺省为容器高度。 */
 export const fillPage = "h-(--page-h,100%) min-h-0";
 /** 左列表右内容的双栏页面：宽屏占满可视区，两栏各自滚动；窄屏上下排列，随整页滚动。 */
 export const panePage = "lg:h-(--page-h) lg:min-h-0";

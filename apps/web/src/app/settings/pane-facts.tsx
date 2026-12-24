@@ -17,7 +17,7 @@ export function PaneFacts({
     const items = facts.filter((f): f is PaneFact => !!f && f.value !== "" && f.value != null);
     if (items.length === 0) return null;
     return (
-        <dl data-pane-facts="" className={cn("flex flex-wrap gap-x-8 gap-y-3 text-xs", className)}>
+        <dl className={cn("flex flex-wrap gap-x-8 gap-y-3 text-xs", className)}>
             {items.map((f) => (
                 <div key={f.label} className="flex min-w-0 max-w-full flex-col items-start gap-1">
                     <dt className="text-subtle-foreground">{f.label}</dt>

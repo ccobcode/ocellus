@@ -9,13 +9,13 @@ import { FindingDetailPage } from "@/ocellus/app/pages/finding-detail";
 import { HostDetailPage } from "@/ocellus/app/pages/hosts";
 import { ProbeDetailPage } from "@/ocellus/app/pages/probe-detail";
 import { SurveyDetailPage } from "@/ocellus/app/pages/survey-detail";
-import { type OrganizationRoute, organizationRouteOf, recordListHref, type RecordRef } from "@/ocellus/app/places";
+import { organizationRouteOf, recordListHref, type RecordRef } from "@/ocellus/app/places";
 import { organizationSectionIcon, organizationSectionLabel } from "@/ocellus/app/section-tabs";
 import { defineTabKind, defineTabLink, screenTitle, useWorkspaces } from "@/window";
 
 declare module "@/window/tab-host" {
     interface WorkspaceTabMap {
-        /** 组织内记录的页面在会话侧栏里的标签，按地址去重。 */
+        /** 组织内记录的页面在会话副栏里的标签，按地址去重。 */
         "organization-page": { path: string; title: string };
     }
 }
@@ -49,20 +49,12 @@ export function RecordPage({
     return <ResourceDetailPage key={d.id} resourceID={d.id} {...props} />;
 }
 
-export function OrganizationDetail({
-    route,
-    organizations,
-}: {
-    route: Extract<OrganizationRoute, { kind: "detail" }>;
-    organizations: Organization[];
-}) {
-    return <RecordPage record={route.detail} organizationID={route.id} organizations={organizations} />;
-}
-
 function OrganizationPageTab({ path }: { path: string }) {
     const organizations = useWorkspaces().data ?? [];
     const route = organizationRouteOf(path);
-    return route?.kind === "detail" ? <OrganizationDetail route={route} organizations={organizations} /> : null;
+    return route?.kind === "detail" ? (
+        <RecordPage record={route.detail} organizationID={route.id} organizations={organizations} />
+    ) : null;
 }
 
 /** 标签名是页面回报的记录名；回报前主机即主机名，其余以分区名占位。 */

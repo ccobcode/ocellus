@@ -196,7 +196,7 @@ export function requestGraphLocate(id) {
     locate.pending = id;
     return false;
 }
-/** 节点自己的页面地址；在会话侧栏里点开时由宿主就地换到该节点。 */
+/** 节点自己的页面地址；在会话副栏里点开时由宿主就地换到该节点。 */
 export const nodeHref = (workspaceID, id) => pluginHref(workspaceID, PLUGIN, "node", id);
 
 /** 页面与标签的名字：种类与标题。 */

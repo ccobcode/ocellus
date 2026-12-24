@@ -162,7 +162,7 @@ export function OrganizationsPage({
         [stateByOrg],
     );
 
-    // 沿用组织目录顺序（与侧栏一致），工作态与最近活动只更新单元格不重排行；按最近活动排序由用户点列头选择。
+    // 沿用组织目录顺序（与左栏一致），工作态与最近活动只更新单元格不重排行；按最近活动排序由用户点列头选择。
     const filtered = React.useMemo(
         () => searchKeywords(organizations, query, (o) => [o.name, o.key, o.description]),
         [query, organizations],

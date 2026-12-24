@@ -1,7 +1,7 @@
 import * as React from "react";
 import { LedgerLayout, type LedgerLayoutProps } from "@ocellus/design";
 import { useT } from "@/i18n";
-import { type NavItem, navText } from "@/window/sidebar/sidebar-items";
+import type { NavItem } from "@/window/sidebar/sidebar-items";
 
 type Toolbar = Pick<LedgerLayoutProps, "refresh" | "actions" | "create">;
 
@@ -24,7 +24,7 @@ export default function SettingsLayout({ page, children }: { page: NavItem; chil
         <LedgerLayout
             key={page.id}
             className="w-full max-w-3xl"
-            title={navText(page, t)}
+            title={t(page.title)}
             description={page.description && t(page.description)}
             {...toolbar}
         >

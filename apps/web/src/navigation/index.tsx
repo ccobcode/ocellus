@@ -86,7 +86,7 @@ export function NavigationRouter({ children }: { children: React.ReactNode }) {
     );
 }
 
-/** 就地打开站内链接的接管者（会话页的侧栏）；返回 false 表示不接管，照常跳转。 */
+/** 就地打开站内链接的接管者（会话页的副栏）；返回 false 表示不接管，照常跳转。 */
 export const LinkTarget = React.createContext<((href: string) => boolean) | null>(null);
 
 /** 站内链接：普通点击在应用内跳转，带修饰键与中键的点击交给浏览器（新标签页，新窗口）；外链保持原生 <a>。 */
@@ -115,7 +115,6 @@ export function useRouter() {
         () => ({
             push: (href: string) => void navigate.current(href),
             replace: (href: string) => void navigate.current(href, { replace: true }),
-            back: () => void navigate.current(-1),
         }),
         [],
     );

@@ -15,7 +15,7 @@ import {
     type OrganizationSection,
     organizationHref,
 } from "@/ocellus/app/places";
-import { type NavBadge, type NavItem, navText, settingsPageOf, settingsSections } from "@/window/sidebar/sidebar-items";
+import { type NavBadge, type NavItem, settingsPageOf, settingsSections } from "@/window/sidebar/sidebar-items";
 
 const PAGES = new Map(CONSOLE_PAGES.map((page) => [page.id, page]));
 
@@ -28,7 +28,7 @@ const GROUP_LABEL = {
 export function organizationSectionLabel(t: T, section: OrganizationSection): string {
     if (section === "recon" || section === "settings") return t(`organization.tab.${section}`);
     const page = PAGES.get(section);
-    return page ? navText(page, t) : section;
+    return page ? t(page.title) : section;
 }
 
 export function organizationSectionIcon(section: OrganizationSection): LucideIcon {
@@ -48,7 +48,7 @@ export function usePageSections(pathname: string, badges: Record<string, NavBadg
     const panes = usePluginPanes().data ?? [];
     const pluginName = usePluginName();
     const pageTabs = (items: NavItem[]) =>
-        items.map((page) => ({ key: page.id, href: page.url, label: navText(page, t), badge: badges[page.id] }));
+        items.map((page) => ({ key: page.id, href: page.url, label: t(page.title), badge: badges[page.id] }));
 
     const route = organizationRouteOf(pathname);
     if (route?.kind === "section") {
@@ -91,7 +91,7 @@ export function usePageSections(pathname: string, badges: Record<string, NavBadg
     const page = consolePageOf(pathname);
     const group = page && pathname === page.url ? consoleGroupOf(page.id) : undefined;
     return group && page ? (
-        <SectionTabs label={navText(group, t)} current={page.id} tabs={pageTabs(group.sections)} />
+        <SectionTabs label={t(group.title)} current={page.id} tabs={pageTabs(group.sections)} />
     ) : null;
 }
 

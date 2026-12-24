@@ -35,8 +35,8 @@ var rawBadgeHomes = map[string]bool{
 }
 
 var navUserHomes = map[string]bool{
-	"apps/web/src/ocellus/app/console-layout.tsx": true,
-	"apps/web/src/ocellus/window/nav-user.tsx":    true,
+	"apps/web/src/ocellus/app/console-layout.tsx":  true,
+	"apps/web/src/ocellus/components/nav-user.tsx": true,
 }
 
 var selectorSizeClass = regexp.MustCompile(`(?:^|\s)(?:[a-z0-9-]+:)*(h-\S+|min-h-\S+|p[xylr]?-\S+|gap-\S+|text-(?:2xs|xs|sm|base|md|lg)\b|\[&>\S+)`)

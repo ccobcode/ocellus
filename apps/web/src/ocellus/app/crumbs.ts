@@ -4,7 +4,7 @@ import { pluginHref } from "@/lib/plugin-address";
 import { consolePageOf } from "@/ocellus/app/nav";
 import { detailOf, graphOf, organizationHref, organizationRouteOf, recordLabel } from "@/ocellus/app/places";
 import { organizationSectionLabel } from "@/ocellus/app/section-tabs";
-import { navText, settingsPageOf } from "@/window/sidebar/sidebar-items";
+import { settingsPageOf } from "@/window/sidebar/sidebar-items";
 
 export interface Crumb {
     label: string;
@@ -77,9 +77,9 @@ export function crumbsOf(
     if (!page) return missing;
     if (page.id === "settings") {
         const section = settingsPageOf(pathname);
-        return [{ label: navText(page, t), href: page.url }, ...(section ? [{ label: navText(section, t) }] : [])];
+        return [{ label: t(page.title), href: page.url }, ...(section ? [{ label: t(section.title) }] : [])];
     }
     const detail = detailOf(pathname);
-    if (detail) return [{ label: navText(page, t), href: page.url }, { label: recordLabel(detail) }];
-    return pathname === page.url || pathname === "/" ? [{ label: navText(page, t) }] : missing;
+    if (detail) return [{ label: t(page.title), href: page.url }, { label: recordLabel(detail) }];
+    return pathname === page.url || pathname === "/" ? [{ label: t(page.title) }] : missing;
 }

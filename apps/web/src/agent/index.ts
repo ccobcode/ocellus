@@ -16,10 +16,7 @@ export {
     type MentionRenderer,
     paneIcon,
     PluginBoundary,
-    PluginPaneFrame,
-    type PluginPaneFrameProps,
     type PluginPaneRef,
-    PluginTab,
     type PluginTabRef,
     providePluginHost,
 } from "./plugin-port";

@@ -1,5 +1,5 @@
 import { Button, ListEmpty, PageLoading, page as pageClass } from "@ocellus/design";
-import { PluginPaneFrame, PluginTab } from "@/agent";
+import { PluginPaneFrame, PluginTab } from "@/plugins/plugin-panes";
 import { usePluginPanes } from "@/agent/lib/client";
 import { useWorkspaceSessions } from "@/agent/lib/workspace-sessions";
 import { useT } from "@/i18n";
@@ -8,7 +8,7 @@ import type { Organization } from "@/lib/types";
 import { isNotFound } from "@/lib/use-fetch";
 import { Link } from "@/navigation";
 import { AssetGraphPage } from "@/ocellus/app/asset-graph";
-import { OrganizationDetail } from "@/ocellus/app/organization-pages";
+import { RecordPage } from "@/ocellus/app/record-pages";
 import { PageMissing } from "@/ocellus/app/pages/missing";
 import { OrganizationOverviewPane, OrganizationSectionPane } from "@/ocellus/app/pages/organizations";
 import { type OrganizationRoute, organizationHref } from "@/ocellus/app/places";
@@ -114,7 +114,7 @@ export function OrganizationPage({
                     />
                 );
             case "detail":
-                return <OrganizationDetail route={route} organizations={organizations} />;
+                return <RecordPage record={route.detail} organizationID={route.id} organizations={organizations} />;
             case "graph":
                 return <AssetGraphPage node={route.node} organizationID={id} />;
             case "plugin":

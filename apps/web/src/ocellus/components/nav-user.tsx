@@ -105,6 +105,9 @@ function UserMenuItems({
                 <LogOut className="size-3.5" />
                 <span className="flex-1 truncate">{t("user.logout")}</span>
             </DropdownMenuItem>
+            <p className="px-2 pt-1 pb-0.5 text-2xs text-subtle-foreground tabular-nums">
+                Ocellus v{__OCELLUS_VERSION__}
+            </p>
         </>
     );
 }

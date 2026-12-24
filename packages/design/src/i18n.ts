@@ -4,7 +4,6 @@ export type DesignVars = Record<string, string | number>;
 export type DesignT = { bivarianceHack(key: string, vars?: DesignVars): string }["bivarianceHack"];
 
 const EN: Record<string, string> = {
-    "common.back.label": "Go back",
     "common.cancel": "Cancel",
     "common.close": "Close",
     "common.fresh": "New",
@@ -91,7 +90,6 @@ const EN: Record<string, string> = {
 };
 
 const ZH_CN: Record<string, string> = {
-    "common.back.label": "返回上一页",
     "common.cancel": "取消",
     "common.close": "关闭",
     "common.fresh": "新到",

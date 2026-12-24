@@ -294,7 +294,7 @@ function useSteps(sessionID: number, enabled: boolean) {
     return { send, enabled, pending, frame, latency, tab };
 }
 
-/** 浏览器会话接管（会话自己的页面与会话页侧栏共用）；仅在 active 期间持有租约与画面流，独占控制权。 */
+/** 浏览器会话接管（会话自己的页面与会话页副栏共用）；仅在 active 期间持有租约与画面流，独占控制权。 */
 export function BrowserSessionView({
     sessionID,
     organizationID,

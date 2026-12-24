@@ -14,8 +14,7 @@ registerHooks({
 });
 
 const { Puzzle } = await import("lucide-react");
-const { mentionIcon, paneIcon, providePluginHost, useMentionRenderer, usePaneFlush, usePaneIcon } =
-    await import("./plugin-port.ts");
+const { mentionIcon, paneIcon, providePluginHost, useMentionRenderer, usePaneIcon } = await import("./plugin-port.ts");
 
 /** 假的插件宿主：注册表按插件存分区与引用渲染，load 装入一个插件的 bundle 后通知订阅者。 */
 function fakeHost() {
@@ -29,15 +28,8 @@ function fakeHost() {
         },
         useEnsure: () => {},
         entryIcon: (plugin, key) => panes.get(plugin)?.[key]?.icon,
-        entryFlush: (plugin, key) => {
-            const entry = panes.get(plugin)?.[key];
-            return entry ? Boolean(entry.flush) : undefined;
-        },
         icon: () => undefined,
         mentionRenderer: (kind) => mentions.get(kind.slice(0, kind.indexOf("/")))?.[kind.slice(kind.indexOf("/") + 1)],
-        PaneFrame: () => null,
-        ViewTab: () => null,
-        ViewDialog: () => null,
     };
     const load = (plugin, bundle) => {
         panes.set(plugin, bundle.panes ?? {});
@@ -54,15 +46,14 @@ test("loading a plugin bundle changes only the items of that plugin", () => {
         const MotiveIcon = () => null;
         const OtherIcon = () => null;
         const renderer = { icon: MotiveIcon };
-        fake.load("other", { panes: { board: { icon: OtherIcon, flush: true } } });
-        // 一个组件读几项（同各处的 usePaneIcon，usePaneFlush、useMentionRenderer），读到的项按身份记下
+        fake.load("other", { panes: { board: { icon: OtherIcon } } });
+        // 一个组件读几项（同各处的 usePaneIcon、useMentionRenderer），读到的项按身份记下
         const seen = [];
         const named = (v) => (v === Puzzle ? "puzzle" : v === MotiveIcon ? "motive" : v === OtherIcon ? "other" : v);
         const Probe = () => {
             const read = {
                 motive: usePaneIcon({ plugin: "motive", key: "graph" }),
                 other: usePaneIcon({ plugin: "other", key: "board" }),
-                otherFlush: usePaneFlush({ plugin: "other", key: "board", label: "" }),
                 motiveMention: useMentionRenderer("motive/finding") === renderer,
             };
             seen.push(Object.fromEntries(Object.entries(read).map(([k, v]) => [k, named(v)])));
@@ -72,8 +63,8 @@ test("loading a plugin bundle changes only the items of that plugin", () => {
         fake.load("motive", { panes: { graph: { icon: MotiveIcon } }, mentions: { finding: renderer } });
         renderToStaticMarkup(createElement(Probe));
         assert.deepEqual(seen, [
-            { motive: "puzzle", other: "other", otherFlush: true, motiveMention: false },
-            { motive: "motive", other: "other", otherFlush: true, motiveMention: true },
+            { motive: "puzzle", other: "other", motiveMention: false },
+            { motive: "motive", other: "other", motiveMention: true },
         ]);
     } finally {
         undo();

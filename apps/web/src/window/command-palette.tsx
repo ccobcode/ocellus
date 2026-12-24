@@ -12,7 +12,7 @@ import { type ShortcutContext, type ShortcutId, useShortcut } from "@/keyboard";
 import { openHref, pick } from "@/window/lib/quick-open";
 import { useWorkspaceSearch, useWorkspaces } from "@/window/lib/workspace-list";
 import { useRouter } from "@/navigation";
-import { type NavItem, navText, settingsItem, settingsSections } from "@/window/sidebar/sidebar-items";
+import { type NavItem, settingsItem, settingsSections } from "@/window/sidebar/sidebar-items";
 import { WorkspaceMark } from "@/window/workspace-mark";
 
 const OPEN_EVENT = "ocellus:command-palette";
@@ -211,7 +211,7 @@ function PaletteBody({
     const page = (item: NavItem, keywords?: string[]): PaletteRow => ({
         value: `page:${item.id}`,
         icon: item.icon,
-        title: navText(item, t),
+        title: t(item.title),
         hint: [item.url],
         mono: true,
         href: item.url,
@@ -233,7 +233,7 @@ function PaletteBody({
         {
             heading: t("palette.group.settings"),
             order: 510,
-            rows: settingsSections.flatMap((g) => g.items).map((item) => page(item, [navText(settingsItem, t)])),
+            rows: settingsSections.flatMap((g) => g.items).map((item) => page(item, [t(settingsItem.title)])),
         },
         {
             heading: t("palette.group.appearance"),

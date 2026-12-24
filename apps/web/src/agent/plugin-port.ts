@@ -11,11 +11,6 @@ export interface PluginPaneRef {
     label: string;
 }
 
-export interface PluginPaneFrameProps {
-    pane: PluginPaneRef;
-    workspaceID: number;
-}
-
 /** 插件视图标签实例引用；shared 标记所有实例复用同一标签页（对应清单 views[].sharedTab）。 */
 export interface PluginTabRef {
     plugin: string;
@@ -36,13 +31,9 @@ export interface PluginHost {
     subscribe: (onChange: () => void) => () => void;
     useEnsure: (ids: readonly string[] | undefined) => void;
     entryIcon: (plugin: string, key: string) => LucideIcon | undefined;
-    /** 分区是否铺满纸面；插件未加载时为 undefined。 */
-    entryFlush: (plugin: string, key: string) => boolean | undefined;
     icon: (plugin: string, name: string) => LucideIcon | undefined;
     mentionRenderer: (kind: string) => MentionRenderer | undefined;
     tools: (plugin: string) => PluginTools | undefined;
-    PaneFrame: React.ComponentType<PluginPaneFrameProps>;
-    ViewTab: React.ComponentType<{ tab: PluginTabRef; workspaceID: number }>;
     Action: React.ComponentType<{ plugin: string; name: string; workspaceID: number }>;
 }
 
@@ -50,12 +41,9 @@ const none: PluginHost = {
     subscribe: () => () => {},
     useEnsure: () => {},
     entryIcon: () => undefined,
-    entryFlush: () => undefined,
     icon: () => undefined,
     mentionRenderer: () => undefined,
     tools: () => undefined,
-    PaneFrame: () => null,
-    ViewTab: () => null,
     Action: () => null,
 };
 
@@ -80,8 +68,6 @@ export const usePaneIcon = (p: Pick<PluginPaneRef, "plugin" | "key">) =>
 export const usePluginIcon = (plugin: string, name: string | undefined) =>
     useHostItem(() => (plugin && name ? host.icon(plugin, name) : undefined));
 export const useMentionRenderer = (kind: string) => useHostItem(() => host.mentionRenderer(kind));
-export const usePaneFlush = (pane: PluginPaneRef | undefined) =>
-    useHostItem(() => (pane ? host.entryFlush(pane.plugin, pane.key) : undefined));
 export const usePluginTools = (plugin: string) => useHostItem(() => (plugin ? host.tools(plugin) : undefined));
 
 /** 返回按键缓存的自订阅图标组件，插件加载后仅该图标局部重渲。 */
@@ -105,14 +91,6 @@ export const paneIcon = (p: Pick<PluginPaneRef, "plugin" | "key">): LucideIcon =
 const mentionIcons = new Map<string, LucideIcon>();
 export const mentionIcon = (kind: string): LucideIcon =>
     subscribedIcon(kind, mentionIcons, () => useMentionRenderer(kind)?.icon ?? Puzzle);
-
-export function PluginPaneFrame(props: PluginPaneFrameProps) {
-    return React.createElement(host.PaneFrame, props);
-}
-
-export function PluginTab(props: { tab: PluginTabRef; workspaceID: number }) {
-    return React.createElement(host.ViewTab, props);
-}
 
 /** 插件组件错误边界，出错时渲染 fallback 并支持函数形式的 retry 重置。 */
 export class PluginBoundary extends React.Component<

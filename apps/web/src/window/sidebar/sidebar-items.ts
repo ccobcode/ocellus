@@ -18,7 +18,6 @@ import {
     Workflow as AutomatorIcon,
 } from "lucide-react";
 import type { MessageKey } from "@/i18n";
-import type { T } from "@/i18n/translate";
 
 export interface NavBadge {
     value: number | string;
@@ -30,8 +29,7 @@ export interface NavBadge {
 
 export interface NavItem {
     id: string;
-    title?: MessageKey;
-    text?: string;
+    title: MessageKey;
     url: string;
     icon: LucideIcon;
     /** 设置页标题下的说明；整页分区（page）写在自己的页头里。 */
@@ -46,12 +44,7 @@ export interface NavItem {
 
 export interface NavGroup {
     id: number;
-    label?: MessageKey;
     items: NavItem[];
-}
-
-export function navText(item: Pick<NavItem, "title" | "text">, t: T): string {
-    return item.text ?? (item.title ? t(item.title) : "");
 }
 
 export const SHORTCUTS_URL = "/settings/shortcuts";

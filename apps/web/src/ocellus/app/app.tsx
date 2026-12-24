@@ -2,7 +2,6 @@ import { CommandPalette } from "@/window/command-palette";
 import { GlobalShortcuts } from "@/app/global-shortcuts";
 import { auth } from "@/window/lib/auth";
 import { UserContext } from "@/window/lib/user";
-import { navText } from "@/window/sidebar/sidebar-items";
 import { useWorkspaces } from "@/window/lib/workspace-list";
 import { reportReplyLanguage } from "@/agent/lib/client";
 import { Notifier } from "@/agent/notifier";
@@ -15,7 +14,7 @@ import { UsageView } from "@/agent/usage/usage-view";
 import { useT } from "@/i18n";
 import { LoginPage } from "@/ocellus/app/login-page";
 import { CONSOLE_PAGES, consolePageOf } from "@/ocellus/app/nav";
-import { RecordPage } from "@/ocellus/app/organization-pages";
+import { RecordPage } from "@/ocellus/app/record-pages";
 import { AssetsPage } from "@/ocellus/app/pages/assets";
 import { BrowserSessionsPage } from "@/ocellus/app/pages/browser-sessions";
 import { PageMissing } from "@/ocellus/app/pages/missing";
@@ -278,7 +277,7 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
                 onOpenChange={setPaletteOpen}
                 pages={CONSOLE_PAGES.map((item) => ({
                     id: item.id,
-                    title: navText(item, t),
+                    title: t(item.title),
                     url: item.url,
                     icon: item.icon,
                 }))}

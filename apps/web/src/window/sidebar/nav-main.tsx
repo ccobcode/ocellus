@@ -1,9 +1,9 @@
-import { CountBadge, cn, LiveEye, navItem, navItemIdle, navItemOn, navLabel } from "@ocellus/design";
+import { CountBadge, cn, LiveEye, navItem, navItemIdle, navItemOn } from "@ocellus/design";
 import type { LucideIcon } from "lucide-react";
 import * as React from "react";
 import { Link, usePathname } from "@/navigation";
 import { useT } from "@/i18n";
-import { type NavBadge, type NavGroup, type NavItem, navText } from "@/window/sidebar/sidebar-items";
+import type { NavBadge, NavGroup, NavItem } from "@/window/sidebar/sidebar-items";
 
 function matchLength(pathname: string, item: NavItem): number {
     const { url, match, sections = [] } = item;
@@ -34,7 +34,6 @@ export function NavLink({
             href={href}
             onClick={onClick}
             aria-current={active ? "page" : undefined}
-            data-near={near || undefined}
             className={cn(navItem, "h-8", active ? navItemOn : navItemIdle, near && "text-foreground")}
         >
             {badge?.working ? (
@@ -77,30 +76,24 @@ export function NavMain({
     const best = hits.reduce((a, b) => (b.length > a.length ? b : a), { id: "", length: -1 });
     return (
         <nav aria-label={label} className="flex flex-col gap-3 py-1">
-            {groups.map((group) => {
-                const heading = group.label ? t(group.label) : undefined;
-                return (
-                    <section key={group.id} aria-label={heading} className="flex shrink-0 flex-col gap-0.5">
-                        {heading ? <div className={navLabel}>{heading}</div> : null}
-                        <div className="flex flex-col gap-px">
-                            {group.items.map((item) => (
-                                <React.Fragment key={item.id}>
-                                    <NavLink
-                                        href={item.url}
-                                        active={item.id === best.id && item.id !== near}
-                                        near={item.id === near}
-                                        onClick={onNavigate}
-                                        icon={item.icon}
-                                        label={navText(item, t)}
-                                        badge={item.badge}
-                                    />
-                                    {under?.(item)}
-                                </React.Fragment>
-                            ))}
-                        </div>
-                    </section>
-                );
-            })}
+            {groups.map((group) => (
+                <div key={group.id} className="flex shrink-0 flex-col gap-px">
+                    {group.items.map((item) => (
+                        <React.Fragment key={item.id}>
+                            <NavLink
+                                href={item.url}
+                                active={item.id === best.id && item.id !== near}
+                                near={item.id === near}
+                                onClick={onNavigate}
+                                icon={item.icon}
+                                label={t(item.title)}
+                                badge={item.badge}
+                            />
+                            {under?.(item)}
+                        </React.Fragment>
+                    ))}
+                </div>
+            ))}
         </nav>
     );
 }

@@ -150,7 +150,6 @@ export {
     navItem,
     navItemIdle,
     navItemOn,
-    navLabel,
     page,
     pane,
     paneHead,

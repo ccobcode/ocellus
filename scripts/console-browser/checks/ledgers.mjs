@@ -2,7 +2,7 @@
 //   way, each in the slot of its kind (@ocellus/design's LedgerLayout): a page's header holds search, Graph, refresh,
 //   other actions and create (last), its filter row the switches on the left and the dropdown filters on the right; an
 //   organization's section has its root page's header and filter row, less the organization filter, and a graph's header
-//   (GraphHeadRow) is laid out the same; every page of the sidebars is in the check's table;
+//   (GraphHeadRow) is laid out the same; every page of the navigation is in the check's table;
 // - a list taken as one page of 200 says so when the server holds more: the organizations ledger and the networks page name
 //   how many they list of how many there are, and the sidebar's node badge counts to a lower bound (1+);
 import assert from "node:assert/strict";
@@ -11,16 +11,16 @@ import { fixture } from "../fixtures/ocellus.mjs";
 import { origin } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open, resize }) {
-    // Every list page lays out its controls one way（@docs/internals/console.md，视觉；@ocellus/design's LedgerLayout marks
-    // each control's place with data-ledger-slot）。The header holds，after its title，the search，the asset Graph entry，
-    // refresh, one other action, the More menu for the rest and create, last; the filter row under it holds the switches on
-    // the left and the dropdown filters（organization first）and a selection's actions on the right。An organization's
-    // section is its root page laid out the same way，less the organization filter（and the networks kind tabs: an
-    // organization's few planes need no filter）；a plugin's pane and a graph's header
-    // （GraphHeadRow）keep to the same places。Every control sits in the slot of its kind，and the actions slot shows at most
-    // one control。Each page of the left sidebars（the console's、an organization's、the settings layer's）is in this table，
-    // so a new page has to be added: its slots in reading order（"header | row start | row end"，a trailing ? marks a slot
-    // the fixture may leave empty），or null for a page without a list toolbar。
+    // Every list page lays out its controls one way (@docs/internals/console.md; @ocellus/design's LedgerLayout marks each
+    // control's place with data-ledger-slot). The header holds, after its title, the search, the asset Graph entry,
+    // refresh, one other action, the More menu for the rest and create, last; the filter row under it holds the switches
+    // on the left and the dropdown filters (organization first) and a selection's actions on the right. An organization's
+    // section is its root page laid out the same way, less the organization filter (and the networks kind tabs: an
+    // organization's few planes need no filter); a plugin's pane and a graph's header (GraphHeadRow) keep to the same
+    // places. Every control sits in the slot of its kind, and the actions slot shows at most one control. Each page of the
+    // navigation (the console's, an organization's tabs, the settings') is in this table, so a new page has to be added: its
+    // slots in reading order ("header | row start | row end", a trailing ? marks a slot the fixture may leave empty), or
+    // null for a page without a list toolbar.
     const ORG = "/organizations/101";
     const toolbars = {
         "/overview": null,
@@ -90,7 +90,7 @@ export default async function ({ evaluate, wait, open, resize }) {
         end: ["organization", "filters", "selection"],
     };
     const visible = `(e)=>e.getClientRects().length>0`;
-    // The sidebars' pages: the console's, an organization's (its own pages, not its sessions) and the settings layer's
+    // The navigation's pages: the console's, an organization's (its own pages, not its sessions) and the settings'
     const route = (href) => {
         const u = new URL(href, origin);
         return decodeURIComponent(u.pathname + u.search);
@@ -119,7 +119,7 @@ export default async function ({ evaluate, wait, open, resize }) {
     assert.deepEqual(
         [...linked].filter((r) => !(r in toolbars)),
         [],
-        "every page of the sidebars is in the toolbar table (add a new page with its slots, or null)",
+        "every page of the navigation is in the toolbar table (add a new page with its slots, or null)",
     );
 
     const read = `(()=>{

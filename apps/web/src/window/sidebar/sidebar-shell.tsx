@@ -13,7 +13,7 @@ const sidebarHeaderBand = "flex h-12 shrink-0 items-center gap-1.5 px-2 [&_[data
 
 export function SidebarHeader({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
     return (
-        <div data-sidebar-header className={sidebarHeaderBand}>
+        <div className={sidebarHeaderBand}>
             <div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
             {action}
         </div>
@@ -21,11 +21,7 @@ export function SidebarHeader({ action, children }: { action?: React.ReactNode; 
 }
 
 export function SidebarTitle({ children }: { children: React.ReactNode }) {
-    return (
-        <span data-sidebar-title className="min-w-0 truncate text-sm font-medium tracking-tight text-foreground">
-            {children}
-        </span>
-    );
+    return <span className="min-w-0 truncate text-sm font-medium tracking-tight text-foreground">{children}</span>;
 }
 
 /** 常驻左栏：整页滚动时停在原处。 */
@@ -44,7 +40,7 @@ export function SidebarPanel({ header, children }: { header?: React.ReactNode; c
 const DRAWER_MS = 200;
 
 /**
- * 移动端侧栏：全屏覆盖层，盖住整页而不留遮罩，由头部关闭键或 Esc（nav.close）收起；收起时 inert 以免焦点落入，
+ * 移动端的左栏：全屏覆盖层，盖住整页而不留遮罩，由头部关闭键或 Esc（nav.close）收起；收起时 inert 以免焦点落入，
  * 并延迟 DRAWER_MS 卸载子内容以停止内部轮询并保留淡出动画。
  */
 export function SidebarDrawer({

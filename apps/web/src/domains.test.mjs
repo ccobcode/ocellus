@@ -1,5 +1,5 @@
 // 前端的依赖方向（见 @docs/architecture.md）。运行时界面在下：base ← window ← editor ← agent ← plugins ← app；
-// Ocellus 界面在上，它是组装根：ocellus/{lib,messages} ← ocellus/window ← ocellus/components ← ocellus/app（含 main.tsx）。
+// Ocellus 界面在上，它是组装根：ocellus/{lib,messages} ← ocellus/components ← ocellus/app（含 main.tsx）。
 // 每个文件只能 import 同层或下层；上层要让下层用到的东西，经下层的注册表或插槽登记进去。运行时界面因此从不 import Ocellus 界面。
 // 另守数据层的几条：宿主接口的路径只在 api 模块里，没有自定义的数据变更事件，定时重取只走 refetchInterval，且只给文件区的兜底与测绘进度。
 import assert from "node:assert/strict";
@@ -17,18 +17,16 @@ const LAYERS = [
     "plugins",
     "app",
     "ocellus-base",
-    "ocellus-window",
     "ocellus-components",
     "ocellus-app",
 ];
 /** 组装的几层：认识运行时界面的全部，不受领域门面的限制。 */
-const ASSEMBLY = new Set(["app", "ocellus-base", "ocellus-window", "ocellus-components", "ocellus-app"]);
+const ASSEMBLY = new Set(["app", "ocellus-base", "ocellus-components", "ocellus-app"]);
 
-/** 一个文件属于哪一层：Ocellus 的四层，运行时的领域目录，插件宿主（plugins），运行时的组装（app），其余是 base。 */
+/** 一个文件属于哪一层：Ocellus 的三层，运行时的领域目录，插件宿主（plugins），运行时的组装（app），其余是 base。 */
 function layerOf(rel) {
     if (rel === "main.tsx" || rel.startsWith("ocellus/app/")) return "ocellus-app";
     if (rel.startsWith("ocellus/components/")) return "ocellus-components";
-    if (rel.startsWith("ocellus/window/")) return "ocellus-window";
     if (rel.startsWith("ocellus/")) return "ocellus-base";
     const top = rel.split("/")[0];
     if (top === "window" || top === "editor" || top === "agent" || top === "plugins") return top;
@@ -66,7 +64,7 @@ function resolve(file, spec) {
 
 /**
  * 运行时领域的门面与另外公开的入口（带 CodeMirror 的代码框单独走，不进首屏）。领域之间只能引这些；组装的几层认识全部。
- * 插件宿主是最上面的领域，只有组装的几层引它，没有门面。Ocellus 的窗口层也只经它的门面（ocellus/window/index.ts）引。
+ * 插件宿主是最上面的领域，只有组装的几层引它，没有门面。
  */
 const DOMAINS = ["window", "editor", "agent", "plugins"];
 const PUBLIC = new Set([...["window", "editor", "agent"].map((d) => `${d}/index.ts`), "editor/code-field.tsx"]);
@@ -84,13 +82,6 @@ function violations() {
             const to = layerOf(target);
             if (LAYERS.indexOf(to) > LAYERS.indexOf(layer)) direction.add(`${from} -> ${target}`);
             if (DOMAINS.includes(to) && to !== layer && !ASSEMBLY.has(layer) && !PUBLIC.has(target))
-                facade.add(`${from} -> ${target}`);
-            if (
-                to === "ocellus-window" &&
-                layer !== "ocellus-window" &&
-                layer !== "ocellus-app" &&
-                target !== "ocellus/window/index.ts"
-            )
                 facade.add(`${from} -> ${target}`);
         }
     }

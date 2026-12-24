@@ -29,7 +29,7 @@ import { OrganizationTabs, SettingsTabs, usePageSections, usePluginName } from "
 import { nodeNeedsAttention } from "@/ocellus/components/status";
 import { usePluginPanes, useSessions } from "@/agent/lib/client";
 import { type OverviewData, useFindingSummary, useActiveNodes } from "@/ocellus/lib/client";
-import { type Account, NavUser } from "@/ocellus/window";
+import { type Account, NavUser } from "@/ocellus/components/nav-user";
 import {
     PageTitle,
     recall,
@@ -336,9 +336,8 @@ export function ConsoleLayout({
 
     return (
         <div
-            data-console=""
             style={{ "--topbar": tabs ? "89px" : "49px" } as React.CSSProperties}
-            className="flex min-h-dvh w-full [--page-h:calc(100dvh-var(--topbar))] [--right-width:320px] [--sidebar-width:240px]"
+            className="flex min-h-dvh w-full [--page-h:calc(100dvh-var(--topbar))] [--sidebar-width:240px]"
         >
             <SidebarPanel header={header()}>{body()}</SidebarPanel>
             <SidebarDrawer

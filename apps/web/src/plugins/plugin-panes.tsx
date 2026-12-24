@@ -4,7 +4,7 @@ import { ListEmpty } from "@ocellus/design";
 import { useT } from "@/i18n";
 import {
     type MentionRenderer,
-    type PluginPaneFrameProps,
+    type PluginPaneRef,
     type PluginTabRef,
     PluginBoundary,
     type PluginState,
@@ -100,15 +100,18 @@ function PluginSurface({
     );
 }
 
-export const PluginPaneFrame = React.memo(function PluginPaneFrame({ pane, workspaceID }: PluginPaneFrameProps) {
+export const PluginPaneFrame = React.memo(function PluginPaneFrame({
+    pane,
+    workspaceID,
+}: {
+    pane: PluginPaneRef;
+    workspaceID: number;
+}) {
     const t = useT();
     // 产物就绪前跳过边距猜测。
     const entry = usePaneEntry(pane.plugin, pane.key);
     return (
-        <div
-            data-plugin-pane={pane.key}
-            className={cn("@container flex min-w-0 flex-1 flex-col", entry && !entry.flush && "p-5")}
-        >
+        <div className={cn("@container flex min-w-0 flex-1 flex-col", entry && !entry.flush && "p-5")}>
             <PluginSurface
                 plugin={pane.plugin}
                 entryKey={pane.key}
@@ -122,7 +125,7 @@ export const PluginPaneFrame = React.memo(function PluginPaneFrame({ pane, works
 export function PluginTab({ tab, workspaceID }: { tab: PluginTabRef; workspaceID: number }) {
     const t = useT();
     return (
-        <section data-domain-view className="relative flex min-w-0 flex-1 flex-col">
+        <section className="relative flex min-w-0 flex-1 flex-col">
             <PluginSurface
                 plugin={tab.plugin}
                 entryKey={tab.view}
@@ -173,15 +176,9 @@ export function contributePluginHost() {
         subscribe,
         useEnsure: useEnsureRunningPlugins,
         entryIcon: (plugin, key) => paneEntry(plugin, key)?.icon,
-        entryFlush: (plugin, key) => {
-            const entry = paneEntry(plugin, key);
-            return entry ? Boolean(entry.flush) : undefined;
-        },
         icon: pluginIcon,
         mentionRenderer,
         tools: pluginTools,
-        PaneFrame: PluginPaneFrame,
-        ViewTab: PluginTab,
         Action: PluginActionSlot,
     });
 }

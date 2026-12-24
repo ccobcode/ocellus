@@ -449,7 +449,7 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
 
     // 工作空间、概览与首页（agent/workspace 与对应页面）
     "workspace.noun": "工作空间",
-    "workspace.field.name.placeholder": "简短的名称，显示在列表与标签栏",
+    "workspace.field.name.placeholder": "简短的名称，显示在列表与左栏",
     "workspace.env": "执行环境",
     "workspace.profile.title": "基本信息",
     "sandbox.mode.docker": "Docker 容器",
@@ -495,7 +495,7 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
     "workspace.field.nameFull": "名称",
     "workspace.field.description": "说明",
     "workspace.field.description.hint": "作为背景提供给会话",
-    "workspace.field.description.placeholder": "工作空间的用途、背景与边界",
+    "workspace.field.description.placeholder": "组织的用途、背景与边界",
     "workspace.env.vars.loadFailed": "环境变量读取失败：{error}",
     "workspace.edit.envNote":
         "覆盖这个工作空间的执行环境，留空的项跟随设置页。改了下次建容器生效（工作空间须知下一轮生效）。",

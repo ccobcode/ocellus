@@ -20,7 +20,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     const frame = `(()=>{
             const shown=(e)=>e.getClientRects().length>0;
             const side=[...document.querySelectorAll('[data-left-sidebar]')].find(shown),bar=document.querySelector('[data-topbar]');
-            const items=[...side.querySelectorAll('nav > section a')].filter((a)=>!a.closest('ul'));
+            const items=[...side.querySelectorAll('nav a')].filter((a)=>!a.closest('ul'));
             const link=(a)=>a.textContent.trim();
             return {
                 items:items.map((a)=>[a.querySelector('.truncate').textContent.trim(),a.getAttribute('href'),Math.round(a.getBoundingClientRect().top)]),
@@ -109,7 +109,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
                 JSON.stringify(got.items.slice(0, 2)) === JSON.stringify(first.items.slice(0, 2)) &&
                 JSON.stringify(got.items) === JSON.stringify(first.items) &&
                 JSON.stringify(got.box) === JSON.stringify(first.box),
-            `${route}: the sidebar's nine items and the top bar keep their place (${JSON.stringify([got.items, got.box])})`,
+            `${route}: the sidebar's ten items and the top bar keep their place (${JSON.stringify([got.items, got.box])})`,
         );
         expect(
             JSON.stringify(got.on) === JSON.stringify(lit ? [lit] : []),

@@ -510,7 +510,7 @@ export const agentEn = {
 
     // 工作空间，概览与首页（agent/workspace 与对应页面）
     "workspace.noun": "workspace",
-    "workspace.field.name.placeholder": "A short name shown in lists and tabs",
+    "workspace.field.name.placeholder": "A short name shown in lists and the sidebar",
     "workspace.env": "Environment",
     "workspace.profile.title": "Basics",
     "sandbox.mode.docker": "Docker container",
@@ -560,7 +560,7 @@ export const agentEn = {
     "workspace.field.nameFull": "Name",
     "workspace.field.description": "Description",
     "workspace.field.description.hint": "Sessions receive this background.",
-    "workspace.field.description.placeholder": "The workspace's scope, background and boundaries",
+    "workspace.field.description.placeholder": "The organization's scope, background and boundaries",
     "workspace.env.vars.loadFailed": "Couldn't load the environment variables: {error}",
     "workspace.edit.envNote":
         "Overrides this workspace's environment. Empty items follow Settings. Changes apply to the next container (instructions apply from the next round).",

@@ -1,10 +1,9 @@
 // - the Expkit rule catalog, a rule's own detail page (syntax highlighted) and the two-gate intake workflow, whose ledger
 //   searches and counts its tabs on the server;
-// - the sessions frame (/sessions) and an organization's sessions sub-page (/organizations/<id>/sessions), both entered from
-//   their sidebar's Sessions ›: the frame's sidebar lists the top-level sessions outside every organization (unlisted, such as
-//   the Expkit Author's in the Rule Lab workspace; each row's hint names the workspace), the sub-page's the organization's team
-//   rosters and its sessions, the main card the chosen session, the back pill goes up to the console or the organization;
-//   the review's session link opens there in developer mode, an organization's session moves to its sub-page.
+// - the sessions page (/sessions) lists the top-level sessions outside every organization (unlisted, such as the Expkit
+//   Author's in the Rule Lab workspace; each row's hint names the workspace), an organization's (/organizations/<id>/sessions)
+//   its team rosters and its sessions, each beside the chosen session; the review's session link opens there in developer
+//   mode, an organization's session moves to its organization.
 import assert from "node:assert/strict";
 import { fixture } from "../fixtures/ocellus.mjs";
 import { intakeAsks } from "../fixtures/rules.mjs";
@@ -154,8 +153,8 @@ export default async function ({ evaluate, wait, open }) {
     );
 
     // The author session lives in the Rule Lab workspace, which no organization hosts: in developer mode the review links it
-    // into the sessions frame (/sessions), shaped like an organization's: its sidebar lists every workspace's top-level sessions
-    // (no organization grouping, each row's hint names its workspace), its main card the chosen session's timeline
+    // into the sessions page (/sessions): its list has every workspace's top-level sessions (no organization grouping, each
+    // row's hint names its workspace), and beside it is the chosen session's timeline
     fixture.developer = true;
     await open("/learning/expkit");
     // Intake #801 is installed by now: the All tab (the last) lists it
