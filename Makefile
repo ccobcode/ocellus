@@ -157,6 +157,7 @@ test-client: node_modules
 		apps/web/src/agent/harness/workspace/command-icons.test.mjs \
 		apps/web/src/agent/harness/workspace/streaming-text.test.mjs \
 		apps/web/src/agent/lib/meta.test.mjs \
+		apps/web/src/agent/lib/model-ref.test.mjs \
 		apps/web/src/agent/lib/question-answer.test.mjs \
 		apps/web/src/agent/lib/refs.test.mjs \
 		apps/web/src/agent/lib/spans.test.mjs \
@@ -214,6 +215,7 @@ format-check: node_modules
 	$(PRETTIER) --log-level warn --check .
 
 lint: node_modules
+	pnpm -C packages/design typecheck
 	pnpm -C apps/web typecheck
 	pnpm exec biome lint
 
