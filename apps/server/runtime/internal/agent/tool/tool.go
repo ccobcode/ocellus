@@ -163,7 +163,7 @@ type Def struct {
 	Name        string
 	Description string
 	Schema      json.RawMessage
-	// ReadOnly 工具在同一批次内并发执行。
+	// ReadOnly 工具在同一批次内并发执行；插件的只读工具另供外部 MCP 客户端调用。
 	ReadOnly bool
 	// Concurrent 使同批内连续的同类调用并发执行（如 SessionSpawn）。
 	Concurrent bool

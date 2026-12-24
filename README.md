@@ -225,9 +225,9 @@ make release
 
 1. **Configure a provider**: Open **Settings → Providers** and add at least one model provider (Anthropic API or OpenAI compatible).
 2. **Create an organization**: Open **Organizations → New Organization** to set up a target organization.
-3. **Register assets**: Add targets under **Hosts → Register Host**, or use **Recon** to collect domains and IPs from public sources for review. Each newly registered host triggers a survey job.
+3. **Register assets**: Add targets under **Assets → Hosts → Register Host**, or use **Recon** to collect domains and IPs from public sources for review. Each newly registered host triggers a survey job.
 4. **Assign a goal**: Click **New goal** on the organization's overview to dispatch work to the Cyber Proactive team, then follow progress under **Motive → Blackboard**.
-5. **Chat directly**: Open **Sessions** in the organization's sidebar to start a conversation with Agent.
+5. **Chat directly**: Open the organization's **Sessions** tab to start a conversation with Agent.
 
 ### Add a Node
 
