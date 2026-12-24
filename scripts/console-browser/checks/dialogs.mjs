@@ -5,10 +5,13 @@
 //   Regenerate replaces it, and only Save writes the edited text to the organization;
 // - deleting an organization says what goes with it before it asks: a count per kind it holds (none for a kind it does not),
 //   what is kept, and a box that moves by less than a row when the counts come in;
+// - a bridge's hops are one line each, whatever their kind: every row is as tall as the form's other fields and flush with
+//   them on both sides, its segments share their columns with the other rows, and a node stays the first hop; a phone gives
+//   the value a line of its own;
 import assert from "node:assert/strict";
 import { writes } from "../server.mjs";
 
-export default async function ({ evaluate, wait, open }) {
+export default async function ({ evaluate, wait, open, press, resize }) {
     // A dialog whose result stays in it (a bridge's connectivity test) gives its button back when the action ends: the result
     // shows, the button reads Run Test again and the test runs again without reopening
     await open("/bridges");
@@ -42,6 +45,89 @@ export default async function ({ evaluate, wait, open }) {
     );
     await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
     await wait(`!document.querySelector('[role=dialog]')`, "Escape closes the bridge test dialog");
+
+    // A bridge's hop chain: a node, an SSH resource (with its address override) and a proxy, one line each
+    const inDialog = (text) =>
+        `[...document.querySelectorAll('[role=dialog] button')].find((e)=>e.textContent.trim()===${JSON.stringify(text)})`;
+    await evaluate(
+        `[...document.querySelectorAll('[data-main-surface] button')].find((e)=>e.textContent.trim()==="New Bridge").click()`,
+    );
+    await wait(`!!${inDialog("Add Hop")}`, "the bridge form");
+    for (let i = 0; i < 2; i++) await evaluate(`${inDialog("Add Hop")}.click()`);
+    const setKind = async (row, ups) => {
+        await evaluate(`document.querySelectorAll('[role=dialog] [aria-label="Hop Chain"]')[${row}].focus()`);
+        await press("Enter", "Enter", 13);
+        for (let i = 0; i < ups; i++) await press("ArrowUp", "ArrowUp", 38);
+        await press("Enter", "Enter", 13);
+        await wait(`!document.querySelector('[role=listbox]')`, `hop ${row + 1} takes its kind`);
+    };
+    await setKind(0, 2);
+    await setKind(1, 1);
+    const hops = () =>
+        evaluate(`(()=>{
+            const box=(e)=>{const r=e.getBoundingClientRect();return [r.left,r.right,r.height].map(Math.round)};
+            const dialog=document.querySelector('[role=dialog]');
+            return {
+                name:box(dialog.querySelector('input[placeholder="corp-vpc"]')),
+                rows:[...dialog.querySelectorAll('[data-bridge-hop]')].map((row)=>{
+                    const kind=row.querySelector('[aria-label="Hop Chain"]'),label=kind.querySelector('span');
+                    return {box:box(row),kind:box(kind).slice(0,2),kindText:label.textContent,
+                        kindCut:label.scrollWidth>label.clientWidth,value:box(row.querySelector('[data-bridge-hop-value]')),
+                        spill:row.scrollWidth-row.clientWidth,
+                        keys:[...row.querySelectorAll('button[title]')].map((b)=>[b.title,Math.round(b.getBoundingClientRect().right),b.disabled])};
+                }),
+                spill:dialog.scrollWidth-dialog.clientWidth};
+        })()`);
+    const chain = await hops();
+    assert.deepEqual(
+        chain.rows.map((r) => [r.kindText, r.kindCut, r.spill]),
+        [
+            ["Node", false, 0],
+            ["Resource (SSH)", false, 0],
+            ["Proxy", false, 0],
+        ],
+        "each hop shows its kind whole and keeps its content inside its line",
+    );
+    for (const [i, row] of chain.rows.entries()) {
+        assert.deepEqual(row.box, chain.name, `hop ${i + 1} is one line, flush with the name field on both sides`);
+        assert.deepEqual(row.kind, chain.rows[0].kind, `hop ${i + 1}'s kind stands in the column of the others`);
+        assert.deepEqual(
+            row.value.slice(0, 2),
+            chain.rows[0].value.slice(0, 2),
+            `hop ${i + 1}'s value stands in the column of the others`,
+        );
+    }
+    assert.deepEqual(
+        chain.rows.map((r) => r.keys.map(([title, , disabled]) => [title, disabled])),
+        [
+            [
+                ["Move up", true],
+                ["Move down", true],
+                ["Remove hop", false],
+            ],
+            [
+                ["Move up", true],
+                ["Move down", false],
+                ["Remove hop", false],
+            ],
+            [
+                ["Move up", false],
+                ["Move down", true],
+                ["Remove hop", false],
+            ],
+        ],
+        "a node stays the first hop",
+    );
+    assert.equal(new Set(chain.rows.map((r) => r.keys.map(([, right]) => right).join())).size, 1, "the keys line up");
+    await resize(375, 812, true);
+    const phone = await hops();
+    assert.ok(
+        phone.spill === 0 && phone.rows.every((r) => r.spill === 0 && r.value[1] - r.value[0] > 250),
+        `a phone gives a hop's value a line of its own (${JSON.stringify(phone.rows)})`,
+    );
+    await resize(1440, 900);
+    await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
+    await wait(`!document.querySelector('[role=dialog]')`, "Escape closes the bridge form");
 
     // An organization without a description offers an AI draft from its row; drafting writes nothing, Save writes the edited text
     await open("/organizations");

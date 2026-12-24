@@ -1480,7 +1480,8 @@ export const ocellusEn = {
     "bridges.hop.selectNode": "Select node",
     "bridges.hop.selectResource": "Select valid SSH resource",
     "bridges.hop.overrideAddr": "Optional SSH address override (host:port)",
-    "bridges.hop.proxyPlaceholder": "socks5h://user:pass@host:1080 or http://host:8080",
+    "bridges.hop.overridePlaceholder": "Address override",
+    "bridges.hop.proxyPlaceholder": "socks5h://user:pass@host:1080",
     "bridges.hop.add": "Add Hop",
     "bridges.hop.moveUp": "Move up",
     "bridges.hop.moveDown": "Move down",
@@ -1493,7 +1494,7 @@ export const ocellusEn = {
     "bridges.form.nameHint": "Lowercase slug (a-z, 0-9, -, _), used as container proxy username",
     "bridges.form.hops": "Hop Chain",
     "bridges.form.hopsHint":
-        "Hop #1 can be a Node, SSH resource or Proxy, and later hops can chain SSH resources and Proxies",
+        "Hop #1 can be a Node, SSH resource or Proxy, and later hops can chain SSH resources and Proxies. Proxies take http, https, socks5 or socks5h.",
     "bridges.form.isDefault": "Default bridge for this organization",
     "bridges.form.isDefaultHint":
         "Routes sandbox, browser, Expkit, and WebFetch traffic through this bridge by default",

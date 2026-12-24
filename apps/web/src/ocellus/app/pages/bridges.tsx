@@ -16,6 +16,11 @@ import {
     HeaderAction,
     InlineError,
     Input,
+    InputGroup,
+    InputGroupAddon,
+    InputGroupButton,
+    InputGroupDivider,
+    InputGroupInput,
     ListEmpty,
     SearchSelect,
     Segmented,
@@ -87,6 +92,9 @@ import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 type EnabledFilter = "all" | "enabled" | "disabled";
 
+/** 跳板行（InputGroup）里的一段：高度同框内，不带自己的边框。 */
+const hopSegment = "h-7.5 min-h-0 rounded-sm border-0 bg-transparent focus-ring focus-visible:ring-inset";
+
 function HopNodeSelect({
     value,
     onChange,
@@ -106,6 +114,7 @@ function HopNodeSelect({
         <SearchSelect
             label={t("bridges.hop.selectNode")}
             placeholder={t("bridges.hop.selectNode")}
+            className={hopSegment}
             value={value}
             onChange={onChange}
             {...options}
@@ -142,6 +151,7 @@ function HopResourceSelect({
         <SearchSelect
             label={t("bridges.hop.selectResource")}
             placeholder={t("bridges.hop.selectResource")}
+            className={hopSegment}
             value={value}
             onChange={onChange}
             {...options}
@@ -626,9 +636,15 @@ function BridgeFormDialog({
         setHops((prev) => prev.map((h) => (h.uid === uid ? { ...h, ...patch } : h)));
     };
 
+    // 节点只能是首跳，换位不能把它挤到后面
+    const canMoveHop = (idx: number, delta: -1 | 1) => {
+        const nextIdx = idx + delta;
+        return nextIdx >= 0 && nextIdx < hops.length && !(Math.min(idx, nextIdx) === 0 && hops[0].kind === "node");
+    };
+
     const moveHop = (idx: number, delta: -1 | 1) => {
         const nextIdx = idx + delta;
-        if (nextIdx < 0 || nextIdx >= hops.length) return;
+        if (!canMoveHop(idx, delta)) return;
         setHops((prev) => {
             const copy = [...prev];
             [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
@@ -720,104 +736,114 @@ function BridgeFormDialog({
 
             <Field label={t("bridges.form.hops")} hint={t("bridges.form.hopsHint")} required>
                 <div className="flex flex-col gap-2">
-                    {hops.map((hop, idx) => (
-                        <div key={hop.uid} className={cn(card, "flex flex-col gap-2 p-2.5")}>
-                            <div className="flex items-center gap-1.5">
-                                <span className="w-5 shrink-0 font-mono text-2xs text-muted-foreground tabular-nums">
-                                    #{idx + 1}
-                                </span>
-                                <Select
-                                    value={hop.kind}
-                                    onValueChange={(v) =>
-                                        updateHop(hop.uid, {
-                                            kind: v as BridgeHopKind,
-                                            node_id: "",
-                                            resource_id: "",
-                                            address: "",
-                                            proxy_url: "",
-                                        })
-                                    }
-                                >
-                                    <SelectTrigger aria-label={t("bridges.form.hops")} className="w-40 shrink-0">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {BRIDGE_HOP_KINDS.filter((k) => idx === 0 || k !== "node").map((k) => (
-                                            <SelectItem key={k} value={k}>
-                                                {t(`bridges.hop.${k}`)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <div className="ml-auto flex items-center gap-0.5">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        disabled={idx === 0}
-                                        aria-label={t("bridges.hop.moveUp")}
-                                        onClick={() => moveHop(idx, -1)}
+                    {/* 一跳一行：序号、类型、内容、操作各占一列，内容占满余下的宽度；窄屏时内容折到第二行 */}
+                    <ol className="flex flex-col gap-1.5">
+                        {hops.map((hop, idx) => (
+                            <li key={hop.uid}>
+                                <InputGroup data-bridge-hop="" className="max-sm:h-auto max-sm:flex-wrap">
+                                    <span className="w-8 shrink-0 text-center text-xs text-muted-foreground tabular-nums">
+                                        {idx + 1}
+                                    </span>
+                                    <InputGroupDivider />
+                                    <Select
+                                        value={hop.kind}
+                                        onValueChange={(v) =>
+                                            updateHop(hop.uid, {
+                                                kind: v as BridgeHopKind,
+                                                node_id: "",
+                                                resource_id: "",
+                                                address: "",
+                                                proxy_url: "",
+                                            })
+                                        }
                                     >
-                                        <ArrowUp className="size-3.5" />
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        disabled={idx === hops.length - 1}
-                                        aria-label={t("bridges.hop.moveDown")}
-                                        onClick={() => moveHop(idx, 1)}
+                                        <SelectTrigger
+                                            aria-label={t("bridges.form.hops")}
+                                            className={cn(hopSegment, "w-36 shrink-0")}
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {BRIDGE_HOP_KINDS.filter((k) => idx === 0 || k !== "node").map((k) => (
+                                                <SelectItem key={k} value={k}>
+                                                    {t(`bridges.hop.${k}`)}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputGroupDivider className="max-sm:hidden" />
+                                    <div
+                                        data-bridge-hop-value=""
+                                        className="flex h-7.5 min-w-0 flex-1 items-center max-sm:order-last max-sm:basis-full max-sm:border-t max-sm:border-border"
                                     >
-                                        <ArrowDown className="size-3.5" />
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        disabled={hops.length <= 1}
-                                        aria-label={t("bridges.hop.remove")}
-                                        onClick={() => removeHop(hop.uid)}
-                                    >
-                                        <X className="size-3.5" />
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {hop.kind === "node" ? (
-                                <div className="pl-6">
-                                    <HopNodeSelect
-                                        value={hop.node_id}
-                                        onChange={(v) => updateHop(hop.uid, { node_id: v })}
-                                        publicOnly={isGlobalScope}
-                                    />
-                                </div>
-                            ) : hop.kind === "resource" ? (
-                                <div className="flex flex-col gap-1.5 pl-6">
-                                    <HopResourceSelect
-                                        value={hop.resource_id}
-                                        onChange={(v) => updateHop(hop.uid, { resource_id: v })}
-                                        organizationID={selectedOrgID}
-                                        orgNameByID={orgNameByID}
-                                    />
-                                    <Input
-                                        value={hop.address}
-                                        onChange={(e) => updateHop(hop.uid, { address: e.target.value })}
-                                        placeholder={t("bridges.hop.overrideAddr")}
-                                        className="font-mono"
-                                    />
-                                </div>
-                            ) : (
-                                <div className="pl-6">
-                                    <Input
-                                        value={hop.proxy_url}
-                                        onChange={(e) => updateHop(hop.uid, { proxy_url: e.target.value })}
-                                        placeholder={t("bridges.hop.proxyPlaceholder")}
-                                        className="font-mono"
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    ))}
+                                        {hop.kind === "node" ? (
+                                            <HopNodeSelect
+                                                value={hop.node_id}
+                                                onChange={(v) => updateHop(hop.uid, { node_id: v })}
+                                                publicOnly={isGlobalScope}
+                                            />
+                                        ) : hop.kind === "resource" ? (
+                                            <>
+                                                <HopResourceSelect
+                                                    value={hop.resource_id}
+                                                    onChange={(v) => updateHop(hop.uid, { resource_id: v })}
+                                                    organizationID={selectedOrgID}
+                                                    orgNameByID={orgNameByID}
+                                                />
+                                                <InputGroupDivider />
+                                                <InputGroupInput
+                                                    value={hop.address}
+                                                    onChange={(e) => updateHop(hop.uid, { address: e.target.value })}
+                                                    aria-label={t("bridges.hop.overrideAddr")}
+                                                    title={t("bridges.hop.overrideAddr")}
+                                                    placeholder={t("bridges.hop.overridePlaceholder")}
+                                                    className="w-40 flex-none font-mono"
+                                                />
+                                            </>
+                                        ) : (
+                                            <InputGroupInput
+                                                value={hop.proxy_url}
+                                                onChange={(e) => updateHop(hop.uid, { proxy_url: e.target.value })}
+                                                aria-label={t("bridges.hop.proxy")}
+                                                placeholder={t("bridges.hop.proxyPlaceholder")}
+                                                className="font-mono"
+                                            />
+                                        )}
+                                    </div>
+                                    {hops.length > 1 ? (
+                                        <>
+                                            <InputGroupDivider className="max-sm:hidden" />
+                                            <InputGroupAddon className="h-7.5 max-sm:ml-auto">
+                                                <InputGroupButton
+                                                    disabled={!canMoveHop(idx, -1)}
+                                                    aria-label={t("bridges.hop.moveUp")}
+                                                    title={t("bridges.hop.moveUp")}
+                                                    onClick={() => moveHop(idx, -1)}
+                                                >
+                                                    <ArrowUp />
+                                                </InputGroupButton>
+                                                <InputGroupButton
+                                                    disabled={!canMoveHop(idx, 1)}
+                                                    aria-label={t("bridges.hop.moveDown")}
+                                                    title={t("bridges.hop.moveDown")}
+                                                    onClick={() => moveHop(idx, 1)}
+                                                >
+                                                    <ArrowDown />
+                                                </InputGroupButton>
+                                                <InputGroupButton
+                                                    aria-label={t("bridges.hop.remove")}
+                                                    title={t("bridges.hop.remove")}
+                                                    onClick={() => removeHop(hop.uid)}
+                                                >
+                                                    <X />
+                                                </InputGroupButton>
+                                            </InputGroupAddon>
+                                        </>
+                                    ) : null}
+                                </InputGroup>
+                            </li>
+                        ))}
+                    </ol>
 
                     {hops.length < MAX_HOPS ? (
                         <Button type="button" variant="outline" size="xs" className="self-start" onClick={addHop}>
