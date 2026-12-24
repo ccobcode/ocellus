@@ -34,9 +34,13 @@ import {
     completedTeamSession,
     failedRequests,
     failedTeamSession,
+    fileContent,
+    gitRepos,
+    gitStatus,
     historyMessages,
     historySession,
     iso,
+    listedFiles,
     liveMessages,
     liveSession,
     messages,
@@ -195,6 +199,21 @@ export const api = (p, q) => {
     if (p === "/api/v1/plugins/installed") return mockPlugins;
     if (p === "/api/v1/editor/workspaces/101/file" && q.get("path") === "/project/tables.md")
         return { path: "/project/tables.md", size: tableDocument.length, content: tableDocument };
+    if (p === "/api/v1/editor/workspaces/101/files") return listedFiles(q.get("path"));
+    if (p === "/api/v1/editor/workspaces/101/git/repos") return gitRepos;
+    if (p === "/api/v1/editor/workspaces/101/git/status") return gitStatus;
+    if (p === "/api/v1/editor/workspaces/101/git/base")
+        return {
+            repo: "/project",
+            path: q.get("path").replace("/project/", ""),
+            tracked: true,
+            ignored: false,
+            content: fileContent(q.get("path")),
+        };
+    if (p === "/api/v1/editor/workspaces/101/file") {
+        const content = fileContent(q.get("path"));
+        return { path: q.get("path"), size: content.length, content };
+    }
     if (/\/sessions\/1011\/messages$/.test(p)) return page(messages);
     if (/\/sessions\/1012\/messages$/.test(p)) return page(childMessages);
     if (/\/sessions\/1012$/.test(p)) return child;

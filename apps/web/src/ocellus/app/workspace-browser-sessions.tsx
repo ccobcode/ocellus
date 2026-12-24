@@ -36,9 +36,9 @@ import {
 import {
     defineTabKind,
     defineTabLink,
-    defineWorkspaceRightView,
-    RightAside,
-    RightAsideHeader,
+    defineSideView,
+    SideView,
+    SideViewHeader,
     screenTitle,
     useActiveTab,
     useOpenInWorkspace,
@@ -83,7 +83,7 @@ function BrowserSessionTab({
     );
 }
 
-function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: boolean }) {
+function BrowsersView({ workspaceID, open }: { workspaceID: number; open: boolean }) {
     const t = useT();
     const now = useNow();
     const openTab = useOpenInWorkspace();
@@ -116,8 +116,8 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
     const activeSessionID = activeTab?.kind === "browser-session" ? activeTab.sessionID : 0;
 
     return (
-        <RightAside id={`browsers-panel-${workspaceID}`} aria-label={t("browsers.title")} open={open}>
-            <RightAsideHeader
+        <SideView id={`browsers-panel-${workspaceID}`} aria-label={t("browsers.title")} open={open}>
+            <SideViewHeader
                 title={
                     <>
                         <span className="truncate">{t("browsers.title")}</span>
@@ -161,7 +161,7 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
                         <Plus className="size-3.5" />
                     </Button>
                 </Tip>
-            </RightAsideHeader>
+            </SideViewHeader>
 
             {list.error ? (
                 <div className="px-2 pb-2">
@@ -305,7 +305,7 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
             >
                 {pendingClose ? t("browsers.close.desc", { id: pendingClose.id }) : null}
             </ConfirmDialog>
-        </RightAside>
+        </SideView>
     );
 }
 
@@ -327,16 +327,16 @@ defineTabKind("browser-session", {
     screen: (tab) => `- 浏览器会话 #${tab.sessionID}${screenTitle(tab.title)}`,
 });
 
-defineTabLink("browser-session", (href) => {
+defineTabLink("browser-session", (href, workspaceID) => {
     const route = organizationRouteOf(href.split("?")[0]);
-    return route?.kind === "detail" && route.detail.kind === "browser"
+    return route?.kind === "detail" && route.detail.kind === "browser" && route.id === workspaceID
         ? { kind: "browser-session", sessionID: route.detail.id }
         : null;
 });
 
-defineWorkspaceRightView("browsers", {
+defineSideView("browsers", {
     order: 40,
     icon: Globe,
     label: (open, t) => (open ? t("browsers.panel.hide") : t("browsers.panel.show")),
-    render: (ctx) => <BrowserRightPanel {...ctx} />,
+    render: (ctx) => <BrowsersView {...ctx} />,
 });

@@ -58,17 +58,17 @@ export const tabKind = (tab: WorkspaceTab): AnyKind | undefined => kinds.get(tab
 
 export const keyOfTab = (tab: WorkspaceTab): string => tabKind(tab)?.key(tab as never) ?? `${tab.kind}:`;
 
-type LinkTab = (href: string) => WorkspaceTab | null;
+type LinkTab = (href: string, workspaceID: number) => WorkspaceTab | null;
 const links = new Map<string, LinkTab>();
 
-/** 登记某类页面地址对应的侧栏标签：会话内点到这类链接时就地在侧栏打开，而不离开会话。 */
+/** 登记某类页面地址对应的副栏标签：会话内点到这类链接时就地在副栏打开，而不离开会话；内容须在本工作空间下打开而地址属于别处时返回 null。 */
 export function defineTabLink(id: string, link: LinkTab) {
     links.set(id, link);
 }
 
-export function tabOfHref(href: string): WorkspaceTab | null {
+export function tabOfHref(href: string, workspaceID: number): WorkspaceTab | null {
     for (const link of links.values()) {
-        const tab = link(href);
+        const tab = link(href, workspaceID);
         if (tab) return tab;
     }
     return null;
@@ -108,7 +108,7 @@ export const tabMenuGroups = (tab: WorkspaceTab, ctx: TabMenuContext): TabMenuIt
         .map((group) => group.items(tab, ctx))
         .filter((items) => items.length > 0);
 
-/** 在会话侧栏打开标签；仅会话页提供，其余页面各有地址，直接跳转。 */
+/** 在会话副栏打开标签；仅会话页提供，其余页面各有地址，直接跳转。 */
 export type OpenInWorkspace = (tab: WorkspaceTab) => void;
 
 export const WorkspaceOpen = React.createContext<OpenInWorkspace | null>(null);

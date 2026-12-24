@@ -10,7 +10,7 @@ export const WORKSPACES: Refetch = ["/api/v1/organizations"];
 
 onFact("workspaces", () => WORKSPACES);
 
-/** 组织全集（侧栏，名称表，跨组织页面的组织名与组织台账）：取接口一页的上限（200 个）。 */
+/** 组织全集（左栏、名称表、跨组织页面的组织名与组织台账）：取接口一页的上限（200 个）。 */
 export function useWorkspaces(enabled = true): FetchState<Organization[]> {
     const res = useFetch<Page<Organization>>(enabled ? "/api/v1/organizations?limit=200" : null);
     return { ...res, data: res.data ? res.data.items : null, total: res.data?.total ?? 0 };

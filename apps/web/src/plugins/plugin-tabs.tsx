@@ -46,9 +46,9 @@ export function contributePluginTabs() {
             return `- 插件 ${tab.plugin} 的${label}${screenTitle(tab.title)}${tab.id ? `（id ${tab.id}）` : ""}`;
         },
     });
-    defineTabLink("plugin", (href) => {
+    defineTabLink("plugin", (href, workspaceID) => {
         const route = pluginRouteOf(href.split("?")[0]);
-        return route?.node
+        return route?.node && route.workspaceID === workspaceID
             ? {
                   kind: "plugin",
                   plugin: route.plugin,

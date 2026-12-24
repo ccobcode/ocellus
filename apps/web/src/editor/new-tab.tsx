@@ -46,7 +46,7 @@ export function NewTab({
     workspaceID: number;
     active: boolean;
     onOpen: (tab: WorkspaceTab) => void;
-    /** 选中目录时在文件栏展开定位（仅路径跳转模式传入）。 */
+    /** 选中目录时在文件视图展开定位（仅路径跳转模式传入）。 */
     onReveal?: (path: string) => void;
     onClose: () => void;
 }) {

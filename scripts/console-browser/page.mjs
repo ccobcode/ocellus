@@ -10,10 +10,9 @@ const sampleLayout = `(()=>{
     const rect=(el)=>{if(!el)return null;const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
     const shown=(el)=>el.getBoundingClientRect().height>0&&el.getBoundingClientRect().width>0;
     const mains=[...document.querySelectorAll('[data-main-surface]')].filter(shown);
-    const right=[...document.querySelectorAll('#right-region')].find(shown)??null;
     return {viewport:{width:document.documentElement.clientWidth,height:innerHeight},
         pageOverflow:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth,
-        main:rect(mains[0]),mainCount:mains.length,right:rect(right?.dataset.open===undefined?null:right)};
+        main:rect(mains[0]),mainCount:mains.length};
 })()`;
 
 /** Opens the page every check drives and returns the helpers they share. */
@@ -166,24 +165,15 @@ export async function openPage() {
         }
     };
     // A page is as tall as its content and scrolls as a whole; one that fills the window (fill) ends with it
-    const checkLayout = async (page, { rightOpen = false, fill = false } = {}) => {
-        // Allow the right-region transition (500ms) to finish before measuring
-        await sleep(600);
+    const checkLayout = async (page, { fill = false } = {}) => {
+        await sleep(300);
         const g = await evaluate(sampleLayout);
         assert.equal(g.mainCount, 1, `${page}: exactly one main surface is visible`);
         assert.ok(g.main.width > 0 && g.main.height > 0, `${page}: main has usable space`);
         if (fill) near(g.main.bottom, g.viewport.height, `${page}: main ends at the window bottom`);
         else assert.ok(g.main.bottom >= g.viewport.height - 0.5, `${page}: main reaches the window bottom`);
         assert.ok(g.pageOverflow <= 1, `${page}: no horizontal page overflow (${g.pageOverflow}px)`);
-        if (rightOpen) {
-            near(g.right?.width ?? 0, 320, `${page}: right region width`);
-            near(g.right.right, g.viewport.width, `${page}: right region meets the window edge`);
-        } else if (g.right) {
-            near(g.right.width, 0, `${page}: right region closed`);
-        }
     };
-    // keymap.ts + workspace-panels.tsx: files.toggle is mod+shift+e
-    const toggleFiles = () => mod("E", "KeyE", 69, true);
     const WS = "/organizations/101";
     // the workspace is the one page that fills the window
     const routes = [
@@ -223,7 +213,6 @@ export async function openPage() {
         near,
         checkMarkdownTables,
         checkLayout,
-        toggleFiles,
         WS,
         routes,
         overflow,

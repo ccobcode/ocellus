@@ -1,5 +1,5 @@
 import { Files, GitBranch, SquareTerminal } from "lucide-react";
-import { useActiveTab, defineWorkspaceBottomPanel, defineWorkspaceRightView } from "@/window";
+import { useActiveTab, defineWorkspaceBottomPanel, defineSideView } from "@/window";
 import { FilesPanel } from "./files-panel";
 import { GitPanel } from "./git-panel";
 import { useReveal } from "./signals";
@@ -31,14 +31,14 @@ export function contributeEditorPanels() {
             <WorkspaceTerminal workspaceID={workspaceID} open={open} onClose={close} />
         ),
     });
-    defineWorkspaceRightView("files", {
+    defineSideView("files", {
         order: 20,
         shortcut: "files.toggle",
         icon: Files,
         label: (open, t) => (open ? t("files.hide") : t("files.show")),
         render: (ctx) => <FilesView {...ctx} />,
     });
-    defineWorkspaceRightView("git", {
+    defineSideView("git", {
         order: 30,
         shortcut: "git.toggle",
         icon: GitBranch,

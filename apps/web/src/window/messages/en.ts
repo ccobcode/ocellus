@@ -49,7 +49,7 @@ export const windowEn = {
 
     "notify.kinds": "Notification types",
     "notify.kinds.note":
-        "Notices appear at the top of the console. With permission, Ocellus can show system notifications in the background.",
+        "Notices appear at the bottom right of the window. With permission, Ocellus can show system notifications in the background.",
     "notify.kind.finding": "New findings",
     "notify.kind.finding.note": "Findings recorded in any workspace",
     "notify.system": "System notifications",
@@ -68,6 +68,7 @@ export const windowEn = {
 
     "tabs.closeDirty": "Close {name} (unsaved changes)",
     "tabs.new": "New tab",
+    "tabs.all": "All tabs",
     "tabs.menu.close": "Close",
     "tabs.menu.closeOthers": "Close others",
     "tabs.menu.closeRight": "Close to the right",

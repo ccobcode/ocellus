@@ -8,8 +8,7 @@
 //   button, and no page has more than one;
 // - a ledger's selection (its start button, then the actions of the chosen records) is neither: it stays in view while the
 //   dropdown filters are folded;
-// - the workspace offers its right-hand views (files, source control, browsers) only where the right region can open (lg up),
-//   so a phone shows no toggle that does nothing, and keeps the terminal's.
+// - the session offers its terminal and its side pane, and the pane its files, source control and browsers.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -116,7 +115,7 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     await press("Escape", "Escape", 27);
     await folded("the second Esc");
 
-    // In the settings layer Esc folds the open navigation, it does not return to the page the layer was opened from
+    // On a settings page Esc folds the open navigation and stays on the page
     await open("/settings/appearance");
     await openNav("settings");
     await press("Escape", "Escape", 27);
@@ -124,7 +123,7 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     assert.equal(
         await evaluate(`location.pathname`),
         "/settings/appearance",
-        "Esc with the navigation open folds it and stays in the settings layer",
+        "Esc with the navigation open folds it and stays on the settings page",
     );
 
     // Switches stay in view, a full row each; the Filters button is there for a page with dropdown filters, one per page
@@ -263,32 +262,35 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     );
     assert.equal((await evaluate(probe)).rows[0].itemsShown, 0, "no dropdown filter shows while the batch probe does");
 
-    // The workspace: no right-hand toggle on a phone (its region cannot open there), the terminal's stays
-    const panelToggles = `[...document.querySelectorAll('button[aria-pressed][aria-label]')].filter(${shown}).map((b)=>b.getAttribute('aria-label'))`;
-    const right = /\b(files|source control|browsers)\b/i;
-    await resize(1440, 900);
-    await open(`${WS}/sessions/1011`);
-    await wait(`(${panelToggles}).some((l)=>/terminal/i.test(l))`, "the workspace's panel toggles");
-    const wide = await evaluate(panelToggles);
-    assert.equal(
-        wide.filter((l) => right.test(l)).length,
-        3,
-        `a desktop workspace offers files, source control and browsers (${wide})`,
-    );
+    // The session: its header offers the terminal and the side pane, and on a phone too the pane has its views
+    const toggles = (at) =>
+        `[...document.querySelectorAll('${at} button[aria-pressed][aria-label]')].filter(${shown}).map((b)=>b.getAttribute('aria-label'))`;
     await resize(390, 844, true);
-    await wait(`!(${panelToggles}).some((l)=>${right}.test(l))`, "the right-hand toggles leave a phone");
-    // CSS hides the title bar a frame before React moves the terminal toggle into the phone's header
-    await wait(`(${panelToggles}).some((l)=>/terminal/i.test(l))`, "the terminal toggle in the phone's header");
-    const narrow = await evaluate(panelToggles);
+    await evaluate(`localStorage.removeItem('ocellus-content-tabs')`);
+    await open(`${WS}/sessions/1011`);
+    await wait(`(${toggles("[data-session-header]")}).length===2`, "the session header's toggles");
     assert.deepEqual(
-        narrow.filter((l) => right.test(l)),
-        [],
-        `a phone's workspace has no right-hand view toggle (${narrow})`,
+        (await evaluate(toggles("[data-session-header]"))).map((l) => /terminal|side pane/i.exec(l)?.[0].toLowerCase()),
+        ["terminal", "side pane"],
+        "the session header offers the terminal and the side pane",
     );
-    assert.equal(
-        narrow.filter((l) => /terminal/i.test(l)).length,
-        1,
-        `a phone's workspace keeps the terminal toggle (${narrow})`,
+    await evaluate(`document.querySelector('[data-session-header] button[aria-label="Show the side pane"]').click()`);
+    await wait(
+        `[...document.querySelectorAll('[data-side-view=files] span')].filter(${shown}).some((e)=>e.textContent.trim()==="package.json")`,
+        "with nothing open yet the pane shows the files",
+    );
+    const views = await evaluate(toggles("[data-side-pane]"));
+    assert.deepEqual(
+        ["files", "source control", "browsers"].filter((v) => !views.some((l) => l.toLowerCase().includes(v))),
+        [],
+        `the pane offers files, source control and browsers (${views})`,
+    );
+    assert.deepEqual(
+        await evaluate(
+            `(()=>{const r=document.querySelector('[data-side-pane]').getBoundingClientRect();return [r.left,r.right]})()`,
+        ),
+        [0, 390],
+        "and covers the session",
     );
     await resize(1440, 900);
 }

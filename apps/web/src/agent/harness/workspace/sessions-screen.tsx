@@ -11,7 +11,6 @@ import { draftHref, sessionHref, sessionsFrameOf } from "@/lib/console";
 import { isNotFound } from "@/lib/use-fetch";
 import { useRouter } from "@/navigation";
 import {
-    RightRegion,
     SidebarCloseButton,
     SidebarDrawer,
     SidebarHeader,
@@ -31,7 +30,7 @@ export interface SessionsPlace {
 }
 
 /**
- * 会话页：列表，会话与侧栏。侧栏打开而四列放不下（正文不足 80rem）时收起列表，把宽度让给会话；此时与窄屏一样由页头的列表键叫出。
+ * 会话页：列表、会话与副栏。副栏打开而几列放不下（正文不足 80rem）时收起列表，把宽度让给会话；此时与窄屏一样由页头的列表键叫出。
  */
 function SessionsPage({
     list,
@@ -45,47 +44,45 @@ function SessionsPage({
     const close = () => setListOpen(false);
     return (
         <div data-sessions-page="" className={cn("group/sessions @container/sessions flex min-w-0", fillPage)}>
-            <RightRegion>
-                <div
-                    data-session-list=""
-                    className={cn(
-                        "hidden w-62 shrink-0 flex-col border-r border-border px-2 md:flex",
-                        !listOpen && "@max-[80rem]/sessions:group-has-[[data-side-pane][data-open]]/sessions:hidden",
-                    )}
-                >
-                    {list(close)}
-                </div>
-                <SidebarDrawer
-                    open={listOpen}
-                    onClose={close}
-                    header={
-                        <SidebarHeader action={<SidebarCloseButton onClick={close} />}>
-                            <span className="px-2.5">
-                                <SidebarTitle>{t("workspace.sessions")}</SidebarTitle>
-                            </span>
-                        </SidebarHeader>
-                    }
-                >
-                    {list(close)}
-                </SidebarDrawer>
-                {children(
-                    <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() => setListOpen((open) => !open)}
-                        aria-label={t("session.list")}
-                        aria-expanded={listOpen}
-                        className="shrink-0 text-subtle-foreground md:hidden @max-[80rem]/sessions:group-has-[[data-side-pane][data-open]]/sessions:inline-flex"
-                    >
-                        <ListTree className="size-4" />
-                    </Button>,
+            <div
+                data-session-list=""
+                className={cn(
+                    "hidden w-62 shrink-0 flex-col border-r border-border px-2 md:flex",
+                    !listOpen && "@max-[80rem]/sessions:group-has-[[data-side-pane][data-open]]/sessions:hidden",
                 )}
-            </RightRegion>
+            >
+                {list(close)}
+            </div>
+            <SidebarDrawer
+                open={listOpen}
+                onClose={close}
+                header={
+                    <SidebarHeader action={<SidebarCloseButton onClick={close} />}>
+                        <span className="px-2.5">
+                            <SidebarTitle>{t("workspace.sessions")}</SidebarTitle>
+                        </span>
+                    </SidebarHeader>
+                }
+            >
+                {list(close)}
+            </SidebarDrawer>
+            {children(
+                <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => setListOpen((open) => !open)}
+                    aria-label={t("session.list")}
+                    aria-expanded={listOpen}
+                    className="shrink-0 text-subtle-foreground md:hidden @max-[80rem]/sessions:group-has-[[data-side-pane][data-open]]/sessions:inline-flex"
+                >
+                    <ListTree className="size-4" />
+                </Button>,
+            )}
         </div>
     );
 }
 
-/** 换到同一页的另一个会话时保留侧栏里正看着的内容。 */
+/** 换到同一页的另一个会话时保留副栏里正看着的内容。 */
 function useSessionHref(workspaceID: number, query: string) {
     const side = new URLSearchParams(query).get("side");
     return React.useCallback(
@@ -205,6 +202,12 @@ export function AllSessionsScreen({ place }: { place: SessionsPlace }) {
         if (owner) router.replace(sessionHref(sessionID, owner));
     }, [owner, sessionID, router]);
 
+    // 会话读到之前先按列表认归属，都没有时沿用上一个，避免换会话时副栏整个重建
+    const known = session ?? items?.find((s) => s.id === sessionID);
+    const lastWorkspace = React.useRef(0);
+    const workspaceID = drafting ? platform : (known?.workspace_id ?? lastWorkspace.current);
+    lastWorkspace.current = workspaceID;
+
     const openDraft = () => router.push(draftHref(BASE_ROLE));
     return (
         <SessionsPage
@@ -225,7 +228,8 @@ export function AllSessionsScreen({ place }: { place: SessionsPlace }) {
         >
             {(listToggle) => (
                 <SessionWorkspace
-                    workspaceID={drafting ? platform : (session?.workspace_id ?? 0)}
+                    key={workspaceID}
+                    workspaceID={workspaceID}
                     pathname={place.pathname}
                     query={place.query}
                     sessionID={sessionID}

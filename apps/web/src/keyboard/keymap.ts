@@ -17,7 +17,7 @@ export interface ShortcutContext {
     target: Element | null;
     workspace: boolean;
     dialog: boolean;
-    /** 窄屏的侧栏全屏层已展开：它盖住整页，Esc 先收起它（nav.close），页面层的 Esc 动作让路。 */
+    /** 窄屏的左栏全屏层已展开：它盖住整页，Esc 先收起它（nav.close），页面层的 Esc 动作让路。 */
     drawer: boolean;
     palette: boolean;
     textInput: boolean;

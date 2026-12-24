@@ -4,8 +4,10 @@ import { Button, ContextMenuItem, ContextMenuSeparator, Tip, useCopied } from "@
 import { useT } from "@/i18n";
 import { KeyHint, useShortcut } from "@/keyboard";
 import { cn } from "@ocellus/design";
-import { recallFor, rememberFor } from "@/window/lib/local-memory";
+import { useElementState } from "@/lib/use-element-state";
+import { recall, recallFor, remember, rememberFor } from "@/window/lib/local-memory";
 import { PageTitle } from "@/window/page-title";
+import { isSideView, SideViewToggle, sideViews } from "@/window/side-views";
 import {
     hrefOfTab,
     keyOfTab,
@@ -20,13 +22,17 @@ import { type TabItem, WorkspaceTabItems } from "@/window/workspace-tab-items";
 
 export interface WorkspaceTabs {
     tabs: WorkspaceTab[];
-    /** 侧栏正在展示的标签；侧栏收起时为空。 */
+    /** 正在展示的标签；副栏收起或由视图占满时为空。 */
     activeKey: string | null;
     active: WorkspaceTab | null;
     open: OpenInWorkspace;
     close: (which: (tab: WorkspaceTab) => boolean) => void;
-    /** 开合侧栏：再打开时回到上次的标签，一个标签也没有时开新标签。 */
+    /** 副栏是否打开。 */
+    shown: boolean;
+    /** 开合副栏：再打开时回到上次看的标签或视图。 */
     toggle: () => void;
+    /** 展示一个视图（文件，源代码管理…）。 */
+    showView: (id: string) => void;
     full: boolean;
     pane: React.ReactNode;
 }
@@ -47,9 +53,15 @@ function restoreTabs(workspaceID: number): RememberedTabs {
     return { tabs, last: typeof saved?.last === "string" ? saved.last : null };
 }
 
+/** 副栏够宽（52rem）时视图停在内容左边，两者同时可见；不够时视图占满副栏，从中打开内容即换成内容。 */
+const DOCK = 832;
+const VIEW_KEY = "side-view";
+
 /**
- * 会话侧栏的标签：打开哪一个由地址的 ?side= 决定（side 传入，onSide 写回），故后退即收起，链接可直接分享；
- * 标签清单按工作空间存于本机。看过的标签在侧栏收起后仍挂载，未保存的改动不丢。
+ * 会话的副栏：左上是视图（各是一份目录），其后是打开的标签。?side= 写着正看的标签或占满副栏的视图（side 传入，onSide 写回），
+ * 故后退即回到上一步，链接可直接分享；停在内容旁边的是哪个视图存于本机，不进地址。
+ * 标签清单按工作空间存于本机，换工作空间须重新挂载；workspaceID 为 0 表示归属尚未读到，此时不动清单与地址。
+ * 看过的标签在副栏收起后仍挂载，未保存的改动不丢。
  */
 export function useWorkspaceTabs(
     workspaceID: number,
@@ -78,14 +90,29 @@ export function useWorkspaceTabs(
     const [full, setFull] = React.useState(false);
     const last = React.useRef(restored.last);
     if (side) last.current = side;
+    // 开着的视图：放不下时让位给内容，关掉最后一个标签或副栏变宽后仍在
+    const [nav, setNav] = React.useState(() => {
+        const saved = recall(VIEW_KEY);
+        return typeof saved === "string" && isSideView(saved) ? saved : null;
+    });
+    const body = React.useRef<HTMLDivElement>(null);
+    const wide = useElementState(body, (el) => el.clientWidth >= DOCK);
 
     const active = (side && tabs.find((tab) => sideOf(tab) === side)) || null;
     const activeKey = active ? keyOfTab(active) : null;
+    // 占满副栏的视图
+    const view = isSideView(side) ? side : null;
+    const shownView = view ?? (active && wide ? nav : null);
+    React.useEffect(() => {
+        if (view) setNav(view);
+    }, [view]);
+    React.useEffect(() => remember(VIEW_KEY, nav ?? undefined), [nav]);
     const latest = React.useRef({ tabs, onSide, side });
     latest.current = { tabs, onSide, side };
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: side 变化时记下最近看的标签
     React.useEffect(() => {
+        if (!workspaceID) return;
         rememberFor("content-tabs", workspaceID, {
             tabs,
             last: last.current,
@@ -110,11 +137,12 @@ export function useWorkspaceTabs(
     }, []);
     // 地址指向的标签不在清单里（他人分享的链接，后退到已关闭或已换内容的标签）时按地址还原，还原不出的去掉该参数
     React.useEffect(() => {
-        if (!side || latest.current.tabs.some((tab) => sideOf(tab) === side)) return;
-        const tab = tabOfHref(side);
+        if (!workspaceID || !side || isSideView(side)) return;
+        if (latest.current.tabs.some((tab) => sideOf(tab) === side)) return;
+        const tab = tabOfHref(side, workspaceID);
         if (tab) put(normalize(tab));
         else latest.current.onSide(null, "replace");
-    }, [side, sideOf, normalize, put]);
+    }, [workspaceID, side, sideOf, normalize, put]);
     const open = React.useCallback(
         (asked: WorkspaceTab) => {
             const tab = normalize(asked);
@@ -154,7 +182,7 @@ export function useWorkspaceTabs(
     };
     const closeTabs = (drop: ReadonlySet<string>) => {
         const keys = tabs.map(keyOfTab);
-        // 与地址同在一次过渡里生效，避免侧栏先空一帧再换成相邻标签
+        // 与地址同在一次过渡里生效，避免副栏先空一帧再换成相邻标签
         React.startTransition(() => {
             setTabs(tabs.filter((x) => !drop.has(keyOfTab(x))));
             setDirtyMap((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !drop.has(key))));
@@ -164,7 +192,7 @@ export function useWorkspaceTabs(
         const next =
             tabs.slice(at + 1).find((x) => !drop.has(keyOfTab(x))) ??
             tabs.slice(0, at).findLast((x) => !drop.has(keyOfTab(x)));
-        last.current = next ? sideOf(next) : null;
+        last.current = next ? sideOf(next) : nav;
         onSide(last.current, "replace");
     };
     const closeTab = (key: string) => closeTabs(new Set([key]));
@@ -185,10 +213,24 @@ export function useWorkspaceTabs(
         if (drop.length) closeTabs(new Set(drop));
     };
     const close = React.useCallback((which: (tab: WorkspaceTab) => boolean) => closeRef.current(which), []);
+    const lastTab = React.useRef<string | null>(null);
+    if (active) lastTab.current = side;
     const toggle = () => {
-        if (side) onSide(null, "replace");
-        else if (tabs.length === 0) open(blank());
-        else onSide(sideOf(tabs.find((x) => sideOf(x) === last.current) ?? tabs[tabs.length - 1]), "push");
+        if (side) return onSide(null, "replace");
+        if (isSideView(last.current)) return onSide(last.current, "push");
+        const tab = tabs.find((x) => sideOf(x) === last.current) ?? tabs.at(-1);
+        onSide(tab ? sideOf(tab) : (nav ?? sideViews()[0]?.[0] ?? null), "push");
+    };
+    const showView = (id: string) => {
+        if (active && wide) setNav(id);
+        else if (side !== id) onSide(id, "push");
+    };
+    const toggleView = (id: string) => {
+        if (shownView !== id) return showView(id);
+        setNav(null);
+        if (!view) return;
+        const tab = tabs.find((x) => sideOf(x) === lastTab.current) ?? tabs.at(-1);
+        onSide(tab ? sideOf(tab) : null, "push");
     };
     useShortcut("pane.toggle", toggle);
 
@@ -257,14 +299,21 @@ export function useWorkspaceTabs(
     const pane = (
         <>
             <div className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border-subtle px-2">
-                <div
-                    role="tablist"
-                    aria-label={t("window.paneTabs")}
-                    className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                >
-                    <WorkspaceTabItems items={items} onMove={onMove} />
-                    <NewWindowTabButton onClick={() => open(blank())} />
+                <div className="flex shrink-0 items-center gap-0.5">
+                    {sideViews().map(([id, spec]) => (
+                        <SideViewToggle
+                            key={id}
+                            spec={spec}
+                            open={shownView === id}
+                            onToggle={() => toggleView(id)}
+                            disabled={!workspaceID}
+                        />
+                    ))}
                 </div>
+                <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-border" />
+                <WorkspaceTabItems items={items} onMove={onMove} />
+                <NewWindowTabButton onClick={() => open(blank())} />
+                <div className="flex-1" />
                 <Tip label={t(full ? "pane.restore" : "pane.expand")}>
                     <Button
                         variant="ghost"
@@ -295,38 +344,54 @@ export function useWorkspaceTabs(
                     </Button>
                 </Tip>
             </div>
-            {tabs.map((tab) => {
-                const key = keyOfTab(tab);
-                if (!seen.current.has(key)) return null;
-                const visible = key === activeKey;
-                return (
-                    <div
-                        key={key}
-                        role="tabpanel"
-                        data-area="editor"
-                        hidden={!visible}
-                        className={cn(
-                            "flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [--page-h:100%] [--topbar:0px]",
-                            !visible && "hidden",
-                        )}
-                    >
-                        <TabTitle tab={key} retitle={retitle}>
-                            {tabKind(tab)?.render(tab as never, {
-                                workspaceID,
-                                key,
-                                active: visible,
-                                retitle: (title) => retitle(key, title),
-                                replace: (next) => replace(key, next),
-                                close: () => closeTab(key),
-                                setDirty: (value) => setDirty(key, value),
-                            })}
-                        </TabTitle>
-                    </div>
-                );
-            })}
+            <div ref={body} className="flex min-h-0 flex-1">
+                <div
+                    data-side-view={shownView ?? undefined}
+                    className={cn(
+                        "app-bg flex min-h-0 flex-col",
+                        view ? "min-w-0 flex-1" : "w-60 shrink-0 border-r border-border-subtle",
+                        !shownView && "hidden",
+                    )}
+                >
+                    {sideViews().map(([id, spec]) => (
+                        <React.Fragment key={id}>{spec.render({ workspaceID, open: shownView === id })}</React.Fragment>
+                    ))}
+                </div>
+                <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", view && "hidden")}>
+                    {tabs.map((tab) => {
+                        const key = keyOfTab(tab);
+                        if (!seen.current.has(key)) return null;
+                        const visible = key === activeKey;
+                        return (
+                            <div
+                                key={key}
+                                role="tabpanel"
+                                data-area="editor"
+                                hidden={!visible}
+                                className={cn(
+                                    "flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [--page-h:100%] [--topbar:0px]",
+                                    !visible && "hidden",
+                                )}
+                            >
+                                <TabTitle tab={key} retitle={retitle}>
+                                    {tabKind(tab)?.render(tab as never, {
+                                        workspaceID,
+                                        key,
+                                        active: visible,
+                                        retitle: (title) => retitle(key, title),
+                                        replace: (next) => replace(key, next),
+                                        close: () => closeTab(key),
+                                        setDirty: (value) => setDirty(key, value),
+                                    })}
+                                </TabTitle>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
         </>
     );
-    return { tabs, activeKey, active, open, close, toggle, full, pane };
+    return { tabs, activeKey, active, open, close, shown: Boolean(active || view), toggle, showView, full, pane };
 }
 
 /** 标签内页面回报的标题即标签名。 */

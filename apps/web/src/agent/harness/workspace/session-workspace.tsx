@@ -58,7 +58,6 @@ import {
     WorkspaceOpen,
     WorkspacePanels,
     WorkspacePanelToggles,
-    WorkspaceRightViews,
 } from "@/window";
 import { BugReportDialog } from "./bug-report-dialog";
 import { ChatDropOverlay, ChatDropProvider, useChatDrop } from "./chat-drop";
@@ -99,7 +98,7 @@ function SessionSkeleton() {
 
 const NO_SESSIONS: AgentSession[] = [];
 
-/** 会话页主体：会话在左，侧栏在右（开着哪一个写在地址的 ?side= 里），底部与最右是终端，文件等面板。 */
+/** 会话页主体：会话在左，副栏在右（开着哪一个写在地址的 ?side= 里），底部是终端。 */
 export function SessionWorkspace({
     workspaceID,
     workspaceName = "",
@@ -178,14 +177,14 @@ export function SessionWorkspace({
     });
     const openTab = side.open;
     const openLink = React.useMemo(() => openContentLink(openTab), [openTab]);
-    // 会话里点到有自己页面的记录时就地在侧栏打开，不离开会话
+    // 会话里点到有自己页面的记录时就地在副栏打开，不离开会话
     const openHere = React.useCallback(
         (href: string) => {
-            const tab = tabOfHref(href);
+            const tab = tabOfHref(href, workspaceID);
             if (tab) openTab(tab);
             return tab !== null;
         },
-        [openTab],
+        [openTab, workspaceID],
     );
     const dirPath = directory?.path;
     // 正文相对路径按工作空间默认目录解析为文件 URL
@@ -216,7 +215,7 @@ export function SessionWorkspace({
         },
         [t],
     );
-    // 仅焦点位于会话区（或 body）时响应 session.stop，避免拦截文件栏等处的 Esc
+    // 仅焦点位于会话区（或 body）时响应 session.stop，避免拦截文件视图等处的 Esc
     const mainRef = React.useRef<HTMLDivElement>(null);
     useShortcut("session.stop", (_e, context) => {
         if (!found || !running) return false;
@@ -381,7 +380,7 @@ export function SessionWorkspace({
         );
     };
 
-    const paneOpen = side.activeKey !== null;
+    const paneOpen = side.shown;
     const paneLabel = t(paneOpen ? "pane.close" : "pane.open");
     return (
         <WorkspaceOpen.Provider value={openTab}>
@@ -453,10 +452,7 @@ export function SessionWorkspace({
                                                         />
                                                     </>
                                                 ) : null}
-                                                <div
-                                                    data-panel-toggles=""
-                                                    className="flex shrink-0 items-center gap-0.5"
-                                                >
+                                                <div className="flex shrink-0 items-center gap-0.5">
                                                     <WorkspacePanelToggles />
                                                     <Tip
                                                         label={
@@ -489,8 +485,6 @@ export function SessionWorkspace({
                                         <WorkspaceBottomPanels />
                                     </div>
 
-                                    <WorkspaceRightViews workspaceID={workspaceID} />
-
                                     <SessionMetaDialog
                                         session={found}
                                         open={showMeta}
@@ -510,6 +504,7 @@ export function SessionWorkspace({
                                                 }}
                                                 onReveal={(path) => {
                                                     revealInFiles(workspaceID, path);
+                                                    side.showView("files");
                                                     setShowPath(false);
                                                 }}
                                                 onClose={() => setShowPath(false)}

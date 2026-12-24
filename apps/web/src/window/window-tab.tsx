@@ -46,7 +46,7 @@ export function WindowTab({
             {...dragProps}
             data-active={active || undefined}
             className={cn(
-                "window-tab group/tab relative flex h-8 w-max min-w-20 max-w-60 shrink grow-0 items-center rounded-lg transition-colors",
+                "window-tab group/tab relative flex h-8 w-max min-w-28 max-w-60 shrink grow-0 items-center rounded-lg transition-colors",
                 active ? listItemOn : "text-muted-foreground hover:bg-fill hover:text-foreground",
             )}
         >
@@ -72,7 +72,7 @@ export function WindowTab({
                     }
                 }}
                 className={cn(
-                    "relative flex h-full min-w-0 flex-auto items-center justify-start gap-2.5 rounded-lg text-left text-sm focus-ring focus-visible:ring-inset",
+                    "relative flex h-full min-w-0 flex-auto items-center justify-start gap-2 rounded-lg text-left text-sm focus-ring focus-visible:ring-inset",
                     "pl-2.5",
                     onClose ? "pr-1" : "pr-2.5",
                 )}
@@ -80,8 +80,21 @@ export function WindowTab({
                 <span data-tab-icon aria-hidden className="grid size-4 shrink-0 place-items-center">
                     {lead}
                 </span>
-                <span ref={text} data-tab-label className="flex min-w-0 flex-auto">
-                    <OverflowText title={label} />
+                {/* 关闭键没露出来时名称用满它的位置；百分比宽度不计入标签的固有宽度，故露出前后标签不变宽 */}
+                <span className="min-w-0 flex-auto">
+                    <span
+                        ref={text}
+                        data-tab-label
+                        className={cn(
+                            "flex",
+                            onClose &&
+                                !active &&
+                                !dirty &&
+                                "w-[calc(100%+1.625rem)] group-hover/tab:w-full group-has-[:focus-visible]/tab:w-full",
+                        )}
+                    >
+                        <OverflowText title={label} />
+                    </span>
                 </span>
             </button>
             {onClose ? (

@@ -1,11 +1,11 @@
 // - the console's pages (overview, an organization's workspace, settings) keep one main surface that reaches the window bottom (the
-//   workspace ends with it, the others scroll as a whole) and never overflow the page horizontally, at desktop, narrow and mobile widths; the workspace's right region opens at 320px,
-//   hides below lg without losing its open state and comes back;
+//   workspace ends with it, the others scroll as a whole) and never overflow the page horizontally, at desktop, narrow and
+//   mobile widths;
 // - with nothing stored the console is in the ink theme with the system interface font, interface and code text at 14px, and
 //   Appearance offers the interface theme to pick;
 import assert from "node:assert/strict";
 
-export default async function ({ evaluate, wait, open, resize, checkLayout, toggleFiles, routes }) {
+export default async function ({ evaluate, wait, open, resize, checkLayout, routes }) {
     for (const [page, route] of routes) {
         await open(route);
         const fill = page === "workspace";
@@ -45,16 +45,6 @@ export default async function ({ evaluate, wait, open, resize, checkLayout, togg
                 "Appearance's theme and code theme pickers are single-choice tiles with the current one checked",
             );
         }
-        if (page !== "workspace") continue;
-        await toggleFiles();
-        await checkLayout(`${page}, right region open`, { rightOpen: true, fill });
-        // Below lg the right pane disappears without losing its open state; growing back restores the 320px pane.
-        await resize(900, 800);
-        await checkLayout(`narrow ${page}, right region hidden`, { fill });
-        await resize(1440, 900);
-        await checkLayout(`${page}, right region restored after resize`, { rightOpen: true, fill });
-        await toggleFiles();
-        await checkLayout(`${page}, right region closed`, { fill });
     }
     for (const [page, route] of routes) {
         await resize(900, 800);

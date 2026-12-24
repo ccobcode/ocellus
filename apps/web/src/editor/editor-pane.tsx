@@ -6,14 +6,21 @@ import { FileIcon } from "@/components/file-icon";
 import { EmptyState } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { KeyHint, matchesShortcut, useShortcut } from "@/keyboard";
-import { saveFile, useGitBase, useWorkspaceFile, useWorkspaceFileURL, workspaceFileURL } from "@/editor/api";
+import {
+    saveFile,
+    useGitBase,
+    useWorkspaceDirectory,
+    useWorkspaceFile,
+    useWorkspaceFileURL,
+    workspaceFileURL,
+} from "@/editor/api";
 import { Markdown } from "@ocellus/design";
 import { LinkBaseContext } from "@ocellus/design";
 import CodeField from "./code-field";
 import { PreviewFind } from "./editor-search";
 import { workspaceFormatOptions } from "./format";
 import { useT } from "@/i18n";
-import { baseName, besidePath } from "./address";
+import { baseName, besidePath, workspacePath } from "./address";
 import { downloadFile } from "./download";
 import { useExitGuard } from "@/lib/exit-guard";
 import { useOpenInWorkspace } from "@/window";
@@ -93,14 +100,17 @@ export function FileEditor({
     });
 
     const canPreview = isMarkdown(path) || isSvg(path);
+    // 标签上已有文件名，这里写出它在哪个目录
+    const folder = workspacePath(path, useWorkspaceDirectory(workspaceID).data?.path).slice(0, -baseName(path).length);
     const rawSrc = useWorkspaceFileURL(workspaceID, isImage(path) && !isSvg(path) ? path : null);
 
     return (
         <div ref={root} className="flex min-h-0 flex-1 flex-col bg-background">
             <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle pr-2 pl-4">
                 <FileIcon name={baseName(path)} />
-                <span title={path} className="min-w-0 truncate font-mono text-sm font-medium">
-                    {baseName(path)}
+                <span title={path} className="flex min-w-0 font-mono text-sm">
+                    <span className="min-w-0 shrink-[99] truncate text-subtle-foreground">{folder}</span>
+                    <span className="min-w-0 truncate font-medium">{baseName(path)}</span>
                 </span>
                 {isDirty ? <span title={t("editor.dirty")} className="size-2 shrink-0 rounded-full bg-brand" /> : null}
                 {git && !git.tracked ? (

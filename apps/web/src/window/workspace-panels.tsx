@@ -3,72 +3,34 @@ import * as React from "react";
 import { Button, Tip } from "@ocellus/design";
 import { type T, useT } from "@/i18n";
 import { KeyHint, type ShortcutId, useShortcut } from "@/keyboard";
-import { emitter } from "@/lib/emitter";
-import { recall, remember } from "@/window/lib/local-memory";
-import { useRightRegionWide } from "@/window/lib/use-wide";
 
-/** 工作空间右侧互斥视图与底部面板注册表。 */
+/** 工作空间底部面板的注册表与开关。 */
 
 /** 面板开关的外观：icon 恒定表示面板内容，开合由按下态表达；label 按开合给出动作名。 */
-interface PanelToggleSpec {
+export interface PanelSpec {
     order: number;
     icon: LucideIcon;
     label: (open: boolean, t: T) => string;
-}
-
-/** 右侧互斥视图定义；选中项持久化至本机。 */
-export interface WorkspaceRightView extends PanelToggleSpec {
     shortcut?: ShortcutId;
-    render: (ctx: { workspaceID: number; open: boolean }) => React.ReactNode;
 }
 
 /** 底部面板定义；首次打开后保持挂载直至切换工作空间。 */
-export interface WorkspaceBottomPanel extends PanelToggleSpec {
-    shortcut: ShortcutId;
+export interface WorkspaceBottomPanel extends PanelSpec {
     render: (ctx: { workspaceID: number; open: boolean; close: () => void }) => React.ReactNode;
 }
 
-function registry<V>() {
+export function registry<V extends PanelSpec>() {
     const items = new Map<string, V>();
     return {
-        define(id: string, value: V) {
-            items.set(id, value);
-        },
-        sorted: (): [string, V][] =>
-            [...items].sort((a, b) => (a[1] as { order: number }).order - (b[1] as { order: number }).order),
+        define: (id: string, value: V) => void items.set(id, value),
+        has: (id: string) => items.has(id),
+        sorted: () => [...items].sort(([, a], [, b]) => a.order - b.order),
     };
 }
 
-const rightViews = registry<WorkspaceRightView>();
 const bottomPanels = registry<WorkspaceBottomPanel>();
 
-export const defineWorkspaceRightView = (id: string, view: WorkspaceRightView) => rightViews.define(id, view);
-export const defineWorkspaceBottomPanel = (id: string, panel: WorkspaceBottomPanel) => bottomPanels.define(id, panel);
-
-const RIGHT_VIEW_KEY = "workspace-right-view";
-
-const savedRightView = recall(RIGHT_VIEW_KEY);
-let rightView: string | null = typeof savedRightView === "string" && savedRightView ? savedRightView : null;
-const rightViewChanged = emitter();
-
-function setRightView(next: string | null) {
-    if (next === rightView) return;
-    rightView = next;
-    remember(RIGHT_VIEW_KEY, next ?? undefined);
-    rightViewChanged.emit();
-}
-
-export function showRightView(id: string) {
-    setRightView(id);
-}
-
-function toggleRightView(id: string) {
-    setRightView(rightView === id ? null : id);
-}
-
-function useRightView(): string | null {
-    return React.useSyncExternalStore(rightViewChanged.subscribe, () => rightView);
-}
+export const defineWorkspaceBottomPanel = bottomPanels.define;
 
 const BottomState = React.createContext<{
     workspaceID: number;
@@ -121,19 +83,17 @@ function useBottomState() {
     return state;
 }
 
-/** 工作空间面板开关（底部面板与右侧视图共用一种按钮）。 */
-function PanelToggle({
+/** 面板开关（底部面板与副栏视图共用一种按钮）。 */
+export function PanelToggle({
     spec,
     open,
     onToggle,
     disabled,
-    shortcut,
 }: {
-    spec: PanelToggleSpec;
+    spec: PanelSpec;
     open: boolean;
     onToggle: () => void;
     disabled: boolean;
-    shortcut?: ShortcutId;
 }) {
     const t = useT();
     const label = spec.label(open, t);
@@ -141,13 +101,9 @@ function PanelToggle({
     return (
         <Tip
             label={
-                shortcut ? (
-                    <>
-                        {label} <KeyHint id={shortcut} />
-                    </>
-                ) : (
-                    label
-                )
+                <>
+                    {label} {spec.shortcut ? <KeyHint id={spec.shortcut} /> : null}
+                </>
             }
         >
             <Button
@@ -175,40 +131,12 @@ function BottomToggle({ id, panel }: { id: string; panel: WorkspaceBottomPanel }
             open={open.has(id) && mounted.has(id)}
             onToggle={() => toggle(id)}
             disabled={disabled}
-            shortcut={panel.shortcut}
-        />
-    );
-}
-
-/** 右侧视图只在右栏能展开的宽度（lg 起）给出开关，更窄时不留一个点不动的按钮。 */
-function RightToggle({ id, view }: { id: string; view: WorkspaceRightView }) {
-    const { workspaceID } = useBottomState();
-    const visible = useRightView() === id;
-    const wide = useRightRegionWide();
-    const disabled = workspaceID <= 0;
-    useShortcut(view.shortcut, () => (disabled ? false : toggleRightView(id)));
-    if (!wide) return null;
-    return (
-        <PanelToggle
-            spec={view}
-            open={visible}
-            onToggle={() => toggleRightView(id)}
-            disabled={disabled}
-            shortcut={view.shortcut}
         />
     );
 }
 
 export function WorkspacePanelToggles() {
-    const items = [
-        ...bottomPanels
-            .sorted()
-            .map(([id, panel]) => ({ id, order: panel.order, node: <BottomToggle key={id} id={id} panel={panel} /> })),
-        ...rightViews
-            .sorted()
-            .map(([id, view]) => ({ id, order: view.order, node: <RightToggle key={id} id={id} view={view} /> })),
-    ].sort((a, b) => a.order - b.order);
-    return <>{items.map((item) => item.node)}</>;
+    return bottomPanels.sorted().map(([id, panel]) => <BottomToggle key={id} id={id} panel={panel} />);
 }
 
 export function WorkspaceBottomPanels() {
@@ -225,17 +153,6 @@ export function WorkspaceBottomPanels() {
                         </React.Fragment>
                     ) : null,
                 )}
-        </>
-    );
-}
-
-export function WorkspaceRightViews({ workspaceID }: { workspaceID: number }) {
-    const current = useRightView();
-    return (
-        <>
-            {rightViews.sorted().map(([id, view]) => (
-                <React.Fragment key={id}>{view.render({ workspaceID, open: current === id })}</React.Fragment>
-            ))}
         </>
     );
 }

@@ -41,7 +41,6 @@ export const en = {
     // 公共件与 lib
     "common.loading": "Loading…",
     "common.undo": "Undo",
-    "common.back.label": "Back to the previous page",
     "time.justNow": "just now",
     "time.ago.seconds.one": "1 second ago",
     "time.ago.seconds.other": "{count} seconds ago",
@@ -124,7 +123,7 @@ export const en = {
     "shortcut.selection.exit": "Exit multi-select",
     "shortcut.workspace.pick": "Choose a workspace",
     "shortcut.terminal.toggle": "Show or hide the terminal",
-    "shortcut.files.toggle": "Show or hide the file panel",
+    "shortcut.files.toggle": "Show or hide files",
     "shortcut.files.goTo": "Go to file or folder",
     "shortcut.pane.toggle": "Show or hide the side pane",
     "shortcut.split.left": "Move the divider left",

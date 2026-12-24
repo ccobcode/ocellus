@@ -105,7 +105,7 @@ export const editorEn = {
 
     "newtab.placeholder": "Search files by name, or a path or web address",
     "newtab.missing": "No file or folder at {path}",
-    "newtab.revealed": "{path} is expanded in the file panel",
+    "newtab.revealed": "{path} is expanded in the files",
     "newtab.matches": "Matching files",
 
     "editor.find.placeholder": "Find",

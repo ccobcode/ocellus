@@ -19,7 +19,7 @@ import { listItem, listItemAction, rowAction, Tip } from "@ocellus/design";
 import { EmptyRow, EmptyState, ListEmpty } from "@ocellus/design";
 import { FileIcon } from "@/components/file-icon";
 import { ConfirmDialog } from "@ocellus/design";
-import { RightAside, RightAsideHeader, useOpenInWorkspace } from "@/window";
+import { SideView, SideViewHeader, useOpenInWorkspace } from "@/window";
 import { Button } from "@ocellus/design";
 import {
     DropdownMenu,
@@ -127,8 +127,8 @@ export function GitPanel({ workspaceID, open }: { workspaceID: number; open: boo
         repo ? void run(action, () => gitSync(workspaceID, repo, action)) : undefined;
 
     return (
-        <RightAside id={`git-panel-${workspaceID}`} aria-label={t("git.title")} open={open}>
-            <RightAsideHeader title={t("git.title")}>
+        <SideView id={`git-panel-${workspaceID}`} aria-label={t("git.title")} open={open}>
+            <SideViewHeader title={t("git.title")}>
                 <Tip label={t("git.refresh")}>
                     <Button
                         variant="ghost"
@@ -171,7 +171,7 @@ export function GitPanel({ workspaceID, open }: { workspaceID: number; open: boo
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
-            </RightAsideHeader>
+            </SideViewHeader>
 
             {repos.error ? (
                 <ListEmpty kind="error" size="sm" message={repos.error} onRetry={repos.reload} />
@@ -376,7 +376,7 @@ export function GitPanel({ workspaceID, open }: { workspaceID: number; open: boo
             >
                 {t("git.discardBody")}
             </ConfirmDialog>
-        </RightAside>
+        </SideView>
     );
 }
 

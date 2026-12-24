@@ -1,5 +1,4 @@
 import {
-    AppWindow,
     ChevronDown,
     ClipboardPaste,
     Copy,
@@ -28,7 +27,7 @@ import {
     ContextMenuSeparator,
     ContextMenuTrigger,
 } from "@ocellus/design";
-import { RightAside, RightAsideHeader, useOpenInWorkspace } from "@/window";
+import { SideView, SideViewHeader } from "@/window";
 import { Button } from "@ocellus/design";
 import {
     DropdownMenu,
@@ -54,7 +53,7 @@ import { cn } from "@ocellus/design";
 import { absoluteWorkspacePath, baseName, PATH_DRAG, splitPath, workspacePath } from "./address";
 import { downloadFile } from "./download";
 import { GIT_IGNORED, GIT_TONE, type GitDecoration, useGitDecorations } from "./git-decorations";
-import { newTab, useOpenFile } from "@/editor/open";
+import { useOpenFile } from "@/editor/open";
 import { useT } from "@/i18n";
 import { matchesShortcut, useKeyLabel, useShortcut } from "@/keyboard";
 
@@ -147,7 +146,6 @@ export function FilesPanel({
     const shown = React.useMemo(() => (browsing ? [browsing, ...roots] : roots), [browsing, roots]);
     const root = shown[0] ?? "";
     const onOpen = useOpenFile();
-    const openTab = useOpenInWorkspace();
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const [uploadDir, setUploadDir] = React.useState("");
     const [addingDir, setAddingDir] = React.useState(false);
@@ -865,7 +863,7 @@ export function FilesPanel({
     };
 
     return (
-        <RightAside
+        <SideView
             id={`files-panel-${workspaceID}`}
             data-files-panel
             data-root={root}
@@ -879,7 +877,7 @@ export function FilesPanel({
                 }
             }}
         >
-            <RightAsideHeader title={t("files.title")}>
+            <SideViewHeader title={t("files.title")}>
                 <Tip label={t("files.refresh")}>
                     <Button
                         variant="ghost"
@@ -907,14 +905,6 @@ export function FilesPanel({
                         </DropdownMenuTrigger>
                     </Tip>
                     <DropdownMenuContent align="end" className="w-52">
-                        {openTab ? (
-                            <>
-                                <DropdownMenuItem onSelect={() => openTab(newTab())}>
-                                    <AppWindow className="size-3.5" /> {t("tabs.new")}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                            </>
-                        ) : null}
                         <DropdownMenuItem onSelect={() => setAddingDir(true)}>
                             <FolderPlus className="size-3.5" /> {t("workspace.dir.add")}
                         </DropdownMenuItem>
@@ -922,7 +912,7 @@ export function FilesPanel({
                         {menuItems(DropdownMenuItem, DropdownMenuSeparator, null)}
                     </DropdownMenuContent>
                 </DropdownMenu>
-            </RightAsideHeader>
+            </SideViewHeader>
             <DirectoryPicker
                 open={addingDir}
                 onOpenChange={setAddingDir}
@@ -1005,6 +995,6 @@ export function FilesPanel({
             >
                 {undoableDelete ? t("files.deleteBodyUndo", { key: undoKey }) : t("files.deleteBody")}
             </ConfirmDialog>
-        </RightAside>
+        </SideView>
     );
 }

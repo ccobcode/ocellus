@@ -24,7 +24,6 @@ export {
     useWorkspaceSearch,
     useWorkspaces,
 } from "./lib/workspace-list";
-export { RightAside, RightAsideHeader, RightRegion } from "./right-aside";
 export {
     SidebarCloseButton,
     SidebarDrawer,
@@ -34,6 +33,7 @@ export {
     sidebarScroll,
 } from "./sidebar/sidebar-shell";
 export { SettingForm, SettingRow, useSettingDraft } from "./setting-form";
+export { defineSideView, SideView, SideViewHeader } from "./side-views";
 export { Split } from "./split";
 export {
     ActiveTabContext,
@@ -56,12 +56,9 @@ export { WorkspaceMark } from "./workspace-mark";
 export { useWorkspaceNav, WorkspaceNavProvider } from "./workspace-nav";
 export {
     defineWorkspaceBottomPanel,
-    defineWorkspaceRightView,
-    showRightView,
     WorkspaceBottomPanels,
     WorkspacePanels,
     WorkspacePanelToggles,
-    WorkspaceRightViews,
 } from "./workspace-panels";
 export { useWorkspaceTabs } from "./workspace-tabs";
 export { PageTitle, usePageTitle } from "./page-title";

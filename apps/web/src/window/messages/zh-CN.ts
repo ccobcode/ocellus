@@ -50,7 +50,7 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "settings.bugReports": "反馈",
 
     "notify.kinds": "通知类型",
-    "notify.kinds.note": "通知显示在控制台顶部，授权后也能在后台发送系统通知",
+    "notify.kinds.note": "通知弹在窗口右下角，授权后也能在后台发送系统通知",
     "notify.kind.finding": "新漏洞",
     "notify.kind.finding.note": "各工作空间新登记的漏洞",
     "notify.system": "系统通知",
@@ -67,6 +67,7 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
 
     "tabs.closeDirty": "关闭 {name}（有未保存的改动）",
     "tabs.new": "新标签页",
+    "tabs.all": "全部标签",
     "tabs.menu.close": "关闭",
     "tabs.menu.closeOthers": "关闭其他",
     "tabs.menu.closeRight": "关闭右侧",

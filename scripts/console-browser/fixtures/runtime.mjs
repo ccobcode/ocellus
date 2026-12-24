@@ -672,3 +672,41 @@ export const runtimeSettings = {
     shell: { bash_timeout: "2m", timeout: "30m", max_output_mb: 5120, max_running: 16, keep_outputs: 20 },
     sandbox: { mode: "local", image: "", docker_socket: "", idle_stop: "15m", env: "" },
 };
+
+// The session workspace's files: a tree two levels deep with names of every length, one repository with changes
+const FILES = {
+    "/project": ["src/", "docs/", "reports/", "docker-compose.yml", "package.json", "README.md", "tables.md"],
+    "/project/src": ["collectors/", "server.ts", "routes.ts", "authentication-middleware.ts", "config.ts"],
+    "/project/src/collectors": ["certificate-transparency.ts", "passive-dns.ts"],
+    "/project/docs": ["scope.md", "rules-of-engagement.md"],
+    "/project/reports": ["2026-findings-summary.md"],
+};
+export const listedFiles = (asked, dir = asked || "/project") =>
+    (FILES[dir] ?? []).map((name) => {
+        const plain = name.replace(/\/$/, "");
+        return { name: plain, path: `${dir}/${plain}`, kind: plain === name ? "file" : "dir", size: 1024 };
+    });
+export const fileContent = (path) =>
+    path.endsWith(".ts")
+        ? Array.from(
+              { length: 60 },
+              (_, i) =>
+                  `export const handler${i} = async (request: Request, context: Context) => respond(request, { status: ${200 + i} });`,
+          ).join("\n")
+        : `# ${path.split("/").at(-1)}\n\nNotes kept with the project.\n`;
+export const gitRepos = [{ root: "/project", name: "project" }];
+export const gitStatus = {
+    branch: "main",
+    detached: false,
+    upstream: "origin/main",
+    ahead: 1,
+    behind: 0,
+    staged: [{ path: "src/config.ts", status: "M" }],
+    changes: [
+        { path: "src/server.ts", status: "M" },
+        { path: "src/authentication-middleware.ts", status: "M" },
+    ],
+    untracked: [{ path: "docs/scope.md", status: "U" }],
+    conflicts: [],
+    ignored: [],
+};

@@ -3,7 +3,7 @@ import * as React from "react";
 import { PATH_DRAG } from "@/editor";
 import { useT } from "@/i18n";
 
-/** 拖入聊天区的文件（待上传）或文件栏工作空间路径（直接引用）。 */
+/** 拖入聊天区的文件（待上传）或文件视图里的工作空间路径（直接引用）。 */
 export interface ChatDrop {
     files: File[];
     paths: string[];
