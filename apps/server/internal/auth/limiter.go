@@ -10,7 +10,7 @@ type limitBucket struct {
 	lock time.Time
 }
 
-// Limiter 按客户端地址对登录失败与验证码请求限流; 每个窗口至多清扫一次已过窗且未锁定的桶, 内存随活跃地址数而非历史地址数增长.
+// Limiter 按客户端地址对登录失败与验证码请求限流；每个窗口至多清扫一次已过窗且未锁定的桶，内存随活跃地址数而非历史地址数增长。
 type Limiter struct {
 	mu      sync.Mutex
 	max     int

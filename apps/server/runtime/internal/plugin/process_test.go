@@ -72,15 +72,15 @@ for await (const line of rl) {
 	}
 }
 
-// setDrainWait 改关闭时等在途调用的时长 (测试用), 返回恢复函数.
+// setDrainWait 改关闭时等在途调用的时长（测试用），返回恢复函数。
 func setDrainWait(d time.Duration) func() {
 	old := drainWait
 	drainWait = d
 	return func() { drainWait = old }
 }
 
-// slowPlugin 是一个测试插件: slow 过 delay 毫秒才回答, hang 一直不回答 (exitAfter 大于 0 时过这么多毫秒退出),
-// seen 回答它收到过的方法 (按先后), 其余立刻回答方法名; plugin.shutdown 回答后退出.
+// slowPlugin 是一个测试插件：slow 过 delay 毫秒才回答，hang 一直不回答（exitAfter 大于 0 时过这么多毫秒退出），
+// seen 回答它收到过的方法（按先后），其余立刻回答方法名；plugin.shutdown 回答后退出。
 func slowPlugin(t *testing.T, delay, exitAfter int) *process {
 	t.Helper()
 	dir := t.TempDir()
@@ -110,7 +110,7 @@ for await (const line of rl) {
 	return p
 }
 
-// 调用方的期限到了就返回 ctx 的错误, 不等插件回答.
+// 调用方的期限到了就返回 ctx 的错误，不等插件回答。
 func TestCallReturnsWhenItsContextEnds(t *testing.T) {
 	t.Cleanup(setDrainWait(100 * time.Millisecond))
 	p := slowPlugin(t, 3000, 0)
@@ -126,8 +126,8 @@ func TestCallReturnsWhenItsContextEnds(t *testing.T) {
 	}
 }
 
-// 名额被一个慢请求占着时, 后来的调用等名额也看自己的期限: 到期返回, 不发给插件. 慢请求的回包迟到时丢掉, 不交给后面的调用;
-// 名额等它的回包到了才还.
+// 名额被一个慢请求占着时，后来的调用等名额也看自己的期限：到期返回，不发给插件。慢请求的回包迟到时丢掉，不交给后面的调用；
+// 名额等它的回包到了才还。
 func TestAnExpiredCallIsNeverSentAndALateReplyIsDropped(t *testing.T) {
 	p := slowPlugin(t, 1500, 0)
 	slowErr := make(chan error, 1)
@@ -156,7 +156,7 @@ func TestAnExpiredCallIsNeverSentAndALateReplyIsDropped(t *testing.T) {
 	}
 }
 
-// 插件退出时, 在途的与等名额的调用都立刻失败 (不等各自的期限), 之后的调用报插件未运行.
+// 插件退出时，在途的与等名额的调用都立刻失败（不等各自的期限），之后的调用报插件未运行。
 func TestCallsFailAsSoonAsThePluginExits(t *testing.T) {
 	p := slowPlugin(t, 0, 300)
 	errs := make(chan error, 2)
@@ -185,7 +185,7 @@ func TestCallsFailAsSoonAsThePluginExits(t *testing.T) {
 	}
 }
 
-// 关闭先等在途的调用做完, 但至多 drainWait: 一直不回的请求挡不住关闭 (plugin.shutdown 不经名额), 插件退出后它随即失败.
+// 关闭先等在途的调用做完，但至多 drainWait：一直不回的请求挡不住关闭（plugin.shutdown 不经名额），插件退出后它随即失败。
 func TestCloseIsNotBlockedByAHungCall(t *testing.T) {
 	t.Cleanup(setDrainWait(300 * time.Millisecond))
 	p := slowPlugin(t, 0, 0)
@@ -207,7 +207,7 @@ func TestCloseIsNotBlockedByAHungCall(t *testing.T) {
 	}
 }
 
-// 插件不读输入时: 写满管道的调用照样按自己的期限返回, 关闭照样走到结束进程, 都不卡在写上.
+// 插件不读输入时：写满管道的调用照样按自己的期限返回，关闭照样走到结束进程，都不卡在写上。
 func TestAPluginThatStopsReadingBlocksNeitherCallsNorClose(t *testing.T) {
 	t.Cleanup(setDrainWait(100 * time.Millisecond))
 	dir := t.TempDir()
@@ -243,7 +243,7 @@ func TestAPluginThatStopsReadingBlocksNeitherCallsNorClose(t *testing.T) {
 	}
 }
 
-// 收过口 (等到期限也没拿住名额) 的插件, 关闭时不再等一遍.
+// 收过口（等到期限也没拿住名额）的插件，关闭时不再等一遍。
 func TestCloseAfterAFailedDrainDoesNotWaitAgain(t *testing.T) {
 	t.Cleanup(setDrainWait(time.Second))
 	p := slowPlugin(t, 0, 0)
@@ -259,8 +259,8 @@ func TestCloseAfterAFailedDrainDoesNotWaitAgain(t *testing.T) {
 	}
 }
 
-// capPlugin 是一个测试插件: a 过 400 毫秒才回调宿主能力 echo, 拿到结果写进回答; withparent 带上自己的 id 作 parent 回调, badparent 带一个不在途的
-// parent 回调; 能力调用报错时回答里写 "error:" 加说明. 其余立刻回答方法名.
+// capPlugin 是一个测试插件：a 过 400 毫秒才回调宿主能力 echo，拿到结果写进回答；withparent 带上自己的 id 作 parent 回调，badparent 带一个不在途的
+// parent 回调；能力调用报错时回答里写 "error:" 加说明。其余立刻回答方法名。
 func capPlugin(t *testing.T) *process {
 	t.Helper()
 	dir := t.TempDir()
@@ -293,7 +293,7 @@ for await (const line of rl) {
 	return p
 }
 
-// 调用方期限到了先返回, 插件还在处理那次调用时发来的能力调用: 照那次调用的能力答 (不交给排在后面的调用), 用的 ctx 不随调用方取消.
+// 调用方期限到了先返回，插件还在处理那次调用时发来的能力调用：照那次调用的能力答（不交给排在后面的调用），用的 ctx 不随调用方取消。
 func TestACapabilityCallBelongsToTheCallThatIssuedItEvenAfterItsCallerGaveUp(t *testing.T) {
 	p := capPlugin(t)
 	type answered struct {
@@ -331,7 +331,7 @@ func TestACapabilityCallBelongsToTheCallThatIssuedItEvenAfterItsCallerGaveUp(t *
 	}
 }
 
-// 能力调用带了 parent: 是在途的那次调用就照它答, 不是就拒答.
+// 能力调用带了 parent：是在途的那次调用就照它答，不是就拒答。
 func TestACapabilityCallNamingItsParentIsCheckedAgainstTheCallInFlight(t *testing.T) {
 	p := capPlugin(t)
 	caps := capabilityFunc(func(context.Context, string, json.RawMessage) (any, error) { return "ok", nil })
@@ -344,7 +344,7 @@ func TestACapabilityCallNamingItsParentIsCheckedAgainstTheCallInFlight(t *testin
 	}
 }
 
-// 收口: 等在途的调用做完才返回, 之后的调用不发给插件; 撤销收口后照常发出. 收口之后关闭, 排着的调用随插件退出失败.
+// 收口：等在途的调用做完才返回，之后的调用不发给插件；撤销收口后照常发出。收口之后关闭，排着的调用随插件退出失败。
 func TestDrainWaitsForTheCallInFlightAndHoldsBackTheRest(t *testing.T) {
 	p := slowPlugin(t, 500, 0)
 	slowDone := make(chan error, 1)
@@ -392,7 +392,7 @@ func TestDrainWaitsForTheCallInFlightAndHoldsBackTheRest(t *testing.T) {
 	}
 }
 
-// 插件 stderr 里超长的一行截断着记, 之后的行照常读照常记: 不读管道插件会卡在写 stderr 上.
+// 插件 stderr 里超长的一行截断着记，之后的行照常读照常记：不读管道插件会卡在写 stderr 上。
 func TestStderrKeepsDrainingAfterAnOverlongLine(t *testing.T) {
 	var logged strings.Builder
 	log.SetOutput(&logged)
@@ -416,7 +416,7 @@ func TestStderrKeepsDrainingAfterAnOverlongLine(t *testing.T) {
 	}
 }
 
-// logRecords 把这个测试期间的日志记进返回的缓冲 (测试结束时换回原来的).
+// logRecords 把这个测试期间的日志记进返回的缓冲（测试结束时换回原来的）。
 func logRecords(t *testing.T) *strings.Builder {
 	t.Helper()
 	var buf strings.Builder
@@ -435,7 +435,7 @@ type writerFunc func([]byte) (int, error)
 
 func (f writerFunc) Write(b []byte) (int, error) { return f(b) }
 
-// 进程自己退出 (没被宿主请退) 时: 记一条 plugin exited 的警告, 状态是 exited, 带退出的错误与时刻.
+// 进程自己退出（没被宿主请退）时：记一条 plugin exited 的警告，状态是 exited，带退出的错误与时刻。
 func TestAnExitedPluginIsLoggedAndReported(t *testing.T) {
 	logs := logRecords(t)
 	p := slowPlugin(t, 0, 100)
@@ -452,7 +452,7 @@ func TestAnExitedPluginIsLoggedAndReported(t *testing.T) {
 	}
 }
 
-// 名额被一个调用方已经放弃的调用占着, 超过 stuckAfter 时状态是 stuck; 调用方还在等的不算.
+// 名额被一个调用方已经放弃的调用占着，超过 stuckAfter 时状态是 stuck；调用方还在等的不算。
 func TestAPluginHeldByAnAbandonedCallIsStuck(t *testing.T) {
 	old := stuckAfter
 	stuckAfter = 200 * time.Millisecond

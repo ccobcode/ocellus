@@ -1,4 +1,4 @@
-// 共享方向遍历: 两套队列只沿各自方向行进; 写入允许的循环在查询时用 visited 截断.
+// 共享方向遍历：两套队列只沿各自方向行进；写入允许的循环在查询时用 visited 截断。
 export function walkGraph(ids, edges, roots, inDepth, outDepth) {
     const valid = new Set(ids),
         incoming = new Map(),

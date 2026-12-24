@@ -1,18 +1,18 @@
-// 主机派生图的纯函数视图模型: 派生森林构建, 折叠圆环与自左向右树形布局.
+// 主机派生图的纯函数视图模型：派生森林构建、折叠圆环与自左向右树形布局。
 import type { GraphLink, GraphNode } from "@ocellus/design";
 import { labelWidth } from "./model.ts";
 import type { Derivation, DerivationHost, RelationKind } from "@/ocellus/lib/api";
 
-/** 单台主机默认展开的子节点上限 (仅超出 1 台时不折叠). */
+/** 单台主机默认展开的子节点上限（仅超出 1 台时不折叠）。 */
 export const CHILD_LIMIT = 8;
 
-/** 布局间距常量 (世界单位; ELBOW_BACK 为折线竖段留出关系文字空间). */
+/** 布局间距常量（世界单位；ELBOW_BACK 为折线竖段留出关系文字空间）。 */
 export const ROW = 56;
 const COLUMN_ROOM = 260;
 const ELBOW_BACK = 210;
 const FAMILY_GAP = 24;
 
-/** 派生森林节点; 主机键包含组织 ID 以隔离跨组织实例. */
+/** 派生森林节点；主机键包含组织 ID 以隔离跨组织实例。 */
 export interface DerivationNode {
     key: string;
     kind: "all" | "organization" | "host";
@@ -21,13 +21,13 @@ export interface DerivationNode {
     host?: DerivationHost;
     parent: string | null;
     children: string[];
-    /** 非主来路的补充派生关系 (选中时绘制虚线). */
+    /** 非主来路的补充派生关系（选中时绘制虚线）。 */
     alsoFrom: string[];
     alsoTo: string[];
     relations: RelationKind[];
     registered: boolean;
     derived: boolean;
-    /** 非组织成员的外部来源主机. */
+    /** 非组织成员的外部来源主机。 */
     outside: boolean;
 }
 
@@ -39,7 +39,7 @@ export interface DerivationForest {
 const byTitle = (nodes: Map<string, DerivationNode>) => (a: string, b: string) =>
     (nodes.get(a)?.title ?? a).localeCompare(nodes.get(b)?.title ?? b, undefined, { numeric: true });
 
-/** 构建派生森林: 每台主机挂于最早派生来源下, 成环时优先在登记节点 (否则最小 ID) 处断环至组织根. */
+/** 构建派生森林：每台主机挂于最早派生来源下，成环时优先在登记节点（否则最小 ID）处断环至组织根。 */
 export function buildForest(
     data: Derivation,
     organizations: readonly { id: number; name: string }[],
@@ -123,7 +123,7 @@ export function buildForest(
                 nodes.get(keyOf(other))?.alsoTo.push(node.key);
             }
         }
-        // 断开派生环路.
+        // 断开派生环路。
         const settled = new Set<string>([orgKey]);
         for (const id of members) {
             for (;;) {
@@ -156,7 +156,7 @@ export function buildForest(
     return { root, nodes };
 }
 
-/** 折叠圆环键: 组织下收起无派生种子, 主机下收起超限子节点. */
+/** 折叠圆环键：组织下收起无派生种子，主机下收起超限子节点。 */
 export const ringKey = (owner: string) => `ring:${owner}`;
 export const ringOwner = (key: string) => (key.startsWith("ring:") ? key.slice(5) : null);
 
@@ -178,7 +178,7 @@ function visibleChildren(forest: DerivationForest, key: string, expanded: Readon
     return { shown: node.children, hidden: 0 };
 }
 
-/** 计算展示目标节点集合所需展开的圆环键. */
+/** 计算展示目标节点集合所需展开的圆环键。 */
 export function ringsHiding(forest: DerivationForest, keys: Iterable<string>) {
     const rings = new Set<string>();
     for (const key of keys) {
@@ -219,7 +219,7 @@ export interface DerivationScene {
     bounds: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-/** 生成自左向右折线布局的派生树场景 (组织与根与首个子节点齐平, 主机在其子节点居中). */
+/** 生成自左向右折线布局的派生树场景（组织与根与首个子节点齐平，主机在其子节点居中）。 */
 export function derivationScene(
     forest: DerivationForest,
     expanded: ReadonlySet<string>,
@@ -248,7 +248,7 @@ export function derivationScene(
     };
     walk(forest.root, 0);
 
-    // 按代计算列坐标.
+    // 按代计算列坐标。
     const widest: number[] = [];
     for (const [key, depth] of depthOf) {
         const { title, badge } = titleOf.get(key) as { title: string; badge?: string };
@@ -257,7 +257,7 @@ export function derivationScene(
     const columnX: number[] = [0];
     for (let d = 1; d < widest.length; d++) columnX[d] = columnX[d - 1] + widest[d - 1] + COLUMN_ROOM;
 
-    // 排布行坐标.
+    // 排布行坐标。
     const y = new Map<string, number>();
     let cursor = 0;
     const place = (key: string): number => {
@@ -278,7 +278,7 @@ export function derivationScene(
                 cursor += FAMILY_GAP;
             return place(kid);
         });
-        // 组织与根对齐首个子节点以便首屏可见, 主机居中.
+        // 组织与根对齐首个子节点以便首屏可见，主机居中。
         const at = kind === "host" ? (ys[0] + ys[ys.length - 1]) / 2 : ys[0];
         y.set(key, at);
         return at;

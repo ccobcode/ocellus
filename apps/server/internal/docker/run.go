@@ -46,7 +46,7 @@ type PortMapping struct {
 	ContainerPort int
 }
 
-// Limits 是容器配额; 零值字段使用 DefaultLimits().
+// Limits 是容器配额；零值字段使用 DefaultLimits()。
 type Limits struct {
 	NanoCPUs    int64
 	MemoryBytes int64
@@ -75,14 +75,14 @@ func (l Limits) normalized() Limits {
 	return l
 }
 
-// BridgeRelaySpec 在一次性容器内启动 ocellus-workspace bridge-relay 并将流复用给宿主网桥服务.
+// BridgeRelaySpec 在一次性容器内启动 ocellus-workspace bridge-relay 并将流复用给宿主网桥服务。
 type BridgeRelaySpec struct {
 	HelperPath string
 	ListenAddr string
 	ServeConn  func(ctx context.Context, conn net.Conn)
 }
 
-// BlockSpec 在规则启动前为一次性容器写入宿主机不可达路由 (见 Client.Block); Helper 为容器镜像架构的辅助程序.
+// BlockSpec 在规则启动前为一次性容器写入宿主机不可达路由（见 Client.Block）；Helper 为容器镜像架构的辅助程序。
 type BlockSpec struct {
 	Helper  []byte
 	Targets []string
@@ -111,7 +111,7 @@ type RunOutcome struct {
 	ExitCode int
 }
 
-// LocalImageTags 返回本地可用镜像引用集合 (含去 docker.io/library 前缀的短名与 RepoDigest).
+// LocalImageTags 返回本地可用镜像引用集合（含去 docker.io/library 前缀的短名与 RepoDigest）。
 func (c *Client) LocalImageTags(ctx context.Context) (map[string]bool, error) {
 	cli, err := c.open(c.resolveSocket())
 	if err != nil {
@@ -212,7 +212,7 @@ func (c *Client) CleanupByLabel(ctx context.Context, labels map[string]string) (
 	return removed, firstErr
 }
 
-// RunOnce 执行一次性隔离容器, 将合并的 stdout/stderr 流式送交 onChunk, 结束时强制清理容器与匿名卷.
+// RunOnce 执行一次性隔离容器，将合并的 stdout/stderr 流式送交 onChunk，结束时强制清理容器与匿名卷。
 func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)) (outcome RunOutcome, retErr error) {
 	if strings.TrimSpace(spec.Image) == "" {
 		return RunOutcome{}, ErrImageRequired
@@ -253,7 +253,7 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 	runSpec := spec
 	resident := spec.BridgeRelay != nil || spec.Block != nil
 	if resident {
-		// 先用 sleep infinity 常驻, 隔离宿主路由并绑定好 bridge-relay 回环后再经 Exec 执行实际规则, 消除竞态.
+		// 先用 sleep infinity 常驻，隔离宿主路由并绑定好 bridge-relay 回环后再经 Exec 执行实际规则，消除竞态。
 		runSpec.Entrypoint = []string{"sleep", "infinity"}
 		runSpec.Stdin = nil
 	}
@@ -262,7 +262,7 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 		return RunOutcome{}, err
 	}
 
-	// 在有界非取消上下文中创建容器, 确保中途取消也能拿到 ID 或按名回收, 避免孤儿容器泄漏.
+	// 在有界非取消上下文中创建容器，确保中途取消也能拿到 ID 或按名回收，避免孤儿容器泄漏。
 	createCtx, cancelCreate := context.WithTimeout(context.WithoutCancel(ctx), controlOpTimeout)
 	created, err := cli.ContainerCreate(createCtx, client.ContainerCreateOptions{
 		Name:       spec.Name,
@@ -360,7 +360,7 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 	return RunOutcome{ExitCode: code}, nil
 }
 
-// runResident 启动常驻容器, 按需隔离宿主路由与挂载网桥中继, 再经 Exec 执行规则入口.
+// runResident 启动常驻容器，按需隔离宿主路由与挂载网桥中继，再经 Exec 执行规则入口。
 func (c *Client) runResident(parentCtx, execCtx context.Context, cli *client.Client, id string, spec RunSpec, onChunk func([]byte)) (RunOutcome, error) {
 	if _, err := cli.ContainerStart(execCtx, id, client.ContainerStartOptions{}); err != nil {
 		return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("start container: %w", err))
@@ -380,7 +380,7 @@ func (c *Client) runResident(parentCtx, execCtx context.Context, cli *client.Cli
 	return execRule(parentCtx, execCtx, cli, id, spec, onChunk)
 }
 
-// attachBridgeRelay 在容器回环启动 bridge-relay 并经 yamux 将连接交给宿主网桥服务, 返回停止函数.
+// attachBridgeRelay 在容器回环启动 bridge-relay 并经 yamux 将连接交给宿主网桥服务，返回停止函数。
 func (c *Client) attachBridgeRelay(execCtx, parentCtx context.Context, id string, relay *BridgeRelaySpec) (func(), error) {
 	relayConn, err := c.DialExec(execCtx, id, relay.HelperPath, "bridge-relay", relay.ListenAddr)
 	if err != nil {
@@ -429,7 +429,7 @@ func (c *Client) attachBridgeRelay(execCtx, parentCtx context.Context, id string
 	}, nil
 }
 
-// execRule 在常驻容器内执行规则入口 (携带标准输入, 环境与工作目录), 流式输出并返回退出码.
+// execRule 在常驻容器内执行规则入口（携带标准输入、环境与工作目录），流式输出并返回退出码。
 func execRule(parentCtx, execCtx context.Context, cli *client.Client, id string, spec RunSpec, onChunk func([]byte)) (RunOutcome, error) {
 	created, err := cli.ExecCreate(execCtx, id, client.ExecCreateOptions{
 		AttachStdin:  len(spec.Stdin) > 0,
@@ -475,7 +475,7 @@ func execRule(parentCtx, execCtx context.Context, cli *client.Client, id string,
 	return RunOutcome{ExitCode: res.ExitCode}, nil
 }
 
-// runFailure 归类拿不到规则退出码的失败: 取消或超时, 其余一律为引擎错误 (连接读到 EOF 等不得当作规则以 0 退出).
+// runFailure 归类拿不到规则退出码的失败：取消或超时，其余一律为引擎错误（连接读到 EOF 等不得当作规则以 0 退出）。
 func runFailure(parent, execCtx context.Context, err error) error {
 	if parent.Err() != nil {
 		return ErrInterrupted
@@ -614,8 +614,8 @@ func buildRunConfigs(spec RunSpec) (*container.Config, *container.HostConfig, er
 		hostCfg.NetworkMode = container.NetworkMode(spec.Network)
 	}
 	if spec.Network != "" && spec.Block == nil {
-		// 未隔离宿主路由时屏蔽宿主机与云元数据魔术域名, 防止规则容器借宿主机别名触达本地管理面;
-		// 隔离时保留原始解析, 供 block 解析真实地址写入不可达路由.
+		// 未隔离宿主路由时屏蔽宿主机与云元数据魔术域名，防止规则容器借宿主机别名触达本地管理面；
+		// 隔离时保留原始解析，供 block 解析真实地址写入不可达路由。
 		hostCfg.ExtraHosts = []string{
 			"host.docker.internal:127.0.0.1",
 			"gateway.docker.internal:127.0.0.1",

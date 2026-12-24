@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/mcpclient"
 )
 
-// connectWait 为保存与重连等待首次连接结果的超时; 超时后先行返回连接中状态.
+// connectWait 为保存与重连等待首次连接结果的超时；超时后先行返回连接中状态。
 const connectWait = 15 * time.Second
 
 func (h *Handler) listMCPServers(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +21,7 @@ func (h *Handler) listMCPServers(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, list)
 }
 
-// saveMCPServer 新增 (POST) 或更新 (PUT) MCP 服务器并触发连接 (env/headers 为 null 保留原值, 空串清空).
+// saveMCPServer 新增（POST）或更新（PUT）MCP 服务器并触发连接（env/headers 为 null 保留原值，空串清空）。
 func (h *Handler) saveMCPServer(w http.ResponseWriter, r *http.Request) {
 	var in mcpclient.Input
 	if !httpx.Decode(w, r, &in) {
@@ -56,7 +56,7 @@ func (h *Handler) deleteMCPServer(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, nil)
 }
 
-// reconnectMCPServer 跳过退避立即重连并返回结果.
+// reconnectMCPServer 跳过退避立即重连并返回结果。
 func (h *Handler) reconnectMCPServer(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {

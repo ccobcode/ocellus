@@ -1,7 +1,7 @@
 import type { TKey } from "@/i18n";
 import type { SessionMessage } from "./types";
 
-/** 将容器内 /workspace 路径还原为工作空间相对路径. */
+/** 将容器内 /workspace 路径还原为工作空间相对路径。 */
 export function workspacePath(path: string): string {
     if (path === "/workspace") return "";
     return path.startsWith("/workspace/") ? path.slice("/workspace/".length) : path;
@@ -36,7 +36,7 @@ export const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 const isPrimitive = (v: unknown) => v === null || typeof v !== "object";
 
-/** 生成工具入参单行摘要 (字符串优先, 原始值 key=value, 嵌套对象折叠为 {…}). */
+/** 生成工具入参单行摘要（字符串优先，原始值 key=value，嵌套对象折叠为 {…}）。 */
 export function inputSummary(input: Record<string, unknown>): string {
     const words: string[] = [];
     const pairs: string[] = [];
@@ -50,7 +50,7 @@ export function inputSummary(input: Record<string, unknown>): string {
     return [...words, ...pairs].join(" · ");
 }
 
-/** 仅含原始值及原始值数组时返回 true; 含嵌套对象时展开卡片需附完整入参. */
+/** 仅含原始值及原始值数组时返回 true；含嵌套对象时展开卡片需附完整入参。 */
 export const inputFitsSummary = (input: Record<string, unknown>) =>
     Object.values(input).every((v) => isPrimitive(v) || (Array.isArray(v) && v.every(isPrimitive)));
 
@@ -60,7 +60,7 @@ export function toolCounts(names: string[]): { name: string; count: number }[] {
     return [...counts].map(([name, count]) => ({ name, count }));
 }
 
-/** 不落库的执行提示记录, 锚定在到达时最新消息 seq 之后. */
+/** 不落库的执行提示记录，锚定在到达时最新消息 seq 之后。 */
 export interface BlockedNote {
     id: number;
     afterSeq: number;
@@ -73,13 +73,13 @@ export interface LiveText {
     thinking: string;
 }
 
-/** 当前流式回复进度 (落库后清空); 独立于 LiveText 以隔离工具入参增量. */
+/** 当前流式回复进度（落库后清空）；独立于 LiveText 以隔离工具入参增量。 */
 export interface StreamProgress {
     tool: string;
     tokens: number;
 }
 
-/** 流式阶段按字符粗估输出 token (ASCII ~0.25/字, 非 ASCII ~0.7/字). */
+/** 流式阶段按字符粗估输出 token（ASCII ~0.25/字，非 ASCII ~0.7/字）。 */
 export function estimateTokens(text: string): number {
     let ascii = 0;
     let other = 0;
@@ -99,7 +99,7 @@ export function roundOutputTokens(messages: SessionMessage[], round: number): nu
     return n;
 }
 
-/** 按 seq 插入或覆盖消息 (用于重放去重与重启后补齐工具结果). */
+/** 按 seq 插入或覆盖消息（用于重放去重与重启后补齐工具结果）。 */
 export function insertBySeq(list: SessionMessage[], m: SessionMessage): SessionMessage[] {
     const last = list[list.length - 1];
     if (!last || m.seq > last.seq) return [...list, m];

@@ -1,10 +1,10 @@
-/** 升序不重叠已加载 seq 闭区间集合, 用于分页拼接与空缺补齐. */
+/** 升序不重叠已加载 seq 闭区间集合，用于分页拼接与空缺补齐。 */
 export interface Span {
     lo: number;
     hi: number;
 }
 
-/** 区间空缺 (开区间, 不含 after 与 before). */
+/** 区间空缺（开区间，不含 after 与 before）。 */
 export interface Gap {
     after: number;
     before: number;

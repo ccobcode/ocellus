@@ -26,10 +26,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// nodeClaimPoll 是长轮询重领间隔, 用于捕获租约过期回到队列的任务.
+// nodeClaimPoll 是长轮询重领间隔，用于捕获租约过期回到队列的任务。
 const nodeClaimPoll = 2 * time.Second
 
-// nodeAPI 判定路径是否走节点令牌鉴权 (install.sh 免鉴权) 而跳过控制台登录鉴权.
+// nodeAPI 判定路径是否走节点令牌鉴权（install.sh 免鉴权）而跳过控制台登录鉴权。
 func nodeAPI(path string) bool {
 	return path == "/api/v1/nodes/install.sh" ||
 		path == "/api/v1/nodes/claim" ||
@@ -40,12 +40,12 @@ func nodeAPI(path string) bool {
 		strings.HasPrefix(path, "/api/v1/nodes/probes/")
 }
 
-// nodeAuth 校验节点令牌与协议版本 (不匹配返回 426 并记录节点版本), 响应头附带中心分发版本.
+// nodeAuth 校验节点令牌与协议版本（不匹配返回 426 并记录节点版本），响应头附带中心分发版本。
 func nodeAuth(d Deps, h func(http.ResponseWriter, *http.Request, node.Node)) http.HandlerFunc {
 	return nodeAuthWith(d, true, h)
 }
 
-// nodeAuthWith 在 protocol 为假时跳过协议版本检查 (供自动更新下载二进制).
+// nodeAuthWith 在 protocol 为假时跳过协议版本检查（供自动更新下载二进制）。
 func nodeAuthWith(d Deps, protocol bool, h func(http.ResponseWriter, *http.Request, node.Node)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		n, err := d.Nodes.Authenticate(r.Context(), auth.BearerFromHeader(r.Header))
@@ -113,7 +113,7 @@ func claimBoth(ctx context.Context, d Deps, n node.Node, limit int, wait time.Du
 	deadline := time.NewTimer(wait)
 	defer deadline.Stop()
 	for {
-		// 每次领取前重读节点状态, 捕获长轮询期间的吊销与平面变更.
+		// 每次领取前重读节点状态，捕获长轮询期间的吊销与平面变更。
 		cur, err := d.Nodes.Get(ctx, n.ID)
 		if err != nil {
 			return nil, nil, err
@@ -164,7 +164,7 @@ func releaseClaimed(ctx context.Context, d Deps, nodeID int64, taskIDs []int64, 
 	}
 }
 
-// wireTask 装配下发给节点的测绘任务 (平面键, 路由跳板与域名排除规则); 任一项读取失败则拒绝下发.
+// wireTask 装配下发给节点的测绘任务（平面键，路由跳板与域名排除规则）；任一项读取失败则拒绝下发。
 func wireTask(ctx context.Context, d Deps, t survey.Task, netKeys map[int64]string) (nodeapi.Task, error) {
 	out := nodeapi.Task{ID: t.ID, Kind: t.Kind, Payload: t.Payload, Attempts: t.Attempts, NetworkID: max(t.NetworkID, asset.PublicNetworkID)}
 	key, ok := netKeys[out.NetworkID]
@@ -178,7 +178,7 @@ func wireTask(ctx context.Context, d Deps, t survey.Task, netKeys map[int64]stri
 	}
 	out.NetworkKey = key
 	if t.AssignedNodeID != nil {
-		// 仅使用领取期重算的原始点链 RawRoute, 已存储的 Route 经口令脱敏无法用于拨号.
+		// 仅使用领取期重算的原始点链 RawRoute，已存储的 Route 经口令脱敏无法用于拨号。
 		raw := t.RawRoute
 		if len(raw) == 0 && len(t.Route) > 0 && string(t.Route) != "[]" {
 			return out, errors.New("the route was not recomputed at the claim")
@@ -214,7 +214,7 @@ func nodeView(w http.ResponseWriter, r *http.Request, d Deps, n node.Node) (wiri
 	return views[0], true
 }
 
-// mountNodes 挂载节点控制台接口与节点执行接口 (见 @docs/internals/node.md#节点接口).
+// mountNodes 挂载节点控制台接口与节点执行接口（见 @docs/internals/node.md#节点接口）。
 func mountNodes(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /api/v1/nodes", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
@@ -324,7 +324,7 @@ func mountNodes(mux *http.ServeMux, d Deps) {
 		http.ServeContent(w, r, "", time.Time{}, f)
 	}))
 
-	// 反向隧道按单令牌单实例互斥: 另一在线实例以 409 拒绝.
+	// 反向隧道按单令牌单实例互斥：另一在线实例以 409 拒绝。
 	mux.HandleFunc("GET "+nodeapi.TunnelPath, nodeAuth(d, func(w http.ResponseWriter, r *http.Request, n node.Node) {
 		if err := d.Nodes.Serves(r.Context(), n.ID, r.Header.Get(nodeapi.InstanceHeader)); err != nil {
 			ownStatus.Fail(w, err)
@@ -397,7 +397,7 @@ func mountNodes(mux *http.ServeMux, d Deps) {
 		for _, t := range tasks {
 			wt, err := wireTask(r.Context(), d, t, netKeys)
 			if err != nil && r.Context().Err() == nil {
-				// 装配失败 (跳板缺失或排除规则不可读) 时拒绝下发并计一次失败.
+				// 装配失败（跳板缺失或排除规则不可读）时拒绝下发并计一次失败。
 				slog.Warn("assemble a survey task for the node", "task_id", t.ID, "node_id", n.ID, "err", err)
 				if err := d.Surveys.Fail(r.Context(), n.ID, t.ID, err.Error()); err != nil {
 					slog.Warn("fail an unassembled survey task failed", "task_id", t.ID, "node_id", n.ID, "err", err)

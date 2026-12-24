@@ -1,4 +1,4 @@
-/** 通知去重与批合并纯逻辑 (无浏览器/React 依赖). */
+/** 通知去重与批合并纯逻辑（无浏览器/React 依赖）。 */
 
 export type NotifyKind = "finding";
 
@@ -17,12 +17,12 @@ export type Marker = { at: number };
 const timeOf = (item: NotifyItem) => Date.parse(item.at ?? "") || 0;
 const latest = (items: NotifyItem[]) => items.reduce((max, item) => Math.max(max, timeOf(item)), 0);
 
-/** 首帧对齐本地游标水位 (不触发通知). */
+/** 首帧对齐本地游标水位（不触发通知）。 */
 export function baseline(marker: Marker | null, items: NotifyItem[], now: number): Marker {
     return { at: Math.max(marker?.at ?? 0, latest(items), now) };
 }
 
-/** 筛出晚于游标的新项 (按时间升序) 并推进水位. */
+/** 筛出晚于游标的新项（按时间升序）并推进水位。 */
 export function advance(marker: Marker, items: NotifyItem[]): { fresh: NotifyItem[]; next: Marker } {
     const at = marker.at;
     const fresh = items.filter((item) => timeOf(item) > at).sort((a, b) => timeOf(a) - timeOf(b));
@@ -71,7 +71,7 @@ export interface Coalescer {
     dispose: () => void;
 }
 
-/** 按种类在 wait 毫秒窗口内合并新项后批量投递. */
+/** 按种类在 wait 毫秒窗口内合并新项后批量投递。 */
 export function coalescer(
     wait: number,
     deliver: (kind: NotifyKind, items: NotifyItem[]) => void,

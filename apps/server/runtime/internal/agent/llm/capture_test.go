@@ -16,9 +16,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 失败请求的现场: 最终失败时错误上带着最后一次尝试的请求与响应, 每次尝试的结果, 以及失败的归类.
+// 失败请求的现场：最终失败时错误上带着最后一次尝试的请求与响应，每次尝试的结果，以及失败的归类。
 
-// toolRound 是一段以两个并行工具调用和它们的结果结尾的历史.
+// toolRound 是一段以两个并行工具调用和它们的结果结尾的历史。
 func toolRound() loop.Request {
 	return loop.Request{
 		Profile: loop.Profile{Provider: 7, Model: "m", MaxOutput: 1024},
@@ -48,7 +48,7 @@ func failedRequest(t *testing.T, err error) *loop.FailedRequest {
 	return fr
 }
 
-// 400 不重试: 记下状态码, 供应商的请求 id, 响应体全文, 去掉凭据的请求头; 请求体的 messages 只留最后的工具调用与结果, 其余字段照旧.
+// 400 不重试：记下状态码，供应商的请求 id，响应体全文，去掉凭据的请求头；请求体的 messages 只留最后的工具调用与结果，其余字段照旧。
 func TestARejectedRequestCarriesTheLastExchange(t *testing.T) {
 	for _, format := range formats {
 		t.Run(format, func(t *testing.T) {
@@ -97,7 +97,7 @@ func TestARejectedRequestCarriesTheLastExchange(t *testing.T) {
 			if err := json.Unmarshal(fr.RequestBody, &sent); err != nil {
 				t.Fatalf("请求体仍是 JSON: %v", err)
 			}
-			// Anthropic: 助手的两个工具调用 + 用户的两个结果; OpenAI: 系统, 三条对话被省略, 留下助手的调用和两条 tool 消息.
+			// Anthropic：助手的两个工具调用 + 用户的两个结果；OpenAI：系统，三条对话被省略，留下助手的调用和两条 tool 消息。
 			wantKept, wantOmitted := 2, 3
 			if format == "openai" {
 				wantKept, wantOmitted = 3, 4
@@ -112,7 +112,7 @@ func TestARejectedRequestCarriesTheLastExchange(t *testing.T) {
 	}
 }
 
-// 可重试的失败用尽重试: 每次尝试都记下, 归类为服务端的问题.
+// 可重试的失败用尽重试：每次尝试都记下，归类为服务端的问题。
 func TestRetriesThatRunOutRecordEveryAttempt(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -142,7 +142,7 @@ func TestRetriesThatRunOutRecordEveryAttempt(t *testing.T) {
 	}
 }
 
-// 调用方不要了 (取消): 不是最终失败, 不带现场.
+// 调用方不要了（取消）：不是最终失败，不带现场。
 func TestACancelledCallCarriesNoFailedRequest(t *testing.T) {
 	srv, _ := hangingServer(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -154,13 +154,13 @@ func TestACancelledCallCarriesNoFailedRequest(t *testing.T) {
 	}
 }
 
-// 流到一半停住: 响应体只留末尾, 另记收到的总字节数; 归类为超时.
+// 流到一半停住：响应体只留末尾，另记收到的总字节数；归类为超时。
 func TestAStalledStreamKeepsOnlyTheTailOfTheResponse(t *testing.T) {
 	done := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(http.StatusOK)
-		for i := range 2000 { // SSE 注释, 不产生事件
+		for i := range 2000 { // SSE 注释，不产生事件
 			_, _ = fmt.Fprintf(w, ": padding %04d %s\n", i, strings.Repeat("x", 40))
 		}
 		_, _ = w.Write([]byte(": the end\n"))
@@ -182,7 +182,7 @@ func TestAStalledStreamKeepsOnlyTheTailOfTheResponse(t *testing.T) {
 	}
 }
 
-// 连不上: 没有响应, 归类为网络; 请求照样记下.
+// 连不上：没有响应，归类为网络；请求照样记下。
 func TestAnUnreachableProviderIsANetworkFailure(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	addr := srv.URL
@@ -194,7 +194,7 @@ func TestAnUnreachableProviderIsANetworkFailure(t *testing.T) {
 	}
 }
 
-// 地址里的用户名密码去掉, 凭据类的查询参数只留名字.
+// 地址里的用户名密码去掉，凭据类的查询参数只留名字。
 func TestCleanURLDropsCredentials(t *testing.T) {
 	u, _ := url.Parse("https://user:pass@gw.example.com/v1/messages?api-version=1&key=abc")
 	got := cleanURL(u)

@@ -9,15 +9,15 @@ import { themeInitScript } from "./src/window/lib/theme-script.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const designDir = path.resolve(root, "../../packages/design");
-/** 插件前端的宿主单例 shim (@ocellus/design 的 runtime/ 加上生成的 design.js), 伺服在 /plugin-runtime/*. */
+/** 插件前端的宿主单例 shim（@ocellus/design 的 runtime/ 加上生成的 design.js），伺服在 /plugin-runtime/*. */
 const runtimeDir = path.join(designDir, "runtime");
-/** 构建产物写进安装根的 web/ (开发时安装根是仓库的 deploy/), 后端从这里伺服控制台. */
+/** 构建产物写进安装根的 web/（开发时安装根是仓库的 deploy/），后端从这里伺服控制台。 */
 const outDir = path.resolve(root, "../../deploy/web");
-/** 版本号的唯一来源是仓库根的 package.json (同 Makefile), 构建时写进界面. */
+/** 版本号的唯一来源是仓库根的 package.json（同 Makefile），构建时写进界面。 */
 const { version } = JSON.parse(await readFile(path.join(root, "../../package.json"), "utf8")) as { version: string };
 let building = false;
 
-/** @ocellus/design 的 shim: 导出名取自 src/index.ts 的值导出 (略去 type), 随设计系统同步. */
+/** @ocellus/design 的 shim：导出名取自 src/index.ts 的值导出（略去 type），随设计系统同步。 */
 async function designShim() {
     const index = await readFile(path.join(designDir, "src/index.ts"), "utf8");
     const names = [...index.matchAll(/export\s*\{([^}]*)\}/g)]
@@ -43,7 +43,7 @@ export default defineConfig({
                 building = config.command === "build";
             },
             configureServer(server) {
-                // 控制台的 API 与插件走后端同源, 只有后端入口可用: 横幅打印它, 不打印 Vite 自己的地址.
+                // 控制台的 API 与插件走后端同源，只有后端入口可用：横幅打印它，不打印 Vite 自己的地址。
                 server.printUrls = () => {
                     const env = loadEnv(server.config.mode, path.dirname(outDir), "PUBLIC_LISTEN_ADDR");
                     server.config.logger.info(`  ➜  Ocellus: http://${env.PUBLIC_LISTEN_ADDR || "127.0.0.1:10600"}/`);
@@ -68,7 +68,7 @@ export default defineConfig({
             },
         },
     ],
-    // 与后端, air, motive 共用一个终端, 不清屏.
+    // 与后端，air，motive 共用一个终端，不清屏。
     clearScreen: false,
     build: { outDir, emptyOutDir: true },
     resolve: {

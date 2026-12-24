@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// 第一次建出随机的密钥 (只有本人可读写), 之后每次读到同一份, 不论配置里给了什么.
+// 第一次建出随机的密钥（只有本人可读写），之后每次读到同一份，不论配置里给了什么。
 func TestLoadSecretsCreatesOnceAndKeepsThem(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "home") // 运行时目录还没建
 	first, err := LoadSecrets(dir, Secrets{})
@@ -38,7 +38,7 @@ func TestLoadSecretsCreatesOnceAndKeepsThem(t *testing.T) {
 	}
 }
 
-// 还没有 secret.json 时, 种子里给了的密钥照用并存下.
+// 还没有 secret.json 时，种子里给了的密钥照用并存下。
 func TestLoadSecretsStartsFromTheSeed(t *testing.T) {
 	dir := t.TempDir()
 	s, err := LoadSecrets(dir, Secrets{AuthSecret: "env-secret", AgentSecretKey: "env-agent-key"})
@@ -58,7 +58,7 @@ func TestLoadSecretsStartsFromTheSeed(t *testing.T) {
 	}
 }
 
-// 内容不全或不是 JSON 时拒绝, 不另生成一份盖掉它.
+// 内容不全或不是 JSON 时拒绝，不另生成一份盖掉它。
 func TestLoadSecretsRejectsABrokenFile(t *testing.T) {
 	for _, content := range []string{`{}`, `{"auth_secret": " "}`, `not json`} {
 		dir := t.TempDir()
@@ -75,7 +75,7 @@ func TestLoadSecretsRejectsABrokenFile(t *testing.T) {
 	}
 }
 
-// 同一个运行时目录同时只有一个进程: 锁被占着时等, 等的时候可以取消; 对方放锁之后拿得到.
+// 同一个运行时目录同时只有一个进程：锁被占着时等，等的时候可以取消；对方放锁之后拿得到。
 func TestLockKeepsOneProcessPerHome(t *testing.T) {
 	dir := t.TempDir()
 	first, err := Lock(context.Background(), dir, 10*time.Millisecond)

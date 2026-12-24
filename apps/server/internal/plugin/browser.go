@@ -61,7 +61,7 @@ type browserExportIn struct {
 	TargetPath       string `json:"target_path" jsonschema:"Workspace file path to write the Netscape cookie jar"`
 }
 
-// browserTools 构造 ocellus__browser_* 工具: 仅 browser_list 标 ReadOnly 进入普通会话, 写工具由团队模板授予.
+// browserTools 构造 ocellus__browser_* 工具：仅 browser_list 标 ReadOnly 进入普通会话，写工具由团队模板授予。
 func (p *Plugin) browserTools() map[string]rt.ToolDef {
 	return map[string]rt.ToolDef{
 		"browser_open":      p.browserOpenTool(),

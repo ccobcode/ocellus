@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// 调用的形状: 注释, JSX 属性, startsWith 的前缀, AGENT 的定义不算; 方法按所在的调用认; 常量展开; 查询串与后缀丢弃.
+// 调用的形状：注释，JSX 属性，startsWith 的前缀，AGENT 的定义不算；方法按所在的调用认；常量展开；查询串与后缀丢弃。
 func TestScanSource(t *testing.T) {
 	const src = "" +
 		"// GET /api/v1/commented/out\n" +
@@ -41,14 +41,14 @@ func TestScanSource(t *testing.T) {
 		" /api/v1/tasks",
 		"DELETE /api/v1/agent/plugins/{}",
 	}
-	// base 的定义行本身也是一处 (方法不明) 路径.
+	// base 的定义行本身也是一处（方法不明）路径。
 	want = append([]string{" /api/v1/agent/workspaces/{}/goals"}, want...)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("识别结果不对:\n got:\n  %s\nwant:\n  %s", strings.Join(got, "\n  "), strings.Join(want, "\n  "))
 	}
 }
 
-// 文档常量 (名字以 DOC 结尾的模板字符串, 带转义的反引号) 里写到的接口不是调用; 后面的调用照常识别, 行号不变.
+// 文档常量（名字以 DOC 结尾的模板字符串，带转义的反引号）里写到的接口不是调用；后面的调用照常识别，行号不变。
 func TestScanSkipsDocConstants(t *testing.T) {
 	const src = "" +
 		"const DEV_DOC = `# 写一个插件\n" +
@@ -66,7 +66,7 @@ func TestScanSkipsDocConstants(t *testing.T) {
 	}
 }
 
-// 真实的 apps/web/src 要扫到足够多的调用, 五种方法都认得出: 扫描根或识别写坏了, 路由测试就是空转.
+// 真实的 apps/web/src 要扫到足够多的调用，五种方法都认得出：扫描根或识别写坏了，路由测试就是空转。
 func TestScanFindsTheConsoleCalls(t *testing.T) {
 	calls, err := Scan(filepath.Join("..", "..", "..", "..", "web", "src"))
 	if err != nil {

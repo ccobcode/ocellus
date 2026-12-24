@@ -1,6 +1,6 @@
 import { REFERENCE_DIRECTIONS } from "../../src/graph-contract.js";
 import { walkGraph } from "../../src/graph-walk.js";
-// 关联链视图模型 (纯函数, 面板与 3D 场景共用): 边方向与存储关系一致 (source → target), 来源与用途高亮沿同向传播.
+// 关联链视图模型（纯函数、面板与 3D 场景共用）：边方向与存储关系一致（source → target），来源与用途高亮沿同向传播。
 import { labels, t } from "./i18n.js";
 
 export const MAIN_RELATIONS = new Set([
@@ -15,10 +15,10 @@ export const MAIN_RELATIONS = new Set([
     "supersedes",
     "concludes",
 ]);
-/** 主图默认显示的种类; 其余 (日志, 资源, 审查) 按需展开. */
+/** 主图默认显示的种类；其余（日志，资源，审查）按需展开。 */
 export const MAIN_NODE_KINDS = new Set(["host", "asset", "goal", "hypothesis", "task", "library", "finding", "digest"]);
 
-/** GraphScene 3D 场景配置 (几何体, 半径, 边弹簧 [理想长度, 刚度], 车道锚点种类与色调 token). */
+/** GraphScene 3D 场景配置（几何体，半径，边弹簧 [理想长度，刚度]，车道锚点种类与色调 token）。 */
 export const SCENE_CONFIG = {
     shapes: {
         host: ["cylinder", 15, 15, 34, 6],
@@ -64,9 +64,9 @@ export const SCENE_CONFIG = {
 
 export const nodeKey = (kind, id) => `${kind}:${id}`;
 
-/** 引用类关系 (以虚线渲染, 区别于主干实线). */
+/** 引用类关系（以虚线渲染，区别于主干实线）。 */
 export const REFERENCE_RELS = new Set(["basis", "blocked_by", "targets", "context", "asset_ref"]);
-/** 按存储方向归类入出边, 并按共享图契约 (REFERENCE_DIRECTIONS) 归类引用与被引用. */
+/** 按存储方向归类入出边，并按共享图契约（REFERENCE_DIRECTIONS）归类引用与被引用。 */
 export function connectionsByFlow(id, edges) {
     const sources = [],
         uses = [],
@@ -89,10 +89,10 @@ export function connectionsByFlow(id, edges) {
     return { sources, uses, references, referencedBy };
 }
 
-/** Automator 登记的系统任务 (默认隐藏, 随 goal_review 类别一并展开). */
+/** Automator 登记的系统任务（默认隐藏，随 goal_review 类别一并展开）。 */
 export const isSystemTask = (node) => node?.kind === "task" && node.created_by?.kind === "automator";
 
-/** 筛选可见主图子图 (主干种类 + 展开种类 + 两端可见的主干边). */
+/** 筛选可见主图子图（主干种类 + 展开种类 + 两端可见的主干边）。 */
 export function selectGraph(data, { expandedKinds = new Set() } = {}) {
     const visibleKinds = new Set([...MAIN_NODE_KINDS, ...expandedKinds]);
     const showSystem = expandedKinds.has("goal_review");
@@ -112,7 +112,7 @@ export function selectGraph(data, { expandedKinds = new Set() } = {}) {
 const syncState = (node) => node.state ?? "";
 const createdOf = (node) => node.created_at ?? node.meta?.createdAt ?? 0;
 
-/** 对比两次同步的节点快照 (prev 为 null 时仅建快照, 零增量). */
+/** 对比两次同步的节点快照（prev 为 null 时仅建快照，零增量）。 */
 export function graphChanges(prev, nodes) {
     const added = [];
     let changed = 0;
@@ -123,7 +123,7 @@ export function graphChanges(prev, nodes) {
         }
     return { added, changed, snapshot: new Map((nodes ?? []).map((node) => [node.id, syncState(node)])) };
 }
-/** 累计增量提示并挑选定位目标 (主图默认显示的节点优先于辅助种类). */
+/** 累计增量提示并挑选定位目标（主图默认显示的节点优先于辅助种类）。 */
 export function mergeChanges(pill, { added, changed }) {
     if (!added.length && !changed) return pill;
     const counts = new Map(pill?.counts ?? []);
@@ -159,13 +159,13 @@ export const traceLabel = (kind) => TRACE_LABEL[kind] ?? t("trace.other");
 
 export const DASHED_RELS = new Set(["basis", "blocked_by", "targets", "context", "asset_ref"]);
 const DRAWN_REVERSED = new Set();
-/** 默认常驻显示的虚线: targets, asset_ref 及任务/发现的 basis; 其余虚线在选中时显示. */
+/** 默认常驻显示的虚线：targets，asset_ref 及任务/发现的 basis；其余虚线在选中时显示。 */
 const drawnByDefault = (edge) =>
     edge.rel === "targets" ||
     edge.rel === "asset_ref" ||
     (edge.rel === "basis" && (edge.source_node_type === "task" || edge.source_node_type === "finding"));
 
-/** 生成两端可见的引用虚线列表 (方向与存储一致, always 标明默认常驻显示). */
+/** 生成两端可见的引用虚线列表（方向与存储一致，always 标明默认常驻显示）。 */
 export function referenceLinks(edges, visibleKeys) {
     const links = (edges ?? [])
         .filter((edge) => DASHED_RELS.has(edge.rel))
@@ -184,7 +184,7 @@ export function referenceLinks(edges, visibleKeys) {
     return links.filter((link) => visibleKeys.has(link.source) && visibleKeys.has(link.target));
 }
 
-/** 沿边方向独立遍历来源 (in_depth) 与用途 (out_depth), 返回高亮节点集与连接集. */
+/** 沿边方向独立遍历来源（in_depth）与用途（out_depth），返回高亮节点集与连接集。 */
 export function highlightByFlow(keys, links, rootKey, { dir = "both", depth = "1", in_depth, out_depth } = {}) {
     const d = (value) => (value === "all" ? Infinity : Number(value));
     const { selected, before, after } = walkGraph(
@@ -203,7 +203,7 @@ export function highlightByFlow(keys, links, rootKey, { dir = "both", depth = "1
 }
 
 export const metaReferences = () => [];
-/** 收集两端可见的引用弱弹簧 (targets 仅限指向假设). */
+/** 收集两端可见的引用弱弹簧（targets 仅限指向假设）。 */
 export function referenceSprings(edges, nodes, visibleKeys) {
     const keyOf = new Map((nodes ?? []).map((node) => [node.id, nodeKey(node.kind, node.id)]));
     const pairs = (edges ?? [])
@@ -222,7 +222,7 @@ export function referenceSprings(edges, nodes, visibleKeys) {
         .map(([source, target]) => ({ source, target }));
 }
 
-/** 选取 Graph 默认聚焦目标: 优先最新进行中 (open) 目标, 否则最新目标. */
+/** 选取 Graph 默认聚焦目标：优先最新进行中（open）目标，否则最新目标。 */
 export function defaultFocusGoal(m) {
     let open = null;
     let any = null;

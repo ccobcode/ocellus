@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// 续跑时从最近一条摘要起截取历史, 摘要之前的 system / developer 指令按原顺序留在摘要前面.
+// 续跑时从最近一条摘要起截取历史，摘要之前的 system / developer 指令按原顺序留在摘要前面。
 func TestSinceCompactionKeepsInstructions(t *testing.T) {
 	msg := func(role, text string) Message { return Message{Role: role, Parts: []Part{{Type: "text", Text: text}}} }
 	summary := Message{Role: "user", Parts: []Part{{Type: "compaction", Summary: "s"}}}
@@ -25,8 +25,8 @@ func TestSinceCompactionKeepsInstructions(t *testing.T) {
 	}
 }
 
-// 上下文的大小是最近一条带用量的回复的 input+output 加上之后各条消息的估算; 没有带用量的回复时全量估算, 连同系统提示与工具定义.
-// 图片每张按一份估, 知道页数的 PDF 按页估.
+// 上下文的大小是最近一条带用量的回复的 input+output 加上之后各条消息的估算；没有带用量的回复时全量估算，连同系统提示与工具定义。
+// 图片每张按一份估，知道页数的 PDF 按页估。
 func TestContextTokens(t *testing.T) {
 	spec := Spec{System: []string{strings.Repeat("s", 300)}, Tools: []Tool{{Name: "T", Description: strings.Repeat("d", 299)}}}
 	user := Message{Role: "user", Parts: []Part{{Type: "text", Text: strings.Repeat("u", 600)}}}
@@ -53,7 +53,7 @@ func TestContextTokens(t *testing.T) {
 	}
 }
 
-// 一批大的工具结果在发给模型之前就触发压缩: 上次的用量加上新结果的估算越过了阈值.
+// 一批大的工具结果在发给模型之前就触发压缩：上次的用量加上新结果的估算越过了阈值。
 func TestABatchOfLargeResultsIsCompactedBeforeItIsSent(t *testing.T) {
 	m := &script{fn: func(req Request, n int) (Reply, error) {
 		switch {
@@ -75,7 +75,7 @@ func TestABatchOfLargeResultsIsCompactedBeforeItIsSent(t *testing.T) {
 	}
 }
 
-// 不报用量的供应商照样会压缩: 全量估算越过阈值.
+// 不报用量的供应商照样会压缩：全量估算越过阈值。
 func TestAProviderWithoutUsageIsStillCompacted(t *testing.T) {
 	m := &script{fn: func(req Request, n int) (Reply, error) {
 		switch {

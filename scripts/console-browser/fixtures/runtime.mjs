@@ -559,7 +559,7 @@ export const historyPage = (q) => {
     const before = q.has("before") ? Number(q.get("before")) : Infinity;
     return historyMessages.filter((msg) => msg.seq < before).slice(-n);
 };
-/** 一页历史 (同 GET /sessions/{id}/messages): 消息, 会话的工作空间与引用. */
+/** 一页历史（同 GET /sessions/{id}/messages）：消息，会话的工作空间与引用。 */
 export const page = (msgs) => ({ messages: msgs, workspace_id: 101, refs: {} });
 // The fallback session's failed requests: Relay A's under the reply that replaced it, Relay B's and Relay C's under the error
 export const fallbackFailed = [

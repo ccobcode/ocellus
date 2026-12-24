@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "sonner";
 import { StatusGlyph } from "../components/bits.js";
 import { useDesignT } from "../provider.js";
 
-/** 右上角固定浮动通知容器 (样式见 styles/base.css 的 .toast-region). */
+/** 右上角固定浮动通知容器（样式见 styles/base.css 的 .toast-region）。 */
 export function Toaster({ dark }: { dark: boolean }) {
     const t = useDesignT();
     const button =

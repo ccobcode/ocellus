@@ -1,4 +1,4 @@
-// Package question 定义 AskUserQuestion 工具的提问, 回答与状态契约.
+// Package question 定义 AskUserQuestion 工具的提问，回答与状态契约。
 package question
 
 import (

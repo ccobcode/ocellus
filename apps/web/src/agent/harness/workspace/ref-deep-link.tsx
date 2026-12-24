@@ -7,7 +7,7 @@ import { mentionTab } from "./mention-views";
 import { useMentionViews } from "./plugin-mention-tag";
 import { useOpenInWorkspace } from "@/window";
 
-/** 构造带 ?ref= 深链参数的工作空间地址. */
+/** 构造带 ?ref= 深链参数的工作空间地址。 */
 export function refHref(workspaceID: number, kind: string, key: string, title = ""): string {
     const sp = new URLSearchParams({ ref: `${kind}:${key}` });
     if (title) sp.set("title", title);
@@ -22,7 +22,7 @@ export function useOpenRef(): (workspaceID: number, kind: string, key: string, t
     );
 }
 
-/** 消费 ?ref=<kind>:<key> 查询参数在右侧文件区打开插件标签, 识别成功后再清除参数. */
+/** 消费 ?ref=<kind>:<key> 查询参数在右侧文件区打开插件标签，识别成功后再清除参数。 */
 export function RefDeepLink() {
     const router = useRouter();
     const open = useOpenInWorkspace();

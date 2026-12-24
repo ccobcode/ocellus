@@ -1,4 +1,4 @@
-/** editor 领域 (文件, 编辑器, 源代码管理, 终端, 内置浏览器) 的英文词条 (见 i18n/en.ts): 组装根 (app/messages.ts) 合进整张词表. */
+/** editor 领域（文件，编辑器，源代码管理，终端，内置浏览器）的英文词条（见 i18n/en.ts）：组装根（app/messages.ts）合进整张词表。 */
 export const editorEn = {
     "files.show": "Show files",
     "files.hide": "Hide files",

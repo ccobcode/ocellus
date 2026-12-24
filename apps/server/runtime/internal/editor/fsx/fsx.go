@@ -1,5 +1,5 @@
-// Package fsx 封装目录受限文件访问: 每次 I/O 经 os.Root 实时强制根目录边界, 拒绝越界与符号链接逃逸.
-// 跨根路径归属由 Reach 统一解析, 供文件工具, 控制台文件区与插件复用.
+// Package fsx 封装目录受限文件访问：每次 I/O 经 os.Root 实时强制根目录边界，拒绝越界与符号链接逃逸。
+// 跨根路径归属由 Reach 统一解析，供文件工具，控制台文件区与插件复用。
 package fsx
 
 import (
@@ -29,21 +29,21 @@ import (
 
 const (
 	MaxFile      = 10 << 20 // Read 与 Edit 能处理的最大文件
-	ReadLines    = 2000     // Read 缺省读的行数 (同 Claude Code)
+	ReadLines    = 2000     // Read 缺省读的行数（同 Claude Code）
 	MaxLine      = 2000     // 单行超过就截断
 	MaxList      = 500      // List 一次最多列多少项
 	MaxGlob      = 200      // glob 最多返回多少条
 	MaxScan      = 20_000   // glob / grep 最多检查多少个文件
 	MaxGrepFile  = 2 << 20  // 更大的文件 grep 跳过
-	MaxGrepLines = 20_000   // grep 的 content 模式最多收多少行 (命中行与上下文行)
-	MaxImage     = 5 << 20  // 图片 (界面显示, 也是交给模型的单张上限)
+	MaxGrepLines = 20_000   // grep 的 content 模式最多收多少行（命中行与上下文行）
+	MaxImage     = 5 << 20  // 图片（界面显示，也是交给模型的单张上限）
 	MaxPDF       = 20 << 20 // 交给模型的单份 PDF
 	MaxPreview   = 1 << 20
 	MaxUpload    = 25 << 20
-	MaxDownload  = 100 << 20 // 控制台下载的单个文件 (整个读进内存再交出去)
+	MaxDownload  = 100 << 20 // 控制台下载的单个文件（整个读进内存再交出去）
 )
 
-// ErrOutside 表示路径越出当前 Root (直接操作 Root 或符号链接逃逸时触发).
+// ErrOutside 表示路径越出当前 Root（直接操作 Root 或符号链接逃逸时触发）。
 var ErrOutside = errors.New("the path is outside its directory")
 
 var ErrNotExist = errors.New("file does not exist")
@@ -90,10 +90,10 @@ func New(dir string) (*Root, error) {
 	return &Root{Dir: real}, nil
 }
 
-// open 每次按需打开目录根, 避免目录重建后长期句柄仍指向已删除的旧目录.
+// open 每次按需打开目录根，避免目录重建后长期句柄仍指向已删除的旧目录。
 func (r *Root) open() (*os.Root, error) { return os.OpenRoot(r.Dir) }
 
-// clean 将相对路径, 盘符前导斜杠与当前根内绝对路径规整为根相对路径; 空串表示根目录.
+// clean 将相对路径，盘符前导斜杠与当前根内绝对路径规整为根相对路径；空串表示根目录。
 func (r *Root) clean(rel string) string {
 	rel = filepath.ToSlash(strings.TrimSpace(rel))
 	rel = strings.TrimPrefix(rel, "./")
@@ -111,7 +111,7 @@ func (r *Root) clean(rel string) string {
 	return rel
 }
 
-// Resolve 词法规整路径为根内相对路径 ("." 为根), 越界返回 ErrOutside; 符号链接逃逸由每次 os.Root I/O 拦截.
+// Resolve 词法规整路径为根内相对路径（"." 为根），越界返回 ErrOutside；符号链接逃逸由每次 os.Root I/O 拦截。
 func (r *Root) Resolve(rel string) (string, error) {
 	rel = r.clean(rel)
 	if filepath.IsAbs(rel) || strings.HasPrefix(rel, "/") {
@@ -124,7 +124,7 @@ func (r *Root) Resolve(rel string) (string, error) {
 	return p, nil
 }
 
-// resolveWritable 解析可写路径并拒绝根目录本身; 路径符号链接在写入时逐段 O_NOFOLLOW 拦截.
+// resolveWritable 解析可写路径并拒绝根目录本身；路径符号链接在写入时逐段 O_NOFOLLOW 拦截。
 func (r *Root) resolveWritable(rel string) (string, error) {
 	p, err := r.Resolve(rel)
 	if err != nil {
@@ -167,7 +167,7 @@ func (r *Root) writing(rel string, fn func(rt *os.Root, p string) error) error {
 	return fn(rt, p)
 }
 
-// mapErr 将 os.Root 越界错误统一映射为 ErrOutside.
+// mapErr 将 os.Root 越界错误统一映射为 ErrOutside。
 func mapErr(err error) error {
 	if err != nil && strings.Contains(err.Error(), "path escapes from parent") {
 		return ErrOutside
@@ -207,7 +207,7 @@ func (r *Root) List(rel string) ([]Entry, error) {
 			continue
 		}
 		full := path.Join(p, it.Name())
-		st, err := rt.Stat(full) // 仅跟随根内符号链接, 越界链接忽略
+		st, err := rt.Stat(full) // 仅跟随根内符号链接，越界链接忽略
 		if err != nil {
 			continue
 		}
@@ -234,7 +234,7 @@ func relPath(p string) string {
 	return p
 }
 
-// openRegular 先 Stat 过滤非普通文件 (避免打开设备文件引发副作用), 再非阻塞打开并以 fstat 复核类型.
+// openRegular 先 Stat 过滤非普通文件（避免打开设备文件引发副作用），再非阻塞打开并以 fstat 复核类型。
 func openRegular(rt *os.Root, p string) (*os.File, fs.FileInfo, error) {
 	pre, err := rt.Stat(p)
 	if err != nil {
@@ -266,7 +266,7 @@ func openRegular(rt *os.Root, p string) (*os.File, fs.FileInfo, error) {
 	return f, st, nil
 }
 
-// openDir 以 O_DIRECTORY|O_NONBLOCK 打开目录并用 fstat 复核, 防止被替换为命名管道阻塞.
+// openDir 以 O_DIRECTORY|O_NONBLOCK 打开目录并用 fstat 复核，防止被替换为命名管道阻塞。
 func openDir(rt *os.Root, p string) (*os.File, error) {
 	f, err := rt.OpenFile(p, os.O_RDONLY|oDirectory|oNonblock, 0)
 	if err != nil {
@@ -280,7 +280,7 @@ func openDir(rt *os.Root, p string) (*os.File, error) {
 	return f, nil
 }
 
-// rewrite 打开原文件供 next 计算新内容, 关闭旧句柄 (兼容 Windows 覆盖重命名) 后经 replace 原子替换.
+// rewrite 打开原文件供 next 计算新内容，关闭旧句柄（兼容 Windows 覆盖重命名）后经 replace 原子替换。
 func rewrite(rt *os.Root, p string, create bool, next func(old *os.File) ([]byte, error)) error {
 	dir, name, old, err := openTarget(rt, p, create)
 	if err != nil {
@@ -304,7 +304,7 @@ func rewrite(rt *os.Root, p string, create bool, next func(old *os.File) ([]byte
 	return replace(dir, name, st, data)
 }
 
-// replace 在父目录内经独占临时文件写入, Sync, 校验目标未变更后原子 renameat 覆盖, 失败清理临时文件.
+// replace 在父目录内经独占临时文件写入，Sync，校验目标未变更后原子 renameat 覆盖，失败清理临时文件。
 func replace(dir *dirHandle, name string, old fs.FileInfo, data []byte) error {
 	perm := fs.FileMode(0o644)
 	if old != nil {
@@ -355,14 +355,14 @@ func readLimited(f *os.File, limit int64) ([]byte, error) {
 	return data, nil
 }
 
-// Sum 为文件整份内容的 SHA-256 摘要, 供先读后写校验.
+// Sum 为文件整份内容的 SHA-256 摘要，供先读后写校验。
 type Sum [sha256.Size]byte
 
 func SumOf(data []byte) Sum { return sha256.Sum256(data) }
 
 func (s Sum) Hex() string { return hex.EncodeToString(s[:]) }
 
-// Read 按行区间 (offset 从 1 计, 缺省 ReadLines) 与字符预算读取文本并返回全文摘要, 超长行截断至 MaxLine.
+// Read 按行区间（offset 从 1 计，缺省 ReadLines）与字符预算读取文本并返回全文摘要，超长行截断至 MaxLine。
 func (r *Root) Read(rel string, offset, limit, budget int) (string, Sum, error) {
 	var data []byte
 	err := r.reading(rel, func(_ string, f *os.File, st fs.FileInfo) (err error) {
@@ -417,7 +417,7 @@ func (r *Root) Read(rel string, offset, limit, budget int) (string, Sum, error) 
 	return b.String(), sum, nil
 }
 
-// ReadAll 读取完整文本供预览 (上限 MaxPreview), 二进制文件返回空文本与大小.
+// ReadAll 读取完整文本供预览（上限 MaxPreview），二进制文件返回空文本与大小。
 func (r *Root) ReadAll(rel string) (string, int64, error) {
 	var text string
 	var size int64
@@ -457,7 +457,7 @@ func (r *Root) ReadBytes(rel string, limit int64) (data []byte, err error) {
 	return data, err
 }
 
-// ReadRange 自 offset 读取至多 limit 字节并报告是否仍有剩余.
+// ReadRange 自 offset 读取至多 limit 字节并报告是否仍有剩余。
 func (r *Root) ReadRange(rel string, offset, limit int64) ([]byte, bool, error) {
 	var data []byte
 	err := r.reading(rel, func(_ string, f *os.File, _ fs.FileInfo) (err error) {
@@ -475,14 +475,14 @@ func (r *Root) ReadRange(rel string, offset, limit int64) ([]byte, bool, error) 
 
 func (r *Root) Write(rel, content string) error { return r.WriteFile(rel, []byte(content)) }
 
-// WriteFile 原子覆盖写入文件并自动创建父目录.
+// WriteFile 原子覆盖写入文件并自动创建父目录。
 func (r *Root) WriteFile(rel string, data []byte) error {
 	return r.writing(rel, func(rt *os.Root, p string) error {
 		return rewrite(rt, p, true, func(*os.File) ([]byte, error) { return data, nil })
 	})
 }
 
-// OpenAppend 逐段 O_NOFOLLOW 打开普通文件追加写入, 拒绝多硬链接文件以防写穿其他路径.
+// OpenAppend 逐段 O_NOFOLLOW 打开普通文件追加写入，拒绝多硬链接文件以防写穿其他路径。
 func (r *Root) OpenAppend(rel string) (io.WriteCloser, error) {
 	var f *os.File
 	err := r.writing(rel, func(rt *os.Root, p string) (err error) {
@@ -525,7 +525,7 @@ func (r *Root) Move(from, to string) error {
 	})
 }
 
-// afterWriteCheck 为测试接缝, 用于在路径检查与实际操作之间注入符号链接替换.
+// afterWriteCheck 为测试接缝，用于在路径检查与实际操作之间注入符号链接替换。
 var afterWriteCheck func()
 
 func (r *Root) Delete(rel string) error {
@@ -537,7 +537,7 @@ func (r *Root) Delete(rel string) error {
 	})
 }
 
-// Rewrite 读取原内容 (上限 MaxFile) 交给 fn 计算并原子替换, 并发替换时报错.
+// Rewrite 读取原内容（上限 MaxFile）交给 fn 计算并原子替换，并发替换时报错。
 func (r *Root) Rewrite(rel string, create bool, fn func(old []byte, existed bool) ([]byte, error)) error {
 	return r.writing(rel, func(rt *os.Root, p string) error {
 		return rewrite(rt, p, create, func(f *os.File) ([]byte, error) {
@@ -553,7 +553,7 @@ func (r *Root) Rewrite(rel string, create bool, fn func(old []byte, existed bool
 	})
 }
 
-// Glob 按 globMatcher 匹配文件并按修改时间降序返回 (上限 MaxGlob), 返回截断提示; rel 指向单文件时仅匹配该文件.
+// Glob 按 globMatcher 匹配文件并按修改时间降序返回（上限 MaxGlob），返回截断提示；rel 指向单文件时仅匹配该文件。
 func (r *Root) Glob(ctx context.Context, pattern, rel string, gitignore bool) ([]Entry, string, error) {
 	match, err := globMatcher("pattern", pattern)
 	if err != nil {
@@ -568,7 +568,7 @@ func (r *Root) Glob(ctx context.Context, pattern, rel string, gitignore bool) ([
 		return nil, "", err
 	}
 	defer rt.Close()
-	// 单文件直接匹配, 避免目录遍历器忽略非目录起点
+	// 单文件直接匹配，避免目录遍历器忽略非目录起点
 	if st, statErr := rt.Stat(base); statErr == nil && !st.IsDir() {
 		return globOneFile(rt, base, match)
 	}
@@ -583,7 +583,7 @@ func (r *Root) Glob(ctx context.Context, pattern, rel string, gitignore bool) ([
 		if !match(under(base, p)) {
 			return nil
 		}
-		size, regular := s.statEntry(d, p, e) // 符号链接按目标统计, 越界项跳过
+		size, regular := s.statEntry(d, p, e) // 符号链接按目标统计，越界项跳过
 		if !regular {
 			return nil
 		}
@@ -609,7 +609,7 @@ func (r *Root) Glob(ctx context.Context, pattern, rel string, gitignore bool) ([
 	return out, s.notice(), nil
 }
 
-// globMatcher 编译 doublestar 模式: 不含 "/" 匹配文件名, 含 "/" 匹配相对起点路径.
+// globMatcher 编译 doublestar 模式：不含 "/" 匹配文件名，含 "/" 匹配相对起点路径。
 func globMatcher(what, pattern string) (func(rel string) bool, error) {
 	pattern = filepath.ToSlash(pattern)
 	if !doublestar.ValidatePattern(pattern) {
@@ -641,5 +641,5 @@ func globOneFile(rt *os.Root, rel string, match func(string) bool) ([]Entry, str
 	return []Entry{{Name: path.Base(rel), Path: relPath(rel), Kind: "file", Size: st.Size()}}, "", nil
 }
 
-// IsBinary 判断内容是否为二进制 (前 8000 字节含 NUL, 与 git 一致).
+// IsBinary 判断内容是否为二进制（前 8000 字节含 NUL、与 git 一致）。
 func IsBinary(data []byte) bool { return bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 }

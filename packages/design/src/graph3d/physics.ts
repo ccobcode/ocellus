@@ -1,5 +1,5 @@
 /// <reference path="./d3-force-3d.d.ts" />
-// 纯计算力仿真 (无 three/DOM 依赖), 供主线程, Worker 与单测共用.
+// 纯计算力仿真（无 three/DOM 依赖），供主线程，Worker 与单测共用。
 import {
     forceCollide,
     forceLink,
@@ -11,7 +11,7 @@ import {
     type Simulation,
 } from "d3-force-3d";
 
-/** 可序列化仿真配置: 节点半径, 关系 [长度, 强度], 车道锚点种类 (laneKind), 平面模式 (planar, z=0) 与外部布局模式 (fixed). */
+/** 可序列化仿真配置：节点半径，关系 [长度，强度]，车道锚点种类（laneKind），平面模式（planar，z=0）与外部布局模式（fixed）。 */
 export interface PhysicsConfig {
     radius: Record<string, number>;
     defaultRadius: number;
@@ -20,13 +20,13 @@ export interface PhysicsConfig {
     laneKind?: string;
     planar?: boolean;
     fixed?: boolean;
-    /** fixed 模式下换图直接落位, 跳过缓动与自动跟镜. */
+    /** fixed 模式下换图直接落位，跳过缓动与自动跟镜。 */
     still?: boolean;
 }
 
 const DEFAULT_LINK = [120, 0.3] as const;
 
-/** fixed 缓动步进系数与落定阈值 (世界单位). */
+/** fixed 缓动步进系数与落定阈值（世界单位）。 */
 const EASE = 0.16;
 const SETTLED = 0.25;
 
@@ -74,7 +74,7 @@ export function linkDistance(
     return Math.max(link.distance * 1.8, (nodeRadius(config, a) + nodeRadius(config, b)) * 2.5) * density;
 }
 
-/** 增量保留节点位置的力仿真; fixed 模式下由外部给定目标坐标并缓动过渡. */
+/** 增量保留节点位置的力仿真；fixed 模式下由外部给定目标坐标并缓动过渡。 */
 export class GraphPhysics {
     nodes = new Map<string, PhysicsNode>();
     readonly config: PhysicsConfig;
@@ -145,7 +145,7 @@ export class GraphPhysics {
         const laneY = new Map(laneKind ? next.filter((n) => n.kind === laneKind).map((n) => [n.id, n.y]) : []);
         const degree = new Map<string, number>();
         for (const s of springs) for (const k of [s.source, s.target]) degree.set(k, (degree.get(k) ?? 0) + 1);
-        // forceLink 会把端点键换成节点对象, 交给它的是一份拷贝
+        // forceLink 会把端点键换成节点对象，交给它的是一份拷贝
         const bound = springs.map((s) => ({ ...s })) as unknown as BoundSpring[];
         this.sim
             .force("link", null)

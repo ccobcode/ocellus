@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/nodeapi"
 )
 
-// 公网平面上的 127.0.0.1 是这个节点自己: 节点不扫它, 以说明原因的失败交回任务 (它属于某台主机的局部平面).
+// 公网平面上的 127.0.0.1 是这个节点自己：节点不扫它，以说明原因的失败交回任务（它属于某台主机的局部平面）。
 func TestNodeRefusesHostScopedTargetsOfThePublicPlane(t *testing.T) {
 	var mu sync.Mutex
 	claimed := false

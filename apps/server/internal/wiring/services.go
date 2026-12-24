@@ -1,4 +1,4 @@
-// Package wiring 装配 Ocellus 各领域 Service, 跨领域端口适配器与共用读视图.
+// Package wiring 装配 Ocellus 各领域 Service，跨领域端口适配器与共用读视图。
 package wiring
 
 import (
@@ -26,7 +26,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/survey"
 )
 
-// Forms 抽象规则编写工作空间内的表单会话接口, 供 asset 与 expkit 共用.
+// Forms 抽象规则编写工作空间内的表单会话接口，供 asset 与 expkit 共用。
 type Forms interface {
 	StartForm(ctx context.Context, workspaceID int64, role, input string) (int64, error)
 	StopSession(ctx context.Context, sessionID int64) error
@@ -34,12 +34,12 @@ type Forms interface {
 	FormSnapshot(ctx context.Context, sessionID int64) ([]json.RawMessage, error)
 }
 
-// Infra 聚合装配各领域 Service 所需的进程资源与配置.
+// Infra 聚合装配各领域 Service 所需的进程资源与配置。
 type Infra struct {
 	DB        *sql.DB
 	Deliverer *hook.Deliverer
 	Docker    *docker.Client
-	// CDN 为新建 IP 主机提供 CDN 分类; 为 nil 时使用 cdncheck 内置网段.
+	// CDN 为新建 IP 主机提供 CDN 分类；为 nil 时使用 cdncheck 内置网段。
 	CDN                                                        func(netip.Addr) (kind, provider string)
 	Forms                                                      Forms
 	ExpkitRunner                                               expkit.Runner
@@ -49,7 +49,7 @@ type Infra struct {
 	BrowserEngine                                              browser.Engine
 }
 
-// Services 持有已装配的各领域 Service; 跨领域适配器在调用期解引用字段以解开双向依赖.
+// Services 持有已装配的各领域 Service；跨领域适配器在调用期解引用字段以解开双向依赖。
 type Services struct {
 	Journal       *journal.Writer
 	Organizations *organization.Service
@@ -64,7 +64,7 @@ type Services struct {
 	Browser       *browser.Service
 }
 
-// NewServices 按依赖顺序装配全部领域 Service (organization 置后以挂载各删除参与方), 不启动后台循环.
+// NewServices 按依赖顺序装配全部领域 Service（organization 置后以挂载各删除参与方），不启动后台循环。
 func NewServices(in Infra) *Services {
 	s := &Services{}
 	db := in.DB
@@ -112,7 +112,7 @@ func NewServices(in Infra) *Services {
 		Organizations: orgPorts{s},
 	})
 
-	// 浏览器与 Expkit 规则容器共用出网中继: 校验网桥可用性, 拨号前后按组织排除规则拦截目标.
+	// 浏览器与 Expkit 规则容器共用出网中继：校验网桥可用性，拨号前后按组织排除规则拦截目标。
 	containerRelay := browser.NewRelay(orgPorts{s}, browserBridges{s})
 	s.Expkit = expkit.NewService(expkit.Config{
 		RuntimeDir: in.Home, BundledRulesDir: in.ExpkitRulesDir, ExportHost: in.ExpkitExportHost, ExportDomain: in.ExpkitExportDomain,
@@ -131,7 +131,7 @@ func NewServices(in Infra) *Services {
 	return s
 }
 
-// NewJournal 构造挂载 Motive 与领域反应路由的流水写入器; deliverer 为 nil 时仅落库.
+// NewJournal 构造挂载 Motive 与领域反应路由的流水写入器；deliverer 为 nil 时仅落库。
 func NewJournal(db *sql.DB, deliverer *hook.Deliverer) *journal.Writer {
 	routes := hook.Routes(hostMembership{})
 	if deliverer == nil {
@@ -146,7 +146,7 @@ func (hostMembership) HostOrganizationsTx(ctx context.Context, tx *journal.Tx, h
 	return asset.HostOrganizationsTx(ctx, tx, hostIDs)
 }
 
-// Run 在启动期规整资源地址与平面后并行运行测绘, 探针, 网桥连接池与浏览器后台循环直至 ctx 结束.
+// Run 在启动期规整资源地址与平面后并行运行测绘，探针，网桥连接池与浏览器后台循环直至 ctx 结束。
 func (s *Services) Run(ctx context.Context) {
 	if n, err := s.Resources.ReconcileAddresses(ctx, journal.System("startup")); err != nil && ctx.Err() == nil {
 		slog.Warn("reconcile the addresses of resources failed", "normalized", n, "err", err)
@@ -187,7 +187,7 @@ func (s *Services) Reactions(workspaces hook.ReactionWorkspaces) hook.ReactionDe
 	}
 }
 
-// RuntimeForms 延迟绑定运行时门面 (rt.Open 之后通过 Bind 注入), 绑定前调用返回 errRuntimeNotReady.
+// RuntimeForms 延迟绑定运行时门面（rt.Open 之后通过 Bind 注入），绑定前调用返回 errRuntimeNotReady。
 type RuntimeForms struct {
 	mu   sync.RWMutex
 	host *rt.Host

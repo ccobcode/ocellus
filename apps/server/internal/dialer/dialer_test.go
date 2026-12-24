@@ -329,7 +329,7 @@ func TestRelayHandshakeAndStreamMultiplex(t *testing.T) {
 }
 
 func TestHopResourceKindsTableDrivesFootholdCapability(t *testing.T) {
-	// 能力只由表定: ssh 资源充当 ssh 跳也即能当立足点; 其余种类都不能, 因为没有资源种类充当 proxy 跳.
+	// 能力只由表定：ssh 资源充当 ssh 跳也即能当立足点；其余种类都不能，因为没有资源种类充当 proxy 跳。
 	if !ResourceServesHop(HopSSH, "ssh") || !ResourceServesHop(HopSSH, "SSH") {
 		t.Fatalf("ssh resources must serve an ssh hop")
 	}

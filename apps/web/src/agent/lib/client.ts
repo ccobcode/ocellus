@@ -71,7 +71,7 @@ export const sessionOf = (id: number): Refetch => [
     `${AGENT}/failed-requests?session_id=${id}`,
 ];
 
-// 会话行或轮次变更时刷新列表, 概览与当前会话读数; 排队/步骤/shell/定时由会话流直接推送.
+// 会话行或轮次变更时刷新列表，概览与当前会话读数；排队/步骤/shell/定时由会话流直接推送。
 onFact("session", (f) => {
     const out: string[] = [];
     if (touches(f, "row", "round")) {
@@ -98,20 +98,20 @@ export interface SessionQuery {
     status?: SessionStatus[];
     limit?: number;
     offset?: number;
-    /** 翻页拉取全量 (上限 5000). */
+    /** 翻页拉取全量（上限 5000）。 */
     all?: boolean;
-    /** user_input 按用户最近输入时间排; 缺省按最近活动排. */
+    /** user_input 按用户最近输入时间排；缺省按最近活动排。 */
     order?: "user_input";
-    /** 仅列最近一轮失败的会话. */
+    /** 仅列最近一轮失败的会话。 */
     failed?: boolean;
     archived?: boolean;
-    /** 仅列回收站会话 (7 天内可恢复). */
+    /** 仅列回收站会话（7 天内可恢复）。 */
     deleted?: boolean;
-    /** 检索标题与消息正文, 结果附带最近命中摘录 match. */
+    /** 检索标题与消息正文，结果附带最近命中摘录 match。 */
     q?: string;
-    /** 仅列团队常驻置顶顶层会话. */
+    /** 仅列团队常驻置顶顶层会话。 */
     pinned?: boolean;
-    /** 仅列不在组织清单内的工作空间会话 (如规则实验室). */
+    /** 仅列不在组织清单内的工作空间会话（如规则实验室）。 */
     unlisted?: boolean;
 }
 
@@ -139,7 +139,7 @@ function sessionsPath(q: SessionQuery): string {
     return `${AGENT}/sessions${qs ? `?${qs}` : ""}`;
 }
 
-/** 分页拉取会话并按 id 去重 (单次上限 500, 防止翻页期间排序变动重复). */
+/** 分页拉取会话并按 id 去重（单次上限 500，防止翻页期间排序变动重复）。 */
 async function fetchSessionPages(q: SessionQuery, signal?: AbortSignal): Promise<SessionPage> {
     const want = q.all ? SESSION_ALL_CAP : (q.limit ?? 100);
     const base = q.offset ?? 0;
@@ -171,7 +171,7 @@ export function useSessions(q: SessionQuery | null): FetchState<SessionPage> {
     });
 }
 
-/** 拉取前 count 条会话; 增大 count 滚动加载时保留已渲染数据防闪烁. */
+/** 拉取前 count 条会话；增大 count 滚动加载时保留已渲染数据防闪烁。 */
 export function useSessionsUpTo(q: SessionQuery, count: number): FetchState<SessionPage> {
     const query = { ...q, all: false, limit: count };
     return useAsync<SessionPage>(
@@ -181,12 +181,12 @@ export function useSessionsUpTo(q: SessionQuery, count: number): FetchState<Sess
     );
 }
 
-/** 取消排队中的输入; cancelled=false 表示已被当前轮取走. */
+/** 取消排队中的输入；cancelled=false 表示已被当前轮取走。 */
 export function cancelInput(sessionID: number, inputID: number) {
     return command<{ cancelled: boolean }>(`${AGENT}/sessions/${sessionID}/inputs/${inputID}`, "DELETE");
 }
 
-/** 将排队输入切为插队; 已被取走或已是插队时返回 409. */
+/** 将排队输入切为插队；已被取走或已是插队时返回 409。 */
 export function cutInInput(sessionID: number, inputID: number) {
     return command<{ cut_in: boolean }>(`${AGENT}/sessions/${sessionID}/inputs/${inputID}/cut-in`, "POST");
 }
@@ -217,7 +217,7 @@ export function useProviders(enabled = true): FetchState<AgentProvider[]> {
 
 const PROVIDERS: Refetch = [`${AGENT}/providers`];
 
-/** id 为 0 时新建; 省略 api_key 保留已存密钥. */
+/** id 为 0 时新建；省略 api_key 保留已存密钥。 */
 export function saveProvider(
     id: number,
     p: { name: string; kind: AgentProvider["kind"]; base_url: string; api_key?: string; models: AgentModel[] },
@@ -229,11 +229,11 @@ export function saveProvider(
 
 export const deleteProvider = (id: number) => deleteRow(`${AGENT}/providers/${id}`, { refetch: PROVIDERS });
 
-/** 手动解除模型的故障冷却 (如充值之后), 下次调用直接用它. */
+/** 手动解除模型的故障冷却（如充值之后），下次调用直接用它。 */
 export const recoverModel = (id: number, model: string) =>
     saveRow<null>(`${AGENT}/providers/${id}/recover`, "POST", { model }, { refetch: PROVIDERS });
 
-/** 批量切换全部会话至指定模型. */
+/** 批量切换全部会话至指定模型。 */
 export const applyProvider = (id: number, model: string) =>
     saveRow<{ sessions: number; model: string; name: string }>(
         `${AGENT}/providers/${id}/apply`,
@@ -254,7 +254,7 @@ export function useModelCalls(id: number): FetchState<ModelCall[]> {
     return useFetch<ModelCall[]>(id > 0 ? `${AGENT}/sessions/${id}/model-calls` : null);
 }
 
-/** 按落库历史与当前配置重建发往供应商的请求体 JSON. */
+/** 按落库历史与当前配置重建发往供应商的请求体 JSON。 */
 export async function fetchModelRequest(id: number, seq: number): Promise<string> {
     const res = await apiJSON<{ body: string }>(`${AGENT}/sessions/${id}/model-calls/${seq}/request`);
     if (!ok(res) || !res.data) throw new HttpError(res.code, res.message);
@@ -327,7 +327,7 @@ export function useWorkspaceTeams(workspaceID: number): FetchState<WorkspaceTeam
     return useFetch<WorkspaceTeam[]>(workspaceID > 0 ? `${AGENT}/workspaces/${workspaceID}/teams` : null);
 }
 
-/** 工作空间团队搜索选项; by="id" 时按 ids 回查选中项名称. */
+/** 工作空间团队搜索选项；by="id" 时按 ids 回查选中项名称。 */
 export function useWorkspaceTeamOptions(
     workspaceID: number,
     { automator = "", value = "", by = "id" }: { automator?: string; value?: string; by?: "id" | "key" } = {},
@@ -376,7 +376,7 @@ export interface PluginViewInfo {
     plugin: string;
     key: string;
     label: string;
-    /** 为 true 时同视图不同实例复用同一标签页. */
+    /** 为 true 时同视图不同实例复用同一标签页。 */
     shared_tab?: boolean;
 }
 
@@ -384,16 +384,16 @@ export function usePluginViews(): FetchState<PluginViewInfo[]> {
     return useFetch<PluginViewInfo[]>(`${AGENT}/plugin-views`);
 }
 
-/** 同步读取已缓存的插件视图清单, 未就绪时返回 undefined. */
+/** 同步读取已缓存的插件视图清单，未就绪时返回 undefined。 */
 export const pluginViews = (): PluginViewInfo[] | undefined => cachedData<PluginViewInfo[]>(`${AGENT}/plugin-views`);
 
-/** 拼接插件路由完整路径 (/api/v1/plugins/<id>/[workspaces/<wid>/]<path>). */
+/** 拼接插件路由完整路径（/api/v1/plugins/<id>/[workspaces/<wid>/]<path>）。 */
 export const pluginPath = (plugin: string, workspaceID: number | null, path: string) =>
     `${PLUGINS}/${encodeURIComponent(plugin)}/${workspaceID && workspaceID > 0 ? `workspaces/${workspaceID}/` : ""}${path}`;
 
 onFact("plugin", (f) => (f.plugin && f.workspace ? [pluginPath(f.plugin, f.workspace, "")] : undefined));
 
-/** failed/exited/stuck 可手动重载, 系统不自动重启. */
+/** failed/exited/stuck 可手动重载，系统不自动重启。 */
 export type PluginState = "running" | "disabled" | "failed" | "exited" | "stuck";
 
 export interface PluginInstalled {
@@ -402,7 +402,7 @@ export interface PluginInstalled {
     version: string;
     description?: string;
     dir: string;
-    /** 仅可写安装目录的上传插件可卸载, 内置/挂载插件仅支持停用. */
+    /** 仅可写安装目录的上传插件可卸载，内置/挂载插件仅支持停用。 */
     removable: boolean;
     state: PluginState;
     error?: string;
@@ -413,7 +413,7 @@ export function usePlugins(): FetchState<PluginInstalled[]> {
     return useFetch<PluginInstalled[]>(`${PLUGINS}/installed`);
 }
 
-/** 插件启停, 装卸与重载后需失效的贡献集合. */
+/** 插件启停，装卸与重载后需失效的贡献集合。 */
 export const CONTRIBUTIONS: Refetch = [
     `${AGENT}/plugins`,
     `${AGENT}/plugin-views`,
@@ -432,12 +432,12 @@ async function afterPluginChange<T extends { ok: boolean }>(pending: Promise<T>)
     return res;
 }
 
-/** 原地执行单插件启停或重载, 保持无关会话运行. */
+/** 原地执行单插件启停或重载，保持无关会话运行。 */
 export function pluginAction(id: string, action: "enable" | "disable" | "reload") {
     return afterPluginChange(command<null>(`${PLUGINS}/${id}/${action}`, "POST"));
 }
 
-/** 直接以文件体 POST 上传打包后的单文件插件 (.js). */
+/** 直接以文件体 POST 上传打包后的单文件插件（.js）。 */
 async function sendPackage(file: File): Promise<Outcome<{ id: string } | null>> {
     try {
         const env = await apiJSON<{ id: string }>(`${PLUGINS}/install`, { method: "POST", body: file });
@@ -452,14 +452,14 @@ export const installPlugin = (file: File) => afterPluginChange(sendPackage(file)
 export const uninstallPlugin = (id: string) =>
     afterPluginChange(command<{ id: string }>(`${PLUGINS}/${encodeURIComponent(id)}`, "DELETE"));
 
-/** 会话模型/推理选择; 新建会话时同步写入个人偏好 (空串跟随 Role). */
+/** 会话模型/推理选择；新建会话时同步写入个人偏好（空串跟随 Role）。 */
 export type SessionChoice = Partial<Pick<AgentSession, "model" | "thinking" | "effort">>;
 
 export interface Preferences extends Required<SessionChoice> {
     reply_language: string;
 }
 
-/** 草稿的会话选择: 模型与推理之外, 还可建成内部会话. */
+/** 草稿的会话选择：模型与推理之外，还可建成内部会话。 */
 export type DraftChoice = SessionChoice & { internal?: boolean };
 
 export function createSession(
@@ -468,12 +468,12 @@ export function createSession(
     return command<AgentSession>(`${AGENT}/sessions`, "POST", p, { refetch: SESSIONS });
 }
 
-/** 读取 <html lang> 并归一为 zh-CN 或 en. */
+/** 读取 <html lang> 并归一为 zh-CN 或 en。 */
 export function uiLanguage(): "en" | "zh-CN" {
     return document.documentElement.lang.toLowerCase().startsWith("zh") ? "zh-CN" : "en";
 }
 
-/** 静默上报界面语言作为模型回复语言偏好. */
+/** 静默上报界面语言作为模型回复语言偏好。 */
 export function reportReplyLanguage() {
     apiSend(`${AGENT}/preferences/reply-language`, "PUT", { reply_language: uiLanguage() }).catch(() => {});
 }
@@ -486,7 +486,7 @@ export function initialChoice(prefs: Preferences | null | undefined): Required<S
     return { model: prefs?.model ?? "", thinking: prefs?.thinking ?? "", effort: prefs?.effort ?? "" };
 }
 
-/** 仅前端存在的草稿会话 (id=0), 发出首条消息时由 startDraft 创建. */
+/** 仅前端存在的草稿会话（id=0），发出首条消息时由 startDraft 创建。 */
 export function draftSession(workspaceID: number, role: string): AgentSession {
     const at = new Date(0).toISOString();
     return {
@@ -508,7 +508,7 @@ export function draftSession(workspaceID: number, role: string): AgentSession {
     };
 }
 
-/** 提交草稿首条消息; 含附件时先建会话再发送 (建会话接口不收附件). */
+/** 提交草稿首条消息；含附件时先建会话再发送（建会话接口不收附件）。 */
 export async function startDraft(
     draft: AgentSession,
     text: string,
@@ -525,7 +525,7 @@ export async function startDraft(
     return sent.ok ? res : { ...res, sendError: sent.message };
 }
 
-/** 发送顶层会话输入; 默认下次模型调用前插队, nextRound=true 等本轮结束入下轮; screen 变更时由服务端置于正文前作提醒. */
+/** 发送顶层会话输入；默认下次模型调用前插队，nextRound=true 等本轮结束入下轮；screen 变更时由服务端置于正文前作提醒。 */
 export function sendInput(
     id: number,
     text: string,
@@ -545,12 +545,12 @@ export function sendInput(
     });
 }
 
-/** 后台压缩上下文; 运行中返回 409. */
+/** 后台压缩上下文；运行中返回 409。 */
 export function compactSession(id: number, instructions: string) {
     return command<null>(`${AGENT}/sessions/${id}/compact`, "POST", { instructions });
 }
 
-/** 分叉顶层会话; beforeSeq 缺省含全部已完成轮次, 传入时回退至该输入之前. */
+/** 分叉顶层会话；beforeSeq 缺省含全部已完成轮次，传入时回退至该输入之前。 */
 export function forkSession(id: number, beforeSeq?: number) {
     return command<AgentSession>(
         `${AGENT}/sessions/${id}/fork`,
@@ -560,7 +560,7 @@ export function forkSession(id: number, beforeSeq?: number) {
     );
 }
 
-/** 原子从 seq 前分叉新会话, 保留原附件改写重发并归档原会话. */
+/** 原子从 seq 前分叉新会话，保留原附件改写重发并归档原会话。 */
 export function rewriteInput(id: number, seq: number, text: string, screen?: string) {
     return command<AgentSession>(
         `${AGENT}/sessions/${id}/rewrite`,
@@ -572,17 +572,17 @@ export function rewriteInput(id: number, seq: number, text: string, screen?: str
     );
 }
 
-/** 工作空间自指定检查点以来的变更文件 ("状态\t路径"). */
+/** 工作空间自指定检查点以来的变更文件（"状态\t路径"）。 */
 export function checkpointChanges(id: number, commit: string) {
     return fetchOnce<string[]>(`${AGENT}/sessions/${id}/checkpoints/${commit}/changes`);
 }
 
-/** 将工作空间文件恢复到指定检查点快照 (存在活跃会话或后台命令时回 409), 返回恢复前备份快照用于撤销. */
+/** 将工作空间文件恢复到指定检查点快照（存在活跃会话或后台命令时回 409），返回恢复前备份快照用于撤销。 */
 export function restoreFiles(id: number, commit: string) {
     return command<{ backup: string }>(`${AGENT}/sessions/${id}/restore-files`, "POST", { commit });
 }
 
-/** 中断整棵子树当前轮, 保留排队输入以接续下一轮. */
+/** 中断整棵子树当前轮，保留排队输入以接续下一轮。 */
 export function interruptSession(id: number) {
     return command<null>(`${AGENT}/sessions/${id}/interrupt`, "POST", undefined, {
         refetch: [...SESSIONS, ...sessionOf(id)],
@@ -595,7 +595,7 @@ interface MessagePage {
     refs: RefMap;
 }
 
-/** 拉取一页历史并将附带引用写入引用存储; 401/403/404 抛 HttpError. */
+/** 拉取一页历史并将附带引用写入引用存储；401/403/404 抛 HttpError。 */
 async function fetchMessagePage(url: string): Promise<SessionMessage[]> {
     const res = await apiJSON<MessagePage>(url);
     if (res.code === 401 || res.code === 403 || res.code === 404) throw new HttpError(res.code);
@@ -618,7 +618,7 @@ export async function searchSession(id: number, q: string, signal?: AbortSignal)
     return env.data ?? [];
 }
 
-/** 重试最近失败轮 (受理 202); 运行中或无失败返回 409. */
+/** 重试最近失败轮（受理 202）；运行中或无失败返回 409。 */
 export function retrySession(id: number) {
     return command<null>(`${AGENT}/sessions/${id}/retry`, "POST", undefined, {
         refetch: [...SESSIONS, ...sessionOf(id)],
@@ -629,12 +629,12 @@ export function stopShell(id: number) {
     return command<null>(`${AGENT}/shells/${id}/stop`, "POST");
 }
 
-/** 将当前前台命令转入后台继续执行. */
+/** 将当前前台命令转入后台继续执行。 */
 export function moveToBackground(id: number) {
     return command<{ moved: number }>(`${AGENT}/sessions/${id}/background`, "POST");
 }
 
-/** 提交会话问题反馈 (独立于对话); 同会话同标题去重并返回 created=false. */
+/** 提交会话问题反馈（独立于对话）；同会话同标题去重并返回 created=false。 */
 export function reportBug(
     id: number,
     p: { category: AgentBugReport["category"]; title: string; what_happened: string; repro: string },
@@ -653,19 +653,19 @@ export function archiveBugReport(id: number, archived: boolean) {
     return saveRow(`${AGENT}/bug-reports/${id}`, "PATCH", { archived }, { refetch: BUG_REPORTS });
 }
 
-/** keepalive 保证撤销窗口关闭页面时请求仍可发出. */
+/** keepalive 保证撤销窗口关闭页面时请求仍可发出。 */
 export const deleteBugReport = (id: number) =>
     deleteRow(`${AGENT}/bug-reports/${id}`, { keepalive: true, refetch: BUG_REPORTS });
 
 export const useRuntimeSettings = <T>(enabled = true) => useFetch<T>(enabled ? `${AGENT}/settings` : null);
 
-/** 同时刷新 roles (助手名映射为 BaseRole 显示名). */
+/** 同时刷新 roles（助手名映射为 BaseRole 显示名）。 */
 export const patchRuntimeSettings = <T>(patch: Record<string, unknown>) =>
     saveRow<T>(`${AGENT}/settings`, "PATCH", patch, { refetch: [`${AGENT}/settings`, `${AGENT}/roles`] });
 
 const NO_PRIORITY: readonly string[] = [];
 
-/** 模型优先级 (运行设置 model.priority, 模型引用从高到低): 首项即默认模型, 也是模型故障时的接替顺序. */
+/** 模型优先级（运行设置 model.priority，模型引用从高到低）：首项即默认模型，也是模型故障时的接替顺序。 */
 export function useModelPriority(): readonly string[] {
     return (
         useRuntimeSettings<{ settings: { model?: { priority?: string[] | null } } }>().data?.settings.model?.priority ??
@@ -673,7 +673,7 @@ export function useModelPriority(): readonly string[] {
     );
 }
 
-/** 整体替换模型优先级. */
+/** 整体替换模型优先级。 */
 export const saveModelPriority = (priority: string[]) => patchRuntimeSettings({ model: { priority } });
 
 export async function listDockerImages(socket: string | undefined, signal?: AbortSignal): Promise<Outcome<string[]>> {
@@ -696,7 +696,7 @@ onFact("mcp", () => MCP_SERVERS);
 
 export const useMcpServers = () => useFetch<AgentMcpServer[]>(`${AGENT}/mcp-servers`);
 
-/** id 为 0 时新建; env/headers 省略保留原值, 空串清空. */
+/** id 为 0 时新建；env/headers 省略保留原值，空串清空。 */
 export function saveMcpServer(
     id: number,
     p: Pick<AgentMcpServer, "name" | "transport" | "command" | "args" | "url" | "timeout" | "enabled"> & {
@@ -718,7 +718,7 @@ export type SessionPatch = Partial<Pick<AgentSession, "title" | "model" | "think
     archived?: boolean;
 };
 
-/** 会话 PATCH 唯一入口; 等待服务端确认后刷新缓存. */
+/** 会话 PATCH 唯一入口；等待服务端确认后刷新缓存。 */
 export function patchSession(id: number, patch: SessionPatch) {
     return saveRow<AgentSession>(`${AGENT}/sessions/${id}`, "PATCH", patch, {
         refetch: [...SESSIONS, ...sessionOf(id)],
@@ -742,7 +742,7 @@ export const purgeSession = (id: number) =>
         refetch: SESSIONS,
     });
 
-/** 移入回收站 (7 天后清除); keepalive 保证撤销窗口关闭页面时请求仍可发出. */
+/** 移入回收站（7 天后清除）；keepalive 保证撤销窗口关闭页面时请求仍可发出。 */
 export const deleteSession = (id: number) =>
     deleteRow(`${AGENT}/sessions/${id}`, { keepalive: true, refetch: [...SESSIONS, ...sessionOf(id)] });
 
@@ -801,7 +801,7 @@ export interface FeedLive {
 }
 const EMPTY_FEED_LIVE: FeedLive = { live: EMPTY_LIVE, progress: EMPTY_PROGRESS, outputs: {}, retry: null };
 
-/** 独立流式状态仓, 避免高频分片触发整个会话页重渲染. */
+/** 独立流式状态仓，避免高频分片触发整个会话页重渲染。 */
 class LiveStore {
     private state = EMPTY_FEED_LIVE;
     private subs = new Set<() => void>();
@@ -826,13 +826,13 @@ export function useFeedLive(feed: SessionFeedState): FeedLive {
     return React.useSyncExternalStore(feed.liveStore.subscribe, feed.liveStore.get, feed.liveStore.get);
 }
 
-/** 单页加载轮数 (服务端另按字节封顶并保持单轮完整). */
+/** 单页加载轮数（服务端另按字节封顶并保持单轮完整）。 */
 const FEED_ROUNDS = 3;
 
 type FeedData = { messages: SessionMessage[]; spans: Span[] };
 const EMPTY_DATA: FeedData = { messages: [], spans: [] };
 
-/** 合并历史页并更新覆盖段; fresh=true 时以新页覆盖同 seq 记录. */
+/** 合并历史页并更新覆盖段；fresh=true 时以新页覆盖同 seq 记录。 */
 const withPage = (cur: FeedData, page: SessionMessage[], lo: number, hi: number, fresh = false): FeedData => ({
     messages: fresh ? mergeBySeq(cur.messages, page) : mergeBySeq(page, cur.messages),
     spans: cover(cur.spans, lo, hi),
@@ -842,7 +842,7 @@ type FeedCacheEntry = FeedData & {
     steps: AgentStep[];
     rounds: ReadonlyMap<number, AgentRound>;
 };
-/** 最近 8 个会话的内存 LRU 缓存 (切走时截留尾部 200 条), 切换回看免闪骨架. */
+/** 最近 8 个会话的内存 LRU 缓存（切走时截留尾部 200 条），切换回看免闪骨架。 */
 const feedCache = new Map<number, FeedCacheEntry>();
 const FEED_CACHE_SESSIONS = 8;
 const FEED_CACHE_KEEP = 200;
@@ -876,7 +876,7 @@ export interface SessionSnapshot {
 }
 const EMPTY_SNAPSHOT: SessionSnapshot = { session: null, queue: [], questions: [], shells: [], schedules: [] };
 
-/** 合并轮次记录; over=true 允许 SSE 推送覆盖, 否则仅补缺. */
+/** 合并轮次记录；over=true 允许 SSE 推送覆盖，否则仅补缺。 */
 function mergeRounds(
     cur: ReadonlyMap<number, AgentRound>,
     rounds: AgentRound[],
@@ -888,8 +888,8 @@ function mergeRounds(
 }
 
 /**
- * 订阅会话执行反馈: 连接先拉最新一页并以末条 seq 为游标接 SSE, 历史按段分页与后台补缺 (spans.ts).
- * 高频流式增量隔离在 liveStore (useFeedLive); 页面隐藏期间暂存帧并于恢复可见时回放.
+ * 订阅会话执行反馈：连接先拉最新一页并以末条 seq 为游标接 SSE，历史按段分页与后台补缺（spans.ts）。
+ * 高频流式增量隔离在 liveStore（useFeedLive）；页面隐藏期间暂存帧并于恢复可见时回放。
  */
 export function useSessionFeed(sessionID: number) {
     const cached = cacheGet(sessionID);
@@ -906,7 +906,7 @@ export function useSessionFeed(sessionID: number) {
     const [loadingOlder, setLoadingOlder] = React.useState(false);
     const [gapInView, setGapInView] = React.useState<number | null>(null);
 
-    // 会话切换时在渲染期同步置换缓存, 避免闪烁上一会话内容
+    // 会话切换时在渲染期同步置换缓存，避免闪烁上一会话内容
     const [shownID, setShownID] = React.useState(sessionID);
     if (shownID !== sessionID) {
         const hit = cacheGet(sessionID);
@@ -931,10 +931,10 @@ export function useSessionFeed(sessionID: number) {
         if (!sessionID || sessionID <= 0) return;
         let closed = false;
         let blockedID = 0;
-        // 轮次或阶段变化时刷新会话级派生产物 (用量, 检查点, 失败请求)
+        // 轮次或阶段变化时刷新会话级派生产物（用量，检查点，失败请求）
         let stage = "";
         let cursor = -1;
-        // 页面隐藏时暂存帧, 记录到达时游标以锚定提示位置与覆盖区间
+        // 页面隐藏时暂存帧，记录到达时游标以锚定提示位置与覆盖区间
         const pending: { fb: Feedback; after: number; from: number }[] = [];
 
         const apply = (fb: Feedback, after: number, from: number) => {
@@ -1006,7 +1006,7 @@ export function useSessionFeed(sessionID: number) {
             }
         };
 
-        // 合并隐藏期间的连续同类 delta, 同工具 output 仅保留末帧
+        // 合并隐藏期间的连续同类 delta，同工具 output 仅保留末帧
         const hold = (fb: Feedback, from: number) => {
             const prev = pending[pending.length - 1]?.fb;
             if (
@@ -1066,7 +1066,7 @@ export function useSessionFeed(sessionID: number) {
             onData,
             () => {
                 setError(null);
-                // 重连后清空未落库流式增量, 以落库消息为准
+                // 重连后清空未落库流式增量，以落库消息为准
                 for (let i = pending.length - 1; i >= 0; i--) if (pending[i].fb.kind === "delta") pending.splice(i, 1);
                 liveStore.set({ live: EMPTY_LIVE, progress: EMPTY_PROGRESS });
             },
@@ -1101,7 +1101,7 @@ export function useSessionFeed(sessionID: number) {
         }
     }, [sessionID, shownID, loading, messages, spans, steps, rounds]);
 
-    // 按缺失区间补拉历史消息对应轮次记录 (仅补缺, 保留 SSE 推送)
+    // 按缺失区间补拉历史消息对应轮次记录（仅补缺，保留 SSE 推送）
     const askedRounds = React.useRef(new Set<string>());
     React.useEffect(() => {
         if (sessionID <= 0 || shownID !== sessionID) return;
@@ -1148,7 +1148,7 @@ export function useSessionFeed(sessionID: number) {
         }
     }, [sessionID]);
 
-    /** 跳转加载 seq 起的一页消息, 与已有区间之间的空缺交由后台补齐. */
+    /** 跳转加载 seq 起的一页消息，与已有区间之间的空缺交由后台补齐。 */
     const reveal = React.useCallback(
         async (seq: number) => {
             try {
@@ -1167,10 +1167,10 @@ export function useSessionFeed(sessionID: number) {
         [sessionID],
     );
 
-    // 逐页补齐区间空缺: 优先可见空缺 (自上而下), 否则补最末空缺 (自下而上)
+    // 逐页补齐区间空缺：优先可见空缺（自上而下），否则补最末空缺（自下而上）
     const gaps = React.useMemo(() => gapsOf(spans), [spans]);
     const filling = React.useRef(0);
-    // 补齐失败的退避按会话记账, 切换会话后不沿用上一会话的暂停与失败次数
+    // 补齐失败的退避按会话记账，切换会话后不沿用上一会话的暂停与失败次数
     const fillFailures = React.useRef({ sessionID: 0, count: 0 });
     const [pausedFor, setPausedFor] = React.useState(0);
     const fillPaused = pausedFor === sessionID;
@@ -1186,7 +1186,7 @@ export function useSessionFeed(sessionID: number) {
                 if (filling.current === sessionID) filling.current = 0;
                 fillFailures.current = { sessionID, count: 0 };
                 if (latest.current.sessionID !== sessionID) return;
-                // 空页表示空缺内无消息, 直接封闭整段空缺
+                // 空页表示空缺内无消息，直接封闭整段空缺
                 const lo = shown ? gap.after + 1 : (page[0]?.seq ?? gap.after + 1);
                 const hi = shown ? (page.at(-1)?.seq ?? gap.before - 1) : gap.before - 1;
                 setData((cur) => withPage(cur, page, lo, hi));
@@ -1231,7 +1231,7 @@ interface WorkspaceReader {
     frame: (f: SessionFrame) => void;
 }
 
-/** 每工作空间复用一条 SSE 连接, 末个订阅者退出时关闭. */
+/** 每工作空间复用一条 SSE 连接，末个订阅者退出时关闭。 */
 const workspaceStreams = new Map<number, { readers: Set<WorkspaceReader>; connected: boolean; close: () => void }>();
 
 function subscribeWorkspace(workspaceID: number, reader: WorkspaceReader): () => void {
@@ -1275,10 +1275,10 @@ function subscribeWorkspace(workspaceID: number, reader: WorkspaceReader): () =>
     };
 }
 
-/** 按查询条件缓存会话列表, 重挂载时免闪空态. */
+/** 按查询条件缓存会话列表，重挂载时免闪空态。 */
 const liveLists = new Map<string, AgentSession[]>();
 
-/** 订阅工作空间流实时维护会话列表: 连接时拉取全页并回放期间暂存帧, 后续按 keep 增删替换. */
+/** 订阅工作空间流实时维护会话列表：连接时拉取全页并回放期间暂存帧，后续按 keep 增删替换。 */
 export function useLiveSessions(
     workspaceID: number,
     q: SessionQuery | null,
@@ -1338,7 +1338,7 @@ export function useLiveSessions(
             },
         });
         return () => {
-            // 作废在途请求, 避免旧工作空间的响应覆盖新工作空间的列表
+            // 作废在途请求，避免旧工作空间的响应覆盖新工作空间的列表
             fetching++;
             refetch.current = () => {};
             stop();

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { startPlugin } from "./host.js";
 
-// 插件自成进程组, 宿主终端的挂断传不到这里: stdin 结束 (宿主关掉它, 或宿主进程没了) 时边车自己退出.
+// 插件自成进程组，宿主终端的挂断传不到这里：stdin 结束（宿主关掉它、或宿主进程没了）时边车自己退出。
 test("the sidecar exits when its stdin ends", async (t) => {
     const plugin = await startPlugin(t);
     await plugin.request("plugin.manifest");

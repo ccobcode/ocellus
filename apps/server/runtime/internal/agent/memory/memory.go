@@ -1,4 +1,4 @@
-// Package memory 管理工作空间与全局两级文件记忆, 统一 Harness 与设置接口的路径及契约 (contract.md).
+// Package memory 管理工作空间与全局两级文件记忆，统一 Harness 与设置接口的路径及契约（contract.md）。
 package memory
 
 import (
@@ -21,7 +21,7 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// Dir 为运行时目录下的全局记忆目录名; 工作空间记忆位于 layout.Memory.
+// Dir 为运行时目录下的全局记忆目录名；工作空间记忆位于 layout.Memory。
 const Dir = "memory"
 
 const Index = layout.MemoryIndex
@@ -40,11 +40,11 @@ var ErrInvalid = errors.New("invalid memory file")
 var ErrConflict = errors.New("memory file changed; reload before saving")
 
 type Store struct {
-	// GlobalEnabled 报告指定工作空间是否启用全局记忆 (nil 时默认启用).
+	// GlobalEnabled 报告指定工作空间是否启用全局记忆（nil 时默认启用）。
 	GlobalEnabled func(workspaceID int64) bool
 	Home          string
 	OcellusDir    func(workspaceID int64) string
-	// OcellusPath 将工作空间相对路径映射为会话侧绝对路径 (供上下文提示使用, nil 时回退宿主机路径).
+	// OcellusPath 将工作空间相对路径映射为会话侧绝对路径（供上下文提示使用，nil 时回退宿主机路径）。
 	OcellusPath     func(workspaceID int64, rel string) string
 	EnsureWorkspace func(int64) error
 	mu              sync.Mutex
@@ -133,7 +133,7 @@ func describe(name, content string) File {
 	return f
 }
 
-// stamp 在主题文件的 YAML frontmatter 中写入或更新 UTC 时间戳 modified; 非映射 frontmatter 原样返回.
+// stamp 在主题文件的 YAML frontmatter 中写入或更新 UTC 时间戳 modified；非映射 frontmatter 原样返回。
 func stamp(content string) string {
 	var document yaml.Node
 	body, err := frontmatter.Parse(strings.ReplaceAll(content, "\r\n", "\n"), &document)
@@ -211,7 +211,7 @@ func (s *Store) List(workspaceID int64) (Listing, error) {
 	return out, nil
 }
 
-// Save 基于 revision (内容 SHA-256, 空串表示新建) 实施乐观锁写入; 主题文件校验 frontmatter 并更新 modified, MEMORY.md 原样写入.
+// Save 基于 revision（内容 SHA-256、空串表示新建）实施乐观锁写入；主题文件校验 frontmatter 并更新 modified，MEMORY.md 原样写入。
 func (s *Store) Save(workspaceID int64, name, content, revision string) (File, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -281,7 +281,7 @@ func (s *Store) contextDirectory(scopeID int64) string {
 
 func (s *Store) Instructions() string { return Contract }
 
-// Directories 返回会话可用的记忆目录列表; 与全局记忆目录重叠时标注工作空间记忆不可用.
+// Directories 返回会话可用的记忆目录列表；与全局记忆目录重叠时标注工作空间记忆不可用。
 func (s *Store) Directories(workspaceID int64) string {
 	var lines []string
 	for _, id := range s.Scopes(workspaceID) {
@@ -335,7 +335,7 @@ func (s *Store) Context(workspaceID int64) (string, []int64) {
 	return strings.TrimSuffix(b.String(), "\n"), scopes
 }
 
-// AfterWrite 在文件工具写入宿主机路径 filename 后更新记忆主题文件的 modified, 或对超限/近限的 MEMORY.md 返回提示.
+// AfterWrite 在文件工具写入宿主机路径 filename 后更新记忆主题文件的 modified，或对超限/近限的 MEMORY.md 返回提示。
 func (s *Store) AfterWrite(workspaceID int64, filename string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -373,7 +373,7 @@ func (s *Store) AfterWrite(workspaceID int64, filename string) (string, error) {
 	return "", nil
 }
 
-// CheckAccess 在禁用全局记忆的工作空间 (如沙箱模式) 中阻断对全局记忆目录的直接及递归访问.
+// CheckAccess 在禁用全局记忆的工作空间（如沙箱模式）中阻断对全局记忆目录的直接及递归访问。
 func (s *Store) CheckAccess(workspaceID int64, filename string, recursive bool) error {
 	if s.GlobalEnabled == nil || s.GlobalEnabled(workspaceID) {
 		return nil
@@ -396,7 +396,7 @@ func within(base, filename string) bool {
 	if err == nil && filepath.IsLocal(rel) {
 		return true
 	}
-	// 通过 os.SameFile 兜底识别大小写不敏感文件系统与目录别名.
+	// 通过 os.SameFile 兜底识别大小写不敏感文件系统与目录别名。
 	root, err := os.Stat(base)
 	if err != nil {
 		return false

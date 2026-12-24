@@ -20,7 +20,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/dockersock"
 )
 
-// dockerAPI 封装本机 Docker Engine 客户端 (Unix socket 或 Windows 命名管道).
+// dockerAPI 封装本机 Docker Engine 客户端（Unix socket 或 Windows 命名管道）。
 type dockerAPI struct{ *client.Client }
 
 func newDockerAPI(socket string) (*dockerAPI, error) {
@@ -43,7 +43,7 @@ func unixHost(socket string) (string, error) {
 	return "unix://" + path, nil
 }
 
-// DockerImages 列出本机已打标签的去重排序镜像名.
+// DockerImages 列出本机已打标签的去重排序镜像名。
 func DockerImages(ctx context.Context, socket string) ([]string, error) {
 	d, err := newDockerAPI(socket)
 	if err != nil {
@@ -82,7 +82,7 @@ var (
 
 const desktopHostMount = "/host_mnt/"
 
-// explainMount 将 Docker Desktop 未共享目录或挂载源缺失报错转为可读提示 (兼容 /host_mnt/ 前缀), 其余错误原样返回.
+// explainMount 将 Docker Desktop 未共享目录或挂载源缺失报错转为可读提示（兼容 /host_mnt/ 前缀），其余错误原样返回。
 func explainMount(err error) error {
 	if err == nil {
 		return nil
@@ -134,7 +134,7 @@ func (d *dockerAPI) create(ctx context.Context, cfg Config) error {
 	return err
 }
 
-// createBody 构造工作空间容器配置: 目录原位挂载, 主进程 sleep infinity, 资源限制 2 CPU / 2 GiB / 512 进程.
+// createBody 构造工作空间容器配置：目录原位挂载，主进程 sleep infinity，资源限制 2 CPU / 2 GiB / 512 进程。
 func createBody(cfg Config) (*container.Config, *container.HostConfig) {
 	mounts := cfg.binds()
 	withInit, pids := true, int64(512)
@@ -161,7 +161,7 @@ func createBody(cfg Config) (*container.Config, *container.HostConfig) {
 	return config, host
 }
 
-// 容器标签: 闲置检查按 ocellus.workspace_id 与 ocellus.instance 过滤.
+// 容器标签：闲置检查按 ocellus.workspace_id 与 ocellus.instance 过滤。
 const (
 	labelWorkspace = "ocellus.workspace_id"
 	labelRole      = "ocellus.role"
@@ -219,7 +219,7 @@ func (d *dockerAPI) start(ctx context.Context, name string) error {
 	return err
 }
 
-// exec 在容器伪终端内执行 cmd (合流输出至 out), ctx 取消时断开连接; 流断开但进程仍在运行时报错.
+// exec 在容器伪终端内执行 cmd（合流输出至 out），ctx 取消时断开连接；流断开但进程仍在运行时报错。
 func (d *dockerAPI) exec(ctx context.Context, name string, cmd, marks []string, out io.Writer) (int, error) {
 	created, err := d.ExecCreate(ctx, name, client.ExecCreateOptions{
 		AttachStdout: true, AttachStderr: true, TTY: true,
@@ -234,7 +234,7 @@ func (d *dockerAPI) exec(ctx context.Context, name string, cmd, marks []string, 
 		return -1, err
 	}
 	defer attached.Close()
-	// 劫持连接独立于 ctx, 取消时主动关闭
+	// 劫持连接独立于 ctx，取消时主动关闭
 	stop := context.AfterFunc(ctx, attached.Close)
 	defer stop()
 	if _, err := io.Copy(out, attached.Reader); err != nil {
@@ -246,7 +246,7 @@ func (d *dockerAPI) exec(ctx context.Context, name string, cmd, marks []string, 
 	return d.execExit(ctx, created.ID)
 }
 
-// run 在容器非 TTY 模式执行命令并分离 stdout/stderr.
+// run 在容器非 TTY 模式执行命令并分离 stdout/stderr。
 func (d *dockerAPI) run(ctx context.Context, name string, cmd, env []string, dir string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	created, err := d.ExecCreate(ctx, name, client.ExecCreateOptions{
 		AttachStdin: stdin != nil, AttachStdout: true, AttachStderr: true,
@@ -277,7 +277,7 @@ func (d *dockerAPI) run(ctx context.Context, name string, cmd, env []string, dir
 	return d.execExit(ctx, created.ID)
 }
 
-// interactive 启动容器交互伪终端并返回双向原始流与 exec ID.
+// interactive 启动容器交互伪终端并返回双向原始流与 exec ID。
 func (d *dockerAPI) interactive(ctx context.Context, name string, cmd, env []string, cols, rows int) (io.ReadWriteCloser, string, error) {
 	created, err := d.ExecCreate(ctx, name, client.ExecCreateOptions{
 		AttachStdin: true, AttachStdout: true, AttachStderr: true, TTY: true,
@@ -295,7 +295,7 @@ func (d *dockerAPI) interactive(ctx context.Context, name string, cmd, env []str
 	return hijackedStream{attached.HijackedResponse}, created.ID, nil
 }
 
-// hijackedStream 包装劫持连接, 读取走缓冲 Reader 以保留握手阶段已预读的输出.
+// hijackedStream 包装劫持连接，读取走缓冲 Reader 以保留握手阶段已预读的输出。
 type hijackedStream struct{ client.HijackedResponse }
 
 func (s hijackedStream) Read(p []byte) (int, error)  { return s.Reader.Read(p) }
@@ -307,7 +307,7 @@ func (d *dockerAPI) resizeExec(ctx context.Context, id string, cols, rows int) e
 	return err
 }
 
-// execExit 轮询等待容器进程退出码, 补偿流关闭与状态更新的时间差.
+// execExit 轮询等待容器进程退出码，补偿流关闭与状态更新的时间差。
 func (d *dockerAPI) execExit(ctx context.Context, id string) (int, error) {
 	for attempt := 0; ; attempt++ {
 		out, err := d.ExecInspect(ctx, id, client.ExecInspectOptions{})
@@ -328,7 +328,7 @@ func (d *dockerAPI) execExit(ctx context.Context, id string) (int, error) {
 	}
 }
 
-// ensureImage 确保镜像存在于本机 (缺失时拉取) 并返回镜像 ID, 用于比对重建后的同名标签.
+// ensureImage 确保镜像存在于本机（缺失时拉取）并返回镜像 ID，用于比对重建后的同名标签。
 func (d *dockerAPI) ensureImage(ctx context.Context, image string) (string, error) {
 	info, err := d.ImageInspect(ctx, image)
 	if err == nil {

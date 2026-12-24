@@ -29,12 +29,12 @@ func toLoopMessages(in []session.Message) []loop.Message {
 	return out
 }
 
-// Harness 写入的消息种类 (运行时合成消息为 loop.KindSynthetic, 模型回复为空).
+// Harness 写入的消息种类（运行时合成消息为 loop.KindSynthetic，模型回复为空）。
 const (
 	kindInput = "input"
-	// kindError 仅记录于历史展示, 不发送给模型.
+	// kindError 仅记录于历史展示，不发送给模型。
 	kindError = "error"
-	// kindRetry 为重放失败轮次的历史标记, 不发送给模型.
+	// kindRetry 为重放失败轮次的历史标记，不发送给模型。
 	kindRetry = "retry"
 )
 
@@ -48,7 +48,7 @@ func (h *Harness) appendMessageOut(st *store.Tx, sessionID int64, seq int, m loo
 	return h.appendMessageMeta(st, sessionID, seq, m, meta)
 }
 
-// appendInput 落库输入消息并在 meta 中记录 input 种类 (InputExternal 另记 sender), 供控制台与人工输入识别使用, 不发送给模型.
+// appendInput 落库输入消息并在 meta 中记录 input 种类（InputExternal 另记 sender），供控制台与人工输入识别使用，不发送给模型。
 func (h *Harness) appendInput(st *store.Tx, sessionID int64, seq int, t taken) (*session.Message, error) {
 	m := inputMeta{Input: t.in.Kind}
 	if t.in.Kind == session.InputExternal {
@@ -63,7 +63,7 @@ type inputMeta struct {
 	Sender string `json:"sender,omitempty"`
 }
 
-// appendMessageMeta 落库消息并同事务写入工具完成事件; 非输入类合成消息 (KindSynthetic 且无 meta) 的每个片段必须携带 Origin.
+// appendMessageMeta 落库消息并同事务写入工具完成事件；非输入类合成消息（KindSynthetic 且无 meta）的每个片段必须携带 Origin。
 func (h *Harness) appendMessageMeta(st *store.Tx, sessionID int64, seq int, m loop.Message, meta json.RawMessage) (*session.Message, error) {
 	if m.Kind == loop.KindSynthetic && meta == nil {
 		for _, p := range m.Parts {
@@ -86,7 +86,7 @@ func (h *Harness) appendMessageMeta(st *store.Tx, sessionID int64, seq int, m lo
 	return sm, nil
 }
 
-// persistMessage 在事务内校验执行单元归属 (hold) 后落库消息.
+// persistMessage 在事务内校验执行单元归属（hold）后落库消息。
 func (u *unit) persistMessage(seq int, m loop.Message) error {
 	return u.h.st.InTx(background(), func(tx *store.Tx) error {
 		if _, err := u.hold(tx, "message"); err != nil {
@@ -97,7 +97,7 @@ func (u *unit) persistMessage(seq int, m loop.Message) error {
 	})
 }
 
-// persistCompaction 在单事务内校验归属, 落库压缩摘要并写入 PreCompact 与 PostCompact 生命周期事件.
+// persistCompaction 在单事务内校验归属，落库压缩摘要并写入 PreCompact 与 PostCompact 生命周期事件。
 func (u *unit) persistCompaction(s *session.Session, seq int, m loop.Message, trigger, instructions string) error {
 	h := u.h
 	return h.st.InTx(background(), func(tx *store.Tx) error {
@@ -122,7 +122,7 @@ func (u *unit) persistCompaction(s *session.Session, seq int, m loop.Message, tr
 	})
 }
 
-// persistMessageClearBatch 在单事务内落库续跑首条工具结果消息并清除挂起批次, 防止崩溃重启后重复重放.
+// persistMessageClearBatch 在单事务内落库续跑首条工具结果消息并清除挂起批次，防止崩溃重启后重复重放。
 func (u *unit) persistMessageClearBatch(seq int, m loop.Message) error {
 	return u.h.st.InTx(background(), func(tx *store.Tx) error {
 		if _, err := u.hold(tx, "message"); err != nil {
@@ -135,8 +135,8 @@ func (u *unit) persistMessageClearBatch(seq int, m loop.Message) error {
 	})
 }
 
-// danglingResults 以中断结果 (loop.Unfinished) 补齐历史末尾未配对的工具调用: 末尾为 assistant 时追加结果消息, 末尾为不完整 tool_result 时原地合并.
-// 仅返回待落库的调用记录 (消息由 publishCommit 随提交广播), 由调用方在事务提交后写入, 避免事务内另开连接导致写锁死锁.
+// danglingResults 以中断结果（loop.Unfinished）补齐历史末尾未配对的工具调用：末尾为 assistant 时追加结果消息，末尾为不完整 tool_result 时原地合并。
+// 仅返回待落库的调用记录（消息由 publishCommit 随提交广播），由调用方在事务提交后写入，避免事务内另开连接导致写锁死锁。
 func (h *Harness) danglingResults(tx *store.Tx, s *session.Session, why string) (written, error) {
 	sessionID := s.ID
 	result := loop.ToolResult{Output: loop.Unfinished(why), IsError: true, Interrupted: true}

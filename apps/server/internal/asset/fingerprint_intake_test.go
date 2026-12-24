@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// TestFingerprintDraftValidation: 草稿校验报出宽泛规则, 组织限定的子句与疑似密钥的告警; 干净的草稿没有告警并带实库命中预览.
+// TestFingerprintDraftValidation：草稿校验报出宽泛规则，组织限定的子句与疑似密钥的告警；干净的草稿没有告警并带实库命中预览。
 func TestFingerprintDraftValidation(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()

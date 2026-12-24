@@ -1,6 +1,6 @@
 import type { MessagePart, PartOrigin } from "@/agent/lib/types";
 
-/** 同一来源的连续上下文片段块 (首段携带 op 与 state). */
+/** 同一来源的连续上下文片段块（首段携带 op 与 state）。 */
 export interface ContextBlock {
     source: string;
     op?: PartOrigin["op"];
@@ -8,7 +8,7 @@ export interface ContextBlock {
     parts: MessagePart[];
 }
 
-/** 按来源合并连续片段, 跳过无来源片段与 ledger 记账片段. */
+/** 按来源合并连续片段，跳过无来源片段与 ledger 记账片段。 */
 export function blocksOf(parts: MessagePart[]): ContextBlock[] {
     const out: ContextBlock[] = [];
     for (const p of parts) {

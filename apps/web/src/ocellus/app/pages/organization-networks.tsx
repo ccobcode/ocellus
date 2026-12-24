@@ -32,7 +32,7 @@ function slugPreview(name: string, slug: string): string {
     return raw ? `private:${raw.slice(0, 63)}` : "private:corp-lan";
 }
 
-/** 新建隔离私网弹窗; organizationID 为 0 时在表单内选择归属组织. */
+/** 新建隔离私网弹窗；organizationID 为 0 时在表单内选择归属组织。 */
 export function CreatePrivateNetworkDialog({
     open,
     onOpenChange,
@@ -137,7 +137,7 @@ export function CreatePrivateNetworkDialog({
     );
 }
 
-/** 归并同一组织下两个私网平面的向导弹窗. */
+/** 归并同一组织下两个私网平面的向导弹窗。 */
 export function MergeNetworksDialog({
     open,
     onOpenChange,

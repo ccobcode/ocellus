@@ -8,7 +8,7 @@ import type { Feedback, SessionMessage } from "./types";
 
 const AGENT = "/api/v1/agent";
 
-/** 表单 Role 会话折叠出的表单快照; seq 为后续 SSE 续读游标. */
+/** 表单 Role 会话折叠出的表单快照；seq 为后续 SSE 续读游标。 */
 export interface FormSession {
     session_id: number;
     workspace_id: number;
@@ -16,7 +16,7 @@ export interface FormSession {
     status: "running" | "done" | "failed" | "stopped";
     created_at: string;
     ended_at?: string;
-    /** 去重主键字段, 同键后项覆盖前项. */
+    /** 去重主键字段，同键后项覆盖前项。 */
     key: string;
     schema: Record<string, unknown>;
     items: Record<string, unknown>[];
@@ -28,7 +28,7 @@ const FORMS: Refetch = [`${AGENT}/forms`];
 
 onFact("session", (f) => (touches(f, "row", "round") ? FORMS : undefined));
 
-/** 启动表单会话; 非表单 Role 返回 400, 同工作空间同 Role 已有运行中会话返回 409. */
+/** 启动表单会话；非表单 Role 返回 400，同工作空间同 Role 已有运行中会话返回 409。 */
 export function startForm(workspaceID: number, role: string, input = "") {
     return command<FormSession>(
         `${AGENT}/forms`,
@@ -38,14 +38,14 @@ export function startForm(workspaceID: number, role: string, input = "") {
     );
 }
 
-/** 归档已提交的表单会话并刷新表单缓存. */
+/** 归档已提交的表单会话并刷新表单缓存。 */
 export async function archiveForm(sessionID: number): Promise<Outcome<unknown>> {
     const out = await archiveSession(sessionID, true);
     if (out.ok) refetchWhere(FORMS);
     return out;
 }
 
-/** 追踪消息中的工具调用并判定是否包含 FormAdd 结果 (早于接流发出的调用默认按 FormAdd 计). */
+/** 追踪消息中的工具调用并判定是否包含 FormAdd 结果（早于接流发出的调用默认按 FormAdd 计）。 */
 function formAdded(m: SessionMessage, calls: Map<string, string>): boolean {
     let added = false;
     for (const p of m.parts) {
@@ -56,7 +56,7 @@ function formAdded(m: SessionMessage, calls: Map<string, string>): boolean {
     return added;
 }
 
-/** 按工作空间与 Role 读取最新未归档表单会话, 运行中经 SSE 监听 FormAdd 刷新; 409 冲突时自动刷新接管. */
+/** 按工作空间与 Role 读取最新未归档表单会话，运行中经 SSE 监听 FormAdd 刷新；409 冲突时自动刷新接管。 */
 export function useFormSession(workspaceID: number, role: string) {
     const path =
         workspaceID > 0 && role ? `${AGENT}/forms?workspace_id=${workspaceID}&role=${encodeURIComponent(role)}` : null;
@@ -116,7 +116,7 @@ export function useFormSession(workspaceID: number, role: string) {
     return { form, start, stop, archive, loading: res.loading, error: failure ?? res.error };
 }
 
-/** 按会话 ID 读取单个表单会话并在运行中经 SSE 监听 FormAdd 刷新 (用于并发多表单场景). */
+/** 按会话 ID 读取单个表单会话并在运行中经 SSE 监听 FormAdd 刷新（用于并发多表单场景）。 */
 export function useFormSessionByID(sessionID: number | null) {
     const path = sessionID && sessionID > 0 ? `${AGENT}/forms/${sessionID}` : null;
     const res = useFetch<FormSession>(path);

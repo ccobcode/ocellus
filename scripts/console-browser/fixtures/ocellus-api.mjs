@@ -16,6 +16,7 @@ import {
     listOf,
     ocellusOverview,
     organization,
+    organizationDeletePreview,
     organizationSearches,
     pageOf,
     probeJob,
@@ -73,6 +74,7 @@ export const ocellusAPI = (p, q) => {
     if (p === "/api/v1/organizations/activity")
         return fixture.empty ? [] : [{ organization_id: 101, running_jobs: 1, last_activity_at: iso }];
     if (p === "/api/v1/organizations/101") return organization;
+    if (p === "/api/v1/organizations/101/delete-preview") return organizationDeletePreview;
     if (p === "/api/v1/findings/summary") return findingSummary(q);
     if (p === "/api/v1/findings/groups") return findingGroups(q);
     if (p === "/api/v1/findings") {

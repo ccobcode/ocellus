@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// 关闭到期没退出的插件时结束它的整个进程组: 插件派生的进程不留下.
+// 关闭到期没退出的插件时结束它的整个进程组：插件派生的进程不留下。
 func TestCloseEndsTheProcessesThePluginStarted(t *testing.T) {
 	dir := t.TempDir()
 	src := `

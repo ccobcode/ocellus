@@ -2,7 +2,7 @@ import { REFERENCE_DIRECTIONS, RELATION_RULES } from "./graph-contract.js";
 import { walkGraph } from "./graph-walk.js";
 import { coldView } from "./graph-cold.js";
 import { ID } from "./codes.js";
-// 唯一的图遍历: 入方向始终沿 target→source, 出方向始终沿 source→target. 两套队列不交叉, 不展开兄弟节点.
+// 唯一的图遍历：入方向始终沿 target→source，出方向始终沿 source→target。两套队列不交叉，不展开兄弟节点。
 const depth = (n, fallback) => {
     if (n === undefined) return fallback;
     if (!Number.isInteger(n) || n < 0) throw new Error("Depth must be a nonnegative integer");
@@ -69,7 +69,7 @@ export async function queryGraph(store, input = {}) {
             out_distance: after.get(id) ?? null,
         };
     });
-    // 只留已选节点之间的连线 (含循环与交叉连接), 不扩展新节点.
+    // 只留已选节点之间的连线（含循环与交叉连接），不扩展新节点。
     const selectedEdges = edges.filter(
         (edge) => selected.has(edge.source_node_id) && selected.has(edge.target_node_id),
     );
@@ -116,7 +116,7 @@ export async function queryGraph(store, input = {}) {
     };
 }
 
-/** 单页关联链输出预算 (紧凑 JSON 字符数, 低于宿主 30000 字符截断线以防截断最新节点与连线). */
+/** 单页关联链输出预算（紧凑 JSON 字符数，低于宿主 30000 字符截断线以防截断最新节点与连线）。 */
 export const CHAIN_BUDGET = 12000;
 export async function graphPage(store, input = {}, budget = CHAIN_BUDGET) {
     const graph = await queryGraph(store, input);

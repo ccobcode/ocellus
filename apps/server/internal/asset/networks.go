@@ -24,7 +24,7 @@ const (
 
 var privateSlugRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,62}$`)
 
-// Network 表示独立路由平面: public (id=1) 全局唯一, private 可归属单个组织或无主, local 归属宿主机.
+// Network 表示独立路由平面：public（id=1）全局唯一，private 可归属单个组织或无主，local 归属宿主机。
 type Network struct {
 	ID             int64     `json:"id"`
 	Key            string    `json:"key"`
@@ -53,17 +53,17 @@ type HostNetwork struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
-// NetworkFilter 筛选网络平面; OrganizationID > 0 时按 visibleToOrganization 返回可见平面.
+// NetworkFilter 筛选网络平面；OrganizationID > 0 时按 visibleToOrganization 返回可见平面。
 type NetworkFilter struct {
 	OrganizationID int64
 	Kind           string
 	Query          string
 	IDs            []int64
-	// Owner 为 ownerless 时仅列无主私网平面.
+	// Owner 为 ownerless 时仅列无主私网平面。
 	Owner  string
 	Limit  int
 	Offset int
-	// Sort 为台账排序 (updated_at, 前缀 - 倒序); 缺省为全局公网, 私网, 其余, 各自新建的在前.
+	// Sort 为台账排序（updated_at、前缀 - 倒序）；缺省为全局公网，私网，其余，各自新建的在前。
 	Sort string
 }
 
@@ -101,7 +101,7 @@ func normalizeCIDR(raw string) (string, error) {
 	return p.Masked().String(), nil
 }
 
-// ListNetworks 按 public, private, local 顺序及 id 倒序返回网络平面.
+// ListNetworks 按 public、private、local 顺序及 id 倒序返回网络平面。
 func (s *store) ListNetworks(ctx context.Context, f NetworkFilter) ([]Network, error) {
 	var conds []string
 	args := []any{}
@@ -150,7 +150,7 @@ func (s *store) ListNetworks(ctx context.Context, f NetworkFilter) ([]Network, e
 	return out, rows.Err()
 }
 
-// NetworkHostCounts 统计各平面主机数; organizationID > 0 时 public 平面仅统计该组织成员主机.
+// NetworkHostCounts 统计各平面主机数；organizationID > 0 时 public 平面仅统计该组织成员主机。
 func (s *store) NetworkHostCounts(ctx context.Context, organizationID int64, networkIDs []int64) (map[int64]int64, error) {
 	out := map[int64]int64{}
 	if len(networkIDs) == 0 {
@@ -290,7 +290,7 @@ func (s *store) MultiPlaneHostIDs(ctx context.Context, networkIDs []int64) ([]in
 	return out, rows.Err()
 }
 
-// FindHostsAcrossNetworks 在公网及组织私网内按裸地址查找候选主机, 公网排最前.
+// FindHostsAcrossNetworks 在公网及组织私网内按裸地址查找候选主机，公网排最前。
 func (s *store) FindHostsAcrossNetworks(ctx context.Context, organizationID int64, rawAddr string) ([]Host, error) {
 	return findHostsAcrossNetworks(ctx, s.db, organizationID, rawAddr)
 }

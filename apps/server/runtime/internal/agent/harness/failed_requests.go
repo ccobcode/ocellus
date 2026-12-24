@@ -16,7 +16,7 @@ type (
 	FailedRequestQuery = store.FailedRequestQuery
 )
 
-// FailedRequests 分页列出失败模型请求摘要 (不含请求/响应头与正文).
+// FailedRequests 分页列出失败模型请求摘要（不含请求/响应头与正文）。
 func (h *Harness) FailedRequests(ctx context.Context, q FailedRequestQuery) ([]FailedRequest, error) {
 	return h.st.FailedRequests(ctx, q)
 }
@@ -25,12 +25,12 @@ func (h *Harness) CountFailedRequests(ctx context.Context, q FailedRequestQuery)
 	return h.st.CountFailedRequests(ctx, q)
 }
 
-// FailedRequest 读取单条失败模型请求完整现场 (含请求/响应头与正文).
+// FailedRequest 读取单条失败模型请求完整现场（含请求/响应头与正文）。
 func (h *Harness) FailedRequest(ctx context.Context, id int64) (*FailedRequest, error) {
 	return h.st.FailedRequest(ctx, id)
 }
 
-// recordFailedRequest 在结束轮事务内经保存点 (tx.Optional) 记录 API 错误请求现场并关联错误消息; 写入失败仅回滚该保存点并记日志.
+// recordFailedRequest 在结束轮事务内经保存点（tx.Optional）记录 API 错误请求现场并关联错误消息；写入失败仅回滚该保存点并记日志。
 func (h *Harness) recordFailedRequest(tx *store.Tx, s *session.Session, cause error, errMsg *session.Message) {
 	row, ok := failedRequestRow(s, cause, errMsg.Seq)
 	if !ok {
@@ -41,7 +41,7 @@ func (h *Harness) recordFailedRequest(tx *store.Tx, s *session.Session, cause er
 	}
 }
 
-// recordFallback 记录被其他模型接替的失败请求, 关联接替模型即将产出的下一条消息.
+// recordFallback 记录被其他模型接替的失败请求，关联接替模型即将产出的下一条消息。
 func (h *Harness) recordFallback(s *session.Session, cause error) {
 	seq, err := h.st.NextSeq(background(), s.ID)
 	if err == nil {

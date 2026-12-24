@@ -5,10 +5,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fixture, optionSearches } from "../fixtures/ocellus.mjs";
 
 export default async function ({ evaluate, wait, open, press }) {
-    // Every picker whose options come from another table (organizations, planes, nodes, resources, hosts, bridges, Roles,
-    // Automators, teams, Motive's goals) is a search box (@docs/internals/console.md, 视觉): opening it shows a search input,
+    // Every picker whose options come from another table（organizations、planes、nodes、resources、hosts、bridges、Roles，
+    // Automators，teams，Motive's goals）is a search box（@docs/internals/console.md、视觉）：opening it shows a search input，
     // and typing asks the server with q and a limit of at most 20, never listing the whole table. One row per picker, in
-    // toolbars and in forms: the page, the header button opening its dialog (or a step reaching it), its aria-label and the
+    // toolbars and in forms: the page，the header button opening its dialog（or a step reaching it），its aria-label and the
     // list it searches. A new picker of that kind adds a row here.
     const ORG = "/organizations/101";
     const hop = (ups) => async () => {

@@ -44,7 +44,7 @@ export function SessionRow({
     const now = useNow();
     const [editing, setEditing] = React.useState(false);
     const [draft, setDraft] = React.useState("");
-    // 先清同步标记, 避免 Enter 后的失焦再次提交; 菜单关闭时保留输入焦点.
+    // 先清同步标记，避免 Enter 后的失焦再次提交；菜单关闭时保留输入焦点。
     const editingRef = React.useRef(false);
     const startEdit = () => {
         editingRef.current = true;

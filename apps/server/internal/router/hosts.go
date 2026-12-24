@@ -29,7 +29,7 @@ type hostRegistration struct {
 	Error             string           `json:"error,omitempty"`
 }
 
-// itemError 将 4xx 错误原样返回单项结果, 其余记日志并返回 "internal error".
+// itemError 将 4xx 错误原样返回单项结果，其余记日志并返回 "internal error"。
 func itemError(err error) string {
 	var se interface{ HTTPStatus() int }
 	if errors.As(err, &se) && se.HTTPStatus() < http.StatusInternalServerError {
@@ -260,7 +260,7 @@ func mountHosts(mux *http.ServeMux, d Deps) {
 		upserted(w, res.Created, res.Asset)
 	})
 
-	// organization_id 仅用于决定详情中主机成员信息的组织视角, 不作为过滤条件.
+	// organization_id 仅用于决定详情中主机成员信息的组织视角，不作为过滤条件。
 	mux.HandleFunc("GET /api/v1/assets/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := httpx.PathID(w, r, "id")
 		if !ok {
@@ -354,7 +354,7 @@ func mountHosts(mux *http.ServeMux, d Deps) {
 		httpx.OK(w, s)
 	})
 
-	// ---- 测绘派生 (全局默认 + 组织沿用/自定义) ----
+	// ---- 测绘派生（全局默认 + 组织沿用/自定义）----
 
 	mux.HandleFunc("GET /api/v1/survey-derivation", func(w http.ResponseWriter, r *http.Request) {
 		cfg, err := d.Surveys.GetGlobalSettings(r.Context())

@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
-// 资产 Graph 中资源包的边 (上级 -> 子级).
+// 资产 Graph 中资源包的边（上级 -> 子级）。
 const (
 	GraphGrants       = "grants"
 	GraphInNetwork    = "in_network"

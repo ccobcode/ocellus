@@ -10,6 +10,8 @@ const EN: Record<string, string> = {
     "common.cancel": "Cancel",
     "common.close": "Close",
     "common.fresh": "New",
+    "common.labelSeparator": ": ",
+    "common.listSeparator": ", ",
     "common.loading": "Loading",
     "common.more": "More",
     "common.refresh": "Refresh",
@@ -96,38 +98,40 @@ const ZH_CN: Record<string, string> = {
     "common.cancel": "取消",
     "common.close": "关闭",
     "common.fresh": "新到",
+    "common.labelSeparator": "：",
+    "common.listSeparator": "、",
     "common.more": "更多",
     "common.loading": "加载中",
     "common.refresh": "刷新",
     "common.retry": "重试",
     "confirm.delete": "删除",
-    "confirm.retry": "重试{action}",
+    "confirm.retry": "重试 {action}",
     "copy.done": "已复制",
     "copy.failed": "无法复制",
     "copy.label": "复制",
     "code.copy": "复制代码",
     "code.expandRest": "展开其余 {count} 行",
-    "code.truncated": "已截断, 最多显示 {lines} 行",
+    "code.truncated": "已截断，最多显示 {lines} 行",
     "dialog.hint": "{key} 提交",
     "filter.all": "全部",
-    "filter.allOf": "全部{label}",
+    "filter.allOf": "全部 {label}",
     "filter.clear": "清除搜索",
     "filter.noMatch": "没有匹配项",
-    "filter.pick": "选择{label}",
-    "filter.searchOf": "搜索{label}",
+    "filter.pick": "选择 {label}",
+    "filter.searchOf": "搜索 {label}",
     "filter.searching": "正在搜索",
     "filter.toggle": "筛选",
     "fold.collapse": "收起",
-    "fold.expand": "展开 ({count} 行)",
+    "fold.expand": "展开（{count} 行）",
     "form.save": "保存",
-    "list.error.inline": "加载失败: {message}",
+    "list.error.inline": "加载失败：{message}",
     "list.error.title": "加载失败",
     "list.filtered.clear": "清除筛选",
     "list.filtered.query": '未找到与"{query}"匹配的项',
     "list.filtered.title": "没有匹配项",
-    "list.missing": "{noun}不存在",
-    "list.never": "还没有{noun}",
-    "markdown.image": "[图片: {alt}]",
+    "list.missing": "{noun} 不存在",
+    "list.never": "还没有 {noun}",
+    "markdown.image": "[图片：{alt}]",
     "markdown.table": "表格",
     "markdown.untitled": "未命名",
     "notify.close": "关闭通知",
@@ -144,7 +148,7 @@ const ZH_CN: Record<string, string> = {
     "severity.info": "信息",
     "severity.low": "低危",
     "severity.medium": "中危",
-    "severity.title": "严重度: {level}",
+    "severity.title": "严重度：{level}",
     "source.builtin": "内置",
     "source.external": "外部",
     "source.plugin": "插件",
@@ -158,21 +162,21 @@ const ZH_CN: Record<string, string> = {
     "status.word.run": "运行中",
     "status.word.stop": "已停止",
     "status.word.todo": "待开始",
-    "time.ago.days": "{count}天前",
-    "time.ago.hours": "{count}小时前",
-    "time.ago.minutes": "{count}分钟前",
-    "time.ago.months": "{count}个月前",
-    "time.ago.seconds": "{count}秒前",
-    "time.ago.years": "{count}年前",
+    "time.ago.days": "{count} 天前",
+    "time.ago.hours": "{count} 小时前",
+    "time.ago.minutes": "{count} 分钟前",
+    "time.ago.months": "{count} 个月前",
+    "time.ago.seconds": "{count} 秒前",
+    "time.ago.years": "{count} 年前",
     "time.justNow": "刚刚",
-    "time.short.days": "{count}天",
-    "time.short.hours": "{count}小时",
-    "time.short.milliseconds": "{count}毫秒",
-    "time.short.minutes": "{count}分钟",
-    "time.short.months": "{count}个月",
+    "time.short.days": "{count} 天",
+    "time.short.hours": "{count} 小时",
+    "time.short.milliseconds": "{count} 毫秒",
+    "time.short.minutes": "{count} 分钟",
+    "time.short.months": "{count} 个月",
     "time.short.now": "刚刚",
-    "time.short.seconds": "{count}秒",
-    "time.short.years": "{count}年",
+    "time.short.seconds": "{count} 秒",
+    "time.short.years": "{count} 年",
 };
 
 const DICTS: Record<DesignLocale, Record<string, string>> = {
@@ -180,9 +184,18 @@ const DICTS: Record<DesignLocale, Record<string, string>> = {
     "zh-CN": ZH_CN,
 };
 
+const FILL = /((?<=\p{Script=Han}) )?\{(\w+)\}( (?=\p{Script=Han}))?/gu;
+const HAN_START = /^\p{Script=Han}/u;
+const HAN_END = /\p{Script=Han}$/u;
+
+/** 填 {name}：填进来的一侧也是汉字时，收掉它与汉字之间的空格（同控制台 i18n/translate.ts）。 */
 export function formatDesignMessage(template: string, vars?: DesignVars): string {
     if (!vars) return template;
-    return template.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined ? `{${k}}` : String(vars[k])));
+    return template.replace(FILL, (whole, before = "", name: string, after = "") => {
+        if (vars[name] === undefined) return whole;
+        const value = String(vars[name]);
+        return (HAN_START.test(value) ? "" : before) + value + (HAN_END.test(value) ? "" : after);
+    });
 }
 
 export function translateDesign(locale: DesignLocale, key: string, vars?: DesignVars): string {
@@ -195,7 +208,7 @@ export function sentence(text: string): string {
     return text ? text[0].toUpperCase() + text.slice(1) : text;
 }
 
-/** 空值占位: 表格, 事实与格式化函数的缺省值统一用它. */
+/** 空值占位：表格，事实与格式化函数的缺省值统一用它。 */
 export const EMPTY_TEXT = "—";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -328,7 +341,7 @@ const SPAN_UNITS: Record<string, string> = { milliseconds: "ms", seconds: "s", m
 export const formatSpan = (ms: number): string =>
     formatDuration((key, vars) => `${vars?.count}${SPAN_UNITS[key.slice(key.lastIndexOf(".") + 1)]}`, ms);
 
-/** 比例写成百分比; 非零却舍入成 0, 或不满却舍入成 100 时写 "<1%" / ">99%", 免得与真正的 0% 和 100% 混淆. */
+/** 比例写成百分比；非零却舍入成 0，或不满却舍入成 100 时写 "<1%" / ">99%"，免得与真正的 0% 和 100% 混淆。 */
 export function formatPercent(ratio: number, digits = 0): string {
     const pct = ratio * 100;
     const step = 10 ** -digits;

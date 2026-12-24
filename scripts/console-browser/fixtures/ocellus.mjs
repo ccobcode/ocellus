@@ -12,6 +12,28 @@ export const organization = {
     created_at: iso,
     updated_at: iso,
 };
+// What deleting organization 101 takes with it: no bridge of its own, one network left without an owner
+export const organizationDeletePreview = {
+    organization,
+    counts: {
+        surveys_cancelled: 0,
+        probes_cancelled: 0,
+        resources: 1,
+        findings: 4,
+        paths: 14,
+        memberships: 45,
+        exclusions: 1253,
+        bridges: 0,
+        probe_settings: 0,
+        survey_derivation: 0,
+        ownerless_networks: 1,
+        unavailable_global_bridges: 0,
+    },
+    items: {
+        ownerless_networks: [{ id: 7, key: "private:office", kind: "private", hosts: 12 }],
+        unavailable_global_bridges: [],
+    },
+};
 const distribution = (pairs) => ({
     total: pairs.reduce((sum, [, count]) => sum + count, 0),
     items: pairs.map(([key, count]) => ({ key, count })),
@@ -624,7 +646,7 @@ export const findingGroups = (q) => {
 };
 // The sort each ledger read last asked for ("" when none): the column-header sort cycle is checked against it.
 export const sortsAsked = new Map();
-/** 资产 Graph 读过的中心与组的页 (key, 是否组的页, 查询). */
+/** 资产 Graph 读过的中心与组的页（key，是否组的页，查询）。 */
 export const graphReads = [];
 export const organizationSearches = [];
 // Every list request a picker's search box sends (a q and a limit), as {path, q, limit}: the dynamic picker table reads it.

@@ -7,13 +7,13 @@ import (
 
 const PublicNetworkID int64 = 1
 
-// Footprint 记录单跳所在的平面集合; Known 为 false 表示该跳的实体不可查.
+// Footprint 记录单跳所在的平面集合；Known 为 false 表示该跳的实体不可查。
 type Footprint struct {
 	Planes []int64
 	Known  bool
 }
 
-// ChainReach 由链尾跳推导点链可达平面 (去重并保持顺序); 代理尾跳固定返回公网平面.
+// ChainReach 由链尾跳推导点链可达平面（去重并保持顺序）；代理尾跳固定返回公网平面。
 func ChainReach(hops []Hop, last Footprint) []int64 {
 	if len(hops) == 0 {
 		return nil
@@ -81,7 +81,7 @@ func Covers(reach []int64, netID int64) bool {
 	return netID > 0 && slices.Contains(reach, netID)
 }
 
-// Reach 批量计算各网桥由链尾推导出的原始可达平面 (未按作用域裁剪).
+// Reach 批量计算各网桥由链尾推导出的原始可达平面（未按作用域裁剪）。
 func (s *Service) Reach(ctx context.Context, bs []Bridge) (map[int64][]int64, error) {
 	var nodeIDs, resourceIDs []int64
 	for _, b := range bs {
@@ -122,7 +122,7 @@ func (s *Service) Reach(ctx context.Context, bs []Bridge) (map[int64][]int64, er
 	return out, nil
 }
 
-// ReachWithin 将 reach 裁剪为组织 orgID 可用的平面 (组织 0 仅含公网), 防止全局网桥跨组织暴露私网.
+// ReachWithin 将 reach 裁剪为组织 orgID 可用的平面（组织 0 仅含公网），防止全局网桥跨组织暴露私网。
 func (s *Service) ReachWithin(ctx context.Context, orgID int64, reach map[int64][]int64) (map[int64][]int64, error) {
 	var all []int64
 	for _, planes := range reach {
@@ -139,7 +139,7 @@ func (s *Service) ReachWithin(ctx context.Context, orgID int64, reach map[int64]
 	return out, nil
 }
 
-// ReachInScope 按各网桥自身的作用域裁剪其可达平面.
+// ReachInScope 按各网桥自身的作用域裁剪其可达平面。
 func (s *Service) ReachInScope(ctx context.Context, bs []Bridge) (map[int64][]int64, error) {
 	reach, err := s.Reach(ctx, bs)
 	if err != nil {
@@ -165,8 +165,8 @@ func (s *Service) ReachInScope(ctx context.Context, bs []Bridge) (map[int64][]in
 	return out, nil
 }
 
-// RoutingCoverage 用于按平面自动匹配网桥: 链可达私网平面时排除公网, 避免覆盖默认网桥/直连策略.
-// 显式指定网桥与资源覆盖路由直接校验完整 reach.
+// RoutingCoverage 用于按平面自动匹配网桥：链可达私网平面时排除公网，避免覆盖默认网桥/直连策略。
+// 显式指定网桥与资源覆盖路由直接校验完整 reach。
 func RoutingCoverage(reach []int64) []int64 {
 	private := slices.ContainsFunc(reach, func(id int64) bool { return id > PublicNetworkID })
 	if !private {
@@ -175,7 +175,7 @@ func RoutingCoverage(reach []int64) []int64 {
 	return slices.DeleteFunc(slices.Clone(reach), func(id int64) bool { return id == PublicNetworkID })
 }
 
-// CountByNetwork 统计每个平面被启用网桥覆盖的数量 (orgID 为 0 时统计全部网桥).
+// CountByNetwork 统计每个平面被启用网桥覆盖的数量（orgID 为 0 时统计全部网桥）。
 func (s *Service) CountByNetwork(ctx context.Context, orgID int64) (map[int64]int64, error) {
 	enabled, err := s.store.ListEnabled(ctx, orgID)
 	if err != nil {

@@ -18,7 +18,7 @@ var errSessionNotLoaded = errors.New("browser session not loaded in container")
 
 const baseURL = "http://browser"
 
-// Client 经 docker exec 拨号与组织浏览器容器通信; stream 客户端无总超时限制, 随调用方 ctx 结束.
+// Client 经 docker exec 拨号与组织浏览器容器通信；stream 客户端无总超时限制，随调用方 ctx 结束。
 type Client struct {
 	token     string
 	transport *http.Transport
@@ -26,7 +26,7 @@ type Client struct {
 	stream    *http.Client
 }
 
-// newClient 构造容器 HTTP 客户端; 空闲连接保留 50 秒 (短于服务端 keep-alive) 以减少 docker exec 次数.
+// newClient 构造容器 HTTP 客户端；空闲连接保留 50 秒（短于服务端 keep-alive）以减少 docker exec 次数。
 func newClient(dial func(context.Context) (net.Conn, error), token string) *Client {
 	tr := &http.Transport{
 		DialContext:         func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) },
@@ -70,7 +70,7 @@ type apiErrorBody struct {
 	UpdatedContextOptions *ContextOptions `json:"updated_context_options"`
 }
 
-// contextChangedError 包装失败的 eval: 脚本失败前 recreate() 已切换的上下文选项仍须落库, 休眠后按它复原.
+// contextChangedError 包装失败的 eval：脚本失败前 recreate() 已切换的上下文选项仍须落库，休眠后按它复原。
 type contextChangedError struct {
 	options ContextOptions
 	err     error
@@ -243,7 +243,7 @@ func (c *Client) Screen(ctx context.Context, sessionID string, quality int, tabI
 	return out, nil
 }
 
-// Screencast 打开容器的 SSE 实时画面流; 调用方须负责关闭返回流.
+// Screencast 打开容器的 SSE 实时画面流；调用方须负责关闭返回流。
 func (c *Client) Screencast(ctx context.Context, sessionID string, quality int) (io.ReadCloser, error) {
 	endpoint := fmt.Sprintf("%s/v1/sessions/%s/screencast?quality=%d", baseURL, url.PathEscape(sessionID), quality)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)

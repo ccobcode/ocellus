@@ -75,7 +75,7 @@ import { SessionMetaDialog } from "./session-prompt-dialog";
 import { StatusLine } from "./status-line";
 import { LinkBaseContext, OpenLinkContext } from "@ocellus/design";
 
-/** 延迟 500ms 淡入的会话加载骨架, 避免快速返回时闪烁. */
+/** 延迟 500ms 淡入的会话加载骨架，避免快速返回时闪烁。 */
 function SessionSkeleton() {
     return (
         <div className="mx-auto w-full max-w-[720px] animate-in fade-in-0 duration-300 delay-500 fill-mode-both">
@@ -104,7 +104,7 @@ export interface WorkspaceCustomView {
     navKey?: string;
     title: string;
     icon?: LucideIcon;
-    /** 视图自带 PageHeader 时设为 true 以隐藏工作空间默认顶栏. */
+    /** 视图自带 PageHeader 时设为 true 以隐藏工作空间默认顶栏。 */
     ownHeader?: boolean;
     content: React.ReactNode;
 }
@@ -116,7 +116,7 @@ export type WorkspaceOverviewSlot = (props: {
     onChanged: () => void;
 }) => React.ReactNode;
 
-/** 工作空间主体区: 承载会话/分区视图与右侧分屏标签页. */
+/** 工作空间主体区：承载会话/分区视图与右侧分屏标签页。 */
 export function WorkspaceView({
     workspaceID = 0,
     workspaceName = "",
@@ -158,7 +158,7 @@ export function WorkspaceView({
     onPaneChange?: (pane: WorkspacePane) => void;
     onOpenSession?: (id: number) => void;
     onNewSession?: () => void;
-    /** 草稿会话的 Role, 发出首条消息时才创建会话并回调 onDraftCreated. */
+    /** 草稿会话的 Role，发出首条消息时才创建会话并回调 onDraftCreated。 */
     draftRole?: string | null;
     onDraftCreated?: (session: AgentSession) => void;
     onWorkspaceChanged?: () => void;
@@ -166,17 +166,17 @@ export function WorkspaceView({
     error?: string | null;
     onRetry?: () => void;
     location?: string;
-    /** 递增时收起覆盖在主体之上的独立内容标签. */
+    /** 递增时收起覆盖在主体之上的独立内容标签。 */
     focusSeq?: number;
     onMainActiveChange?: (active: boolean) => void;
     onMenu?: () => void;
-    /** 生成会话链接 (供子会话返回父会话). */
+    /** 生成会话链接（供子会话返回父会话）。 */
     sessionHref?: (sessionID: number) => string;
 }) {
     const t = useT();
     const hasCustom = Boolean(customView);
     const ownHeader = Boolean(customView?.ownHeader);
-    // 缓存草稿刚创建的会话, 在路由切换拉取完成前避免闪出骨架
+    // 缓存草稿刚创建的会话，在路由切换拉取完成前避免闪出骨架
     const [created, setCreated] = React.useState<AgentSession | null>(null);
     const fetched =
         sessionRes?.data && sessionRes.data.id === sessionID
@@ -240,7 +240,7 @@ export function WorkspaceView({
 
     const status = found?.status ?? "stopped";
     const running = status === "running";
-    // 仅焦点位于主体区 (或 body) 时响应 session.stop, 避免拦截侧栏/文件栏 Esc
+    // 仅焦点位于主体区（或 body）时响应 session.stop，避免拦截侧栏/文件栏 Esc
     const mainRef = React.useRef<HTMLDivElement>(null);
     useShortcut("session.stop", (_e, context) => {
         if (!chat || !found || !running) return false;
@@ -325,7 +325,7 @@ export function WorkspaceView({
     const mentionKinds = usePluginMentionKinds();
     const pluginViews = usePluginViews().data;
     const head = chat ? (found ?? draft) : null;
-    // 仅 Agent (BASE_ROLE) 会话附带当前控制台打开标签上下文
+    // 仅 Agent（BASE_ROLE）会话附带当前控制台打开标签上下文
     const screen =
         head?.role === BASE_ROLE
             ? consoleScreen(workspaceID, side.tabs, side.activeKey, {

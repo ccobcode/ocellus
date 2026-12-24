@@ -34,7 +34,7 @@ import { useT } from "@/i18n";
 
 const MAX_ATTACHMENTS = 10;
 
-/** 会话输入框: 支持插队/排队发送, 附件上传与路径拖放, /指令与 @引用菜单, 开发者指令及草稿建会话. */
+/** 会话输入框：支持插队/排队发送，附件上传与路径拖放，/指令与 @引用菜单，开发者指令及草稿建会话。 */
 export function Composer({
     session,
     running,
@@ -84,7 +84,7 @@ export function Composer({
     const devMode = useDeveloper();
     const developer = !drafting && devMode && editing.developer;
     const editor = React.useRef<PromptEditorHandle>(null);
-    // 按会话轮次索引翻阅历史输入 (⌃P/⌃N), 用户编辑内容即退出翻阅
+    // 按会话轮次索引翻阅历史输入（⌃P/⌃N），用户编辑内容即退出翻阅
     const turns = useTurns(drafting ? 0 : session.id);
     const recall = React.useRef<{ at: number; saved: string; shown: string } | null>(null);
     const current = React.useRef(typed);
@@ -107,7 +107,7 @@ export function Composer({
         recall.current = { at, saved: r ? r.saved : typed, shown: "" };
         const turn = list[at];
         show(turn.text);
-        // 轮次索引截断在 512 字符, 达上限时异步补拉完整消息
+        // 轮次索引截断在 512 字符，达上限时异步补拉完整消息
         if (turn.text.length >= 512)
             void fetchMessage(session.id, turn.seq)
                 .then((m) => {
@@ -171,7 +171,7 @@ export function Composer({
     const primary = directory?.path ?? "";
     const workspaceDir = directory?.ocellus ?? "";
 
-    // 同批同名文件 (如多次粘贴 image.png) 加序号去重后上传至 uploads/<stamp>
+    // 同批同名文件（如多次粘贴 image.png）加序号去重后上传至 uploads/<stamp>
     const addFiles = async (list: File[]) => {
         const room = MAX_ATTACHMENTS - files.length;
         if (list.length === 0 || room <= 0 || developer || busy || !workspaceDir) return;
@@ -227,7 +227,7 @@ export function Composer({
         });
     };
 
-    // queue=false 在运行中先将已有排队输入转为插队 (空输入时仅执行插队), queue=true 排入下一轮
+    // queue=false 在运行中先将已有排队输入转为插队（空输入时仅执行插队），queue=true 排入下一轮
     const send = async (queue = false) => {
         const text = typed.trim();
         const hasContent = Boolean(text || ready.length);

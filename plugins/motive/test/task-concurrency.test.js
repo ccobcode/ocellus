@@ -1,4 +1,4 @@
-// 工作空间最大任务并发: 配置在 workspace_config 里往返, runningTaskCount 只数在跑的任务派发, taskConcurrencyReached 据此门控.
+// 工作空间最大任务并发：配置在 workspace_config 里往返，runningTaskCount 只数在跑的任务派发，taskConcurrencyReached 据此门控。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGoal } from "./fixtures.js";
@@ -54,7 +54,7 @@ test("runningTaskCount counts only running task dispatches, and the gate trips a
     await store.setMaxTaskConcurrency(3);
     assert.equal(await store.taskConcurrencyReached(), false, "raising the cap frees a slot");
 
-    // 不限 (0) 时门控永不触发.
+    // 不限（0）时门控永不触发。
     await store.setMaxTaskConcurrency(0);
     assert.equal(await store.taskConcurrencyReached(), false, "unlimited never gates");
 });

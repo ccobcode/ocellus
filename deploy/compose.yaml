@@ -4,7 +4,7 @@ services:
     postgres:
         image: postgres:18-alpine
         restart: unless-stopped
-        # pg_stat_statements 按归一化的 SQL 累计耗时 (不含参数值), make db-stats 查看; 不跟踪 DDL 等语句, ALTER ROLE 的口令不会记进去.
+        # pg_stat_statements 按归一化的 SQL 累计耗时（不含参数值），make db-stats 查看；不跟踪 DDL 等语句，ALTER ROLE 的口令不会记进去。
         command:
             [
                 "postgres",
@@ -27,8 +27,8 @@ services:
             timeout: 3s
             retries: 15
 
-    # 唯一的容器镜像 (Kali): 工作空间沙箱, expkit 规则容器与组织浏览器容器共用; 只构建不常驻运行 (scale 0),
-    # 由同进程沙箱提供器按工作空间, 由 Ocellus 经 internal/docker 按规则与按组织按需拉起.
+    # 唯一的容器镜像（Kali）：工作空间沙箱，expkit 规则容器与组织浏览器容器共用；只构建不常驻运行（scale 0），
+    # 由同进程沙箱提供器按工作空间，由 Ocellus 经 internal/docker 按规则与按组织按需拉起。
     sandbox-image:
         build:
             context: ./docker/sandbox

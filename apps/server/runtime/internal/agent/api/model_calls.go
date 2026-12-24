@@ -12,7 +12,7 @@ type modelRequestBody struct {
 	Body string `json:"body"`
 }
 
-// modelRequest 按指定消息 seq 对应的历史与当前配置重建发往供应商的请求体原文 (不实际发送).
+// modelRequest 按指定消息 seq 对应的历史与当前配置重建发往供应商的请求体原文（不实际发送）。
 func (h *Handler) modelRequest(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {

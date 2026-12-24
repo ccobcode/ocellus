@@ -12,7 +12,7 @@ import {
     useAsync,
 } from "@/lib/use-fetch";
 
-/** 服务端分页列表 hook: 自动拼接 limit/offset/sort, 筛选或排序变更时归零到第 1 页. */
+/** 服务端分页列表 hook：自动拼接 limit/offset/sort，筛选或排序变更时归零到第 1 页。 */
 export function useList<T>(
     path: string | null,
     opts?: { pageSize?: number; refetchInterval?: FetchOptions<T[]>["refetchInterval"] },
@@ -30,7 +30,7 @@ export function useList<T>(
         loadPage as Loader<T[]>,
         { keepPrevious: true, share: "list", refetchInterval: opts?.refetchInterval },
     );
-    // 末页记录删空导致页码越界时自动退回最后一页.
+    // 末页记录删空导致页码越界时自动退回最后一页。
     const pages = Math.max(1, Math.ceil(res.total / pageSize));
     React.useEffect(() => {
         if (!res.loading && !res.error && page > pages) setPage(pages);
@@ -51,16 +51,16 @@ export function useList<T>(
     };
 }
 
-/** 写操作统一结果; created 表示服务端新建记录 (HTTP 201). */
+/** 写操作统一结果；created 表示服务端新建记录（HTTP 201）。 */
 export type Outcome<T = void> =
     { ok: true; data: T; created?: boolean } | { ok: false; code: number; message: string; key?: string };
 
 export interface WriteOptions {
-    /** 成功后失效的 URL 前缀列表. */
+    /** 成功后失效的 URL 前缀列表。 */
     refetch?: Refetch;
-    /** 页面卸载期间保持请求发出. */
+    /** 页面卸载期间保持请求发出。 */
     keepalive?: boolean;
-    /** 失败文案模板 key (接收 {message}); command 默认直出原错误. */
+    /** 失败文案模板 key（接收 {message}）；command 默认直出原错误。 */
     failure?: TKey;
 }
 

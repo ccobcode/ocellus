@@ -14,7 +14,7 @@ import (
 var loopRe = regexp.MustCompile(`^/loop(?:\s+([\s\S]*))?$`)
 var loopEvery = regexp.MustCompile(`^(\d+)([smhd])(?:\s+|$)`)
 
-// loopSteps 为标准 cron 可整除的分钟间隔档位.
+// loopSteps 为标准 cron 可整除的分钟间隔档位。
 var loopSteps = func() []int {
 	out := []int{1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30}
 	for _, h := range []int{1, 2, 3, 4, 6, 8, 12} {
@@ -26,7 +26,7 @@ var loopSteps = func() []int {
 	return out
 }()
 
-// loopInterval 将间隔换算为标准 cron 及可读描述: 秒向上取整至分钟, 按对数距离取最接近的可整除档位.
+// loopInterval 将间隔换算为标准 cron 及可读描述：秒向上取整至分钟，按对数距离取最接近的可整除档位。
 func loopInterval(n int, unit string) (string, string) {
 	minutes := map[string]float64{"s": 1.0 / 60, "m": 1, "h": 60, "d": 1440}[unit] * float64(n)
 	want := max(1, int(math.Ceil(minutes)))
@@ -52,7 +52,7 @@ func plural(n int, unit string) string {
 	return fmt.Sprintf("%d %ss", n, unit)
 }
 
-// loopContext 展开 /loop [间隔] <任务> (同 Claude Code): 指定间隔引导模型建 CronCreate 定时, 省略间隔引导其经 ScheduleWakeup 自调度.
+// loopContext 展开 /loop [间隔] <任务>（同 Claude Code）：指定间隔引导模型建 CronCreate 定时，省略间隔引导其经 ScheduleWakeup 自调度。
 type loopContext struct{}
 
 func (c loopContext) register(l *lifecycle) { l.on(RoundInput, "loop", c.command) }

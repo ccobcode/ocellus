@@ -12,7 +12,7 @@ interface TerminalSite {
 export const WorkspaceSite = React.createContext("");
 const Terminals = React.createContext<((site: TerminalSite) => void) | null>(null);
 
-/** 终端实例挂载于顶层并经 portal 投射进工作空间, 避免 Activity 隐藏时断开 shell. */
+/** 终端实例挂载于顶层并经 portal 投射进工作空间，避免 Activity 隐藏时断开 shell。 */
 export function WorkspaceTerminals({ children }: { children: React.ReactNode }) {
     const [sites, setSites] = React.useState<TerminalSite[]>([]);
     const register = React.useCallback((site: TerminalSite) => {

@@ -2,7 +2,7 @@ import { Tabs as TabsPrimitive } from "radix-ui";
 import type * as React from "react";
 import { cn } from "../utils.js";
 
-/** 面板标签页 (Radix Tabs); variant 支持 line(下划线) 与 frame(框顶栏). */
+/** 面板标签页（Radix Tabs）；variant 支持 line（下划线）与 frame（框顶栏）。 */
 export function Tabs({
     value,
     onValueChange,

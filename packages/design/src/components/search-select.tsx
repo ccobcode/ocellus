@@ -7,7 +7,7 @@ import { selectTrigger } from "../ui/select.js";
 import { cn } from "../utils.js";
 import type { PillOption } from "./filter-bar.js";
 
-/** 搜索下拉选项; notes 为附加淡色说明, mono 使名称等宽显示. */
+/** 搜索下拉选项；notes 为附加淡色说明，mono 使名称等宽显示。 */
 export interface SearchOption extends PillOption<string> {
     notes?: Array<string | false | null | undefined>;
     mono?: boolean;
@@ -60,14 +60,14 @@ export function ListStatus({ error, empty, loading }: { error?: string | null; e
 
 interface SearchBaseProps {
     id?: string;
-    /** 控件标签, 用于 aria-label 与默认占位文案. */
+    /** 控件标签，用于 aria-label 与默认占位文案。 */
     label: string;
     placeholder?: string;
     options: SearchOption[];
     loading?: boolean;
     error?: string | null;
     disabled?: boolean;
-    /** 传入时交由调用方远端检索, 缺省在本地按 label 与 notes 过滤. */
+    /** 传入时交由调用方远端检索，缺省在本地按 label 与 notes 过滤。 */
     onQueryChange?: (q: string) => void;
     className?: string;
 }
@@ -80,7 +80,7 @@ export const matching = (options: SearchOption[], query: string, remote: boolean
     );
 };
 
-/** 可搜索单选下拉框; leading 项固定置顶, 选中项不在当前列表时回退 valueLabel / 缓存 / #value. */
+/** 可搜索单选下拉框；leading 项固定置顶，选中项不在当前列表时回退 valueLabel / 缓存 / #value。 */
 export function SearchSelect({
     id,
     label,
@@ -150,7 +150,7 @@ export function SearchSelect({
     );
 }
 
-/** 阻止 Enter 冒泡, 避免在选项确认时误触外层表单提交. */
+/** 阻止 Enter 冒泡，避免在选项确认时误触外层表单提交。 */
 export function SearchContent({
     label,
     query,

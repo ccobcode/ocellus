@@ -9,8 +9,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/automator"
 )
 
-// 事件在工作空间删除之前排进事件表, 轮到处理时工作空间已经没了: start_session 不建会话 (也不把清掉的 Workspace 又建回来), 是永久错误,
-// 不重试规则, 事件照常处理完.
+// 事件在工作空间删除之前排进事件表，轮到处理时工作空间已经没了：start_session 不建会话（也不把清掉的 Workspace 又建回来），是永久错误，
+// 不重试规则，事件照常处理完。
 func TestAnActionForAnAlreadyDeletedWorkspaceDoesNotCreateASession(t *testing.T) {
 	defer automator.SetRetry(2, 5*time.Millisecond)()
 	st, ctx, db := setup(t), context.Background(), rawDB(t)

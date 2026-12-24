@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// 幂等的 POST (路径, 资产, 排除规则, 网络平面, 资源) 新建返回 201, 同一身份再提交返回 200 与同一条记录, 不新增行.
+// 幂等的 POST（路径，资产，排除规则，网络平面，资源）新建返回 201，同一身份再提交返回 200 与同一条记录，不新增行。
 func TestIdempotentPostsAnswerCreatedThenOK(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "upsert-status")
@@ -69,7 +69,7 @@ func TestIdempotentPostsAnswerCreatedThenOK(t *testing.T) {
 	}
 }
 
-// 指纹录入的身份是 (会话, 指纹键): 操作员没有会话, 提交总是新增一条待审录入并返回 201.
+// 指纹录入的身份是（会话，指纹键）：操作员没有会话，提交总是新增一条待审录入并返回 201。
 func TestFingerprintIntakePostIsCreatedForAnOperator(t *testing.T) {
 	e := newE2E(t)
 	var intake struct {

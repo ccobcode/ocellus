@@ -14,9 +14,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// requestSpec 组装模型请求公共项 (画像, 思考参数, 系统提示, 工具与媒体读取), 供 buildSpec 与 ModelRequest 共用; 解析后的模型参数记入 env 供子会话继承.
-// 会话自己记下的模型已不在任何供应商下时, 按接替的选择另选一个 (msgs 为将发出的历史, 供排除窗口装不下的模型; 可为 nil) 并记入 env.replaced,
-// 由开轮处锁定到会话; 无可选模型时报解析的错误.
+// requestSpec 组装模型请求公共项（画像、思考参数、系统提示、工具与媒体读取），供 buildSpec 与 ModelRequest 共用；解析后的模型参数记入 env 供子会话继承。
+// 会话自己记下的模型已不在任何供应商下时，按接替的选择另选一个（msgs 为将发出的历史，供排除窗口装不下的模型；可为 nil）并记入 env.replaced，
+// 由开轮处锁定到会话；无可选模型时报解析的错误。
 func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv, msgs []loop.Message) (loop.Spec, error) {
 	s, r := env.s, env.r
 	model, thinking, effort := effective(s, r)
@@ -46,7 +46,7 @@ func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv, msgs []loop.
 			if m.IsPDF() {
 				limit = fsx.MaxPDF
 			}
-			// 快照直接读宿主机工作空间目录; 其余路径按会话文件工具边界解析.
+			// 快照直接读宿主机工作空间目录；其余路径按会话文件工具边界解析。
 			ws := env.Workspace()
 			if rel, ok := tool.MediaSnapshot(ws, m.Path); ok {
 				return ws.Ocellus().ReadBytes(rel, limit)
@@ -61,13 +61,13 @@ func (h *Harness) requestSpec(ctx context.Context, env *sessionEnv, msgs []loop.
 	}, nil
 }
 
-// mediaNotes 定义媒体未直接附给模型时的续读指引文案.
+// mediaNotes 定义媒体未直接附给模型时的续读指引文案。
 var mediaNotes = loop.MediaNotes{
 	PDFUnsupported: "The current model does not accept PDFs; convert it to text first (such as with pdftotext) to read it.",
 	Dropped:        "The images and PDFs already in the context are at the limit for one request, so this one was not attached; read it again with Read after the context is compacted.",
 }
 
-// buildSpec 组装单轮 loop.Spec; batch 非空表示从挂起处续跑.
+// buildSpec 组装单轮 loop.Spec；batch 非空表示从挂起处续跑。
 func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role, batch []loop.BatchCall) (loop.Spec, error) {
 	h := u.h
 	hist, err := h.st.MessagesForRun(background(), s.ID)
@@ -81,19 +81,19 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 		return loop.Spec{}, err
 	}
 	if env.replaced {
-		// 会话记下的模型已不存在: 重新锁定到另选的模型, 此后各轮直接使用.
+		// 会话记下的模型已不存在：重新锁定到另选的模型，此后各轮直接使用。
 		slog.Info("the session's model is gone; moving it to another model", "session", s.ID, "from", s.Model, "to", env.model)
 		if err := h.st.SetSessionModel(background(), s.ID, env.model); err != nil {
 			slog.Warn("lock the session to its replacement model", "session", s.ID, "model", env.model, "err", err)
 		}
 	}
-	// profile 为本轮当前模型: 接替模型首次调用成功后改为接替模型, 并锁定为会话模型 (此后各轮直接使用, 不再回试原模型).
+	// profile 为本轮当前模型：接替模型首次调用成功后改为接替模型，并锁定为会话模型（此后各轮直接使用，不再回试原模型）。
 	profile := rs.Profile
 	seq, err := h.st.NextSeq(background(), s.ID)
 	if err != nil {
 		return loop.Spec{}, err
 	}
-	// 续跑首条消息 (工具结果) 落库时同事务清除挂起批次, 避免重复等待.
+	// 续跑首条消息（工具结果）落库时同事务清除挂起批次，避免重复等待。
 	persist := u.persistMessage
 	if batch != nil {
 		first := true
@@ -116,7 +116,7 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 			DefaultToolTimeout: h.cfg().DefaultToolTimeout, MaxToolTimeout: h.cfg().MaxToolTimeout,
 		},
 		Hooks:         loopHooks{h: h, s: s, env: env},
-		StopRequested: u.stopRequested, // 轮次停止标记 (ctx 取消同步生效)
+		StopRequested: u.stopRequested, // 轮次停止标记（ctx 取消同步生效）
 		TakeInputs:    u.takeInputs(s, r, batch == nil),
 		LoadMedia:     rs.LoadMedia,
 		MediaNotes:    rs.MediaNotes,
@@ -124,7 +124,7 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 		AfterCompact: func() []loop.Part {
 			return h.life.parts(background(), &Occasion{Moment: ContextReset, Session: s, Role: r, ContextWindow: profile.Window})
 		},
-		// 已完成工具结果与助手消息在关闭时仍须落库以防重启重复执行; 被 stop 放弃的单元经 unit.hold 阻断写入.
+		// 已完成工具结果与助手消息在关闭时仍须落库以防重启重复执行；被 stop 放弃的单元经 unit.hold 阻断写入。
 		OnMessage: persist,
 		OnCompact: func(seq int, m loop.Message) error { return u.persistCompaction(s, seq, m, "auto", "") },
 		OnUsage: func(kind string, uu loop.Usage) {
@@ -164,13 +164,13 @@ func (u *unit) buildSpec(tctx context.Context, s *session.Session, r *role.Role,
 		OnEnd: func(_ context.Context, end loop.End) []loop.Part {
 			cause := context.Cause(tctx)
 			if errors.Is(cause, errShutdown) || errors.Is(cause, loop.ErrStop) || end.Reason == loop.EndStop { // 含停止标记触发的 stop
-				return nil // 关闭跳过中断收尾; stop 事件由 stopOne 统一触发
+				return nil // 关闭跳过中断收尾；stop 事件由 stopOne 统一触发
 			}
 			return u.onEnd(tctx, s, end)
 		},
 	}
 	if batch != nil {
-		// 挂起续跑沿用本轮已消耗的助手消息轮次 (跨重启有效).
+		// 挂起续跑沿用本轮已消耗的助手消息轮次（跨重启有效）。
 		turns, err := h.st.RoundTurns(background(), s.ID)
 		if err != nil {
 			return loop.Spec{}, err

@@ -261,13 +261,13 @@ export function HostsPage({
     const openRegister = () => setFormOpen(true);
 
     const hasFilter = query.trim() !== "" || orgFilter !== "" || netFilter !== "" || kind !== "all" || source !== "";
-    // 稀疏列仅在当前页有值 (或加载中) 时显示
+    // 稀疏列仅在当前页有值（或加载中）时显示
     const loaded = list.items.length > 0;
     const showSource = !loaded || list.items.some((h) => h.membership);
     const showSources = !loaded || list.items.some((h) => h.membership?.sources.length);
     const showCDN = !loaded || list.items.some((h) => h.cdn && h.cdn_kind);
     const showRelated = !loaded || list.items.some((h) => h.relations.length > 0);
-    // 主机列按内容伸展, 关联列定宽且仅当前页有关联时显示
+    // 主机列按内容伸展，关联列定宽且仅当前页有关联时显示
     const columns: Column[] = [
         { key: "host", header: t("hosts.col.host") },
         ...(scoped ? [] : [{ key: "org", header: t("hosts.col.organization"), width: 170 }]),
@@ -533,7 +533,7 @@ export function HostsPage({
     );
 }
 
-/** 批量登记主机对话框; 组织页预选当前组织, 新主机自动触发测绘. */
+/** 批量登记主机对话框；组织页预选当前组织，新主机自动触发测绘。 */
 export function HostRegisterDialog({
     open,
     onOpenChange,
@@ -708,7 +708,7 @@ function EndpointExpanded({ ep }: { ep: EndpointDetail }) {
     );
 }
 
-/** 主机详情页; within 指定组织上下文, 否则按 ?organization_id= 加载该组织的归属来历. */
+/** 主机详情页；within 指定组织上下文，否则按 ?organization_id= 加载该组织的归属来历。 */
 export function HostDetailPage({
     host,
     within,

@@ -15,7 +15,7 @@ const CATEGORIES: { value: Category; label: TKey; hint: TKey }[] = [
 
 const EMPTY = { category: "behavior" as Category, title: "", what_happened: "", repro: "" };
 
-/** 会话问题反馈弹窗: 仅提交成功清空草稿, 切换会话时由调用方经 key 重置. */
+/** 会话问题反馈弹窗：仅提交成功清空草稿，切换会话时由调用方经 key 重置。 */
 export function BugReportDialog({
     session,
     open,

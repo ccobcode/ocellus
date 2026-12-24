@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Exclusion 为标准化目标排除规则 (CIDR, IP 区间或域名/通配子域), 中心与节点共用匹配器.
+// Exclusion 为标准化目标排除规则（CIDR、IP 区间或域名/通配子域），中心与节点共用匹配器。
 type Exclusion struct {
 	ID        int64      `json:"id,omitempty"`
 	Kind      string     `json:"kind"` // cidr | ip_range | domain
@@ -35,7 +35,7 @@ const (
 
 var ExclusionCategories = []string{ExclusionCategoryLegal, ExclusionCategoryInfrastructure, ExclusionCategoryCustom}
 
-// Action 决定拦截范围: all 拦截全部动作 (含登记, 浏览器, Expkit 与网桥测试), survey/probe 仅拦截对应动作.
+// Action 决定拦截范围：all 拦截全部动作（含登记、浏览器、Expkit 与网桥测试），survey/probe 仅拦截对应动作。
 const (
 	ExclusionActionAll    = "all"
 	ExclusionActionSurvey = "survey"
@@ -55,7 +55,7 @@ func NormalizeExclusionAction(raw string) (string, error) {
 	return a, nil
 }
 
-// Stops 报告规则是否拦截 action (Action 为 all 或空串时拦截全部).
+// Stops 报告规则是否拦截 action（Action 为 all 或空串时拦截全部）。
 func (e Exclusion) Stops(action string) bool {
 	return e.Action == ExclusionActionAll || e.Action == "" || e.Action == action
 }
@@ -214,7 +214,7 @@ func normalizeDomainPattern(raw string) (string, error) {
 			}
 		}
 	}
-	// 精确域名须含点号; 通配规则允许顶级域 (如 *.gov).
+	// 精确域名须含点号；通配规则允许顶级域（如 *.gov）。
 	if !wildcard && len(labels) < 2 {
 		return "", fmt.Errorf("exact domain %q must contain a dot (use *.%s to exclude a whole TLD)", raw, s)
 	}
@@ -236,12 +236,12 @@ type cidrEntry struct {
 }
 
 type domainSuffixEntry struct {
-	suffix string // 不带 *. 的基域, 如 "gov.cn" 或 "gov"
+	suffix string // 不带 *. 的基域，如 "gov.cn" 或 "gov"
 	dot    string // "." + suffix
 	rule   Exclusion
 }
 
-// ExclusionSet 为编译后的排除规则匹配器 (nil/零值不拦截任何目标), 按动作过滤命中.
+// ExclusionSet 为编译后的排除规则匹配器（nil/零值不拦截任何目标），按动作过滤命中。
 type ExclusionSet struct {
 	cidrs    []cidrEntry
 	ranges   []ipRangeEntry
@@ -340,7 +340,7 @@ func (s *ExclusionSet) MatchDomain(domain, action string) (Exclusion, bool) {
 	return Exclusion{}, false
 }
 
-// ExtractExclusionHost 返回目标的首要主机 (URL 主机, 无 scheme 的 host[:port][/path] 主机或 <network.key>/<地址> 的地址部分).
+// ExtractExclusionHost 返回目标的首要主机（URL 主机，无 scheme 的 host[:port][/path] 主机或 <network.key>/<地址> 的地址部分）。
 func ExtractExclusionHost(raw string) string {
 	if hosts := exclusionHosts(raw); len(hosts) > 0 {
 		return hosts[0]
@@ -348,7 +348,7 @@ func ExtractExclusionHost(raw string) string {
 	return ""
 }
 
-// exclusionHosts 列出目标可能指向的全部主机; 授权边界按任一命中即拦截, 宁严勿漏.
+// exclusionHosts 列出目标可能指向的全部主机；授权边界按任一命中即拦截，宁严勿漏。
 func exclusionHosts(raw string) []string {
 	s := strings.TrimSpace(raw)
 	if s == "" || strings.HasPrefix(strings.ToLower(s), "unix://") {
@@ -368,14 +368,14 @@ func exclusionHosts(raw string) []string {
 			}
 			part = h
 		} else if _, err := netip.ParseAddr(strings.Trim(part, "[]")); err != nil && strings.Contains(part, ":") {
-			// 带冒号却非 host:port 或 IP, 为网络键 (vpc:..., local:host:1) 而非主机.
+			// 带冒号却非 host:port 或 IP，为网络键（vpc:...、local:host:1）而非主机。
 			return
 		}
 		if h := norm(part); h != "" && !slices.Contains(out, h) {
 			out = append(out, h)
 		}
 	}
-	// 非公网主机键形如 private:office/10.0.1.5 或 local:host:1/192.168.1.2; 末段为 IP 时排在首位, 供 ExtractExclusionHost 展示.
+	// 非公网主机键形如 private:office/10.0.1.5 或 local:host:1/192.168.1.2；末段为 IP 时排在首位，供 ExtractExclusionHost 展示。
 	authority, _, hasPath := strings.Cut(s, "/")
 	last := s[strings.LastIndex(s, "/")+1:]
 	if _, err := netip.ParseAddr(strings.Trim(last, "[]")); hasPath && err == nil {

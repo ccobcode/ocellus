@@ -1,4 +1,4 @@
-// 界面语言的选择与取词 (locale.ts, translate.ts): node --test 直接跑 (Node 去掉 .ts 里的类型).
+// 界面语言的选择与取词（locale.ts、translate.ts）：node --test 直接跑（Node 去掉 .ts 里的类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { resolveLocale, toLocale } from "./locale.ts";
@@ -14,7 +14,7 @@ test("a language tag falls on one of two: zh-prefixed is zh-CN, everything else 
 test("the user's choice (X-Ocellus-Locale) wins, and only en and zh-CN are accepted", () => {
     assert.equal(resolveLocale("en", ["zh-CN", "zh"]), "en");
     assert.equal(resolveLocale("zh-CN", ["en-US", "en"]), "zh-CN");
-    assert.equal(resolveLocale("zh", ["en-US"]), "en"); // 不是两种写法之一: 不算选过, 按语言偏好
+    assert.equal(resolveLocale("zh", ["en-US"]), "en"); // 不是两种写法之一：不算选过，按语言偏好
     assert.equal(resolveLocale("fr", ["zh-TW"]), "zh-CN");
 });
 
@@ -42,4 +42,14 @@ test("lookup: interpolation, plural forms, and the key itself when a key is miss
     assert.equal(translate(en, "en", "x.items", { count: 0 }), "0 items");
     assert.equal(translate(zh, "zh-CN", "x.items", { count: 1 }), "1 项"); // 中文只有 other
     assert.equal(translate(en, "en", "x.missing"), "x.missing");
+});
+
+test("a filled placeholder keeps its space next to Latin text and drops it between two Chinese words", () => {
+    const say = (text, vars) => translate({ k: text }, "zh-CN", "k", vars);
+    assert.equal(say("全部 {label}", { label: "严重度" }), "全部严重度");
+    assert.equal(say("全部 {label}", { label: "Role" }), "全部 Role");
+    assert.equal(say("{noun} 不存在", { noun: "MCP 服务器" }), "MCP 服务器不存在");
+    assert.equal(say("从 {a} 到 {b} 共 {count} 条", { a: "草稿", b: "open", count: 3 }), "从草稿到 open 共 3 条");
+    assert.equal(say("没有 {missing} 时", { other: 1 }), "没有 {missing} 时");
+    assert.equal(translate({ k: "All {label} now" }, "en", "k", { label: "严重度" }), "All 严重度 now");
 });

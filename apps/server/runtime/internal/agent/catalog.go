@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/skill"
 )
 
-// liveCatalog 通过原子指针包装 contrib.Catalog, 使原地重装配对调用方引用透明.
+// liveCatalog 通过原子指针包装 contrib.Catalog，使原地重装配对调用方引用透明。
 type liveCatalog struct{ cur atomic.Pointer[catalogBox] }
 
 type catalogBox struct{ contrib.Catalog }

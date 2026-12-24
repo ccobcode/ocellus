@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// choice 为一个可调用的模型 (供应商 + 其下的模型).
+// choice 为一个可调用的模型（供应商 + 其下的模型）。
 type choice struct {
 	prov *store.LLMProvider
 	m    *store.LLMModel
@@ -21,7 +21,7 @@ type choice struct {
 
 func (c choice) ref() string { return store.ModelRef(c.prov.ID, c.m.ID) }
 
-// alias 为模型别名 (未填时为模型 id); 别名相同的模型互为接替.
+// alias 为模型别名（未填时为模型 id）；别名相同的模型互为接替。
 func (c choice) alias() string {
 	if n := strings.TrimSpace(c.m.Name); n != "" {
 		return n
@@ -29,8 +29,8 @@ func (c choice) alias() string {
 	return c.m.ID
 }
 
-// order 按模型优先级 (模型引用, 从高到低) 排列全部模型: 未列出的模型按供应商顺序与供应商内顺序排在其后,
-// 失效与重复引用忽略. 首项即默认模型.
+// order 按模型优先级（模型引用，从高到低）排列全部模型：未列出的模型按供应商顺序与供应商内顺序排在其后，
+// 失效与重复引用忽略。首项即默认模型。
 func order(all []*store.LLMProvider, priority []string) []choice {
 	var listed []choice
 	byRef := map[string]choice{}
@@ -59,27 +59,27 @@ func order(all []*store.LLMProvider, priority []string) []choice {
 	return out
 }
 
-// 故障模型的冷却时长: 鉴权失败持续到供应商配置变更 (见 cooldown.updated); 其余 (含额度不足, 充值后几分钟内自动回到原模型) 为暂时故障.
+// 故障模型的冷却时长：鉴权失败持续到供应商配置变更（见 cooldown.updated）；其余（含额度不足，充值后几分钟内自动回到原模型）为暂时故障。
 const (
 	coolAuth  = 24 * time.Hour
 	coolOther = 5 * time.Minute
 )
 
-// cooldown 为模型故障后的冷却期与故障原因; updated 为冷却时供应商的修改时间, 供应商随后被修改 (如换了 API Key) 即解除冷却.
+// cooldown 为模型故障后的冷却期与故障原因；updated 为冷却时供应商的修改时间，供应商随后被修改（如换了 API Key）即解除冷却。
 type cooldown struct {
 	until   time.Time
 	updated time.Time
 	cause   string
 }
 
-// Fault 为冷却中模型的故障原因 (loop.FailureCauses 之一) 与预计恢复时间, 供控制台标出.
+// Fault 为冷却中模型的故障原因（loop.FailureCauses 之一）与预计恢复时间，供控制台标出。
 type Fault struct {
 	Cause string    `json:"cause"`
 	Until time.Time `json:"until"`
 }
 
-// failure 归类可由其他模型接替的故障, 返回原因与冷却时长: 鉴权, 额度, 限流, 服务端, 网络, 超时, 残缺响应 (重试已用尽),
-// 以及模型不存在 (404); 请求本身有误 (参数, 上下文超窗) 换模型也会失败, 不接替.
+// failure 归类可由其他模型接替的故障，返回原因与冷却时长：鉴权，额度，限流，服务端，网络，超时，残缺响应（重试已用尽），
+// 以及模型不存在（404）；请求本身有误（参数、上下文超窗）换模型也会失败，不接替。
 func failure(err error) (string, time.Duration, bool) {
 	if errors.Is(err, errModelGone) {
 		return "", coolOther, true
@@ -100,7 +100,7 @@ func failure(err error) (string, time.Duration, bool) {
 	return "", 0, false
 }
 
-// SetPriority 更新模型优先级 (运行设置 model.priority).
+// SetPriority 更新模型优先级（运行设置 model.priority）。
 func (p *Port) SetPriority(priority []string) {
 	p.mu.Lock()
 	p.priority = slices.Clone(priority)
@@ -122,7 +122,7 @@ func (p *Port) cool(c choice, d time.Duration, cause string) {
 	p.cooling[c.ref()] = cooldown{until: time.Now().Add(d), updated: c.prov.UpdatedAt, cause: cause}
 }
 
-// fault 返回模型的冷却记录; 到期或供应商已修改时清除记录并返回 false.
+// fault 返回模型的冷却记录；到期或供应商已修改时清除记录并返回 false。
 func (p *Port) fault(c choice) (cooldown, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -137,14 +137,14 @@ func (p *Port) fault(c choice) (cooldown, bool) {
 	return cooldown{}, false
 }
 
-// Fault 报告供应商下的模型是否在冷却 (故障) 中.
+// Fault 报告供应商下的模型是否在冷却（故障）中。
 func (p *Port) Fault(prov *Provider, m *Model) (Fault, bool) {
 	cd, ok := p.fault(choice{prov, m})
 	return Fault{Cause: cd.cause, Until: cd.until}, ok
 }
 
-// Recover 解除模型 (模型引用, 见 Resolve) 的冷却, 下次调用直接用它: 用户手动恢复或在会话里选定该模型时调用.
-// 没有模型在冷却时直接返回, 不读库.
+// Recover 解除模型（模型引用，见 Resolve）的冷却，下次调用直接用它：用户手动恢复或在会话里选定该模型时调用。
+// 没有模型在冷却时直接返回，不读库。
 func (p *Port) Recover(ctx context.Context, ref string) error {
 	p.mu.Lock()
 	idle := len(p.cooling) == 0
@@ -162,7 +162,7 @@ func (p *Port) Recover(ctx context.Context, ref string) error {
 	return nil
 }
 
-// anyCooling 不读库判断是否可能有模型处于冷却期, 供每次调用前的检查快速放行.
+// anyCooling 不读库判断是否可能有模型处于冷却期，供每次调用前的检查快速放行。
 func (p *Port) anyCooling(ref string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -170,10 +170,10 @@ func (p *Port) anyCooling(ref string) bool {
 	return ok
 }
 
-// Fallback 选出接替 from 的模型, 并返回接替原因 (from 的故障原因). cause 非空时为 from 刚发生的调用错误: 可接替的故障 (见 failure) 先将 from 冷却,
-// 其余错误不接替; from 已不在任何供应商下 (Resolve 报的 errModelGone) 时没有可冷却的, 直接选出接替. cause 为空时为调用前检查: from 不在冷却期内则不接替.
-// 接替顺序为与 from 别名相同的模型在前, 其余在后, 各按模型优先级从高到低; 跳过冷却中, 缺 API Key,
-// 以及上下文窗口不大于 tokens (当前上下文 token 估算, 0 不限) 的模型. 无可用模型时返回 false.
+// Fallback 选出接替 from 的模型，并返回接替原因（from 的故障原因）。cause 非空时为 from 刚发生的调用错误：可接替的故障（见 failure）先将 from 冷却，
+// 其余错误不接替；from 已不在任何供应商下（Resolve 报的 errModelGone）时没有可冷却的，直接选出接替。cause 为空时为调用前检查：from 不在冷却期内则不接替。
+// 接替顺序为与 from 别名相同的模型在前，其余在后，各按模型优先级从高到低；跳过冷却中，缺 API Key，
+// 以及上下文窗口不大于 tokens（当前上下文 token 估算，0 不限）的模型。无可用模型时返回 false。
 func (p *Port) Fallback(ctx context.Context, from loop.Profile, cause error, tokens int) (loop.Profile, string, bool) {
 	fromRef := store.ModelRef(from.Provider, from.Model)
 	var why string

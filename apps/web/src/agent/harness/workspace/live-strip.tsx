@@ -16,7 +16,7 @@ import { formatSpan } from "@ocellus/design";
 import { useNow } from "@ocellus/design";
 import { cn, stripAnsi } from "@ocellus/design";
 
-/** 运行中实时状态行: 展示当前阶段, 本轮用时, 已输出 token 估算与前台工具耗时. */
+/** 运行中实时状态行：展示当前阶段，本轮用时，已输出 token 估算与前台工具耗时。 */
 export function LiveStrip({
     feed,
     session,
@@ -24,7 +24,7 @@ export function LiveStrip({
 }: {
     feed: SessionFeedState;
     session: AgentSession;
-    /** 前台 Bash 运行中时传入, 用于转入后台. */
+    /** 前台 Bash 运行中时传入，用于转入后台。 */
     onToBackground?: () => void;
 }) {
     const t = useT();
@@ -58,7 +58,7 @@ export function LiveStrip({
         tokens > 0 ? t("run.tokens", { tokens: formatTokens(tokens) }) : "",
     ].filter(Boolean);
 
-    // 羽毛尺寸与位置与 RoundFoot 对齐, 本轮结束原地替换不跳动
+    // 羽毛尺寸与位置与 RoundFoot 对齐，本轮结束原地替换不跳动
     return (
         <div className="flex h-6 min-w-0 items-center gap-2 text-xs">
             <ThinkingFeather animated className="size-4 shrink-0 text-live" />
@@ -108,7 +108,7 @@ export function LiveStrip({
 
 const TAIL_LINES = 6;
 
-/** 返回本轮末尾的工具调用, 其后已出现正文或输入则返回 null. */
+/** 返回本轮末尾的工具调用，其后已出现正文或输入则返回 null。 */
 function lastCall(items: FeedItem[]): ToolUse | null {
     for (let i = items.length - 1; i >= 0; i--) {
         const e = items[i];
@@ -118,7 +118,7 @@ function lastCall(items: FeedItem[]): ToolUse | null {
     return null;
 }
 
-/** 展示本轮最后一次工具调用的尾部实时或结果输出, 保留末尾 TAIL_LINES 行. */
+/** 展示本轮最后一次工具调用的尾部实时或结果输出，保留末尾 TAIL_LINES 行。 */
 export function LiveTail({ items }: { items: FeedItem[] }) {
     const { pluginTools } = useFeedEnv();
     const outputs = React.useContext(LiveOutputs);
@@ -141,7 +141,7 @@ export function LiveTail({ items }: { items: FeedItem[] }) {
 const ROW_KEY =
     "flex size-4 items-center justify-center rounded-full text-subtle-foreground hover:text-foreground focus-ring";
 
-/** 输入框上方的待发输入队列: 插队项排在下一轮排队项之前, 支持改插队与取消. */
+/** 输入框上方的待发输入队列：插队项排在下一轮排队项之前，支持改插队与取消。 */
 export function QueueList({ queued, sessionId }: { queued: AgentInput[]; sessionId: number }) {
     const t = useT();
     if (queued.length === 0) return null;

@@ -92,7 +92,7 @@ function boardColumns(tab) {
     }
 }
 
-/** 黑板一级分区: 跨分类检索与分表浏览任务, 假设, 知识库与日志. */
+/** 黑板一级分区：跨分类检索与分表浏览任务，假设，知识库与日志。 */
 export function WorkbenchPane({ workspaceID, openTab }) {
     const { data, error, reload } = useWorkbench(workspaceID);
     const [kind, setKind] = React.useState("all");
@@ -317,7 +317,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
     );
 
     return (
-        // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键 (如 / 聚焦搜索) 从里面的控件冒泡上来处理, 这一块本身不可聚焦
+        // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键（如 / 聚焦搜索）从里面的控件冒泡上来处理，这一块本身不可聚焦
         <div className="flex min-h-0 min-w-0 flex-1 flex-col outline-none" onKeyDown={onKeyDown}>
             {tab === "task" ? (
                 <TasksBoardSection

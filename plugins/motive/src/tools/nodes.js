@@ -1,7 +1,7 @@
 import { fromModel } from "../codes.js";
 import { json, oneID, toolScope } from "./scope.js";
 
-/** 原始读取保留存储编号与原文, 不经过 forModel 的输出替换. */
+/** 原始读取保留存储编号与原文，不经过 forModel 的输出替换。 */
 export function nodeGetTool(stores) {
     return {
         name: "node_get",

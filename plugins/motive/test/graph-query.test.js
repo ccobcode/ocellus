@@ -103,7 +103,7 @@ test("cold chain: after a goal ends its process records turn cold, folded by def
     await store._run("UPDATE tasks SET reason='改过的依据' WHERE workspace_id=$ws AND node_id=?", taskID);
     assert((await store.nodeByID(digest.id)).version > version, "原件变了, 摘要随写事务更新");
 
-    // 别的 (进行中的) 目标的任务再调查这个假设: 它回到热
+    // 别的（进行中的）目标的任务再调查这个假设：它回到热
     await store.createTaskWithDispatch({
         goalID: other,
         subject: "再核对",

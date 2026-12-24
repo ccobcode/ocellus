@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// Skill 管理接口 (见 @docs/runtime/skills.md): 外部 Skill 支持增删改, 插件 Skill 只读, 项目级 Skill 附带工作空间文件路径.
+// Skill 管理接口（见 @docs/runtime/skills.md）：外部 Skill 支持增删改，插件 Skill 只读，项目级 Skill 附带工作空间文件路径。
 
 type skillItem struct {
 	Name        string   `json:"name"`
@@ -27,7 +27,7 @@ type skillItem struct {
 	Error       string   `json:"error,omitempty"` // 异常外部 Skill 的错误说明
 }
 
-// listSkills 按名排序返回 Skill 列表 (含异常全局 Skill); 指定 workspace_id 时合并项目级 Skill 并以项目级覆盖同名条目 (标记 overrides).
+// listSkills 按名排序返回 Skill 列表（含异常全局 Skill）；指定 workspace_id 时合并项目级 Skill 并以项目级覆盖同名条目（标记 overrides）。
 func (h *Handler) listSkills(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	workspaceID := q.ID("workspace_id")
@@ -45,7 +45,7 @@ func (h *Handler) listSkills(w http.ResponseWriter, r *http.Request) {
 			visible[s.Name] = append(visible[s.Name], role.Name)
 		}
 	}
-	// 合并项目级与未被覆盖的目录 Skill.
+	// 合并项目级与未被覆盖的目录 Skill。
 	effective := h.Catalog.ProjectSkills(workspaceID)
 	local, overrides := map[string]bool{}, map[string]bool{}
 	for _, s := range effective {
@@ -88,7 +88,7 @@ func (h *Handler) listSkills(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) external() skill.External { return skill.External{Dir: h.SkillsDir} }
 
-// pluginSkill 在 name 属于只读插件 Skill 时写出 409 并返回 true.
+// pluginSkill 在 name 属于只读插件 Skill 时写出 409 并返回 true。
 func (h *Handler) pluginSkill(w http.ResponseWriter, name string) bool {
 	if h.external().Has(name) {
 		return false
@@ -100,7 +100,7 @@ func (h *Handler) pluginSkill(w http.ResponseWriter, name string) bool {
 	return true
 }
 
-// createSkill 创建外部 Skill 目录及初始 SKILL.md.
+// createSkill 创建外部 Skill 目录及初始 SKILL.md。
 func (h *Handler) createSkill(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Name        string `json:"name"`
@@ -178,7 +178,7 @@ func (h *Handler) readSkillFile(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]string{"path": rel, "content": content})
 }
 
-// writeSkillFile 覆盖写入外部 Skill 目录下的文本文件.
+// writeSkillFile 覆盖写入外部 Skill 目录下的文本文件。
 func (h *Handler) writeSkillFile(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Path    string `json:"path"`
@@ -202,7 +202,7 @@ func (h *Handler) writeSkillFile(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"path": rel, "size": len(in.Content)})
 }
 
-// deleteSkillFile 删除外部 Skill 辅助文件 (禁止单独删除 SKILL.md).
+// deleteSkillFile 删除外部 Skill 辅助文件（禁止单独删除 SKILL.md）。
 func (h *Handler) deleteSkillFile(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	if h.pluginSkill(w, name) {

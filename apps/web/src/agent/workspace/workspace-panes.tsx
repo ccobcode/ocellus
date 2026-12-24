@@ -13,7 +13,7 @@ export function workspacePanes(t: T, pluginPanes: PluginPaneRef[]): SegmentedOpt
     ];
 }
 
-/** 渲染工作空间的插件分区内容并消费 ?ref= 深链. */
+/** 渲染工作空间的插件分区内容并消费 ?ref= 深链。 */
 export function WorkspacePaneContent({
     detail,
     pane,

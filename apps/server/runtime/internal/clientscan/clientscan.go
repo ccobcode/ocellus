@@ -1,5 +1,5 @@
-// Package clientscan 按正则扫描控制台源码 (apps/web/src) 中的 /api/v1 调用, 供路由测试核对.
-// 跳过以 DOC 结尾的文档常量; 未识别出方法时仅校验路径存在.
+// Package clientscan 按正则扫描控制台源码（apps/web/src）中的 /api/v1 调用，供路由测试核对。
+// 跳过以 DOC 结尾的文档常量；未识别出方法时仅校验路径存在。
 package clientscan
 
 import (
@@ -15,11 +15,11 @@ import (
 type Call struct {
 	File   string // 相对扫描根
 	Line   int
-	Method string // HTTP 方法; 空串表示未识别
-	Path   string // 已去查询串, ${...} 替换为 "{}"
+	Method string // HTTP 方法；空串表示未识别
+	Path   string // 已去查询串，${...} 替换为 "{}"
 }
 
-// Concrete 将路径占位段 "{}" 替换为 "1", 供 http.ServeMux 匹配.
+// Concrete 将路径占位段 "{}" 替换为 "1"，供 http.ServeMux 匹配。
 func (c Call) Concrete() string { return strings.ReplaceAll(c.Path, "{}", "1") }
 
 func (c Call) String() string {
@@ -42,7 +42,7 @@ var (
 	docRe = regexp.MustCompile("(?s)const\\s+\\w*DOC\\s*=\\s*`(?:[^`\\\\]|\\\\.)*`")
 )
 
-// ScanSource 扫描单份源码中的 /api/v1 调用, 跳过注释, 常量定义, 前缀字面量与文档常量.
+// ScanSource 扫描单份源码中的 /api/v1 调用，跳过注释，常量定义，前缀字面量与文档常量。
 func ScanSource(file, src string) []Call {
 	src = docRe.ReplaceAllStringFunc(src, blankOut)
 	base := ""
@@ -72,7 +72,7 @@ func ScanSource(file, src string) []Call {
 	return out
 }
 
-// blankOut 将非换行字符替换为空格以保持后续行号.
+// blankOut 将非换行字符替换为空格以保持后续行号。
 func blankOut(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '\n' {
@@ -82,7 +82,7 @@ func blankOut(s string) string {
 	}, s)
 }
 
-// methodOf 根据字面量前后的调用形态推断 HTTP 方法.
+// methodOf 根据字面量前后的调用形态推断 HTTP 方法。
 func methodOf(before, after string) string {
 	m := calleeRe.FindStringSubmatch(before)
 	if m == nil {
@@ -106,7 +106,7 @@ func methodOf(before, after string) string {
 	return ""
 }
 
-// Scan 递归扫描 root 下的 .ts 与 .tsx 文件 (跳过 node_modules).
+// Scan 递归扫描 root 下的 .ts 与 .tsx 文件（跳过 node_modules）。
 func Scan(root string) ([]Call, error) {
 	var out []Call
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -140,7 +140,7 @@ type Router interface {
 	Handler(r *http.Request) (h http.Handler, pattern string)
 }
 
-// Routed 检查路由表是否匹配调用 c (仅匹配路由); 方法未识别时任一标准方法命中即返回 true.
+// Routed 检查路由表是否匹配调用 c（仅匹配路由）；方法未识别时任一标准方法命中即返回 true。
 func Routed(routes Router, c Call, prefix string) bool {
 	methods := []string{c.Method}
 	if c.Method == "" {

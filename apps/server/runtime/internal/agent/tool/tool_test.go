@@ -9,7 +9,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// ID 在 JSON 里是十进制的字符串, 认前导 # (工具输出里写成 #42); 数字, 空串, 非正数与别的字都不认.
+// ID 在 JSON 里是十进制的字符串，认前导 #（工具输出里写成 #42）；数字、空串、非正数与别的字都不认。
 func TestIDIsADecimalStringWithAnOptionalHash(t *testing.T) {
 	for raw, want := range map[string]ID{`"42"`: 42, `"#42"`: 42, `" #7 "`: 7} {
 		var id ID
@@ -30,7 +30,7 @@ func TestIDIsADecimalStringWithAnOptionalHash(t *testing.T) {
 	}
 }
 
-// Typed 由入参结构体推断 schema: ID 与 []ID 是 string, 没有 omitempty 的必填, 不许多余的参数; 解码失败是错误结果, 不调 fn.
+// Typed 由入参结构体推断 schema: ID 与 []ID 是 string，没有 omitempty 的必填，不许多余的参数；解码失败是错误结果，不调 fn。
 func TestTypedInfersTheSchemaAndDecodesTheInput(t *testing.T) {
 	type input struct {
 		SessionID ID     `json:"session_id" jsonschema:"The session"`
@@ -87,8 +87,8 @@ func (refined) RefineSchema(s *jsonschema.Schema) {
 	s.Properties["tags"].MaxItems = jsonschema.Ptr(3)
 }
 
-// 推断出的 schema 同 Claude Code 的写法: 类型里没有 null (切片是 array, 指针是它指向的类型, 可选只是不进 required);
-// 入参类型实现 SchemaRefiner 时由它补上约束.
+// 推断出的 schema 同 Claude Code 的写法：类型里没有 null（切片是 array，指针是它指向的类型，可选只是不进 required）；
+// 入参类型实现 SchemaRefiner 时由它补上约束。
 func TestInferredSchemasHaveNoNullAndTakeTheRefinements(t *testing.T) {
 	raw := schemaOf[refined]()
 	if strings.Contains(string(raw), "null") {

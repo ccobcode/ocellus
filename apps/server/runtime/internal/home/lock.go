@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Lock 通过 dir/instance.lock 排他文件锁确保同一运行时目录仅运行单个 Ocellus 实例; 锁被占用时轮询等待直至 ctx 取消.
+// Lock 通过 dir/instance.lock 排他文件锁确保同一运行时目录仅运行单个 Ocellus 实例；锁被占用时轮询等待直至 ctx 取消。
 func Lock(ctx context.Context, dir string, interval time.Duration) (release func(), err error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err

@@ -23,7 +23,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// builtinRegistry 是登记了内置工具, 文件工具与 WebFetch 的工具表.
+// builtinRegistry 是登记了内置工具，文件工具与 WebFetch 的工具表。
 func builtinRegistry(t *testing.T) *tool.Registry {
 	t.Helper()
 	reg := tool.NewRegistry()
@@ -46,7 +46,7 @@ func do(h *Handler, method, path, body string) *httptest.ResponseRecorder {
 	return w
 }
 
-// Content-Type 必须在写状态码之前设置, 否则带状态码的成功响应 (201, 202) 没有 Content-Type.
+// Content-Type 必须在写状态码之前设置，否则带状态码的成功响应（201、202）没有 Content-Type。
 func TestSuccessResponsesCarryContentType(t *testing.T) {
 	w := httptest.NewRecorder()
 	httpx.Status(w, http.StatusCreated, map[string]int{"id": 1})
@@ -56,7 +56,7 @@ func TestSuccessResponsesCarryContentType(t *testing.T) {
 	}
 }
 
-// 会话 id 不合法: 400, 带说明.
+// 会话 id 不合法：400，带说明。
 func TestSendInputRejectsABadSessionID(t *testing.T) {
 	h := newHandler(t, Deps{})
 	for _, id := range []string{"abc", "0", "-3"} {
@@ -77,7 +77,7 @@ func (s *sendHarness) Send(_ context.Context, _ int64, p harness.SendParams) err
 	return nil
 }
 
-// 输入的 role 原样交给 Harness (开发者模式发 developer), 不给是空串 (user); 控制台带的屏幕也原样交给 Harness.
+// 输入的 role 原样交给 Harness（开发者模式发 developer），不给是空串（user）；控制台带的屏幕也原样交给 Harness。
 func TestSendInputPassesTheRole(t *testing.T) {
 	for body, want := range map[string]string{`{"text":"x","role":"developer"}`: "developer", `{"text":"x"}`: ""} {
 		s := &sendHarness{}
@@ -101,7 +101,7 @@ func TestCreateSessionChecksTheWorkspaceExists(t *testing.T) {
 	}
 }
 
-// 会话列表的响应是 {items, total}: total 是满足过滤条件的总数 (分页用), root_session_id 过滤交给 Harness; 没有会话时 items 是空数组, 不是 null.
+// 会话列表的响应是 {items, total}：total 是满足过滤条件的总数（分页用），root_session_id 过滤交给 Harness；没有会话时 items 是空数组，不是 null。
 type listHarness struct {
 	harnessAPI
 	items  []*session.Session
@@ -145,7 +145,7 @@ func TestListSessionsReturnsItemsAndTotalAndPassesRootFilter(t *testing.T) {
 	}
 }
 
-// 列表参数给了就必须合法 (不合法是 400, limit 超过上限也是): root_session_id 非法时过滤被忽略的话会返回所有工作空间的会话; offset 为负进 SQL 是 500.
+// 列表参数给了就必须合法（不合法是 400，limit 超过上限也是）：root_session_id 非法时过滤被忽略的话会返回所有工作空间的会话；offset 为负进 SQL 是 500。
 func TestListSessionsRejectsBadParameters(t *testing.T) {
 	l := &listHarness{}
 	h := newHandler(t, Deps{Harness: l})
@@ -162,17 +162,17 @@ func TestListSessionsRejectsBadParameters(t *testing.T) {
 	if l.filter.RootSessionID != 0 {
 		t.Fatalf("不合法的请求不该走到 Harness: %+v", l.filter)
 	}
-	// 合法的照常; limit 至多 500.
+	// 合法的照常；limit 至多 500。
 	w := do(h, "GET", "/sessions?root_session_id=5&offset=0&limit=500&status=running,idle&failed=false", "")
 	if w.Code != http.StatusOK || l.filter.RootSessionID != 5 || l.filter.Limit != 500 || len(l.filter.Statuses) != 2 || l.filter.Failed {
 		t.Fatalf("合法参数: status = %d, filter = %+v", w.Code, l.filter)
 	}
-	// 失败的会话: 跨工作空间 (不给 workspace_id), 交给存储层按最近一轮的结束原因筛.
+	// 失败的会话：跨工作空间（不给 workspace_id），交给存储层按最近一轮的结束原因筛。
 	w = do(h, "GET", "/sessions?failed=true&top_level=true", "")
 	if w.Code != http.StatusOK || !l.filter.Failed || !l.filter.TopLevel || l.filter.WorkspaceID != 0 {
 		t.Fatalf("failed=true: status = %d, filter = %+v", w.Code, l.filter)
 	}
-	// 回收站与归档了的: 同样跨工作空间; 不给 deleted 时回收站里的不列 (交给存储层).
+	// 回收站与归档了的：同样跨工作空间；不给 deleted 时回收站里的不列（交给存储层）。
 	w = do(h, "GET", "/sessions?deleted=true&top_level=true", "")
 	if w.Code != http.StatusOK || !l.filter.Deleted || !l.filter.TopLevel || l.filter.Archived || l.filter.WithDeleted {
 		t.Fatalf("deleted=true: status = %d, filter = %+v", w.Code, l.filter)
@@ -181,7 +181,7 @@ func TestListSessionsRejectsBadParameters(t *testing.T) {
 	if w.Code != http.StatusOK || !l.filter.Archived || l.filter.Deleted || l.filter.WithDeleted {
 		t.Fatalf("archived=true: status = %d, filter = %+v", w.Code, l.filter)
 	}
-	// pinned=true: 没有 Automator 时没有置顶的会话, 圈成空的一批 (不是不限)
+	// pinned=true：没有 Automator 时没有置顶的会话，圈成空的一批（不是不限）
 	w = do(h, "GET", "/sessions?pinned=true&top_level=true", "")
 	if w.Code != http.StatusOK || l.filter.IDs == nil || len(l.filter.IDs) != 0 || !l.filter.TopLevel {
 		t.Fatalf("pinned=true: status = %d, filter = %+v", w.Code, l.filter)
@@ -192,7 +192,7 @@ func TestListSessionsRejectsBadParameters(t *testing.T) {
 	}
 }
 
-// oneSkillDir 是只有一个 Skill 的目录 (skills/<name>/SKILL.md).
+// oneSkillDir 是只有一个 Skill 的目录（skills/<name>/SKILL.md）。
 func oneSkillDir(name string) fstest.MapFS {
 	return fstest.MapFS{"skills/" + name + "/SKILL.md": &fstest.MapFile{Data: []byte("---\nname: " + name + "\ndescription: 描述\n---\n正文 " + name)}}
 }
@@ -206,7 +206,7 @@ func (skillPlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 控制台读 Skill 目录, 也读每个 Role 看得到哪些 (全局的外部 Skill 和它列出的).
+// 控制台读 Skill 目录，也读每个 Role 看得到哪些（全局的外部 Skill 和它列出的）。
 func TestRolesAndSkillsAreListed(t *testing.T) {
 	cat, _, err := plugin.AssembleWith(plugin.Options{ExternalSkills: oneSkillDir("everyone")}, builtinRegistry(t), skillPlugin{})
 	if err != nil {
@@ -245,7 +245,7 @@ func TestRolesAndSkillsAreListed(t *testing.T) {
 	got := map[string]string{}
 	for _, r := range roles.Data {
 		got[r.Name] = strings.Join(r.Skills, ",")
-		// 工具集与限额取 Harness 算出的实际生效值, 提示取声明
+		// 工具集与限额取 Harness 算出的实际生效值，提示取声明
 		if strings.Join(r.Tools, ",") != "Read,Skill" || r.MaxTurns != 60 || r.RoundTimeoutMs != 1_800_000 {
 			t.Errorf("%s: tools %v, max_turns %d, round_timeout_ms %d", r.Name, r.Tools, r.MaxTurns, r.RoundTimeoutMs)
 		}
@@ -257,14 +257,14 @@ func TestRolesAndSkillsAreListed(t *testing.T) {
 		if r.Name == "p:worker" && r.Prompt != "I work" {
 			t.Errorf("Role 的提示要返回")
 		}
-		// 图标原样转交 (宿主不认识这个键), 没声明的是空串
+		// 图标原样转交（宿主不认识这个键），没声明的是空串
 		if want := map[string]string{"p:worker": "telescope", role.BaseName: ""}[r.Name]; r.Icon != want {
 			t.Errorf("%s: icon = %q, want %q", r.Name, r.Icon, want)
 		}
 	}
 }
 
-// 控制台读插件的视图列表 (GET /plugin-views): 每项 {plugin, key, label}, 各实例共用一个标签的带 shared_tab; 没有目录时是空数组.
+// 控制台读插件的视图列表（GET /plugin-views）：每项 {plugin, key, label}，各实例共用一个标签的带 shared_tab；没有目录时是空数组。
 func TestPluginViewsAreListed(t *testing.T) {
 	cat := stubCatalog{Catalog: emptyCatalog(t), views: []contrib.ViewInfo{
 		{Plugin: "kit", Key: "node", Label: contrib.TextOf("节点详情"), SharedTab: true},
@@ -285,7 +285,7 @@ func TestPluginViewsAreListed(t *testing.T) {
 	}
 }
 
-// 分区列表: 名字按请求的界面语言取, 编出来是字符串.
+// 分区列表：名字按请求的界面语言取，编出来是字符串。
 func TestPanesAreListedInTheRequestLocale(t *testing.T) {
 	both := contrib.Text{En: "Findings", Zh: "发现", Object: true}
 	h := newHandler(t, Deps{Catalog: stubCatalog{Catalog: emptyCatalog(t),
@@ -306,14 +306,14 @@ func TestPanesAreListedInTheRequestLocale(t *testing.T) {
 	}
 }
 
-// roleHarness 回答 Role 实际生效的工具集与限额.
+// roleHarness 回答 Role 实际生效的工具集与限额。
 type roleHarness struct{ harnessAPI }
 
 func (roleHarness) RoleInfo(*role.Role) harness.RoleInfo {
 	return harness.RoleInfo{Tools: []string{"Read", "Skill"}, MaxTurns: 60, RoundTimeout: 30 * time.Minute}
 }
 
-// 后台 shell 的接口: 路由到 Harness API, 错误按种类映射.
+// 后台 shell 的接口：路由到 Harness API，错误按种类映射。
 type shellHarness struct {
 	harnessAPI
 	moved   int
@@ -355,7 +355,7 @@ func TestShellRoutes(t *testing.T) {
 	}
 }
 
-// 重试这一轮的接口: 路由到 Harness API, 受理 202; 正在运行或最近一轮没有失败 409, 子会话 400, 会话不存在 404, id 不合法 400.
+// 重试这一轮的接口：路由到 Harness API，受理 202；正在运行或最近一轮没有失败 409，子会话 400，会话不存在 404，id 不合法 400。
 type retryHarness struct {
 	harnessAPI
 	retried int64
@@ -392,7 +392,7 @@ func TestRetryRoute(t *testing.T) {
 	}
 }
 
-// PUT /providers/{id} 改的是路径里那一个供应商: id 不合法 400, 不会落成新建.
+// PUT /providers/{id} 改的是路径里那一个供应商：id 不合法 400，不会落成新建。
 func TestProviderUpdateRejectsAnInvalidID(t *testing.T) {
 	h := newHandler(t, Deps{})
 	for _, id := range []string{"abc", "0", "-3"} {

@@ -1,4 +1,4 @@
-// 文件图标的挑法 (file-icon-theme.ts) 照 VS Code 的次序, 用 Material Icon Theme 包里原样的主题文件验: node --test 直接跑.
+// 文件图标的挑法（file-icon-theme.ts）照 VS Code 的次序，用 Material Icon Theme 包里原样的主题文件验：node --test 直接跑。
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";

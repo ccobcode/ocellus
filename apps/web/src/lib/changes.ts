@@ -2,7 +2,7 @@ import * as React from "react";
 import { followStream } from "./sse";
 import { queryClient, type Refetch, refetchWhere } from "./use-fetch";
 
-/** 全局变更流客户端 (见 @docs/runtime/changes.md): 隐藏期间暂存失效前缀, 恢复可见时合并重取. */
+/** 全局变更流客户端（见 @docs/runtime/changes.md）：隐藏期间暂存失效前缀，恢复可见时合并重取。 */
 
 export interface Fact {
     topic: string;
@@ -38,12 +38,12 @@ function add<T>(table: Map<string, Set<T>>, topic: string, item: T): () => void 
     };
 }
 
-/** 登记主题到失效 URL 前缀的映射 (在领域 API 模块顶层调用). */
+/** 登记主题到失效 URL 前缀的映射（在领域 API 模块顶层调用）。 */
 export function onFact(topic: string, mapper: Mapper): () => void {
     return add(mappers, topic, mapper);
 }
 
-/** 组件挂载期间即时订阅变更事实 (忽略页面隐藏状态, 适用于后台通知). */
+/** 组件挂载期间即时订阅变更事实（忽略页面隐藏状态，适用于后台通知）。 */
 export function useFact(topic: string, handler: Listener, active = true) {
     const ref = React.useRef(handler);
     ref.current = handler;
@@ -55,7 +55,7 @@ export function useFact(topic: string, handler: Listener, active = true) {
 type Refocuser = () => Refetch | undefined;
 const refocusers = new Set<Refocuser>();
 
-/** 登记窗口回到前台时需刷新的 URL 前缀 (用于宿主外的文件变更). */
+/** 登记窗口回到前台时需刷新的 URL 前缀（用于宿主外的文件变更）。 */
 export function onRefocus(mapper: Refocuser): () => void {
     refocusers.add(mapper);
     return () => {
@@ -63,7 +63,7 @@ export function onRefocus(mapper: Refocuser): () => void {
     };
 }
 
-/** 防抖窗口回到前台与可见性切换的连续触发. */
+/** 防抖窗口回到前台与可见性切换的连续触发。 */
 let refocusedAt = 0;
 
 function refocus() {
@@ -91,7 +91,7 @@ function flush() {
     deferredReset = false;
 }
 
-// 首次连接的首帧 reset 跳过全量重取; 重连首帧与积压后补发的 reset 触发全量重取.
+// 首次连接的首帧 reset 跳过全量重取；重连首帧与积压后补发的 reset 触发全量重取。
 function receive(frame: Frame, initial: boolean) {
     if (frame.reset) {
         if (initial) return;
@@ -111,7 +111,7 @@ function receive(frame: Frame, initial: boolean) {
 
 let started = false;
 
-/** 启动全局变更流连接 (单例) 并返回停止函数. */
+/** 启动全局变更流连接（单例）并返回停止函数。 */
 export function startChanges(): () => void {
     if (started) return () => {};
     started = true;

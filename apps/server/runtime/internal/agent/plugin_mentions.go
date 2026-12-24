@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/harness"
 )
 
-// pluginMentions 将插件登记的 @ 引用种类实时桥接至 Harness, 随目录原地重装配即时生效.
+// pluginMentions 将插件登记的 @ 引用种类实时桥接至 Harness，随目录原地重装配即时生效。
 type pluginMentions struct{ catalog contrib.Catalog }
 
 func (m pluginMentions) PluginMention(ctx context.Context, workspaceID int64, kind, key string) (string, any, error) {

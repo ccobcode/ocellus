@@ -11,7 +11,7 @@ import (
 	"syscall"
 )
 
-// daemonize 在独立会话 (Setsid) 中启动后台进程并写入 pidFile; pidFile 对应进程存活时拒绝启动.
+// daemonize 在独立会话（Setsid）中启动后台进程并写入 pidFile；pidFile 对应进程存活时拒绝启动。
 func daemonize(exe string, args []string, pidFile, logFile string) (int, error) {
 	if pid, ok := running(pidFile); ok {
 		return 0, fmt.Errorf("ocellus-node is already running with pid %d (%s); stop it with kill %d", pid, pidFile, pid)

@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/sqldb"
 )
 
-// 永久性动作错误: 跳过重试并写入 action.failed.
+// 永久性动作错误：跳过重试并写入 action.failed。
 var (
 	ErrBadAction     = errors.New("invalid action")
 	ErrNoSuchLabel   = errors.New("the team has no session with this label")
@@ -39,7 +39,7 @@ func classify(err error) error {
 	return err
 }
 
-// InputSender 为 Automator 动作投递输入时的默认 sender 标记.
+// InputSender 为 Automator 动作投递输入时的默认 sender 标记。
 const InputSender = "automator"
 
 func (e *Engine) act(ctx context.Context, automatorID string, tm runstore.Team, a Action) error {
@@ -134,8 +134,8 @@ func (e *Engine) setSession(ctx context.Context, tm runstore.Team, a Action) err
 	return err
 }
 
-// checkTeamRole 校验 roleName 归属当前团队 (模板团队按模板 Role, 非模板团队按清单 Roles 或插件归属).
-// 同插件回调且模板缓存未命中时回退清单 Roles 以避免重入死锁.
+// checkTeamRole 校验 roleName 归属当前团队（模板团队按模板 Role，非模板团队按清单 Roles 或插件归属）。
+// 同插件回调且模板缓存未命中时回退清单 Roles 以避免重入死锁。
 func (e *Engine) checkTeamRole(ctx context.Context, tm runstore.Team, roleName, callingPlugin string) error {
 	info, ok := e.cfg().infos[tm.AutomatorID]
 	if !ok {
@@ -189,7 +189,7 @@ func (e *Engine) checkTeamRole(ctx context.Context, tm runstore.Team, roleName, 
 	return nil
 }
 
-// startSession 按 (team_id, label) 幂等创建顶层会话; Role 须归属当前团队.
+// startSession 按（team_id、label）幂等创建顶层会话；Role 须归属当前团队。
 func (e *Engine) startSession(ctx context.Context, automatorID string, tm runstore.Team, a Action) error {
 	roleName := strings.TrimSpace(a.Role)
 	if roleName == "" {
@@ -223,7 +223,7 @@ func (e *Engine) startSession(ctx context.Context, automatorID string, tm runsto
 	}
 	e.notifyTeamActive(ctx, tm)
 	pinned := a.Pinned != nil && *a.Pinned
-	// 应用团队为该 Role 预设的初始模型与推理参数 (空项跟随 Role 默认).
+	// 应用团队为该 Role 预设的初始模型与推理参数（空项跟随 Role 默认）。
 	preset := tm.RoleOverrides[roleName]
 	_, err := e.api.CreateSession(ctx, harness.CreateParams{
 		WorkspaceID: tm.WorkspaceID, Role: roleName, Title: a.Title, TitleManual: pinned && strings.TrimSpace(a.Title) != "",

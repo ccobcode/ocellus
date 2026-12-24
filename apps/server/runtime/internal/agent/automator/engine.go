@@ -49,7 +49,7 @@ type boundHook struct {
 	hook.Hook
 }
 
-// harnessAPI 约束引擎与 Scope 依赖的 Harness 能力.
+// harnessAPI 约束引擎与 Scope 依赖的 Harness 能力。
 type harnessAPI interface {
 	CreateSession(ctx context.Context, p harness.CreateParams) (*session.Session, error)
 	Send(ctx context.Context, id int64, p harness.SendParams) error
@@ -64,7 +64,7 @@ type harnessAPI interface {
 	PrepareHooks(hooks []hook.Hook) (func(), error)
 }
 
-// Engine 解释执行 Automator 声明并按团队 (agent_teams) 路由事件.
+// Engine 解释执行 Automator 声明并按团队（agent_teams）路由事件。
 type Engine struct {
 	st  *store.Store
 	rs  *runstore.Store
@@ -72,13 +72,13 @@ type Engine struct {
 
 	config atomic.Pointer[engineConfig]
 
-	// LookupWorkspace 校验工作空间存在性 (可选).
+	// LookupWorkspace 校验工作空间存在性（可选）。
 	LookupWorkspace func(ctx context.Context, workspaceID int64) (WorkspaceInfo, error)
-	// OnSessionChanged 在团队会话展示元数据 (pinned, attention, retry_plan) 变更时通知变更流 (可选).
+	// OnSessionChanged 在团队会话展示元数据（pinned、attention、retry_plan）变更时通知变更流（可选）。
 	OnSessionChanged func(workspaceID int64)
-	// OnTeamActive 在带模板团队首次于工作空间活跃时补种模板 Skill (可选).
+	// OnTeamActive 在带模板团队首次于工作空间活跃时补种模板 Skill（可选）。
 	OnTeamActive func(ctx context.Context, workspaceID int64, automatorID, template string)
-	// LocaleOf 读取请求语言用于按语言缓存团队模板目录 (可选).
+	// LocaleOf 读取请求语言用于按语言缓存团队模板目录（可选）。
 	LocaleOf func(context.Context) string
 
 	mu     sync.Mutex
@@ -104,7 +104,7 @@ type heldEvent struct {
 	stuck     map[string]<-chan struct{}
 }
 
-// WorkspaceInfo 描述工作空间基础信息.
+// WorkspaceInfo 描述工作空间基础信息。
 type WorkspaceInfo struct {
 	Exists      bool
 	Foreign     bool
@@ -124,7 +124,7 @@ type engineConfig struct {
 
 func (e *Engine) cfg() *engineConfig { return e.config.Load() }
 
-// NewEngine 校验并装配 Automator 声明.
+// NewEngine 校验并装配 Automator 声明。
 func NewEngine(st *store.Store, api harnessAPI, automators ...Automator) (*Engine, error) {
 	e := &Engine{st: st, rs: runstore.New(st), api: api, written: make(chan struct{}, 1), reconfigured: make(chan struct{}, 1)}
 	cfg, err := e.buildConfig(automators)
@@ -198,7 +198,7 @@ func (e *Engine) buildConfig(automators []Automator) (*engineConfig, error) {
 	return cfg, nil
 }
 
-// PrepareReconfigure 在插件集合变更后预计算并准备热切换 Automator 配置.
+// PrepareReconfigure 在插件集合变更后预计算并准备热切换 Automator 配置。
 func (e *Engine) PrepareReconfigure(automators ...Automator) (func(), error) {
 	cfg, err := e.buildConfig(automators)
 	if err != nil {
@@ -383,7 +383,7 @@ type target struct {
 	tm   runstore.Team
 }
 
-// blockers 记录本轮被滞留事件挡住的团队及挡住它的事件最早的重试时刻 (零值表示本轮刚超时, 时刻待 hold 定出).
+// blockers 记录本轮被滞留事件挡住的团队及挡住它的事件最早的重试时刻（零值表示本轮刚超时，时刻待 hold 定出）。
 type blockers map[int64]time.Time
 
 func (b blockers) until(teamID int64, at time.Time) {
@@ -392,7 +392,7 @@ func (b blockers) until(teamID int64, at time.Time) {
 	}
 }
 
-// earliest 返回 teams 中被挡团队最早的重试时刻; 均未定时返回零值.
+// earliest 返回 teams 中被挡团队最早的重试时刻；均未定时返回零值。
 func (b blockers) earliest(teams map[int64]bool) time.Time {
 	var at time.Time
 	for tid := range teams {
@@ -405,8 +405,8 @@ func (b blockers) earliest(teams map[int64]bool) time.Time {
 
 func (t target) key() string { return fmt.Sprintf("%s#%d#%d", t.rule.key, t.tm.ID, t.tm.WorkspaceID) }
 
-// hold 滞留事件: 自身超时按退避定下次重试; 仅因团队被前序事件挡住时, 与挡住它的事件同时重试 (waitUntil),
-// 免得每轮都重新路由排在后面的事件.
+// hold 滞留事件：自身超时按退避定下次重试；仅因团队被前序事件挡住时，与挡住它的事件同时重试（waitUntil），
+// 免得每轮都重新路由排在后面的事件。
 func (e *Engine) hold(id int64, h *heldEvent, done map[string]bool, teams map[int64]bool, stuck map[string]<-chan struct{}, timedOut bool, waitUntil time.Time) *heldEvent {
 	if h == nil {
 		h = &heldEvent{}
@@ -424,7 +424,7 @@ func (e *Engine) hold(id int64, h *heldEvent, done map[string]bool, teams map[in
 	return h
 }
 
-// finishEvent 同事务删除已处理事件并清理该事件的缺省去重发送记录 (见 defaultSendKey).
+// finishEvent 同事务删除已处理事件并清理该事件的缺省去重发送记录（见 defaultSendKey）。
 func (e *Engine) finishEvent(ctx context.Context, id int64, teams []int64) error {
 	return e.st.InTx(ctx, func(tx *store.Tx) error {
 		if err := tx.DeleteEvent(ctx, id); err != nil {
@@ -434,7 +434,7 @@ func (e *Engine) finishEvent(ctx context.Context, id int64, teams []int64) error
 	})
 }
 
-// handle 投递单条事件, 完成后返回涉及的团队 id 列表供清理缺省发送记录.
+// handle 投递单条事件，完成后返回涉及的团队 id 列表供清理缺省发送记录。
 func (e *Engine) handle(ctx context.Context, sev session.Event, h *heldEvent, blocked blockers) (outcome, []int64) {
 	ev := Event{ID: sev.ID, Source: sev.Source, Kind: sev.Kind, SessionID: sev.SessionID, Payload: sev.Payload, At: sev.CreatedAt}
 	deleting := sev.Source == SourceDomain && sev.Kind == event.KindWorkspaceDeleted
@@ -524,7 +524,7 @@ func (e *Engine) handle(ctx context.Context, sev session.Event, h *heldEvent, bl
 	return delivered, teams
 }
 
-// domainTargets 解析领域事件的目标工作空间与去重后的团队 id (team_id 与 source_team_id).
+// domainTargets 解析领域事件的目标工作空间与去重后的团队 id（team_id 与 source_team_id）。
 func domainTargets(ev Event) (workspaceID int64, teamIDs []int64) {
 	var p struct {
 		WorkspaceID  int64  `json:"workspace_id"`
@@ -541,7 +541,7 @@ func domainTargets(ev Event) (workspaceID int64, teamIDs []int64) {
 	return p.WorkspaceID, teamIDs
 }
 
-// route 按规则声明顺序解析事件的投递目标.
+// route 按规则声明顺序解析事件的投递目标。
 func (e *Engine) route(ctx context.Context, ev Event, deleting bool) ([]target, error) {
 	var rules []*boundRule
 	for _, r := range e.cfg().rules {
@@ -619,7 +619,7 @@ func pick(rules []*boundRule, tm *runstore.Team) []target {
 
 func (e *Engine) byWorkspace(ctx context.Context, rules []*boundRule, workspaceID int64, teamIDs []int64, deleting bool) ([]target, error) {
 	if deleting {
-		// workspace.deleted 通知所有订阅 Automator 清理对应工作空间数据.
+		// workspace.deleted 通知所有订阅 Automator 清理对应工作空间数据。
 		teams, err := e.rs.WorkspaceTeams(ctx, workspaceID)
 		if err != nil {
 			return nil, err

@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 一轮因 API 错误结束, 而错误上带着失败请求的现场: 记一行, 关联到历史里那条错误消息; 错误上没有现场的 (没发出请求之类) 不记.
+// 一轮因 API 错误结束，而错误上带着失败请求的现场：记一行，关联到历史里那条错误消息；错误上没有现场的（没发出请求之类）不记。
 func TestAFailedModelRequestIsRecordedAgainstTheErrorMessage(t *testing.T) {
 	db := openDB(t)
 	var round atomic.Int32

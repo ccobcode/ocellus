@@ -94,7 +94,7 @@ export function CopyButton({
     );
 }
 
-/** 页头的复制操作: 复制成功时按钮图标就地换成对勾, 文案与宽度不变; value 可异步取得, 取不到 (null) 时不复制. */
+/** 页头的复制操作：复制成功时按钮图标就地换成对勾，文案与宽度不变；value 可异步取得，取不到（null）时不复制。 */
 export function CopyAction({
     value,
     primary,
@@ -123,8 +123,8 @@ export function CopyAction({
 }
 
 /**
- * 记录的标题: 单行截断, 所在行长短标题等高; 悬停 (原生提示) 看全文, 点击复制全文.
- * 复制成功时标题后的对勾亮起; 对勾位常驻 (未复制时不可见), 亮起不挤动标题与同行元素.
+ * 记录的标题：单行截断，所在行长短标题等高；悬停（原生提示）看全文，点击复制全文。
+ * 复制成功时标题后的对勾亮起；对勾位常驻（未复制时不可见），亮起不挤动标题与同行元素。
  */
 export function CopyTitle({ text, className }: { text: string; className?: string }) {
     const { copied, copy } = useCopied();

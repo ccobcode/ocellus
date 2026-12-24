@@ -20,8 +20,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 )
 
-// unitPlugin 是测试插件的入口: 回答清单 (manifest, JS 字面量); slow 过 ms 毫秒回答 "slow <id>"; 路由回 200 与路径参数;
-// 其余方法回答方法名; plugin.shutdown 后退出.
+// unitPlugin 是测试插件的入口：回答清单（manifest、JS 字面量）；slow 过 ms 毫秒回答 "slow <id>"；路由回 200 与路径参数；
+// 其余方法回答方法名；plugin.shutdown 后退出。
 func unitPlugin(manifest string) string {
 	return `
 import readline from 'node:readline';
@@ -38,7 +38,7 @@ for await (const line of rl) {
 `
 }
 
-// writeUnit 在 dir 写一个插件 (id, 入口见 unitPlugin), 返回 dir.
+// writeUnit 在 dir 写一个插件（id，入口见 unitPlugin），返回 dir。
 func writeUnit(t *testing.T, dir, id, manifest string) string {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -55,7 +55,7 @@ func writeUnit(t *testing.T, dir, id, manifest string) string {
 	return dir
 }
 
-// assembling 是测试里的 Agent 模块: 按来源装配 (同 Agent 的 Reassemble), 记下装配了几次; fail 为真时装配失败.
+// assembling 是测试里的 Agent 模块：按来源装配（同 Agent 的 Reassemble），记下装配了几次；fail 为真时装配失败。
 type assembling struct {
 	t    *testing.T
 	mu   sync.Mutex
@@ -82,7 +82,7 @@ func (a *assembling) count() int {
 	return a.n
 }
 
-// startManager 按 cfg 加载插件, 装配并接上 (同启动), 测试结束时关掉.
+// startManager 按 cfg 加载插件，装配并接上（同启动），测试结束时关掉。
 func startManager(t *testing.T, cfg ManagerConfig) (*Manager, *assembling) {
 	t.Helper()
 	h := NewManager(cfg)
@@ -96,7 +96,7 @@ func startManager(t *testing.T, cfg ManagerConfig) (*Manager, *assembling) {
 	return h, a
 }
 
-// sidecarOf 是插件 id 加载着的子进程 (没有时为 nil).
+// sidecarOf 是插件 id 加载着的子进程（没有时为 nil）。
 func sidecarOf(h *Manager, id string) *Sidecar {
 	if u := h.unitOf(id); u != nil {
 		return u.sidecar
@@ -104,14 +104,14 @@ func sidecarOf(h *Manager, id string) *Sidecar {
 	return nil
 }
 
-// post 发一个插件管理请求.
+// post 发一个插件管理请求。
 func post(h *Manager, method, path string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest(method, path, nil))
 	return w
 }
 
-// installedList 读 /plugins/installed.
+// installedList 读 /plugins/installed。
 func installedList(t *testing.T, h *Manager) map[string]installedPlugin {
 	t.Helper()
 	w := post(h, http.MethodGet, "/plugins/installed")
@@ -128,7 +128,7 @@ func installedList(t *testing.T, h *Manager) map[string]installedPlugin {
 	return out
 }
 
-// 重载插件 a 只换 a 的子进程: b 的子进程不换, 不收口, 它在途的长调用照常做完; a 换下的旧进程关掉.
+// 重载插件 a 只换 a 的子进程：b 的子进程不换，不收口，它在途的长调用照常做完；a 换下的旧进程关掉。
 func TestReloadingOnePluginLeavesTheOthersRunning(t *testing.T) {
 	mounted := t.TempDir()
 	a := writeUnit(t, filepath.Join(mounted, "a"), "a", `{}`)
@@ -168,7 +168,7 @@ func TestReloadingOnePluginLeavesTheOthersRunning(t *testing.T) {
 	}
 }
 
-// 子进程被杀之后: 记一条 plugin exited, /plugins/installed 显示 exited (带原因与时刻), 不自动重启; 重载只重启它.
+// 子进程被杀之后：记一条 plugin exited，/plugins/installed 显示 exited（带原因与时刻），不自动重启；重载只重启它。
 func TestAKilledPluginShowsExitedAndReloadRestartsOnlyIt(t *testing.T) {
 	logs := logRecords(t)
 	mounted := t.TempDir()
@@ -201,7 +201,7 @@ func TestAKilledPluginShowsExitedAndReloadRestartsOnlyIt(t *testing.T) {
 	}
 }
 
-// 停用换下子进程 (状态 disabled), 重载停用的插件被拒; 启用重新加载. 别的插件不动.
+// 停用换下子进程（状态 disabled），重载停用的插件被拒；启用重新加载。别的插件不动。
 func TestDisableAndEnableTouchOnlyTheirPlugin(t *testing.T) {
 	mounted := t.TempDir()
 	a := writeUnit(t, filepath.Join(mounted, "a"), "a", `{}`)
@@ -228,8 +228,8 @@ func TestDisableAndEnableTouchOnlyTheirPlugin(t *testing.T) {
 	}
 }
 
-// 启动时: 入口不回答清单的插件在 manifestWait 内记成 failed (带原因), 别的照常加载; 安装目录里与挂载的同 id 的不加载;
-// id 是保留名字 (插件管理接口占着的) 的加载失败.
+// 启动时：入口不回答清单的插件在 manifestWait 内记成 failed（带原因），别的照常加载；安装目录里与挂载的同 id 的不加载；
+// id 是保留名字（插件管理接口占着的）的加载失败。
 func TestStartupSkipsPluginsThatFailToLoad(t *testing.T) {
 	old := manifestWait
 	manifestWait = 300 * time.Millisecond
@@ -256,7 +256,7 @@ func TestStartupSkipsPluginsThatFailToLoad(t *testing.T) {
 	}
 }
 
-// 启动时装配是宽容的: 装不进去的插件 (这里是 Role 的提示词文件不在) 记成 failed, 子进程关掉, 别的照常装上.
+// 启动时装配是宽容的：装不进去的插件（这里是 Role 的提示词文件不在）记成 failed，子进程关掉，别的照常装上。
 func TestStartupAssemblySkipsAPluginThatFailsToAssemble(t *testing.T) {
 	mounted := t.TempDir()
 	good := writeUnit(t, filepath.Join(mounted, "good"), "good", `{agent:{roles:[{name:'w',promptFile:'w.md'}]}}`)
@@ -287,7 +287,7 @@ func TestStartupAssemblySkipsAPluginThatFailsToAssemble(t *testing.T) {
 	}
 }
 
-// 热重载只重启指纹变了的那个插件: 连续两次扫描一致才动手; 安装目录里新出现的加载, 删掉的移除.
+// 热重载只重启指纹变了的那个插件：连续两次扫描一致才动手；安装目录里新出现的加载，删掉的移除。
 func TestHotReloadRestartsOnlyTheChangedPlugin(t *testing.T) {
 	root := t.TempDir()
 	writeUnit(t, filepath.Join(root, "a"), "a", `{}`)
@@ -311,7 +311,7 @@ func TestHotReloadRestartsOnlyTheChangedPlugin(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "b", "web", "dist", "index.js"), []byte("前端产物"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h.syncDirs(map[string]string{}, h.scan()) // 只扫到一次: 不动手
+	h.syncDirs(map[string]string{}, h.scan()) // 只扫到一次：不动手
 	if sidecarOf(h, "a") != oldA {
 		t.Fatal("只扫到一次不该动手")
 	}
@@ -333,7 +333,7 @@ func TestHotReloadRestartsOnlyTheChangedPlugin(t *testing.T) {
 	}
 }
 
-// 上传安装: 装不起来时旧版的目录原样换回, 旧进程照常应答, 不装配 (会话不动), 安装目录里不留临时目录; 装得起来时换上新版.
+// 上传安装：装不起来时旧版的目录原样换回，旧进程照常应答，不装配（会话不动），安装目录里不留临时目录；装得起来时换上新版。
 func TestInstallSwapsOnlyItsPlugin(t *testing.T) {
 	root := t.TempDir()
 	writeUnit(t, filepath.Join(root, "demo"), "demo", `{}`)
@@ -376,7 +376,7 @@ func TestInstallSwapsOnlyItsPlugin(t *testing.T) {
 	}
 }
 
-// dirNames 是目录下的条目名 (含点开头的).
+// dirNames 是目录下的条目名（含点开头的）。
 func dirNames(t *testing.T, dir string) []string {
 	t.Helper()
 	ents, err := os.ReadDir(dir)
@@ -390,7 +390,7 @@ func dirNames(t *testing.T, dir string) []string {
 	return out
 }
 
-// 卸载: 上传装的插件先挪到 .trash-*, 移除并装配成功再删, 挂载的不能卸载; 装配失败时目录挪回, 现状不动.
+// 卸载：上传装的插件先挪到 .trash-*，移除并装配成功再删，挂载的不能卸载；装配失败时目录挪回，现状不动。
 func TestUninstall(t *testing.T) {
 	mounted, root := t.TempDir(), t.TempDir()
 	m := writeUnit(t, filepath.Join(mounted, "m"), "m", `{}`)
@@ -415,7 +415,7 @@ func TestUninstall(t *testing.T) {
 	}
 }
 
-// 路由装配不了的插件在加载时就报错, 不等到装配目录时 panic 把宿主带崩: 启动时记成 failed, 重载回加载错误并记下, 别的插件不动.
+// 路由装配不了的插件在加载时就报错，不等到装配目录时 panic 把宿主带崩：启动时记成 failed，重载回加载错误并记下，别的插件不动。
 func TestUnregistrableRoutesDoNotCrashTheHost(t *testing.T) {
 	root := t.TempDir()
 	writeUnit(t, filepath.Join(root, "demo"), "demo", `{window:{routes:[{name:'a',path:'items/{x}'},{name:'b',path:'items/{y}'}]}}`)
@@ -429,7 +429,7 @@ func TestUnregistrableRoutesDoNotCrashTheHost(t *testing.T) {
 	}
 }
 
-// 插件报告清单变了时由插件宿主重读: 还没接上模块时报没就绪, 没加载着的插件报错.
+// 插件报告清单变了时由插件宿主重读：还没接上模块时报没就绪，没加载着的插件报错。
 func TestRefreshNeedsTheAssemblyAndALoadedPlugin(t *testing.T) {
 	h := NewManager(ManagerConfig{})
 	if err := h.refresh(context.Background(), "kit"); err == nil || !strings.Contains(err.Error(), "not ready yet") {
@@ -441,15 +441,15 @@ func TestRefreshNeedsTheAssemblyAndALoadedPlugin(t *testing.T) {
 	}
 }
 
-// 启动时收拾上次没走完的安装与卸载: 写到一半的新包 (.tmp-*) 与等删的 (.trash-*) 删掉; 挪开的旧版 (.old-<id>-*) 在 <id> 不在时换回并加载,
-// <id> 在时删掉.
+// 启动时收拾上次没走完的安装与卸载：写到一半的新包（.tmp-*）与等删的（.trash-*）删掉；挪开的旧版（.old-<id>-*）在 <id> 不在时换回并加载，
+// <id> 在时删掉。
 func TestStartupCleansWhatAnUnfinishedInstallLeft(t *testing.T) {
 	root := t.TempDir()
 	writeUnit(t, filepath.Join(root, ".tmp-half-123"), "half", `{}`)
 	writeUnit(t, filepath.Join(root, ".trash-gone-456"), "gone", `{}`)
-	writeUnit(t, filepath.Join(root, ".old-my-plugin-789"), "my-plugin", `{}`) // 换上新包之前停下: my-plugin 不在
+	writeUnit(t, filepath.Join(root, ".old-my-plugin-789"), "my-plugin", `{}`) // 换上新包之前停下：my-plugin 不在
 	writeUnit(t, filepath.Join(root, "kept"), "kept", `{}`)
-	writeUnit(t, filepath.Join(root, ".old-kept-111"), "kept", `{}`) // 新包已换上: 旧版删掉
+	writeUnit(t, filepath.Join(root, ".old-kept-111"), "kept", `{}`) // 新包已换上：旧版删掉
 	h, _ := startManager(t, ManagerConfig{InstallRoot: root})
 	if names := dirNames(t, root); !slices.Equal(names, []string{"kept", "my-plugin"}) {
 		t.Fatalf("安装目录 = %v", names)
@@ -460,7 +460,7 @@ func TestStartupCleansWhatAnUnfinishedInstallLeft(t *testing.T) {
 	}
 }
 
-// 内置 (挂载) 插件起不来时 MountedFailures 报出来, 入口据此退出; 上传安装的插件起不来只记成它自己的失败, 不在其中.
+// 内置（挂载）插件起不来时 MountedFailures 报出来，入口据此退出；上传安装的插件起不来只记成它自己的失败，不在其中。
 func TestOnlyMountedPluginsThatFailToStartAreReported(t *testing.T) {
 	mounted, root := t.TempDir(), t.TempDir()
 	good := writeUnit(t, filepath.Join(mounted, "good"), "good", `{}`)
@@ -493,7 +493,7 @@ func TestOnlyMountedPluginsThatFailToStartAreReported(t *testing.T) {
 	}
 }
 
-// 清单变了之后的重读与重装配有自己的期限, 不随触发它的那次请求取消.
+// 清单变了之后的重读与重装配有自己的期限，不随触发它的那次请求取消。
 func TestRefreshOutlivesTheRequestThatTriggeredIt(t *testing.T) {
 	h, asm := startManager(t, ManagerConfig{Mounted: []string{writeUnit(t, filepath.Join(t.TempDir(), "a"), "a", `{}`)}})
 	before := asm.count()

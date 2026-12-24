@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 这里的用例把会话生命周期各张表上的每条语句都在库上跑一遍, 并核对结果: 片段的 JSON 查询, 子树与祖先的递归查询, 定时, 后台 shell, 送达, 快照与事件.
+// 这里的用例把会话生命周期各张表上的每条语句都在库上跑一遍，并核对结果：片段的 JSON 查询、子树与祖先的递归查询，定时，后台 shell，送达，快照与事件。
 
 type fixture struct {
 	t   *testing.T
@@ -31,7 +31,7 @@ func (f fixture) must(err error) {
 	}
 }
 
-// session 建一个会话 (parent 为 nil 是顶层会话).
+// session 建一个会话（parent 为 nil 是顶层会话）。
 func (f fixture) session(parent *session.Session, role string) *session.Session {
 	f.t.Helper()
 	s := &session.Session{WorkspaceID: 1, Role: role}
@@ -86,7 +86,7 @@ func idsOf(list []*session.Session) []int64 {
 	return out
 }
 
-// 消息片段上的查询: 片段可以是字符串 (取键是 NULL, 不出错), 按片段的先后取第一段或最后一段.
+// 消息片段上的查询：片段可以是字符串（取键是 NULL，不出错），按片段的先后取第一段或最后一段。
 func TestMessagePartQueries(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -128,7 +128,7 @@ func TestMessagePartQueries(t *testing.T) {
 			t.Fatalf("empty SessionBriefs(%#v): %+v %v", empty, got, err)
 		}
 	}
-	// nil 切片经 cleaningQ 作空数组传, unnest 展开为 0 行, <> ALL 也不会因 NULL 落空.
+	// nil 切片经 cleaningQ 作空数组传，unnest 展开为 0 行，<> ALL 也不会因 NULL 落空。
 	var nilRows int
 	if err := st.QueryRowContext(ctx, `SELECT count(*) FROM unnest($1::bigint[])`, []int64(nil)).Scan(&nilRows); err != nil || nilRows != 0 {
 		t.Fatalf("unnest(nil []int64): rows=%d err=%v", nilRows, err)
@@ -151,7 +151,7 @@ func TestMessagePartQueries(t *testing.T) {
 	if got := seqsOf(before); !slices.Equal(got, []int{0, 1, 2, 3, 4}) {
 		t.Fatalf("messages before the compaction: %v", got)
 	}
-	// 摘要之前的 system / developer 指令照样带上; 再压缩一次, 从最近的那条摘要起.
+	// 摘要之前的 system / developer 指令照样带上；再压缩一次，从最近的那条摘要起。
 	inst := f.session(nil, "agent")
 	f.message(inst.ID, 0, "developer", `[{"type":"text","text":"rule"}]`, "")
 	f.message(inst.ID, 1, "user", `[{"type":"text","text":"old"}]`, "")
@@ -245,7 +245,7 @@ func TestMessagePartQueries(t *testing.T) {
 	}
 }
 
-// 会话树上的查询: 子孙, 祖先, 还没停的依赖, 停止中的根, 只读标记的同步.
+// 会话树上的查询：子孙，祖先，还没停的依赖，停止中的根，只读标记的同步。
 func TestSessionTreeQueries(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -357,7 +357,7 @@ func TestSessionTreeQueries(t *testing.T) {
 	}
 }
 
-// 一轮的开始, 挂起 (等用户回答时暂停截止时间, 答完续上剩下的时间), 结束; 提问的增删查.
+// 一轮的开始，挂起（等用户回答时暂停截止时间，答完续上剩下的时间），结束；提问的增删查。
 func TestRoundsAndQuestions(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -446,7 +446,7 @@ func TestRoundsAndQuestions(t *testing.T) {
 	}
 }
 
-// 信箱: 记下 hook 的结果, 改插队, 取消, 作废; 会话忙时只在闲着才收的写入被拒.
+// 信箱：记下 hook 的结果，改插队，取消，作废；会话忙时只在闲着才收的写入被拒。
 func TestInputQueue(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -508,7 +508,7 @@ func TestInputQueue(t *testing.T) {
 	}
 }
 
-// 子会话与后台 shell 记着的通知: 记, 列, 送达, 清, 作废; 父会话的等待标记.
+// 子会话与后台 shell 记着的通知：记，列，送达，清，作废；父会话的等待标记。
 func TestDeliveries(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -563,7 +563,7 @@ func TestDeliveries(t *testing.T) {
 	}
 }
 
-// 后台 shell: 上限, 结束 (幂等), 列表, 输出回收.
+// 后台 shell：上限，结束（幂等），列表，输出回收。
 func TestShells(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -628,7 +628,7 @@ func TestShells(t *testing.T) {
 	}
 }
 
-// 定时: 上限, 列表, 到点, 触发 (并发的触发只算一次), 删除.
+// 定时：上限，列表，到点，触发（并发的触发只算一次），删除。
 func TestSchedules(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -673,7 +673,7 @@ func TestSchedules(t *testing.T) {
 	}
 }
 
-// 快照与分叉: 快照只记一次; 分叉复制消息, 轮, 快照与最近的失败, 没结束的那一轮按停在最后一条复制的消息上记为 stop.
+// 快照与分叉：快照只记一次；分叉复制消息、轮、快照与最近的失败，没结束的那一轮按停在最后一条复制的消息上记为 stop。
 func TestCheckpointsAndCopyHistory(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx
@@ -736,7 +736,7 @@ func TestCheckpointsAndCopyHistory(t *testing.T) {
 	}
 }
 
-// 事件表: 追加, 按工作空间只写一次的事件, 按 id 读, 删除.
+// 事件表：追加，按工作空间只写一次的事件，按 id 读，删除。
 func TestEvents(t *testing.T) {
 	f := newFixture(t)
 	st, ctx := f.st, f.ctx

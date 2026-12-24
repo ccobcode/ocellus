@@ -62,7 +62,7 @@ func TestNormalizeOriginAndExportFormatting(t *testing.T) {
 	}
 }
 
-// context_options 只认 viewport {width, height}, user_agent, locale 与 timezone_id; 别的键 (含 viewport 里的) 是入参错误.
+// context_options 只认 viewport {width, height}、user_agent、locale 与 timezone_id；别的键（含 viewport 里的）是入参错误。
 func TestContextOptionsRejectsUnknownKeys(t *testing.T) {
 	var ok ContextOptions
 	if err := json.Unmarshal([]byte(`{"viewport":{"width":1366,"height":768},"user_agent":"UA","locale":"en-US","timezone_id":"UTC"}`), &ok); err != nil {
@@ -83,7 +83,7 @@ func TestContextOptionsRejectsUnknownKeys(t *testing.T) {
 	}
 }
 
-// 画面流的 frame 事件原样转交, 注释与未知事件跳过, end 事件结束流.
+// 画面流的 frame 事件原样转交，注释与未知事件跳过，end 事件结束流。
 func TestRelayScreencast(t *testing.T) {
 	stream := ": keepalive\n\nevent: frame\ndata: {\"tab_id\":\"t1\"}\n\nevent: other\ndata: x\n\nevent: frame\ndata: {\"tab_id\":\"t2\"}\n\nevent: end\ndata: {\"reason\":\"session_closed\"}\n\nevent: frame\ndata: {}\n\n"
 	var frames []string
@@ -99,7 +99,7 @@ func TestRelayScreencast(t *testing.T) {
 	}
 }
 
-// 容器的不同拒绝各自是不同的错误: 令牌不对, 目标被 SSRF 阻断, 容量已满, 会话不在容器里, 入参不合法.
+// 容器的不同拒绝各自是不同的错误：令牌不对，目标被 SSRF 阻断，容量已满，会话不在容器里，入参不合法。
 func TestClientMapsContainerRejections(t *testing.T) {
 	cases := map[string]struct {
 		status int
@@ -131,7 +131,7 @@ func TestClientMapsContainerRejections(t *testing.T) {
 	}
 }
 
-// dialTo 是直连 addr 的 dial (测试里的浏览器服务就是一个本机 HTTP 服务).
+// dialTo 是直连 addr 的 dial（测试里的浏览器服务就是一个本机 HTTP 服务）。
 func dialTo(addr string) func(context.Context) (net.Conn, error) {
 	return func(ctx context.Context) (net.Conn, error) {
 		var d net.Dialer
@@ -150,7 +150,7 @@ type fakeBrowserServer struct {
 	closes          []string
 	screenDirty     bool
 	inputDirty      bool
-	// dead 是容器崩了而宿主还留着连进来的连接: 这些连接上的请求得不到回应, 连接直接断开.
+	// dead 是容器崩了而宿主还留着连进来的连接：这些连接上的请求得不到回应，连接直接断开。
 	dead bool
 }
 
@@ -296,7 +296,7 @@ func newFakeBrowserServer(token string) (*fakeBrowserServer, *httptest.Server) {
 	return f, srv
 }
 
-// screencast 发两帧, 然后在会话从容器里消失时发 end, 或一直等到请求结束.
+// screencast 发两帧，然后在会话从容器里消失时发 end，或一直等到请求结束。
 func (f *fakeBrowserServer) screencast(w http.ResponseWriter, r *http.Request) {
 	sid := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/sessions/"), "/screencast")
 	f.mu.Lock()
@@ -374,7 +374,7 @@ func newServiceEnv(t *testing.T) *serviceEnv {
 	e.engine = newFakeEngine()
 	e.engine.shared, e.engine.sharedTS = fake, srv
 	t.Cleanup(e.engine.close)
-	// 会话按编号引用网桥 (外键): 建一座真的网桥行, 端口按它的编号与名字解析.
+	// 会话按编号引用网桥（外键）：建一座真的网桥行，端口按它的编号与名字解析。
 	name := fmt.Sprintf("lab-%d", time.Now().UnixNano())
 	if err := db.QueryRow(`INSERT INTO bridges (organization_id, name) VALUES ($1, $2) RETURNING id`, e.org.ID, name).Scan(&e.labID); err != nil {
 		t.Fatalf("insert bridge: %v", err)
@@ -389,7 +389,7 @@ func newServiceEnv(t *testing.T) *serviceEnv {
 	return e
 }
 
-// service 是这套环境 (库, 引擎, 组织与网桥端口, 流水) 上按 cfg 建的一个 Service; 第二个就是重启之后的进程.
+// service 是这套环境（库、引擎、组织与网桥端口、流水）上按 cfg 建的一个 Service；第二个就是重启之后的进程。
 func (e *serviceEnv) service(cfg Config) *Service {
 	return NewService(e.db, e.engine, cfg, testOrgs{e.orgs}, e.bridges, e.w)
 }
@@ -440,7 +440,7 @@ func TestServiceLifecycleRehydrationAndOrgIsolation(t *testing.T) {
 		t.Fatalf("expected ErrNotFound for cross-org Get, got %v", err)
 	}
 
-	// Eval 落库冷态, 并持久化 session.recreate 换上的 context_options.
+	// Eval 落库冷态，并持久化 session.recreate 换上的 context_options。
 	ev, err := e.svc.Eval(ctx, agent, e.org.ID, sess.ID, EvalInput{Code: `await session.recreate({ user_agent: "RotatedUA/2.0" }); return { ok: true };`})
 	if err != nil || string(ev.Value) != `{"ok":true}` {
 		t.Fatalf("Eval = %+v, err=%v", ev, err)
@@ -450,7 +450,7 @@ func TestServiceLifecycleRehydrationAndOrgIsolation(t *testing.T) {
 		t.Fatalf("expected persisted cookie_names and rotated UA, got %+v err=%v", meta, err)
 	}
 
-	// 容器重启丢了热态: 下一次调用按冷态与换上的 context_options 透明唤醒.
+	// 容器重启丢了热态：下一次调用按冷态与换上的 context_options 透明唤醒。
 	e.fake.mu.Lock()
 	delete(e.fake.sessions, sess.SessionID())
 	beforeEnsure := e.fake.ensureCount
@@ -502,7 +502,7 @@ func TestServiceLifecycleRehydrationAndOrgIsolation(t *testing.T) {
 	}
 }
 
-// 组织容器崩溃: 下一次调用换一个新容器, 按冷态透明唤醒会话; 启动对账 (新进程) 把容器不在的 active 会话直接置为 hibernated.
+// 组织容器崩溃：下一次调用换一个新容器，按冷态透明唤醒会话；启动对账（新进程）把容器不在的 active 会话直接置为 hibernated。
 func TestServiceSurvivesContainerCrashAndRestart(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -522,7 +522,7 @@ func TestServiceSurvivesContainerCrashAndRestart(t *testing.T) {
 		t.Fatalf("the replacement container got state %s, want the saved cold state", st)
 	}
 
-	// 新进程: 它的容器里没有这个会话 (崩了, 被删了), 启动对账立即把它置为 hibernated, 不等宽限.
+	// 新进程：它的容器里没有这个会话（崩了，被删了），启动对账立即把它置为 hibernated，不等宽限。
 	e.engine.kill(e.org.ID)
 	restarted := e.service(e.svc.pool.cfg)
 	restarted.sweepMu.Lock()
@@ -540,7 +540,7 @@ func TestServiceSurvivesContainerCrashAndRestart(t *testing.T) {
 	}
 }
 
-// closed 是终态: 再休眠, 再操作, 运行态写入都不能把它改回去.
+// closed 是终态：再休眠，再操作，运行态写入都不能把它改回去。
 func TestServiceClosedIsTerminal(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -571,7 +571,7 @@ func TestServiceClosedIsTerminal(t *testing.T) {
 	}
 }
 
-// 按名字打开: 名字不分大小写, 并发打开同一个新名字得到同一个会话, 复用时另给了不同参数是冲突.
+// 按名字打开：名字不分大小写，并发打开同一个新名字得到同一个会话，复用时另给了不同参数是冲突。
 func TestServiceOpenByNameIsIdempotent(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -610,7 +610,7 @@ func TestServiceOpenByNameIsIdempotent(t *testing.T) {
 	}
 }
 
-// 坐标与滚动量为 0 时照样发给容器: 点左上角, 只横向滚动.
+// 坐标与滚动量为 0 时照样发给容器：点左上角，只横向滚动。
 func TestTakeoverInputSendsZeroCoordinates(t *testing.T) {
 	raw, err := json.Marshal(TakeoverInput{Kind: "wheel", DX: 120})
 	if err != nil || !strings.Contains(string(raw), `"x":0,"y":0,"dx":120,"dy":0`) {
@@ -618,7 +618,7 @@ func TestTakeoverInputSendsZeroCoordinates(t *testing.T) {
 	}
 }
 
-// 脚本在 recreate() 之后失败: 容器已换上的 context_options 照样落库, 休眠后按它复原.
+// 脚本在 recreate() 之后失败：容器已换上的 context_options 照样落库，休眠后按它复原。
 func TestServiceFailedEvalKeepsRecreatedContextOptions(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -636,7 +636,7 @@ func TestServiceFailedEvalKeepsRecreatedContextOptions(t *testing.T) {
 	}
 }
 
-// 查看指定标签只读, 会话的活跃标签与当前地址不变.
+// 查看指定标签只读，会话的活跃标签与当前地址不变。
 func TestServiceScreenOfAnotherTabKeepsTheActiveTab(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -654,7 +654,7 @@ func TestServiceScreenOfAnotherTabKeepsTheActiveTab(t *testing.T) {
 	}
 }
 
-// 查看不唤醒休眠会话, 不顺延过期时间; 冷态只在容器报告有变化时落库.
+// 查看不唤醒休眠会话，不顺延过期时间；冷态只在容器报告有变化时落库。
 func TestServiceViewingDoesNotKeepAliveOrWrite(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -722,8 +722,8 @@ func TestServiceViewingDoesNotKeepAliveOrWrite(t *testing.T) {
 	}
 }
 
-// 宿主独占生命周期: 清扫器按 expires_at 休眠 (取回冷态), 对账关掉孤儿热态, 把容器丢掉的会话置为 hibernated,
-// 组织删除后关掉它的热态.
+// 宿主独占生命周期：清扫器按 expires_at 休眠（取回冷态），对账关掉孤儿热态，把容器丢掉的会话置为 hibernated，
+// 组织删除后关掉它的热态。
 func TestServiceSweepOwnsLifecycle(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -779,8 +779,8 @@ func TestServiceSweepOwnsLifecycle(t *testing.T) {
 	}
 }
 
-// 接管租约: 操作员持有期间 Agent 的会话动作 (eval, 休眠, 关闭) 与别的操作员被拒, 导出照常; 租约交还或到期后控制权回到 Agent;
-// 接管休眠的会话先唤醒它; 清扫器不休眠接管中的会话.
+// 接管租约：操作员持有期间 Agent 的会话动作（eval、休眠、关闭）与别的操作员被拒，导出照常；租约交还或到期后控制权回到 Agent；
+// 接管休眠的会话先唤醒它；清扫器不休眠接管中的会话。
 func TestServiceTakeoverLease(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -825,7 +825,7 @@ func TestServiceTakeoverLease(t *testing.T) {
 		t.Fatalf("input by the holder: %v", err)
 	}
 
-	// 接管中的会话即使过了 expires_at 也不被清扫器休眠.
+	// 接管中的会话即使过了 expires_at 也不被清扫器休眠。
 	if _, err := e.db.ExecContext(ctx, `UPDATE browser_sessions SET expires_at = now() - interval '1 second' WHERE id = $1`, sess.ID); err != nil {
 		t.Fatalf("expire: %v", err)
 	}
@@ -842,7 +842,7 @@ func TestServiceTakeoverLease(t *testing.T) {
 		t.Fatalf("eval after release: %v", err)
 	}
 
-	// 到期的租约不再算数.
+	// 到期的租约不再算数。
 	if _, err := e.svc.AcquireLease(ctx, journal.User("alice"), e.org.ID, sess.ID); err != nil {
 		t.Fatalf("lease: %v", err)
 	}
@@ -856,7 +856,7 @@ func TestServiceTakeoverLease(t *testing.T) {
 		t.Fatalf("bob takes over a lapsed lease: %v", err)
 	}
 
-	// 操作员休眠会话结束接管; 再接管把它唤醒.
+	// 操作员休眠会话结束接管；再接管把它唤醒。
 	hib, err := e.svc.Hibernate(ctx, journal.User("bob"), e.org.ID, sess.ID)
 	if err != nil || hib.Status != StatusHibernated || hib.Controller != ControllerSession {
 		t.Fatalf("operator hibernate = %+v, err=%v", hib, err)
@@ -867,7 +867,7 @@ func TestServiceTakeoverLease(t *testing.T) {
 	}
 }
 
-// 实时画面流: 只给持有接管租约的操作员, 不唤醒休眠会话; 租约交还或会话离开容器时以对应原因结束.
+// 实时画面流：只给持有接管租约的操作员，不唤醒休眠会话；租约交还或会话离开容器时以对应原因结束。
 func TestServiceStreamScreen(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -949,7 +949,7 @@ func TestServiceStreamScreen(t *testing.T) {
 	}
 }
 
-// testOrgs 是 organization 的读端口: 组织表与排除规则都是真的.
+// testOrgs 是 organization 的读端口：组织表与排除规则都是真的。
 type testOrgs struct{ *organization.Service }
 
 type fakeBridges map[string]BridgeRef
@@ -1309,7 +1309,7 @@ func TestServiceOperatorNavigateGate(t *testing.T) {
 		t.Fatalf("navigated entries = %+v", navigated)
 	}
 
-	// 再导航到存下的同一地址: 库里看得到的状态没变, 是动作 (只作审计), 不是状态变化.
+	// 再导航到存下的同一地址：库里看得到的状态没变，是动作（只作审计），不是状态变化。
 	n = len(e.entries(t, sess.ID))
 	if _, err := e.svc.Input(ctx, operator, e.org.ID, sess.ID, TakeoverInput{Kind: "navigate", URL: "https://app.example.com/next"}); err != nil {
 		t.Fatal(err)
@@ -1320,7 +1320,7 @@ func TestServiceOperatorNavigateGate(t *testing.T) {
 	}
 }
 
-// 容器崩了而连接池里还留着崩溃前的空闲连接: 复用它只读到 EOF, 宿主要重新拨一次才知道容器不在, 再换一个容器调一次.
+// 容器崩了而连接池里还留着崩溃前的空闲连接：复用它只读到 EOF，宿主要重新拨一次才知道容器不在，再换一个容器调一次。
 func TestServiceNoticesACrashThroughAReusedConnection(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -1380,7 +1380,7 @@ func TestServiceSweepJournalsExpired(t *testing.T) {
 	}
 }
 
-// relayBridges 拨号一律连到本机的回显服务, 记下拨了什么.
+// relayBridges 拨号一律连到本机的回显服务，记下拨了什么。
 type relayBridges struct {
 	fakeBridges
 	target string
@@ -1462,7 +1462,7 @@ func TestRelayGatesEveryConnection(t *testing.T) {
 
 func basic(user string) string { return base64.StdEncoding.EncodeToString([]byte(user + ":")) }
 
-// 组织的默认网桥换了 strict: 反应删掉组织容器, 下一次调用按新策略拉起新容器, 会话的热态按冷态透明重建.
+// 组织的默认网桥换了 strict：反应删掉组织容器，下一次调用按新策略拉起新容器，会话的热态按冷态透明重建。
 func TestServiceRemoveContainerAppliesTheNewStrictPolicy(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()

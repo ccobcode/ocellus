@@ -1,4 +1,4 @@
-// 同一工作空间多个团队共用黑板时的归属边界: 事件清理, 批次作废, 草稿漏洞认领, 知识整合占用与任务并发计数.
+// 同一工作空间多个团队共用黑板时的归属边界：事件清理，批次作废，草稿漏洞认领，知识整合占用与任务并发计数。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ROUND_TIMEOUT, now } from "../src/model.js";

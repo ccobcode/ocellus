@@ -63,13 +63,13 @@ func (s *Store) UserQuestion(ctx context.Context, id int64) (*question.Request, 
 	return scanQuestion(s.q.QueryRowContext(ctx, `SELECT `+questionCols+` FROM agent_user_questions WHERE id=$1`, id))
 }
 
-// SessionQuestions 按 id 升序列出会话提问 (status 为空时返回全部).
+// SessionQuestions 按 id 升序列出会话提问（status 为空时返回全部）。
 func (s *Store) SessionQuestions(ctx context.Context, sessionID int64, status string) ([]*question.Request, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT `+questionCols+` FROM agent_user_questions WHERE session_id=$1 AND ($2='' OR status=$2) ORDER BY id`, sessionID, status)
 	return Collect([]*question.Request{}, rows, err, scanQuestion)
 }
 
-// AnswerUserQuestion 在写事务内记录回答 (相同回答幂等返回); 仅接受处于运行轮且非停止/只读状态的会话, 回答落库即作为持久化恢复信号.
+// AnswerUserQuestion 在写事务内记录回答（相同回答幂等返回）；仅接受处于运行轮且非停止/只读状态的会话，回答落库即作为持久化恢复信号。
 func (s *Store) AnswerUserQuestion(ctx context.Context, id int64, answers question.Answers, by string) (*question.Request, error) {
 	var out *question.Request
 	err := s.InTx(ctx, func(tx *Tx) error {
@@ -119,7 +119,7 @@ func (s *Store) CancelUserQuestions(ctx context.Context, sessionID int64) error 
 	return err
 }
 
-// UserQuestionResult 生成已回答或已作废提问的工具结果 (output, isError, done); 未回答时 done 为 false.
+// UserQuestionResult 生成已回答或已作废提问的工具结果（output、isError、done）；未回答时 done 为 false。
 func (s *Store) UserQuestionResult(ctx context.Context, id, sessionID int64) (string, bool, bool, error) {
 	q, err := s.UserQuestion(ctx, id)
 	if err != nil {

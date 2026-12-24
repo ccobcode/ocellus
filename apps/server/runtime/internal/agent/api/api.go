@@ -1,4 +1,4 @@
-// Package api 实现 Agent 模块 HTTP 入口 (鉴权由外层路由中间件完成).
+// Package api 实现 Agent 模块 HTTP 入口（鉴权由外层路由中间件完成）。
 package api
 
 import (
@@ -29,7 +29,7 @@ import (
 	editorapi "github.com/ccobcode/ocellus/runtime/internal/editor/api"
 )
 
-// harnessAPI 约束本包依赖的 Harness 方法.
+// harnessAPI 约束本包依赖的 Harness 方法。
 type harnessAPI interface {
 	AnswerUserQuestion(ctx context.Context, id int64, answers question.Answers, by string) (*question.Request, error)
 	CreateSession(ctx context.Context, p harness.CreateParams) (*session.Session, error)
@@ -95,7 +95,7 @@ type harnessAPI interface {
 	Form(ctx context.Context, id int64) (*harness.Form, error)
 }
 
-// engine 约束本包依赖的 Automator 引擎方法.
+// engine 约束本包依赖的 Automator 引擎方法。
 type engine interface {
 	Automators() []automator.AutomatorInfo
 	Catalog(ctx context.Context) []automator.CatalogTeam
@@ -112,41 +112,41 @@ type engine interface {
 	OnSessionInput(sessionID int64) harness.OnEnqueue
 }
 
-// Config 封装运行设置与个人偏好读写端口.
+// Config 封装运行设置与个人偏好读写端口。
 type Config interface {
 	Settings() (current, defaults config.Settings)
-	// UpdateSettings 在锁内将现行设置拷贝交由 fn 修改并校验落库, 失败时不修改状态.
+	// UpdateSettings 在锁内将现行设置拷贝交由 fn 修改并校验落库，失败时不修改状态。
 	UpdateSettings(ctx context.Context, fn func(*config.Settings) error) error
 	Preferences(ctx context.Context) (config.Preferences, error)
 	SetReplyLanguage(ctx context.Context, lang string) error
 	RememberChoice(ctx context.Context, c config.ChoicePatch) error
 }
 
-// Deps 是 Handler 的依赖集合; 未标注可选的字段均须提供.
+// Deps 是 Handler 的依赖集合；未标注可选的字段均须提供。
 type Deps struct {
 	Memories *memory.Store
 	Harness  harnessAPI
 	Engine   engine
-	// UserOf 从鉴权上下文提取用户名 (可选, 缺省为 "user").
+	// UserOf 从鉴权上下文提取用户名（可选，缺省为 "user"）。
 	UserOf  func(ctx context.Context) string
 	Catalog contrib.Catalog
-	// SkillsDir 为外部 Skill 根目录 (运行时目录 skills/).
+	// SkillsDir 为外部 Skill 根目录（运行时目录 skills/）。
 	SkillsDir string
 	Models    *modelport.Port
 	MCP       *mcpclient.Manager
-	// Closing 在进程关闭时关闭, 用于收尾 SSE 长连接.
+	// Closing 在进程关闭时关闭，用于收尾 SSE 长连接。
 	Closing <-chan struct{}
-	// LookupWorkspace 查询工作空间存在性与名称.
+	// LookupWorkspace 查询工作空间存在性与名称。
 	LookupWorkspace func(ctx context.Context, workspaceID int64) (automator.WorkspaceInfo, error)
-	// WorkspaceIDs 返回宿主的全部工作空间 id, 供 unlisted 过滤清单外工作空间会话.
+	// WorkspaceIDs 返回宿主的全部工作空间 id，供 unlisted 过滤清单外工作空间会话。
 	WorkspaceIDs func(ctx context.Context) ([]int64, error)
 	Config       Config
 	Overview     func(ctx context.Context) (*OverviewCounts, error)
-	// Developer 标记开发者模式 (OCELLUS_DEVELOPER, 见 developer.go).
+	// Developer 标记开发者模式（OCELLUS_DEVELOPER，见 developer.go）。
 	Developer bool
 }
 
-// Handler 是 Agent 模块的 HTTP 入口.
+// Handler 是 Agent 模块的 HTTP 入口。
 type Handler struct {
 	Deps
 
@@ -155,7 +155,7 @@ type Handler struct {
 
 func New(d Deps) *Handler { return &Handler{Deps: d} }
 
-// Routes 注册相对于 /api/v1/agent 的路由.
+// Routes 注册相对于 /api/v1/agent 的路由。
 func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /memories", h.listMemories)
@@ -218,7 +218,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /workspaces/{id}/teams", h.listWorkspaceTeams)
 	mux.HandleFunc("PATCH /workspaces/{id}/teams/{teamID}", h.updateWorkspaceTeam)
 
-	// Automator 团队模板与 Role 提示词分层 (见 team.go).
+	// Automator 团队模板与 Role 提示词分层（见 team.go）。
 	mux.HandleFunc("GET /automators", h.listAutomators)
 	mux.HandleFunc("GET /automators/{automatorID}/templates", h.teamTemplates)
 	mux.HandleFunc("POST /automators/{automatorID}/templates", h.developerOnly(developerToEdit, h.createTeamTemplate))
@@ -261,10 +261,10 @@ func (h *Handler) Routes() http.Handler {
 	return mux
 }
 
-// Handler 返回注入请求语言的 HTTP 入口.
+// Handler 返回注入请求语言的 HTTP 入口。
 func (h *Handler) Handler() http.Handler { return withRequestLocale(h.Routes()) }
 
-// withRequestLocale 将请求头界面语言写入 ctx, 透传给本地化插件调用.
+// withRequestLocale 将请求头界面语言写入 ctx，透传给本地化插件调用。
 func withRequestLocale(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if l := contrib.RequestLocale(r); l != "" {
@@ -274,7 +274,7 @@ func withRequestLocale(next http.Handler) http.Handler {
 	})
 }
 
-// localize 按请求语言替换无模板 Automator 的名称与说明.
+// localize 按请求语言替换无模板 Automator 的名称与说明。
 func (h *Handler) localize(automatorID, locale string, name, description *string) {
 	if n, d, found := h.Catalog.AutomatorText(automatorID, locale); found {
 		*name, *description = n, d
@@ -283,8 +283,8 @@ func (h *Handler) localize(automatorID, locale string, name, description *string
 
 // ---- 响应 ----
 
-// apiErrors 映射领域错误至 HTTP 状态码与词表键 (附加 editorapi.FileErrors);
-// 错误自带键与 contrib.CallError 状态码优先.
+// apiErrors 映射领域错误至 HTTP 状态码与词表键（附加 editorapi.FileErrors）；
+// 错误自带键与 contrib.CallError 状态码优先。
 var apiErrors = append(httpx.Errors{
 	{Err: harness.ErrNotFound, Status: http.StatusNotFound, Key: "notFound"},
 	{Err: harness.ErrStopped, Status: http.StatusConflict, Key: "session.stopped"},
@@ -345,7 +345,7 @@ var apiErrors = append(httpx.Errors{
 	{Err: context.DeadlineExceeded, Status: http.StatusGatewayTimeout, Key: "timeout"},
 }, editorapi.FileErrors...)
 
-// onSession 封装按路径 id 调用单个 Harness 查询接口的通用处理.
+// onSession 封装按路径 id 调用单个 Harness 查询接口的通用处理。
 func onSession[T any](h *Handler, fn func(harnessAPI, context.Context, int64) (T, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, valid := httpx.PathID(w, r, "id")
@@ -361,12 +361,12 @@ func onSession[T any](h *Handler, fn func(harnessAPI, context.Context, int64) (T
 	}
 }
 
-// doSession 同 onSession, 用于无返回值命令.
+// doSession 同 onSession，用于无返回值命令。
 func doSession(h *Handler, fn func(harnessAPI, context.Context, int64) error) http.HandlerFunc {
 	return onSession(h, func(api harnessAPI, ctx context.Context, id int64) (any, error) { return nil, fn(api, ctx, id) })
 }
 
-// cancelInput 取消排队中的输入; cancelled=false 表示已被当前轮取走.
+// cancelInput 取消排队中的输入；cancelled=false 表示已被当前轮取走。
 func (h *Handler) cancelInput(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -384,7 +384,7 @@ func (h *Handler) cancelInput(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]bool{"cancelled": cancelled})
 }
 
-// cutInInput 将排队输入提升为当前轮插队输入; 已被取走, 取消或已是插队时返回 409.
+// cutInInput 将排队输入提升为当前轮插队输入；已被取走，取消或已是插队时返回 409。
 func (h *Handler) cutInInput(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -408,7 +408,7 @@ func (h *Handler) cutInInput(w http.ResponseWriter, r *http.Request) {
 
 // ---- 后台 shell ----
 
-// moveToBackground 将运行中的前台命令转入后台, 返回转入数量.
+// moveToBackground 将运行中的前台命令转入后台，返回转入数量。
 func (h *Handler) moveToBackground(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -436,7 +436,7 @@ func (h *Handler) stopShell(w http.ResponseWriter, r *http.Request) {
 
 // ---- Role ----
 
-// listRoles 返回 Role 列表 (含实际生效工具集与限额, 支持 q/limit 筛选; 仅开发者模式返回 prompt 原文).
+// listRoles 返回 Role 列表（含实际生效工具集与限额，支持 q/limit 筛选；仅开发者模式返回 prompt 原文）。
 func (h *Handler) listRoles(w http.ResponseWriter, req *http.Request) {
 	q := httpx.Query(req)
 	f := parseOptionFilter(q)
@@ -447,14 +447,14 @@ func (h *Handler) listRoles(w http.ResponseWriter, req *http.Request) {
 	type item struct {
 		Name           string   `json:"name"`
 		DisplayName    string   `json:"display_name"` // 为空时前端回退 Name
-		Icon           string   `json:"icon"`         // 插件前端图标键, 为空用通用图标
+		Icon           string   `json:"icon"`         // 插件前端图标键，为空用通用图标
 		Description    string   `json:"description"`
 		Prompt         string   `json:"prompt"`
 		Tools          []string `json:"tools"`
 		Skills         []string `json:"skills"`
 		MaxTurns       int      `json:"max_turns"`
 		RoundTimeoutMs int64    `json:"round_timeout_ms"`
-		// Role 声明的默认模型与推理参数 (空串跟随全局默认).
+		// Role 声明的默认模型与推理参数（空串跟随全局默认）。
 		Model    string `json:"model"`
 		Thinking string `json:"thinking"`
 		Effort   string `json:"effort"`
@@ -522,7 +522,7 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// 搜索查询同步返回每个会话最近一条命中消息.
+	// 搜索查询同步返回每个会话最近一条命中消息。
 	var list []*session.Session
 	var matches map[int64]harness.MessageMatch
 	if f.Query != "" {
@@ -534,7 +534,7 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 		apiErrors.Fail(w, err)
 		return
 	}
-	// 当前页未满且非越界空页时直接推导总数, 省去 CountSessions 查询.
+	// 当前页未满且非越界空页时直接推导总数，省去 CountSessions 查询。
 	limit, offset := f.Page()
 	total := offset + len(list)
 	if len(list) >= limit || (len(list) == 0 && offset > 0) {
@@ -548,7 +548,7 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 		apiErrors.Fail(w, err)
 		return
 	}
-	// 按工作空间去重查询名称.
+	// 按工作空间去重查询名称。
 	names := map[int64]string{}
 	for i := range views {
 		id := views[i].WorkspaceID
@@ -571,8 +571,8 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, httpx.Page[sessionView]{Items: views, Total: total})
 }
 
-// parseListFilter 解析会话列表过滤参数; 非法参数记入 q 返回 400 (避免静默忽略过滤条件).
-// deleted=true 仅列回收站, 否则排除回收站; 未指定 workspace_id 时跨全部工作空间查询.
+// parseListFilter 解析会话列表过滤参数；非法参数记入 q 返回 400（避免静默忽略过滤条件）。
+// deleted=true 仅列回收站，否则排除回收站；未指定 workspace_id 时跨全部工作空间查询。
 func parseListFilter(q *httpx.Params) harness.ListFilter {
 	f := harness.ListFilter{TopLevel: q.Bool("top_level"), Failed: q.Bool("failed"), Deleted: q.Bool("deleted"),
 		WorkspaceID: q.ID("workspace_id"), ParentSessionID: q.ID("parent_session_id"), RootSessionID: q.ID("root_session_id")}
@@ -605,13 +605,13 @@ func parseListFilter(q *httpx.Params) harness.ListFilter {
 	return f
 }
 
-// 会话列表分页默认与上限 (同 store.ListFilter.Page).
+// 会话列表分页默认与上限（同 store.ListFilter.Page）。
 const (
 	defaultSessionPage = 100
 	maxSessionPage     = 500
 )
 
-// searchMessages 在单会话内按文本检索消息 (按时间倒序, 至多 maxMessageMatches 条).
+// searchMessages 在单会话内按文本检索消息（按时间倒序，至多 maxMessageMatches 条）。
 func (h *Handler) searchMessages(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -640,7 +640,7 @@ const maxMessageMatches = 200
 
 const maxQueryRunes = 200
 
-// sessionMatch 为搜索命中的消息摘要.
+// sessionMatch 为搜索命中的消息摘要。
 type sessionMatch struct {
 	Seq     int       `json:"seq"`
 	Role    string    `json:"role"`
@@ -648,7 +648,7 @@ type sessionMatch struct {
 	At      time.Time `json:"at"`
 }
 
-// snippet 从 text 提取包含 query 的摘录 (至多 120 字符, 前留 24 字符, 空白折叠为单空格).
+// snippet 从 text 提取包含 query 的摘录（至多 120 字符，前留 24 字符，空白折叠为单空格）。
 func snippet(text, query string) string {
 	runes := []rune(strings.Join(strings.Fields(text), " "))
 	lower, needle := []rune(strings.ToLower(string(runes))), []rune(strings.ToLower(query))
@@ -673,7 +673,7 @@ func snippet(text, query string) string {
 	return out
 }
 
-// createSession 创建顶层 Agent 会话 (仅允许 BaseRole); 模型与推理参数按请求值 -> 个人偏好 -> Role 默认依次回退.
+// createSession 创建顶层 Agent 会话（仅允许 BaseRole）；模型与推理参数按请求值 -> 个人偏好 -> Role 默认依次回退。
 func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		WorkspaceID int64   `json:"workspace_id"`
@@ -730,7 +730,7 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 	httpx.Status(w, http.StatusCreated, sessionView{Session: s})
 }
 
-// lastChoice 读取上次为 Agent 会话选用的偏好, 模型已失效时清空.
+// lastChoice 读取上次为 Agent 会话选用的偏好，模型已失效时清空。
 func (h *Handler) lastChoice(ctx context.Context) (config.Choice, error) {
 	p, err := h.Config.Preferences(ctx)
 	if err != nil {
@@ -743,7 +743,7 @@ func (h *Handler) lastChoice(ctx context.Context) (config.Choice, error) {
 	return c, nil
 }
 
-// rememberChoice 将顶层 Agent 会话选用的模型与推理参数写入个人偏好 (忽略子会话与插件 Role, 写失败记日志).
+// rememberChoice 将顶层 Agent 会话选用的模型与推理参数写入个人偏好（忽略子会话与插件 Role，写失败记日志）。
 func (h *Handler) rememberChoice(ctx context.Context, s *session.Session, c config.ChoicePatch) {
 	if c == (config.ChoicePatch{}) || s.ParentSessionID != nil || s.Role != contrib.BaseRoleName {
 		return
@@ -756,7 +756,7 @@ func (h *Handler) rememberChoice(ctx context.Context, s *session.Session, c conf
 		return &t
 	}
 	c = config.ChoicePatch{Model: trim(c.Model), Thinking: trim(c.Thinking), Effort: trim(c.Effort)}
-	// 脱离请求取消信号, 避免客户端断开中断偏好写入.
+	// 脱离请求取消信号，避免客户端断开中断偏好写入。
 	if err := h.Config.RememberChoice(context.WithoutCancel(ctx), c); err != nil {
 		slog.Warn("remember the model and reasoning chosen for new Agent sessions", "session", s.ID, "err", err)
 	}
@@ -778,7 +778,7 @@ func (h *Handler) workspaceID(w http.ResponseWriter, r *http.Request) (int64, bo
 	return id, true
 }
 
-// findWorkspace 校验 workspaceID 非零且存在, 返回工作空间信息 (不存在 404).
+// findWorkspace 校验 workspaceID 非零且存在，返回工作空间信息（不存在 404）。
 func (h *Handler) findWorkspace(w http.ResponseWriter, ctx context.Context, workspaceID int64) (automator.WorkspaceInfo, bool) {
 	if workspaceID <= 0 {
 		httpx.Required(w, "workspace_id")
@@ -796,8 +796,8 @@ func (h *Handler) findWorkspace(w http.ResponseWriter, ctx context.Context, work
 	return ws, true
 }
 
-// patchSession 依次更新会话的 model, thinking, effort (空串恢复跟随 Role), title 与 archived;
-// 团队会话禁止归档与改名 (提前返回 409), 后续字段失败不回滚已生效项.
+// patchSession 依次更新会话的 model，thinking、effort（空串恢复跟随 Role），title 与 archived；
+// 团队会话禁止归档与改名（提前返回 409），后续字段失败不回滚已生效项。
 func (h *Handler) patchSession(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -844,7 +844,7 @@ func (h *Handler) patchSession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// 记录顶层 Agent 会话的模型与推理选择.
+	// 记录顶层 Agent 会话的模型与推理选择。
 	if c := (config.ChoicePatch{Model: in.Model, Thinking: in.Thinking, Effort: in.Effort}); c != (config.ChoicePatch{}) {
 		if s, err := h.Harness.Session(ctx, id); err == nil {
 			h.rememberChoice(ctx, s, c)
@@ -913,9 +913,9 @@ func (h *Handler) sendInput(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Text        string   `json:"text"`
 		Attachments []string `json:"attachments"`
-		Role        string   `json:"role"`       // 缺省 user (非 user 仅开发者模式可用)
-		NextRound   bool     `json:"next_round"` // true 排至下轮, false 在当前轮下次模型调用前注入
-		Screen      string   `json:"screen"`     // 控制台当前视图上下文 (见 harness.SendParams.Screen)
+		Role        string   `json:"role"`       // 缺省 user（非 user 仅开发者模式可用）
+		NextRound   bool     `json:"next_round"` // true 排至下轮，false 在当前轮下次模型调用前注入
+		Screen      string   `json:"screen"`     // 控制台当前视图上下文（见 harness.SendParams.Screen）
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -933,7 +933,7 @@ func (h *Handler) sendInput(w http.ResponseWriter, r *http.Request) {
 	httpx.Status(w, http.StatusAccepted, nil)
 }
 
-// interruptSession 中断当前轮; 团队顶层会话在同事务内写入 session.interrupted (早于 Stop 事件).
+// interruptSession 中断当前轮；团队顶层会话在同事务内写入 session.interrupted（早于 Stop 事件）。
 func (h *Handler) interruptSession(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -946,7 +946,7 @@ func (h *Handler) interruptSession(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, nil)
 }
 
-// fork 从会话分叉新顶层会话 (before_seq 缺省包含全部已结束轮).
+// fork 从会话分叉新顶层会话（before_seq 缺省包含全部已结束轮）。
 func (h *Handler) fork(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -970,7 +970,7 @@ func (h *Handler) fork(w http.ResponseWriter, r *http.Request) {
 	httpx.Status(w, http.StatusCreated, sessionView{Session: s}) // 分叉出的顶层会话独立于 Automator
 }
 
-// rewrite 改写重发会话末条用户输入并归档原会话 (团队会话返回 409).
+// rewrite 改写重发会话末条用户输入并归档原会话（团队会话返回 409）。
 func (h *Handler) rewrite(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -999,7 +999,7 @@ func (h *Handler) rewrite(w http.ResponseWriter, r *http.Request) {
 	httpx.Status(w, http.StatusCreated, sessionView{Session: s})
 }
 
-// checkpointChanges 列出工作空间自指定检查点以来的变更文件 (至多 200 条).
+// checkpointChanges 列出工作空间自指定检查点以来的变更文件（至多 200 条）。
 func (h *Handler) checkpointChanges(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1013,7 +1013,7 @@ func (h *Handler) checkpointChanges(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, files)
 }
 
-// restoreFiles 将工作空间目录恢复至指定检查点快照, 返回恢复前备份 commit.
+// restoreFiles 将工作空间目录恢复至指定检查点快照，返回恢复前备份 commit。
 func (h *Handler) restoreFiles(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1033,7 +1033,7 @@ func (h *Handler) restoreFiles(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]string{"backup": backup})
 }
 
-// compact 异步触发会话上下文压缩 (受理 202, 运行中返回 409).
+// compact 异步触发会话上下文压缩（受理 202，运行中返回 409）。
 func (h *Handler) compact(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1052,7 +1052,7 @@ func (h *Handler) compact(w http.ResponseWriter, r *http.Request) {
 	httpx.Status(w, http.StatusAccepted, nil)
 }
 
-// retry 异步重试最近失败的一轮 (受理 202); 团队顶层会话在入队同事务内写入 session.input.
+// retry 异步重试最近失败的一轮（受理 202）；团队顶层会话在入队同事务内写入 session.input。
 func (h *Handler) retry(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1065,7 +1065,7 @@ func (h *Handler) retry(w http.ResponseWriter, r *http.Request) {
 	httpx.Status(w, http.StatusAccepted, nil)
 }
 
-// 按轮翻页默认与上限.
+// 按轮翻页默认与上限。
 const (
 	maxPageRounds    = 50
 	defaultPageBytes = 256 << 10
@@ -1095,16 +1095,16 @@ func (h *Handler) messages(w http.ResponseWriter, r *http.Request) {
 	var msgs []session.Message
 	var err error
 	if q.Has("after") && q.Has("rounds") {
-		// after 之后最早的 rounds 轮 (按字节预算截在轮边界).
+		// after 之后最早的 rounds 轮（按字节预算截在轮边界）。
 		msgs, err = h.Harness.HistoryRoundsAfter(r.Context(), id, after, rounds, bytes)
 	} else if q.Has("after") {
-		// after 之后增量拉取.
+		// after 之后增量拉取。
 		msgs, err = h.Harness.History(r.Context(), id, after, limit)
 	} else if q.Has("rounds") {
-		// before 之前最近的 rounds 轮 (按字节预算截在轮边界).
+		// before 之前最近的 rounds 轮（按字节预算截在轮边界）。
 		msgs, err = h.Harness.HistoryRounds(r.Context(), id, before, rounds, bytes)
 	} else {
-		// before 之前最近的 limit 条消息 (缺省为最新一页).
+		// before 之前最近的 limit 条消息（缺省为最新一页）。
 		msgs, err = h.Harness.HistoryBefore(r.Context(), id, before, limit)
 	}
 	if err != nil {
@@ -1124,14 +1124,14 @@ func (h *Handler) messages(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, messagePage{Messages: msgs, WorkspaceID: s.WorkspaceID, Refs: h.resolveRefs(ctx, s.WorkspaceID, pageRefs(msgs))})
 }
 
-// messagePage 封装单页历史消息 (按 seq 升序) 与限时解析的引用表 (见 refs.go).
+// messagePage 封装单页历史消息（按 seq 升序）与限时解析的引用表（见 refs.go）。
 type messagePage struct {
 	Messages    []session.Message    `json:"messages"`
 	WorkspaceID int64                `json:"workspace_id"` // 供插件引用解析作用域及控制台索引
 	Refs        map[string]*RefEntry `json:"refs"`
 }
 
-// cursor 解析消息 seq 游标 (缺省 -1 表示从头).
+// cursor 解析消息 seq 游标（缺省 -1 表示从头）。
 func cursor(q *httpx.Params, name string) int {
 	v := q.Get(name)
 	if v == "" {
@@ -1145,7 +1145,7 @@ func cursor(q *httpx.Params, name string) int {
 	return n
 }
 
-// rounds 返回第 from 到 to 轮 (含端点) 记录.
+// rounds 返回第 from 到 to 轮（含端点）记录。
 func (h *Handler) rounds(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1164,7 +1164,7 @@ func (h *Handler) rounds(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, list)
 }
 
-// stream 提供单会话 SSE 流 (按 after/Last-Event-ID 续传历史并推送实时反馈).
+// stream 提供单会话 SSE 流（按 after/Last-Event-ID 续传历史并推送实时反馈）。
 func (h *Handler) stream(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1188,7 +1188,7 @@ func (h *Handler) stream(w http.ResponseWriter, r *http.Request) {
 	h.serveFeed(w, r, feed, nil)
 }
 
-// workspaceStream 提供工作空间会话变更 SSE 流 (过滤 hiddenRoles).
+// workspaceStream 提供工作空间会话变更 SSE 流（过滤 hiddenRoles）。
 func (h *Handler) workspaceStream(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1206,7 +1206,7 @@ func (h *Handler) workspaceStream(w http.ResponseWriter, r *http.Request) {
 	h.serveFeed(w, r, feed, func(fb harness.Feedback) bool { return fb.Session == nil || !slices.Contains(hidden, fb.Session.Role) })
 }
 
-// frameOf 序列化反馈帧, 为 session 帧补充团队归属视图 (查询失败时回退原始会话).
+// frameOf 序列化反馈帧，为 session 帧补充团队归属视图（查询失败时回退原始会话）。
 func (h *Handler) frameOf(ctx context.Context, fb harness.Feedback) []byte {
 	if fb.Kind == "session" && fb.Session != nil {
 		view, err := h.sessionViewOf(ctx, fb.Session)
@@ -1225,9 +1225,9 @@ func (h *Handler) frameOf(ctx context.Context, fb harness.Feedback) []byte {
 	return data
 }
 
-// serveFeed 将反馈通道写为 SSE (消息帧附带 seq 作为事件 id); keep 非空时过滤输出帧.
+// serveFeed 将反馈通道写为 SSE（消息帧附带 seq 作为事件 id）；keep 非空时过滤输出帧。
 func (h *Handler) serveFeed(w http.ResponseWriter, r *http.Request, feed <-chan harness.Feedback, keep func(harness.Feedback) bool) {
-	// 监听 h.Closing 以在进程关闭时主动收尾长连接.
+	// 监听 h.Closing 以在进程关闭时主动收尾长连接。
 	httpx.SSE(w, r, feed, h.Closing, func(w io.Writer, fb harness.Feedback) {
 		if keep != nil && !keep(fb) {
 			return
@@ -1251,7 +1251,7 @@ func (h *Handler) listProviders(w http.ResponseWriter, r *http.Request) {
 	type view struct {
 		*modelport.Provider
 		HasKey bool `json:"has_key"`
-		// Faults 按模型 id 列出故障冷却中的模型.
+		// Faults 按模型 id 列出故障冷却中的模型。
 		Faults map[string]modelport.Fault `json:"faults,omitempty"`
 	}
 	out := make([]view, len(list))
@@ -1269,7 +1269,7 @@ func (h *Handler) listProviders(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, out)
 }
 
-// recoverProviderModel 手动解除模型的故障冷却 (如充值之后), 下次调用直接用它.
+// recoverProviderModel 手动解除模型的故障冷却（如充值之后），下次调用直接用它。
 func (h *Handler) recoverProviderModel(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1288,7 +1288,7 @@ func (h *Handler) recoverProviderModel(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, nil)
 }
 
-// recoverPicked 在用户明确选定模型 (新会话, 会话改模型, 批量应用) 时解除它的故障冷却: 选了就真用它, 仍然故障再照常接替.
+// recoverPicked 在用户明确选定模型（新会话，会话改模型，批量应用）时解除它的故障冷却：选了就真用它，仍然故障再照常接替。
 func (h *Handler) recoverPicked(ctx context.Context, model string) {
 	if model = strings.TrimSpace(model); model == "" {
 		return
@@ -1298,7 +1298,7 @@ func (h *Handler) recoverPicked(ctx context.Context, model string) {
 	}
 }
 
-// saveProvider 新增 (POST) 或更新 (PUT) 供应商配置.
+// saveProvider 新增（POST）或更新（PUT）供应商配置。
 func (h *Handler) saveProvider(w http.ResponseWriter, r *http.Request) {
 	var id int64
 	if r.PathValue("id") != "" {
@@ -1334,7 +1334,7 @@ func (h *Handler) saveProvider(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, saved)
 }
 
-// applyProviderModel 将指定供应商下的模型批量应用到所有顶层会话 (下一轮生效).
+// applyProviderModel 将指定供应商下的模型批量应用到所有顶层会话（下一轮生效）。
 func (h *Handler) applyProviderModel(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -1388,7 +1388,7 @@ func (h *Handler) deleteProvider(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, nil)
 }
 
-// probeProvider 使用指定凭据探测供应商可用模型列表.
+// probeProvider 使用指定凭据探测供应商可用模型列表。
 func (h *Handler) probeProvider(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Kind       string `json:"kind"`

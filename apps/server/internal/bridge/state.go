@@ -41,7 +41,7 @@ func (c *gatewayConn) Close() error {
 	return err
 }
 
-// CloseWrite 透传半关闭以配合代理中继.
+// CloseWrite 透传半关闭以配合代理中继。
 func (c *gatewayConn) CloseWrite() error {
 	if cw, ok := c.Conn.(interface{ CloseWrite() error }); ok {
 		return cw.CloseWrite()
@@ -68,7 +68,7 @@ func (s *state) trackGateway(bridgeID int64, conn net.Conn) net.Conn {
 	return gc
 }
 
-// closeGateway 断开外部网关中经网桥 bridgeID 拨出的全部活连接.
+// closeGateway 断开外部网关中经网桥 bridgeID 拨出的全部活连接。
 func (s *state) closeGateway(bridgeID int64) int {
 	s.gatewayMu.Lock()
 	conns := make([]net.Conn, 0, len(s.gateway[bridgeID]))

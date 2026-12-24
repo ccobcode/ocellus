@@ -17,8 +17,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/nodeapi"
 )
 
-// 自动更新: 认出节点之后的回答 (含协议不同的 426) 都写着中心带着的节点版本; 节点只凭令牌取它平台的程序, 不看协议版本.
-// 开发态的中心不给版本, 也没有程序可取.
+// 自动更新：认出节点之后的回答（含协议不同的 426）都写着中心带着的节点版本；节点只凭令牌取它平台的程序，不看协议版本。
+// 开发态的中心不给版本，也没有程序可取。
 func TestNodesFetchTheReleaseTheGatewayCarries(t *testing.T) {
 	e := newE2E(t)
 	_, token := createNode(t, e, "release-node")
@@ -65,8 +65,8 @@ func TestNodesFetchTheReleaseTheGatewayCarries(t *testing.T) {
 	}
 }
 
-// 安装脚本不鉴权; 它凭令牌取这台机器那个平台的程序写进当前目录, 核对 SHA-256 后以 -d 启动, 令牌与中心地址经环境变量交给节点.
-// 中心不给程序时脚本以中心的说明退出, 当前目录不留下东西.
+// 安装脚本不鉴权；它凭令牌取这台机器那个平台的程序写进当前目录，核对 SHA-256 后以 -d 启动，令牌与中心地址经环境变量交给节点。
+// 中心不给程序时脚本以中心的说明退出，当前目录不留下东西。
 func TestNodesInstallScriptFetchesAndStartsTheRelease(t *testing.T) {
 	if _, err := exec.LookPath("curl"); err != nil || runtime.GOOS == "windows" {
 		t.Skip("the install script needs sh and curl")

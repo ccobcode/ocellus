@@ -19,7 +19,7 @@ func TestCleanTextReplacesNULAndBadUTF8WithoutTruncating(t *testing.T) {
 		"\x00\x00":           "\uFFFD\uFFFD",
 		"x\xc3(y":            "x\uFFFD(y",
 		"尾巴\xe4\xb8":         "尾巴\uFFFD",
-		long + "\x00" + long: long + "\uFFFD" + long, // 不截断 (截断只用于错误列)
+		long + "\x00" + long: long + "\uFFFD" + long, // 不截断（截断只用于错误列）
 	} {
 		if got := CleanText(in); got != want {
 			t.Errorf("CleanText(%q...) = %q..., want %q...", in[:min(len(in), 12)], got[:min(len(got), 12)], want[:min(len(want), 12)])
@@ -63,7 +63,7 @@ func TestCleanJSON(t *testing.T) {
 			}
 		})
 	}
-	// 快路径: 干净的 JSON 原样返回 (同一块内存), 包括 HTML 转义 (<) 和转义的反斜杠后面的 u0000 (那是字面文字, 不是转义).
+	// 快路径：干净的 JSON 原样返回（同一块内存），包括 HTML 转义（<）和转义的反斜杠后面的 u0000（那是字面文字，不是转义）。
 	for _, in := range []string{
 		`{"a":"x"}`, `{"html":"<b>"}`, `{"lit":"\\u0000"}`, `{"cn":"中文"}`, `[1,2,3]`, `"x"`, `null`,
 	} {
@@ -72,7 +72,7 @@ func TestCleanJSON(t *testing.T) {
 			t.Errorf("干净的 JSON 要走快路径原样返回: %s", in)
 		}
 	}
-	// 不是合法 JSON 的原样返回 (让库去拒绝, 那是调用方的 bug).
+	// 不是合法 JSON 的原样返回（让库去拒绝，那是调用方的 bug）。
 	if got := CleanJSON([]byte(`{"a":`)); string(got) != `{"a":` {
 		t.Errorf("不是合法 JSON: %s", got)
 	}
@@ -92,27 +92,27 @@ func TestCleanArgsCleansTextAndJSONAndEncodesSlices(t *testing.T) {
 	if got[0] != int64(7) || got[1] != "ok" || got[2] != "a\uFFFD" || got[3] != "r\uFFFD" {
 		t.Fatalf("文本: %v", got[:4])
 	}
-	// JSON (json.RawMessage 与 []byte) 清洗后按文本传; 不是合法 JSON 的原样按文本传, 由库的 JSON 列拒绝.
+	// JSON（json.RawMessage 与 []byte）清洗后按文本传；不是合法 JSON 的原样按文本传，由库的 JSON 列拒绝。
 	if got[4] != `{"a":"`+"\uFFFD"+`"}` || got[5] != `["`+"\uFFFD"+`"]` || got[6] != "not json \x00" {
 		t.Fatalf("JSON 按文本传: %#v %#v %#v", got[4], got[5], got[6])
 	}
 	if got[7] != nil || got[8] != true {
 		t.Fatalf("别的类型原样: %#v %#v", got[7], got[8])
 	}
-	// 一组值作数组传 (nil 是空数组), 字符串逐个清洗.
+	// 一组值作数组传（nil 是空数组），字符串逐个清洗。
 	if !reflect.DeepEqual(got[9], []int64{1, 2}) || !reflect.DeepEqual(got[11], []string{"a", `b"c`}) || !reflect.DeepEqual(got[12], []int64{}) ||
 		!reflect.DeepEqual(got[16], []int64{}) || !reflect.DeepEqual(got[17], []string{}) {
 		t.Fatalf("一组值按数组传: %#v %#v %#v %#v %#v", got[9], got[11], got[12], got[16], got[17])
 	}
-	// rawBytes 按字节原样作 BYTEA 传.
+	// rawBytes 按字节原样作 BYTEA 传。
 	if b, ok := got[10].([]byte); !ok || string(b) != `["\u0000"]` {
 		t.Fatalf("BYTEA 的原始字节原样: %#v", got[10])
 	}
-	// nil 的 JSON 是 NULL; nil 的 *string 原样 (驱动按 NULL 写).
+	// nil 的 JSON 是 NULL；nil 的 *string 原样（驱动按 NULL 写）。
 	if got[13] != nil || got[14] != nil || got[15] != nilStr {
 		t.Fatalf("nil 的 JSON 是 NULL: %#v %#v %#v", got[13], got[14], got[15])
 	}
-	// 传入的参数原样不动 (调用方还要用).
+	// 传入的参数原样不动（调用方还要用）。
 	if args[2] != "a\x00" || string(raw) != `{"a":"\u0000"}` {
 		t.Fatal("清洗不能改调用方的参数")
 	}

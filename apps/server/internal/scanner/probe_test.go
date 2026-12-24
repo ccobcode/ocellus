@@ -265,7 +265,7 @@ func mustSelfSignedCert(t *testing.T, dnsName string) tls.Certificate {
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: priv}
 }
 
-// 经网桥跳板链扫描: 端口建连, HTTP 与 TLS 重连, Banner 与服务识别全都经 Dial, 目标地址原样交给它 (这里的目标只有 Dial 连得到).
+// 经网桥跳板链扫描：端口建连、HTTP 与 TLS 重连，Banner 与服务识别全都经 Dial，目标地址原样交给它（这里的目标只有 Dial 连得到）。
 func TestScanDialsEveryConnectionThroughDial(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("<html><head><title>Behind the bridge</title></head></html>"))
@@ -298,7 +298,7 @@ func TestScanDialsEveryConnectionThroughDial(t *testing.T) {
 	}
 }
 
-// 节点上的指纹求值带上任务的网络平面与资产种类: 按 asset.network_id, host.network 与 asset.kind 写的规则在节点上同样命中.
+// 节点上的指纹求值带上任务的网络平面与资产种类：按 asset.network_id、host.network 与 asset.kind 写的规则在节点上同样命中。
 func TestApplyRulesSeesTheTaskNetworkAndAssetKind(t *testing.T) {
 	rules := rule.CompileSet([]rule.Rule{
 		{Key: "lan-ssh", Name: "LAN SSH", Category: "service", DSL: `asset.network_id=7 && service.protocol="ssh"`},

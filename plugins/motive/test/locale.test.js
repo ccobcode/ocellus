@@ -5,8 +5,8 @@ import { startPlugin } from "./host.js";
 
 const USER = { kind: "user", id: "user" };
 
-// 回答里有给人看的文字的调用带 locale (见 src/i18n.js): 职能的说明, 随插件发布的模板的团名与说明, 引用的补充, 路由的报错按它出;
-// 没带时是简体中文. 附给模型的内容照原文.
+// 回答里有给人看的文字的调用带 locale（见 src/i18n.js）：职能的说明，随插件发布的模板的团名与说明，引用的补充，路由的报错按它出；
+// 没带时是简体中文。附给模型的内容照原文。
 test("UI language: team.templates, and reference and route errors follow the locale the call carries, defaulting to Simplified Chinese", async (t) => {
     const plugin = await startPlugin(t);
     const store = await open(plugin.db, 7);

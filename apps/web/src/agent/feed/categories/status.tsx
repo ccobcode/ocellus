@@ -23,7 +23,7 @@ export function StatusRow({ item, time }: { item: StatusItem; time?: string }) {
     const { failedBySeq, onOpenFailed } = useFeedEnv();
     const s = item.status;
     const providers = useProviders(s.kind === "model").data;
-    // 同一模型 id 可配在多个供应商下, 带上供应商名才分得清
+    // 同一模型 id 可配在多个供应商下，带上供应商名才分得清
     const label = (model: string, provider?: number) => {
         const name = provider ? providers?.find((p) => p.id === provider)?.name : undefined;
         return name ? t("feed.modelLabel", { model, provider: name }) : model;
@@ -63,7 +63,7 @@ export function StatusRow({ item, time }: { item: StatusItem; time?: string }) {
             detail = <p className="font-mono text-code whitespace-pre-wrap">{s.text}</p>;
             break;
     }
-    // 错误行链到本轮最后失败的请求; 接替行链到被接替模型的那次失败 (调用前因冷却改用时没有)
+    // 错误行链到本轮最后失败的请求；接替行链到被接替模型的那次失败（调用前因冷却改用时没有）
     const atSeq = failedBySeq.get(item.seq) ?? [];
     const failed =
         s.kind === "error"

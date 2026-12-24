@@ -2,12 +2,12 @@ import { highlightCode, tagHighlighter, tags as t } from "@lezer/highlight";
 import type { CodeHighlightToken } from "@ocellus/design";
 import { languageNamed, languageOfFile } from "./languages.ts";
 
-/** 按需加载 CodeMirror 语言包并输出语法 token (供 React 渲染, 避免 innerHTML). */
+/** 按需加载 CodeMirror 语言包并输出语法 token（供 React 渲染，避免 innerHTML）。 */
 
-/** 超长内容跳过同步语法分析以防阻塞主线程. */
+/** 超长内容跳过同步语法分析以防阻塞主线程。 */
 export const MAX_HIGHLIGHT_CHARS = 128 * 1024;
 
-/** 语法标签到 --syn-* 主题类的六分类映射 (多层标签取最内层). */
+/** 语法标签到 --syn-* 主题类的六分类映射（多层标签取最内层）。 */
 const kinds = tagHighlighter([
     { tag: [t.keyword, t.self, t.atom, t.bool, t.null, t.typeName, t.namespace], class: "text-syn-keyword" },
     { tag: [t.string, t.special(t.string), t.regexp, t.attributeValue, t.inserted], class: "text-syn-string" },

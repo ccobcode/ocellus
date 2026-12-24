@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/question"
 )
 
-// 提问的状态只以常量出现: 写到问题表的 SQL 文本里不出现提问状态的字面量 (用参数).
+// 提问的状态只以常量出现：写到问题表的 SQL 文本里不出现提问状态的字面量（用参数）。
 func TestQuestionSQLCarriesNoStatusLiterals(t *testing.T) {
 	entries, err := os.ReadDir(".")
 	if err != nil {

@@ -15,7 +15,7 @@ const (
 	retentionPause = 100 * time.Millisecond
 )
 
-// RunRetention 定时清理超过保留期且无待投递行的流水.
+// RunRetention 定时清理超过保留期且无待投递行的流水。
 func (w *Writer) RunRetention(ctx context.Context) {
 	t := time.NewTimer(retentionFirst)
 	defer t.Stop()

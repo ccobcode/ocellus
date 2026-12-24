@@ -41,7 +41,7 @@ import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"] as const;
 
-/** 路径不记录协议, 443 按 https, 其余按 http 拼装完整 URL. */
+/** 路径不记录协议，443 按 https，其余按 http 拼装完整 URL。 */
 const pathURL = (p: PathRecord) => webURL(p.port === 443 ? "https" : "http", p.host, p.port, p.path);
 
 export function PathsPage({

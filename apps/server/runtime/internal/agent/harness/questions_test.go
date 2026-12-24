@@ -102,7 +102,7 @@ func TestAskUserQuestionSurvivesRestart(t *testing.T) {
 		return true
 	})
 	e.h.Close(ctx)
-	// Harness 已关闭, 内存里没有在等的单元: 回答直接落库, 重启后续跑.
+	// Harness 已关闭，内存里没有在等的单元：回答直接落库，重启后续跑。
 	if _, err := e.st.AnswerUserQuestion(ctx, q.ID, question.Answers{"Which database?": "SQLite"}, "alice"); err != nil {
 		t.Fatal(err)
 	}

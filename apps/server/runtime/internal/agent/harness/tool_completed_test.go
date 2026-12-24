@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 工具结果落库时, 订阅了的工具的完成写一条 tool.completed (同一个事务, 只带调用的引用与成功与否, 输出留在历史里); 没订阅的工具与没人订阅时不写.
+// 工具结果落库时，订阅了的工具的完成写一条 tool.completed（同一个事务，只带调用的引用与成功与否，输出留在历史里）；没订阅的工具与没人订阅时不写。
 func TestToolCompletedPersistsOnlySubscribedToolsWithTheResult(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("worker"))
@@ -65,7 +65,7 @@ func TestToolCompletedPersistsOnlySubscribedToolsWithTheResult(t *testing.T) {
 	if err := db.QueryRow(`SELECT count(*) FROM agent_events WHERE session_id=$1`, child.ID).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("only the subscribed tool, once: %d %v", n, err)
 	}
-	// 没人订阅时什么也不写 (SessionStart 也不写)
+	// 没人订阅时什么也不写（SessionStart 也不写）
 	if err := e.h.SubscribeLifecycle(nil); err != nil {
 		t.Fatal(err)
 	}

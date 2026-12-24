@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// 须知去掉首尾空白; 没有覆盖或只有空白时为空.
+// 须知去掉首尾空白；没有覆盖或只有空白时为空。
 func TestWorkspaceNote(t *testing.T) {
 	s := func(v string) *string { return &v }
 	var o EnvironmentOverrides

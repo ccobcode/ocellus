@@ -27,7 +27,7 @@ async function forkWithInput(
     return undefined;
 }
 
-/** 用户输入行上的分叉与文件快照回退菜单. */
+/** 用户输入行上的分叉与文件快照回退菜单。 */
 export function RewindMenu({
     sessionID,
     seq,
@@ -40,7 +40,7 @@ export function RewindMenu({
     seq: number;
     text: string;
     attachments: string[];
-    /** 本轮开始时的文件快照提交号, 缺省时仅提供对话分叉. */
+    /** 本轮开始时的文件快照提交号，缺省时仅提供对话分叉。 */
     commit?: string;
     onOpenSession: (id: number) => void;
 }) {

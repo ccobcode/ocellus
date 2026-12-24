@@ -53,7 +53,7 @@ function toForm(s?: ProbeSettings | null): ProbeSettingsInput {
     };
 }
 
-/** 探针配置对话框; organizationID 为 0 时编辑全局默认, 否则在沿用全局与组织自定义间切换. */
+/** 探针配置对话框；organizationID 为 0 时编辑全局默认，否则在沿用全局与组织自定义间切换。 */
 export function ProbeSettingsDialog({
     open,
     onOpenChange,

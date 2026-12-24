@@ -28,7 +28,7 @@ type IntakeInstall struct {
 	Intake Intake `json:"intake"`
 }
 
-// IntakeSnapshot 为终审快照; SHA256 对应最后一份草稿, 供安装阶段校验一致性.
+// IntakeSnapshot 为终审快照；SHA256 对应最后一份草稿，供安装阶段校验一致性。
 type IntakeSnapshot struct {
 	SHA256 string         `json:"sha256"`
 	Items  []SnapshotItem `json:"items"`
@@ -67,7 +67,7 @@ func (s *Service) OpenIntakeCount(ctx context.Context) (int64, error) {
 	return s.intakes.OpenCount(ctx)
 }
 
-// CreateIntake 创建待审批录入并记录 expkit_intake.created; 会话提交强制绑定所属组织与自身会话, 来源漏洞与资产须归属来源组织.
+// CreateIntake 创建待审批录入并记录 expkit_intake.created；会话提交强制绑定所属组织与自身会话，来源漏洞与资产须归属来源组织。
 func (s *Service) CreateIntake(ctx context.Context, actor journal.Actor, orgID int64, in CreateIntakeInput) (Intake, error) {
 	if actor.Kind == journal.ActorSession {
 		if orgID <= 0 {
@@ -133,7 +133,7 @@ func (s *Service) CreateIntake(ctx context.Context, actor journal.Actor, orgID i
 	return out, err
 }
 
-// Approve 将待审批录入推进至 authoring 并创建编写表单会话; 对 authoring 录入再次调用会重开表单并停用归档原会话, 同规则 ID 并发 authoring 返回 ErrConflict.
+// Approve 将待审批录入推进至 authoring 并创建编写表单会话；对 authoring 录入再次调用会重开表单并停用归档原会话，同规则 ID 并发 authoring 返回 ErrConflict。
 func (s *Service) Approve(ctx context.Context, actor journal.Actor, id int64, note string) (Intake, error) {
 	unlock := s.lockIntake(id)
 	defer unlock()
@@ -199,7 +199,7 @@ func (s *Service) retireForm(ctx context.Context, sessionID int64) {
 	}
 }
 
-// Reject 驳回 pending (stage=review) 或 authoring (stage=final) 录入; 其余状态返回 ErrIntakeClosed, 关联表单由流水反应收起.
+// Reject 驳回 pending（stage=review）或 authoring（stage=final）录入；其余状态返回 ErrIntakeClosed，关联表单由流水反应收起。
 func (s *Service) Reject(ctx context.Context, actor journal.Actor, id int64, note string) (Intake, error) {
 	unlock := s.lockIntake(id)
 	defer unlock()
@@ -229,7 +229,7 @@ func (s *Service) Reject(ctx context.Context, actor journal.Actor, id int64, not
 	return out, err
 }
 
-// Snapshot 读取 authoring 录入的表单草稿列表及校验结果, SHA256 指向最新一份草稿.
+// Snapshot 读取 authoring 录入的表单草稿列表及校验结果，SHA256 指向最新一份草稿。
 func (s *Service) Snapshot(ctx context.Context, id int64) (IntakeSnapshot, error) {
 	cur, err := s.intakes.Get(ctx, id)
 	if err != nil {
@@ -276,7 +276,7 @@ func (s *Service) reviewedDraft(ctx context.Context, sessionID int64, sum string
 	return ExpkitDraft{}, fmt.Errorf("%w: form session %d has no snapshot with sha256 %s; review the current snapshot again", ErrSnapshotChanged, sessionID, sum)
 }
 
-// Install 按表单快照中匹配 in.SHA256 的草稿安装规则并推进录入至 installed: 规则忙时返回 ErrRuleBusy, 先幂等落盘再事务落库并记录流水.
+// Install 按表单快照中匹配 in.SHA256 的草稿安装规则并推进录入至 installed：规则忙时返回 ErrRuleBusy，先幂等落盘再事务落库并记录流水。
 func (s *Service) Install(ctx context.Context, actor journal.Actor, id int64, in InstallInput) (IntakeInstall, error) {
 	unlock := s.lockIntake(id)
 	defer unlock()
@@ -329,7 +329,7 @@ func (s *Service) Install(ctx context.Context, actor journal.Actor, id int64, in
 	return out, nil
 }
 
-// installOnce 幂等写入用户规则目录: 已有用户规则内容摘要一致时跳过写盘.
+// installOnce 幂等写入用户规则目录：已有用户规则内容摘要一致时跳过写盘。
 func (s *Service) installOnce(ctx context.Context, draft ExpkitDraft, digest string, allowOverride bool) (InstallResult, error) {
 	if src, err := s.ReadSource(ctx, draft.ID); err == nil && !src.Builtin && computeDraftHash(src.ProfileYAML, src.Files) == digest {
 		detail, err := s.Get(ctx, draft.ID)
@@ -341,7 +341,7 @@ func (s *Service) installOnce(ctx context.Context, draft ExpkitDraft, digest str
 	return s.installDraft(ctx, draft, allowOverride)
 }
 
-// CloseIntakeForm 幂等停用并归档已驳回或已安装录入的表单会话, 由流水反应调用.
+// CloseIntakeForm 幂等停用并归档已驳回或已安装录入的表单会话，由流水反应调用。
 func (s *Service) CloseIntakeForm(ctx context.Context, id int64) error {
 	cur, err := s.intakes.Get(ctx, id)
 	if err != nil {
@@ -356,7 +356,7 @@ func (s *Service) CloseIntakeForm(ctx context.Context, id int64) error {
 	return errors.Join(s.forms.StopSession(ctx, cur.FormSessionID), s.forms.ArchiveSession(ctx, cur.FormSessionID))
 }
 
-// RewriteIntakeAssetRefsTx 在资产删除或归并事务内按 remap 重写录入的 source_asset_ids (映射为 0 时移除), 并记录 expkit_intake.updated.
+// RewriteIntakeAssetRefsTx 在资产删除或归并事务内按 remap 重写录入的 source_asset_ids（映射为 0 时移除），并记录 expkit_intake.updated。
 func (s *Service) RewriteIntakeAssetRefsTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, remap map[int64]int64) error {
 	if len(remap) == 0 {
 		return nil

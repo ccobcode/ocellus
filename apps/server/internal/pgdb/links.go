@@ -6,8 +6,8 @@ import (
 	"fmt"
 )
 
-// LinkQuery 描述图邻接查询: Out 为真查 parent->child, 否则查 child->parent.
-// Limit<=0 仅按锚点计数; Limit>0 时, Each=true 为各锚点取首页并计数, Each=false 仅查 Anchors[0] 并支持 Offset.
+// LinkQuery 描述图邻接查询：Out 为真查 parent->child，否则查 child->parent。
+// Limit<=0 仅按锚点计数；Limit>0 时，Each=true 为各锚点取首页并计数，Each=false 仅查 Anchors[0] 并支持 Offset。
 type LinkQuery struct {
 	OrganizationID int64
 	Out            bool
@@ -16,13 +16,13 @@ type LinkQuery struct {
 	Each           bool
 }
 
-// Edges 提供边来源只读子查询 (代码常量), 输出 (parent, child, rank); $1 为锚点数组 (bigint[]), Args 从 $2 起绑定.
+// Edges 提供边来源只读子查询（代码常量），输出（parent、child、rank）；$1 为锚点数组（bigint[]），Args 从 $2 起绑定。
 type Edges struct {
 	SQL  string
 	Args []any
 }
 
-// Links 为邻接查询结果: 单锚点分页填 IDs/Total, 计数填 Counts, Each 模式填 Pages 与 Counts.
+// Links 为邻接查询结果：单锚点分页填 IDs/Total，计数填 Counts，Each 模式填 Pages 与 Counts。
 type Links struct {
 	IDs    []int64
 	Total  int
@@ -111,7 +111,7 @@ type GraphNode struct {
 	OrganizationID int64
 }
 
-// GraphNodes 执行 query ($1 为编号数组), 按 (id, type, label, detail, status, organization_id) 顺序扫描结果.
+// GraphNodes 执行 query（$1 为编号数组），按（id、type、label、detail、status、organization_id）顺序扫描结果。
 func GraphNodes(ctx context.Context, db *sql.DB, query string, ids []int64) ([]GraphNode, error) {
 	rows, err := db.QueryContext(ctx, query, ids)
 	if err != nil {

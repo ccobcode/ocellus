@@ -1,8 +1,8 @@
-// 控制台与 Motive 面板的界面文案都在词表里 (见 @docs/internals/i18n.md): apps/web/src 与 plugins/motive/web 里的字符串字面量,
-// 模板字符串与 JSX 文本没有汉字, 注释不算; 只有简体中文的词表 (i18n/zh-CN.ts, 各领域的 messages/zh-CN.ts 与 Motive 的 motive/i18n/zh-CN.js) 本身除外.
-// 实在要留的 (如比对宿主写好的中文原文) 在同一行或上一行写注释 i18n-allow 并说明原因;
-// 整个文件都是给模型看的文字 (见 @docs/internals/i18n.md: 提示词与工具结果不译) 时, 文件开头写注释 i18n-allow-file 并说明原因.
-// node --test apps/web/src/i18n/no-han.test.mjs; 直接跑 node apps/web/src/i18n/no-han.test.mjs --list 列出全部.
+// 控制台与 Motive 面板的界面文案都在词表里（见 @docs/internals/i18n.md）：apps/web/src 与 plugins/motive/web 里的字符串字面量，
+// 模板字符串与 JSX 文本没有汉字，注释不算；只有简体中文的词表（i18n/zh-CN.ts、各领域的 messages/zh-CN.ts 与 Motive 的 motive/i18n/zh-CN.js）本身除外。
+// 实在要留的（如比对宿主写好的中文原文）在同一行或上一行写注释 i18n-allow 并说明原因；
+// 整个文件都是给模型看的文字（见 @docs/internals/i18n.md：提示词与工具结果不译）时，文件开头写注释 i18n-allow-file 并说明原因。
+// node --test apps/web/src/i18n/no-han.test.mjs；直接跑 node apps/web/src/i18n/no-han.test.mjs --list 列出全部。
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -12,7 +12,7 @@ import ts from "typescript";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 
-/** 扫描的界面源码 (相对仓库根) 与其中的简体中文词表: 唯一可以写汉字字面量的文件 (相对那个目录). */
+/** 扫描的界面源码（相对仓库根）与其中的简体中文词表：唯一可以写汉字字面量的文件（相对那个目录）。 */
 const SOURCES = [
     { dir: "apps/web/src", dictionary: /^(i18n|[\w-]+\/messages)\/zh-CN\.ts$/ },
     { dir: "plugins/motive/web", dictionary: /^motive\/i18n\/zh-CN\.js$/ },
@@ -29,7 +29,7 @@ const SCRIPT_KIND = {
     ".mjs": ts.ScriptKind.JS,
 };
 
-/** 一个目录下的源码文件; 构建产物 (dist) 与依赖不算. */
+/** 一个目录下的源码文件；构建产物（dist）与依赖不算。 */
 function* files(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
@@ -39,7 +39,7 @@ function* files(dir) {
     }
 }
 
-/** 一个文件里带汉字的字面量与 JSX 文本: [行号, 文字]. */
+/** 一个文件里带汉字的字面量与 JSX 文本：[行号，文字]。 */
 export function hanLiterals(file) {
     const text = readFileSync(file, "utf8");
     if (text.slice(0, 2000).includes(ALLOW_FILE)) return [];

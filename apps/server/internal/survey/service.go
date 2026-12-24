@@ -24,10 +24,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// AssetsTx 为测绘编排提供事务内的主机与资产读写端口 (资产写入自行记录资产流水).
+// AssetsTx 为测绘编排提供事务内的主机与资产读写端口（资产写入自行记录资产流水）。
 type AssetsTx interface {
 	RegisterHostTx(ctx context.Context, tx *journal.Tx, by journal.Actor, in HostRegister) (Host, bool, error)
-	// AdmitTx 经排除规则与平面归属校验幂等准入主机; 命中排除规则时 Excluded 非空, 平面不可用时返回 4xx.
+	// AdmitTx 经排除规则与平面归属校验幂等准入主机；命中排除规则时 Excluded 非空，平面不可用时返回 4xx。
 	AdmitTx(ctx context.Context, tx *journal.Tx, by journal.Actor, in Admission) (Admitted, error)
 	JoinedFromTx(ctx context.Context, tx *journal.Tx, orgID, sourceHostID int64, since time.Time, limit int) ([]string, int, error)
 	RelateTx(ctx context.Context, tx *journal.Tx, by journal.Actor, kind string, hostID, targetHostID int64) error
@@ -71,14 +71,14 @@ type Organizations interface {
 	OrganizationExists(ctx context.Context, id int64) (bool, error)
 }
 
-// Merge 描述平面或主机归并的映射关系; Rekeyed 为编号不变但键发生变更的主机.
+// Merge 描述平面或主机归并的映射关系；Rekeyed 为编号不变但键发生变更的主机。
 type Merge struct {
 	Networks map[int64]int64
 	Hosts    map[int64]int64
 	Rekeyed  []int64
 }
 
-// Service 管理测绘作业与节点任务的编排生命周期; 仅作业状态跃迁记入流水.
+// Service 管理测绘作业与节点任务的编排生命周期；仅作业状态跃迁记入流水。
 type Service struct {
 	store      *store
 	journal    *journal.Writer
@@ -94,7 +94,7 @@ type Service struct {
 	wake     chan struct{}
 }
 
-// NewService 构造测绘服务; routes 为 nil 时任务仅由目标平面驻场节点领取.
+// NewService 构造测绘服务；routes 为 nil 时任务仅由目标平面驻场节点领取。
 func NewService(db *sql.DB, w *journal.Writer, assets AssetsTx, orgs Organizations, exclusions Exclusions, routes Routes) *Service {
 	if w == nil || assets == nil || orgs == nil || exclusions == nil {
 		panic("survey: NewService needs the journal, assets, organizations and exclusions")
@@ -136,12 +136,12 @@ func taskTarget(t Task) string {
 
 func routed(t Task) bool { return t.Kind == nodeapi.KindIP && t.NetworkID > 1 }
 
-// Create 强制为目标创建新测绘作业 (不复用既有结果); OrganizationID 为 0 时为公网独立测绘.
+// Create 强制为目标创建新测绘作业（不复用既有结果）；OrganizationID 为 0 时为公网独立测绘。
 func (s *Service) Create(ctx context.Context, by journal.Actor, in RegisterInput) (Registration, error) {
 	return s.register(ctx, by, in, true)
 }
 
-// Register 登记主机并在其首次入组织 (或首次入全局库) 时创建测绘作业; 已测绘则当场复用结算, 已是成员则返回 AlreadyRegistered.
+// Register 登记主机并在其首次入组织（或首次入全局库）时创建测绘作业；已测绘则当场复用结算，已是成员则返回 AlreadyRegistered。
 func (s *Service) Register(ctx context.Context, by journal.Actor, in RegisterInput) (Registration, error) {
 	return s.register(ctx, by, in, false)
 }
@@ -199,7 +199,7 @@ func (s *Service) gate(ctx context.Context, organizationID int64, action, target
 }
 
 func (s *Service) register(ctx context.Context, by journal.Actor, in RegisterInput, force bool) (Registration, error) {
-	// 强制测绘校验 survey 排除规则; 登记阶段先校验 all 规则, 命中 survey 规则时仍允许登记并跳过测绘.
+	// 强制测绘校验 survey 排除规则；登记阶段先校验 all 规则，命中 survey 规则时仍允许登记并跳过测绘。
 	action := rule.ExclusionActionAll
 	if force {
 		action = rule.ExclusionActionSurvey
@@ -312,7 +312,7 @@ func (s *Service) register(ctx context.Context, by journal.Actor, in RegisterInp
 	return reg, nil
 }
 
-// firstTasksTx 为新登记主机决定首个任务: 已测绘且无缺失指定端口时复用结果返回 0, 否则排入全量或单端口任务.
+// firstTasksTx 为新登记主机决定首个任务：已测绘且无缺失指定端口时复用结果返回 0，否则排入全量或单端口任务。
 func (s *Service) firstTasksTx(ctx context.Context, tx *journal.Tx, by journal.Actor, h Host, port int, job Survey, w *wakes) (int64, error) {
 	switch {
 	case h.IsIP && h.Scanned:
@@ -532,7 +532,7 @@ func (s *Service) assetCountTx(ctx context.Context, tx *journal.Tx, h Host, orga
 	return s.assets.CountAssetsTx(ctx, tx, ids)
 }
 
-// Cancel 取消在途作业并终止其独占任务 (已结束作业为空操作).
+// Cancel 取消在途作业并终止其独占任务（已结束作业为空操作）。
 func (s *Service) Cancel(ctx context.Context, by journal.Actor, id int64) (Survey, error) {
 	if !by.Valid() {
 		return Survey{}, invalidf("the survey actor %q/%q is not valid", by.Kind, by.ID)
@@ -550,7 +550,7 @@ func (s *Service) Cancel(ctx context.Context, by journal.Actor, id int64) (Surve
 	return s.store.Get(ctx, id)
 }
 
-// OrganizationDeletingTx 在组织删除事务内取消该组织的在途作业, 终止其自有平面上的全部在途任务并删除测绘派生配置覆盖.
+// OrganizationDeletingTx 在组织删除事务内取消该组织的在途作业，终止其自有平面上的全部在途任务并删除测绘派生配置覆盖。
 func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, organizationID int64, by journal.Actor) (map[string]int64, error) {
 	nets, err := s.assets.OrganizationNetworksTx(ctx, tx, organizationID)
 	if err != nil {
@@ -564,7 +564,7 @@ func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, or
 	if err != nil {
 		return nil, err
 	}
-	// survey_derivation 无组织外键, 须在此显式删除.
+	// survey_derivation 无组织外键，须在此显式删除。
 	res, err := tx.ExecContext(ctx, `DELETE FROM survey_derivation WHERE organization_id = $1`, organizationID)
 	if err != nil {
 		return nil, err
@@ -573,7 +573,7 @@ func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, or
 	return map[string]int64{"surveys_cancelled": int64(n), "survey_derivation": settings}, nil
 }
 
-// OrganizationDeletionPreview 以与 OrganizationDeletingTx 一致的谓词只读预览待取消作业及配置覆盖数.
+// OrganizationDeletionPreview 以与 OrganizationDeletingTx 一致的谓词只读预览待取消作业及配置覆盖数。
 func (s *Service) OrganizationDeletionPreview(ctx context.Context, organizationID int64) (map[string]int64, map[string]any, error) {
 	nets, err := s.assets.OrganizationNetworks(ctx, organizationID)
 	if err != nil {
@@ -596,7 +596,7 @@ func (s *Service) OrganizationDeletionPreview(ctx context.Context, organizationI
 	return map[string]int64{"surveys_cancelled": int64(len(ids)), "survey_derivation": settings}, nil, nil
 }
 
-// HostsLeavingTx 在主机移出组织事务内取消该组织针对这些主机的在途作业.
+// HostsLeavingTx 在主机移出组织事务内取消该组织针对这些主机的在途作业。
 func (s *Service) HostsLeavingTx(ctx context.Context, tx *journal.Tx, organizationID int64, hostIDs []int64, by journal.Actor) error {
 	if len(hostIDs) == 0 {
 		return nil
@@ -609,7 +609,7 @@ func (s *Service) HostsLeavingTx(ctx context.Context, tx *journal.Tx, organizati
 	return err
 }
 
-// cancelTx 按先任务后作业的加锁顺序终止指定作业与平面上的在途任务 (幂等).
+// cancelTx 按先任务后作业的加锁顺序终止指定作业与平面上的在途任务（幂等）。
 func (s *Service) cancelTx(ctx context.Context, tx *journal.Tx, by journal.Actor, surveyIDs, networkIDs []int64, reason string) (int, error) {
 	if len(surveyIDs) == 0 && len(networkIDs) == 0 {
 		return 0, nil
@@ -633,7 +633,7 @@ func (s *Service) cancelTx(ctx context.Context, tx *journal.Tx, by journal.Actor
 	return n, s.store.endNetworkTasksTx(ctx, tx, networkIDs, reason)
 }
 
-// RebindTx 在平面/主机归并事务内迁移任务所属平面并改写作业指向的主机编号与键, 保持运行中任务租约有效.
+// RebindTx 在平面/主机归并事务内迁移任务所属平面并改写作业指向的主机编号与键，保持运行中任务租约有效。
 func (s *Service) RebindTx(ctx context.Context, tx *journal.Tx, m Merge, by journal.Actor) error {
 	for _, from := range slices.Sorted(maps.Keys(m.Networks)) {
 		if err := s.store.RebindNetworkTx(ctx, tx.Tx, from, m.Networks[from]); err != nil {
@@ -671,10 +671,10 @@ func (s *Service) RebindTx(ctx context.Context, tx *journal.Tx, m Merge, by jour
 	return nil
 }
 
-// WaitSignal 返回测绘任务队列唤醒通道, 供节点长轮询监听.
+// WaitSignal 返回测绘任务队列唤醒通道，供节点长轮询监听。
 func (s *Service) WaitSignal() <-chan struct{} { return s.queued.wait() }
 
-// Claim 领取至多 limit 个排队任务并附租约; 领取后逐条复核排除规则与非公网任务路线 (失配则改道或退回队列并退还尝试次数).
+// Claim 领取至多 limit 个排队任务并附租约；领取后逐条复核排除规则与非公网任务路线（失配则改道或退回队列并退还尝试次数）。
 func (s *Service) Claim(ctx context.Context, nodeID, networkID int64, limit int) ([]Task, error) {
 	var tasks []Task
 	if err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -805,7 +805,7 @@ func sameRoute(t Task, r Route) bool {
 	return sameID(t.AssignedNodeID, target) && sameID(t.BridgeID, bridge) && sameID(t.BridgeGeneration, gen) && sameSteps(t.Route, json.RawMessage(steps))
 }
 
-// sameSteps 按解析后的结构比较路线 JSON, 屏蔽 jsonb 与 Go 序列化的键序差异.
+// sameSteps 按解析后的结构比较路线 JSON，屏蔽 jsonb 与 Go 序列化的键序差异。
 func sameSteps(a, b json.RawMessage) bool {
 	var x, y any
 	if len(a) == 0 {
@@ -820,7 +820,7 @@ func (s *Service) Renew(ctx context.Context, nodeID, taskID int64, progress json
 	return s.store.hold(ctx, nodeID, taskID, progress)
 }
 
-// Ingest 在单事务内校验租约并幂等写入增量观测与派生主机; 有实际变更时记录 survey.reported.
+// Ingest 在单事务内校验租约并幂等写入增量观测与派生主机；有实际变更时记录 survey.reported。
 func (s *Service) Ingest(ctx context.Context, nodeID, taskID int64, b nodeapi.Batch) error {
 	var w wakes
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -847,7 +847,7 @@ func (s *Service) Ingest(ctx context.Context, nodeID, taskID int64, b nodeapi.Ba
 	return nil
 }
 
-// Complete 在单事务内校验租约, 写入终批数据, 标记主机测绘完成时间戳并结算关联在途作业.
+// Complete 在单事务内校验租约，写入终批数据，标记主机测绘完成时间戳并结算关联在途作业。
 func (s *Service) Complete(ctx context.Context, nodeID, taskID int64, r nodeapi.Result) error {
 	var w wakes
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -881,7 +881,7 @@ func (s *Service) Complete(ctx context.Context, nodeID, taskID int64, r nodeapi.
 	return nil
 }
 
-// markDoneTx 为全端口 ip 任务标记扫描完成, 为 domain 任务标记探测完成 (限定端口的 ip 任务跳过).
+// markDoneTx 为全端口 ip 任务标记扫描完成，为 domain 任务标记探测完成（限定端口的 ip 任务跳过）。
 func (s *Service) markDoneTx(ctx context.Context, tx *journal.Tx, t Task) error {
 	if t.Kind == nodeapi.KindIP && len(t.Payload.Ports) > 0 {
 		return nil
@@ -899,7 +899,7 @@ func (s *Service) markDoneTx(ctx context.Context, tx *journal.Tx, t Task) error 
 	return s.assets.MarkScannedTx(ctx, tx, h.ID)
 }
 
-// Fail 记录任务执行失败: 未满 MaxAttempts 退回队列重试, 否则置为失败并终止关联在途作业.
+// Fail 记录任务执行失败：未满 MaxAttempts 退回队列重试，否则置为失败并终止关联在途作业。
 func (s *Service) Fail(ctx context.Context, nodeID, taskID int64, reason string) error {
 	reason = cmp.Or(strings.TrimSpace(reason), "the node reported a failure without a reason")
 	var t Task
@@ -936,7 +936,7 @@ func (s *Service) Fail(ctx context.Context, nodeID, taskID int64, reason string)
 	return nil
 }
 
-// Release 将节点持有的任务交还队列并退还尝试次数.
+// Release 将节点持有的任务交还队列并退还尝试次数。
 func (s *Service) Release(ctx context.Context, nodeID, taskID int64) error {
 	if err := s.store.requeue(ctx, nodeID, taskID, "released by the node", true); err != nil {
 		return err
@@ -945,7 +945,7 @@ func (s *Service) Release(ctx context.Context, nodeID, taskID int64) error {
 	return nil
 }
 
-// ReleaseNode 将 nodeID 持有租约的任务全部退回队列 (退还尝试次数), 为关联在途作业记 survey.requeued 并触发重算路线.
+// ReleaseNode 将 nodeID 持有租约的任务全部退回队列（退还尝试次数），为关联在途作业记 survey.requeued 并触发重算路线。
 func (s *Service) ReleaseNode(ctx context.Context, by journal.Actor, nodeID int64, cause string) (int64, error) {
 	const reason = "released: the node was revoked, deleted or moved"
 	var n int64
@@ -980,12 +980,12 @@ func (s *Service) ReleaseNode(ctx context.Context, by journal.Actor, nodeID int6
 	return n, nil
 }
 
-// TaskExclusions 返回任务在节点侧 DNS 解析后需遵守的 CIDR/IP 区间排除规则 (多组织共享时取交集).
+// TaskExclusions 返回任务在节点侧 DNS 解析后需遵守的 CIDR/IP 区间排除规则（多组织共享时取交集）。
 func (s *Service) TaskExclusions(ctx context.Context, taskID int64) ([]rule.Exclusion, error) {
 	return taskExclusions(ctx, s.store, s.exclusions, taskID)
 }
 
-// deriveTx 在上报事务内登记派生主机与关系, 经各组织排除规则与准入闸门加入组织, 并在满足防环条件时创建子测绘作业.
+// deriveTx 在上报事务内登记派生主机与关系，经各组织排除规则与准入闸门加入组织，并在满足防环条件时创建子测绘作业。
 func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t Task, items []nodeapi.DerivedHost, w *wakes, rep *report) (map[string]any, error) {
 	out := map[string]any{}
 	if len(items) == 0 {
@@ -1015,7 +1015,7 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 		}
 		rel := strings.ToLower(strings.TrimSpace(raw.Relation))
 		method := cmp.Or(strings.TrimSpace(raw.Method), rel)
-		// 共享证书常携带第三方域名, 仅接纳同根域的 cert 派生主机.
+		// 共享证书常携带第三方域名，仅接纳同根域的 cert 派生主机。
 		sameApex := !parsed.IsIP && seedApex != "" && Apex(parsed.Host) == seedApex
 		if rel == "cert" && seedApex != "" && !sameApex {
 			continue
@@ -1045,7 +1045,7 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 				return nil, fmt.Errorf("relate %s %s -> %s: %w", rel, src.Key, dh.Key, err)
 			}
 		}
-		// 隔离 CDN 边缘节点派生扩散: 仅将非边缘解析 IP 与同根域派生域名准入组织.
+		// 隔离 CDN 边缘节点派生扩散：仅将非边缘解析 IP 与同根域派生域名准入组织。
 		if (src.IsIP && src.Edge) || !((dh.IsIP && !dh.Edge) || (!dh.IsIP && (sameApex || seedApex == ""))) {
 			continue
 		}
@@ -1067,7 +1067,7 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 				members = append(members, j)
 			}
 		}
-		// 防环门控: 首次建档, 非边缘节点, 域名守根域且未超出扇出上限.
+		// 防环门控：首次建档，非边缘节点，域名守根域且未超出扇出上限。
 		if !created || dh.Edge || spawned >= maxDerivedHosts || (!dh.IsIP && seedApex != "" && !sameApex) {
 			continue
 		}
@@ -1075,7 +1075,7 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 		if parent == nil {
 			continue
 		}
-		// 仅拦截 survey 的排除规则允许入组织但跳过自动测绘.
+		// 仅拦截 survey 的排除规则允许入组织但跳过自动测绘。
 		if len(s.allowedJobs(ctx, tx, t.ID, []Survey{*parent}, rule.ExclusionActionSurvey, parsed.Host)) == 0 {
 			continue
 		}
@@ -1118,7 +1118,7 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 	return out, nil
 }
 
-// allowedJobs 过滤出未命中组织排除规则的作业; 规则读取失败时按命中拒绝.
+// allowedJobs 过滤出未命中组织排除规则的作业；规则读取失败时按命中拒绝。
 func (s *Service) allowedJobs(ctx context.Context, tx *journal.Tx, taskID int64, jobs []Survey, action, target string) []Survey {
 	out := make([]Survey, 0, len(jobs))
 	for _, j := range jobs {
@@ -1179,7 +1179,7 @@ const (
 	reportProgress = 1 << 10
 )
 
-// reportTx 在存在资产变更或新入组织主机时, 为任务关联的每个组织记录一条 survey.reported (以最浅深度供下游区分根/派生作业).
+// reportTx 在存在资产变更或新入组织主机时，为任务关联的每个组织记录一条 survey.reported（以最浅深度供下游区分根/派生作业）。
 func (s *Service) reportTx(ctx context.Context, tx *journal.Tx, t Task, rep report) error {
 	if len(rep.assets) == 0 && len(rep.joined) == 0 {
 		return nil
@@ -1268,7 +1268,7 @@ func (s *Service) reportTx(ctx context.Context, tx *journal.Tx, t Task, rep repo
 	return nil
 }
 
-// Run 驱动后台维护循环: 按 sweepEvery 清理过期租约与孤儿任务, 并按 routeEvery 或 RouteSoon 唤醒为非公网 ip 任务选路.
+// Run 驱动后台维护循环：按 sweepEvery 清理过期租约与孤儿任务，并按 routeEvery 或 RouteSoon 唤醒为非公网 ip 任务选路。
 func (s *Service) Run(ctx context.Context) {
 	t := time.NewTicker(sweepEvery)
 	defer t.Stop()
@@ -1286,7 +1286,7 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
-// RouteSoon 触发后台循环立即重算非公网排队任务路线.
+// RouteSoon 触发后台循环立即重算非公网排队任务路线。
 func (s *Service) RouteSoon() {
 	s.routeNow.Store(true)
 	select {
@@ -1295,7 +1295,7 @@ func (s *Service) RouteSoon() {
 	}
 }
 
-// Sweep 回收过期租约任务, 补结算已结束全部任务的作业, 并清理孤儿在途任务.
+// Sweep 回收过期租约任务，补结算已结束全部任务的作业，并清理孤儿在途任务。
 func (s *Service) Sweep(ctx context.Context) error {
 	requeued := 0
 	if err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -1354,7 +1354,7 @@ func (s *Service) Sweep(ctx context.Context) error {
 	})
 }
 
-// routeQueued 仅为非公网排队 ip 任务计算并写入路由 (域名任务仅由目标平面驻场节点执行).
+// routeQueued 仅为非公网排队 ip 任务计算并写入路由（域名任务仅由目标平面驻场节点执行）。
 func (s *Service) routeQueued(ctx context.Context) {
 	if s.routes == nil || !s.routeMu.TryLock() {
 		return
@@ -1450,19 +1450,19 @@ type HostRegister struct {
 
 type Exclusions interface {
 	MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error)
-	// MatchExclusionTx 同 MatchExclusion, 缓存未命中时在调用方事务内读库.
+	// MatchExclusionTx 同 MatchExclusion，缓存未命中时在调用方事务内读库。
 	MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID int64, action, target string) (*rule.Exclusion, error)
-	// ActiveExclusions 返回组织启用中的规则 (含已过期的, 由调用方过滤过期时间).
+	// ActiveExclusions 返回组织启用中的规则（含已过期的，由调用方过滤过期时间）。
 	ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclusion, error)
 }
 
-// Routes 为非公网测绘任务提供仅由节点执行的选路方案.
+// Routes 为非公网测绘任务提供仅由节点执行的选路方案。
 type Routes interface {
 	Route(ctx context.Context, organizationID, networkID int64) (Route, error)
 }
 
-// Route 描述到达目标平面的节点路线; EntryNodeID 为 0 时由目标平面驻场节点直接领取.
-// Steps 为脱敏点链, Raw 为领取时内存传递的未脱敏点链.
+// Route 描述到达目标平面的节点路线；EntryNodeID 为 0 时由目标平面驻场节点直接领取。
+// Steps 为脱敏点链，Raw 为领取时内存传递的未脱敏点链。
 type Route struct {
 	Reachable        bool
 	EntryNodeID      int64
@@ -1473,7 +1473,7 @@ type Route struct {
 	Reason           string
 }
 
-// routeEvery 与 sweepEvery 控制 Run 后台循环的选路节流与巡检周期.
+// routeEvery 与 sweepEvery 控制 Run 后台循环的选路节流与巡检周期。
 const (
 	routeEvery = 15 * time.Second
 	sweepEvery = 2 * time.Second
@@ -1525,7 +1525,7 @@ type Registration struct {
 	Warning           string
 }
 
-// taskExclusions 计算任务关联的全部在途作业组织共有的 survey CIDR/IP 排除规则 (无在途作业时取全局规则).
+// taskExclusions 计算任务关联的全部在途作业组织共有的 survey CIDR/IP 排除规则（无在途作业时取全局规则）。
 func taskExclusions(ctx context.Context, store *store, exclusions Exclusions, taskID int64) ([]rule.Exclusion, error) {
 	jobs, err := store.activeSurveys(ctx, taskID)
 	if err != nil {
@@ -1579,7 +1579,7 @@ func taskExclusions(ctx context.Context, store *store, exclusions Exclusions, ta
 		for _, r := range next {
 			k := r.Kind + ":" + r.Pattern
 			seen[k] = true
-			// 动作级别不一致时降级为 survey, 保证其他组织的合法主机登记不受阻断.
+			// 动作级别不一致时降级为 survey，保证其他组织的合法主机登记不受阻断。
 			if cur, ok := keep[k]; ok && cur.Action != r.Action {
 				cur.Action = rule.ExclusionActionSurvey
 				keep[k] = cur
@@ -1609,7 +1609,7 @@ type observationTarget struct {
 	Port     int    `json:"port"`
 }
 
-// checkObservation 校验上报观测归属任务目标主机及允许端口范围.
+// checkObservation 校验上报观测归属任务目标主机及允许端口范围。
 func checkObservation(t Task, i int, raw json.RawMessage) error {
 	var o observationTarget
 	if err := json.Unmarshal(raw, &o); err != nil {

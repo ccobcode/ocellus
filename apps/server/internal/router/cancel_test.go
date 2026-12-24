@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// captureLog 把默认 logger 换成写进缓冲区的一份, 测试结束换回.
+// captureLog 把默认 logger 换成写进缓冲区的一份，测试结束换回。
 func captureLog(t *testing.T) *bytes.Buffer {
 	t.Helper()
 	var buf bytes.Buffer
@@ -23,7 +23,7 @@ func captureLog(t *testing.T) *bytes.Buffer {
 	return &buf
 }
 
-// 开发服务的反向代理: 浏览器中止的请求不记日志; 开发服务连不上时记一条并回 502.
+// 开发服务的反向代理：浏览器中止的请求不记日志；开发服务连不上时记一条并回 502。
 func TestConsoleProxyCancellationIsNotAFailure(t *testing.T) {
 	logged := captureLog(t)
 
@@ -53,7 +53,7 @@ func TestConsoleProxyCancellationIsNotAFailure(t *testing.T) {
 	}
 }
 
-// 批量登记里一项的内部错误照常写成 internal error; 上下文被取消时不记错误日志.
+// 批量登记里一项的内部错误照常写成 internal error；上下文被取消时不记错误日志。
 func TestItemErrorSkipsTheLogForCanceledRequests(t *testing.T) {
 	logged := captureLog(t)
 	if got := itemError(fmt.Errorf("register 10.0.0.1: %w", context.Canceled)); got != "internal error" || logged.Len() != 0 {

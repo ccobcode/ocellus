@@ -8,7 +8,7 @@ import (
 
 var envNameRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-// ParseEnv 按 docker --env-file 规则解析环境变量 (逐行 NAME=value, 跳过空行与 # 注释, 同名后写覆盖), 返回首个格式错误.
+// ParseEnv 按 docker --env-file 规则解析环境变量（逐行 NAME=value，跳过空行与 # 注释，同名后写覆盖），返回首个格式错误。
 func ParseEnv(text string) (vars, names []string, err error) {
 	values := map[string]string{}
 	for i, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {

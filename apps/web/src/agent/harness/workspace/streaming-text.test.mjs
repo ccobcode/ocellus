@@ -1,4 +1,4 @@
-// 流式 Markdown 的稳定 (streaming-text.ts 的 settleMarkdown): node --test 直接跑 (Node 去掉类型).
+// 流式 Markdown 的稳定（streaming-text.ts 的 settleMarkdown）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { settleMarkdown } from "./streaming-text.ts";

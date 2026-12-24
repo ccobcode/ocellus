@@ -1,4 +1,4 @@
-// Package auth 提供 Ocellus 面向用户的无状态会话令牌, 图形验证码与登录限流.
+// Package auth 提供 Ocellus 面向用户的无状态会话令牌，图形验证码与登录限流。
 package auth
 
 import (
@@ -18,7 +18,7 @@ const SessionCookie = "ocellus_session"
 
 type claimsCtxKey struct{}
 
-// Claims 是 Ocellus 登录用户的无状态令牌载荷.
+// Claims 是 Ocellus 登录用户的无状态令牌载荷。
 type Claims struct {
 	Username string `json:"username"`
 	IssuedAt int64  `json:"iat"`

@@ -1,4 +1,4 @@
-// window 领域门面 (见 @docs/architecture.md).
+// window 领域门面（见 @docs/architecture.md）。
 export { definePaletteMode, definePaletteSource, type PaletteContext, type PaletteRow } from "./command-palette";
 export { deliverNotice, readMarker, useNotifyPrefs, writeMarker } from "./lib/notify";
 export {

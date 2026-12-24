@@ -12,8 +12,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 一批工具调用的各种结局都写进调用记录 (正常, 报错, 不存在, 超时, 被 hook 拒绝), 执行了的带用时;
-// 统计对照 Role 的工具集: 提供了却没调用过的工具也列出, 不存在的工具标为未注册.
+// 一批工具调用的各种结局都写进调用记录（正常，报错，不存在，超时，被 hook 拒绝），执行了的带用时；
+// 统计对照 Role 的工具集：提供了却没调用过的工具也列出，不存在的工具标为未注册。
 func TestToolCallsAreRecordedAndReportedAgainstRoleTools(t *testing.T) {
 	db := openDB(t)
 	fails := tool.Def{Name: "Fails", Description: "fails", Call: func(context.Context, tool.Env, json.RawMessage) tool.Result {
@@ -96,7 +96,7 @@ func TestToolCallsAreRecordedAndReportedAgainstRoleTools(t *testing.T) {
 		t.Errorf("超时的调用有用时: %+v", u)
 	}
 
-	// 限定到别的 Role: 这个会话的调用与 worker 的工具都不在范围里
+	// 限定到别的 Role：这个会话的调用与 worker 的工具都不在范围里
 	other, err := e.h.ToolCallReport(ctx, ToolCallQuery{From: time.Unix(0, 0), Role: "planner"})
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +105,7 @@ func TestToolCallsAreRecordedAndReportedAgainstRoleTools(t *testing.T) {
 		t.Errorf("范围里没有会话时不列工具: %+v", other.Tools)
 	}
 
-	// Skill 的调用记下要加载的 Skill; 作用领域是加载到的那个 Skill 的 (见 TestProjectSkillsFollowTheSessionsWorkspace), 名字不存在时为空
+	// Skill 的调用记下要加载的 Skill；作用领域是加载到的那个 Skill 的（见 TestProjectSkillsFollowTheSessionsWorkspace），名字不存在时为空
 	e.h.recordToolCalls(s, []loop.CallRecord{{
 		Call: loop.ToolCall{Name: "Skill", Input: json.RawMessage(`{"skill":"acme:review","args":"x"}`)}, Outcome: loop.CallOK, Executed: true, Ms: 3,
 	}, {

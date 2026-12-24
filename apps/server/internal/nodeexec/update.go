@@ -19,7 +19,7 @@ const (
 	updateRetry   = 10 * time.Minute
 )
 
-// Restart 表示自更新就绪, 调用方需以相同配置重启 Exe.
+// Restart 表示自更新就绪，调用方需以相同配置重启 Exe。
 type Restart struct {
 	Exe     string
 	Version string
@@ -29,8 +29,8 @@ func (r *Restart) Error() string {
 	return fmt.Sprintf("ocellus-node was updated to %s; run %s again", r.Version, r.Exe)
 }
 
-// maybeUpdate 在版本不一致时原子替换可执行文件并返回 Restart (开发态与 Windows 跳过; 下载产物哈希与自身相同时拒绝以防死循环).
-// updateMu 串行化并发 426 触发的更新, 避免后到协程中止正在进行的下载.
+// maybeUpdate 在版本不一致时原子替换可执行文件并返回 Restart（开发态与 Windows 跳过；下载产物哈希与自身相同时拒绝以防死循环）。
+// updateMu 串行化并发 426 触发的更新，避免后到协程中止正在进行的下载。
 func (a *agent) maybeUpdate(ctx context.Context) *Restart {
 	want := a.c.offered()
 	if want == "" || want == a.cfg.Version || a.cfg.Version == "" || a.cfg.Version == nodeapi.DevVersion || runtime.GOOS == "windows" {

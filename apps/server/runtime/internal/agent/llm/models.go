@@ -8,7 +8,7 @@ import (
 	"github.com/openai/openai-go/v3"
 )
 
-// RemoteModel 描述供应商返回的模型条目及能力画像 (JSON 键与供应商模型配置一致, 缺失项保持零值或 nil).
+// RemoteModel 描述供应商返回的模型条目及能力画像（JSON 键与供应商模型配置一致，缺失项保持零值或 nil）。
 type RemoteModel struct {
 	ID            string  `json:"id"`
 	Name          string  `json:"name,omitempty"`
@@ -20,7 +20,7 @@ type RemoteModel struct {
 	ThinkingOff   *string `json:"thinking_off,omitempty"`
 }
 
-// ListModels 拉取供应商模型列表; baseURL 约定与调用一致 (anthropic 不含 /v1, openai 含 /v1).
+// ListModels 拉取供应商模型列表；baseURL 约定与调用一致（anthropic 不含 /v1，openai 含 /v1）。
 func ListModels(ctx context.Context, kind, baseURL, apiKey string) ([]RemoteModel, error) {
 	switch kind {
 	case "anthropic":
@@ -60,7 +60,7 @@ func addModel(out []RemoteModel, m RemoteModel) []RemoteModel {
 	return append(out, m)
 }
 
-// anthropicModel 将 Anthropic Models API 条目转为 RemoteModel (思考开启取 adaptive, 关闭优先 disabled 其次 between_tools).
+// anthropicModel 将 Anthropic Models API 条目转为 RemoteModel（思考开启取 adaptive，关闭优先 disabled 其次 between_tools）。
 func anthropicModel(m anthropic.ModelInfo) RemoteModel {
 	r := RemoteModel{ID: m.ID, Name: m.DisplayName}
 	if m.JSON.MaxInputTokens.Valid() {

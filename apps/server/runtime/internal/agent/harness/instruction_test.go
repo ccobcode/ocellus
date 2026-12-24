@@ -12,8 +12,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 插件 (经 Automator) 发来的 system / developer 输入按原 role 写进历史, 交给模型的请求里也是那个 role;
-// 它们不是人的提问, 不过 UserPromptSubmit (这里的 hook 挡下一切人的输入).
+// 插件（经 Automator）发来的 system / developer 输入按原 role 写进历史，交给模型的请求里也是那个 role；
+// 它们不是人的提问，不过 UserPromptSubmit（这里的 hook 挡下一切人的输入）。
 func TestInstructionInputsKeepTheirRole(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -52,7 +52,7 @@ func TestInstructionInputsKeepTheirRole(t *testing.T) {
 	if want := "system/input assistant/ developer/input assistant/"; strings.Join(roles, " ") != want {
 		t.Fatalf("历史 = %v, 想要 %s", roles, want)
 	}
-	// 输入的消息在历史里记输入的种类与投递方的标记 (控制台按它画成推送), 模型回复不记
+	// 输入的消息在历史里记输入的种类与投递方的标记（控制台按它画成推送），模型回复不记
 	for _, msg := range msgs {
 		external := strings.Contains(strings.ReplaceAll(string(msg.Meta), " ", ""), `"input":"external","sender":"flow"`)
 		if external != (msg.Role != "assistant") {
@@ -67,7 +67,7 @@ func TestInstructionInputsKeepTheirRole(t *testing.T) {
 	}
 }
 
-// role 只能是 user, system, developer; 指令只有文字, 不带附件, 不能为空.
+// role 只能是 user，system、developer；指令只有文字，不带附件，不能为空。
 func TestSendRejectsBadInstructionInputs(t *testing.T) {
 	db := openDB(t)
 	e := newEnv(t, db, okModel("ok"), mkRole("chat"))

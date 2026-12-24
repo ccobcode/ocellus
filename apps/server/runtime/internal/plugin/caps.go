@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 )
 
-// 宿主能力 (见 @docs/runtime/plugin-protocol.md#宿主能力): 插件处理调用期间经 ctx.call 回调宿主.
+// 宿主能力（见 @docs/runtime/plugin-protocol.md#宿主能力）：插件处理调用期间经 ctx.call 回调宿主。
 
 type capability func(ctx context.Context, c *callScope, raw json.RawMessage) (any, error)
 
@@ -130,7 +130,7 @@ func sessionHistory(ctx context.Context, c *callScope, raw json.RawMessage) (any
 	return s.History(ctx, in.SessionID, in.After, in.Limit)
 }
 
-// session.usage 按时间窗口汇总本工作空间会话及其子会话的 token 用量.
+// session.usage 按时间窗口汇总本工作空间会话及其子会话的 token 用量。
 func sessionUsage(ctx context.Context, c *callScope, raw json.RawMessage) (any, error) {
 	in, err := params[struct {
 		SessionID int64                 `json:"session_id"`
@@ -152,7 +152,7 @@ func sessionUsage(ctx context.Context, c *callScope, raw json.RawMessage) (any, 
 	return s.SessionUsage(ctx, windows)
 }
 
-// session.stop 立即停止本插件团队在当前工作空间中的会话 (automator.invoke 内禁用, 改由 stop_session 动作).
+// session.stop 立即停止本插件团队在当前工作空间中的会话（automator.invoke 内禁用，改由 stop_session 动作）。
 func sessionStop(ctx context.Context, c *callScope, raw json.RawMessage) (any, error) {
 	if c.scope != nil {
 		return nil, fmt.Errorf("session.stop cannot be called inside automator.invoke (return a stop_session action instead)")
@@ -172,7 +172,7 @@ func sessionStop(ctx context.Context, c *callScope, raw json.RawMessage) (any, e
 	return nil, s.StopSession(ctx, c.r.plugin, in.SessionID, in.TeamID, in.Label)
 }
 
-// session.notify 向当前工作空间的指定会话投递外部输入 (automator.invoke 内禁用, 改由 notify_session 动作).
+// session.notify 向当前工作空间的指定会话投递外部输入（automator.invoke 内禁用，改由 notify_session 动作）。
 func sessionNotify(ctx context.Context, c *callScope, raw json.RawMessage) (any, error) {
 	if c.scope != nil {
 		return nil, fmt.Errorf("session.notify cannot be called inside automator.invoke (return a notify_session action instead)")
@@ -241,7 +241,7 @@ func teamList(ctx context.Context, c *callScope, raw json.RawMessage) (any, erro
 	return map[string]any{"current_team_id": s.TeamID(), "teams": teams}, nil
 }
 
-// automator.wake 为当前工作空间中本插件的 Automator 排入 wake 事件 (仅插件路由与工具调用可用).
+// automator.wake 为当前工作空间中本插件的 Automator 排入 wake 事件（仅插件路由与工具调用可用）。
 func automatorWake(ctx context.Context, c *callScope, raw json.RawMessage) (any, error) {
 	if !c.canWake && c.env == nil {
 		return nil, fmt.Errorf("the host capability automator.wake is only available in plugin routes and tool calls")

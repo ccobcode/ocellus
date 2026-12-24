@@ -10,13 +10,13 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// InputSchema 封装编译后的工具入参 JSON Schema; 校验失败时返回 Claude Code 风格的 InputValidationError.
+// InputSchema 封装编译后的工具入参 JSON Schema；校验失败时返回 Claude Code 风格的 InputValidationError。
 type InputSchema struct {
 	root     *jsonschema.Schema
 	resolved *jsonschema.Resolved
 }
 
-// CompileInputSchema 编译工具入参 schema; 空 schema 不作校验.
+// CompileInputSchema 编译工具入参 schema；空 schema 不作校验。
 func CompileInputSchema(raw json.RawMessage) (*InputSchema, error) {
 	if len(raw) == 0 {
 		return &InputSchema{}, nil
@@ -32,7 +32,7 @@ func CompileInputSchema(raw json.RawMessage) (*InputSchema, error) {
 	return &InputSchema{root: &root, resolved: resolved}, nil
 }
 
-// Check 校验调用入参, 失败时返回 *InputError.
+// Check 校验调用入参，失败时返回 *InputError。
 func (s *InputSchema) Check(input json.RawMessage) error {
 	if s == nil || s.resolved == nil {
 		return nil
@@ -52,7 +52,7 @@ func (s *InputSchema) Check(input json.RawMessage) error {
 	return nil
 }
 
-// paramProblems 检查顶层必填项, 多余属性与参数类型 (错误措辞沿用 Claude Code).
+// paramProblems 检查顶层必填项，多余属性与参数类型（错误措辞沿用 Claude Code）。
 func (s *InputSchema) paramProblems(instance any) []string {
 	obj, ok := instance.(map[string]any)
 	if !ok {
@@ -82,7 +82,7 @@ func (s *InputSchema) paramProblems(instance any) []string {
 			out = append(out, typeProblem(name, want, obj[name]))
 			continue
 		}
-		// 数组元素路径按 name[i] 报告.
+		// 数组元素路径按 name[i] 报告。
 		if items, ok := obj[name].([]any); ok {
 			if want := schemaTypes(prop.Items); len(want) > 0 {
 				for i, v := range items {
@@ -124,7 +124,7 @@ func typeMatches(want []string, v any) bool {
 	return false
 }
 
-// jsonType 返回 JSON Schema 类型名 (无小数浮点归为 integer).
+// jsonType 返回 JSON Schema 类型名（无小数浮点归为 integer）。
 func jsonType(v any) string {
 	switch x := v.(type) {
 	case nil:
@@ -146,12 +146,12 @@ func jsonType(v any) string {
 	return fmt.Sprintf("%T", v)
 }
 
-// InputError 封装入参校验问题列表.
+// InputError 封装入参校验问题列表。
 type InputError struct{ Problems []string }
 
 func (e *InputError) Error() string { return "InputValidationError: " + strings.Join(e.Problems, "\n") }
 
-// Message 格式化传给模型的 InputValidationError 文本.
+// Message 格式化传给模型的 InputValidationError 文本。
 func (e *InputError) Message(tool string) string {
 	noun := "issue"
 	if len(e.Problems) > 1 {

@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// /loop 的间隔换成 cron: 秒向上取整到分钟, 除不尽的取最近的一档.
+// /loop 的间隔换成 cron：秒向上取整到分钟，除不尽的取最近的一档。
 func TestLoopInterval(t *testing.T) {
 	for _, c := range []struct {
 		n          int
@@ -35,8 +35,8 @@ func TestLoopInterval(t *testing.T) {
 	}
 }
 
-// ScheduleWakeup 建一次性的定时, CronCreate 建循环的; 到点把 prompt 作为一条输入发回会话 (带说明), 一次性的触发后删掉, 循环的算下一次;
-// 会话正在跑时留到下一次; 子会话不能建.
+// ScheduleWakeup 建一次性的定时，CronCreate 建循环的；到点把 prompt 作为一条输入发回会话（带说明），一次性的触发后删掉，循环的算下一次；
+// 会话正在跑时留到下一次；子会话不能建。
 func TestSchedulesFireIntoTheSession(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -64,7 +64,7 @@ func TestSchedulesFireIntoTheSession(t *testing.T) {
 	if err != nil || len(list) != 2 {
 		t.Fatalf("两个定时: %+v %v", list, err)
 	}
-	// 列表按到点时间排; 一次性的与循环的谁先到点取决于现在离下一个整 5 分钟有多远, 所以按种类取.
+	// 列表按到点时间排；一次性的与循环的谁先到点取决于现在离下一个整 5 分钟有多远，所以按种类取。
 	if list[1].NextAt.Before(list[0].NextAt) {
 		t.Fatalf("先到点的在前: %+v", list)
 	}
@@ -75,12 +75,12 @@ func TestSchedulesFireIntoTheSession(t *testing.T) {
 	if wake.Cron != "" || wake.Recurring || !cron.Recurring || cron.Cron != "*/5 * * * *" {
 		t.Fatalf("一个一次性的, 一个循环的: %+v", list)
 	}
-	// 还没到点: 不触发.
+	// 还没到点：不触发。
 	e.h.fireDueSchedules(time.Now())
 	if got := mustSession(t, e, s.ID); got.Status != session.Stopped {
 		t.Fatalf("没到点不触发: %+v", got)
 	}
-	// 都到点了: 两个都发回, 一起开一轮.
+	// 都到点了：两个都发回，一起开一轮。
 	later := wake.NextAt
 	if cron.NextAt.After(later) {
 		later = cron.NextAt
@@ -99,13 +99,13 @@ func TestSchedulesFireIntoTheSession(t *testing.T) {
 	if len(list) != 1 || list[0].ID != cron.ID || !list[0].NextAt.After(later) || list[0].Fired != 1 {
 		t.Fatalf("一次性的删掉, 循环的算下一次: %+v", list)
 	}
-	// 会话正在跑时不发, 留到下一次.
+	// 会话正在跑时不发，留到下一次。
 	e.waitState(t, s.ID, session.Stopped)
 	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: s.ID, Kind: session.InputUser, Text: "busy"}); err != nil {
 		t.Fatal(err)
 	}
 	before := list[0].NextAt
-	// 让会话保持运行中再检查 (排着的输入使它是运行中).
+	// 让会话保持运行中再检查（排着的输入使它是运行中）。
 	if got := mustSession(t, e, s.ID); got.Status == session.Running {
 		e.h.fireDueSchedules(before.Add(time.Minute))
 		if l, _ := e.st.Schedules(ctx, s.ID); l[0].NextAt != before {
@@ -117,7 +117,7 @@ func TestSchedulesFireIntoTheSession(t *testing.T) {
 	}
 }
 
-// 一次性的定时到点时会话正在停止: 投递被拒, 定时原样留着 (记下触发与投递在同一个事务里); 停完之后照常发回, 发过才删掉.
+// 一次性的定时到点时会话正在停止：投递被拒，定时原样留着（记下触发与投递在同一个事务里）；停完之后照常发回，发过才删掉。
 func TestADueWakeupSurvivesARefusedDelivery(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(string, loop.Request, int) (loop.Reply, error) { return text("ok"), nil }}
@@ -149,7 +149,7 @@ func TestADueWakeupSurvivesARefusedDelivery(t *testing.T) {
 	}
 }
 
-// Monitor: 命令输出的新行作为事件送给会话 (闲着时开新的一轮), 最后的事件排在完成通知之前.
+// Monitor：命令输出的新行作为事件送给会话（闲着时开新的一轮），最后的事件排在完成通知之前。
 func TestMonitorDeliversOutputLinesAsEvents(t *testing.T) {
 	cmd := `for i in 1 2 3; do echo "line-$i"; sleep 0.5; done`
 	in, _ := json.Marshal(map[string]any{"command": cmd, "description": "盯着行"})
@@ -176,7 +176,7 @@ func TestMonitorDeliversOutputLinesAsEvents(t *testing.T) {
 	}
 }
 
-// ScheduleWakeup 的 delaySeconds 钳到 [60, 3600] (同 Claude Code), 不报错.
+// ScheduleWakeup 的 delaySeconds 钳到 [60，3600]（同 Claude Code），不报错。
 func TestScheduleWakeupClampsTheDelay(t *testing.T) {
 	db := openDB(t)
 	var n atomic.Int32

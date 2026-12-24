@@ -1,4 +1,4 @@
-// 会话登记与任务, 以 Store 的方法混入: planner 与常驻专家的登记, 会话对账与身份, 任务与派发的完整生命周期, 重试与催办, 执行提交的入口.
+// 会话登记与任务，以 Store 的方法混入：planner 与常驻专家的登记，会话对账与身份，任务与派发的完整生命周期，重试与催办，执行提交的入口。
 import { randomUUID } from "node:crypto";
 import {
     AUTOMATOR_ACTOR,
@@ -19,11 +19,11 @@ import { slotOf } from "./templates.js";
 
 const str = (value) => String(value ?? "");
 const unique = (values) => [...new Set(values)];
-/** 上游错误退避秒数: 首次立即重试, 随后按 60/300/900s 退避; 第 5 次执行失败判派发失败, planner 转入慢速重试. */
+/** 上游错误退避秒数：首次立即重试，随后按 60/300/900s 退避；第 5 次执行失败判派发失败，planner 转入慢速重试。 */
 export const RETRY_BACKOFF = [0, 60, 300, 900];
-/** planner 重试退避耗尽后的慢速重试间隔 (秒). */
+/** planner 重试退避耗尽后的慢速重试间隔（秒）。 */
 const PLANNER_SLOW_RETRY = 1800;
-/** 提取任务调查的假设 ID (去重保序, 写入 targets 关系). */
+/** 提取任务调查的假设 ID（去重保序，写入 targets 关系）。 */
 const targetIDs = (r) => ({
     hypotheses: unique(
         [...(r.hypothesisIDs ?? []), ...(r.hypothesisID ? [r.hypothesisID] : [])].map(str).filter(Boolean),
@@ -48,7 +48,7 @@ export const taskMethods = {
             ),
         );
     },
-    /** 登记新 planner 标签, 序号跳过库内及宿主快照已有序号以避免碰撞. */
+    /** 登记新 planner 标签，序号跳过库内及宿主快照已有序号以避免碰撞。 */
     async addPlanner(sessions = []) {
         if (!this.depth) return await this._transaction(() => this.addPlanner(sessions));
         const taken = Math.max(
@@ -64,7 +64,7 @@ export const taskMethods = {
         await this.put("planners", { team_id: this.teamID, label: plannerLabel(taken + 1), sequence: taken + 1 });
         return await this.currentPlanner();
     },
-    /** 记录 planner 异常轮次并按 RETRY_BACKOFF 排程接续 (同一轮去重; 第 5 次起记 exhausted_at 并转入 PLANNER_SLOW_RETRY). */
+    /** 记录 planner 异常轮次并按 RETRY_BACKOFF 排程接续（同一轮去重；第 5 次起记 exhausted_at 并转入 PLANNER_SLOW_RETRY）。 */
     async recordPlannerFailure(label, round, error = "") {
         const planner = await this._get(
             "SELECT failed_round,retries,error,exhausted_at FROM planners WHERE workspace_id=$ws AND team_id=? AND label=?",
@@ -105,7 +105,7 @@ export const taskMethods = {
                 { retries: 0, next_retry_at: null, error: "", exhausted_at: null },
             );
     },
-    /** 返回常驻专家当代登记 (未登记时返回只读第 1 代视图, 首次 assignResident 时落库). */
+    /** 返回常驻专家当代登记（未登记时返回只读第 1 代视图，首次 assignResident 时落库）。 */
     async resident(role) {
         const row = await this._get(
             "SELECT * FROM residents WHERE workspace_id=$ws AND team_id=? AND role=? ORDER BY generation DESC LIMIT 1",
@@ -144,7 +144,7 @@ export const taskMethods = {
             ),
         );
     },
-    /** 绑定常驻专家当前派发 (未登记时一并落库) 并在已知 sessionID 时挂接常驻会话. */
+    /** 绑定常驻专家当前派发（未登记时一并落库）并在已知 sessionID 时挂接常驻会话。 */
     async assignResident(resident, dispatchID, sessionID = null) {
         await this.put(
             "residents",
@@ -169,7 +169,7 @@ export const taskMethods = {
     sessionOfDispatch(dispatch) {
         return dispatch?.sessionID ?? dispatch?.residentSessionID ?? null;
     },
-    /** 返回常驻专家处于活跃态 (ready/running/paused) 的派发, 终态或空闲时返回 null. */
+    /** 返回常驻专家处于活跃态（ready/running/paused）的派发，终态或空闲时返回 null。 */
     async residentDispatch(label) {
         const row = await this.residentByLabel(label);
         const dispatch = row?.dispatchID ? await this.dispatchByID(row.dispatchID) : null;
@@ -199,7 +199,7 @@ export const taskMethods = {
         const dispatchID = await this.dispatchOfLabel(label);
         return dispatchID ? await this.dispatchByID(dispatchID) : null;
     },
-    /** 会话被宿主彻底删除时清理其无派发提交并置空 dispatches/tasks 会话引用, 保留领域节点及其建立者. */
+    /** 会话被宿主彻底删除时清理其无派发提交并置空 dispatches/tasks 会话引用，保留领域节点及其建立者。 */
     async forgetSession(id) {
         const sessionID = Number(id) || 0;
         if (!(sessionID > 0)) return 0;
@@ -262,7 +262,7 @@ export const taskMethods = {
             }
         });
     },
-    /** 按顶层会话标签解析 Automator 名下身份 (当前 planner, consolidate:, write:, resident:, task:). */
+    /** 按顶层会话标签解析 Automator 名下身份（当前 planner，consolidate:, write:, resident:, task:）。 */
     async identityOfLabel(label) {
         if (!label) return null;
         if ((await this.currentPlanner())?.label === label)
@@ -329,15 +329,15 @@ export const taskMethods = {
             createdBy?.kind === "automator" || (createdBy?.kind === "session" && slotOf(createdBy.role) === "planner")
         );
     },
-    /** 仅 abandoned 视作可重派结束 (failed 保留原地重试). */
+    /** 仅 abandoned 视作可重派结束（failed 保留原地重试）。 */
     dispatchOver(dispatch) {
         return dispatch?.status === "abandoned";
     },
-    /** 终态判定 (succeeded 或 abandoned). */
+    /** 终态判定（succeeded 或 abandoned）。 */
     dispatchSettled(dispatch) {
         return Boolean(dispatch && TASK_TERMINAL.has(dispatch.status));
     },
-    /** 创建用户或会话发起的外部任务与首次派发 (ready), 并向目标团队发出 task.submitted. */
+    /** 创建用户或会话发起的外部任务与首次派发（ready），并向目标团队发出 task.submitted。 */
     async createStandaloneTask({
         title,
         detail = "",
@@ -420,7 +420,7 @@ export const taskMethods = {
             return { taskID, dispatchID, label: dispatch.label, teamID: ownerTeam };
         });
     },
-    /** planner 创建任务与第 1 次派发 (须绑定目标); 同 subject 内容一致时幂等返回 (上次 abandoned 则重派). */
+    /** planner 创建任务与第 1 次派发（须绑定目标）；同 subject 内容一致时幂等返回（上次 abandoned 则重派）。 */
     async createTaskWithDispatch(r) {
         return await this._transaction(async () => {
             const prompt = str(r.summary).trim();
@@ -589,7 +589,7 @@ export const taskMethods = {
     async taskBasisLibraryIDs(taskID) {
         return await this.relatedIDs(taskID, "basis", "library");
     },
-    /** 将回执后补充提交中的 remaining 去重并入任务回执. */
+    /** 将回执后补充提交中的 remaining 去重并入任务回执。 */
     async _addRemaining(taskID, items) {
         const task = await this.taskByID(taskID);
         if (!task?.receipt) return;
@@ -598,7 +598,7 @@ export const taskMethods = {
         );
         await this.update(taskID, { receipt: { ...task.receipt, remaining } });
     },
-    /** 任务建立者显式声明的 basis 知识库 ID (不含系统补充的 context). */
+    /** 任务建立者显式声明的 basis 知识库 ID（不含系统补充的 context）。 */
     async taskStatedBasisIDs(taskID) {
         const creator = (await this.nodeByID(taskID))?.createdByKind;
         return (await this.relations({ source: taskID, kind: "basis" }))
@@ -606,7 +606,7 @@ export const taskMethods = {
             .sort((a, b) => a.position - b.position)
             .map((relation) => relation.targetNodeID);
     },
-    /** 提取 planner 上次派发以来经推理批次收到的知识库 ID (自动记为新任务 context 边). */
+    /** 提取 planner 上次派发以来经推理批次收到的知识库 ID（自动记为新任务 context 边）。 */
     async receivedLibraryIDs() {
         const start = (await this.openReasoning())?.createdAt ?? now();
         const since =
@@ -680,7 +680,7 @@ export const taskMethods = {
         });
         return id;
     },
-    /** 原执行会话已删时静默放弃当前派发并新建下一序号派发. */
+    /** 原执行会话已删时静默放弃当前派发并新建下一序号派发。 */
     async replaceDispatch(dispatchID, reason, createdBy) {
         return await this._transaction(async () => {
             const dispatch = await this.dispatchByID(dispatchID);
@@ -700,7 +700,7 @@ export const taskMethods = {
             return await this.redispatch(dispatch.taskID, createdBy);
         });
     },
-    /** 沿用原任务正文与角色创建 dispatch_seq+1 新派发, 并将任务置回 in_progress. */
+    /** 沿用原任务正文与角色创建 dispatch_seq+1 新派发，并将任务置回 in_progress。 */
     async redispatch(taskID, createdBy) {
         return await this._transaction(async () => {
             const last = await this.dispatchOf(taskID);
@@ -758,11 +758,11 @@ export const taskMethods = {
             )
         ).map((row) => record("dispatches", row));
     },
-    /** 本团队此刻需要 planner: 有进行中的目标或未进入终态的外部任务派发 (Automator 据此拉起 planner, 事件清理据此判定谁还在读). */
+    /** 本团队此刻需要 planner：有进行中的目标或未进入终态的外部任务派发（Automator 据此拉起 planner，事件清理据此判定谁还在读）。 */
     async plannerWanted() {
         return (await this.goals(true)).length > 0 || (await this.activeExternalDispatches()).length > 0;
     },
-    /** 当前团队尚未进入终态的外部任务派发 (用于无进行中目标时也自动拉起 planner 或推进外部任务). */
+    /** 当前团队尚未进入终态的外部任务派发（用于无进行中目标时也自动拉起 planner 或推进外部任务）。 */
     async activeExternalDispatches() {
         return await filterSerial(await this.teamDispatches(), async (dispatch) => {
             if (TASK_TERMINAL.has(dispatch.status)) return false;
@@ -804,7 +804,7 @@ export const taskMethods = {
         const last = await this.dispatchOf(taskID);
         return last ? await this.dispatchView(last.nodeID) : null;
     },
-    /** 启动一轮派发执行: 置为 running, run+1, 重置任务为 in_progress 并清空退避催办. */
+    /** 启动一轮派发执行：置为 running，run+1，重置任务为 in_progress 并清空退避催办。 */
     async startRun(dispatchID) {
         await this._transaction(async () => {
             const dispatch = await this.dispatchByID(dispatchID);
@@ -837,7 +837,7 @@ export const taskMethods = {
     async clearDispatchRemark(dispatchID) {
         await this.patch("dispatches", { node_id: str(dispatchID) }, { remark: "", updated_at: now() });
     },
-    /** 暂停派发 (ready/running -> paused) 并清空退避记录. */
+    /** 暂停派发（ready/running -> paused）并清空退避记录。 */
     async pauseDispatch(dispatchID) {
         return await this._transaction(async () => {
             const dispatch = await this.dispatchByID(dispatchID);
@@ -851,7 +851,7 @@ export const taskMethods = {
             return { dispatch: await this.dispatchByID(dispatch.nodeID), sessionID: this.sessionOfDispatch(dispatch) };
         });
     },
-    /** 继续派发: paused 置回 ready 等待 Automator 接续; running 且退避中时立即清零退避到期时间. */
+    /** 继续派发：paused 置回 ready 等待 Automator 接续；running 且退避中时立即清零退避到期时间。 */
     async continueDispatch(dispatchID, reason = "") {
         return await this._transaction(async () => {
             const dispatch = await this.dispatchByID(dispatchID);
@@ -879,7 +879,7 @@ export const taskMethods = {
             });
         });
     },
-    /** 响应 session.input 事件: 将用户直接续跑的 paused/failed 派发同步回 running 并清空退避. */
+    /** 响应 session.input 事件：将用户直接续跑的 paused/failed 派发同步回 running 并清空退避。 */
     async resumeFromInput(dispatchID) {
         return await this._transaction(async () => {
             const dispatch = await this.dispatchByID(dispatchID);
@@ -907,12 +907,12 @@ export const taskMethods = {
             return await this.dispatchByID(dispatch.nodeID);
         });
     },
-    /** 结局事件去重键: 首派首轮为 kind:nodeID, 其余附加 dispatchID#run. */
+    /** 结局事件去重键：首派首轮为 kind:nodeID，其余附加 dispatchID#run。 */
     async _outcomeKey(kind, nodeID, dispatch) {
         const first = dispatch.run <= 1 && (await this.dispatchesOf(dispatch.taskID))[0]?.nodeID === dispatch.nodeID;
         return first ? `${kind}:${nodeID}` : `${kind}:${nodeID}:${dispatch.nodeID}#${dispatch.run}`;
     },
-    /** 标记派发失败 (保留任务 in_progress 以供重试) 并通知 planner; 所属目标已终态时直接转 abandonDispatch. */
+    /** 标记派发失败（保留任务 in_progress 以供重试）并通知 planner；所属目标已终态时直接转 abandonDispatch。 */
     async failDispatch(dispatchID, reason, { notify = true } = {}) {
         await this._transaction(async () => {
             const dispatch = await this.dispatchByID(dispatchID);
@@ -944,7 +944,7 @@ export const taskMethods = {
         if ((await this.taskByID(taskID))?.status === "in_progress")
             await this.update(str(taskID), { status: "abandoned", updated_at: at });
     },
-    /** 放弃派发与对应任务; notify 为真时发送 task.abandoned 唤醒 planner. */
+    /** 放弃派发与对应任务；notify 为真时发送 task.abandoned 唤醒 planner。 */
     async abandonDispatch(dispatchID, reason, { notify = true } = {}) {
         await this._transaction(async () => {
             const dispatch = await this.dispatchByID(dispatchID);
@@ -974,7 +974,7 @@ export const taskMethods = {
                 );
         });
     },
-    /** 重试最近派发: failed 原地置回 ready 复用会话 (会话已删时由 Automator 替换), abandoned 则新建下一次派发. */
+    /** 重试最近派发：failed 原地置回 ready 复用会话（会话已删时由 Automator 替换），abandoned 则新建下一次派发。 */
     async retryTask(taskID, { reason = "", createdBy = USER_ACTOR, servedGoal = null } = {}) {
         return await this._transaction(async () => {
             const task = await this.taskByID(taskID);
@@ -1035,7 +1035,7 @@ export const taskMethods = {
             };
         });
     },
-    /** 撤回或取消任务最近一次派发: 派发与任务均转 abandoned, 返回需要立即停止的运行会话 id (如有). */
+    /** 撤回或取消任务最近一次派发：派发与任务均转 abandoned，返回需要立即停止的运行会话 id（如有）。 */
     async withdrawTask(taskID, reason = "", { by = "planner" } = {}) {
         return await this._transaction(async () => {
             if (!(await this.taskByID(taskID)))
@@ -1109,7 +1109,7 @@ export const taskMethods = {
     async clearDispatchRetry(dispatchID) {
         await this.drop("dispatch_retries", { dispatch_id: dispatchID });
     },
-    /** 记录执行会话上游错误并按 RETRY_BACKOFF 排程 (同轮去重); 第 5 次返回 exhausted 由 Automator 判派发失败. */
+    /** 记录执行会话上游错误并按 RETRY_BACKOFF 排程（同轮去重）；第 5 次返回 exhausted 由 Automator 判派发失败。 */
     async recordDispatchFailure(dispatchID, round, error) {
         return await this._transaction(async () => {
             const retry = await this.dispatchRetry(dispatchID);
@@ -1132,7 +1132,7 @@ export const taskMethods = {
             return { attempts, error: message, exhausted };
         });
     },
-    /** 记录无提交停机催办次数 (同轮去重), 提交或失败时清零. */
+    /** 记录无提交停机催办次数（同轮去重），提交或失败时清零。 */
     async recordNudge(dispatchID, round) {
         return await this._transaction(async () => {
             const retry = await this._get(
@@ -1156,7 +1156,7 @@ export const taskMethods = {
             { conflict: { on: ["dispatch_id"], set: ["sent_round", "sent_text", "sent_key"] } },
         );
     },
-    /** 派发阶段性交产物 (未交回执, status=running) 的提交次数. */
+    /** 派发阶段性交产物（未交回执，status=running）的提交次数。 */
     async productSubmissions(dispatchID) {
         return (
             await this._get(
@@ -1169,7 +1169,7 @@ export const taskMethods = {
         await this.put("execution_submissions", fields);
         return str(fields.submission_id);
     },
-    /** options.notes 为宽进过滤说明, 写入回执与提交记录. */
+    /** options.notes 为宽进过滤说明，写入回执与提交记录。 */
     async reduceSubmission(identity, input, options = {}) {
         return await reduceExecutionSubmission(this, identity, input, options);
     },
@@ -1190,13 +1190,13 @@ export const taskMethods = {
             )
         ).map((row) => record("execution_submissions", row));
     },
-    /** 返回定格派发结局的最近一笔非补充提交. */
+    /** 返回定格派发结局的最近一笔非补充提交。 */
     async submissionForDispatch(dispatchID) {
         return (await this.submissionsForDispatch(dispatchID)).findLast((item) => !item.payload?.supplement) ?? null;
     },
     /**
-     * 各派发定格结局的那笔提交 (同 submissionForDispatch) 的状态与概括, 不取 payload; 以派发编号为键,
-     * 给出 dispatchID 时只取该派发.
+     * 各派发定格结局的那笔提交（同 submissionForDispatch）的状态与概括，不取 payload；以派发编号为键，
+     * 给出 dispatchID 时只取该派发。
      */
     async submissionOutcomes(dispatchID = null) {
         const rows = await this._all(

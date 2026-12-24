@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// 工具调用记录 (agent_tool_calls) 独立于会话保留, 供跨会话统计与执行日志核对.
+// 工具调用记录（agent_tool_calls）独立于会话保留，供跨会话统计与执行日志核对。
 
 type ToolCall struct {
 	SessionID     int64
@@ -18,12 +18,12 @@ type ToolCall struct {
 	Role          string
 	ToolUseID     string
 	Tool          string
-	// Skill 与 SkillScope 仅在 Skill 工具调用时填充 (Scope 为 skill.ScopePlugin, ScopeGlobal 或 ScopeProject).
+	// Skill 与 SkillScope 仅在 Skill 工具调用时填充（Scope 为 skill.ScopePlugin、ScopeGlobal 或 ScopeProject）。
 	Skill      string
 	SkillScope string
-	// Outcome 为 ok, error, denied, timeout, interrupted 或 unknown.
+	// Outcome 为 ok、error、denied、timeout、interrupted 或 unknown。
 	Outcome string
-	// Ms 为执行耗时 (毫秒), 未执行时为 nil.
+	// Ms 为执行耗时（毫秒），未执行时为 nil。
 	Ms         *int64
 	OutputSize int
 	Error      string
@@ -61,7 +61,7 @@ type ToolCallQuery struct {
 	WorkspaceID int64
 	SessionID   int64
 	Role        string
-	// RootSessionIDs 非 nil 时限定顶层会话及其子会话.
+	// RootSessionIDs 非 nil 时限定顶层会话及其子会话。
 	RootSessionIDs []int64
 }
 
@@ -88,13 +88,13 @@ func (q ToolCallQuery) where() (string, []any) {
 
 type CallAggregate struct {
 	Name string
-	// Scope 与 WorkspaceID 仅按 Skill 汇总时有效 (项目级 Skill 按工作空间区分, 其余为 0).
+	// Scope 与 WorkspaceID 仅按 Skill 汇总时有效（项目级 Skill 按工作空间区分，其余为 0）。
 	Scope                                              string
 	WorkspaceID                                        int64
 	Calls                                              int
 	Sessions                                           int
 	OK, Errors, Denied, Timeouts, Interrupted, Unknown int
-	// AvgMs 与 P95Ms 仅统计含执行耗时的调用, 无样本时为 0.
+	// AvgMs 与 P95Ms 仅统计含执行耗时的调用，无样本时为 0。
 	AvgMs, P95Ms int64
 	LastAt       time.Time
 }
@@ -114,7 +114,7 @@ func (s *Store) ToolCallAggregates(ctx context.Context, q ToolCallQuery) ([]Call
 	return s.callAggregates(ctx, q, byTool)
 }
 
-// SkillCallAggregates 按 (skill, skill_scope, 项目级工作空间) 汇总 Skill 工具调用.
+// SkillCallAggregates 按（skill、skill_scope，项目级工作空间）汇总 Skill 工具调用。
 func (s *Store) SkillCallAggregates(ctx context.Context, q ToolCallQuery) ([]CallAggregate, error) {
 	return s.callAggregates(ctx, q, bySkill)
 }
@@ -124,7 +124,7 @@ func (s *Store) callAggregates(ctx context.Context, q ToolCallQuery, g callGroup
 	if g.where != "" {
 		where += " AND " + g.where
 	}
-	// 连续插值计算 P95 耗时 (k = 0.95*(n-1))
+	// 连续插值计算 P95 耗时（k = 0.95*（n-1））
 	rows, err := s.q.QueryContext(ctx, fmt.Sprintf(`
 SELECT name, scope, workspace, count(*), count(DISTINCT session_id),
        count(*) FILTER (WHERE outcome = 'ok'), count(*) FILTER (WHERE outcome = 'error'), count(*) FILTER (WHERE outcome = 'denied'),
@@ -149,7 +149,7 @@ GROUP BY name, scope, workspace`, g.name, g.scope, g.workspace, where, g.by), ar
 	})
 }
 
-// CallFailure 表示非 ok 结局的工具或 Skill 调用.
+// CallFailure 表示非 ok 结局的工具或 Skill 调用。
 type CallFailure struct {
 	Name        string    `json:"-"`
 	Scope       string    `json:"-"`
@@ -187,7 +187,7 @@ SELECT name, scope, session_id, workspace_id, outcome, error, created_at FROM (
 	})
 }
 
-// SessionsByRole 从 agent_usage 与 agent_tool_calls 联合统计各 Role 在各工作空间的去重会话数 (role -> workspace_id -> count).
+// SessionsByRole 从 agent_usage 与 agent_tool_calls 联合统计各 Role 在各工作空间的去重会话数（role -> workspace_id -> count）。
 func (s *Store) SessionsByRole(ctx context.Context, q ToolCallQuery) (map[string]map[int64]int, error) {
 	where, args := q.where()
 	rows, err := s.q.QueryContext(ctx, `
@@ -218,10 +218,10 @@ SELECT role, workspace_id, count(DISTINCT session_id) FROM (
 	return out, nil
 }
 
-// ToolCallRecord 为历史中 tool_result 与其前置同 tool_use_id tool_call 配对后的视图; Truncated 与 Cursor 由 Harness 填充.
+// ToolCallRecord 为历史中 tool_result 与其前置同 tool_use_id tool_call 配对后的视图；Truncated 与 Cursor 由 Harness 填充。
 type ToolCallRecord struct {
 	ToolUseID string `json:"tool_use_id"`
-	// ProviderID 为供应商原始调用 id (同模型回发时经 loop.forModel 还原, 否则使用 Ocellus 的 tool_use_id), 跨轮可能重复.
+	// ProviderID 为供应商原始调用 id（同模型回发时经 loop.forModel 还原，否则使用 Ocellus 的 tool_use_id），跨轮可能重复。
 	ProviderID string          `json:"provider_id"`
 	SessionID  int64           `json:"session_id"`
 	Seq        int             `json:"seq"`
@@ -268,7 +268,7 @@ func scanToolCallRecord(r Scanner) (ToolCallRecord, error) {
 	return x, err
 }
 
-// ToolCallRecords 按 (created_at, session_id, seq, ord) 升序分页读取已完成工具调用 (游标 after 为 nil 从头读取).
+// ToolCallRecords 按（created_at、session_id、seq、ord）升序分页读取已完成工具调用（游标 after 为 nil 从头读取）。
 func (s *Store) ToolCallRecords(ctx context.Context, sessionIDs []int64, after *RecordPos, limit int) ([]ToolCallRecord, error) {
 	if len(sessionIDs) == 0 {
 		return []ToolCallRecord{}, nil
@@ -290,7 +290,7 @@ func (s *Store) ToolCallRecords(ctx context.Context, sessionIDs []int64, after *
 	return Collect([]ToolCallRecord{}, rows, err, scanToolCallRecord)
 }
 
-// ToolCallRecord 按 tool_use_id 读取最近一条已完成调用记录; 不存在返回 ErrNotFound.
+// ToolCallRecord 按 tool_use_id 读取最近一条已完成调用记录；不存在返回 ErrNotFound。
 func (s *Store) ToolCallRecord(ctx context.Context, sessionID int64, toolUseID string) (*ToolCallRecord, error) {
 	rows, err := s.q.QueryContext(ctx, toolCallRecords(`
   SELECT m.session_id, m.seq, p.key AS ord, m.created_at, `+part("p")+`->>'tool_use_id' AS id, COALESCE(`+part("p")+`->>'output', '') AS output

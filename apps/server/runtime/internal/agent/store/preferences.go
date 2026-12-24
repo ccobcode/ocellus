@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/config"
 )
 
-// Preferences 读取单行个人偏好 (agent_preferences, id=1), 记录缺失时返回零值.
+// Preferences 读取单行个人偏好（agent_preferences、id=1），记录缺失时返回零值。
 func (s *Store) Preferences(ctx context.Context) (config.Preferences, error) {
 	var p config.Preferences
 	err := s.q.QueryRowContext(ctx, `SELECT reply_language, model, thinking, effort FROM agent_preferences WHERE id = 1`).
@@ -26,7 +26,7 @@ ON CONFLICT (id) DO UPDATE SET reply_language = excluded.reply_language, updated
 	return err
 }
 
-// RememberChoice 仅更新非 nil 字段.
+// RememberChoice 仅更新非 nil 字段。
 func (s *Store) RememberChoice(ctx context.Context, c config.ChoicePatch) error {
 	_, err := s.q.ExecContext(ctx, `
 INSERT INTO agent_preferences (id, model, thinking, effort) VALUES (1, coalesce($1, ''), coalesce($2, ''), coalesce($3, ''))

@@ -25,18 +25,18 @@ var (
 	}
 )
 
-// Settings 表示探针自动触发与发现主机测绘策略 (organization_id=0 为全局默认).
+// Settings 表示探针自动触发与发现主机测绘策略（organization_id=0 为全局默认）。
 type Settings struct {
 	OrganizationID  int64    `json:"organization_id"`
 	AutoProbe       bool     `json:"auto_probe"`
 	AutoKinds       []string `json:"auto_kinds"`
 	AutoSurveyScope string   `json:"auto_survey_scope"`
-	// MaxKeys 限制单次检索型采集检视的标识符上限; 0 表示使用 prober 默认值.
+	// MaxKeys 限制单次检索型采集检视的标识符上限；0 表示使用 prober 默认值。
 	MaxKeys   int       `json:"max_keys"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// AllowsKind 判断配置是否允许自动探测指定资源种类 (AutoKinds 为空允许全部可探测种类).
+// AllowsKind 判断配置是否允许自动探测指定资源种类（AutoKinds 为空允许全部可探测种类）。
 func (s Settings) AllowsKind(resourceKind string) bool {
 	ct := strings.ToLower(strings.TrimSpace(resourceKind))
 	if !slices.Contains(ProbeableKinds, ct) {

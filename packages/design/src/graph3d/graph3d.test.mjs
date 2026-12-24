@@ -1,4 +1,4 @@
-// 关系图引擎的纯计算部分 (physics.ts, labels.ts): node --test 直接跑 (Node 去掉类型).
+// 关系图引擎的纯计算部分（physics.ts、labels.ts）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -14,7 +14,7 @@ import {
 import { placeLabel } from "./labels.ts";
 import { GraphPhysics, linkDistance } from "./physics.ts";
 
-/** 一份配置: 目标大, 知识库中等, 其余默认; 三种引用关系各有长短松紧; 目标是车道锚点. */
+/** 一份配置：目标大，知识库中等，其余默认；三种引用关系各有长短松紧；目标是车道锚点。 */
 const CONFIG = {
     radius: { goal: 36, library: 26 },
     defaultRadius: 24,
@@ -142,7 +142,7 @@ test("spacing grows with node size and connectivity", () => {
 });
 
 test("nodes drift toward their lane anchor's height, nodes without a lane toward zero", () => {
-    // 彼此隔得比斥力的作用距离远, 只看车道的那一点拉力
+    // 彼此隔得比斥力的作用距离远，只看车道的那一点拉力
     const p = new GraphPhysics(CONFIG);
     p.update(
         [
@@ -218,7 +218,7 @@ test("3D node tags sit at their node's depth so foreground nodes occlude backgro
     bgLabel.userData = { key: "bg", isLabel: true };
     assert.equal(placeLabel(bgLabel, bgAnchor, 21, { w: 140, h: 20 }, camera, 1200, 800, 1), true);
 
-    // 前景节点正挡在背景节点标签的屏幕位置前面: 光线投射与深度缓冲均先命中前景节点而非后方标签
+    // 前景节点正挡在背景节点标签的屏幕位置前面：光线投射与深度缓冲均先命中前景节点而非后方标签
     const fgNode = new Mesh(new BoxGeometry(60, 60, 60), mat);
     fgNode.userData = { key: "fg", isNode: true };
     fgNode.position.set(bgLabel.position.x, bgLabel.position.y, 200);
@@ -232,7 +232,7 @@ test("3D node tags sit at their node's depth so foreground nodes occlude backgro
     assert.equal(hits[0].object, fgNode);
     assert.ok(hits[0].distance < hits[1].distance);
 
-    // 贴近放大时标签左缘始终在自身节点半径外侧, 不会被自身几何体切穿
+    // 贴近放大时标签左缘始终在自身节点半径外侧，不会被自身几何体切穿
     camera.position.set(0, 0, 220);
     camera.updateMatrixWorld();
     assert.equal(placeLabel(bgLabel, new Vector3(0, 0, 0), 30, { w: 120, h: 20 }, camera, 1200, 800, 1), true);

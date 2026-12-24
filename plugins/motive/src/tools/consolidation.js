@@ -1,4 +1,4 @@
-// 整合工具 (library_merge / node_remove / events_clear, 归属 curator): 单事务内提交改动与事件.
+// 整合工具（library_merge / node_remove / events_clear、归属 curator）：单事务内提交改动与事件。
 import { json, nodeIDs, toolScope } from "./scope.js";
 import { refs, text } from "./execution.js";
 import { AUTOMATOR } from "../automator.js";
@@ -40,7 +40,7 @@ export function consolidationTools(stores) {
                     ...(result.unchanged ? { note: "Only one valid record remains. No new record was created." } : {}),
                     ...(result.notes.length ? { notes: result.notes } : {}),
                 });
-                // 合并与删除写入了给 planner 的事件, 唤醒 Automator 及时推送与收口.
+                // 合并与删除写入了给 planner 的事件，唤醒 Automator 及时推送与收口。
                 return result.unchanged ? output : { output, wake: AUTOMATOR.id };
             },
         },

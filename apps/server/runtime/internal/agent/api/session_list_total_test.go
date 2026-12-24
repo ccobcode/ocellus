@@ -13,8 +13,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 会话列表的总数: 这一页没取满时是跳过的条数加这一页的条数, 不另外计数; 取满了, 或跳过的比总数还多 (一条都没有) 时照数; 搜索走一条查询,
-// 带出命中消息的摘录.
+// 会话列表的总数：这一页没取满时是跳过的条数加这一页的条数，不另外计数；取满了，或跳过的比总数还多（一条都没有）时照数；搜索走一条查询，
+// 带出命中消息的摘录。
 type pageHarness struct {
 	harnessAPI
 	items   []*session.Session
@@ -81,7 +81,7 @@ func TestListSessionsCountsOnlyWhenThePageIsFull(t *testing.T) {
 	}
 }
 
-// 跨工作空间的会话列表写出每段会话所在工作空间的名字, 每个工作空间只查一次.
+// 跨工作空间的会话列表写出每段会话所在工作空间的名字，每个工作空间只查一次。
 func TestListSessionsNamesEachWorkspaceOnce(t *testing.T) {
 	asked := map[int64]int{}
 	lookup := func(_ context.Context, id int64) (automator.WorkspaceInfo, error) {
@@ -108,7 +108,7 @@ func TestListSessionsNamesEachWorkspaceOnce(t *testing.T) {
 	}
 }
 
-// unlisted 只列宿主工作空间清单之外的会话: 列表把宿主的全部工作空间交给过滤条件排除; 不带时不排.
+// unlisted 只列宿主工作空间清单之外的会话：列表把宿主的全部工作空间交给过滤条件排除；不带时不排。
 type filterHarness struct {
 	harnessAPI
 	got harness.ListFilter

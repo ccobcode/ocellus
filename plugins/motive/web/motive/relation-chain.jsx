@@ -80,7 +80,7 @@ import { lookOf } from "./look";
 import { ChipButton } from "./bits";
 import { t } from "./i18n";
 
-/** 默认隐藏的辅助节点种类 (在"显示"菜单按需展开; goal_review 连同 Automator 登记的系统任务一起开关). */
+/** 默认隐藏的辅助节点种类（在"显示"菜单按需展开；goal_review 连同 Automator 登记的系统任务一起开关）。 */
 const EXTRA_KINDS = [
     {
         kind: "log",
@@ -103,7 +103,7 @@ const EXTRA_KINDS = [
 ];
 const isExtra = (kind) => EXTRA_KINDS.some((extra) => extra.kind === kind);
 const FRESH_MS = 30000;
-/** 视图选项 (用 getter 延迟读取当前语言). */
+/** 视图选项（用 getter 延迟读取当前语言）。 */
 const VIEWS = [
     {
         value: "3d",
@@ -121,7 +121,7 @@ const VIEWS = [
     },
 ];
 
-/** 三维场景容器: 管理 GraphScene 生命周期与状态透传 (节点与布局由 RelationChainPane 计算). */
+/** 三维场景容器：管理 GraphScene 生命周期与状态透传（节点与布局由 RelationChainPane 计算）。 */
 function GlobalView({ placed, sceneView, freshKeys, fly, onSelect, onOpen, onStub }) {
     const containerRef = React.useRef(null);
     const sceneRef = React.useRef(null);
@@ -129,7 +129,7 @@ function GlobalView({ placed, sceneView, freshKeys, fly, onSelect, onOpen, onStu
     const [sceneError, setSceneError] = React.useState(null);
     const [rotate, setRotate] = React.useState(true);
     const [pinned, setPinned] = React.useState(false);
-    // 经 ref 转发回调, 避免回调函数变化重建 WebGL 上下文.
+    // 经 ref 转发回调，避免回调函数变化重建 WebGL 上下文。
     const latest = React.useRef({});
     latest.current = { onSelect, onOpen, onStub };
     const hasNodes = placed.nodes.length > 0;
@@ -158,7 +158,7 @@ function GlobalView({ placed, sceneView, freshKeys, fly, onSelect, onOpen, onStu
             sceneRef.current = null;
         };
     }, [hasNodes]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建, 建好之后要再交一次
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建，建好之后要再交一次
     React.useEffect(() => {
         const scene = sceneRef.current;
         if (!scene) return;
@@ -173,16 +173,16 @@ function GlobalView({ placed, sceneView, freshKeys, fly, onSelect, onOpen, onStu
             savedScene.current = null;
         }
     }, [placed, hasNodes]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建, 建好之后要再交一次
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建，建好之后要再交一次
     React.useEffect(() => {
         sceneRef.current?.setFocus(sceneView);
         setPinned(Boolean(sceneRef.current?.physics.nodes.get(sceneView.focus)?.pinned));
     }, [sceneView, placed, hasNodes]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建, 建好之后要再交一次
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建，建好之后要再交一次
     React.useEffect(() => {
         if (sceneRef.current) sceneRef.current.rotateDrag = rotate;
     }, [rotate, hasNodes]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建, 建好之后要再交一次
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 场景随 hasNodes 重建，建好之后要再交一次
     React.useEffect(() => {
         sceneRef.current?.setFresh(freshKeys);
     }, [freshKeys, hasNodes]);
@@ -238,7 +238,7 @@ function GlobalView({ placed, sceneView, freshKeys, fly, onSelect, onOpen, onStu
     );
 }
 
-/** 全局视图回放时间条: 按节点创建时间刻度逐帧回放 (拖至最右返回实时, 支持方向键单步跳转). */
+/** 全局视图回放时间条：按节点创建时间刻度逐帧回放（拖至最右返回实时，支持方向键单步跳转）。 */
 function TimeBar({ times, goals, at, playing, onScrub, onPlay }) {
     const t0 = times[0];
     const t1 = times[times.length - 1];
@@ -560,7 +560,7 @@ const without = (set, value) => {
 };
 const toggled = (set, value) => (set.has(value) ? without(set, value) : new Set([...set, value]));
 
-/** Graph 加载态骨架屏 (与载入后共用外框与时间条占位, 供 Suspense 与数据加载前复用). */
+/** Graph 加载态骨架屏（与载入后共用外框与时间条占位，供 Suspense 与数据加载前复用）。 */
 export function RelationChainSkeleton() {
     return (
         <GraphSkeleton
@@ -587,7 +587,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
     const [view, setView] = React.useState("3d");
     const [lens, setLens] = React.useState("all");
     const [listNewest, setListNewest] = React.useState(0);
-    // 回放时刻 (Unix 秒), null 表示实时.
+    // 回放时刻（Unix 秒），null 表示实时。
     const [replay, setReplay] = React.useState(null);
     const [playing, setPlaying] = React.useState(false);
     const [focus, setFocus] = React.useState(null);
@@ -654,7 +654,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
         [data, focusKey, tracing],
     );
 
-    // 选中节点所在团保持展开, 其余已收起目标折叠为计数环.
+    // 选中节点所在团保持展开，其余已收起目标折叠为计数环。
     const focusLane = focus && m.nodes.get(focus)?.kind !== "goal" ? (m.lane.get(focus) ?? null) : null;
     const laneSize = React.useMemo(() => {
         const sizes = new Map();
@@ -683,10 +683,10 @@ export function RelationChainPane({ workspaceID, openTab }) {
             })),
         };
     }, [graph, collapsed, focusLane, keyByID, laneSize]);
-    // 布局缓存存于分区级 ref (切换列表与 3D 保持位置, 切换工作空间重置).
+    // 布局缓存存于分区级 ref（切换列表与 3D 保持位置，切换工作空间重置）。
     const layoutRef = React.useRef(null);
     if (layoutRef.current?.workspaceID !== workspaceID) layoutRef.current = { workspaceID, layout: new LaneLayout() };
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 布局记在 layoutRef 里, 换工作空间或换视角 (graph) 时要重新排
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 布局记在 layoutRef 里，换工作空间或换视角（graph）时要重新排
     const placed = React.useMemo(() => {
         const springs = [
             ...drawn.links.map((link) => [link.source, link.target, 1]),
@@ -764,7 +764,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
         () => (lensIDs ? new Set(graph.nodes.filter((n) => lensIDs.has(n.id)).map((n) => n.key)) : null),
         [lensIDs, graph],
     );
-    // 虚线显示策略: 选中时仅画高亮路径上的虚线, 视角筛选时隐藏, 常规态画 always 虚线 (见 referenceLinks).
+    // 虚线显示策略：选中时仅画高亮路径上的虚线，视角筛选时隐藏，常规态画 always 虚线（见 referenceLinks）。
     const sceneView = React.useMemo(() => {
         const pairs = (keep) => drawn.refs.filter(keep).map((r) => [r.source, r.target]);
         if (highlight)
@@ -796,7 +796,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
         setFocus(null);
         setTracing(false);
     };
-    /** 确保节点在场景中可见 (回到实时, 展开隐藏种类与折叠目标团), 可选飞向节点. */
+    /** 确保节点在场景中可见（回到实时，展开隐藏种类与折叠目标团），可选飞向节点。 */
     const reveal = (id, { kinds = [], go = true } = {}) => {
         const raw = rawByID.get(id);
         if (!raw) return;
@@ -823,7 +823,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
     toggleRef.current = toggleTrace;
     React.useEffect(() => provideGraphTrace((id) => toggleRef.current(id)), []);
     React.useEffect(() => publishGraphTrace(traceID), [traceID]);
-    // 读到图数据后注册定位处理器, 立即承接打开分区前积压的定位请求.
+    // 读到图数据后注册定位处理器，立即承接打开分区前积压的定位请求。
     const locateRef = React.useRef(null);
     locateRef.current = (id, { switchView = true } = {}) => {
         if (switchView) setView("3d");
@@ -832,9 +832,9 @@ export function RelationChainPane({ workspaceID, openTab }) {
         return true;
     };
     const loaded = Boolean(data);
-    // 首次进入或切换工作空间默认聚焦最新目标; 若存在待定位请求则跳过默认聚焦.
+    // 首次进入或切换工作空间默认聚焦最新目标；若存在待定位请求则跳过默认聚焦。
     const entered = React.useRef(null);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 每个工作空间读到图以后只聚焦一次, 用那一刻的图与聚焦函数
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 每个工作空间读到图以后只聚焦一次，用那一刻的图与聚焦函数
     React.useEffect(() => {
         if (!loaded || entered.current === workspaceID) return;
         entered.current = workspaceID;
@@ -847,12 +847,12 @@ export function RelationChainPane({ workspaceID, openTab }) {
         [loaded],
     );
 
-    // 追踪增量变化 (ChangePill) 与 30s 新节点高亮 (含上次离开后新增节点).
+    // 追踪增量变化（ChangePill）与 30s 新节点高亮（含上次离开后新增节点）。
     const left = useSinceLast("graph", workspaceID).left;
     const seen = React.useRef({ workspaceID: null, snapshot: null });
     const [pill, setPill] = React.useState(null);
     const [fresh, setFresh] = React.useState(() => new Map());
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 只在图的数据或工作空间变了时比对, 上次离开的时刻与 live 取那一刻的
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 只在图的数据或工作空间变了时比对，上次离开的时刻与 live 取那一刻的
     React.useEffect(() => {
         if (!data) return;
         const same = seen.current.workspaceID === workspaceID;
@@ -897,7 +897,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
         }
         reveal(id);
     };
-    /** 在当前视角分类中按时间倒序循环定位节点. */
+    /** 在当前视角分类中按时间倒序循环定位节点。 */
     const locate = (cat) => {
         const list = catCards(m, cat);
         if (!list.length) return;
@@ -910,7 +910,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
     };
     const onKeyDown = (event) => {
         const typing = event.target.closest?.("input, textarea, [contenteditable]");
-        // Esc 依次关闭浮层详情与选中态 (浮层已拦截时透传给宿主).
+        // Esc 依次关闭浮层详情与选中态（浮层已拦截时透传给宿主）。
         if (event.key === "Escape" && !typing) {
             if (event.defaultPrevented) return;
             if (!detailID && !focus) return;
@@ -924,7 +924,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
     };
 
     const frame = (body) => (
-        // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键 (如 / 聚焦搜索) 从里面的控件冒泡上来处理, 这一块本身不可聚焦
+        // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键（如 / 聚焦搜索）从里面的控件冒泡上来处理，这一块本身不可聚焦
         <div
             className="@container flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden outline-none"
             onKeyDown={onKeyDown}

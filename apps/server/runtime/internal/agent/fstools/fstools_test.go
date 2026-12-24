@@ -20,7 +20,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/web"
 )
 
-// testWS 是假的工作空间: 工作目录 root, 工作空间目录 ocellusDir (为空时用 root), 执行环境 box.
+// testWS 是假的工作空间：工作目录 root，工作空间目录 ocellusDir（为空时用 root），执行环境 box。
 type testWS struct {
 	root, ocellus *fsx.Root
 	box           *sandbox.Box
@@ -48,7 +48,7 @@ func (testWS) Fetch(ctx context.Context, url string) (*web.Page, error) { return
 type testEnv struct {
 	ws      testWS
 	session int64
-	// limit 是工具输出的预算; 0 用缺省的 30000.
+	// limit 是工具输出的预算；0 用缺省的 30000。
 	limit int
 }
 
@@ -58,7 +58,7 @@ func (e testEnv) Workspace() tool.Workspace           { return e.ws }
 func (e testEnv) OutputLimit() int                    { return cmp.Or(e.limit, 30_000) }
 func (testEnv) PublishOutput(context.Context, string) {}
 
-// LastSeen 读 seenLog: 测试里替 Harness 记下的结果.
+// LastSeen 读 seenLog：测试里替 Harness 记下的结果。
 func (e testEnv) LastSeen(_ context.Context, path string) (string, bool, error) {
 	seenMu.Lock()
 	defer seenMu.Unlock()
@@ -66,8 +66,8 @@ func (e testEnv) LastSeen(_ context.Context, path string) (string, bool, error) 
 	return sum, ok, nil
 }
 
-// seenLog 是测试里替会话的历史记下的看到过的文件 (Harness 把结果的 Seen 随结果落库): callEnv 每次调用之后记上.
-// 各用例的文件在各自的临时目录里, 记录互不相干.
+// seenLog 是测试里替会话的历史记下的看到过的文件（Harness 把结果的 Seen 随结果落库）：callEnv 每次调用之后记上。
+// 各用例的文件在各自的临时目录里，记录互不相干。
 var (
 	seenMu  sync.Mutex
 	seenLog = map[seenKey]string{}
@@ -83,19 +83,19 @@ func call(t *testing.T, ctx context.Context, name, input string, root *fsx.Root)
 	return callIn(t, ctx, name, input, testWS{root: root})
 }
 
-// callIn 在工作空间 ws (目录根与执行环境) 里以会话 1 调用一个文件工具.
+// callIn 在工作空间 ws（目录根与执行环境）里以会话 1 调用一个文件工具。
 func callIn(t *testing.T, ctx context.Context, name, input string, ws testWS) tool.Result {
 	t.Helper()
 	return callAs(t, ctx, 1, name, input, ws)
 }
 
-// callAs 以会话 session 调用一个文件工具.
+// callAs 以会话 session 调用一个文件工具。
 func callAs(t *testing.T, ctx context.Context, session int64, name, input string, ws testWS) tool.Result {
 	t.Helper()
 	return callEnv(t, ctx, name, input, testEnv{ws: ws, session: session})
 }
 
-// callEnv 在 env 里调用一个文件工具.
+// callEnv 在 env 里调用一个文件工具。
 func callEnv(t *testing.T, ctx context.Context, name, input string, env testEnv) tool.Result {
 	t.Helper()
 	reg := tool.NewRegistry()
@@ -115,7 +115,7 @@ func callEnv(t *testing.T, ctx context.Context, name, input string, env testEnv)
 	return res
 }
 
-// Glob / Grep 工具把调用的 ctx 传进遍历 (ctx 结束立即停止, 以错误结果返回), 遍历被截断时在结果里说明.
+// Glob / Grep 工具把调用的 ctx 传进遍历（ctx 结束立即停止，以错误结果返回），遍历被截断时在结果里说明。
 func TestGlobAndGrepToolsHonourTheContextAndReportTruncation(t *testing.T) {
 	dir := t.TempDir()
 	rt, err := os.OpenRoot(dir)
@@ -126,7 +126,7 @@ func TestGlobAndGrepToolsHonourTheContextAndReportTruncation(t *testing.T) {
 	if err := rt.WriteFile("a.txt", []byte("needle\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// 比层数上限 (fsx.MaxDepth) 更深的目录, 底下有一个文件.
+	// 比层数上限（fsx.MaxDepth）更深的目录，底下有一个文件。
 	cur := rt
 	for i := 0; i < fsx.MaxDepth+5; i++ {
 		if err := cur.Mkdir("d", 0o755); err != nil {
@@ -169,7 +169,7 @@ func TestGlobAndGrepToolsHonourTheContextAndReportTruncation(t *testing.T) {
 	}
 }
 
-// Glob / Grep 的 path 指向一个文件时要搜这个文件本身, 不能报成"没有匹配" (遍历器只认目录).
+// Glob / Grep 的 path 指向一个文件时要搜这个文件本身，不能报成"没有匹配"（遍历器只认目录）。
 func TestGlobAndGrepAcceptAFilePath(t *testing.T) {
 	dir := t.TempDir()
 	rt, err := os.OpenRoot(dir)
@@ -195,7 +195,7 @@ func TestGlobAndGrepAcceptAFilePath(t *testing.T) {
 	}
 }
 
-// Read 读图片与 PDF: 内容冻结成工作空间目录里的快照, 结果带快照的绝对路径与类型; 扩展名是图片但内容不是的报错; 文本带行号.
+// Read 读图片与 PDF：内容冻结成工作空间目录里的快照，结果带快照的绝对路径与类型；扩展名是图片但内容不是的报错；文本带行号。
 func TestReadReturnsImagesAndPDFsAsMedia(t *testing.T) {
 	dir := t.TempDir()
 	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
@@ -225,7 +225,7 @@ func TestReadReturnsImagesAndPDFsAsMedia(t *testing.T) {
 	}
 }
 
-// 工作目录外的图片也冻结进工作空间目录的快照: 之后原文件改了, 按 media 的路径读回来的仍是读的时候的内容.
+// 工作目录外的图片也冻结进工作空间目录的快照：之后原文件改了，按 media 的路径读回来的仍是读的时候的内容。
 func TestReadMediaIsFrozenWhenItIsRead(t *testing.T) {
 	work, ocellusDir := filepath.Join(t.TempDir(), "work"), t.TempDir()
 	other, err := filepath.EvalSymlinks(t.TempDir())
@@ -258,8 +258,8 @@ func TestReadMediaIsFrozenWhenItIsRead(t *testing.T) {
 	}
 }
 
-// 模型的文件工具不管路径在不在工作空间里 (容器里的写法与工作空间目录已经映射成根相对路径, 别的路径照系统的权限用):
-// 工作空间外的绝对路径与 .. 出去的路径都能读, 写, 改, 查找, 结果里写成绝对路径; 工作空间里的写法不变.
+// 模型的文件工具不管路径在不在工作空间里（容器里的写法与工作空间目录已经映射成根相对路径，别的路径照系统的权限用）：
+// 工作空间外的绝对路径与 .. 出去的路径都能读，写，改，查找，结果里写成绝对路径；工作空间里的写法不变。
 func TestFileToolsReachPathsOutsideTheWorkspace(t *testing.T) {
 	base := t.TempDir()
 	work := filepath.Join(base, "work")
@@ -284,14 +284,14 @@ func TestFileToolsReachPathsOutsideTheWorkspace(t *testing.T) {
 	if res := call(t, ctx, "Read", `{"file_path":`+quote(outside)+`}`, root); res.IsError || !strings.Contains(res.Output, "needle") {
 		t.Fatalf("读工作空间外的绝对路径: %+v", res)
 	}
-	rel, err := filepath.Rel(root.Dir, outside) // 工作空间目录是解开符号链接之后的 (macOS 的临时目录在 /private 下)
+	rel, err := filepath.Rel(root.Dir, outside) // 工作空间目录是解开符号链接之后的（macOS 的临时目录在 /private 下）
 	if err != nil {
 		t.Fatal(err)
 	}
 	if res := call(t, ctx, "Read", `{"file_path":`+quote(rel)+`}`, root); res.IsError || !strings.Contains(res.Output, "needle") {
 		t.Fatalf("读 .. 出去的相对路径: %+v", res)
 	}
-	// 工作空间外的改动回执写绝对路径.
+	// 工作空间外的改动回执写绝对路径。
 	if res := call(t, ctx, "Edit", `{"file_path":`+quote(outside)+`,"old_string":"alpha","new_string":"beta"}`, root); res.IsError {
 		t.Fatalf("修改绝对路径: %+v", res)
 	} else if !strings.Contains(res.Output, outside) {
@@ -313,7 +313,7 @@ func TestFileToolsReachPathsOutsideTheWorkspace(t *testing.T) {
 	if res := call(t, ctx, "Grep", `{"pattern":"needle","output_mode":"content","path":`+quote(other)+`}`, root); res.IsError || !strings.Contains(res.Output, outside+":2:") {
 		t.Fatalf("Grep 的结果写绝对路径: %+v", res)
 	}
-	// 工作空间里的写法不变: 根相对, /workspace/..., 工作空间目录的绝对路径
+	// 工作空间里的写法不变：根相对，/workspace/...，工作空间目录的绝对路径
 	if err := os.WriteFile(filepath.Join(work, "in.txt"), []byte("inside\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +322,7 @@ func TestFileToolsReachPathsOutsideTheWorkspace(t *testing.T) {
 			t.Fatalf("工作空间里的写法 %q: %+v", p, res)
 		}
 	}
-	// 符号链接 (含绝对路径的目标) 先解开: 链接指到工作空间外面的, 与别处经链接进去的, 都按实际位置用
+	// 符号链接（含绝对路径的目标）先解开：链接指到工作空间外面的，与别处经链接进去的，都按实际位置用
 	if err := os.Symlink(other, filepath.Join(work, "ext")); err != nil {
 		t.Fatal(err)
 	}
@@ -341,8 +341,8 @@ func TestFileToolsReachPathsOutsideTheWorkspace(t *testing.T) {
 	}
 }
 
-// sandboxed 建一个运行时目录 home 与它下面的工作空间目录 (workspaces/7, 带 memory 的索引, 工作目录 work 是它的 files/),
-// 一个额外选的工作目录 extra, 再按 mode 给出执行环境: docker 模式挂载 work 与 extra (docker socket 只要文件在, 构造不连 daemon).
+// sandboxed 建一个运行时目录 home 与它下面的工作空间目录（workspaces/7，带 memory 的索引，工作目录 work 是它的 files/），
+// 一个额外选的工作目录 extra，再按 mode 给出执行环境：docker 模式挂载 work 与 extra（docker socket 只要文件在，构造不连 daemon）。
 func sandboxed(t *testing.T, mode sandbox.Mode) (ws testWS, home, work, extra string) {
 	t.Helper()
 	real := func() string {
@@ -366,7 +366,7 @@ func sandboxed(t *testing.T, mode sandbox.Mode) (ws testWS, home, work, extra st
 			t.Fatal(err)
 		}
 	}
-	sockDir, err := os.MkdirTemp("/tmp", "ocellusdk") // unix socket 的路径有长度上限, 测试的临时目录太深
+	sockDir, err := os.MkdirTemp("/tmp", "ocellusdk") // unix socket 的路径有长度上限，测试的临时目录太深
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,7 +390,7 @@ func sandboxed(t *testing.T, mode sandbox.Mode) (ws testWS, home, work, extra st
 	return testWS{root: root, ocellus: ocellusRoot, box: box}, home, work, extra
 }
 
-// local 模式不设范围: 工作空间外的路径与指到外面的链接照系统权限读写.
+// local 模式不设范围：工作空间外的路径与指到外面的链接照系统权限读写。
 func TestFileToolsInLocalModeReachAnywhere(t *testing.T) {
 	ws, home, work, _ := sandboxed(t, sandbox.ModeLocal)
 	ctx := context.Background()
@@ -416,7 +416,7 @@ func TestFileToolsInLocalModeReachAnywhere(t *testing.T) {
 	}
 }
 
-// Read, Grep 与 Glob 在工具输出的预算之内自己截, 结尾写明怎么接着读 (Read 的 offset, Grep 的翻页); 照着说的接着读能读到后面的内容.
+// Read、Grep 与 Glob 在工具输出的预算之内自己截，结尾写明怎么接着读（Read 的 offset、Grep 的翻页）；照着说的接着读能读到后面的内容。
 func TestReadGrepAndGlobStayWithinTheOutputBudget(t *testing.T) {
 	root, err := fsx.New(t.TempDir())
 	if err != nil {

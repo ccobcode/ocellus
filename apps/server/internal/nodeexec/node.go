@@ -1,4 +1,4 @@
-// Package nodeexec 为节点执行端: 维护心跳与规则同步, 长轮询执行测绘与探针任务, 维持反向隧道并支持自更新.
+// Package nodeexec 为节点执行端：维护心跳与规则同步，长轮询执行测绘与探针任务，维持反向隧道并支持自更新。
 package nodeexec
 
 import (
@@ -36,7 +36,7 @@ const (
 	batchBytes     = 1 << 20
 )
 
-// Config 为节点运行配置; 空值项由 normalize 填充默认 (Name 取主机名, Ports 取全端口, Executable 取当前程序路径).
+// Config 为节点运行配置；空值项由 normalize 填充默认（Name 取主机名，Ports 取全端口，Executable 取当前程序路径）。
 type Config struct {
 	Gateway         string
 	Token           string
@@ -91,7 +91,7 @@ func (c *Config) normalize() error {
 	return nil
 }
 
-// Run 运行节点循环; 正常停机返回 nil, 鉴权/协议被拒返回错误, 自更新就绪返回 *Restart.
+// Run 运行节点循环；正常停机返回 nil，鉴权/协议被拒返回错误，自更新就绪返回 *Restart。
 func Run(ctx context.Context, cfg Config) error {
 	if err := cfg.normalize(); err != nil {
 		return err
@@ -128,7 +128,7 @@ type agent struct {
 	probeRuleRev string
 	probeRules   atomic.Pointer[rule.ProbeSet]
 
-	// updateMu 串行化自更新; updateAfter 为失败退避截止时刻.
+	// updateMu 串行化自更新；updateAfter 为失败退避截止时刻。
 	updateMu    sync.Mutex
 	updateAfter time.Time
 	updated     *Restart
@@ -181,7 +181,7 @@ func (a *agent) applySyncedProbeRules(rev string, rules []rule.ProbeRule) {
 	a.log.Info("probe rules synced", "revision", rev, "rules", set.Len())
 }
 
-// job 表示执行中的任务; lost 为真表示租约已丢失, report 提供心跳进度快照.
+// job 表示执行中的任务；lost 为真表示租约已丢失，report 提供心跳进度快照。
 type job[T any] struct {
 	task   T
 	cancel context.CancelFunc
@@ -196,7 +196,7 @@ func (a *agent) run(parent context.Context) error {
 	defer stopWork()
 	a.work = work
 
-	// 启动时先发一次心跳, 立即上线并在领取任务前拉取规则库.
+	// 启动时先发一次心跳，立即上线并在领取任务前拉取规则库。
 	if !a.beatOnce(ctx, stop) && ctx.Err() != nil {
 		if err := context.Cause(ctx); fatal(err) || isRestart(err) {
 			return err
@@ -241,7 +241,7 @@ func isRestart(err error) bool {
 	return ok
 }
 
-// refused 在 426 且中心提供新版本时先触发自更新, 否则中止运行.
+// refused 在 426 且中心提供新版本时先触发自更新，否则中止运行。
 func (a *agent) refused(ctx context.Context, stop context.CancelCauseFunc, err error) {
 	if statusOf(err) == http.StatusUpgradeRequired {
 		if r := a.maybeUpdate(ctx); r != nil {
@@ -338,7 +338,7 @@ func (a *agent) beatOnce(ctx context.Context, stop context.CancelCauseFunc) bool
 	return true
 }
 
-// heartbeats 定时续约并检查自更新; 下载在心跳协程内完成, 替换就绪后才停机交还任务.
+// heartbeats 定时续约并检查自更新；下载在心跳协程内完成，替换就绪后才停机交还任务。
 func (a *agent) heartbeats(ctx context.Context, stop context.CancelCauseFunc) {
 	tick := time.NewTicker(nodeapi.HeartbeatInterval)
 	defer tick.Stop()
@@ -546,7 +546,7 @@ func (a *agent) execute(ctx context.Context, j *job[nodeapi.Task]) {
 
 func publicPlane(t nodeapi.Task) bool { return t.NetworkID <= 1 }
 
-// refuseHostScoped 拒绝公网平面下的本机局部地址/域名, 防止节点误扫自身.
+// refuseHostScoped 拒绝公网平面下的本机局部地址/域名，防止节点误扫自身。
 func refuseHostScoped(t nodeapi.Task) error {
 	if !publicPlane(t) {
 		return nil
@@ -562,10 +562,10 @@ func refuseHostScoped(t nodeapi.Task) error {
 	return nil
 }
 
-// routedConcurrency 限制经跳板链扫描的单主机并发数 (每条探测占用一个转发通道).
+// routedConcurrency 限制经跳板链扫描的单主机并发数（每条探测占用一个转发通道）。
 const routedConcurrency = 32
 
-// taskDial 建立跳板链并立即清零跳板凭据; 无跳板时返回 nil 表示直连.
+// taskDial 建立跳板链并立即清零跳板凭据；无跳板时返回 nil 表示直连。
 func (a *agent) taskDial(ctx context.Context, t *nodeapi.Task) (func(context.Context, string, string) (net.Conn, error), func(), error) {
 	if len(t.Hops) == 0 {
 		return nil, func() {}, nil
@@ -618,7 +618,7 @@ func (a *agent) executeDomain(ctx context.Context, j *job[nodeapi.Task]) (nodeap
 
 	b := &batcher{full: make(chan struct{}, 1), seenHost: map[string]bool{domain: true}}
 	excl := rule.CompileExclusionSet(j.task.Exclusions, time.Now())
-	// 过滤公网局部地址与 action=all 排除项 (不上报也不扫描); action=survey 仅跳过扫描.
+	// 过滤公网局部地址与 action=all 排除项（不上报也不扫描）；action=survey 仅跳过扫描。
 	skip := func(ip string) bool {
 		if _, blocked := excl.Match(ip, rule.ExclusionActionAll); blocked {
 			return true
@@ -834,7 +834,7 @@ func (a *agent) flushes(ctx context.Context, j *job[nodeapi.Task], b *batcher, r
 	}
 }
 
-// batcher 缓冲观测与派生主机, 每次 take 同步带出派生主机以保证其不晚于观测送达.
+// batcher 缓冲观测与派生主机，每次 take 同步带出派生主机以保证其不晚于观测送达。
 type batcher struct {
 	mu       sync.Mutex
 	queue    []json.RawMessage

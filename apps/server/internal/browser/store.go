@@ -80,7 +80,7 @@ func scanSession(scan func(dest ...any) error) (Session, error) {
 	return s, nil
 }
 
-// errNameTaken 表示同名活会话唯一索引冲突, 调用方据此转为复用.
+// errNameTaken 表示同名活会话唯一索引冲突，调用方据此转为复用。
 var errNameTaken = errors.New("browser session name is already live")
 
 func sessionKey(orgID int64, name string) string {

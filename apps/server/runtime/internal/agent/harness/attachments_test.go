@@ -19,8 +19,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/web"
 )
 
-// 输入附带的文件: 清单写进 <ocellus-attachments>, 图片与 PDF 另附 media (送达时冻结的副本; 没有副本的按原路径) 交给模型直接看,
-// 其余让模型用 Read 读.
+// 输入附带的文件：清单写进 <ocellus-attachments>，图片与 PDF 另附 media（送达时冻结的副本；没有副本的按原路径）交给模型直接看，
+// 其余让模型用 Read 读。
 func TestAttachmentsListFilesAndAttachMedia(t *testing.T) {
 	const up = "/home/u/.ocellus/workspaces/1/uploads/x/"
 	in := &session.Input{Kind: session.InputUser, Text: "看看", Attachments: []session.Attachment{
@@ -47,7 +47,7 @@ func TestAttachmentsListFilesAndAttachMedia(t *testing.T) {
 	}
 }
 
-// boxWorkspace 是有目录与执行环境的工作空间: 工作目录 root, 工作空间目录 ocellusDir (为空时用 root).
+// boxWorkspace 是有目录与执行环境的工作空间：工作目录 root，工作空间目录 ocellusDir（为空时用 root）。
 type boxWorkspace struct {
 	root, ocellus *fsx.Root
 	box           *sandbox.Box
@@ -81,7 +81,7 @@ type boxWorkspaces struct {
 
 func (w boxWorkspaces) Open(context.Context, int64) (tool.Workspace, error) { return w.ws, nil }
 
-// mediaModel 接受图片与 PDF, 记下每次请求.
+// mediaModel 接受图片与 PDF，记下每次请求。
 type mediaModel struct {
 	scriptModel
 	mu   sync.Mutex
@@ -101,8 +101,8 @@ func (m *mediaModel) Stream(ctx context.Context, req loop.Request, ev func(loop.
 	return m.scriptModel.Stream(ctx, req, ev)
 }
 
-// 附件在送达时冻结: 图片冻结成工作空间目录里的快照, 交给模型的是快照 (在宿主机上读), 送出之后改原文件模型看到的不变;
-// 普通文件让会话按原路径读 (默认目录之外的写绝对路径).
+// 附件在送达时冻结：图片冻结成工作空间目录里的快照，交给模型的是快照（在宿主机上读），送出之后改原文件模型看到的不变；
+// 普通文件让会话按原路径读（默认目录之外的写绝对路径）。
 func TestAttachmentsAreFrozenWhenSent(t *testing.T) {
 	work, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -192,7 +192,7 @@ func TestAttachmentsAreFrozenWhenSent(t *testing.T) {
 	}
 }
 
-// 工具结果附带的图片在结果产生时冻结: 工作空间里的路径 (插件工具给的) 冻结成工作空间目录里的快照, 已经是快照的原样, 读不到的原样留着.
+// 工具结果附带的图片在结果产生时冻结：工作空间里的路径（插件工具给的）冻结成工作空间目录里的快照，已经是快照的原样，读不到的原样留着。
 func TestToolResultMediaIsFrozenWhenTheResultArrives(t *testing.T) {
 	work := t.TempDir()
 	ocellusDir, err := fsx.New(t.TempDir())

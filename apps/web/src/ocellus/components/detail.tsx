@@ -18,7 +18,7 @@ import { useT } from "@/i18n";
 import { Link } from "@/navigation";
 import { backPillLabel, MobileNavButton, OwnTab, RetitleTab } from "@/ocellus/components/page-header";
 
-/** 详情分块定义; count 为 0 时省略. */
+/** 详情分块定义；count 为 0 时省略。 */
 export interface DetailSection {
     key: string;
     label: string;

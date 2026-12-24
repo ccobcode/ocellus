@@ -1,4 +1,4 @@
-// 数据路由 (/api/v1/plugins/motive/<path>, 清单见 ROUTES): 工作空间取宿主派生的 {id} 段, 响应遵循 {code, data}; 写入后按需唤醒团队 Automator.
+// 数据路由（/api/v1/plugins/motive/<path>，清单见 ROUTES）：工作空间取宿主派生的 {id} 段，响应遵循 {code, data}；写入后按需唤醒团队 Automator。
 import { eventPage } from "./events.js";
 import { nodeContent, nodeLabel } from "./content.js";
 import { REFERENCE_DIRECTIONS } from "./graph-contract.js";
@@ -10,7 +10,7 @@ import { USER_ACTOR, specOf } from "./model.js";
 import { both, textIn } from "./i18n.js";
 
 const DEFAULT_GRAPH_LIMIT = 20000;
-/** 选择框按输入现查时 limit 的上限 (同宿主的列表接口). */
+/** 选择框按输入现查时 limit 的上限（同宿主的列表接口）。 */
 const MAX_OPTIONS = 200;
 const MAX_GRAPH_LIMIT = 100000;
 
@@ -313,8 +313,8 @@ export async function goalView(store, goal, allGoals = null) {
 }
 
 /**
- * 批量装配任务视图的整表索引 (关系, 短编号, 派发, 派发的提交结局, 目标), 代替逐个任务查库;
- * 语义同 store.relatedIDs, codeOf, dispatchesOf, submissionOutcomeOf 与 goalByID.
+ * 批量装配任务视图的整表索引（关系、短编号、派发、派发的提交结局、目标），代替逐个任务查库；
+ * 语义同 store.relatedIDs、codeOf、dispatchesOf、submissionOutcomeOf 与 goalByID。
  */
 export async function taskLookup(store) {
     const bySource = new Map();
@@ -395,14 +395,14 @@ export async function taskView(store, task, lookup = null) {
     };
 }
 
-/** 黑板的读数: 图节点与连线 (连线只带两端, 类型与验证结论) 和任务视图; 目标, 知识库, 日志与假设的正文从各自路由与节点详情读. */
+/** 黑板的读数：图节点与连线（连线只带两端，类型与验证结论）和任务视图；目标，知识库，日志与假设的正文从各自路由与节点详情读。 */
 async function workbench(store, workspaceID) {
     const graph = await buildGraphData(store, workspaceID, DEFAULT_GRAPH_LIMIT, { include_cold: true });
     const lookup = await taskLookup(store);
     const tasks = await Array.fromAsync(await store.latestTasks(), async (task) => await taskView(store, task, lookup));
     return {
         workspace_id: workspaceID,
-        // 黑板只按连线类型, 两端与验证结论计数 (支持/反驳, 依据数); 完整连线经 graph 路由读取.
+        // 黑板只按连线类型，两端与验证结论计数（支持/反驳、依据数）；完整连线经 graph 路由读取。
         graph: {
             ...graph,
             edges: graph.edges.map(({ source_node_id, target_node_id, rel, outcome }) => ({
@@ -432,10 +432,10 @@ async function taskIDOfRoute(store, request) {
 
 async function createLibrary(store, body, request) {
     const claim = text(body.claim).trim();
-    if (!claim) return failure(400, say(request, "claim must not be empty", "claim不能为空"));
+    if (!claim) return failure(400, say(request, "claim must not be empty", "claim 不能为空"));
     const logRefs = Array.isArray(body.log_refs) ? body.log_refs : [];
     if (logRefs.some((value) => typeof value !== "string" || !value.trim()))
-        return failure(400, say(request, "log_refs must be an array of node IDs", "log_refs必须是节点ID数组"));
+        return failure(400, say(request, "log_refs must be an array of node IDs", "log_refs 必须是节点 ID 数组"));
     let goalID = null;
     if (body.goal_id != null && text(body.goal_id).trim() !== "") {
         const raw = text(body.goal_id).trim();
@@ -481,7 +481,7 @@ async function requestConsolidation(store, request) {
     return ok(await consolidationView(store, goalID));
 }
 
-/** 写入落库后异步唤醒 Automator, 唤醒失败仅记日志. */
+/** 写入落库后异步唤醒 Automator，唤醒失败仅记日志。 */
 async function wake(ctx, workspaceID, teamID = 0) {
     if (typeof ctx?.call !== "function") return;
     try {
@@ -508,7 +508,7 @@ export function routeHandlers(stores) {
         (fn, { wakes = false } = {}) =>
         async (ctx, request) => {
             const workspaceID = Number(request.path_values?.id) || 0;
-            if (workspaceID <= 0) return failure(400, say(request, "Invalid workspace id", "工作空间id不合法"));
+            if (workspaceID <= 0) return failure(400, say(request, "Invalid workspace id", "工作空间 id 不合法"));
             let response;
             try {
                 const store = stores.for(workspaceID);
@@ -549,7 +549,7 @@ export function routeHandlers(stores) {
         "config-set": write(async (store, body) =>
             ok({ max_task_concurrency: await store.setMaxTaskConcurrency(body.max_task_concurrency) }),
         ),
-        // 选择框的选项按输入带 q (标题或短编号, 不区分大小写) 与 limit (至多 MAX_OPTIONS) 现查, 选中项按 ids (逗号分隔的编号) 取名字
+        // 选择框的选项按输入带 q（标题或短编号，不区分大小写）与 limit（至多 MAX_OPTIONS）现查，选中项按 ids（逗号分隔的编号）取名字
         "goals-list": versioned(async (store, _id, request) => {
             const q = query(request);
             const statusFilter = text(q.status).trim();
@@ -558,7 +558,7 @@ export function routeHandlers(stores) {
             const needle = text(q.q).trim().toLowerCase();
             const limit = q.limit === undefined || q.limit === "" ? 0 : Number(q.limit);
             if (!Number.isInteger(limit) || limit < 0 || limit > MAX_OPTIONS)
-                return failure(400, say(request, `invalid limit: ${q.limit}`, `limit不合法: ${q.limit}`));
+                return failure(400, say(request, `invalid limit: ${q.limit}`, `limit 不合法：${q.limit}`));
             const ids = text(q.ids).trim()
                 ? await Array.fromAsync(
                       text(q.ids).split(","),

@@ -11,16 +11,16 @@ import { fixture } from "../fixtures/ocellus.mjs";
 import { origin } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open, resize }) {
-    // Every list page lays out its controls one way (@docs/internals/console.md, 视觉; @ocellus/design's LedgerLayout marks
-    // each control's place with data-ledger-slot). The header holds, after its title, the search, the asset Graph entry,
+    // Every list page lays out its controls one way（@docs/internals/console.md，视觉；@ocellus/design's LedgerLayout marks
+    // each control's place with data-ledger-slot）。The header holds，after its title，the search，the asset Graph entry，
     // refresh, one other action, the More menu for the rest and create, last; the filter row under it holds the switches on
-    // the left and the dropdown filters (organization first) and a selection's actions on the right. An organization's
-    // section is its root page laid out the same way, less the organization filter (and the networks kind tabs: an
-    // organization's few planes need no filter); a plugin's pane and a graph's header
-    // (GraphHeadRow) keep to the same places. Every control sits in the slot of its kind, and the actions slot shows at most
-    // one control. Each page of the left sidebars (the console's, an organization's, the settings layer's) is in this table,
-    // so a new page has to be added: its slots in reading order ("header | row start | row end", a trailing ? marks a slot
-    // the fixture may leave empty), or null for a page without a list toolbar.
+    // the left and the dropdown filters（organization first）and a selection's actions on the right。An organization's
+    // section is its root page laid out the same way，less the organization filter（and the networks kind tabs: an
+    // organization's few planes need no filter）；a plugin's pane and a graph's header
+    // （GraphHeadRow）keep to the same places。Every control sits in the slot of its kind，and the actions slot shows at most
+    // one control。Each page of the left sidebars（the console's、an organization's、the settings layer's）is in this table，
+    // so a new page has to be added: its slots in reading order（"header | row start | row end"，a trailing ? marks a slot
+    // the fixture may leave empty），or null for a page without a list toolbar。
     const ORG = "/organizations/101";
     const toolbars = {
         "/overview": null,

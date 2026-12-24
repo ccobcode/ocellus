@@ -9,8 +9,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/changes"
 )
 
-// 兄弟持久化包经 ExecContext 与 QueryRowContext 改了登记过的表里的行, 提交之后观察者收到对应的事实 (同一个对象合成一条);
-// 回滚的事务不报; 连接池上的写当场报; 一行也没改的写 (含 RETURNING 没返回行的), 只读的语句与没登记的表都不报.
+// 兄弟持久化包经 ExecContext 与 QueryRowContext 改了登记过的表里的行，提交之后观察者收到对应的事实（同一个对象合成一条）；
+// 回滚的事务不报；连接池上的写当场报；一行也没改的写（含 RETURNING 没返回行的），只读的语句与没登记的表都不报。
 func TestRowsChangedInReportedTablesBecomeFactsOnCommit(t *testing.T) {
 	ctx := context.Background()
 	st := testStore(t)

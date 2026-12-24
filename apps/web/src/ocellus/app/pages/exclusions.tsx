@@ -140,7 +140,7 @@ function toggleExclusion(t: ReturnType<typeof useT>, row: Exclusion) {
     );
 }
 
-/** 排除规则台账; organizationID 为 0 时支持在全局默认与各组织间切换作用域. */
+/** 排除规则台账；organizationID 为 0 时支持在全局默认与各组织间切换作用域。 */
 export function ExclusionsPage({ organizationID: scopedID = 0 }: { organizationID?: number }) {
     const t = useT();
     const sections = useSectionTabs("exclusions", scopedID);

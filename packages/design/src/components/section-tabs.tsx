@@ -10,7 +10,7 @@ export interface SectionTab {
     badge?: { value: number | string; tone: "live" | "warning" | "danger"; hint: string };
 }
 
-/** 页头多页切换导航 (各标签保留独立路由), 传给 PageHeader/LedgerLayout 的 sections. */
+/** 页头多页切换导航（各标签保留独立路由），传给 PageHeader/LedgerLayout 的 sections。 */
 export function SectionTabs({ label, tabs, current }: { label: string; tabs: SectionTab[]; current: string }) {
     return (
         <nav

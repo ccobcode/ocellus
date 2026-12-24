@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Bug 报告: 归类与必填段的校验, 同一个会话里标题相同的只记一条, 新的在前, 归档与恢复, 删除.
+// Bug 报告：归类与必填段的校验，同一个会话里标题相同的只记一条，新的在前，归档与恢复，删除。
 func TestBugReportsValidateDeduplicateListArchiveAndDelete(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	const session = 880088
@@ -44,7 +44,7 @@ func TestBugReportsValidateDeduplicateListArchiveAndDelete(t *testing.T) {
 		t.Fatalf("不同的标题另记一条: %v %v", created, err)
 	}
 
-	// 这个会话的报告: 先待处理的一栏, 再已归档的一栏, 各自新的在前
+	// 这个会话的报告：先待处理的一栏，再已归档的一栏，各自新的在前
 	mine := func() []BugReport {
 		var out []BugReport
 		for _, archived := range []bool{false, true} {
@@ -66,12 +66,12 @@ func TestBugReportsValidateDeduplicateListArchiveAndDelete(t *testing.T) {
 	}
 	ids := []int64{second.ID, first.ID}
 
-	// 分页: 一页一条, 第二页是更早的那条
+	// 分页：一页一条，第二页是更早的那条
 	if page, _ := st.BugReports(ctx, BugReportQuery{Limit: 1, Offset: 1}); len(page) != 1 || page[0].ID != first.ID {
 		t.Fatalf("第二页是更早的一条: %+v", page)
 	}
 
-	// 归档的移到已归档一栏 (计数跟着变), 再归档保留原来的时间, 恢复后回到待处理
+	// 归档的移到已归档一栏（计数跟着变），再归档保留原来的时间，恢复后回到待处理
 	open, archived, err := st.CountBugReports(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +113,7 @@ func TestBugReportsValidateDeduplicateListArchiveAndDelete(t *testing.T) {
 	}
 }
 
-// 用户反馈的报告只要求标题与经过 (经过就是用户的原话); 模型报的仍要求 user_said 与 repro; 报告人只认 model 与 user.
+// 用户反馈的报告只要求标题与经过（经过就是用户的原话）；模型报的仍要求 user_said 与 repro；报告人只认 model 与 user。
 func TestUserBugReportsOnlyNeedATitleAndWhatHappened(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	const session = 880099

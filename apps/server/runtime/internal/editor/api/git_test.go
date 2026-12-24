@@ -23,7 +23,7 @@ func gitIn(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// 源代码管理: 仓库只认工作空间文件夹所在的仓库; 状态, 暂存, 提交, 取消暂存, 差异, 丢弃与切换分支都在那个仓库里做, 写完返回最新状态.
+// 源代码管理：仓库只认工作空间文件夹所在的仓库；状态，暂存，提交，取消暂存，差异，丢弃与切换分支都在那个仓库里做，写完返回最新状态。
 func TestGitRoutesWorkInTheWorkspaceRepository(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
@@ -73,7 +73,7 @@ func TestGitRoutesWorkInTheWorkspaceRepository(t *testing.T) {
 	if w := do(h, "GET", "/workspaces/1/git/diff?"+q+"&path=b.txt&untracked=1", ""); !strings.Contains(w.Body.String(), `+new`) {
 		t.Fatalf("未跟踪文件的差异: %s", w.Body.String())
 	}
-	// 越出仓库的路径 (.., 绝对路径) 直接 400, untracked 的 --no-index 也读不到仓库外文件
+	// 越出仓库的路径（.., 绝对路径）直接 400，untracked 的 --no-index 也读不到仓库外文件
 	for _, p := range []string{"../outside.txt", "/etc/hosts"} {
 		if w := do(h, "GET", "/workspaces/1/git/diff?"+q+"&path="+url.QueryEscape(p)+"&untracked=1", ""); w.Code != 400 {
 			t.Fatalf("越界路径 %q: %d %s", p, w.Code, w.Body)
@@ -136,7 +136,7 @@ func TestGitRoutesWorkInTheWorkspaceRepository(t *testing.T) {
 	}
 }
 
-// 请求里的路径按字面认: 丢弃 app/[id].tsx 只删它, 不当通配符连带 app/i.tsx 与 app/d.tsx; 以 - 开头的文件照常暂存.
+// 请求里的路径按字面认：丢弃 app/[id].tsx 只删它，不当通配符连带 app/i.tsx 与 app/d.tsx；以 - 开头的文件照常暂存。
 func TestGitPathsAreLiteral(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")

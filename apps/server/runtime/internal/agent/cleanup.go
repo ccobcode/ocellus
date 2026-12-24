@@ -18,11 +18,11 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/event"
 )
 
-// 工作空间删除后异步清理会话, 团队与目录 (运行时目录移入回收站); 漏清项由启动时的 reconcileWorkspaces 补齐.
+// 工作空间删除后异步清理会话，团队与目录（运行时目录移入回收站）；漏清项由启动时的 reconcileWorkspaces 补齐。
 
 const cleanupTimeout = 15 * time.Minute
 
-// cleanupState 托管模块级后台协程, Close 时统一取消并等待退出.
+// cleanupState 托管模块级后台协程，Close 时统一取消并等待退出。
 type cleanupState struct {
 	mu     sync.Mutex
 	ctx    context.Context
@@ -31,7 +31,7 @@ type cleanupState struct {
 	wg     sync.WaitGroup
 }
 
-// start 启动带 panic 恢复的后台协程; 已关闭时直接忽略.
+// start 启动带 panic 恢复的后台协程；已关闭时直接忽略。
 func (c *cleanupState) start(fn func(ctx context.Context)) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -68,14 +68,14 @@ func (c *cleanupState) stop(ctx context.Context) {
 	}
 }
 
-// WorkspaceDeleted 记录 workspace.deleted 领域事件并异步清理该工作空间.
+// WorkspaceDeleted 记录 workspace.deleted 领域事件并异步清理该工作空间。
 func (m *Module) WorkspaceDeleted(workspaceID int64) {
 	m.Engine.OnDomainEvent(event.WorkspaceDeleted{WorkspaceID: workspaceID})
 	m.changes.Publish(changes.Fact{Topic: changes.TopicWorkspaces, Workspace: workspaceID})
 	m.cleanup.start(func(ctx context.Context) { m.cleanupOnce(ctx, workspaceID, toTrash(m.binNow())) })
 }
 
-// cleanupOnce 在 cleanupTimeout 内执行单次工作空间清理, 失败仅记日志.
+// cleanupOnce 在 cleanupTimeout 内执行单次工作空间清理，失败仅记日志。
 func (m *Module) cleanupOnce(ctx context.Context, workspaceID int64, discard func(path string) error) {
 	ctx, cancel := context.WithTimeout(ctx, cleanupTimeout)
 	defer cancel()
@@ -84,8 +84,8 @@ func (m *Module) cleanupOnce(ctx context.Context, workspaceID int64, discard fun
 	}
 }
 
-// reconcileWorkspaces 启动时后台核对历史 workspace_id: 存在者清理多余后台 shell 输出, 已删除者移入回收站并清库;
-// 查询失败, Foreign 归属或全部缺失 (库与运行时目录不匹配) 时跳过清理.
+// reconcileWorkspaces 启动时后台核对历史 workspace_id：存在者清理多余后台 shell 输出，已删除者移入回收站并清库；
+// 查询失败，Foreign 归属或全部缺失（库与运行时目录不匹配）时跳过清理。
 func (m *Module) reconcileWorkspaces() {
 	m.cleanup.start(func(ctx context.Context) {
 		ids, err := m.Harness.SessionWorkspaces(ctx)
@@ -144,7 +144,7 @@ func (m *Module) reconcileWorkspaces() {
 
 func (m *Module) binNow() string { return filepath.Join(m.trash, time.Now().Format("20060102-150405")) }
 
-// toTrash 将路径移至回收站 bin/<父目录名>/<名>, 路径不存在视为成功.
+// toTrash 将路径移至回收站 bin/<父目录名>/<名>，路径不存在视为成功。
 func toTrash(bin string) func(path string) error {
 	return func(path string) error {
 		if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
@@ -158,7 +158,7 @@ func toTrash(bin string) func(path string) error {
 	}
 }
 
-// cleanupWorkspace 按序清理顶层会话 (含回收站), 团队与 editor 状态; 任一会话删除失败即中止, 避免数据孤立.
+// cleanupWorkspace 按序清理顶层会话（含回收站），团队与 editor 状态；任一会话删除失败即中止，避免数据孤立。
 func (m *Module) cleanupWorkspace(ctx context.Context, workspaceID int64, discard func(path string) error) error {
 	for {
 		sessions, err := m.Harness.Sessions(ctx, store.ListFilter{WorkspaceID: workspaceID, TopLevel: true, WithDeleted: true, Limit: 500})
@@ -188,7 +188,7 @@ func (m *Module) cleanupWorkspace(ctx context.Context, workspaceID int64, discar
 	return m.checkpoints.Discard(workspaceID, forget)
 }
 
-// pruneCheckpoints 异步回收工作空间检查点仓库的无引用快照 (保留库中仍引用的提交), 同一工作空间串行去重.
+// pruneCheckpoints 异步回收工作空间检查点仓库的无引用快照（保留库中仍引用的提交），同一工作空间串行去重。
 func (m *Module) pruneCheckpoints(workspaceID int64) {
 	m.pruningMu.Lock()
 	defer m.pruningMu.Unlock()

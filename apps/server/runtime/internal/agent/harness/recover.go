@@ -16,19 +16,19 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/backoff"
 )
 
-// Recover 在启动时按序矫正重启前状态: 退役失效会话 -> 续完停止中子树 -> 结束运行中后台 shell -> 自下而上终止执行中与已超时的轮
-// (restart 结束原因同 Claude Code 省略 Stop 事件) -> 恢复挂起定时器并唤醒待处理会话 -> 续完挂起的删除与回收站操作.
-// 调用顺序: 装配 Plugin -> 注册 hook -> Recover -> 开放入口; retired 为 nil 时仅写入只读标记并保留已有标记.
+// Recover 在启动时按序矫正重启前状态：退役失效会话 -> 续完停止中子树 -> 结束运行中后台 shell -> 自下而上终止执行中与已超时的轮
+// （restart 结束原因同 Claude Code 省略 Stop 事件）-> 恢复挂起定时器并唤醒待处理会话 -> 续完挂起的删除与回收站操作。
+// 调用顺序：装配 Plugin -> 注册 hook -> Recover -> 开放入口；retired 为 nil 时仅写入只读标记并保留已有标记。
 func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 	h.holdWakes(true)
 	defer h.holdWakes(false)
 
-	// 1. 同步失效 Role 与 retired 的只读标记并停止活跃子树; 写入失败中止启动.
+	// 1. 同步失效 Role 与 retired 的只读标记并停止活跃子树；写入失败中止启动。
 	if err := h.retireSessions(ctx, retired); err != nil {
 		return err
 	}
 
-	// 2. 同步续完停止中子树, 避免后台重试与步骤 3 并发.
+	// 2. 同步续完停止中子树，避免后台重试与步骤 3 并发。
 	roots, err := h.st.StoppingRoots(ctx)
 	if err != nil {
 		return err
@@ -46,14 +46,14 @@ func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 		}
 	}
 
-	// 后台 shell 位于会话之下须先按 restart 结束; 残留进程在开放入口后异步回收.
+	// 后台 shell 位于会话之下须先按 restart 结束；残留进程在开放入口后异步回收。
 	recovered, err := h.recoverShells(ctx)
 	if err != nil {
 		return err
 	}
 	defer h.reapRecovered(recovered)
 
-	// 3. 自下而上 (最深优先) 结束执行中与已超时挂起轮, 确保子会话事件先于父会话.
+	// 3. 自下而上（最深优先）结束执行中与已超时挂起轮，确保子会话事件先于父会话。
 	running, err := h.st.SessionsByStatus(ctx, session.Running)
 	if err != nil {
 		return err
@@ -83,7 +83,7 @@ func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 		_, _ = h.finishRound(ctx, writeRetry, s, h.directEnd(s, batch, loop.EndTimeout, endErr(loop.EndTimeout)))
 	}
 
-	// 4. 恢复挂起会话的截止定时器并暂存唤醒, 以便检查等待点是否已就绪.
+	// 4. 恢复挂起会话的截止定时器并暂存唤醒，以便检查等待点是否已就绪。
 	suspended, err := h.st.SuspendedSessions(ctx)
 	if err != nil {
 		return err
@@ -100,7 +100,7 @@ func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 		h.mu.Unlock()
 	}
 
-	// 5. 暂存有待处理工作的会话, 在 holdWakes(false) 时统一唤醒.
+	// 5. 暂存有待处理工作的会话，在 holdWakes(false) 时统一唤醒。
 	ids, err := h.st.SessionsWithWork(ctx)
 	if err != nil {
 		return err
@@ -112,7 +112,7 @@ func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 	h.mu.Unlock()
 	h.startScheduler()
 
-	// 6. 续完持久化的删除与移入回收站命令 (见 store.MarkRemoval).
+	// 6. 续完持久化的删除与移入回收站命令（见 store.MarkRemoval）。
 	removals, err := h.st.PendingRemovals(ctx)
 	if err != nil {
 		return err
@@ -129,8 +129,8 @@ func (h *Harness) Recover(ctx context.Context, retired Retired) error {
 	return nil
 }
 
-// retireSessions 同步失效会话的只读标记 (retired 非 nil 时清除已恢复定义的标记) 并停止其活跃子树.
-// 会话行只读标记为后续拒绝输入的唯一依据.
+// retireSessions 同步失效会话的只读标记（retired 非 nil 时清除已恢复定义的标记）并停止其活跃子树。
+// 会话行只读标记为后续拒绝输入的唯一依据。
 func (h *Harness) retireSessions(ctx context.Context, retired Retired) error {
 	all, err := h.st.AllRoles(ctx)
 	if err != nil {
@@ -167,12 +167,12 @@ func (h *Harness) retireSessions(ctx context.Context, retired Retired) error {
 	return nil
 }
 
-// RetireSessions 用于动态卸载插件后的运行时退役; 调用方须先更新 Catalog, 过程正常唤醒等待中的父会话.
+// RetireSessions 用于动态卸载插件后的运行时退役；调用方须先更新 Catalog，过程正常唤醒等待中的父会话。
 func (h *Harness) RetireSessions(ctx context.Context, retired Retired) error {
 	return h.retireSessions(ctx, retired)
 }
 
-// holdWakes 在矫正期间暂存唤醒, 避免父会话先于子会话完成矫正而启动.
+// holdWakes 在矫正期间暂存唤醒，避免父会话先于子会话完成矫正而启动。
 func (h *Harness) holdWakes(on bool) {
 	h.mu.Lock()
 	if on {
@@ -192,7 +192,7 @@ func (h *Harness) holdWakes(on bool) {
 	}
 }
 
-// terminateLeaf 终止重启遗留的叶子执行轮, 同事务补齐悬空工具调用结果并按 writeRetry 重试.
+// terminateLeaf 终止重启遗留的叶子执行轮，同事务补齐悬空工具调用结果并按 writeRetry 重试。
 func (h *Harness) terminateLeaf(ctx context.Context, s *session.Session, reason loop.EndReason) {
 	why := whyRestart
 	if reason == loop.EndTimeout {

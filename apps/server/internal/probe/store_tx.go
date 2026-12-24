@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
-// holder 校验探针租约归属 ($2 为执行节点 ID).
+// holder 校验探针租约归属（$2 为执行节点 ID）。
 const holder = `node_id = $2 AND $2 > 0`
 
 var returningProbe = strings.ReplaceAll(probeCols, "p.", "")
@@ -108,7 +108,7 @@ func lockHeldTx(ctx context.Context, tx *journal.Tx, executor, id int64) (Probe,
 	return p, err
 }
 
-// setPlanTx 更新探针选路字段; requeue 为 true 时清空执行节点与租约, 退回队列并退还尝试次数.
+// setPlanTx 更新探针选路字段；requeue 为 true 时清空执行节点与租约，退回队列并退还尝试次数。
 func setPlanTx(ctx context.Context, tx *journal.Tx, id int64, plan RoutePlan, requeue bool, reason string) error {
 	raw := routeJSON(plan.Route)
 	var gen sql.NullInt64
@@ -169,7 +169,7 @@ func routeJSON(route json.RawMessage) string {
 	return string(route)
 }
 
-// samePoints 按解析后的结构比较路线 JSON, 屏蔽 jsonb 与 Go 序列化的键序差异.
+// samePoints 按解析后的结构比较路线 JSON，屏蔽 jsonb 与 Go 序列化的键序差异。
 func samePoints(a, b json.RawMessage) bool {
 	var x, y any
 	return json.Unmarshal([]byte(routeJSON(a)), &x) == nil && json.Unmarshal([]byte(routeJSON(b)), &y) == nil && reflect.DeepEqual(x, y)

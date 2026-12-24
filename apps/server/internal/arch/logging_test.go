@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// 非测试代码日志一律经 log/slog 输出结构化英文消息, 不引用标准库 log.
+// 非测试代码日志一律经 log/slog 输出结构化英文消息，不引用标准库 log。
 func TestCodeLogsThroughSlog(t *testing.T) {
 	root := filepath.Join("..", "..")
 	fset := token.NewFileSet()

@@ -1,4 +1,4 @@
-// Motive 原生目标的工作空间路由: 目标的生命周期与跨团队委托都在 Motive 里.
+// Motive 原生目标的工作空间路由：目标的生命周期与跨团队委托都在 Motive 里。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { routeHandlers } from "../src/api.js";

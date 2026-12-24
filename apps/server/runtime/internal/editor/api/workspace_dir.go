@@ -13,17 +13,17 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// workspaceDirectory 描述工作空间目录状态; Chosen 表示用户自选目录, Exists 表示默认目录当前存在.
+// workspaceDirectory 描述工作空间目录状态；Chosen 表示用户自选目录，Exists 表示默认目录当前存在。
 type workspaceDirectory struct {
 	Path    string   `json:"path"`
-	Ocellus string   `json:"ocellus,omitempty"` // 工作空间数据目录 (workspaces/<id>/), 存放附件与后台命令输出
+	Ocellus string   `json:"ocellus,omitempty"` // 工作空间数据目录（workspaces/<id>/），存放附件与后台命令输出
 	Home    string   `json:"home,omitempty"`
 	Paths   []string `json:"paths"`
 	Chosen  bool     `json:"chosen"`
 	Exists  bool     `json:"exists"`
 }
 
-// initializeWorkspaceDirectory 初始化工作空间目录, 与文件写入共用入口且不触发沙箱启动.
+// initializeWorkspaceDirectory 初始化工作空间目录，与文件写入共用入口且不触发沙箱启动。
 func (h *Handler) initializeWorkspaceDirectory(w http.ResponseWriter, r *http.Request) {
 	if _, _, good := h.root(w, r, true); !good {
 		return
@@ -41,7 +41,7 @@ func (h *Handler) getWorkspaceDirectory(w http.ResponseWriter, r *http.Request) 
 	httpx.OK(w, workspaceDirectory{Path: paths[0], Ocellus: h.Workspace.OcellusPath(id, ""), Home: home, Paths: paths, Chosen: chosen, Exists: exists})
 }
 
-// setWorkspaceDirectory 更新工作空间目录列表 (首个为默认), 活跃时返回 409.
+// setWorkspaceDirectory 更新工作空间目录列表（首个为默认），活跃时返回 409。
 func (h *Handler) setWorkspaceDirectory(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Paths []string `json:"paths"`
@@ -64,7 +64,7 @@ func (h *Handler) setWorkspaceDirectory(w http.ResponseWriter, r *http.Request) 
 	httpx.OK(w, workspaceDirectory{Path: paths[0], Paths: paths, Chosen: true, Exists: true})
 }
 
-// checkDirectory 预检候选目录并返回规范化路径.
+// checkDirectory 预检候选目录并返回规范化路径。
 func (h *Handler) checkDirectory(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Paths []string `json:"paths"`
@@ -88,7 +88,7 @@ func (h *Handler) checkDirectory(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, workspaceDirectory{Path: paths[0], Paths: paths, Chosen: true, Exists: true})
 }
 
-// directoryListing 为宿主机目录选择器的列表视图 (按 Prefix 过滤子目录, 校验 Target 可用性及原因).
+// directoryListing 为宿主机目录选择器的列表视图（按 Prefix 过滤子目录，校验 Target 可用性及原因）。
 type directoryListing struct {
 	Path       string         `json:"path"`
 	Parent     string         `json:"parent"`
@@ -106,7 +106,7 @@ type dirEntry struct {
 	Path string `json:"path"`
 }
 
-// listDirectories 只读列举宿主机目录用于工作空间选目录, 缺省为主目录.
+// listDirectories 只读列举宿主机目录用于工作空间选目录，缺省为主目录。
 func (h *Handler) listDirectories(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimSpace(r.URL.Query().Get("path"))
 	if path == "" {

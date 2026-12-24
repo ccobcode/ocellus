@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Windows 缺乏 openat/O_NOFOLLOW, 遍历与写入统一经 os.Root 并在逐段 Lstat 时拒绝符号链接与目录联接; 无法获取硬链接数 (linkCount 恒为 0).
+// Windows 缺乏 openat/O_NOFOLLOW、遍历与写入统一经 os.Root 并在逐段 Lstat 时拒绝符号链接与目录联接；无法获取硬链接数（linkCount 恒为 0）。
 
 const (
 	oNonblock  = 0
@@ -27,7 +27,7 @@ type dirHandle struct {
 	name string
 }
 
-// checkName 约束 name 为单个路径分量, 禁止路径分隔符, ".." 与 ":" (盘符及 NTFS 数据流).
+// checkName 约束 name 为单个路径分量，禁止路径分隔符，".." 与 ":"（盘符及 NTFS 数据流）。
 func checkName(name string) error {
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\:`) {
 		return invalidf("not a single path component: %q", name)
@@ -99,7 +99,7 @@ func (d *dirHandle) openRegular(name string) (*os.File, fs.FileInfo, error) {
 	return f, st, nil
 }
 
-// checkParents 逐段 Lstat 校验父目录 (拒绝符号链接与目录联接), create 为真时补建缺失目录.
+// checkParents 逐段 Lstat 校验父目录（拒绝符号链接与目录联接），create 为真时补建缺失目录。
 func checkParents(rt *os.Root, p string, create bool) error {
 	parts := strings.Split(p, "/")
 	cur := "."

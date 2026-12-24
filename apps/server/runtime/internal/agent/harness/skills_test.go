@@ -26,7 +26,7 @@ import (
 type skillCatalog struct {
 	testCatalog
 	skills []skill.Skill
-	// project 是各工作空间里项目一级的 Skill, 同名时盖过 skills 里的 (同 plugin.Catalog).
+	// project 是各工作空间里项目一级的 Skill，同名时盖过 skills 里的（同 plugin.Catalog）。
 	project map[int64][]skill.Skill
 }
 
@@ -72,7 +72,7 @@ func newSkillEnvCfg(t *testing.T, db *sql.DB, m ModelPort, cfg Config, skills []
 	return newProjectSkillEnv(t, db, m, cfg, skills, nil, roles...)
 }
 
-// newProjectSkillEnv 同 newSkillEnvCfg, 另给各工作空间里项目一级的 Skill.
+// newProjectSkillEnv 同 newSkillEnvCfg，另给各工作空间里项目一级的 Skill。
 func newProjectSkillEnv(t *testing.T, db *sql.DB, m ModelPort, cfg Config, skills []skill.Skill, project map[int64][]skill.Skill, roles ...*role.Role) *env {
 	t.Helper()
 	st, err := store.Open(context.Background(), db)
@@ -91,7 +91,7 @@ func newProjectSkillEnv(t *testing.T, db *sql.DB, m ModelPort, cfg Config, skill
 	return &env{h: h, st: st}
 }
 
-// runRound 用输入 "go" 建一个 Role 的会话, 等它跑完第一轮.
+// runRound 用输入 "go" 建一个 Role 的会话，等它跑完第一轮。
 func runRound(t *testing.T, e *env, role string) *session.Session {
 	t.Helper()
 	s, err := e.h.CreateSession(context.Background(), CreateParams{WorkspaceID: 1, Role: role, Input: "go"})
@@ -111,7 +111,7 @@ func lastToolOutput(req loop.Request) string {
 	return ""
 }
 
-// lastAttached 是请求最后一条消息里附在工具结果后面的文字 (按调用的 id).
+// lastAttached 是请求最后一条消息里附在工具结果后面的文字（按调用的 id）。
 func lastAttached(req loop.Request) map[string]string {
 	out := map[string]string{}
 	for _, p := range req.Messages[len(req.Messages)-1].Parts {
@@ -122,7 +122,7 @@ func lastAttached(req loop.Request) map[string]string {
 	return out
 }
 
-// 系统提示只放清单, 全文要经 Skill 工具取; 看不到的 Skill 不在清单里, 也取不到.
+// 系统提示只放清单，全文要经 Skill 工具取；看不到的 Skill 不在清单里，也取不到。
 func TestSkillListAndToolFollowWhatTheRoleSees(t *testing.T) {
 	db := openDB(t)
 	var system, listing string
@@ -156,33 +156,33 @@ func TestSkillListAndToolFollowWhatTheRoleSees(t *testing.T) {
 	e := newSkillEnv(t, db, m, skills, chat)
 	s := runRound(t, e, "chat")
 
-	// Skill 清单是上下文开头的 skill-listing 领域 (不在系统提示里), 只列这个 Role 看得到的, 不带全文.
+	// Skill 清单是上下文开头的 skill-listing 领域（不在系统提示里），只列这个 Role 看得到的，不带全文。
 	if !strings.Contains(listing, "- p:listed: 描述 listed") || strings.Contains(listing, "p:hidden") || strings.Contains(listing, "全文 listed") || strings.Contains(system, "p:listed") {
 		t.Errorf("系统提示 = %q, Skill 清单 = %q", system, listing)
 	}
 	if !slices.Contains(tools, "Skill") {
 		t.Errorf("看得到 Skill 的 Role 要自动带上工具: %v", tools)
 	}
-	// 全文不是工具结果, 附在结果后面; 报错是普通的工具结果, 不附内容; 账本上已经有同一份全文时只回一句已加载.
+	// 全文不是工具结果，附在结果后面；报错是普通的工具结果，不附内容；账本上已经有同一份全文时只回一句已加载。
 	if len(outputs) != 3 || strings.Contains(outputs[0], "全文 listed") || !strings.Contains(outputs[1], "Unknown skill") || outputs[2] != "p:listed is already loaded above; instructions unchanged." {
 		t.Errorf("工具结果 = %q", outputs)
 	}
 	if len(attached) != 3 || attached[0]["c1"] != "全文 listed" || len(attached[1]) != 0 || len(attached[2]) != 0 {
 		t.Errorf("附着的内容 = %q", attached)
 	}
-	// 取错名字时报错要列出可用 Skill (只列这个 Role 看得到的), 模型能照着改.
+	// 取错名字时报错要列出可用 Skill（只列这个 Role 看得到的），模型能照着改。
 	if _, list, ok := strings.Cut(outputs[1], "Available skills: "); !ok || !strings.Contains(list, "p:listed") || !strings.Contains(list, "p:guide") || strings.Contains(list, "p:hidden") {
 		t.Errorf("报错应列出可用 Skill: %q", outputs[1])
 	}
 
-	// 压缩后只放回附上了全文的: 名字不对的与没加载过的不算.
+	// 压缩后只放回附上了全文的：名字不对的与没加载过的不算。
 	if got := e.h.loadedSkillsText(s.ID, 200_000); !strings.Contains(got, "全文 listed") || strings.Contains(got, "p:hidden") || strings.Contains(got, "p:guide") {
 		t.Errorf("放回的内容 = %q", got)
 	}
 }
 
-// 项目一级的 Skill 按会话的工作空间取: 只进那个工作空间里会话的清单, Skill 工具与 /名字 也只认那里的, 同名时盖过全局一级的.
-// 交给模型的全文前写明它在工作空间目录里的目录 (绝对路径), 参考文件用 Read 读; 全局一级的写它在运行时目录里的目录. 参数同 /名字 一样代入.
+// 项目一级的 Skill 按会话的工作空间取：只进那个工作空间里会话的清单，Skill 工具与 /名字 也只认那里的，同名时盖过全局一级的。
+// 交给模型的全文前写明它在工作空间目录里的目录（绝对路径），参考文件用 Read 读；全局一级的写它在运行时目录里的目录。参数同 /名字 一样代入。
 func TestProjectSkillsFollowTheSessionsWorkspace(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -236,7 +236,7 @@ func TestProjectSkillsFollowTheSessionsWorkspace(t *testing.T) {
 		ids[in.text] = s.ID
 	}
 
-	// 调用记录写着加载的是哪一级: 工作空间 1 里是项目一级的, 工作空间 2 里是全局一级的
+	// 调用记录写着加载的是哪一级：工作空间 1 里是项目一级的，工作空间 2 里是全局一级的
 	rows, err := db.Query(`SELECT skill || '/' || skill_scope || '/' || workspace_id FROM agent_tool_calls WHERE tool = 'Skill' ORDER BY id`)
 	if err != nil {
 		t.Fatal(err)
@@ -253,8 +253,8 @@ func TestProjectSkillsFollowTheSessionsWorkspace(t *testing.T) {
 		t.Errorf("调用记录里的作用领域: %s", got)
 	}
 
-	// 调用统计按作用领域分开数, 项目一级的再按工作空间: 限定了工作空间 (或会话, 取它的工作空间) 时对照那里的项目一级 Skill, 被它盖过的全局一级的
-	// 在那里看不到; 不限定时对照范围里涉及的每个工作空间, 全局一级的只数没被盖过的工作空间里的会话.
+	// 调用统计按作用领域分开数，项目一级的再按工作空间：限定了工作空间（或会话，取它的工作空间）时对照那里的项目一级 Skill，被它盖过的全局一级的
+	// 在那里看不到；不限定时对照范围里涉及的每个工作空间，全局一级的只数没被盖过的工作空间里的会话。
 	type row struct {
 		registered     bool
 		calls, offered int
@@ -264,7 +264,7 @@ func TestProjectSkillsFollowTheSessionsWorkspace(t *testing.T) {
 		q    ToolCallQuery
 		want map[string]row
 	}{
-		// 会话从用量与调用记录里数: 只用了 /deploy 的会话没有用量 (假模型不报) 也没有调用, 不算
+		// 会话从用量与调用记录里数：只用了 /deploy 的会话没有用量（假模型不报）也没有调用，不算
 		{ToolCallQuery{From: time.Unix(0, 0), WorkspaceID: 1}, map[string]row{
 			"deploy/project/1":  {true, 2, 1, "chat"},
 			"runbook/project/1": {true, 0, 1, "chat"},
@@ -304,7 +304,7 @@ func TestProjectSkillsFollowTheSessionsWorkspace(t *testing.T) {
 			t.Errorf("每行带 scope, 项目一级的带 workspace_id: %s", raw)
 		}
 	}
-	// 工作空间 1 删了项目一级的 deploy: 它的调用仍记在那一行, 算不存在; 全局一级的 deploy 在工作空间 1 里不再被盖过
+	// 工作空间 1 删了项目一级的 deploy：它的调用仍记在那一行，算不存在；全局一级的 deploy 在工作空间 1 里不再被盖过
 	projects[1] = slices.DeleteFunc(slices.Clone(project), func(s skill.Skill) bool { return s.Name == "deploy" })
 	report, err = e.h.ToolCallReport(ctx, ToolCallQuery{From: time.Unix(0, 0)})
 	if err != nil {
@@ -343,7 +343,7 @@ func TestProjectSkillsFollowTheSessionsWorkspace(t *testing.T) {
 	}
 }
 
-// 全文附在这一批全部工具结果的后面, 不受工具输出上限约束; 被 PreToolUse 拒绝的加载没有附上全文, 压缩后也不放回.
+// 全文附在这一批全部工具结果的后面，不受工具输出上限约束；被 PreToolUse 拒绝的加载没有附上全文，压缩后也不放回。
 func TestSkillBodyIsAttachedAfterTheBatchResults(t *testing.T) {
 	db := openDB(t)
 	var last loop.Message
@@ -388,7 +388,7 @@ func TestSkillBodyIsAttachedAfterTheBatchResults(t *testing.T) {
 	}
 }
 
-// 同 Claude Code: 上下文里已经有一样的全文时, 再加载只回一句; 压缩后放回的完整一份也算, 放回时截断了的不算, 照常附上全文.
+// 同 Claude Code：上下文里已经有一样的全文时，再加载只回一句；压缩后放回的完整一份也算，放回时截断了的不算，照常附上全文。
 func TestReloadingASkillAlreadyInContextOnlyNotes(t *testing.T) {
 	db := openDB(t)
 	type seen struct {
@@ -437,7 +437,7 @@ func TestReloadingASkillAlreadyInContextOnlyNotes(t *testing.T) {
 	}
 }
 
-// 压缩后放回的是加载时附上的那份, 不是磁盘上的当前版本.
+// 压缩后放回的是加载时附上的那份，不是磁盘上的当前版本。
 func TestReattachedSkillIsTheContentAsLoaded(t *testing.T) {
 	db := openDB(t)
 	var n atomic.Int32
@@ -457,7 +457,7 @@ func TestReattachedSkillIsTheContentAsLoaded(t *testing.T) {
 	}
 }
 
-// 和挂起的调用同一批加载的 Skill: 全文随批次落库, 续跑写结果时照样附上.
+// 和挂起的调用同一批加载的 Skill：全文随批次落库，续跑写结果时照样附上。
 func TestSkillLoadedInASuspendedBatchKeepsItsBody(t *testing.T) {
 	db := openDB(t)
 	var last loop.Message
@@ -508,7 +508,7 @@ func TestRoleWithoutSkillsHasNeitherListNorTool(t *testing.T) {
 	}
 }
 
-// 连续压缩两次, 每次之后加载过的 Skill 都回到上下文: 第二次只能从压缩之前的历史里读到调用.
+// 连续压缩两次，每次之后加载过的 Skill 都回到上下文：第二次只能从压缩之前的历史里读到调用。
 func TestLoadedSkillComesBackAfterEveryCompaction(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -573,7 +573,7 @@ func TestReattachedSkillsStayWithinBudget(t *testing.T) {
 	}}
 	skills := testSkills(t, true, map[string]string{
 		"small": "短",
-		"big":   strings.Repeat("中", 6000),   // 18000 字节, 超过单个上限
+		"big":   strings.Repeat("中", 6000),   // 18000 字节，超过单个上限
 		"huge":  strings.Repeat("x", 15_000), // 刚好是单个上限
 	})
 	r := &role.Role{Name: "chat"}
@@ -595,7 +595,7 @@ func TestReattachedSkillsStayWithinBudget(t *testing.T) {
 		t.Error("截断不能切开一个字符")
 	}
 
-	// 窗口的四分之一只够放下最近的一个: 总量受窗口限制, 放不下的列出名字.
+	// 窗口的四分之一只够放下最近的一个：总量受窗口限制，放不下的列出名字。
 	tight := e.h.loadedSkillsText(s.ID, 20_000)
 	if !strings.Contains(tight, "### Skill: p:huge\n") || strings.Contains(tight, "### Skill: p:big\n") {
 		t.Fatalf("窗口小时放回太多: %.80q", tight)
@@ -605,7 +605,7 @@ func TestReattachedSkillsStayWithinBudget(t *testing.T) {
 	}
 }
 
-// 用户用 /名字 调用 Skill, 同 Claude Code: 输入换成命令标签, 后面紧跟全文 (参数代入 $ARGUMENTS); 不是 Skill 的 /xxx 原样交给模型; 压缩后放回.
+// 用户用 /名字 调用 Skill，同 Claude Code：输入换成命令标签，后面紧跟全文（参数代入 $ARGUMENTS）；不是 Skill 的 /xxx 原样交给模型；压缩后放回。
 func TestSlashSkillAttachesTheBodyWithArguments(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex

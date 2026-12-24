@@ -15,8 +15,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 失败现场捕获: guarded 将 recorder 写入 ctx, captureTransport 记录各次尝试往来,
-// 仅在最终失败时读取请求体并拼装 loop.FailedRequest.
+// 失败现场捕获：guarded 将 recorder 写入 ctx，captureTransport 记录各次尝试往来，
+// 仅在最终失败时读取请求体并拼装 loop.FailedRequest。
 
 const (
 	keepMessages    = 2        // 请求体保留的末尾消息数
@@ -25,7 +25,7 @@ const (
 
 type recorderKey struct{}
 
-// recorder 保存单次模型调用 (含重试) 最近一次尝试的 HTTP 往来.
+// recorder 保存单次模型调用（含重试）最近一次尝试的 HTTP 往来。
 type recorder struct {
 	mu   sync.Mutex
 	last *exchange
@@ -46,14 +46,14 @@ func withRecorder(ctx context.Context, r *recorder) context.Context {
 	return context.WithValue(ctx, recorderKey{}, r)
 }
 
-// reset 在每次尝试前清空上次往来, 避免未发出请求的失败误用上一次现场.
+// reset 在每次尝试前清空上次往来，避免未发出请求的失败误用上一次现场。
 func (r *recorder) reset() {
 	r.mu.Lock()
 	r.last = nil
 	r.mu.Unlock()
 }
 
-// response 返回最近一次尝试的状态码与响应头 (r 为 nil 或未收到响应时返回零值).
+// response 返回最近一次尝试的状态码与响应头（r 为 nil 或未收到响应时返回零值）。
 func (r *recorder) response() (int, http.Header) {
 	if r == nil {
 		return 0, nil
@@ -66,7 +66,7 @@ func (r *recorder) response() (int, http.Header) {
 	return r.last.status, r.last.header
 }
 
-// fill 将最近一次尝试的去敏往来写入 fr.
+// fill 将最近一次尝试的去敏往来写入 fr。
 func (r *recorder) fill(fr *loop.FailedRequest) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -97,7 +97,7 @@ func (r *recorder) fill(fr *loop.FailedRequest) {
 	fr.ResponseSize = x.size
 }
 
-// captureTransport 在 ctx 含 recorder 时记录 HTTP 往来, 否则直接转发.
+// captureTransport 在 ctx 含 recorder 时记录 HTTP 往来，否则直接转发。
 type captureTransport struct {
 	base http.RoundTripper
 }
@@ -115,7 +115,7 @@ func (t captureTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			return nil, err
 		}
 		x.body = body
-		req = req.WithContext(req.Context()) // 浅拷贝请求, 避免修改调用方实例
+		req = req.WithContext(req.Context()) // 浅拷贝请求，避免修改调用方实例
 		req.Body = io.NopCloser(bytes.NewReader(body))
 	}
 	rec.mu.Lock()
@@ -132,7 +132,7 @@ func (t captureTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-// tailBody 在流式读取响应时滚动保留末尾字节.
+// tailBody 在流式读取响应时滚动保留末尾字节。
 type tailBody struct {
 	rc  io.ReadCloser
 	rec *recorder
@@ -155,7 +155,7 @@ func (b *tailBody) Read(p []byte) (int, error) {
 
 func (b *tailBody) Close() error { return b.rc.Close() }
 
-// keepLastMessages 截断请求体 messages 至末尾 keepMessages 条 (OpenAI 首条为 tool 时向前补齐对应 assistant 消息), 解析失败时原样返回.
+// keepLastMessages 截断请求体 messages 至末尾 keepMessages 条（OpenAI 首条为 tool 时向前补齐对应 assistant 消息），解析失败时原样返回。
 func keepLastMessages(body []byte) ([]byte, int) {
 	var top map[string]json.RawMessage
 	if json.Unmarshal(body, &top) != nil {
@@ -182,10 +182,10 @@ func keepLastMessages(body []byte) ([]byte, int) {
 	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), start
 }
 
-// inlineMedia 匹配 Anthropic base64 data 与 OpenAI data URL 中的内嵌媒体.
+// inlineMedia 匹配 Anthropic base64 data 与 OpenAI data URL 中的内嵌媒体。
 var inlineMedia = regexp.MustCompile(`("data"\s*:\s*"|"(?:url|file_data)"\s*:\s*"data:[^;"]+;base64,)[A-Za-z0-9+/=]{256,}`)
 
-// stripMedia 将内嵌媒体 base64 替换为占位符.
+// stripMedia 将内嵌媒体 base64 替换为占位符。
 func stripMedia(body []byte) []byte {
 	return inlineMedia.ReplaceAll(body, []byte(`${1}(omitted)`))
 }
@@ -206,7 +206,7 @@ func messageRole(m json.RawMessage) string {
 	return v.Role
 }
 
-// credentialName 报告请求头或查询参数名是否属于凭据字段.
+// credentialName 报告请求头或查询参数名是否属于凭据字段。
 func credentialName(name string) bool {
 	n := strings.ToLower(name)
 	if n == "cookie" || strings.Contains(n, "auth") {
@@ -230,7 +230,7 @@ func headerMap(h http.Header, drop func(string) bool) map[string]string {
 	return out
 }
 
-// cleanURL 移除 URL 用户信息并将凭据类查询参数值替换为 REDACTED.
+// cleanURL 移除 URL 用户信息并将凭据类查询参数值替换为 REDACTED。
 func cleanURL(u *url.URL) string {
 	if u == nil {
 		return ""

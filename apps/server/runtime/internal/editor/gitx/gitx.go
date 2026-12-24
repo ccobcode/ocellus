@@ -1,5 +1,5 @@
-// Package gitx 在工作空间执行环境中运行 git 并解析状态, 分支与差异.
-// 命令以 git -C <repo> 执行, 禁用凭据提示与外部 diff, 使用 LC_ALL=C 与 GIT_LITERAL_PATHSPECS=1.
+// Package gitx 在工作空间执行环境中运行 git 并解析状态，分支与差异。
+// 命令以 git -C <repo> 执行，禁用凭据提示与外部 diff，使用 LC_ALL=C 与 GIT_LITERAL_PATHSPECS=1。
 package gitx
 
 import (
@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// Exec 在工作空间执行环境中运行命令 (沙箱模式为 Box.Exec, 无沙箱时为 sandbox.Host).
+// Exec 在工作空间执行环境中运行命令（沙箱模式为 Box.Exec，无沙箱时为 sandbox.Host）。
 type Exec func(ctx context.Context, c sandbox.Cmd) (sandbox.Output, error)
 
 var ErrUnavailable = errors.New("git is not installed")
@@ -52,7 +52,7 @@ func Run(ctx context.Context, x Exec, dir string, timeout time.Duration, args ..
 	return run(ctx, x, dir, timeout, false, nil, args...)
 }
 
-// run 执行 git 命令; exit1 为真时将退出码 1 视为成功 (供 git diff --no-index 使用).
+// run 执行 git 命令；exit1 为真时将退出码 1 视为成功（供 git diff --no-index 使用）。
 func run(ctx context.Context, x Exec, dir string, timeout time.Duration, exit1 bool, stdin io.Reader, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -77,7 +77,7 @@ func run(ctx context.Context, x Exec, dir string, timeout time.Duration, exit1 b
 	return nil, &Error{Args: args, Message: msg}
 }
 
-// Toplevel 返回 dir 所在仓库根, 优先保留 dir 自身路径拼写 (经 --show-cdup 推导并用 os.SameFile 校验) 以兼容大小写不敏感路径与符号链接.
+// Toplevel 返回 dir 所在仓库根，优先保留 dir 自身路径拼写（经 --show-cdup 推导并用 os.SameFile 校验）以兼容大小写不敏感路径与符号链接。
 func Toplevel(ctx context.Context, x Exec, dir string) (string, error) {
 	out, err := Run(ctx, x, dir, LocalTimeout, "rev-parse", "--show-toplevel", "--show-cdup")
 	if err != nil {
@@ -98,14 +98,14 @@ func Toplevel(ctx context.Context, x Exec, dir string) (string, error) {
 	return root, nil
 }
 
-// Change 表示单个变更文件: Path 为相对仓库根的斜杠路径, Status 为单字母状态码, Orig 为重命名或复制源路径.
+// Change 表示单个变更文件：Path 为相对仓库根的斜杠路径，Status 为单字母状态码，Orig 为重命名或复制源路径。
 type Change struct {
 	Path   string `json:"path"`
 	Status string `json:"status"`
 	Orig   string `json:"orig,omitempty"`
 }
 
-// Status 为仓库状态快照; Ignored 中的被忽略目录以 "/" 结尾且不展开.
+// Status 为仓库状态快照；Ignored 中的被忽略目录以 "/" 结尾且不展开。
 type Status struct {
 	Branch    string   `json:"branch"`
 	Detached  bool     `json:"detached"`
@@ -119,7 +119,7 @@ type Status struct {
 	Ignored   []string `json:"ignored"`
 }
 
-// ReadStatus 经 --porcelain=v2 -z --ignored=matching 读取仓库状态 (被忽略目录仅报目录自身).
+// ReadStatus 经 --porcelain=v2 -z --ignored=matching 读取仓库状态（被忽略目录仅报目录自身）。
 func ReadStatus(ctx context.Context, x Exec, root string) (*Status, error) {
 	out, err := Run(ctx, x, root, LocalTimeout, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--ignored=matching")
 	if err != nil {
@@ -151,7 +151,7 @@ func ParseStatus(out []byte) *Status {
 				}
 			}
 		case strings.HasPrefix(e, "1 "), strings.HasPrefix(e, "2 "):
-			// 1 XY sub mH mI mW hH hI path; 2 XY sub mH mI mW hH hI Xscore path, 下项为源路径
+			// 1 XY sub mH mI mW hH hI path；2 XY sub mH mI mW hH hI Xscore path，下项为源路径
 			fields := strings.SplitN(e, " ", map[byte]int{'1': 9, '2': 10}[e[0]])
 			if len(fields) < 9 {
 				continue
@@ -188,7 +188,7 @@ func ParseStatus(out []byte) *Status {
 	return s
 }
 
-// Diff 返回文件统一差异 (禁用外部 diff 程序以保证格式稳定), 超过 MaxDiff 时截断并设 truncated=true.
+// Diff 返回文件统一差异（禁用外部 diff 程序以保证格式稳定），超过 MaxDiff 时截断并设 truncated=true。
 func Diff(ctx context.Context, x Exec, root, path string, staged, untracked bool) (diff string, truncated bool, err error) {
 	var out []byte
 	switch {
@@ -208,7 +208,7 @@ func Diff(ctx context.Context, x Exec, root, path string, staged, untracked bool
 	return string(out), false, nil
 }
 
-// Branches 返回本地分支列表, 当前分支排首位.
+// Branches 返回本地分支列表，当前分支排首位。
 func Branches(ctx context.Context, x Exec, root string) ([]string, error) {
 	out, err := Run(ctx, x, root, LocalTimeout, "for-each-ref", "--format=%(HEAD)%(refname:short)", "--sort=-committerdate", "refs/heads")
 	if err != nil {

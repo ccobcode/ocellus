@@ -5,14 +5,14 @@ import (
 	"time"
 )
 
-// Checkpoint 记录一轮开始时工作空间影子仓库的提交快照.
+// Checkpoint 记录一轮开始时工作空间影子仓库的提交快照。
 type Checkpoint struct {
 	Seq       int       `json:"seq"`
 	Commit    string    `json:"commit"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// RecordCheckpoint 按 (session_id, seq) 幂等记录检查点.
+// RecordCheckpoint 按（session_id、seq）幂等记录检查点。
 func (s *Store) RecordCheckpoint(ctx context.Context, sessionID int64, seq int, commit string) error {
 	_, err := s.q.ExecContext(ctx, `INSERT INTO agent_checkpoints (session_id, seq, commit_hash) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, sessionID, seq, commit)
 	return err
@@ -27,14 +27,14 @@ func (s *Store) Checkpoints(ctx context.Context, sessionID int64) ([]Checkpoint,
 	})
 }
 
-// CheckpointCommits 返回工作空间全部会话 (含回收站) 检查点引用的去重提交哈希.
+// CheckpointCommits 返回工作空间全部会话（含回收站）检查点引用的去重提交哈希。
 func (s *Store) CheckpointCommits(ctx context.Context, workspaceID int64) ([]string, error) {
 	rows, err := s.q.QueryContext(ctx, `
 SELECT DISTINCT c.commit_hash FROM agent_checkpoints c JOIN agent_sessions s ON s.id = c.session_id WHERE s.workspace_id=$1`, workspaceID)
 	return Collect([]string{}, rows, err, ScanValue[string])
 }
 
-// WorkspaceBusy 检查工作空间是否存在运行中会话或后台 shell.
+// WorkspaceBusy 检查工作空间是否存在运行中会话或后台 shell。
 func (s *Store) WorkspaceBusy(ctx context.Context, workspaceID int64) (bool, error) {
 	var busy bool
 	err := s.q.QueryRowContext(ctx, `
@@ -43,7 +43,7 @@ SELECT EXISTS (SELECT 1 FROM agent_sessions WHERE workspace_id=$1 AND status='ru
 	return busy, err
 }
 
-// CopyHistory 复制会话 from 中 seq < before 的消息, 检查点及对应 agent_rounds 至会话 to (未结束轮按末条消息时间以 stop 封口), 并复制失败记录.
+// CopyHistory 复制会话 from 中 seq < before 的消息，检查点及对应 agent_rounds 至会话 to（未结束轮按末条消息时间以 stop 封口），并复制失败记录。
 func (s *Store) CopyHistory(ctx context.Context, from, to int64, before int) (int, error) {
 	res, err := s.q.ExecContext(ctx, `
 INSERT INTO agent_messages (session_id, seq, round, role, kind, parts, meta, created_at)

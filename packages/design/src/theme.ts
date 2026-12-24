@@ -17,7 +17,7 @@ export const SYSTEM_THEMES = { light: "light", dark: "ink" } as const;
 export type ThemePref = "system" | ThemeId | string;
 export const DEFAULT_THEME_PREF: ThemePref = "ink";
 
-/** 控制界面是否展示主题切换入口; 为 false 时仍按本地偏好或默认主题生效. */
+/** 控制界面是否展示主题切换入口；为 false 时仍按本地偏好或默认主题生效。 */
 export const THEME_PICKER_SHOWN = true;
 
 export const themeById = (id: string): Theme | undefined => THEMES.find((t) => t.id === id);

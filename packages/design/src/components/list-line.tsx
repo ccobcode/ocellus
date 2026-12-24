@@ -351,7 +351,7 @@ export type ListLineFact =
           className?: string;
       };
 
-/** 一条事实的图标与文本 (单行, 放不下时省略). */
+/** 一条事实的图标与文本（单行，放不下时省略）。 */
 function FactText({ fact }: { fact: Exclude<ListLineFact, string> }) {
     const Icon = fact.icon;
     return (
@@ -373,9 +373,9 @@ function FactText({ fact }: { fact: Exclude<ListLineFact, string> }) {
 }
 
 /**
- * 以 · 分隔的一行事实. 默认与 inline 固定一行高, 放不下的省略 (列表行);
- * wrap 时按需折行且每条完整显示, 用于卡片读数等不能丢事实的位置: 每条前缀分隔符,
- * 整体左移一个分隔符宽度并裁掉, 折到行首的分隔符因此不可见.
+ * 以 · 分隔的一行事实。默认与 inline 固定一行高，放不下的省略（列表行）；
+ * wrap 时按需折行且每条完整显示，用于卡片读数等不能丢事实的位置：每条前缀分隔符，
+ * 整体左移一个分隔符宽度并裁掉，折到行首的分隔符因此不可见。
  */
 export function ListLineFacts({
     facts,

@@ -21,7 +21,7 @@ import (
 
 // ---- 结果不丢不错投 ----
 
-// 子会话比父会话登记等待点更早结束 (模型调用瞬间返回): 结果不能错投成完成通知, 让那次等待空等到超时.
+// 子会话比父会话登记等待点更早结束（模型调用瞬间返回）：结果不能错投成完成通知，让那次等待空等到超时。
 func TestFastChildNeverLosesTheWait(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("wait")}, Config{MaxConcurrentRounds: 16}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -48,7 +48,7 @@ func TestFastChildNeverLosesTheWait(t *testing.T) {
 	}
 }
 
-// 子会话比父会话挂起还早结束: 它的完成通知已经排在父会话的输入队列里, 合成等待的结果时一并标为已处理, 父会话不会多开一轮.
+// 子会话比父会话挂起还早结束：它的完成通知已经排在父会话的输入队列里，合成等待的结果时一并标为已处理，父会话不会多开一轮。
 func TestAChildThatEndsBeforeTheParentSuspendsDoesNotOpenAnotherRound(t *testing.T) {
 	db := openDB(t)
 	release := make(chan struct{})
@@ -61,7 +61,7 @@ func TestAChildThatEndsBeforeTheParentSuspendsDoesNotOpenAnotherRound(t *testing
 		case r == "child":
 			return text("child result"), nil
 		case r == "parent" && step == 0:
-			// 同一批里: 派生并等待子会话, 以及一个等测试放行的工具 —— 批次要等 Hold 返回才挂起.
+			// 同一批里：派生并等待子会话，以及一个等测试放行的工具 —— 批次要等 Hold 返回才挂起。
 			return loop.Reply{Stop: "tool_use", Parts: []loop.Part{
 				{Type: "tool_call", ToolUseID: "c1", Name: "SessionSpawn", Input: json.RawMessage(`{"description":"d","prompt":"go","role":"child","run_in_background":false}`)},
 				{Type: "tool_call", ToolUseID: "c2", Name: "Hold", Input: json.RawMessage(`{}`)},
@@ -95,7 +95,7 @@ func TestAChildThatEndsBeforeTheParentSuspendsDoesNotOpenAnotherRound(t *testing
 	}
 }
 
-// 叫醒只是提醒, 事实在库里: 重复的叫醒 (在等的时候, 子会话结束之后, 一轮结束之后) 都无害 —— 单元每次被激活都读等待点和子会话的状态.
+// 叫醒只是提醒，事实在库里：重复的叫醒（在等的时候，子会话结束之后，一轮结束之后）都无害 —— 单元每次被激活都读等待点和子会话的状态。
 func TestRepeatedWakesAreHarmless(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -122,7 +122,7 @@ func TestRepeatedWakesAreHarmless(t *testing.T) {
 		}
 		wg.Wait()
 	}
-	wakeMany() // 在等: 看一眼事实, 继续等
+	wakeMany() // 在等：看一眼事实、继续等
 	time.Sleep(200 * time.Millisecond)
 	if cur := mustSession(t, e, s.ID); !cur.Suspended() || roundsDone(cur) != 0 {
 		t.Fatalf("子会话没结束, 叫醒不改变什么: %+v", cur)
@@ -135,7 +135,7 @@ func TestRepeatedWakesAreHarmless(t *testing.T) {
 	if cur := mustSession(t, e, s.ID); roundsDone(cur) != 1 || cur.Round != 1 || cur.Status != session.Stopped {
 		t.Fatalf("重复的叫醒不该多开一轮: %+v", cur)
 	}
-	if h := e.historyText(t, s.ID); strings.Count(h, "child done") != 2 { // 工具结果一次, 父会话的回复里引用一次
+	if h := e.historyText(t, s.ID); strings.Count(h, "child done") != 2 { // 工具结果一次，父会话的回复里引用一次
 		t.Fatalf("子会话的结果只该交付一次:\n%s", h)
 	}
 	if !strings.Contains(e.reply(got), "child done") {
@@ -143,7 +143,7 @@ func TestRepeatedWakesAreHarmless(t *testing.T) {
 	}
 }
 
-// 一批里两个 SessionSpawn(run_in_background=false): 两个都到齐才续跑, 先到的不能把这一批提前结束而丢掉另一个.
+// 一批里两个 SessionSpawn(run_in_background=false)：两个都到齐才续跑，先到的不能把这一批提前结束而丢掉另一个。
 func TestTwoSpawnWaitsInOneBatchWaitForBoth(t *testing.T) {
 	db := openDB(t)
 	gateA, gateB := make(chan struct{}), make(chan struct{})
@@ -186,7 +186,7 @@ func TestTwoSpawnWaitsInOneBatchWaitForBoth(t *testing.T) {
 	}
 }
 
-// 新建的, 还在排队等名额的子会话不是"已跑完": SessionSpawn(run_in_background=false) 要等它, 而不是立刻返回.
+// 新建的，还在排队等名额的子会话不是"已跑完"：SessionSpawn(run_in_background=false) 要等它，而不是立刻返回。
 func TestASpawnWaitOnAQueuedChildWaits(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(r string, req loop.Request, step int) (loop.Reply, error) {
@@ -201,7 +201,7 @@ func TestASpawnWaitOnAQueuedChildWaits(t *testing.T) {
 		}
 		return text("?"), nil
 	}}
-	// 只有一个名额: 父会话占着它, 子会话还排着队, 没开跑.
+	// 只有一个名额：父会话占着它，子会话还排着队，没开跑。
 	e, _ := newEnvFull(t, db, m, Config{MaxConcurrentRounds: 1}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
 	s, _ := e.h.CreateSession(context.Background(), CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
 	got := e.waitRoundsDone(t, s.ID, 1)
@@ -210,7 +210,7 @@ func TestASpawnWaitOnAQueuedChildWaits(t *testing.T) {
 	}
 }
 
-// 并发 stop 同一个会话, 后到的一方等先行方: 先行方没做成 (临时写库失败) 就由自己接着做 —— 不能当它做成了就往上走.
+// 并发 stop 同一个会话，后到的一方等先行方：先行方没做成（临时写库失败）就由自己接着做 —— 不能当它做成了就往上走。
 func TestAConcurrentStopWaitsForTheFirstAndTakesOverIfItFailed(t *testing.T) {
 	db, faults := openFaultDB(t)
 	started := make(chan struct{}, 1)
@@ -230,7 +230,7 @@ func TestAConcurrentStopWaitsForTheFirstAndTakesOverIfItFailed(t *testing.T) {
 	enteredTx, release := make(chan struct{}), make(chan struct{})
 	var once sync.Once
 	e.h.seams.beforeStopTx = func(id int64) {
-		once.Do(func() { close(enteredTx); <-release }) // 先行方卡在写库之前, 等后到的一方来排队
+		once.Do(func() { close(enteredTx); <-release }) // 先行方卡在写库之前，等后到的一方来排队
 	}
 	first, second := make(chan error, 1), make(chan error, 1)
 	cur := mustSession(t, e, s.ID)
@@ -257,7 +257,7 @@ func TestAConcurrentStopWaitsForTheFirstAndTakesOverIfItFailed(t *testing.T) {
 	}
 }
 
-// 后到方等先行方, 只补做先行方没做完的部分: 先行方做成了 (不再标着停止中), 之后合法恢复使用的会话它不碰.
+// 后到方等先行方，只补做先行方没做完的部分：先行方做成了（不再标着停止中），之后合法恢复使用的会话它不碰。
 func TestAWaitingStopperDoesNotRestopASessionThatCameBackToUse(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -274,7 +274,7 @@ func TestAWaitingStopperDoesNotRestopASessionThatCameBackToUse(t *testing.T) {
 		done <- e.h.stopOne(ctx, cur, stopCmd{root: cur.ID, run: stopRun(session.StopKindStop, loop.EndStop)})
 	}()
 	time.Sleep(100 * time.Millisecond)
-	unlock() // 先行方做完了; 停成之后会话又合法地恢复使用: 运行中, 不再标着停止中
+	unlock() // 先行方做完了；停成之后会话又合法地恢复使用：运行中，不再标着停止中
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
@@ -283,8 +283,8 @@ func TestAWaitingStopperDoesNotRestopASessionThatCameBackToUse(t *testing.T) {
 	}
 }
 
-// stop 提交成功而回包丢了, 重试走"已停止"分支: 补做提交之后的叫醒 —— 父会话挂在等这个子会话的等待点上, 结果已经确定 (子会话已停止),
-// 只差叫醒; 不补的话它要等下一次别的叫醒才继续.
+// stop 提交成功而回包丢了，重试走"已停止"分支：补做提交之后的叫醒 —— 父会话挂在等这个子会话的等待点上，结果已经确定（子会话已停止），
+// 只差叫醒；不补的话它要等下一次别的叫醒才继续。
 func TestRetryOfACommittedStopStillWakesTheWaitingParent(t *testing.T) {
 	defer func(old backoff.Policy) { untilDone = old }(untilDone)
 	untilDone = backoff.Policy{Initial: time.Millisecond, Max: time.Millisecond}
@@ -317,7 +317,7 @@ func TestRetryOfACommittedStopStillWakesTheWaitingParent(t *testing.T) {
 	if faults.hits(rule) != 1 {
 		t.Fatalf("故障没注入到: %d", faults.hits(rule))
 	}
-	e.waitRoundsDone(t, p.ID, 1) // 父会话收到子会话"已停止"的结果, 继续跑完这一轮
+	e.waitRoundsDone(t, p.ID, 1) // 父会话收到子会话"已停止"的结果，继续跑完这一轮
 	if h := e.historyText(t, p.ID); !strings.Contains(h, "child stopped, noted") {
 		t.Fatalf("父会话应继续:\n%s", h)
 	}
@@ -325,8 +325,8 @@ func TestRetryOfACommittedStopStillWakesTheWaitingParent(t *testing.T) {
 
 // ---- "已停止但有输入在排队" ----
 
-// 并发名额占满时, 子会话排队等着开跑: 它没有停. 父会话第一轮的 Stop 要把它列在 background_tasks 里, 父会话是空闲而不是已停止;
-// 等子会话跑完, 父会话再来一轮, 这时才是整棵树都停了.
+// 并发名额占满时，子会话排队等着开跑：它没有停。父会话第一轮的 Stop 要把它列在 background_tasks 里，父会话是空闲而不是已停止；
+// 等子会话跑完，父会话再来一轮，这时才是整棵树都停了。
 func TestStopListsQueuedChildAsBackground(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("bg")}, Config{MaxConcurrentRounds: 1}, nil,
@@ -348,7 +348,7 @@ func TestStopListsQueuedChildAsBackground(t *testing.T) {
 	}
 }
 
-// 排队等名额的时间不计入运行超时 (运行超时限的是执行的墙钟时长); 等名额期间 UserPromptSubmit 也不会再触发一次.
+// 排队等名额的时间不计入运行超时（运行超时限的是执行的墙钟时长）；等名额期间 UserPromptSubmit 也不会再触发一次。
 func TestQueueWaitIsNotCountedAgainstRoundTimeout(t *testing.T) {
 	db := openDB(t)
 	started, gate := make(chan struct{}), make(chan struct{})
@@ -378,10 +378,10 @@ func TestQueueWaitIsNotCountedAgainstRoundTimeout(t *testing.T) {
 	}
 }
 
-// ---- 已收到的结果: 不重复, 不丢, 取对哪一轮 ----
+// ---- 已收到的结果：不重复，不丢，取对哪一轮 ----
 
-// 一批里两个等待点: 一个已等齐 (结果并进了工具结果), 另一个还在等. 这一轮运行超时时, 已等齐的那份随工具结果交付,
-// 不能再当作完成通知发一遍 (父会话会因此多跑一轮).
+// 一批里两个等待点：一个已等齐（结果并进了工具结果），另一个还在等。这一轮运行超时时，已等齐的那份随工具结果交付，
+// 不能再当作完成通知发一遍（父会话会因此多跑一轮）。
 func TestAbandonedRoundDoesNotDeliverAComposedResultTwice(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -419,8 +419,8 @@ func TestAbandonedRoundDoesNotDeliverAComposedResultTwice(t *testing.T) {
 		t.Fatalf("应按超时结束: %+v", got)
 	}
 	time.Sleep(300 * time.Millisecond)
-	// 只数还没处理的完成通知 (会让父会话多跑一轮的): 子会话在父会话登记等待点之前就跑完时, 它的结果先是一条完成通知, 合成这次调用的结果时
-	// 被标为已处理 (见 resolveWaits) —— 这条已处理的通知还在表里, 不是重复交付.
+	// 只数还没处理的完成通知（会让父会话多跑一轮的）：子会话在父会话登记等待点之前就跑完时，它的结果先是一条完成通知，合成这次调用的结果时
+	// 被标为已处理（见 resolveWaits）—— 这条已处理的通知还在表里，不是重复交付。
 	if n := mustCount(t, db, `SELECT count(*) FROM agent_sessions WHERE parent_session_id=$1 AND notification IS NOT NULL`, s.ID); n != 0 {
 		t.Fatalf("已等齐的结果随工具结果交付了, 不该再有没处理的完成通知: %d 条", n)
 	}
@@ -431,8 +431,8 @@ func TestAbandonedRoundDoesNotDeliverAComposedResultTwice(t *testing.T) {
 		t.Fatalf("父会话不该多跑一轮: %+v", cur)
 	}
 
-	// 还在等的那个: 结果改走完成通知, 恰好一条. 按 B 自己的 from_session_id 数: A 的子会话若在父会话登记等待点之前就跑完了, 它那条通知
-	// (已处理, 被换成了唤醒) 还在表里, 数全部通知会把它也算进来 (强制子会话先跑完时必现).
+	// 还在等的那个：结果改走完成通知，恰好一条。按 B 自己的 from_session_id 数：A 的子会话若在父会话登记等待点之前就跑完了，它那条通知
+	// （已处理，被换成了唤醒）还在表里，数全部通知会把它也算进来（强制子会话先跑完时必现）。
 	close(gate)
 	e.waitRoundsDone(t, s.ID, 2)
 	var bID int64
@@ -444,7 +444,7 @@ func TestAbandonedRoundDoesNotDeliverAComposedResultTwice(t *testing.T) {
 	}
 }
 
-// 等子会话的一轮运行超时了, 子会话之后才跑完: 它的结果不能丢, 改由通知送达.
+// 等子会话的一轮运行超时了，子会话之后才跑完：它的结果不能丢，改由通知送达。
 func TestAWaitedResultSurvivesAnAbandonedRound(t *testing.T) {
 	_, e, s := abandonedSpawnWait(t, "A result")
 	if h := e.historyText(t, s.ID); !strings.Contains(h, "A result") || !strings.Contains(h, "<task-notification>") {
@@ -452,7 +452,7 @@ func TestAWaitedResultSurvivesAnAbandonedRound(t *testing.T) {
 	}
 }
 
-// 改走通知的结果和别处的通知同一个上限 (MaxToolOutput): 五千字符的回复完整送达.
+// 改走通知的结果和别处的通知同一个上限（MaxToolOutput）：五千字符的回复完整送达。
 func TestAnAbandonedRoundsReroutedResultIsClippedAtTheToolOutputLimit(t *testing.T) {
 	_, e, s := abandonedSpawnWait(t, strings.Repeat("x", 5000))
 	h := e.historyText(t, s.ID)
@@ -461,8 +461,8 @@ func TestAnAbandonedRoundsReroutedResultIsClippedAtTheToolOutputLimit(t *testing
 	}
 }
 
-// abandonedSpawnWait 跑一个场景: 父会话 SessionSpawn(run_in_background=false) 一个子会话 (回复是 reply), 这一轮运行超时之后子会话才跑完;
-// 返回等第二轮 (子会话的结果改走的通知) 结束之后的环境与父会话.
+// abandonedSpawnWait 跑一个场景：父会话 SessionSpawn(run_in_background=false) 一个子会话（回复是 reply），这一轮运行超时之后子会话才跑完；
+// 返回等第二轮（子会话的结果改走的通知）结束之后的环境与父会话。
 func abandonedSpawnWait(t *testing.T, reply string) (*sql.DB, *env, *session.Session) {
 	t.Helper()
 	db := openDB(t)
@@ -493,8 +493,8 @@ func abandonedSpawnWait(t *testing.T, reply string) (*sql.DB, *env, *session.Ses
 	return db, e, got
 }
 
-// 空闲或已停止的子会话刚收到 SendMessage 时: background_tasks 里是运行中, 父会话是空闲;
-// 父会话收件箱里排着子会话的完成通知时, 一轮结束不能判成已停止 (下一轮已经被接受).
+// 空闲或已停止的子会话刚收到 SendMessage 时：background_tasks 里是运行中，父会话是空闲；
+// 父会话收件箱里排着子会话的完成通知时，一轮结束不能判成已停止（下一轮已经被接受）。
 func TestRoundEndSeesItsOwnQueueAndBackgroundStateIsRunning(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -518,7 +518,7 @@ func TestRoundEndSeesItsOwnQueueAndBackgroundStateIsRunning(t *testing.T) {
 		t.Fatalf("background_tasks 里是运行中: %+v", bg)
 	}
 
-	// 一轮结束时信箱里已经排着下一条输入: 仍是运行中 (下一轮已经被接受), 不是已停止.
+	// 一轮结束时信箱里已经排着下一条输入：仍是运行中（下一轮已经被接受），不是已停止。
 	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: p.ID, Kind: session.InputUser, Text: "first"}); err != nil {
 		t.Fatal(err)
 	}
@@ -534,7 +534,7 @@ func TestRoundEndSeesItsOwnQueueAndBackgroundStateIsRunning(t *testing.T) {
 		if _, err := tx.MarkInputProcessed(ctx, in.ID); err != nil {
 			return err
 		}
-		// 这一轮执行期间又有了还没送达的事 (如子会话的结果).
+		// 这一轮执行期间又有了还没送达的事（如子会话的结果）。
 		seq, err := tx.RingSession(ctx, p.ID)
 		if err != nil {
 			return err
@@ -555,7 +555,7 @@ func TestRoundEndSeesItsOwnQueueAndBackgroundStateIsRunning(t *testing.T) {
 	}
 }
 
-// stop 一个挂起的轮: 这一批里已经有结果的调用 (等到的子会话回复) 写进历史, 不能因为批次被清空而丢.
+// stop 一个挂起的轮：这一批里已经有结果的调用（等到的子会话回复）写进历史，不能因为批次被清空而丢。
 func TestStopKeepsTheResultsAlreadyDeterminedInASuspendedBatch(t *testing.T) {
 	db := openDB(t)
 	slowStarted := make(chan struct{})
@@ -592,7 +592,7 @@ func TestStopKeepsTheResultsAlreadyDeterminedInASuspendedBatch(t *testing.T) {
 	}
 }
 
-// stop 打断了一轮, 这一批有 SessionSpawn(wait) 没落库: 已经跑完的结果写进历史.
+// stop 打断了一轮，这一批有 SessionSpawn(wait) 没落库：已经跑完的结果写进历史。
 func TestStopDuringABatchWithAWaitKeepsTheFinishedResults(t *testing.T) {
 	db := openDB(t)
 	blockStarted := make(chan struct{})
@@ -630,8 +630,8 @@ func TestStopDuringABatchWithAWaitKeepsTheFinishedResults(t *testing.T) {
 	}
 }
 
-// 被打断的 SessionSpawn(wait): 派生已提交, 这一轮在 SubagentStart hook 执行期间运行超时, 工具结果被丢成"已中断" ——
-// 子会话仍要开跑 (不能一直排着输入, 让父会话永远是空闲), 结果改由完成通知送达.
+// 被打断的 SessionSpawn(wait)：派生已提交，这一轮在 SubagentStart hook 执行期间运行超时，工具结果被丢成"已中断" ——
+// 子会话仍要开跑（不能一直排着输入，让父会话永远是空闲），结果改由完成通知送达。
 func TestInterruptedSpawnWaitDoesNotLeaveAnOrphanChild(t *testing.T) {
 	db := openDB(t)
 	parent := mkRole("parent", "SessionSpawn(child)")
@@ -649,12 +649,12 @@ func TestInterruptedSpawnWaitDoesNotLeaveAnOrphanChild(t *testing.T) {
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
 	waitCh(t, entered)
 	waitFor(t, "父会话这一轮按超时结束", func() bool { cur, _ := e.h.Session(ctx, s.ID); return roundsDone(cur) >= 1 })
-	close(proceed) // hook 返回, 派生完成
+	close(proceed) // hook 返回，派生完成
 	waitFor(t, "子会话照常开跑并跑完", func() bool {
 		kids, _ := e.h.Sessions(ctx, store.ListFilter{ParentSessionID: s.ID})
 		return len(kids) == 1 && roundsDone(kids[0]) == 1
 	})
-	got := e.waitRoundsDone(t, s.ID, 2) // 子会话的结果改由完成通知送达, 父会话因此多一轮
+	got := e.waitRoundsDone(t, s.ID, 2) // 子会话的结果改由完成通知送达，父会话因此多一轮
 	if !strings.Contains(e.historyText(t, s.ID), "child result") {
 		t.Fatalf("子会话的结果应送达父会话: %+v\n%s", got, e.historyText(t, s.ID))
 	}
@@ -663,7 +663,7 @@ func TestInterruptedSpawnWaitDoesNotLeaveAnOrphanChild(t *testing.T) {
 	}
 }
 
-// 查子会话列表失败: 一直重试到成功 (这一轮结束本身也要写库, 库不可用时本来就结束不了), 只有 Harness 关闭了才放弃.
+// 查子会话列表失败：一直重试到成功（这一轮结束本身也要写库，库不可用时本来就结束不了），只有 Harness 关闭了才放弃。
 func TestBackgroundTasksRetriesUntilTheDatabaseComesBack(t *testing.T) {
 	db := openDB(t)
 	st, err := store.Open(context.Background(), db)
@@ -693,7 +693,7 @@ func TestBackgroundTasksRetriesUntilTheDatabaseComesBack(t *testing.T) {
 	}
 }
 
-// stop 父会话期间 (它在等子树停下), 父会话新发出的一批挂起时登记不进去 —— 这一批已经跑完的结果不能丢.
+// stop 父会话期间（它在等子树停下），父会话新发出的一批挂起时登记不进去 —— 这一批已经跑完的结果不能丢。
 func TestBatchSuspendedWhileTheParentIsBeingStoppedKeepsItsResults(t *testing.T) {
 	db := openDB(t)
 	holdStarted, holdRelease := make(chan struct{}), make(chan struct{})
@@ -720,11 +720,11 @@ func TestBatchSuspendedWhileTheParentIsBeingStoppedKeepsItsResults(t *testing.T)
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
 	waitCh(t, holdStarted)
 	waitCh(t, childStarted)
-	// stop 开始了, 正在等子树里的某个会话停下, 还没轮到父会话: 父会话在库里已是"停止中", 但它的这一轮还在执行.
+	// stop 开始了，正在等子树里的某个会话停下，还没轮到父会话：父会话在库里已是"停止中"，但它的这一轮还在执行。
 	if err := e.st.MarkStopping(ctx, []int64{s.ID}, s.ID, session.StopKindStop, "stop", nil); err != nil {
 		t.Fatal(err)
 	}
-	close(holdRelease) // Hold 跑完, 这一批带着 SessionSpawn(wait) 要挂起 —— 登记等待点因为停止中而失败
+	close(holdRelease) // Hold 跑完，这一批带着 SessionSpawn(wait) 要挂起 —— 登记等待点因为停止中而失败
 	waitFor(t, "这一批已跑完的结果写进了历史", func() bool {
 		return strings.Contains(e.historyText(t, s.ID), "result HOLD-OK")
 	})
@@ -738,7 +738,7 @@ func TestBatchSuspendedWhileTheParentIsBeingStoppedKeepsItsResults(t *testing.T)
 
 // ---- 关闭 ----
 
-// 调用方的期限已经用完: Harness.Close 仍给执行单元一小段不随它过期的时间把已跑完的工具结果落库 (否则调用方随后关库, 来不及落了).
+// 调用方的期限已经用完：Harness.Close 仍给执行单元一小段不随它过期的时间把已跑完的工具结果落库（否则调用方随后关库，来不及落了）。
 func TestCloseGivesUnitsTimeToFlushFinishedResultsAfterTheDeadline(t *testing.T) {
 	db := openDB(t)
 	slowStarted, fastDone := make(chan struct{}), make(chan struct{})
@@ -751,7 +751,7 @@ func TestCloseGivesUnitsTimeToFlushFinishedResultsAfterTheDeadline(t *testing.T)
 		{Name: "Slow", Description: "slow", ReadOnly: true, Call: func(ctx context.Context, _ tool.Env, _ json.RawMessage) tool.Result {
 			slowOnce.Do(func() { close(slowStarted) })
 			<-ctx.Done()
-			time.Sleep(400 * time.Millisecond) // 被取消之后还要一会儿才退出: 已跑完的结果在这之后才落库
+			time.Sleep(400 * time.Millisecond) // 被取消之后还要一会儿才退出：已跑完的结果在这之后才落库
 			return tool.Text("interrupted")
 		}},
 	}
@@ -784,7 +784,7 @@ func TestCloseGivesUnitsTimeToFlushFinishedResultsAfterTheDeadline(t *testing.T)
 	}
 }
 
-// 重试响应关闭: Harness 关闭后放弃, 不一直占着执行名额.
+// 重试响应关闭：Harness 关闭后放弃，不一直占着执行名额。
 func TestBackgroundTasksRetryStopsWhenTheContextEnds(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -811,10 +811,10 @@ func TestBackgroundTasksRetryStopsWhenTheContextEnds(t *testing.T) {
 	}
 }
 
-// ---- Close 先置关闭标记, 再等在途的开跑事务 ----
+// ---- Close 先置关闭标记，再等在途的开跑事务 ----
 
-// Close 在等在途的开跑事务做完的这段时间里, 单元不能照常开新轮 (这些轮重启后只能按"重启"终止, 违背 1.4 "排队的轮照常开跑").
-// 用测试自己持有的读锁模拟一个迟迟不提交的开跑事务.
+// Close 在等在途的开跑事务做完的这段时间里，单元不能照常开新轮（这些轮重启后只能按"重启"终止，违背 1.4 "排队的轮照常开跑"）。
+// 用测试自己持有的读锁模拟一个迟迟不提交的开跑事务。
 func TestCloseSetsTheFlagBeforeItWaitsForInFlightBeginTransactions(t *testing.T) {
 	db := openDB(t)
 	var calls atomic.Int32
@@ -824,7 +824,7 @@ func TestCloseSetsTheFlagBeforeItWaitsForInFlightBeginTransactions(t *testing.T)
 	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: s.ID, Kind: session.InputUser, Text: "stay queued"}); err != nil {
 		t.Fatal(err)
 	}
-	e.h.beginGate.RLock() // 一个在途的开跑事务, 迟迟不提交
+	e.h.beginGate.RLock() // 一个在途的开跑事务，迟迟不提交
 	closed := make(chan error, 1)
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
@@ -842,8 +842,8 @@ func TestCloseSetsTheFlagBeforeItWaitsForInFlightBeginTransactions(t *testing.T)
 	}
 }
 
-// 幂等判断只看本轮 (从这一轮的第一条消息起查): 早先某一轮已经有同一 id 的结果 (这里直接写库造出来), 这一轮的结果照样要写 ——
-// 查整个历史会把它们当成"已经写过"而丢掉这一批.
+// 幂等判断只看本轮（从这一轮的第一条消息起查）：早先某一轮已经有同一 id 的结果（这里直接写库造出来），这一轮的结果照样要写 ——
+// 查整个历史会把它们当成"已经写过"而丢掉这一批。
 func TestSettleForStopOnlyLooksAtTheCurrentRoundForAnExistingResult(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -854,12 +854,12 @@ func TestSettleForStopOnlyLooksAtTheCurrentRoundForAnExistingResult(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	// t1 有结果.
+	// t1 有结果。
 	add(0, "user", `[{"type":"text","text":"one"}]`)
 	add(1, "assistant", `[{"type":"tool_call","tool_use_id":"t1","name":"Read","input":{}}]`)
 	add(2, "user", `[{"type":"tool_result","tool_use_id":"t1","output":"READ-OLD"}]`)
 	add(3, "assistant", `[{"type":"text","text":"done one"}]`)
-	// 这一轮又出现 t1 这个 id.
+	// 这一轮又出现 t1 这个 id。
 	add(4, "user", `[{"type":"text","text":"two"}]`)
 	add(5, "assistant", `[{"type":"tool_call","tool_use_id":"t1","name":"Read","input":{}},{"type":"tool_call","tool_use_id":"t2","name":"SessionSpawn","input":{}}]`)
 	pastRound(t, db, s.ID, 1, 0, 3, "natural")
@@ -877,9 +877,9 @@ func TestSettleForStopOnlyLooksAtTheCurrentRoundForAnExistingResult(t *testing.T
 	}
 }
 
-// ---- 后台 stop 重试到成功, Stop 在 ctx 内等它做完 ----
+// ---- 后台 stop 重试到成功，Stop 在 ctx 内等它做完 ----
 
-// 后半段临时出错不设重试次数上限: 退避重试到成功 (放弃的话子树停在停止中, 直到重启或再 stop 一次).
+// 后半段临时出错不设重试次数上限：退避重试到成功（放弃的话子树停在停止中，直到重启或再 stop 一次）。
 func TestBackgroundStopKeepsRetryingUntilItSucceeds(t *testing.T) {
 	defer func(old backoff.Policy) { untilDone = old }(untilDone)
 	untilDone = backoff.Policy{Initial: time.Millisecond, Max: time.Millisecond}
@@ -894,10 +894,10 @@ func TestBackgroundStopKeepsRetryingUntilItSucceeds(t *testing.T) {
 	ctx := context.Background()
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "go"})
 	waitCh(t, started)
-	rule := faults.fail("SET stop_kind='' WHERE", 25) // 失败次数多于几次重试: 后台重试不设次数上限
+	rule := faults.fail("SET stop_kind='' WHERE", 25) // 失败次数多于几次重试：后台重试不设次数上限
 	sctx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()
-	_ = e.h.Stop(sctx, s.ID) // 调用方的期限先到: 不等了, stop 照常在后台做完
+	_ = e.h.Stop(sctx, s.ID) // 调用方的期限先到：不等了，stop 照常在后台做完
 	waitFor(t, "后台一直重试, 最终把 stop 做完", func() bool {
 		cur, _ := e.h.Session(ctx, s.ID)
 		return cur.Status == session.Stopped && !cur.Stopping()
@@ -910,14 +910,14 @@ func TestBackgroundStopKeepsRetryingUntilItSucceeds(t *testing.T) {
 	}
 }
 
-// Stop 在调用方的 ctx 内等这次 stop 做完: 同一个动作里 Stop 之后紧接着 Send 的常见写法能成 (不会撞上"正在停止").
+// Stop 在调用方的 ctx 内等这次 stop 做完：同一个动作里 Stop 之后紧接着 Send 的常见写法能成（不会撞上"正在停止"）。
 func TestStopWaitsForTheStopWithinTheContextSoASendRightAfterWorks(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{}, 2)
 	m := &ctxModel{fn: func(ctx context.Context) (loop.Reply, error) {
 		started <- struct{}{}
 		<-ctx.Done()
-		time.Sleep(300 * time.Millisecond) // 被取消之后还要一会儿才退出: stop 要等这么久
+		time.Sleep(300 * time.Millisecond) // 被取消之后还要一会儿才退出：stop 要等这么久
 		return loop.Reply{}, ctx.Err()
 	}}
 	e, _ := newEnvFull(t, db, m, Config{}, nil, mkRole("chat"))
@@ -935,7 +935,7 @@ func TestStopWaitsForTheStopWithinTheContextSoASendRightAfterWorks(t *testing.T)
 	<-started // 新的一轮开跑了
 }
 
-// 完成通知交给模型的文本和工具结果同一个上限 (MaxToolOutput): 不到上限的回复完整进模型, 超过的同样截断并标注.
+// 完成通知交给模型的文本和工具结果同一个上限（MaxToolOutput）：不到上限的回复完整进模型，超过的同样截断并标注。
 func TestACompletionNotificationIsClippedAtTheToolOutputLimit(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -967,14 +967,14 @@ func TestACompletionNotificationIsClippedAtTheToolOutputLimit(t *testing.T) {
 			}}
 			e, _ := newEnvFull(t, db, m, Config{MaxToolOutput: tc.limit}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
 			s, _ := e.h.CreateSession(context.Background(), CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
-			e.waitRoundsDone(t, s.ID, 2) // 第一轮派生后台子会话, 第二轮由完成通知开启
+			e.waitRoundsDone(t, s.ID, 2) // 第一轮派生后台子会话，第二轮由完成通知开启
 
 			got, _ := seen.Load().(string)
 			n := strings.Count(got, "x")
 			if tc.wantAll && (n != tc.reply || strings.Contains(got, "x…")) {
 				t.Fatalf("回复应完整进模型: 收到 %d 个字符, 想要 %d", n, tc.reply)
 			}
-			// 上限数的是 <result> 里的回复正文 (状态与说明在 summary 里).
+			// 上限数的是 <result> 里的回复正文（状态与说明在 summary 里）。
 			if !tc.wantAll && (n > tc.limit || n < tc.limit-50 || !strings.Contains(got, "x…")) {
 				t.Fatalf("超过上限应截断到 %d 个字符左右并标注: 收到 %d 个 x", tc.limit, n)
 			}
@@ -982,8 +982,8 @@ func TestACompletionNotificationIsClippedAtTheToolOutputLimit(t *testing.T) {
 	}
 }
 
-// 空闲的子会话 (这一轮结束了, 自己派生的子会话还没停) 不算停下: 父会话继续等. 孙会话结束, 子会话再跑一轮停下之后, 父会话才收到结果,
-// 结果是子会话最后一轮的回复.
+// 空闲的子会话（这一轮结束了，自己派生的子会话还没停）不算停下：父会话继续等。孙会话结束，子会话再跑一轮停下之后，父会话才收到结果，
+// 结果是子会话最后一轮的回复。
 func TestAParentKeepsWaitingForAnIdleChildUntilItStops(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -1037,7 +1037,7 @@ func TestAParentKeepsWaitingForAnIdleChildUntilItStops(t *testing.T) {
 	}
 }
 
-// 挂起批次写不进库 (重试用尽): 这一轮不能停在运行中, 按 API 错误结束, 这一批已经跑完的工具结果随结束的事务写进历史.
+// 挂起批次写不进库（重试用尽）：这一轮不能停在运行中，按 API 错误结束，这一批已经跑完的工具结果随结束的事务写进历史。
 func TestABatchThatCannotBeSuspendedEndsTheRoundAndKeepsTheFinishedResults(t *testing.T) {
 	db, faults := openFaultDB(t)
 	gate := make(chan struct{})
@@ -1048,7 +1048,7 @@ func TestABatchThatCannotBeSuspendedEndsTheRoundAndKeepsTheFinishedResults(t *te
 	m := &scriptModel{handler: func(r string, _ loop.Request, step int) (loop.Reply, error) {
 		switch {
 		case r == "child":
-			<-gate // 子会话一直在跑, 不来干扰
+			<-gate // 子会话一直在跑，不来干扰
 			return text("child result"), nil
 		case r == "parent" && step == 0:
 			return loop.Reply{Stop: "tool_use", Parts: []loop.Part{

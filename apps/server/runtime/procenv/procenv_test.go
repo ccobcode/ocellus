@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// 第三方进程的环境只有白名单加上显式给的: 密钥类的变量一律不继承, 显式给的同名时盖过继承的.
+// 第三方进程的环境只有白名单加上显式给的：密钥类的变量一律不继承，显式给的同名时盖过继承的。
 func TestInheritedIsTheAllowlistPlusExtra(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "sk-test")
 	t.Setenv("DATABASE_URL", "postgres://u:p@h/db")

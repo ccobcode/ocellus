@@ -19,8 +19,8 @@ const (
 	strandedGrace = 2 * nodeapi.LeaseTTL
 )
 
-// Claim 为节点 nodeID 领取至多 limit 条排队探针, 逐条校验路线, 排除规则与成员闸门并装配任务.
-// 路线改道至其他节点时退回队列并退还尝试次数; 装配失败则消耗尝试次数后退回重算.
+// Claim 为节点 nodeID 领取至多 limit 条排队探针，逐条校验路线，排除规则与成员闸门并装配任务。
+// 路线改道至其他节点时退回队列并退还尝试次数；装配失败则消耗尝试次数后退回重算。
 func (s *Service) Claim(ctx context.Context, nodeID int64, limit int) ([]nodeapi.ProbeTask, error) {
 	if limit <= 0 || nodeID <= 0 {
 		return nil, nil
@@ -131,7 +131,7 @@ func (s *Service) prepare(ctx context.Context, p Probe, executor int64) (nodeapi
 	return task, true
 }
 
-// stickyExecutor 保持抬升计划 (Lifted) 的原锁定公网节点, 避免编号更小的新公网节点上线时触发批量改道.
+// stickyExecutor 保持抬升计划（Lifted）的原锁定公网节点，避免编号更小的新公网节点上线时触发批量改道。
 func (s *Service) stickyExecutor(ctx context.Context, p Probe, plan *RoutePlan) error {
 	if !plan.Lifted || p.AssignedNodeID == nil {
 		return nil
@@ -150,7 +150,7 @@ func (s *Service) stickyExecutor(ctx context.Context, p Probe, plan *RoutePlan) 
 	return nil
 }
 
-// routeStale 按当前拓扑重算计划并与落库路线比对, 返回过时原因 (空串表示一致).
+// routeStale 按当前拓扑重算计划并与落库路线比对，返回过时原因（空串表示一致）。
 func (s *Service) routeStale(ctx context.Context, p Probe, resource ResourceMeta) (RoutePlan, string, error) {
 	requested := int64(0)
 	if p.RequestedBridgeID != nil {
@@ -272,7 +272,7 @@ func (s *Service) Renew(ctx context.Context, nodeID, probeID int64, progress jso
 	return s.store.hold(ctx, nodeID, probeID, progress)
 }
 
-// Fail 记录执行期故障 (保持待测资源状态不变): 未满 MaxAttempts 退回队列, 否则置为失败.
+// Fail 记录执行期故障（保持待测资源状态不变）：未满 MaxAttempts 退回队列，否则置为失败。
 func (s *Service) Fail(ctx context.Context, nodeID, probeID int64, reason string) error {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
@@ -306,7 +306,7 @@ func (s *Service) Fail(ctx context.Context, nodeID, probeID int64, reason string
 	return err
 }
 
-// Release 将节点持有的探针交还队列并退还尝试次数.
+// Release 将节点持有的探针交还队列并退还尝试次数。
 func (s *Service) Release(ctx context.Context, nodeID, probeID int64) error {
 	const reason = "released by the node"
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -333,7 +333,7 @@ func (s *Service) sweepDue(ctx context.Context) error {
 	return nil
 }
 
-// Sweep 回收租约过期的探针: 未满 MaxAttempts 退回队列, 用满则置为失败.
+// Sweep 回收租约过期的探针：未满 MaxAttempts 退回队列，用满则置为失败。
 func (s *Service) Sweep(ctx context.Context) error {
 	requeued := false
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -383,7 +383,7 @@ func (s *Service) replanStranded(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// stranded 筛选缺失入口节点或目标节点失效/离线超过 strandedGrace 的排队探针.
+// stranded 筛选缺失入口节点或目标节点失效/离线超过 strandedGrace 的排队探针。
 func stranded(queued []Probe, nodes []OnlineNode, now time.Time) []Probe {
 	byID := make(map[int64]OnlineNode, len(nodes))
 	for _, n := range nodes {
@@ -404,7 +404,7 @@ func stranded(queued []Probe, nodes []OnlineNode, now time.Time) []Probe {
 	return out
 }
 
-// RunMaintenance 周期回收过期租约并重算滞留探针, 直到 ctx 取消.
+// RunMaintenance 周期回收过期租约并重算滞留探针，直到 ctx 取消。
 func (s *Service) RunMaintenance(ctx context.Context) {
 	tick := time.NewTicker(strandedEvery)
 	defer tick.Stop()

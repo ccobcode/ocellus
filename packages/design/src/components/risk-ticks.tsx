@@ -27,10 +27,10 @@ const HEIGHT: Record<Severity, number> = {
     info: 0.3,
 };
 
-/** 2xs 字号标签估宽 (汉字 12px, 其余 7px). */
+/** 2xs 字号标签估宽（汉字 12px，其余 7px）。 */
 const labelWidth = (text: string) => [...text].reduce((w, ch) => w + (/[\u3000-\u9fff]/.test(ch) ? 12 : 7), 0);
 
-/** 按严重度从左排列的风险刻线图; counts 可覆盖展示总数 (默认按 items 计数). */
+/** 按严重度从左排列的风险刻线图；counts 可覆盖展示总数（默认按 items 计数）。 */
 export function RiskTicks({
     items,
     counts: totals,
@@ -69,7 +69,7 @@ export function RiskTicks({
     const counts = ORDER.map(
         (s) => [s, totals ? (totals[s] ?? 0) : sorted.filter((r) => r.norm === s).length] as const,
     ).filter(([, c]) => c > 0);
-    // 刻线间距随条数铺开 (3-16px), 少量漏洞时不挤在左侧
+    // 刻线间距随条数铺开（3-16px），少量漏洞时不挤在左侧
     const pitch = n > 0 && width > 0 ? Math.max(3, Math.min(16, Math.floor(width / n))) : 0;
     const stroke = pitch >= 6 ? 2 : pitch >= 4 ? 1.5 : 1;
     const at = hover === null ? undefined : sorted[hover];
@@ -77,7 +77,7 @@ export function RiskTicks({
 
     let lastEnd = Number.NEGATIVE_INFINITY;
     let start = 0;
-    // 标签置于对应严重度刻线起点, 重叠时按估宽向右避让
+    // 标签置于对应严重度刻线起点，重叠时按估宽向右避让
     const labels = counts.map(([s, c]) => {
         const w = labelWidth(`${t(severityLabelKey(s))} ${c}`);
         const x = Math.min(Math.max(start * pitch, lastEnd + 10), Math.max(0, width - w));
@@ -102,7 +102,11 @@ export function RiskTicks({
                         role={n > 0 ? "img" : undefined}
                         aria-hidden={n > 0 ? undefined : true}
                         aria-label={
-                            n > 0 ? counts.map(([s, c]) => `${t(severityLabelKey(s))} ${c}`).join(", ") : undefined
+                            n > 0
+                                ? counts
+                                      .map(([s, c]) => `${t(severityLabelKey(s))} ${c}`)
+                                      .join(t("common.listSeparator"))
+                                : undefined
                         }
                         className="block overflow-visible"
                         onPointerMove={pick}
@@ -127,7 +131,7 @@ export function RiskTicks({
                             );
                             const href = r.href;
                             if (!href) return <g key={r.key}>{tick}</g>;
-                            // 用透明 rect 扩大整列点击热区, 聚焦同步触发悬停提示
+                            // 用透明 rect 扩大整列点击热区，聚焦同步触发悬停提示
                             return (
                                 <a
                                     key={r.key}

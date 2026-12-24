@@ -10,8 +10,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 会话开始的 hook 补的上下文记在会话上, 不在执行单元里: 第一轮还没开出来进程就关了; 重启之后这一轮照常开跑, SessionStart 不再触发,
-// 它补的上下文照样在上下文开头.
+// 会话开始的 hook 补的上下文记在会话上，不在执行单元里：第一轮还没开出来进程就关了；重启之后这一轮照常开跑，SessionStart 不再触发，
+// 它补的上下文照样在上下文开头。
 func TestSessionStartDoesNotFireAgainAfterARestart(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, openDB(t))
@@ -31,7 +31,7 @@ func TestSessionStartDoesNotFireAgainAfterARestart(t *testing.T) {
 	if err := first.RegisterHook(start); err != nil {
 		t.Fatal(err)
 	}
-	first.seams.beforeBegin = func(int64) { // 过完会话开始的 hook, 开跑之前进程关闭
+	first.seams.beforeBegin = func(int64) { // 过完会话开始的 hook，开跑之前进程关闭
 		go first.Close(ctx)
 		waitFor(t, "the harness is closing", first.isClosed)
 	}

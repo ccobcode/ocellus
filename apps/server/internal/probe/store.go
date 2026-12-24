@@ -24,7 +24,7 @@ type store struct {
 	rulesMu  sync.Mutex
 	rulesSet *rule.ProbeSet
 	rulesRaw []rule.ProbeRule
-	rulesGen uint64 // 规则变更递增代次, 防止并发加载写回过期缓存
+	rulesGen uint64 // 规则变更递增代次，防止并发加载写回过期缓存
 }
 
 func newStore(db *sql.DB) *store { return &store{db: db} }

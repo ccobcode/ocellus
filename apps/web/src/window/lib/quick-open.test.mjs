@@ -1,4 +1,4 @@
-// 命令面板的快速打开 (quick-open.ts): node --test 直接跑 (Node 去掉类型).
+// 命令面板的快速打开（quick-open.ts）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openHref, pick, searchOrder } from "./quick-open.ts";
@@ -20,7 +20,7 @@ test("one kind of result: the title contains the query ignoring case, the curren
     assert.deepEqual(got("LOGIN", 9), ["SSO login", "Login 页", "login 重试"]);
     assert.deepEqual(got("login", 0), ["Login 页", "SSO login", "login 重试"]);
     assert.deepEqual(got("login", 9, 2), ["SSO login", "Login 页"]);
-    // 查询为空时不筛, 只排先后 (服务端已经筛过的会话与插件条目)
+    // 查询为空时不筛，只排先后（服务端已经筛过的会话与插件条目）
     assert.deepEqual(got("  ", 3, 2), ["login 重试", "Login 页"]);
     assert.equal(rows[0].title, "Login 页", "不改传进来的数组");
 });

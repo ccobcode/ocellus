@@ -21,7 +21,7 @@ const FileEditor = React.lazy(() => import("./editor-pane").then((m) => ({ defau
 
 const SIDE_TEXT: Record<GitDiffSide, string> = {
     worktree: "工作区对暂存区", // i18n-allow: 给模型看
-    staged: "暂存区对HEAD", // i18n-allow: 给模型看
+    staged: "暂存区对 HEAD", // i18n-allow: 给模型看
     untracked: "未跟踪的新文件", // i18n-allow: 给模型看
 };
 
@@ -56,12 +56,12 @@ export function contributeEditorTabs() {
     });
     defineTabKind("diff", {
         key: (tab) => `d:${tab.repo}:${tab.side}:${tab.path}`,
-        title: (tab, t) => `${baseName(tab.path)} (${t(`git.side.${tab.side}`)})`,
+        title: (tab, t) => t("common.noted", { text: baseName(tab.path), note: t(`git.side.${tab.side}`) }),
         hint: (tab) => `${tab.repo}/${tab.path}`,
         icon: () => <GitCompareArrows className="size-4" />,
         render: (tab, ctx) => <DiffTab workspaceID={ctx.workspaceID} repo={tab.repo} path={tab.path} side={tab.side} />,
         // i18n-allow: 给模型看的屏幕文字不译
-        screen: (tab) => `- 文件 ${tab.repo}/${tab.path} 的差异 (${SIDE_TEXT[tab.side]})`,
+        screen: (tab) => `- 文件 ${tab.repo}/${tab.path} 的差异（${SIDE_TEXT[tab.side]}）`,
     });
     defineTabKind("web", {
         key: (tab) => `w:${tab.url}`,

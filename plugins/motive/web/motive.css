@@ -1,5 +1,5 @@
-/* 插件前端的 Tailwind 入口: 只出工具类, 不含 preflight (宿主控制台已提供 base reset).
-   视觉契约 preset 直接来自 @ocellus/design; raw token 由宿主 :root 运行时提供. */
+/* 插件前端的 Tailwind 入口：只出工具类，不含 preflight（宿主控制台已提供 base reset）。
+   视觉契约 preset 直接来自 @ocellus/design；raw token 由宿主 :root 运行时提供。 */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);

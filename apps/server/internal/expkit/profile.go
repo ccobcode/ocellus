@@ -28,7 +28,7 @@ const (
 	maxTimeoutSeconds     = 86400
 )
 
-// Categories 是 Expkit 规则允许声明的 OWASP Top 10:2025 漏洞分类枚举, 与 finding.Categories 对齐.
+// Categories 是 Expkit 规则允许声明的 OWASP Top 10:2025 漏洞分类枚举，与 finding.Categories 对齐。
 var Categories = []string{
 	"broken-access-control",
 	"security-misconfiguration",

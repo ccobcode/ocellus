@@ -12,10 +12,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 失败的会话 (ListFilter.Failed): 最近一轮因为出错没做完 (模型调用出错 api_error, 超过运行超时 timeout), 现在也没有进行中的轮 ——
-// 新的一轮在跑的不算, 之后跑完了一轮的不算; 叫停 (stop), 用完轮次 (max_turns), 重启打断 (restart), hook 叫停或阻止 (hook_stop,
-// input_blocked), 定义已不存在 (retired) 都不算; 空闲 (子会话还没停) 的照算. 不给工作空间时跨全部工作空间, 可以只看顶层会话.
-// SessionCounts 按工作空间数同样的条件. 名单里的结束原因同 loop 里的取值.
+// 失败的会话（ListFilter.Failed）：最近一轮因为出错没做完（模型调用出错 api_error，超过运行超时 timeout），现在也没有进行中的轮 ——
+// 新的一轮在跑的不算，之后跑完了一轮的不算；叫停（stop），用完轮次（max_turns），重启打断（restart），hook 叫停或阻止（hook_stop，
+// input_blocked），定义已不存在（retired）都不算；空闲（子会话还没停）的照算。不给工作空间时跨全部工作空间，可以只看顶层会话。
+// SessionCounts 按工作空间数同样的条件。名单里的结束原因同 loop 里的取值。
 func TestFailedSessionsAndCountsByWorkspace(t *testing.T) {
 	if !slices.Equal(FailedEndReasons, []string{string(loop.EndAPIError), string(loop.EndTimeout)}) {
 		t.Fatalf("失败的结束原因要同 loop 的取值: %v", FailedEndReasons)
@@ -36,11 +36,11 @@ func TestFailedSessionsAndCountsByWorkspace(t *testing.T) {
 	mk(7, nil, session.Running, "timeout")   // 新的一轮在跑
 	mk(7, nil, session.Stopped, "natural")   // 之后跑完了一轮
 	for _, reason := range []string{"stop", "max_turns", "restart", "hook_stop", "input_blocked", "retired"} {
-		mk(7, nil, session.Stopped, reason) // 没做完, 但不是因为出错
+		mk(7, nil, session.Stopped, reason) // 没做完，但不是因为出错
 	}
 	idle := mk(8, nil, session.Idle, "api_error")
 	child := mk(8, &idle, session.Stopped, "api_error")
-	timedOut := mk(9, nil, session.Stopped, "timeout") // 超过运行超时 (如模型请求卡住)
+	timedOut := mk(9, nil, session.Stopped, "timeout") // 超过运行超时（如模型请求卡住）
 	mk(3, nil, session.Running, "")
 
 	ids := func(f ListFilter) []int64 {
@@ -83,8 +83,8 @@ func TestFailedSessionsAndCountsByWorkspace(t *testing.T) {
 	}
 }
 
-// 最近一次失败 (Error, ErrorModel, ErroredAt): SetRoundError 记下错误信息 (清洗过), 模型与时间; 会话只在最近一轮失败, 现在也没有进行中的轮时
-// 带着它 (同失败的会话), 新的一轮在跑, 之后正常结束了一轮, 或从没记过失败都是空的. 会话列表与详情一样.
+// 最近一次失败（Error、ErrorModel、ErroredAt）：SetRoundError 记下错误信息（清洗过），模型与时间；会话只在最近一轮失败，现在也没有进行中的轮时
+// 带着它（同失败的会话），新的一轮在跑，之后正常结束了一轮，或从没记过失败都是空的。会话列表与详情一样。
 func TestSessionErrorFollowsTheLatestRound(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	db := st.db
@@ -130,8 +130,8 @@ func TestSessionErrorFollowsTheLatestRound(t *testing.T) {
 	}
 }
 
-// putRounds 在库里摆出会话的轮: 第 1 轮以 endReason 结束 (空串: 还没有结束的轮); status 是 running 时第 2 轮 (或第 1 轮) 正在执行,
-// 否则没有进行中的轮. 会话行的状态与阶段随之写好.
+// putRounds 在库里摆出会话的轮：第 1 轮以 endReason 结束（空串：还没有结束的轮）；status 是 running 时第 2 轮（或第 1 轮）正在执行，
+// 否则没有进行中的轮。会话行的状态与阶段随之写好。
 func putRounds(t *testing.T, db *sql.DB, id int64, status session.Status, endReason string) {
 	t.Helper()
 	round := 0

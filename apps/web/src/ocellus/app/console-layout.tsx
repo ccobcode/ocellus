@@ -42,7 +42,7 @@ import {
 import { NavMain } from "@/window/sidebar/nav-main";
 import { type NavBadge, type NavGroup, settingsItem } from "@/window/sidebar/sidebar-items";
 
-/** 控制台左侧导航分组 (组织左栏从中筛选同组同序项, 合成项以首项为入口并在页头展示分区标签). */
+/** 控制台左侧导航分组（组织左栏从中筛选同组同序项，合成项以首项为入口并在页头展示分区标签）。 */
 export const CONSOLE_NAV: NavGroup[] = [
     {
         id: 1,
@@ -134,7 +134,7 @@ export const CONSOLE_NAV: NavGroup[] = [
     },
 ];
 
-/** 导航徽标映射 (按菜单与子分区 id 索引), 供左栏与页头分区标签读取. */
+/** 导航徽标映射（按菜单与子分区 id 索引），供左栏与页头分区标签读取。 */
 export const NavBadgesContext = React.createContext<Record<string, NavBadge | undefined>>({});
 
 export function ConsoleLayout({
@@ -159,17 +159,17 @@ export function ConsoleLayout({
     );
 }
 
-/** 汇总左栏待处理, 运行中与异常状态徽标 (计数为 0 时省略). */
+/** 汇总左栏待处理，运行中与异常状态徽标（计数为 0 时省略）。 */
 function useNavBadges(overview: OverviewData | null): Record<string, NavBadge | undefined> {
     const t = useT();
     const findings = useFindingSummary({});
     const nodes = useActiveNodes();
-    // 独立会话外框 (非组织内) 的运行中顶层会话数
+    // 独立会话外框（非组织内）的运行中顶层会话数
     const running = useSessions({ top_level: true, unlisted: true, status: ["running"], limit: 1 }).data?.total ?? 0;
     const badge = (count: number | undefined, tone: NavBadge["tone"], hint: TKey): NavBadge | undefined =>
         count ? { value: count, tone, hint: t(hint, { count }) } : undefined;
     const nodesAttention = nodes.items.filter(nodeNeedsAttention).length;
-    // 在册节点超出一页时只统计到前一页, 徽标标成下限
+    // 在册节点超出一页时只统计到前一页，徽标标成下限
     const nodesCapped = nodes.total > nodes.items.length;
     const intakes = (overview?.fingerprint_intakes_open ?? 0) + (overview?.expkit_intakes_open ?? 0);
     const docker: NavBadge | undefined =

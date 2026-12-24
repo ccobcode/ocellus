@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/harness"
 )
 
-// 动态的短时缓存: 同时缺的十个请求只查一次, 有效期内不再查, 过期再查; 查询出错不记下; 自己的 ctx 先取消的请求先回,
-// 查询照样替等着的请求做完.
+// 动态的短时缓存：同时缺的十个请求只查一次，有效期内不再查，过期再查；查询出错不记下；自己的 ctx 先取消的请求先回，
+// 查询照样替等着的请求做完。
 func TestActivityCacheSharesOneLoad(t *testing.T) {
 	var c activityCache
 	var calls atomic.Int32

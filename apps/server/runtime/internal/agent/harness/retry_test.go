@@ -13,9 +13,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 一轮因为出错没做完, 会话记下最近一次失败: 错误信息 (同历史里的错误消息), 这一轮用的模型 (失败请求的现场里有就取它, 否则按会话的设置解析),
-// 时间. 重试是重放: 开一轮新的, 模型拿到的请求和失败那次一样 (重放的标记与错误消息只在历史里给人看),
-// 这一轮正常结束后会话不再带着失败. 最近一轮没有失败, 会话正在运行时不能重试 (ErrNotRetryable); 子会话同样能重试.
+// 一轮因为出错没做完，会话记下最近一次失败：错误信息（同历史里的错误消息），这一轮用的模型（失败请求的现场里有就取它，否则按会话的设置解析），
+// 时间。重试是重放：开一轮新的，模型拿到的请求和失败那次一样（重放的标记与错误消息只在历史里给人看），
+// 这一轮正常结束后会话不再带着失败。最近一轮没有失败，会话正在运行时不能重试（ErrNotRetryable）；子会话同样能重试。
 func TestRetryingAFailedRoundRunsItAgain(t *testing.T) {
 	db := openDB(t)
 	var failedReq, retried atomic.Pointer[loop.Request]

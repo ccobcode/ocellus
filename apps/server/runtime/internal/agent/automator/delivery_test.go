@@ -20,10 +20,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/sqldb"
 )
 
-// 驱动流转的事件都在同一张事件表里, 引擎一个协程按 id 逐条处理: 找出订阅它且条件满足的规则依次投给开着的开关, 处理完才删;
-// 规则失败重试几次, 仍失败就跳过, 不挡后面的事件 (每次都超时的留着过一阵再投); 崩溃或关闭时事件还在, 重启后整条重做.
+// 驱动流转的事件都在同一张事件表里，引擎一个协程按 id 逐条处理：找出订阅它且条件满足的规则依次投给开着的开关，处理完才删；
+// 规则失败重试几次，仍失败就跳过，不挡后面的事件（每次都超时的留着过一阵再投）；崩溃或关闭时事件还在，重启后整条重做。
 
-// putEvents 往事件表里按顺序写领域事件 (id 就是写入的先后), 载荷是 {"N": 序号, "workspace_id": 7}: 投给工作空间 7 的开关.
+// putEvents 往事件表里按顺序写领域事件（id 就是写入的先后），载荷是 {"N": 序号, "workspace_id": 7}：投给工作空间 7 的开关。
 func putEvents(t *testing.T, st *store.Store, kinds ...string) {
 	t.Helper()
 	for i, kind := range kinds {
@@ -45,7 +45,7 @@ func pendingEvents(t *testing.T, db *sql.DB) int {
 	return countRows(t, db, `SELECT count(*) FROM agent_events`)
 }
 
-// prepared 装配一个 Plugin 并打开它在工作空间 7 的开关, 不起引擎: 测试接着往事件表里写事件, 再起引擎.
+// prepared 装配一个 Plugin 并打开它在工作空间 7 的开关，不起引擎：测试接着往事件表里写事件，再起引擎。
 func prepared(t *testing.T, st *store.Store, p probe) {
 	t.Helper()
 	h, eng := newStackWith(t, st, fakeModel{}, p)
@@ -53,7 +53,7 @@ func prepared(t *testing.T, st *store.Store, p probe) {
 	h.Close(context.Background())
 }
 
-// 事件按 id 一条一条处理, 同一时间只跑一个动作; 一条事件上的规则按声明顺序执行; 没人订阅的事件直接删; 动作执行时事件还在表里, 处理完才删.
+// 事件按 id 一条一条处理，同一时间只跑一个动作；一条事件上的规则按声明顺序执行；没人订阅的事件直接删；动作执行时事件还在表里，处理完才删。
 func TestEventsAreHandledOneAtATimeInIDOrderAndDeletedAfterwards(t *testing.T) {
 	st, db, ctx := setup(t), rawDB(t), context.Background()
 	var mu sync.Mutex
@@ -93,7 +93,7 @@ func TestEventsAreHandledOneAtATimeInIDOrderAndDeletedAfterwards(t *testing.T) {
 	}
 }
 
-// 规则失败就重试, 一共 maxAttempts 次 (含 panic), 仍失败就跳过: 同一条事件上的其他规则照常执行, 后面的事件不受影响, 事件照样删掉.
+// 规则失败就重试，一共 maxAttempts 次（含 panic），仍失败就跳过：同一条事件上的其他规则照常执行，后面的事件不受影响，事件照样删掉。
 func TestAFailingRuleIsRetriedThenSkippedWithoutBlockingLaterEvents(t *testing.T) {
 	defer automator.SetRetry(3, 5*time.Millisecond)()
 	st, db, ctx := setup(t), rawDB(t), context.Background()
@@ -109,7 +109,7 @@ func TestAFailingRuleIsRetriedThenSkippedWithoutBlockingLaterEvents(t *testing.T
 			switch {
 			case n == 1: // 一直失败
 				return nil, fmt.Errorf("第 %d 次失败", a)
-			case n == 3 && a < 3: // 前两次失败, 第三次成功
+			case n == 3 && a < 3: // 前两次失败，第三次成功
 				return nil, fmt.Errorf("第 %d 次失败", a)
 			case n == 4: // 一直 panic
 				panic("boom")
@@ -145,7 +145,7 @@ func TestAFailingRuleIsRetriedThenSkippedWithoutBlockingLaterEvents(t *testing.T
 	}
 }
 
-// 规则的条件 panic 视为不满足, 同一条事件上的其他规则照常执行.
+// 规则的条件 panic 视为不满足，同一条事件上的其他规则照常执行。
 func TestAPanickingConditionIsHarmlessToTheOtherRulesOnTheEvent(t *testing.T) {
 	st, db, ctx := setup(t), rawDB(t), context.Background()
 	var bad, good atomic.Int32
@@ -164,7 +164,7 @@ func TestAPanickingConditionIsHarmlessToTheOtherRulesOnTheEvent(t *testing.T) {
 	}
 }
 
-// 崩溃或关闭时事件还在表里, 重启后整条重做 (所以动作必须幂等), 重做时事件的 id 不变: 关闭打断了动作的事件留着; 动作做完而删除没成的事件下一遍再做.
+// 崩溃或关闭时事件还在表里，重启后整条重做（所以动作必须幂等），重做时事件的 id 不变：关闭打断了动作的事件留着；动作做完而删除没成的事件下一遍再做。
 func TestAnEventTheCrashLeftBehindIsDoneAgain(t *testing.T) {
 	t.Run("shutdown interrupts the action", func(t *testing.T) {
 		st, db, ctx := setup(t), rawDB(t), context.Background()
@@ -214,7 +214,7 @@ func TestAnEventTheCrashLeftBehindIsDoneAgain(t *testing.T) {
 		p := probe{name: "cd", rules: []automator.Rule{{Name: "r", On: automator.OnDomain("t.x"),
 			Do: counting(&done)}}}
 		prepared(t, st, p)
-		if _, err := db.Exec(`DELETE FROM agent_events`); err != nil { // 开关打开的事件没人订阅, 先清掉: 下面第一次删除的就是 t.x
+		if _, err := db.Exec(`DELETE FROM agent_events`); err != nil { // 开关打开的事件没人订阅，先清掉：下面第一次删除的就是 t.x
 			t.Fatal(err)
 		}
 		faults.fail("DELETE FROM agent_events", 1)
@@ -228,7 +228,7 @@ func TestAnEventTheCrashLeftBehindIsDoneAgain(t *testing.T) {
 	})
 }
 
-// 规则超过期限按失败算, 但下一次尝试要等它真正返回才开始 (不和它并发); 重试做成了, 后面的事件接着处理.
+// 规则超过期限按失败算，但下一次尝试要等它真正返回才开始（不和它并发）；重试做成了，后面的事件接着处理。
 func TestARetryWaitsForTheAttemptThatTimedOut(t *testing.T) {
 	defer automator.SetRuleTimeout(100 * time.Millisecond)()
 	defer automator.SetRetry(3, 5*time.Millisecond)()
@@ -241,7 +241,7 @@ func TestARetryWaitsForTheAttemptThatTimedOut(t *testing.T) {
 			}
 			defer running.Add(-1)
 			if calls.Add(1) == 1 {
-				time.Sleep(400 * time.Millisecond) // 不理会 ctx, 过了期限才返回
+				time.Sleep(400 * time.Millisecond) // 不理会 ctx，过了期限才返回
 			}
 			return nil, nil
 		}},
@@ -259,7 +259,7 @@ func TestARetryWaitsForTheAttemptThatTimedOut(t *testing.T) {
 	}
 }
 
-// 规则每次都超时: 事件不丢, 留着过一阵再投; 在它投成之前, 同一开关后面的事件也等着, 次序不乱.
+// 规则每次都超时：事件不丢，留着过一阵再投；在它投成之前，同一开关后面的事件也等着，次序不乱。
 func TestAnEventWhoseRuleKeepsTimingOutIsKeptAndRedeliveredInOrder(t *testing.T) {
 	defer automator.SetRuleTimeout(100 * time.Millisecond)()
 	defer automator.SetRetry(3, 5*time.Millisecond)()
@@ -271,7 +271,7 @@ func TestAnEventWhoseRuleKeepsTimingOutIsKeptAndRedeliveredInOrder(t *testing.T)
 	p := probe{name: "lt", rules: []automator.Rule{
 		{Name: "late", On: automator.OnDomain("t.late"), Do: func(ctx context.Context, _ *automator.Scope, _ automator.Event) ([]automator.Action, error) {
 			if calls.Add(1) <= 3 {
-				<-ctx.Done() // 前三次都超时 (遵守 ctx)
+				<-ctx.Done() // 前三次都超时（遵守 ctx）
 				return nil, ctx.Err()
 			}
 			mu.Lock()
@@ -308,7 +308,7 @@ func TestAnEventWhoseRuleKeepsTimingOutIsKeptAndRedeliveredInOrder(t *testing.T)
 	}
 }
 
-// 一条事件留着时只占住它的开关: 别的开关的事件照常投.
+// 一条事件留着时只占住它的开关：别的开关的事件照常投。
 func TestAHeldEventDoesNotHoldUpOtherSwitches(t *testing.T) {
 	defer automator.SetRuleTimeout(100 * time.Millisecond)()
 	defer automator.SetRetry(3, 5*time.Millisecond)()
@@ -344,7 +344,7 @@ func TestAHeldEventDoesNotHoldUpOtherSwitches(t *testing.T) {
 	}
 }
 
-// 超时之后过了 stuckGrace 还没返回 (不理会 ctx): 不再重试 (不和它并发), 事件留着; 它返回之后再投, 事件不丢.
+// 超时之后过了 stuckGrace 还没返回（不理会 ctx）：不再重试（不和它并发），事件留着；它返回之后再投，事件不丢。
 func TestARuleThatIgnoresItsContextIsNotRetriedConcurrently(t *testing.T) {
 	defer automator.SetRuleTimeout(100 * time.Millisecond)()
 	defer automator.SetRetry(3, 5*time.Millisecond)()
@@ -381,7 +381,7 @@ func TestARuleThatIgnoresItsContextIsNotRetriedConcurrently(t *testing.T) {
 	}
 }
 
-// 关闭只等到 ctx 的期限: 不理会 ctx 的动作杀不掉, 不能因此拖住整个关闭流程.
+// 关闭只等到 ctx 的期限：不理会 ctx 的动作杀不掉，不能因此拖住整个关闭流程。
 func TestShutdownGivesUpOnAnActionThatIgnoresItsContext(t *testing.T) {
 	st := setup(t)
 	ctx := context.Background()
@@ -410,7 +410,7 @@ func TestShutdownGivesUpOnAnActionThatIgnoresItsContext(t *testing.T) {
 	}
 }
 
-// 关闭之后不留协程, 也不占着连接.
+// 关闭之后不留协程，也不占着连接。
 func TestShutdownLeavesNoGoroutinesAndNoBusyConnections(t *testing.T) {
 	db, err := sqldb.Open(context.Background(), storetest.URL(t), dbSchema(t)) // 生产的连接池
 	if err != nil {
@@ -443,12 +443,12 @@ func TestShutdownLeavesNoGoroutinesAndNoBusyConnections(t *testing.T) {
 	}
 	h.Close(ctx)
 	waitFor(t, "协程都退出了", func() bool { return runtime.NumGoroutine() <= before+2 })
-	// 取消 ctx 时 database/sql 在 Tx.awaitDone 协程里回滚并归还连接, 调用方的 Rollback 先返回 ErrTxDone,
-	// 所以 Shutdown 返回后连接要再等一次回滚的往返才归还.
+	// 取消 ctx 时 database/sql 在 Tx.awaitDone 协程里回滚并归还连接，调用方的 Rollback 先返回 ErrTxDone，
+	// 所以 Shutdown 返回后连接要再等一次回滚的往返才归还。
 	waitFor(t, "池里的连接都归还了", func() bool { return db.Stats().InUse == 0 })
 }
 
-// 插件重载 (PrepareReconfigure) 发生在一次投递的两次尝试之间: 重试按当前配置取规则, 投给新装配的那一条, 不再调旧的.
+// 插件重载（PrepareReconfigure）发生在一次投递的两次尝试之间：重试按当前配置取规则，投给新装配的那一条，不再调旧的。
 func TestARetryAfterAReloadGoesToTheReloadedRule(t *testing.T) {
 	defer automator.SetRetry(3, 5*time.Millisecond)()
 	st, db, ctx := setup(t), rawDB(t), context.Background()
@@ -482,7 +482,7 @@ func TestARetryAfterAReloadGoesToTheReloadedRule(t *testing.T) {
 	}
 }
 
-// 不带 key 的 send: 同一条事件重做 (删除失败, 下一遍再做) 时不重复入队; 事件处理完, 宿主给它配的发送记录删掉.
+// 不带 key 的 send：同一条事件重做（删除失败，下一遍再做）时不重复入队；事件处理完，宿主给它配的发送记录删掉。
 func TestASendWithoutAKeyIsNotEnqueuedTwiceWhenTheEventIsRedone(t *testing.T) {
 	st, db, faults := openFaultStore(t)
 	ctx := context.Background()
@@ -504,7 +504,7 @@ func TestASendWithoutAKeyIsNotEnqueuedTwiceWhenTheEventIsRedone(t *testing.T) {
 	h, eng := start(t, st, p)
 	defer func() { eng.Shutdown(ctx); h.Close(ctx) }()
 	waitFor(t, "事件重做了一次后删掉", func() bool { return runs.Load() == 2 && pendingEvents(t, db) == 0 })
-	// 每次入队一行输入 (处理过的也留着)
+	// 每次入队一行输入（处理过的也留着）
 	said := func() int {
 		return countRows(t, db, `SELECT count(*) FROM agent_inputs WHERE session_id=$1 AND text='只入队一次'`, w)
 	}
@@ -518,7 +518,7 @@ func TestASendWithoutAKeyIsNotEnqueuedTwiceWhenTheEventIsRedone(t *testing.T) {
 	}
 }
 
-// 事件与它的默认键发送记录在一个事务里删: 删记录失败时事件也留着, 下一遍一起删, 记录不会留在表里.
+// 事件与它的默认键发送记录在一个事务里删：删记录失败时事件也留着，下一遍一起删，记录不会留在表里。
 func TestAnEventAndItsSendRecordsAreDeletedTogether(t *testing.T) {
 	st, db, faults := openFaultStore(t)
 	ctx := context.Background()

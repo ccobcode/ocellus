@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Ocellus REST 接口的 JSON 响应一律经 runtime/httpx 写出 ({code, message, key, args, data}, code 等于 HTTP 状态码).
+// Ocellus REST 接口的 JSON 响应一律经 runtime/httpx 写出（{code, message, key, args, data}、code 等于 HTTP 状态码）。
 func TestJSONResponsesGoThroughHTTPX(t *testing.T) {
 	direct := regexp.MustCompile(`json\.NewEncoder\(w\)|"code":\s*http\.Status`)
 	root := filepath.Join("..", "..")

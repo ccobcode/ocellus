@@ -20,7 +20,7 @@ import (
 	"github.com/moby/moby/api/types/container"
 )
 
-// processRunning 报告宿主机上有没有命令行里带 marker 的进程.
+// processRunning 报告宿主机上有没有命令行里带 marker 的进程。
 func processRunning(t *testing.T, marker string) bool {
 	t.Helper()
 	out, err := exec.Command("ps", "-axo", "command").Output()
@@ -37,8 +37,8 @@ func shortKillGrace(t *testing.T, d time.Duration) {
 	t.Cleanup(func() { killGrace = old })
 }
 
-// 本地模式: ctx 结束时杀掉这条命令的整个进程组, 不是只杀 shell —— 它派生的后台进程不会留在宿主机上继续跑.
-// 忽略 TERM 的进程在宽限期之后被 KILL.
+// 本地模式：ctx 结束时杀掉这条命令的整个进程组，不是只杀 shell —— 它派生的后台进程不会留在宿主机上继续跑。
+// 忽略 TERM 的进程在宽限期之后被 KILL。
 func TestCancelingALocalCommandKillsItsWholeProcessGroup(t *testing.T) {
 	shortKillGrace(t, 300*time.Millisecond)
 	for name, script := range map[string]string{
@@ -77,14 +77,14 @@ func TestCancelingALocalCommandKillsItsWholeProcessGroup(t *testing.T) {
 			}
 			time.Sleep(200 * time.Millisecond)
 			if processRunning(t, marker) {
-				_ = exec.Command("pkill", "-f", marker).Run() // 清理, 免得测试泄漏进程
+				_ = exec.Command("pkill", "-f", marker).Run() // 清理，免得测试泄漏进程
 				t.Fatalf("取消之后命令派生的进程 (%s) 还在跑", marker)
 			}
 		})
 	}
 }
 
-// 没有被取消的命令照常跑完, 退出码与输出原样.
+// 没有被取消的命令照常跑完，退出码与输出原样。
 func TestALocalCommandThatIsNotCancelledRunsToTheEnd(t *testing.T) {
 	b, err := New(Config{Mode: ModeLocal, Dir: t.TempDir()})
 	if err != nil {
@@ -97,7 +97,7 @@ func TestALocalCommandThatIsNotCancelledRunsToTheEnd(t *testing.T) {
 	}
 }
 
-// 输出边跑边写, 不等进程退出; 标记进了进程环境.
+// 输出边跑边写，不等进程退出；标记进了进程环境。
 func TestALocalCommandStreamsItsOutputAndCarriesTheMarks(t *testing.T) {
 	b, err := New(Config{Mode: ModeLocal, Dir: t.TempDir()})
 	if err != nil {
@@ -110,7 +110,7 @@ func TestALocalCommandStreamsItsOutputAndCarriesTheMarks(t *testing.T) {
 		res := b.Run(ctx, Exec{Command: `echo "$OCELLUS_TEST_MARK"; sleep 30`, Marks: []string{"OCELLUS_TEST_MARK=m1"}, Out: w})
 		done <- res
 	}()
-	// 测试结束之前等 Run 返回: 留着它会和下一个测试改 killGrace 撞上.
+	// 测试结束之前等 Run 返回：留着它会和下一个测试改 killGrace 撞上。
 	defer func() {
 		cancel()
 		_ = r.Close()
@@ -137,7 +137,7 @@ func TestALocalCommandStreamsItsOutputAndCarriesTheMarks(t *testing.T) {
 	}
 }
 
-// 进程退出之后, 拿着输出管道的后台进程不能让 Run 一直等.
+// 进程退出之后，拿着输出管道的后台进程不能让 Run 一直等。
 func TestALocalBackgroundProcessDoesNotHoldRunOpen(t *testing.T) {
 	shortKillGrace(t, 200*time.Millisecond)
 	b, err := New(Config{Mode: ModeLocal, Dir: t.TempDir()})
@@ -158,8 +158,8 @@ func TestALocalBackgroundProcessDoesNotHoldRunOpen(t *testing.T) {
 	}
 }
 
-// fakeEngine 在 /tmp 下的 unix socket 上起一个假的 Docker Engine, 返回 socket 路径. /_ping 报 API 1.43 (Docker 24, 早于 25 的 Engine):
-// 客户端协商到这个版本, 其余请求按 /v1.43/... 交给 mux.
+// fakeEngine 在 /tmp 下的 unix socket 上起一个假的 Docker Engine，返回 socket 路径。/_ping 报 API 1.43（Docker 24、早于 25 的 Engine）：
+// 客户端协商到这个版本，其余请求按 /v1.43/... 交给 mux。
 func fakeEngine(t *testing.T, mux *http.ServeMux) string {
 	t.Helper()
 	sockDir, err := os.MkdirTemp("/tmp", "ocellusdk")
@@ -182,7 +182,7 @@ func fakeEngine(t *testing.T, mux *http.ServeMux) string {
 	return socket
 }
 
-// upgradeRaw 照 Docker 的写法把执行连接升级成原始流 (101), 返回底层连接.
+// upgradeRaw 照 Docker 的写法把执行连接升级成原始流（101），返回底层连接。
 func upgradeRaw(t *testing.T, w http.ResponseWriter) net.Conn {
 	t.Helper()
 	conn, buf, err := http.NewResponseController(w).Hijack()
@@ -195,8 +195,8 @@ func upgradeRaw(t *testing.T, w http.ResponseWriter) net.Conn {
 	return conn
 }
 
-// fakeDockerd 是一个只会回答 exec 与闲置检查相关请求的 Docker 守护进程 (unix socket): 第一次 exec 的 start 一直挂着, 直到客户端断开 (模拟一条在跑的命令),
-// 其余的 exec 升级连接后立刻结束. 记下每次 exec 创建的 Cmd. top 回答 procs 里的命令行 (stopped 时回 409, 同容器没在运行), stop 只计数.
+// fakeDockerd 是一个只会回答 exec 与闲置检查相关请求的 Docker 守护进程（unix socket）：第一次 exec 的 start 一直挂着，直到客户端断开（模拟一条在跑的命令），
+// 其余的 exec 升级连接后立刻结束。记下每次 exec 创建的 Cmd。top 回答 procs 里的命令行（stopped 时回 409，同容器没在运行），stop 只计数。
 type fakeDockerd struct {
 	mu      sync.Mutex
 	cmds    [][]string
@@ -229,7 +229,7 @@ func newFakeDockerd(t *testing.T, dir string) (socket string, d *fakeDockerd) {
 	mux.HandleFunc("POST /v1.43/exec/{id}/start", func(w http.ResponseWriter, r *http.Request) {
 		if r.PathValue("id") == "e1" {
 			d.once.Do(func() { close(d.started) })
-			<-r.Context().Done() // 命令一直在跑, 直到客户端断开
+			<-r.Context().Done() // 命令一直在跑，直到客户端断开
 			return
 		}
 		if conn := upgradeRaw(t, w); conn != nil {
@@ -268,8 +268,8 @@ func (d *fakeDockerd) execs() [][]string {
 	return append([][]string(nil), d.cmds...)
 }
 
-// docker 模式: 取消只断开 exec 的连接, 容器里的进程还在跑 —— 取消之后要再 exec 一次, 按标记回收 (先 TERM, 再 KILL);
-// 这次 exec 不能用已经取消的 ctx (用了请求发不出去, 进程就杀不掉), 也不能带标记 (否则扫到自己).
+// docker 模式：取消只断开 exec 的连接，容器里的进程还在跑 —— 取消之后要再 exec 一次，按标记回收（先 TERM，再 KILL）；
+// 这次 exec 不能用已经取消的 ctx（用了请求发不出去，进程就杀不掉），也不能带标记（否则扫到自己）。
 func TestCancelingADockerCommandReapsItsMark(t *testing.T) {
 	shortKillGrace(t, time.Second)
 	dir := t.TempDir()
@@ -319,7 +319,7 @@ func TestCancelingADockerCommandReapsItsMark(t *testing.T) {
 	}
 }
 
-// 真容器 (有 Docker 才跑): 取消之后容器里的进程真的结束, 忽略 TERM 的和 setsid 出去的也一样; 按标记回收能扫到脱离进程组的子孙.
+// 真容器（有 Docker 才跑）：取消之后容器里的进程真的结束，忽略 TERM 的和 setsid 出去的也一样；按标记回收能扫到脱离进程组的子孙。
 func TestCancelingADockerCommandKillsTheProcessesInTheContainer(t *testing.T) {
 	if os.Getenv("AGENT_SANDBOX_DOCKER_TEST") == "" {
 		t.Skip("AGENT_SANDBOX_DOCKER_TEST 未设置")
@@ -347,7 +347,7 @@ func TestCancelingADockerCommandKillsTheProcessesInTheContainer(t *testing.T) {
 		go func() {
 			done <- b.Run(ctx, Exec{Command: fmt.Sprintf(script, marker, marker), Marks: []string{fmt.Sprintf("OCELLUS_CALL=%d", marker)}, Out: io.Discard})
 		}()
-		// 方括号让 pgrep 匹配不到包着它的这条 shell 自己的命令行.
+		// 方括号让 pgrep 匹配不到包着它的这条 shell 自己的命令行。
 		running := func() bool {
 			res := b.Run(context.Background(), Exec{Command: fmt.Sprintf("pgrep -f '[s]leep %d' >/dev/null", marker), Out: io.Discard})
 			return res.ExitCode == 0
@@ -369,7 +369,7 @@ func TestCancelingADockerCommandKillsTheProcessesInTheContainer(t *testing.T) {
 	}
 }
 
-// 真容器: 输出边跑边读, 退出码透传; 写满管道的命令不会因为输出多就停住或提前返回.
+// 真容器：输出边跑边读，退出码透传；写满管道的命令不会因为输出多就停住或提前返回。
 func TestDockerStreamsLargeOutputAndReportsTheExitCode(t *testing.T) {
 	if os.Getenv("AGENT_SANDBOX_DOCKER_TEST") == "" {
 		t.Skip("AGENT_SANDBOX_DOCKER_TEST 未设置")
@@ -388,7 +388,7 @@ func TestDockerStreamsLargeOutputAndReportsTheExitCode(t *testing.T) {
 	}
 }
 
-// 真容器: 命令的 shell 退出时伪终端发 HUP, 手写的 & 与 nohup 不能被终止, 启动慢的也一样; 留下的进程能按标记回收.
+// 真容器：命令的 shell 退出时伪终端发 HUP，手写的 & 与 nohup 不能被终止，启动慢的也一样；留下的进程能按标记回收。
 func TestDockerBackgroundProcessesSurviveTheShellAndCanBeReaped(t *testing.T) {
 	if os.Getenv("AGENT_SANDBOX_DOCKER_TEST") == "" {
 		t.Skip("AGENT_SANDBOX_DOCKER_TEST 未设置")
@@ -414,7 +414,7 @@ func TestDockerBackgroundProcessesSurviveTheShellAndCanBeReaped(t *testing.T) {
 		"sleep %d >/dev/null 2>&1 &",
 		"nohup sleep %d >/dev/null 2>&1 & echo started",
 		"setsid nohup sleep %d >/dev/null 2>&1 </dev/null &",
-		// 让 nohup 的页缓存失效: 启动慢的 nohup 也不能输给 HUP.
+		// 让 nohup 的页缓存失效：启动慢的 nohup 也不能输给 HUP。
 		"dd if=$(command -v nohup) iflag=nocache count=0 2>/dev/null; nohup sleep %d >/dev/null 2>&1 &",
 	} {
 		for j := 0; j < 8; j++ {
@@ -438,7 +438,7 @@ func TestDockerBackgroundProcessesSurviveTheShellAndCanBeReaped(t *testing.T) {
 	}
 }
 
-// 真容器: 伪终端不把换行转成 \r\n, 输出文件是普通的行尾; 命令自己的退出码不受前面几行影响.
+// 真容器：伪终端不把换行转成 \r\n，输出文件是普通的行尾；命令自己的退出码不受前面几行影响。
 func TestDockerOutputUsesPlainNewlines(t *testing.T) {
 	if os.Getenv("AGENT_SANDBOX_DOCKER_TEST") == "" {
 		t.Skip("AGENT_SANDBOX_DOCKER_TEST 未设置")
@@ -461,10 +461,10 @@ type countWriter int64
 
 func (c *countWriter) Write(p []byte) (int, error) { *c += countWriter(len(p)); return len(p), nil }
 
-// testSocket 是真容器测试连的 docker socket: AGENT_SANDBOX_DOCKER_SOCKET, 为空时用默认的.
+// testSocket 是真容器测试连的 docker socket: AGENT_SANDBOX_DOCKER_SOCKET，为空时用默认的。
 func testSocket() string { return os.Getenv("AGENT_SANDBOX_DOCKER_SOCKET") }
 
-// testImage 是真容器测试用的镜像: 默认 alpine, 可以用 AGENT_SANDBOX_TEST_IMAGE 换成 ocellus-sandbox:latest.
+// testImage 是真容器测试用的镜像：默认 alpine，可以用 AGENT_SANDBOX_TEST_IMAGE 换成 ocellus-sandbox:latest。
 func testImage() string {
 	if v := os.Getenv("AGENT_SANDBOX_TEST_IMAGE"); v != "" {
 		return v

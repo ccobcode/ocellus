@@ -8,8 +8,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/config"
 )
 
-// 控制台报来的界面语言记进偏好, 交给 Harness 写进上下文, 重启后读回; 只认 en 与 zh-CN, 别的 400 且不改.
-// 运行设置的读数里没有偏好.
+// 控制台报来的界面语言记进偏好，交给 Harness 写进上下文，重启后读回；只认 en 与 zh-CN，别的 400 且不改。
+// 运行设置的读数里没有偏好。
 func TestTheReplyLanguageIsAPreference(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()

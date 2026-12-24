@@ -19,10 +19,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// 装配进模块的 Plugin (经 Deps.Source; 门面 runtime 给的是插件宿主的来源): 它声明的 Automator 出现在工作空间的团队列表里,
-// 唤醒时规则在团队所在的工作空间里起会话.
+// 装配进模块的 Plugin（经 Deps.Source；门面 runtime 给的是插件宿主的来源）：它声明的 Automator 出现在工作空间的团队列表里，
+// 唤醒时规则在团队所在的工作空间里起会话。
 
-// acmePlugin 声明一个 Automator: 唤醒时规则按团队所在的工作空间给新会话起标题.
+// acmePlugin 声明一个 Automator：唤醒时规则按团队所在的工作空间给新会话起标题。
 type acmePlugin struct{}
 
 func (acmePlugin) ID() string { return "acme" }
@@ -39,8 +39,8 @@ func (p acmePlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 团队与 Automator 接在模块上: GET /automators 列出插件 Automator; GET /teams 返回全局团队目录;
-// GET /workspaces/7/teams 自动返回工作空间可用团队; 唤醒后会话列表与详情里带着 automator_id, team_id, label; 不存在的工作空间 404.
+// 团队与 Automator 接在模块上：GET /automators 列出插件 Automator；GET /teams 返回全局团队目录；
+// GET /workspaces/7/teams 自动返回工作空间可用团队；唤醒后会话列表与详情里带着 automator_id，team_id、label；不存在的工作空间 404。
 func TestARegisteredPluginsAutomatorIsSwitchedOnThroughTheAPI(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -142,13 +142,13 @@ func TestARegisteredPluginsAutomatorIsSwitchedOnThroughTheAPI(t *testing.T) {
 	}
 }
 
-// everyWorkspace 是测试用的 LookupWorkspace: 每个工作空间都在, 都不是系统工作空间.
+// everyWorkspace 是测试用的 LookupWorkspace：每个工作空间都在，都不是系统工作空间。
 func everyWorkspace(context.Context, int64) (WorkspaceInfo, error) {
 	return WorkspaceInfo{Exists: true}, nil
 }
 
-// 插件编辑团队模板之后报告清单变了 (manifest_changed: true): 回答控制台之前, 插件宿主向同一个子进程重读清单并原地重装配模块,
-// 新的 Role 与 Automator 名单当场生效; 删掉也一样. 新清单装配不了时现状不动, 回答照常, 另带 refresh_error.
+// 插件编辑团队模板之后报告清单变了（manifest_changed: true）：回答控制台之前，插件宿主向同一个子进程重读清单并原地重装配模块，
+// 新的 Role 与 Automator 名单当场生效；删掉也一样。新清单装配不了时现状不动，回答照常，另带 refresh_error。
 func TestATeamTemplateChangeReassemblesThePlugin(t *testing.T) {
 	db := openTestDB(t)
 	dir := t.TempDir()
@@ -265,7 +265,7 @@ func TestCommittedReassemblyRetriesRetirement(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel() // 配置校验不访问库; 发布后的退役查询会失败.
+	cancel() // 配置校验不访问库；发布后的退役查询会失败。
 	if err := m.Reassemble(ctx, plugin.NewSource(nil, nil)); err != nil {
 		t.Fatalf("committed configuration reported as rejected: %v", err)
 	}

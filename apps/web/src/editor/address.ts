@@ -1,8 +1,8 @@
-/** 地址栏解析: 区分 http(s) 网址与工作空间路径 (似主机名输入附带回退 URL). */
+/** 地址栏解析：区分 http(s) 网址与工作空间路径（似主机名输入附带回退 URL）。 */
 
 const SCHEME = /^[a-z][a-z\d+.-]*:\/\//i;
 
-/** 规整用户输入为 http(s) URL (排除同源控制台地址), 无法识别返回 null. */
+/** 规整用户输入为 http(s) URL（排除同源控制台地址），无法识别返回 null。 */
 export function typedURL(raw: string, origin = ""): string | null {
     const text = raw.trim();
     if (!text || /\s/.test(text)) return null;
@@ -30,7 +30,7 @@ export function typedURL(raw: string, origin = ""): string | null {
     return url.href;
 }
 
-/** 判断是否为宿主机绝对路径 (POSIX 或 Windows 盘符). */
+/** 判断是否为宿主机绝对路径（POSIX 或 Windows 盘符）。 */
 export const isAbsolutePath = (path: string) => /^(?:[A-Za-z]:)?\//.test(path);
 
 export function absoluteWorkspacePath(raw: string, root: string, home = ""): string {
@@ -39,7 +39,7 @@ export function absoluteWorkspacePath(raw: string, root: string, home = ""): str
     return isAbsolutePath(path) || !root ? path : workspacePath(`${root}/${path}`);
 }
 
-/** 规整用户输入路径 (去引号, 统一斜杠, 折叠 . 与 ..; 位于 root 下时转为相对路径). */
+/** 规整用户输入路径（去引号，统一斜杠，折叠 . 与 ..; 位于 root 下时转为相对路径）。 */
 export function workspacePath(raw: string, root = ""): string {
     let text = raw
         .trim()
@@ -97,5 +97,5 @@ export function completionOf(raw: string, root = ""): { dir: string; prefix: str
     return { dir, prefix: name };
 }
 
-/** 文件树拖入聊天区的自定义 MIME 类型 (每行一个文件绝对路径). */
+/** 文件树拖入聊天区的自定义 MIME 类型（每行一个文件绝对路径）。 */
 export const PATH_DRAG = "application/x-ocellus-path";

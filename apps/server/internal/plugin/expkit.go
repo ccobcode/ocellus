@@ -21,7 +21,7 @@ import (
 
 const (
 	maxExpkitRunTimeoutSec = 600
-	maxPayloadFileBytes    = 10 << 20 // 10 MiB, 与工作空间文件上限一致
+	maxPayloadFileBytes    = 10 << 20 // 10 MiB，与工作空间文件上限一致
 )
 
 type expkitSearchIn struct {
@@ -81,7 +81,7 @@ func (p *Plugin) registerExpkitTools(r *rt.Registrar) rt.ToolDef {
 	r.AddTool("expkit_intake_create", p.expkitIntakeCreateTool())
 	r.MarkBase("expkit_intake_create")
 
-	// expkit_validate 与 expkit_dry_run 仅显式授予 ocellus:expkit-author 表单 Role (不标 ReadOnly 或 MarkBase).
+	// expkit_validate 与 expkit_dry_run 仅显式授予 ocellus:expkit-author 表单 Role（不标 ReadOnly 或 MarkBase）。
 	validateTool := p.expkitValidateTool()
 	r.AddTool("expkit_validate", validateTool)
 	r.AddTool("expkit_dry_run", p.expkitDryRunTool())

@@ -19,13 +19,13 @@ import (
 
 const defaultIdleStop = 15 * time.Minute
 
-// 沙箱默认配置, 首次启动写入数据库; docker socket 留空由沙箱自动探测.
+// 沙箱默认配置，首次启动写入数据库；docker socket 留空由沙箱自动探测。
 const (
 	defaultWorkspaceMode  = "docker"
 	defaultWorkspaceImage = "ocellus-sandbox:latest"
 )
 
-// DefaultSettings 汇总 harness 与模型适配器的默认配置.
+// DefaultSettings 汇总 harness 与模型适配器的默认配置。
 func DefaultSettings() config.Settings {
 	h := harness.DefaultConfig()
 	d := func(v time.Duration) config.Duration { return config.Duration(v) }
@@ -73,7 +73,7 @@ func harnessConfig(s config.Settings, replyLanguage string) harness.Config {
 func llmConfig(s config.Settings) modelport.LLMConfig {
 	retries := s.Model.MaxRetries
 	if retries == 0 {
-		retries = -1 // 适配器以 0 表示默认值, 负数表示关闭重试
+		retries = -1 // 适配器以 0 表示默认值，负数表示关闭重试
 	}
 	return modelport.LLMConfig{
 		RequestTimeout: time.Duration(s.Model.RequestTimeout), IdleTimeout: time.Duration(s.Model.IdleTimeout), MaxRetries: retries,
@@ -82,7 +82,7 @@ func llmConfig(s config.Settings) modelport.LLMConfig {
 
 const maxAssistantName = 32
 
-// validateSettings 校验全部配置项范围及默认值与上限关系, 汇总返回所有错误.
+// validateSettings 校验全部配置项范围及默认值与上限关系，汇总返回所有错误。
 func validateSettings(s config.Settings) error {
 	var bad []string
 	check := func(ok bool, format string, args ...any) {
@@ -140,7 +140,7 @@ func validateSettings(s config.Settings) error {
 	return nil
 }
 
-// loadSettings 读取持久化设置, 缺失时写入默认值并按默认值补齐缺省字段.
+// loadSettings 读取持久化设置，缺失时写入默认值并按默认值补齐缺省字段。
 func loadSettings(ctx context.Context, st *store.Store) (config.Settings, error) {
 	s := DefaultSettings()
 	def, err := json.Marshal(s)
@@ -161,8 +161,8 @@ func (m *Module) Settings() (current, defaults config.Settings) {
 	return *m.settings.Load(), DefaultSettings()
 }
 
-// UpdateSettings 在 settingsMu 下拷贝现行设置交由 fn 修改, 校验并落库后生效; 任一步骤失败均保持原值.
-// 副本的 Model.Priority 先克隆: json.Unmarshal 会复用切片底层数组, 否则校验失败的更新也会改坏现行设置.
+// UpdateSettings 在 settingsMu 下拷贝现行设置交由 fn 修改，校验并落库后生效；任一步骤失败均保持原值。
+// 副本的 Model.Priority 先克隆：json.Unmarshal 会复用切片底层数组，否则校验失败的更新也会改坏现行设置。
 func (m *Module) UpdateSettings(ctx context.Context, fn func(*config.Settings) error) error {
 	m.settingsMu.Lock()
 	defer m.settingsMu.Unlock()
@@ -185,7 +185,7 @@ func (m *Module) UpdateSettings(ctx context.Context, fn func(*config.Settings) e
 	return nil
 }
 
-// applySettings 将运行设置同步至 Harness, 模型端口 (调用配置与模型优先级) 与沙箱环境变量; 启动阶段外需持有 settingsMu.
+// applySettings 将运行设置同步至 Harness，模型端口（调用配置与模型优先级）与沙箱环境变量；启动阶段外需持有 settingsMu。
 func (m *Module) applySettings(s config.Settings) {
 	m.settings.Store(&s)
 	m.Harness.SetConfig(harnessConfig(s, m.replyLanguage))
@@ -198,7 +198,7 @@ func (m *Module) Preferences(ctx context.Context) (config.Preferences, error) {
 	return m.Store.Preferences(ctx)
 }
 
-// SetReplyLanguage 持久化并生效回复语言, 相同值直接跳过写库; 非法值返回 config.ErrInvalidPreferences.
+// SetReplyLanguage 持久化并生效回复语言，相同值直接跳过写库；非法值返回 config.ErrInvalidPreferences。
 func (m *Module) SetReplyLanguage(ctx context.Context, lang string) error {
 	if !slices.Contains(config.Languages, lang) {
 		return fmt.Errorf("%w: the reply language is one of %s", config.ErrInvalidPreferences, strings.Join(config.Languages, ", "))
@@ -216,7 +216,7 @@ func (m *Module) SetReplyLanguage(ctx context.Context, lang string) error {
 	return nil
 }
 
-// RememberChoice 持久化新建 Agent 顶层会话的默认选项.
+// RememberChoice 持久化新建 Agent 顶层会话的默认选项。
 func (m *Module) RememberChoice(ctx context.Context, c config.ChoicePatch) error {
 	return m.Store.RememberChoice(ctx, c)
 }

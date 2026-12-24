@@ -6,7 +6,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/journal"
 )
 
-// Settings 的派生门控是纯函数: auto_scope 决定收不收, public 只收公网 IP 与域名, max_depth 覆盖深度上限.
+// Settings 的派生门控是纯函数：auto_scope 决定收不收，public 只收公网 IP 与域名，max_depth 覆盖深度上限。
 func TestSettingsDerivationGate(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -55,13 +55,13 @@ func TestNormalizeSettingsInput(t *testing.T) {
 	}
 }
 
-// SaveSettings 保存与现值不同的配置时记一条 survey_derivation.updated, 相同时不记; ResetSettings 删掉覆盖记一条 deleted.
+// SaveSettings 保存与现值不同的配置时记一条 survey_derivation.updated，相同时不记；ResetSettings 删掉覆盖记一条 deleted。
 func TestSurveyDerivationRecordOnlyChanges(t *testing.T) {
 	e := newEnv(t)
 	org := e.org()
 	admin := journal.User("admin")
 
-	// 组织默认沿用全局 (all, 深度默认).
+	// 组织默认沿用全局（all、深度默认）。
 	view, err := e.svc.GetOrganizationSettings(e.ctx, org)
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +70,7 @@ func TestSurveyDerivationRecordOnlyChanges(t *testing.T) {
 		t.Fatalf("new org should inherit global all, got %+v", view)
 	}
 
-	// 首次写组织覆盖: 记一条 updated.
+	// 首次写组织覆盖：记一条 updated。
 	if _, err := e.svc.SaveSettings(e.ctx, admin, org, SettingsInput{AutoScope: AutoScopePublic, MaxDepth: 3}); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestSurveyDerivationRecordOnlyChanges(t *testing.T) {
 		t.Fatalf("after first save, ops = %v, want [updated]", got)
 	}
 
-	// 相同配置再写: 空操作, 不新增流水.
+	// 相同配置再写：空操作，不新增流水。
 	if _, err := e.svc.SaveSettings(e.ctx, admin, org, SettingsInput{AutoScope: AutoScopePublic, MaxDepth: 3}); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestSurveyDerivationRecordOnlyChanges(t *testing.T) {
 		t.Fatalf("re-saving the same config must be a no-op, ops = %v", got)
 	}
 
-	// 恢复沿用全局: 删掉覆盖, 记一条 deleted.
+	// 恢复沿用全局：删掉覆盖，记一条 deleted。
 	reset, err := e.svc.ResetSettings(e.ctx, admin, org)
 	if err != nil {
 		t.Fatal(err)

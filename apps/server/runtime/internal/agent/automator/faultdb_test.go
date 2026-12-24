@@ -13,14 +13,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store/storetest"
 )
 
-// 可注入故障的数据库连接: 查询文本含某个子串就失败 (若干次, 或一直失败直到撤掉). 包在真驱动 (sqldb 的连接) 外面 ——
-// 用来测"数据库短暂不可用"的路径, 不必把整个连接池关掉 (那样单元什么也干不了).
+// 可注入故障的数据库连接：查询文本含某个子串就失败（若干次，或一直失败直到撤掉）。包在真驱动（sqldb 的连接）外面 ——
+// 用来测"数据库短暂不可用"的路径，不必把整个连接池关掉（那样单元什么也干不了）。
 
 var errInjected = errors.New("injected database fault")
 
 type faultRule struct {
 	substr    string
-	remaining int // <0: 一直失败
+	remaining int // <0：一直失败
 }
 
 type faultSet struct {
@@ -28,7 +28,7 @@ type faultSet struct {
 	rules []*faultRule
 }
 
-// fail 让之后文本含 substr 的语句失败 times 次 (times<0 一直失败).
+// fail 让之后文本含 substr 的语句失败 times 次（times<0 一直失败）。
 func (f *faultSet) fail(substr string, times int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -65,7 +65,7 @@ func (c *faultConnector) Connect(ctx context.Context) (driver.Conn, error) {
 
 func (c *faultConnector) Driver() driver.Driver { return c.base.Driver() }
 
-// faultConn 转发驱动连接支持的全部可选接口 (含参数转换 CheckNamedValue) (少了其中任何一个, database/sql 会退回到预编译路径或旧的无 ctx 接口).
+// faultConn 转发驱动连接支持的全部可选接口（含参数转换 CheckNamedValue）（少了其中任何一个，database/sql 会退回到预编译路径或旧的无 ctx 接口）。
 type faultConn struct {
 	driver.Conn
 	faults *faultSet
@@ -110,7 +110,7 @@ func (c *faultConn) ResetSession(ctx context.Context) error {
 	return nil
 }
 
-// CheckNamedValue 转交给底下的连接: 参数 (数组等) 照驱动的规矩转换.
+// CheckNamedValue 转交给底下的连接：参数（数组等）照驱动的规矩转换。
 func (c *faultConn) CheckNamedValue(v *driver.NamedValue) error {
 	if ch, ok := c.Conn.(driver.NamedValueChecker); ok {
 		return ch.CheckNamedValue(v)
@@ -125,7 +125,7 @@ func (c *faultConn) IsValid() bool {
 	return true
 }
 
-// openFaultDB 同 setup 里的库 (这个测试的库 dbSchema, 一条连接), 但连接可以注入故障.
+// openFaultDB 同 setup 里的库（这个测试的库 dbSchema，一条连接），但连接可以注入故障。
 func openFaultDB(t *testing.T) (*sql.DB, *faultSet) {
 	t.Helper()
 	base := storetest.Connector(t, dbSchema(t))
@@ -136,7 +136,7 @@ func openFaultDB(t *testing.T) (*sql.DB, *faultSet) {
 	return db, faults
 }
 
-// openFaultStore 同 openFaultDB, 并在它上面开 Agent 的 store.
+// openFaultStore 同 openFaultDB，并在它上面开 Agent 的 store。
 func openFaultStore(t *testing.T) (*store.Store, *sql.DB, *faultSet) {
 	t.Helper()
 	db, faults := openFaultDB(t)

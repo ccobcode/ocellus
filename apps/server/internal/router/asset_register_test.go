@@ -36,8 +36,8 @@ func TestParseRegisterLine(t *testing.T) {
 	}
 }
 
-// TestRegisterAssets: 每行登记主机, 写明或协议默认的端口成为资产, URL 的路径成为路径; 重复的行只算一次, 坏行单独报错; 再登记一遍
-// 什么也不新建.
+// TestRegisterAssets：每行登记主机，写明或协议默认的端口成为资产，URL 的路径成为路径；重复的行只算一次，坏行单独报错；再登记一遍
+// 什么也不新建。
 func TestRegisterAssets(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "bulk-register")

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Derivation 描述组织主机的入组织来路图 (一条成员记录对应一条 Entry).
+// Derivation 描述组织主机的入组织来路图（一条成员记录对应一条 Entry）。
 type Derivation struct {
 	Hosts   []DerivationHost  `json:"hosts"`
 	Entries []DerivationEntry `json:"entries"`
@@ -19,7 +19,7 @@ type DerivationHost struct {
 	Assets int    `json:"assets"`
 }
 
-// DerivationEntry 记录主机入组织来源 (SourceHostID 为 0 表示直接登记) 及两主机间关联关系类型.
+// DerivationEntry 记录主机入组织来源（SourceHostID 为 0 表示直接登记）及两主机间关联关系类型。
 type DerivationEntry struct {
 	OrganizationID int64     `json:"organization_id"`
 	HostID         int64     `json:"host_id"`

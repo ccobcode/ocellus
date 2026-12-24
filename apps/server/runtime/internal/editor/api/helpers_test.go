@@ -10,13 +10,13 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// workspaces 是测试用的 LookupWorkspace: 只认得这几个工作空间.
+// workspaces 是测试用的 LookupWorkspace：只认得这几个工作空间。
 func workspaces(ids ...int64) func(context.Context, int64) (bool, error) {
 	return func(_ context.Context, id int64) (bool, error) { return slices.Contains(ids, id), nil }
 }
 
-// gitHandler 是源代码管理用例的 Handler: 工作空间 1 (另有工作空间 9) 的文件夹是 dirs, git 在宿主机上跑 (没有执行环境),
-// git 操作之后状态的缓存失效 (同装配根).
+// gitHandler 是源代码管理用例的 Handler：工作空间 1（另有工作空间 9）的文件夹是 dirs，git 在宿主机上跑（没有执行环境），
+// git 操作之后状态的缓存失效（同装配根）。
 func gitHandler(dirs ...string) *Handler {
 	status := &gitx.StatusCache{}
 	return &Handler{

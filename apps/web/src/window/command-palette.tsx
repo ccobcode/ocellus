@@ -38,7 +38,7 @@ export interface PaletteRow {
     keywords?: string[];
 }
 
-/** 命令面板分组; order 决定排列顺序 (工作空间 10, 指令 500+, 会话 900). */
+/** 命令面板分组；order 决定排列顺序（工作空间 10，指令 500+，会话 900）。 */
 export interface PaletteGroup {
     heading: string;
     source?: string;
@@ -56,9 +56,9 @@ export interface PaletteContext {
     where: (workspaceID: number) => string;
 }
 
-/** 面板数据源; use 作为 React hook 调用 (面板打开期间来源列表固定). */
+/** 面板数据源；use 作为 React hook 调用（面板打开期间来源列表固定）。 */
 export interface PaletteSource {
-    /** 生效模式列表 ("all" 为 ⌘K 主面板, 其余由 definePaletteMode 注册). */
+    /** 生效模式列表（"all" 为 ⌘K 主面板，其余由 definePaletteMode 注册）。 */
     modes: readonly string[];
     use: (ctx: PaletteContext) => { groups: PaletteGroup[]; busy?: boolean };
 }
@@ -193,9 +193,9 @@ function PaletteBody({
         workspaces: list,
         where: (id) => (id === workspaceID ? "" : (names.get(id) ?? "")),
     };
-    // 面板打开期间来源列表固定, 保证 hook 调用顺序稳定.
+    // 面板打开期间来源列表固定，保证 hook 调用顺序稳定。
     const [active] = React.useState(() => [...sources.values()].filter((s) => s.modes.includes(mode)));
-    // biome-ignore lint/correctness/useHookAtTopLevel: 来源的名单在这次打开期间不变 (见上), 每次渲染按同样的次序调同样的 hook
+    // biome-ignore lint/correctness/useHookAtTopLevel: 来源的名单在这次打开期间不变（见上），每次渲染按同样的次序调同样的 hook
     const results = active.map((source) => useSource(source, ctx));
     const busy = (query !== "" || !all) && results.some((r) => r.busy);
 

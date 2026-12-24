@@ -1,5 +1,5 @@
-// Package arch 强制校验 Ocellus 领域的后端包清单, 单向依赖边界, 运行时边界, 数据库驱动边界与外部进程环境隔离. runtime/ 子树的内部结构由
-// runtime/internal/arch 守着; 这里守它与 Ocellus 领域之间的边界.
+// Package arch 强制校验 Ocellus 领域的后端包清单，单向依赖边界，运行时边界，数据库驱动边界与外部进程环境隔离。runtime/ 子树的内部结构由
+// runtime/internal/arch 守着；这里守它与 Ocellus 领域之间的边界。
 package arch
 
 import (
@@ -59,14 +59,14 @@ var layerRank = map[string]int{
 	"root":       4,
 }
 
-// nodePackages 是节点程序 (cmd/ocellus-node 与它的执行端 internal/nodeexec) 的代码, 跑在中心之外的机器上: 只引用 nodeImports 与公开叶子包,
-// 不碰 Ocellus 的库与领域包; internal/nodeexec 也只给 cmd/ocellus-node 用.
+// nodePackages 是节点程序（cmd/ocellus-node 与它的执行端 internal/nodeexec）的代码，跑在中心之外的机器上：只引用 nodeImports 与公开叶子包，
+// 不碰 Ocellus 的库与领域包；internal/nodeexec 也只给 cmd/ocellus-node 用。
 var nodePackages = map[string]bool{
 	"cmd/ocellus-node":  true,
 	"internal/nodeexec": true,
 }
 
-// nodeImports 是节点程序可以引用的 Ocellus 包: 执行端, 节点接口的线上契约, 拨号链, 探针执行器, 扫描器与可复用指纹规则库.
+// nodeImports 是节点程序可以引用的 Ocellus 包：执行端、节点接口的线上契约、拨号链、探针执行器、扫描器与可复用指纹规则库。
 var nodeImports = map[string]bool{
 	"internal/nodeexec": true,
 	"internal/nodeapi":  true,
@@ -76,8 +76,8 @@ var nodeImports = map[string]bool{
 	"internal/scanner":  true,
 }
 
-// dockerAllowedPackages 是唯一允许直接引用 Docker Engine SDK (github.com/moby/moby/...) 的 Ocellus 包;
-// 其余领域包 (含 internal/expkit) 全部经统一 Docker 管理层 internal/docker 执行容器与镜像操作.
+// dockerAllowedPackages 是唯一允许直接引用 Docker Engine SDK（github.com/moby/moby/...）的 Ocellus 包；
+// 其余领域包（含 internal/expkit）全部经统一 Docker 管理层 internal/docker 执行容器与镜像操作。
 var dockerAllowedPackages = map[string]bool{
 	"internal/docker": true,
 }
@@ -85,9 +85,9 @@ var dockerAllowedPackages = map[string]bool{
 var sqlAllowedPackages = map[string]bool{
 	"cmd/ocellus":            true,
 	"internal/pgdb":          true,
-	"internal/pgdb/pgdbtest": true, // 只给测试: 在测试服务器上建一个包独占的库
+	"internal/pgdb/pgdbtest": true, // 只给测试：在测试服务器上建一个包独占的库
 	"internal/journal":       true,
-	"internal/prober":        true, // 探针执行器经内存 DialContext 用数据库驱动只读探测被测数据库, 不连接中心业务库 (业务表归属由 tables_test.go 守卫)
+	"internal/prober":        true, // 探针执行器经内存 DialContext 用数据库驱动只读探测被测数据库，不连接中心业务库（业务表归属由 tables_test.go 守卫）
 	"internal/organization":  true,
 	"internal/node":          true,
 	"internal/asset":         true,
@@ -98,18 +98,18 @@ var sqlAllowedPackages = map[string]bool{
 	"internal/bridge":        true,
 	"internal/expkit":        true,
 	"internal/browser":       true,
-	"internal/wiring":        true, // 组装各领域 Service 时传递库连接 (*sql.DB), 自己不执行 SQL
+	"internal/wiring":        true, // 组装各领域 Service 时传递库连接（*sql.DB），自己不执行 SQL
 }
 
-// sharedLeaves 是运行时公开给整个后端的叶子包: JSON 信封与请求解码 (httpx), 第三方进程的环境 (procenv), Docker Engine
-// socket 的查找 (dockersock). Ocellus 领域的任何包都可以用.
+// sharedLeaves 是运行时公开给整个后端的叶子包：JSON 信封与请求解码（httpx），第三方进程的环境（procenv），Docker Engine
+// socket 的查找（dockersock）。Ocellus 领域的任何包都可以用。
 var sharedLeaves = map[string]bool{
 	runtimeFacade + "/httpx":      true,
 	runtimeFacade + "/procenv":    true,
 	runtimeFacade + "/dockersock": true,
 }
 
-// runtimeAllowedPackages 是可以引用运行时门面 (runtime) 的 Ocellus 包; runtime/internal 由 Go 的 internal 规则挡在运行时之外.
+// runtimeAllowedPackages 是可以引用运行时门面（runtime）的 Ocellus 包；runtime/internal 由 Go 的 internal 规则挡在运行时之外。
 var runtimeAllowedPackages = map[string]bool{
 	"cmd/ocellus":           true,
 	"cmd/ocellus-workspace": true,
@@ -197,7 +197,7 @@ func TestLayering(t *testing.T) {
 				continue
 			}
 			if dep == runtimeFacade || strings.HasPrefix(dep, runtimeFacade+"/") {
-				// 沙箱辅助程序只引它自己的入口 runtime/workspace (不连带运行时的其余部分), 别的边界包只引门面 runtime.
+				// 沙箱辅助程序只引它自己的入口 runtime/workspace（不连带运行时的其余部分），别的边界包只引门面 runtime。
 				entry := runtimeFacade
 				if pkg == "cmd/ocellus-workspace" {
 					entry = runtimeFacade + "/workspace"
@@ -259,7 +259,7 @@ func TestLayering(t *testing.T) {
 	}
 }
 
-// 运行时 (runtime/ 子树, 含测试) 不引用 Ocellus 领域的包: Ocellus 领域依赖运行时, 反过来不行.
+// 运行时（runtime/ 子树、含测试）不引用 Ocellus 领域的包：Ocellus 领域依赖运行时，反过来不行。
 func TestRuntimeImportsNoOcellusPackage(t *testing.T) {
 	root, err := filepath.Abs("../../runtime")
 	if err != nil {

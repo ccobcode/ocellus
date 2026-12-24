@@ -15,8 +15,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// 私网归并把源平面上的测绘任务带到目的平面 (删除源平面会级联删掉它们): 键前缀随之改写, 与目的平面上同键的任务合成一个;
-// 之后在目的平面上完成的任务照常结算作业, 主机键已随归并改写.
+// 私网归并把源平面上的测绘任务带到目的平面（删除源平面会级联删掉它们）：键前缀随之改写，与目的平面上同键的任务合成一个；
+// 之后在目的平面上完成的任务照常结算作业，主机键已随归并改写。
 func TestNetworkMergeKeepsSurveyTasks(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -83,7 +83,7 @@ func TestNetworkMergeKeepsSurveyTasks(t *testing.T) {
 	}
 }
 
-// 任务行结束了却没有结算作业 (两次提交之间进程退出) 时, Sweep 照任务的结果结束作业, 完成事件恰好一次.
+// 任务行结束了却没有结算作业（两次提交之间进程退出）时，Sweep 照任务的结果结束作业，完成事件恰好一次。
 func TestSweepSettlesSurveysWhoseTasksEnded(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -139,8 +139,8 @@ func TestSweepSettlesSurveysWhoseTasksEnded(t *testing.T) {
 	}
 }
 
-// 私网归并合并两台各有局部平面 (local:host:<id>) 的重复主机时, 源主机局部平面上的节点, 主机与测绘任务改绑到留下的主机的局部平面,
-// 不随源平面删掉, 归并也不因平面上有节点而失败. (局部平面没有组织主人.)
+// 私网归并合并两台各有局部平面（local:host:<id>）的重复主机时，源主机局部平面上的节点，主机与测绘任务改绑到留下的主机的局部平面，
+// 不随源平面删掉，归并也不因平面上有节点而失败。（局部平面没有组织主人。）
 func TestNetworkMergeRebindsTheMergedHostsLocalPlane(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()

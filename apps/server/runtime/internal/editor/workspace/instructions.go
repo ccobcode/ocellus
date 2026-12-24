@@ -15,7 +15,7 @@ import (
 
 const instructionBudget = 32 << 10
 
-// 从最近的 Git 根到工作目录, 每层读取 AGENTS.md; 无 Git 根或 bounded 时只读工作目录.
+// 从最近的 Git 根到工作目录，每层读取 AGENTS.md；无 Git 根或 bounded 时只读工作目录。
 func instructionDirs(dir string, bounded bool) []string {
 	dir = filepath.Clean(dir)
 	if bounded {
@@ -42,8 +42,8 @@ func instructionDirs(dir string, bounded bool) []string {
 	return dirs
 }
 
-// projectInstructions 逐层读取 AGENTS.md (经 fsx.DirFS 隔离符号链接与特殊文件), 总量受 instructionBudget 限制;
-// bounded 时不越过各路径本身向上查找.
+// projectInstructions 逐层读取 AGENTS.md（经 fsx.DirFS 隔离符号链接与特殊文件），总量受 instructionBudget 限制；
+// bounded 时不越过各路径本身向上查找。
 func projectInstructions(paths []string, bounded bool) string {
 	remaining := instructionBudget
 	seen := map[string]bool{}

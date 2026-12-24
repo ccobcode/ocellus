@@ -1,12 +1,12 @@
 /**
- * 代码块的语言: 写了具体语言照写的用; 没写或写成纯文本 (text 等) 时按内容认 JSON, HTTP 报文, shell, SQL, Python 与 XML/HTML,
- * 认不出的保持原样 (纯文本). 只看开头几行的形状, 不猜输出与日志.
+ * 代码块的语言：写了具体语言照写的用；没写或写成纯文本（text 等）时按内容认 JSON、HTTP 报文、shell、SQL、Python 与 XML/HTML，
+ * 认不出的保持原样（纯文本）。只看开头几行的形状，不猜输出与日志。
  */
 
-/** 等同于没写语言的标注. */
+/** 等同于没写语言的标注。 */
 const PLAIN = new Set(["text", "txt", "plain", "plaintext", "console", "output"]);
 
-/** 超长内容不猜 (与宿主高亮的上限同量级). */
+/** 超长内容不猜（与宿主高亮的上限同量级）。 */
 const MAX_DETECT_CHARS = 128 * 1024;
 
 const HTTP_REQUEST = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT) \S+( HTTP\/\d(\.\d)?)?$/;
@@ -121,7 +121,7 @@ export function detectCodeLanguage(code: string): string | undefined {
     if (HTTP_REQUEST.test(first) || HTTP_RESPONSE.test(first)) return "http";
     if (MARKUP.test(first)) return /^<\?xml\b/i.test(first) ? "xml" : "html";
     if (first.startsWith("#!/")) return "bash";
-    // 开头的注释行不算: shell 的 #, SQL 的 --, 其余的 //.
+    // 开头的注释行不算：shell 的 #，SQL 的 --，其余的 //。
     const lead = lines.find((line) => !/^(#|--|\/\/)/.test(line));
     if (!lead) return undefined;
     if (SHELL_PROMPT.test(lead) || SHELL_COMMAND.test(lead)) return "bash";
@@ -130,7 +130,7 @@ export function detectCodeLanguage(code: string): string | undefined {
     return undefined;
 }
 
-/** 代码块实际按什么语言显示与高亮: 具体语言原样返回, 纯文本类标注先按内容认, 认不出时返回原标注. */
+/** 代码块实际按什么语言显示与高亮：具体语言原样返回，纯文本类标注先按内容认，认不出时返回原标注。 */
 export function codeLanguage(lang: string | undefined, code: string): string | undefined {
     if (lang && !PLAIN.has(lang.toLowerCase())) return lang;
     return detectCodeLanguage(code) ?? lang;

@@ -3,7 +3,7 @@ import type { Place } from "@/navigation";
 import { normalizeSettingsSection } from "@/ocellus/app/pages/workspace";
 import { inSettings } from "@/window/settings-layer";
 
-/** 组织左栏分区表, 沿用 CONSOLE_NAV 的分组与次序, 仅保留组织相关项与组织专属分区. */
+/** 组织左栏分区表，沿用 CONSOLE_NAV 的分组与次序，仅保留组织相关项与组织专属分区。 */
 export const ORGANIZATION_TOP_SECTIONS = ["findings", "usage"] as const;
 export const ORGANIZATION_ASSET_SECTIONS = ["networks", "hosts", "assets", "paths", "resources"] as const;
 export const ORGANIZATION_JOB_SECTIONS = ["recon", "surveys", "probes", "exclusions"] as const;
@@ -23,11 +23,11 @@ export type OrganizationTab = (typeof ORGANIZATION_TABS)[number];
 export const organizationHref = (organizationID: number, tab: OrganizationTab = "overview") =>
     tab === "overview" ? `/organizations/${organizationID}` : `/organizations/${organizationID}/${tab}`;
 
-/** 将全局路径挂至组织前缀下; organizationID 为空或 0 时原样返回. */
+/** 将全局路径挂至组织前缀下；organizationID 为空或 0 时原样返回。 */
 export const withinOrganization = (organizationID: number | undefined, href: string) =>
     organizationID ? `/organizations/${organizationID}${href}` : href;
 
-/** 生成资产 Graph 地址; 根节点 (all:0 或当前组织) 映射至 /graph. */
+/** 生成资产 Graph 地址；根节点（all:0 或当前组织）映射至 /graph。 */
 export function graphHref(organizationID: number | undefined, node: string) {
     const [kind, id] = node.split(":");
     const root = kind === "all" || (kind === "organization" && Number(id) === organizationID);
@@ -64,7 +64,7 @@ export type OrganizationDetail =
     | { kind: "survey"; id: number; organization?: number }
     | { kind: "probe"; id: number; organization?: number };
 
-/** 全局 (组织外) 路由解析出的详情目标; 浏览器会话接管渲染为独立外框. */
+/** 全局（组织外）路由解析出的详情目标；浏览器会话接管渲染为独立外框。 */
 export type Detail =
     | OrganizationDetail
     | { kind: "expkit"; id: string }
@@ -95,7 +95,7 @@ function entityOf(path: string, organization?: number): OrganizationDetail | nul
     return { kind, id: Number(m[2]), organization };
 }
 
-/** 解析 /organizations/<id>... 下的路由形态. */
+/** 解析 /organizations/<id>... 下的路由形态。 */
 export function organizationRouteOf(pathname: string): OrganizationRoute | null {
     const org = /^\/organizations\/(\d+)(\/[^?#]*)?$/.exec(pathname);
     if (!org) return null;
@@ -134,7 +134,7 @@ function workspaceView(query: URLSearchParams): string {
 
 const sessionView = (session: number, query: URLSearchParams) => (query.get("draft") ? "draft" : `session:${session}`);
 
-/** 计算控制台页面层级供 navigation 过渡使用: 设置为弹层, 一级页深度 0, 详情/会话/组织主视图深度 1, 组织子页与 Graph 深度 2. */
+/** 计算控制台页面层级供 navigation 过渡使用：设置为弹层，一级页深度 0，详情/会话/组织主视图深度 1，组织子页与 Graph 深度 2。 */
 export function placeOf(url: URL): Place {
     const path = url.pathname;
     if (inSettings(path)) {

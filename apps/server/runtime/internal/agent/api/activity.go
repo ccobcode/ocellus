@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/harness"
 )
 
-// 工作空间动态查询与进程内短时缓存.
+// 工作空间动态查询与进程内短时缓存。
 
 const (
 	activityDays        = 14
@@ -26,7 +26,7 @@ const (
 	activityLoadTimeout = time.Minute     // 脱离单次请求取消的共享查询超时
 )
 
-// activity 处理 GET /activity?days=&tz=&limit= (经 activityCache 缓存与并发合批).
+// activity 处理 GET /activity?days=&tz=&limit=（经 activityCache 缓存与并发合批）。
 func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	days := q.Int("days", 0)
@@ -72,7 +72,7 @@ type activityView struct {
 	Latest      []harness.LatestSession     `json:"latest"`
 }
 
-// activityView 为运行中会话补充所属团队及对应团队置顶 planner 会话信息.
+// activityView 为运行中会话补充所属团队及对应团队置顶 planner 会话信息。
 func (h *Handler) activityView(ctx context.Context, a *harness.Activity) (*activityView, error) {
 	live := make([]liveSessionView, len(a.Live))
 	ids := make([]int64, len(a.Live))
@@ -131,7 +131,7 @@ func (h *Handler) activityView(ctx context.Context, a *harness.Activity) (*activ
 	}, nil
 }
 
-// activityCache 按查询键提供 TTL 缓存与 singleflight 并发合批 (零值可用).
+// activityCache 按查询键提供 TTL 缓存与 singleflight 并发合批（零值可用）。
 type activityCache struct {
 	mu    sync.Mutex
 	items map[string]activityEntry
@@ -143,7 +143,7 @@ type activityEntry struct {
 	a  *harness.Activity
 }
 
-// get 返回 ttl 内缓存或经 singleflight 加载一次; 返回对象在请求间共享, 不可修改.
+// get 返回 ttl 内缓存或经 singleflight 加载一次；返回对象在请求间共享，不可修改。
 func (c *activityCache) get(ctx context.Context, key string, ttl time.Duration,
 	load func(context.Context) (*harness.Activity, error)) (*harness.Activity, error) {
 	c.mu.Lock()
@@ -184,7 +184,7 @@ func (c *activityCache) get(ctx context.Context, key string, ttl time.Duration,
 	}
 }
 
-// timeZone 解析 IANA 时区参数 tz (缺省 UTC).
+// timeZone 解析 IANA 时区参数 tz（缺省 UTC）。
 func timeZone(q *httpx.Params) string {
 	tz := q.Get("tz")
 	if tz == "" {

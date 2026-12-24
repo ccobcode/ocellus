@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/runstore"
 )
 
-// 定时: 到点时同一个事务里推进触发时间并写一条 timer 事件, 之后和别的事件走同一条路: 逐个投给这个 Automator 所有开着的开关,
-// 每个开关一次调用, 它们收到的是同一个事件 id. 停机期间错过的多次触发合并为一次, 事件带上错过的次数.
+// 定时：到点时同一个事务里推进触发时间并写一条 timer 事件，之后和别的事件走同一条路：逐个投给这个 Automator 所有开着的开关，
+// 每个开关一次调用，它们收到的是同一个事件 id。停机期间错过的多次触发合并为一次，事件带上错过的次数。
 
 type tick struct {
 	Workspace int64
@@ -43,7 +43,7 @@ func TestATimerFiresOnceForEveryEnabledSwitchWithTheMissedCount(t *testing.T) {
 	ensureTeam(t, eng0, 7, "tm:flow")
 	ensureTeam(t, eng0, 8, "tm:flow")
 	h0.Close(ctx)
-	// 停机期间错过了好几次: 上次触发在 5.5 个间隔之前.
+	// 停机期间错过了好几次：上次触发在 5.5 个间隔之前。
 	before := time.Now()
 	if err := runstore.New(st).SetTimer(ctx, "tm:flow/tick", before.Add(-5500*time.Millisecond)); err != nil {
 		t.Fatal(err)
@@ -67,7 +67,7 @@ func TestATimerFiresOnceForEveryEnabledSwitchWithTheMissedCount(t *testing.T) {
 	}
 }
 
-// 没有记录的定时规则: 写下当前时间, 不触发; 之后每满一个间隔触发一次, 没有错过.
+// 没有记录的定时规则：写下当前时间，不触发；之后每满一个间隔触发一次，没有错过。
 func TestATimerWithoutARecordStartsCountingFromNow(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var mu sync.Mutex
@@ -90,7 +90,7 @@ func TestATimerWithoutARecordStartsCountingFromNow(t *testing.T) {
 	}
 }
 
-// 没有开着的开关: 定时照常推进, 不写事件, 不调用规则.
+// 没有开着的开关：定时照常推进，不写事件，不调用规则。
 func TestATimerWithoutEnabledSwitchesCallsNoRule(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var calls atomic.Int32
@@ -99,7 +99,7 @@ func TestATimerWithoutEnabledSwitchesCallsNoRule(t *testing.T) {
 	if err := runstore.New(st).SetTimer(ctx, "tz:flow/tick", time.Now().Add(-3*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	// 自增的事件 id 用到了哪: 引擎跑过之后没变就是没写过事件.
+	// 自增的事件 id 用到了哪：引擎跑过之后没变就是没写过事件。
 	lastEvent := func() int {
 		return countRows(t, rawDB(t), `SELECT COALESCE(pg_sequence_last_value(pg_get_serial_sequence('agent_events', 'id')::regclass), 0)`)
 	}

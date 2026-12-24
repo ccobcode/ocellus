@@ -16,8 +16,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 写进库的错误文本都要清洗. 模型的错误什么内容都可能有 (NUL, 非法 UTF-8, 很长): StopFailure 事件的 reason 进 JSON 载荷,
-// 一轮的结果文本进文本列 —— 都按清洗过的写, 这一轮照常收尾.
+// 写进库的错误文本都要清洗。模型的错误什么内容都可能有（NUL、非法 UTF-8、很长）：StopFailure 事件的 reason 进 JSON 载荷，
+// 一轮的结果文本进文本列 —— 都按清洗过的写，这一轮照常收尾。
 func TestAnAPIErrorWhoseTextHasNULAndBadUTF8StillEndsTheRound(t *testing.T) {
 	db := openDB(t)
 	nasty := "up\x00stream \xff\xfe " + strings.Repeat("长", 5000)
@@ -101,7 +101,7 @@ func TestNastyTextFromTheModelDoesNotBreakTheRound(t *testing.T) {
 
 func TestNastyHookTextDoesNotBreakTheRound(t *testing.T) {
 	for name, nasty := range nastyStrings {
-		// UserPromptSubmit 阻止, reason 带脏文本: 输入被阻止这一轮照常结束, 不会因为收尾事务被拒而反复触发 hook.
+		// UserPromptSubmit 阻止，reason 带脏文本：输入被阻止这一轮照常结束，不会因为收尾事务被拒而反复触发 hook。
 		t.Run("UserPromptSubmit的block reason/"+name, func(t *testing.T) {
 			e := newNastyEnv(t, okModel("ok"), Config{}, nil, mkRole("chat"))
 			var fired int
@@ -125,7 +125,7 @@ func TestNastyHookTextDoesNotBreakTheRound(t *testing.T) {
 			}
 			dbHasNoNastyContent(t, e, s.ID)
 		})
-		// Stop hook 阻止自然结束, reason 带脏文本: 它作为继续跑的输入, 这一轮接着跑完.
+		// Stop hook 阻止自然结束，reason 带脏文本：它作为继续跑的输入，这一轮接着跑完。
 		t.Run("Stop的block reason/"+name, func(t *testing.T) {
 			e := newNastyEnv(t, okModel("ok"), Config{}, nil, mkRole("chat"))
 			var fired int

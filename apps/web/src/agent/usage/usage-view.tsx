@@ -28,7 +28,7 @@ const VIEWS: { value: View; label: MessageKey }[] = [
     { value: "skills", label: "usage.skills" },
 ];
 
-/** 模型, 工具与 Skills 用量统计视图; 传入 workspaceID 时作为工作空间内分区并隐藏工作空间筛选. */
+/** 模型，工具与 Skills 用量统计视图；传入 workspaceID 时作为工作空间内分区并隐藏工作空间筛选。 */
 export function UsageView({ workspaceID, leading }: { workspaceID?: number; leading?: React.ReactNode }) {
     const t = useT();
     const search = useSearchParams();
@@ -270,7 +270,7 @@ function GroupTable<T extends AgentUsageSummary>({
                 <ul>
                     {rows.map((r, i) => (
                         <li
-                            // biome-ignore lint/suspicious/noArrayIndexKey: 行是每次渲染重新生成的展示数据, 没有稳定 id
+                            // biome-ignore lint/suspicious/noArrayIndexKey: 行是每次渲染重新生成的展示数据，没有稳定 id
                             key={i}
                             className="flex items-center gap-3 border-t border-border-subtle py-2 text-sm select-text first:border-t-0"
                         >

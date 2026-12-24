@@ -21,7 +21,7 @@ export interface FetchState<T> {
     total: number;
     loading: boolean;
     error: string | null;
-    /** 底层错误对象 (宿主请求失败为带状态码的 HttpError). */
+    /** 底层错误对象（宿主请求失败为带状态码的 HttpError）。 */
     failure: Error | null;
     reload: () => void;
 }
@@ -33,7 +33,7 @@ type Entry = { data: unknown; total: number };
 type Key = [string, string | null];
 type Options = QueryObserverOptions<Entry, Error, Entry, Entry, Key>;
 
-/** 全局查询缓存: 键为 [share, key], 写操作经 refetchWhere 按 URL 前缀失效. */
+/** 全局查询缓存：键为 [share，key]，写操作经 refetchWhere 按 URL 前缀失效。 */
 export const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
@@ -49,7 +49,7 @@ export const queryClient = new QueryClient({
 
 const cache = queryClient.getQueryCache();
 
-/** 记录同一微任务轮内发起的查询, 避免同轮重复 reload/refetchWhere 并发请求. */
+/** 记录同一微任务轮内发起的查询，避免同轮重复 reload/refetchWhere 并发请求。 */
 const fresh = new WeakSet<Query>();
 cache.subscribe((e) => {
     if (e.type !== "updated" || e.action.type !== "fetch") return;
@@ -58,7 +58,7 @@ cache.subscribe((e) => {
     queueMicrotask(() => fresh.delete(q));
 });
 
-/** 标记手动 reload 发起的请求元数据, 使其在已有数据时也进入加载态. */
+/** 标记手动 reload 发起的请求元数据，使其在已有数据时也进入加载态。 */
 const explicit = new WeakSet<object>();
 const explicitNow = (q: Query | undefined) =>
     q !== undefined && q.state.fetchStatus !== "idle" && q.state.fetchMeta !== null && explicit.has(q.state.fetchMeta);
@@ -66,7 +66,7 @@ const explicitNow = (q: Query | undefined) =>
 const SPECIAL = /[.+?^${}()|[\]\\]/g;
 const patterns = new Map<string, RegExp>();
 
-/** 按路径段判断 url 是否落在 prefix 之下, prefix 中单段 "*" 匹配任意路径段. */
+/** 按路径段判断 url 是否落在 prefix 之下，prefix 中单段 "*" 匹配任意路径段。 */
 export function under(url: string, prefix: string): boolean {
     let re = patterns.get(prefix);
     if (!re) {
@@ -80,10 +80,10 @@ export function under(url: string, prefix: string): boolean {
     return re.test(url);
 }
 
-/** 写操作完成后需失效的 URL 前缀列表 (见 under). */
+/** 写操作完成后需失效的 URL 前缀列表（见 under）。 */
 export type Refetch = readonly string[];
 
-/** 静默重取匹配前缀的活跃查询, 其余匹配缓存标记为过期. */
+/** 静默重取匹配前缀的活跃查询，其余匹配缓存标记为过期。 */
 export function refetchWhere(prefixes: Refetch) {
     void queryClient.invalidateQueries({
         predicate: (q) => {
@@ -93,7 +93,7 @@ export function refetchWhere(prefixes: Refetch) {
     });
 }
 
-/** 手动触发显式加载态的刷新, 取消同键在途请求 (同微任务轮已发起的除外). */
+/** 手动触发显式加载态的刷新，取消同键在途请求（同微任务轮已发起的除外）。 */
 function refetchNow(hash: string) {
     const query = cache.get(hash);
     if (!query || fresh.has(query)) return;
@@ -115,15 +115,15 @@ function queryOf(share: string, key: string | null, load: Loader<unknown>): Opti
     };
 }
 
-/** keepError: 重取期间保留错误; keepPrevious: 换键后在新数据返回前保留上一份数据. */
+/** keepError：重取期间保留错误；keepPrevious：换键后在新数据返回前保留上一份数据。 */
 export interface FetchOptions<T = unknown> {
     keepError?: boolean;
     keepPrevious?: boolean;
-    /** 轮询间隔 (ms, false 关闭), 仅用于变更流未覆盖的进度刷新; 页面隐藏时暂停. */
+    /** 轮询间隔（ms，false 关闭），仅用于变更流未覆盖的进度刷新；页面隐藏时暂停。 */
     refetchInterval?: number | false | ((data: T | null) => number | false);
 }
 
-/** 统一读取内核: 负责竞态中止, 缓存共享与显式 reload 加载态. */
+/** 统一读取内核：负责竞态中止，缓存共享与显式 reload 加载态。 */
 export function useAsync<T>(
     key: string | null,
     load: Loader<T>,
@@ -142,7 +142,7 @@ export function useAsync<T>(
                 : refetchInterval,
     };
     const q = useQuery(options);
-    // 显式 reload 顶替在途请求时 useQuery 状态不变, 通过订阅缓存事件同步加载态.
+    // 显式 reload 顶替在途请求时 useQuery 状态不变，通过订阅缓存事件同步加载态。
     const reloading = React.useSyncExternalStore(
         React.useCallback(
             (fn: () => void) => {
@@ -162,11 +162,11 @@ export function useAsync<T>(
         return fn;
     }, [hash, key]);
 
-    // keepError 在空数据重取期间保留同键上一次错误.
+    // keepError 在空数据重取期间保留同键上一次错误。
     const kept = React.useRef<{ hash: string; failure: Error } | null>(null);
     if (q.error) kept.current = { hash, failure: q.error };
     else if (!q.isFetching) kept.current = null;
-    // 同键始终保留最近数据, 换键仅在 keepPrevious 时跨键保留.
+    // 同键始终保留最近数据，换键仅在 keepPrevious 时跨键保留。
     const last = React.useRef<{ hash: string; entry: Entry } | null>(null);
     if (key === null) last.current = null;
     else if (q.data !== undefined) last.current = { hash, entry: q.data };
@@ -204,7 +204,7 @@ export const loadPage: Loader<unknown[]> = async (url, signal) => {
     return { data: res.data?.items ?? [], total: res.data?.total ?? 0 };
 };
 
-/** 同步读取查询缓存中已有数据 (未命中返回 undefined). */
+/** 同步读取查询缓存中已有数据（未命中返回 undefined）。 */
 export function cachedData<T>(url: string): T | undefined {
     return queryClient.getQueryData<Entry>([FETCH, url])?.data as T | undefined;
 }
@@ -234,7 +234,7 @@ export function useFetchMany<T>(paths: readonly string[]): FetchManyState<T> {
     const last = React.useRef(next);
     if (next.length !== last.current.length || next.some((d, i) => d !== last.current[i])) last.current = next;
     const failed = queries.find((q) => q.error)?.error;
-    // 读取 q.isFetching 以在 reload 进出在途时触发重渲染.
+    // 读取 q.isFetching 以在 reload 进出在途时触发重渲染。
     const loading = queries.some((q, i) =>
         q.data === undefined
             ? q.status === "pending"
@@ -248,7 +248,7 @@ export function useFetchMany<T>(paths: readonly string[]): FetchManyState<T> {
     };
 }
 
-/** 命令式单次读取, 绕过查询缓存; 失败抛出 HttpError. */
+/** 命令式单次读取，绕过查询缓存；失败抛出 HttpError。 */
 export async function fetchOnce<T>(path: string): Promise<T | null> {
     const res = await apiJSON<T>(path);
     if (!ok(res)) throw new HttpError(res.code, res.message);

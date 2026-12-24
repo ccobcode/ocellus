@@ -1,4 +1,4 @@
-/** 组装根的页面 (设置各页与首页这一层的页面) 的英文词条 (见 i18n/en.ts): app/messages.ts 合进整张词表. */
+/** 组装根的页面（设置各页与首页这一层的页面）的英文词条（见 i18n/en.ts）：app/messages.ts 合进整张词表。 */
 export const appEn = {
     "memory.new": "New memory",
     "memory.edit": "Edit",
@@ -66,7 +66,7 @@ export const appEn = {
     "theme.light": "Light",
     "theme.ink": "Ink",
 
-    // 设置各页 (app/settings)
+    // 设置各页（app/settings）
     "settings.failedRequests.title": "Request diagnostics",
     "settings.failedRequests.range": "Time range",
     "settings.failedRequests.workspace": "Workspace",

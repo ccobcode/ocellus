@@ -64,10 +64,10 @@ func sessionTraceCall(ctx context.Context, env tool.Env, in sessionTraceInput) t
 	}
 	page := sessionTracePage{SessionID: id, Offset: in.Offset, Messages: []json.RawMessage{}}
 	base, _ := json.Marshal(page)
-	// 为 next_offset 预留字节, 确保响应在输出上限内保持完整 JSON.
+	// 为 next_offset 预留字节，确保响应在输出上限内保持完整 JSON。
 	budget := env.OutputLimit() - len(base) - 20
 	for _, m := range messages[:min(in.Limit, len(messages))] {
-		// 按会话生命周期过滤消息视图 (如作用域收缩后的历史屏蔽), 被过滤条目以占位保留以维持 offset 分页稳定.
+		// 按会话生命周期过滤消息视图（如作用域收缩后的历史屏蔽），被过滤条目以占位保留以维持 offset 分页稳定。
 		if scoped := e.h.life.history(target, []session.Message{m}); len(scoped) == 0 {
 			m.Parts, _ = json.Marshal([]loop.Part{{Type: "text", Text: "This context is not available to the current session."}})
 			m.Meta = nil

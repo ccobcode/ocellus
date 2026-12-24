@@ -124,7 +124,7 @@ func mountBrowser(mux *http.ServeMux, d Deps) {
 		httpx.OK(w, frame)
 	})
 
-	// 实时画面 SSE (需持有接管租约): 每帧 {"kind":"frame","frame":{...}}, 结束时 {"kind":"end","reason":"session_inactive"|"lease_ended"|"stream_closed"}.
+	// 实时画面 SSE（需持有接管租约）：每帧 {"kind":"frame","frame":{...}}，结束时 {"kind":"end","reason":"session_inactive"|"lease_ended"|"stream_closed"}。
 	mux.HandleFunc("GET /api/v1/browser-sessions/{id}/screen/stream", func(w http.ResponseWriter, r *http.Request) {
 		org, id, ok := browserSession(w, r, d)
 		if !ok {

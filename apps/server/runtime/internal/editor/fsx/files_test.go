@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// 控制台文件区用的操作 (新建, 移动, 删除, 上传的写入, 原始内容): 和文件工具同一组防护 —— 路径限定在根目录内, 越界与符号链接逃逸一律拒绝.
+// 控制台文件区用的操作（新建，移动，删除，上传的写入，原始内容）：和文件工具同一组防护 —— 路径限定在根目录内，越界与符号链接逃逸一律拒绝。
 
 func TestMkdirCreateMoveAndDelete(t *testing.T) {
 	root := newRoot(t)
@@ -32,7 +32,7 @@ func TestMkdirCreateMoveAndDelete(t *testing.T) {
 	if err := root.Write("x/new.txt", "keep"); err != nil {
 		t.Fatal(err)
 	}
-	if err := root.Create("x/new.txt"); !errors.Is(err, ErrExist) { // 新建不覆盖, 不动已有的内容
+	if err := root.Create("x/new.txt"); !errors.Is(err, ErrExist) { // 新建不覆盖，不动已有的内容
 		t.Fatalf("已存在的文件: %v", err)
 	}
 	if err := root.Create("x"); !errors.Is(err, ErrExist) {
@@ -60,7 +60,7 @@ func TestMkdirCreateMoveAndDelete(t *testing.T) {
 	if err := root.Move("nope.txt", "z.txt"); !IsNotExist(err) {
 		t.Fatalf("源不存在: %v", err)
 	}
-	if err := root.Move("sub", "renamed/sub"); err != nil { // 目录整个移走, 目标的父目录自动建
+	if err := root.Move("sub", "renamed/sub"); err != nil { // 目录整个移走，目标的父目录自动建
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root.Dir, "renamed", "sub", "b.go")); err != nil {
@@ -103,7 +103,7 @@ func TestWriteFileAndReadBytes(t *testing.T) {
 	if _, err := root.ReadBytes("nope", MaxImage); !IsNotExist(err) {
 		t.Fatalf("不存在: %v", err)
 	}
-	// 文本预览有自己的上限; 二进制的内容为空而大小不为 0.
+	// 文本预览有自己的上限；二进制的内容为空而大小不为 0。
 	if text, size, err := root.ReadAll("up/dir/blob.bin"); err != nil || text != "" || size != int64(len(bin)) {
 		t.Fatalf("二进制的预览: %q %d %v", text, size, err)
 	}
@@ -115,7 +115,7 @@ func TestWriteFileAndReadBytes(t *testing.T) {
 	}
 }
 
-// 越界的路径: .., 根外的绝对路径, 经 /workspace 或工作空间目录折回之后仍越界的, 一个都不能落到根目录外面. 每个操作都试.
+// 越界的路径：.., 根外的绝对路径，经 /workspace 或工作空间目录折回之后仍越界的，一个都不能落到根目录外面。每个操作都试。
 func TestEveryFileOperationRejectsPathsOutsideTheRoot(t *testing.T) {
 	root := newRoot(t)
 	parent := filepath.Dir(root.Dir)
@@ -157,8 +157,8 @@ func TestEveryFileOperationRejectsPathsOutsideTheRoot(t *testing.T) {
 	}
 }
 
-// 工作空间里的符号链接 (容器里的 Bash 随便建) 不能让控制台的文件操作走出根目录: 经目录链接的写入, 新建, 移动, 删除一律失败, 外面的东西原封不动;
-// 删除一个链接删的是链接本身.
+// 工作空间里的符号链接（容器里的 Bash 随便建）不能让控制台的文件操作走出根目录：经目录链接的写入，新建，移动，删除一律失败，外面的东西原封不动；
+// 删除一个链接删的是链接本身。
 func TestFileOperationsNeverFollowSymlinksOutOfTheRoot(t *testing.T) {
 	root := newRoot(t)
 	outside := t.TempDir()
@@ -206,7 +206,7 @@ func TestFileOperationsNeverFollowSymlinksOutOfTheRoot(t *testing.T) {
 			t.Fatalf("%s 不该出现在根目录里", name)
 		}
 	}
-	// 删除链接本身可以, 不碰它指向的东西.
+	// 删除链接本身可以，不碰它指向的东西。
 	for _, name := range []string{"link.txt", "dirlink", "rel"} {
 		if err := root.Delete(name); err != nil {
 			t.Fatalf("应能删除链接 %s 本身: %v", name, err)
@@ -220,7 +220,7 @@ func TestFileOperationsNeverFollowSymlinksOutOfTheRoot(t *testing.T) {
 	}
 }
 
-// .git 同别的目录一样能写; 列目录照 VS Code 的 files.exclude 不显示它.
+// .git 同别的目录一样能写；列目录照 VS Code 的 files.exclude 不显示它。
 func TestGitDirectoryIsWritableAndHiddenFromListings(t *testing.T) {
 	root := newRoot(t)
 	if err := root.Mkdir(".git/hooks"); err != nil {
@@ -252,7 +252,7 @@ func TestGitDirectoryIsWritableAndHiddenFromListings(t *testing.T) {
 	}
 }
 
-// 路径的写法: 空串与 "." 是根目录, 前导的 "./" 与工作空间目录的绝对路径都折回根相对.
+// 路径的写法：空串与 "." 是根目录，前导的 "./" 与工作空间目录的绝对路径都折回根相对。
 func TestPathsAreNormalisedInsideTheRoot(t *testing.T) {
 	root := newRoot(t)
 	for in, want := range map[string]string{
@@ -268,7 +268,7 @@ func TestPathsAreNormalisedInsideTheRoot(t *testing.T) {
 	if items, err := root.List(filepath.Join(root.Dir, "sub")); err != nil || len(items) != 1 || items[0].Path != "sub/b.go" {
 		t.Fatalf("List: %+v, %v", items, err)
 	}
-	// 宿主机上的绝对路径直接读写改, 和根相对写法是同一个文件.
+	// 宿主机上的绝对路径直接读写改，和根相对写法是同一个文件。
 	if out, _, err := root.Read(filepath.Join(root.Dir, "a.txt"), 0, 0, 0); err != nil || !strings.Contains(out, "hello") {
 		t.Fatalf("Read 宿主机绝对路径: %q, %v", out, err)
 	}

@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// screenContext 在用户消息携带的控制台视图发生变化时, 以 <system-reminder> 全量注入最新视图.
+// screenContext 在用户消息携带的控制台视图发生变化时，以 <system-reminder> 全量注入最新视图。
 type screenContext struct{}
 
 func (c screenContext) register(l *lifecycle) { l.on(RoundInput, "screen", c.attach) }

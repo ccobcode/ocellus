@@ -20,7 +20,7 @@ import { WorkspaceFilter } from "@/window/workspace-filter";
 
 const ALL = "0";
 
-/** 展示重试耗尽或不可重试的失败模型请求 (保留 30 天). */
+/** 展示重试耗尽或不可重试的失败模型请求（保留 30 天）。 */
 export default function FailedRequestsPage() {
     const t = useT();
     const search = useSearchParams();

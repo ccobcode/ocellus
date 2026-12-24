@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { navigation, recordTransitions } from "../navigation.mjs";
 
 export default async function ({ sessionId, evaluate, wait, open, mod, contentTabs, WS, routes }) {
-    // Page hierarchy (@docs/internals/console.md#页面层级): the sidebar header is one band with the workspace's tab strip
-    // (its pill and title on the tab labels' center line), one spec in every frame with the first entry at one height, and
+    // Page hierarchy（@docs/internals/console.md#页面层级）：the sidebar header is one band with the workspace's tab strip
+    // （its pill and title on the tab labels' center line），one spec in every frame with the first entry at one height，and
     // every relation between two levels carries its own transition type, a switch within one level none. Misses are collected
     // and reported together.
     const misses = [];

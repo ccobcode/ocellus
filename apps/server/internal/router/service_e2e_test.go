@@ -21,9 +21,9 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// 这里是按写入模型新增的路由与跨领域后果的端到端测试: 每个都经真实的 Service, 断言流水条目与它们的后果 (Motive 的批次, 领域反应).
+// 这里是按写入模型新增的路由与跨领域后果的端到端测试：每个都经真实的 Service，断言流水条目与它们的后果（Motive 的批次、领域反应）。
 
-// ownerlessPlane 是一个无主的私网平面: 建它的组织被删除, 平面与上面的主机 (addr) 留下.
+// ownerlessPlane 是一个无主的私网平面：建它的组织被删除，平面与上面的主机（addr）留下。
 func (e *e2e) ownerlessPlane(t *testing.T, slug, addr string) (asset.Network, asset.Host) {
 	t.Helper()
 	ctx := context.Background()
@@ -42,8 +42,8 @@ func (e *e2e) ownerlessPlane(t *testing.T, slug, addr string) (asset.Network, as
 	return n, h
 }
 
-// TestAssignAnOwnerlessPlane: POST /api/v1/networks/{id}/assign 把无主平面划给组织 (network.assigned), admit_hosts 让上面的主机逐台
-// 经闸门入组织 (host.joined). 已有主人的平面不能改划.
+// TestAssignAnOwnerlessPlane: POST /api/v1/networks/{id}/assign 把无主平面划给组织（network.assigned），admit_hosts 让上面的主机逐台
+// 经闸门入组织（host.joined）。已有主人的平面不能改划。
 func TestAssignAnOwnerlessPlane(t *testing.T) {
 	e := newE2E(t)
 	org, other := e.org(t, "assign"), e.org(t, "assign-other")
@@ -79,7 +79,7 @@ func TestAssignAnOwnerlessPlane(t *testing.T) {
 	}
 }
 
-// TestCancelASurveyAndAProbe: 操作员取消在途的测绘与探针 (survey.finished cancelled, probe.finished cancelled); 已结束的探针 409.
+// TestCancelASurveyAndAProbe：操作员取消在途的测绘与探针（survey.finished cancelled、probe.finished cancelled）；已结束的探针 409。
 func TestCancelASurveyAndAProbe(t *testing.T) {
 	e := newE2E(t)
 	onlinePublicNode(t, e)
@@ -131,8 +131,8 @@ func TestCancelASurveyAndAProbe(t *testing.T) {
 	}
 }
 
-// TestHostLeavingFailsItsProbes: 主机移出组织的事务里, 这个组织锚定在它上的排队探针失败 (probe.finished, cause host.left); 同一台主机
-// 在别的组织里的探针不动.
+// TestHostLeavingFailsItsProbes：主机移出组织的事务里，这个组织锚定在它上的排队探针失败（probe.finished、cause host.left）；同一台主机
+// 在别的组织里的探针不动。
 func TestHostLeavingFailsItsProbes(t *testing.T) {
 	e := newE2E(t)
 	onlinePublicNode(t, e)
@@ -173,7 +173,7 @@ func TestHostLeavingFailsItsProbes(t *testing.T) {
 	}
 }
 
-// TestFindingAssetRefsAreEditable: 漏洞的受影响目标在更新时可改 (经入组织闸门), 流水记下改动; 命中排除规则的引用略过并说明.
+// TestFindingAssetRefsAreEditable：漏洞的受影响目标在更新时可改（经入组织闸门），流水记下改动；命中排除规则的引用略过并说明。
 func TestFindingAssetRefsAreEditable(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "finding-refs")
@@ -205,10 +205,10 @@ func TestFindingAssetRefsAreEditable(t *testing.T) {
 	}
 }
 
-// TestOrganizationDeletionPreviewAndOwnership: 删除预览报的就是删除做的: 计数与组织删除条目的 detail.counts 相同, 也是删除前后库里
-// 少掉的 (资源, 漏洞, 路径, 主机条目, 排除规则, 探针设置, 在途探针, 组织的网桥) 与取消, 释放的; 点名的平面与节点变为无主, 借用它的
-// 资源作跳的全局网桥留着而资源没了. 删除组织撤销归属而不销毁事实: 平面无主, 节点, 主机与资产留着, 在途测绘取消, 组织删除之后的反应
-// (工作空间, 浏览器容器, 复用链) 跑完.
+// TestOrganizationDeletionPreviewAndOwnership：删除预览报的就是删除做的：计数与组织删除条目的 detail.counts 相同，也是删除前后库里
+// 少掉的（资源，漏洞，路径，主机条目，排除规则，探针设置，在途探针，组织的网桥）与取消，释放的；点名的平面与节点变为无主，借用它的
+// 资源作跳的全局网桥留着而资源没了。删除组织撤销归属而不销毁事实：平面无主，节点，主机与资产留着，在途测绘取消，组织删除之后的反应
+// （工作空间，浏览器容器，复用链）跑完。
 func TestOrganizationDeletionPreviewAndOwnership(t *testing.T) {
 	e := newE2E(t)
 	onlinePublicNode(t, e)
@@ -232,7 +232,7 @@ func TestOrganizationDeletionPreviewAndOwnership(t *testing.T) {
 	if code := e.do(t, "POST", "/api/v1/assets", map[string]any{"organization_id": org.ID, "network_id": plane.ID, "ip": "10.67.0.9", "port": 22}, nil); code != http.StatusCreated {
 		t.Fatalf("record asset = %d", code)
 	}
-	// 组织的成果: 一条 SSH 资源与它的在途探针, 一个漏洞, 一条路径, 探针设置覆盖; 一条全局网桥借这条资源作跳.
+	// 组织的成果：一条 SSH 资源与它的在途探针，一个漏洞，一条路径，探针设置覆盖；一条全局网桥借这条资源作跳。
 	ip := fmt.Sprintf("198.18.%d.%d", 1+time.Now().UnixNano()/1000%200, 1+time.Now().UnixNano()%200)
 	h := e.member(t, org.ID, 0, ip)
 	var resource wiring.ResourceView
@@ -282,7 +282,7 @@ func TestOrganizationDeletionPreviewAndOwnership(t *testing.T) {
 		len(preview.Items.UnavailableGlobalBridges) != 1 || preview.Items.UnavailableGlobalBridges[0].ID != global.ID {
 		t.Fatalf("delete preview = %+v, want the plane, its node and the borrowing global bridge", preview)
 	}
-	// 删除会删掉, 取消或释放的, 按库里此刻的行数 (删除前后相减就是这些).
+	// 删除会删掉，取消或释放的，按库里此刻的行数（删除前后相减就是这些）。
 	count := func(q string) int64 {
 		t.Helper()
 		var c int64
@@ -370,7 +370,7 @@ func TestOrganizationDeletionPreviewAndOwnership(t *testing.T) {
 			t.Fatalf("%d %s left after the deletion (the preview gave %d)", v, k, preview.Counts[k])
 		}
 	}
-	// 组织的测绘随组织删除 (先取消在途的), 别的组织因共用任务而取消的作业留着, 记成失败.
+	// 组织的测绘随组织删除（先取消在途的），别的组织因共用任务而取消的作业留着，记成失败。
 	for _, id := range own {
 		if s, err := e.svc.Surveys.Get(ctx, id); !errors.As(err, new(survey.NotFoundError)) {
 			t.Fatalf("the organization's survey %d after the deletion = %+v, %v; want it deleted", id, s, err)
@@ -412,7 +412,7 @@ func TestOrganizationDeletionPreviewAndOwnership(t *testing.T) {
 	}
 }
 
-// nodeNetworksOf 是测试里命令行用的平面端口 (经资产 Service).
+// nodeNetworksOf 是测试里命令行用的平面端口（经资产 Service）。
 type nodeNetworksOf struct{ s *wiring.Services }
 
 func (p nodeNetworksOf) NetworkExists(ctx context.Context, id int64) (bool, error) {
@@ -420,8 +420,8 @@ func (p nodeNetworksOf) NetworkExists(ctx context.Context, id int64) (bool, erro
 	return err == nil, nil
 }
 
-// TestDefaultBridgeFailsClosed: 组织的默认网桥停用后不清 is_default, 生效的默认仍是它, 流量失败关闭 (探针不可达), 不回落到直连或
-// 全局默认; 换掉默认之后恢复直连.
+// TestDefaultBridgeFailsClosed：组织的默认网桥停用后不清 is_default，生效的默认仍是它，流量失败关闭（探针不可达），不回落到直连或
+// 全局默认；换掉默认之后恢复直连。
 func TestDefaultBridgeFailsClosed(t *testing.T) {
 	e := newE2E(t)
 	onlinePublicNode(t, e)
@@ -461,9 +461,9 @@ func TestDefaultBridgeFailsClosed(t *testing.T) {
 	}
 }
 
-// TestNetworkMergeCollapsesDuplicateResourcesAndEveryParticipantJournals: 同一台机器在两个私网上各记了一次, 两条资源归并后身份相同
-// 时并成编号小的那条 (子资源, 可达路由, 网桥的资源跳跟着走, 被并掉的记 deleted {merged_into}); 节点与测绘作业的改绑各记各的流水,
-// 节点的条目不让 "换平面" 的反应以为它换了平面.
+// TestNetworkMergeCollapsesDuplicateResourcesAndEveryParticipantJournals：同一台机器在两个私网上各记了一次，两条资源归并后身份相同
+// 时并成编号小的那条（子资源，可达路由，网桥的资源跳跟着走，被并掉的记 deleted {merged_into}）；节点与测绘作业的改绑各记各的流水，
+// 节点的条目不让 "换平面" 的反应以为它换了平面。
 func TestNetworkMergeCollapsesDuplicateResourcesAndEveryParticipantJournals(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -556,7 +556,7 @@ func TestNetworkMergeCollapsesDuplicateResourcesAndEveryParticipantJournals(t *t
 	}
 }
 
-// detailInt 读流水 detail 里的一个编号 (JSON 解出的数字是 float64).
+// detailInt 读流水 detail 里的一个编号（JSON 解出的数字是 float64）。
 func detailInt(d map[string]any, key string) int64 {
 	f, _ := d[key].(float64)
 	return int64(f)

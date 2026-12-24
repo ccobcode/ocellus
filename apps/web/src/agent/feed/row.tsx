@@ -3,7 +3,7 @@ import * as React from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@ocellus/design";
 import { cn, stripAnsi } from "@ocellus/design";
 
-/** 展开或收起前将触发元素设为阅读锚点以稳定滚动位置. */
+/** 展开或收起前将触发元素设为阅读锚点以稳定滚动位置。 */
 export const HoldContext = React.createContext<(el: Element) => void>(() => {});
 
 export const InChain = React.createContext(false);
@@ -43,14 +43,14 @@ export function Tally({ items, after = false }: { items: { name: string; count: 
     );
 }
 
-/** 保持空格子基线, 防止基线对齐网格抖动. */
+/** 保持空格子基线，防止基线对齐网格抖动。 */
 const NBSP = "\u00a0";
 
 export function RowDot() {
     return <span aria-hidden className="size-1.5 rounded-full bg-border-strong" />;
 }
 
-/** 可折叠时间线行 (工具步骤, 状态行与提示共用); 链内以竖线串联相邻折叠行, openSummary 控制展开后摘要去留. */
+/** 可折叠时间线行（工具步骤，状态行与提示共用）；链内以竖线串联相邻折叠行，openSummary 控制展开后摘要去留。 */
 export function FeedRow({
     glyph,
     name,
@@ -81,7 +81,7 @@ export function FeedRow({
             onOpenChange={setOpen}
             className={cn(
                 linked &&
-                    // 字形中线位于 21.5px; 相邻折叠行间绘制连接竖线
+                    // 字形中线位于 21.5px；相邻折叠行间绘制连接竖线
                     "relative before:absolute before:top-0 before:left-[21.5px] before:hidden before:h-[5px] before:w-px before:bg-border after:absolute after:top-[25px] after:bottom-0 after:left-[21.5px] after:hidden after:w-px after:bg-border not-last:data-[state=closed]:after:block [[data-state=closed]+&]:before:block",
             )}
         >
@@ -137,7 +137,7 @@ export function FeedRow({
     );
 }
 
-/** 默认折叠的行组 (工具链与状态提示组), 展开后向下提供 InChain 上下文. */
+/** 默认折叠的行组（工具链与状态提示组），展开后向下提供 InChain 上下文。 */
 export function RowGroup({
     summary,
     trailing,

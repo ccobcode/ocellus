@@ -12,13 +12,13 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 标题走会话自己的模型, 一次单轮调用, 用量记成 title.
+// 标题走会话自己的模型，一次单轮调用，用量记成 title。
 func TestTitlesFollowLaterRoundsAndKeepManualNames(t *testing.T) {
 	var calls atomic.Int32
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &titleWriter{ModelPort: okModel("done"), fn: func(_ context.Context, req loop.Request) (loop.Reply, error) {
 		calls.Add(1)
-		// 测试模型的画像关不掉思考: 不压输出上限 (思考会吃光这份预算)
+		// 测试模型的画像关不掉思考：不压输出上限（思考会吃光这份预算）
 		if len(req.Tools) != 0 || req.MaxOutput != 0 || req.Thinking != "disabled" {
 			t.Errorf("title request must be tool-free with thinking off: %+v", req)
 		}
@@ -83,7 +83,7 @@ func TestClosingTheHarnessCancelsTitleGeneration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 不跑一轮, 直接往历史里写一条消息, 命名才有内容可总结.
+	// 不跑一轮，直接往历史里写一条消息，命名才有内容可总结。
 	if err := e.st.AppendMessage(context.Background(), &session.Message{SessionID: s.ID, Seq: 0, Role: "user", Parts: json.RawMessage(`[{"type":"text","text":"Topic"}]`)}); err != nil {
 		t.Fatal(err)
 	}

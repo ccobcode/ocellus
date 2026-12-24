@@ -1,4 +1,4 @@
-// 只读工具: 目标列表, 事件列表, 记录检索/详情与关联链 (readOnly 工具同步暴露给宿主 BaseRole).
+// 只读工具：目标列表、事件列表、记录检索/详情与关联链（readOnly 工具同步暴露给宿主 BaseRole）。
 import { RECORD_TYPES, SEARCH_SCHEMA, searchRecords } from "../record-query.js";
 import { fromModel } from "../codes.js";
 import { CHAIN_BUDGET, graphInput, graphPage, graphSchema } from "../graph-query.js";
@@ -6,7 +6,7 @@ import { json, oneID, selfTeamTemplates, toolScope } from "./scope.js";
 import { EVENT_SCHEMA, eventPage } from "../events.js";
 import { slotOf } from "../templates.js";
 
-/** 剥除关系内部 id 与推理批次 id (无短编号映射). */
+/** 剥除关系内部 id 与推理批次 id（无短编号映射）。 */
 const link = ({ id: _id, sourceReasoningBatchID: _batch, ...rest }) => rest;
 async function detail(store, type, id, connections = null) {
     const node = await store.nodeDetails(id, connections);

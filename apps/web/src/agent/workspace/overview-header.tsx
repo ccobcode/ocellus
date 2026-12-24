@@ -6,7 +6,7 @@ import { useWorkspaceDirectory } from "@/editor";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 
-/** 工作空间运行态告警: 所选目录缺失提示与失败团队会话一键重试横幅. */
+/** 工作空间运行态告警：所选目录缺失提示与失败团队会话一键重试横幅。 */
 export function WorkspaceAlerts({
     detail,
     sessions,

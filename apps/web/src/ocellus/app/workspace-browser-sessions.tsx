@@ -44,7 +44,7 @@ import {
 
 declare module "@/window/tab-host" {
     interface WorkspaceTabMap {
-        /** 组织工作空间内的浏览器会话标签, 按 sessionID 去重. */
+        /** 组织工作空间内的浏览器会话标签，按 sessionID 去重。 */
         "browser-session": { sessionID: number; title?: string };
     }
 }

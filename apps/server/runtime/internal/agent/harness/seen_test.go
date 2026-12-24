@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// fileWorkspaces 让每个工作空间都是目录 dir (本机执行): 文件工具与 @ 文件引用在它里面.
+// fileWorkspaces 让每个工作空间都是目录 dir（本机执行）：文件工具与 @ 文件引用在它里面。
 type fileWorkspaces struct {
 	testWorkspaces
 	dir string
@@ -40,7 +40,7 @@ func (w fileWorkspaces) OcellusPath(_ int64, rel string) string {
 	return filepath.Join(w.dir, filepath.FromSlash(rel))
 }
 
-// fileHarness 是带真的文件工具 (Read, Write, Edit) 的 Harness, 工作空间是目录 dir.
+// fileHarness 是带真的文件工具（Read、Write、Edit）的 Harness，工作空间是目录 dir。
 func fileHarness(t *testing.T, st *store.Store, dir string, m ModelPort) *env {
 	t.Helper()
 	reg := builtinRegistry()
@@ -56,7 +56,7 @@ func fileHarness(t *testing.T, st *store.Store, dir string, m ModelPort) *env {
 	return &env{h: h, st: st}
 }
 
-// batch 是模型一次给出的一批工具调用: 每项是工具名与入参.
+// batch 是模型一次给出的一批工具调用：每项是工具名与入参。
 func batch(calls ...[2]string) loop.Reply {
 	r := loop.Reply{Stop: "tool_use"}
 	for i, c := range calls {
@@ -89,8 +89,8 @@ func fileText(t *testing.T, dir, name string) string {
 	return string(b)
 }
 
-// 先读后写看的是会话自己的记录 (落库的工具结果与 @ 引用), 不是进程内存: 读过之后重启 (同一个库上的新 Harness), 接着改照常;
-// 读过之后被别人改过的照样拒绝, 新建文件不用读.
+// 先读后写看的是会话自己的记录（落库的工具结果与 @ 引用），不是进程内存：读过之后重启（同一个库上的新 Harness），接着改照常；
+// 读过之后被别人改过的照样拒绝，新建文件不用读。
 func TestFileReadsSurviveARestart(t *testing.T) {
 	ctx := context.Background()
 	db := openDB(t)
@@ -146,7 +146,7 @@ func TestFileReadsSurviveARestart(t *testing.T) {
 	}
 }
 
-// 同一批里的调用 (结果整批落库): 在这次调用开始之前跑完的 Read 算读过, 排在后面的不算 (同 Claude Code).
+// 同一批里的调用（结果整批落库）：在这次调用开始之前跑完的 Read 算读过，排在后面的不算（同 Claude Code）。
 func TestAReadEarlierInTheSameBatchCounts(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, openDB(t))

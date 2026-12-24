@@ -6,10 +6,10 @@ import (
 	"time"
 )
 
-// StatusTTL 为状态缓存过期上限, 用于兜底捕获 Ocellus 外部进程的文件改动.
+// StatusTTL 为状态缓存过期上限，用于兜底捕获 Ocellus 外部进程的文件改动。
 const StatusTTL = 15 * time.Second
 
-// StatusCache 按 (workspace, repo) 缓存 git 状态 (见 @docs/runtime/changes.md), 同仓库并发请求串行合并, 零值可用.
+// StatusCache 按（workspace、repo）缓存 git 状态（见 @docs/runtime/changes.md），同仓库并发请求串行合并，零值可用。
 type StatusCache struct {
 	mu      sync.Mutex
 	entries map[statusKey]*statusEntry
@@ -24,7 +24,7 @@ type statusEntry struct {
 	compute sync.Mutex // 同仓库串行计算
 	status  *Status
 	at      time.Time
-	// marks 为标脏计数, done 为本次计算开始时的 marks; 二者相等且未过期时缓存有效
+	// marks 为标脏计数，done 为本次计算开始时的 marks；二者相等且未过期时缓存有效
 	marks, done uint64
 }
 
@@ -43,7 +43,7 @@ func (c *StatusCache) entry(workspace int64, root string) *statusEntry {
 	return e
 }
 
-// Read 在缓存未过期且未被标脏时直接返回, 否则调用 read 重算 (失败不缓存).
+// Read 在缓存未过期且未被标脏时直接返回，否则调用 read 重算（失败不缓存）。
 func (c *StatusCache) Read(ctx context.Context, workspace int64, root string, read func(context.Context) (*Status, error)) (*Status, error) {
 	e := c.entry(workspace, root)
 	e.compute.Lock()

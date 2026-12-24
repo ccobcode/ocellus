@@ -44,7 +44,7 @@ const CATEGORY: Record<AgentBugReport["category"], { label: MessageKey; icon: Lu
 
 type Tab = "open" | "archived";
 
-/** 尚未落盘的乐观变更 (to 为 null 表示删除), 待列表与计数分别刷新后清除. */
+/** 尚未落盘的乐观变更（to 为 null 表示删除），待列表与计数分别刷新后清除。 */
 interface Change {
     report: AgentBugReport;
     from: Tab;
@@ -56,7 +56,7 @@ interface Change {
 
 export default function BugReportsPage() {
     const t = useT();
-    // 键位提示窄屏不显示 (KeyHints), 此时不把它交给筛选位, 免得窄屏出一个展开后空无一物的筛选键
+    // 键位提示窄屏不显示（KeyHints），此时不把它交给筛选位，免得窄屏出一个展开后空无一物的筛选键
     const wide = useWide();
     const [tab, setTab] = React.useState<Tab>("open");
     const page = useBugReports(tab === "archived");
@@ -66,7 +66,7 @@ export default function BugReportsPage() {
         page.reload();
         counts.reload();
     };
-    // 乐观变更叠加于列表与计数; 列表刷新置 rowsDone, 计数刷新置 countsDone, 均就绪后清除
+    // 乐观变更叠加于列表与计数；列表刷新置 rowsDone，计数刷新置 countsDone，均就绪后清除
     const [changes, setChanges] = React.useState<ReadonlyMap<number, Change>>(new Map());
     const settled = React.useRef({ rows: new Set<number>(), counts: new Set<number>() });
     const confirm = (part: "rows" | "counts") => {
@@ -104,13 +104,13 @@ export default function BugReportsPage() {
             next.delete(id);
             return next;
         });
-    // 写操作触发 BUG_REPORTS 重取, 新数据到达后确认
+    // 写操作触发 BUG_REPORTS 重取，新数据到达后确认
     const settle = (id: number) => {
         settled.current.rows.add(id);
         settled.current.counts.add(id);
     };
 
-    // 服务端分页叠加乐观变更, 并补回跨页撤销回本栏的条目
+    // 服务端分页叠加乐观变更，并补回跨页撤销回本栏的条目
     const onPage = new Set(page.items.map((b) => b.id));
     const back = [...changes.values()]
         .filter((c) => !c.rowsDone && c.to === tab && !onPage.has(c.report.id))
@@ -139,7 +139,7 @@ export default function BugReportsPage() {
         scope,
     });
 
-    // 乐观切换归档状态 (to 为 null 表示待处理), 失败回滚, 撤销恢复前值并聚焦
+    // 乐观切换归档状态（to 为 null 表示待处理），失败回滚，撤销恢复前值并聚焦
     const setArchived = async (b: AgentBugReport, to: string | null, undoable = true) => {
         const from = b.archived_at;
         if (undoable) focusNeighbor(b.id);
@@ -163,7 +163,7 @@ export default function BugReportsPage() {
     };
     const toggleArchived = (b: AgentBugReport) => void setArchived(b, b.archived_at ? null : new Date().toISOString());
 
-    // 乐观移除, 撤销窗口结束后发出删除请求
+    // 乐观移除，撤销窗口结束后发出删除请求
     const remove = (b: AgentBugReport) => {
         focusNeighbor(b.id);
         change(b, null, b.archived_at);
@@ -356,7 +356,7 @@ function Part({ label, children }: { label: string; children: React.ReactNode })
 
 function reportText(t: T, b: AgentBugReport): string {
     const byUser = b.reporter === "user";
-    const part = (label: MessageKey, text: string) => `- ${t(label)}: ${text}`;
+    const part = (label: MessageKey, text: string) => `- ${t(label)}${t("common.labelSeparator")}${text}`;
     const lines = [
         b.title,
         part(byUser ? "settings.bugs.userDescription" : "settings.bugs.whatHappened", b.what_happened),
@@ -374,7 +374,7 @@ function reportText(t: T, b: AgentBugReport): string {
                 roleLabel(b.role),
                 b.model || t("settings.bugs.defaultModel"),
                 formatTimeTZ(b.created_at),
-            ].join(", "),
+            ].join(t("common.listSeparator")),
         ),
     );
     return lines.join("\n");

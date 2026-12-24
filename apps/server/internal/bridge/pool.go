@@ -390,7 +390,7 @@ func (s *state) authenticateExternal(ctx context.Context, user, pass string) (Br
 	if err != nil {
 		return Bridge{}, dialer.ErrProxyAuthRequired
 	}
-	// 先验令牌再验状态, 未持令牌者无法探知网桥是否存在或已停用.
+	// 先验令牌再验状态，未持令牌者无法探知网桥是否存在或已停用。
 	if b.authToken == "" || subtle.ConstantTimeCompare([]byte(pass), []byte(b.authToken)) != 1 {
 		return Bridge{}, dialer.ErrProxyAuthRequired
 	}

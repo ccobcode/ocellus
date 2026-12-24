@@ -1,4 +1,4 @@
-// CodeMirror 代码编辑框: 按文件名按需加载语言包, JSON 启用语法校验.
+// CodeMirror 代码编辑框：按文件名按需加载语言包，JSON 启用语法校验。
 import { useEffect, useRef, useState } from "react";
 import type { Options } from "prettier";
 import { ClipboardPaste, Copy, Scissors, Search, SquareDashedText, WandSparkles } from "lucide-react";
@@ -35,7 +35,7 @@ import { cn } from "@ocellus/design";
 import { canFormat, formatText } from "./format";
 import { gitGutter, setGitBase } from "./git-gutter";
 
-// 绑定 --code-* 与界面主题变量, 随主题即时生效.
+// 绑定 --code-* 与界面主题变量，随主题即时生效。
 const editorTheme = EditorView.theme({
     "&": {
         height: "100%",
@@ -164,7 +164,7 @@ const jsonLint = () => [linter(jsonParseLinter()), lintGutter()];
 
 const menuKey = "ml-auto pl-4 text-xs";
 
-/** 受控 CodeMirror 编辑器: path 变化时重建实例, diffBase 驱动行级 Git 改动槽. */
+/** 受控 CodeMirror 编辑器：path 变化时重建实例，diffBase 驱动行级 Git 改动槽。 */
 export default function CodeField({
     path,
     value,
@@ -203,7 +203,7 @@ export default function CodeField({
                 toast.success(t("editor.formatUnchanged"));
                 return;
             }
-            if (v.state.doc.toString() !== text) return; // 格式化异步期间文档有变动则放弃结果.
+            if (v.state.doc.toString() !== text) return; // 格式化异步期间文档有变动则放弃结果。
             const top = v.scrollDOM.scrollTop;
             v.dispatch({
                 changes: { from: 0, to: v.state.doc.length, insert: r.formatted },
@@ -242,7 +242,7 @@ export default function CodeField({
     };
     const saved = useRef<{ path: string; state: EditorState; top: number; left: number } | null>(null);
 
-    // path 为重建键; value 外部同步由下方 effect 处理.
+    // path 为重建键；value 外部同步由下方 effect 处理。
     // biome-ignore lint/correctness/useExhaustiveDependencies: 见上
     useEffect(() => {
         if (!host.current) return;
@@ -291,7 +291,7 @@ export default function CodeField({
         const v = view.current;
         if (!v || v.state.doc.toString() === value) return;
         syncing.current = true;
-        // 首次异步填充文档内容不写入撤销历史, 防止 ⌘Z 清空文件.
+        // 首次异步填充文档内容不写入撤销历史，防止 ⌘Z 清空文件。
         v.dispatch({
             changes: { from: 0, to: v.state.doc.length, insert: value },
             annotations: v.state.doc.length ? [] : Transaction.addToHistory.of(false),
@@ -299,7 +299,7 @@ export default function CodeField({
         syncing.current = false;
     }, [value]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 换了文件 (重建了编辑器) 也要重新给基准
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 换了文件（重建了编辑器）也要重新给基准
     useEffect(() => {
         view.current?.dispatch({ effects: setGitBase.of(diffBase) });
     }, [diffBase, path]);

@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// Reach 先解开符号链接再定落在哪: 经工作空间里的链接到工作空间里的, 用工作空间的根与解开之后的根相对路径, 能写;
-// 指到外面的按外面的绝对路径用; 外面经链接回到工作空间里的, 也用工作空间的根.
+// Reach 先解开符号链接再定落在哪：经工作空间里的链接到工作空间里的，用工作空间的根与解开之后的根相对路径，能写；
+// 指到外面的按外面的绝对路径用；外面经链接回到工作空间里的，也用工作空间的根。
 func TestReachPlacesPathsByWhereTheirLinksLead(t *testing.T) {
 	root := newRoot(t)
 	other, err := filepath.EvalSymlinks(t.TempDir())

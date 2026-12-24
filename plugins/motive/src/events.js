@@ -1,9 +1,9 @@
-// 事件列表的读法: 按序号读一页事件, 连同最新的序号与 planner 的游标. planner 补课时用它读新事件, 普通会话与控制台用它读时间线.
+// 事件列表的读法：按序号读一页事件，连同最新的序号与 planner 的游标。planner 补课时用它读新事件，普通会话与控制台用它读时间线。
 import { timelineEvent } from "./messages.js";
 
 export const EVENT_PAGE_MAX = 100;
 
-/** 按序号读取一页事件 (after 之后至多 limit 条); planner 未按 kinds 筛选时同步推进游标. */
+/** 按序号读取一页事件（after 之后至多 limit 条）；planner 未按 kinds 筛选时同步推进游标。 */
 export async function eventPage(store, { after = 0, limit = 50, kinds = [] } = {}, { planner = false } = {}) {
     if (!Number.isInteger(after) || after < 0) throw new Error("after must be a nonnegative integer sequence number");
     if (!Number.isInteger(limit) || limit < 1 || limit > EVENT_PAGE_MAX)
@@ -21,7 +21,7 @@ export async function eventPage(store, { after = 0, limit = 50, kinds = [] } = {
     };
 }
 
-/** event_list 参数 schema. */
+/** event_list 参数 schema。 */
 export const EVENT_SCHEMA = {
     type: "object",
     properties: {

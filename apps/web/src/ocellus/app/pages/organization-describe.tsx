@@ -5,7 +5,7 @@ import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { draftOrganizationDescription, saveOrganizationDescription } from "@/ocellus/lib/client";
 
-/** AI 拟组织说明: 打开即拟一稿, 可修改或重新生成, 点保存才写入组织说明. 正文高度固定, 拟稿, 出错与就绪时弹窗不变形. */
+/** AI 拟组织说明：打开即拟一稿，可修改或重新生成，点保存才写入组织说明。正文高度固定，拟稿，出错与就绪时弹窗不变形。 */
 export function OrganizationDescribeDialog({
     organization,
     onClose,
@@ -20,7 +20,7 @@ export function OrganizationDescribeDialog({
     const [text, setText] = React.useState("");
     const [drafting, setDrafting] = React.useState(false);
     const [error, setError] = React.useState("");
-    // 只认最后一次拟稿的结果: 关闭弹窗或重新生成后, 先前在途的回复作废
+    // 只认最后一次拟稿的结果：关闭弹窗或重新生成后，先前在途的回复作废
     const latest = React.useRef(0);
     const area = React.useRef<HTMLTextAreaElement>(null);
 
@@ -44,7 +44,7 @@ export function OrganizationDescribeDialog({
         };
     }, [draft]);
 
-    // 拟稿结束 (成稿或出错) 时把焦点交给文本框, 可以直接修改或手写
+    // 拟稿结束（成稿或出错）时把焦点交给文本框，可以直接修改或手写
     React.useEffect(() => {
         if (!drafting) area.current?.focus();
     }, [drafting]);

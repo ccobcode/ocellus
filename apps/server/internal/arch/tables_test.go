@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-// tableOwners 锁定 PostgreSQL 每一张业务表的唯一写入与直查归属包 (与 @docs/internals/database.md 一致).
+// tableOwners 锁定 PostgreSQL 每一张业务表的唯一写入与直查归属包（与 @docs/internals/database.md 一致）。
 var tableOwners = map[string]string{
 	"organizations":          "internal/organization",
 	"certificates":           "internal/asset",
@@ -55,7 +55,7 @@ var viewOwners = map[string]string{
 }
 
 var (
-	// tableDDLRe 按出现顺序认出建表, 改表名与删表: 依次重放后得到全部迁移跑完时库里的表.
+	// tableDDLRe 按出现顺序认出建表，改表名与删表：依次重放后得到全部迁移跑完时库里的表。
 	tableDDLRe      = regexp.MustCompile(`(?im)^\s*(?:CREATE\s+TABLE\s+([a-z_][a-z0-9_]*)\b|ALTER\s+TABLE\s+([a-z_][a-z0-9_]*)\s+RENAME\s+TO\s+([a-z_][a-z0-9_]*)\b|DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)\b)`)
 	migrationNameRe = regexp.MustCompile(`^([0-9]{5})_[a-z0-9_]+\.sql$`)
 	sqlVerbRe       = regexp.MustCompile(`(?i)\b(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b`)
@@ -68,7 +68,7 @@ func TestMigrationTablesHaveRegisteredOwners(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// tables 是重放到当前的表, 值为最后建出或改名出它的迁移.
+	// tables 是重放到当前的表，值为最后建出或改名出它的迁移。
 	tables := map[string]string{}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".sql") {
@@ -108,7 +108,7 @@ func TestMigrationTablesHaveRegisteredOwners(t *testing.T) {
 	}
 }
 
-// 迁移链从压平的基线 NNNNN_init.sql 建起 (编号是压平时链上的最新版本), 之后的迁移编号都比它大.
+// 迁移链从压平的基线 NNNNN_init.sql 建起（编号是压平时链上的最新版本），之后的迁移编号都比它大。
 func TestNewMigrationsNumberAboveTheFlattenedBaseline(t *testing.T) {
 	dir := filepath.Join("..", "pgdb", "migrations")
 	entries, err := os.ReadDir(dir)
@@ -212,7 +212,7 @@ func TestOnlyTheOwnerNamesATableInItsSQL(t *testing.T) {
 	}
 }
 
-// 领域包的分页只经 pgdb (List, ListBranches, QueryLinks): 总数, 上限, 稳定排序与按命中排序在一处维护, 索引用得上与否也只看一处.
+// 领域包的分页只经 pgdb（List、ListBranches、QueryLinks）：总数、上限、稳定排序与按命中排序在一处维护，索引用得上与否也只看一处。
 func TestPagingGoesThroughPgdb(t *testing.T) {
 	fset := token.NewFileSet()
 	for _, pkg := range writerPackages {

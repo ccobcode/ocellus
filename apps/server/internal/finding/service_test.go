@@ -31,8 +31,8 @@ func (o orgStub) Exists(ctx context.Context, id int64) (bool, error) {
 	return ok, err
 }
 
-// assetStub 解析引用: "a<编号>" 是本组织的资产, "h<编号>" 是主机, "x<编号>" 是别的组织的资产 (略过, host.notMember), "skip" 命中排除规则;
-// write 不为空时在调用方的事务里先执行它 (闸门的写入).
+// assetStub 解析引用："a<编号>" 是本组织的资产，"h<编号>" 是主机，"x<编号>" 是别的组织的资产（略过、host.notMember），"skip" 命中排除规则；
+// write 不为空时在调用方的事务里先执行它（闸门的写入）。
 type assetStub struct {
 	write func(ctx context.Context, tx *journal.Tx, org int64, ref string) error
 }
@@ -220,14 +220,14 @@ func TestCreateAndUpdateCheckRule(t *testing.T) {
 	if _, _, err := f.svc.Update(f.ctx, operatorActor, 0, fd.ID, Patch{ExpkitRuleID: ptr("missing")}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("update to a missing rule = %v, want invalid", err)
 	}
-	// 规则后来被删: 不改这个字段的更新照常
+	// 规则后来被删：不改这个字段的更新照常
 	f.svc.deps.Rules = ruleStub{}
 	if _, _, err := f.svc.Update(f.ctx, operatorActor, 0, fd.ID, Patch{Summary: ptr("still here"), ExpkitRuleID: ptr("CVE-2024-0001")}); err != nil {
 		t.Fatalf("update keeping a removed rule = %v", err)
 	}
 }
 
-// TestCreateSkipsForeignAssetID: 别的组织的资产编号同别的不可入引用一样略过并说明, 漏洞照常落库.
+// TestCreateSkipsForeignAssetID：别的组织的资产编号同别的不可入引用一样略过并说明，漏洞照常落库。
 func TestCreateSkipsForeignAssetID(t *testing.T) {
 	f := newFixture(t)
 	res, err := f.svc.Create(f.ctx, operatorActor, f.org, NewInput{Title: "x", AssetRefs: []string{"a1", "x9"}})
@@ -272,7 +272,7 @@ func TestCreateSkipsExcludedRefs(t *testing.T) {
 	}
 }
 
-// 流转表的全部状态对 x 两种发起人.
+// 流转表的全部状态对 x 两种发起人。
 func TestTransitionTable(t *testing.T) {
 	operatorOnly := map[[2]string]bool{}
 	sessionToo := map[[2]string]bool{{"draft", "confirmed"}: true, {"draft", "false_positive"}: true}
@@ -326,7 +326,7 @@ func TestStatusChangeRecordsFromToAndRemark(t *testing.T) {
 		e.Detail["remark"] != "the parameter is cast to int" || !slices.Equal(strs(e.Detail["fields"]), []string{"summary", "remark"}) || e.Actor != sessionActor {
 		t.Fatalf("status_changed entry = %+v", e)
 	}
-	// 会话不能推进生命周期的后段, 任何流转回不到 draft; 被拒的流转什么也不写
+	// 会话不能推进生命周期的后段，任何流转回不到 draft；被拒的流转什么也不写
 	if _, _, err := f.svc.Update(f.ctx, sessionActor, f.org, fd.ID, Patch{Status: ptr("confirmed"), Title: ptr("changed")}); func() bool { s, _ := keyOf(err); return s != 403 }() {
 		t.Fatalf("session false_positive -> confirmed = %v, want 403", err)
 	}
@@ -375,7 +375,7 @@ func TestUpdateReplacesAssetRefs(t *testing.T) {
 	if e.Op != journal.OpUpdated || !slices.Equal(strs(e.Detail["fields"]), []string{"derivation_reason", "asset_ids", "host_ids"}) {
 		t.Fatalf("updated entry = %+v", e)
 	}
-	// 同一集合换个顺序: 空操作
+	// 同一集合换个顺序：空操作
 	time.Sleep(10 * time.Millisecond)
 	again, _, err := f.svc.Update(f.ctx, sessionActor, f.org, fd.ID, Patch{AssetRefs: &[]string{"h9", "a2"}, Title: ptr(fd.Title)})
 	if err != nil || !again.UpdatedAt.Equal(got.UpdatedAt) || len(f.entries(fd.ID)) != 2 {

@@ -5,14 +5,14 @@ import { emitter } from "@/lib/emitter";
 import { recall, remember } from "./local-memory";
 import type { Marker, Notice, NotifyKind } from "./notify-core";
 
-/** 浏览器侧通知偏好, 游标持久化与投递 (纯逻辑见 notify-core). */
+/** 浏览器侧通知偏好，游标持久化与投递（纯逻辑见 notify-core）。 */
 
 export type NotifyPrefs = Readonly<Record<NotifyKind, boolean>>;
 
 const PREFS = "notify";
 const prefsChanged = emitter();
 
-// 保持快照引用稳定以配合 useSyncExternalStore.
+// 保持快照引用稳定以配合 useSyncExternalStore。
 let cachedPrefs: NotifyPrefs = { finding: true };
 function prefsSnapshot(): NotifyPrefs {
     const stored = recall(PREFS) as Partial<Record<NotifyKind, unknown>> | undefined;
@@ -72,7 +72,7 @@ const NOTICE_ICON: Record<NotifyKind, LucideIcon> = { finding: Lightbulb };
 
 const foreground = () => document.visibilityState === "visible" && document.hasFocus();
 
-/** 页面不在前台且已授权时发系统通知 (同类共用 tag), 否则退回应用内 toast. */
+/** 页面不在前台且已授权时发系统通知（同类共用 tag），否则退回应用内 toast。 */
 export function deliverNotice(notice: Notice, open: () => void, openLabel: string) {
     if (!foreground() && canNotifySystem()) {
         try {

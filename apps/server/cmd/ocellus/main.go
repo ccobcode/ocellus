@@ -1,4 +1,4 @@
-// Command ocellus 为 Ocellus 服务端主入口, 集成业务库, 运行时与内置插件宿主, 并提供 node create 子命令.
+// Command ocellus 为 Ocellus 服务端主入口，集成业务库，运行时与内置插件宿主，并提供 node create 子命令。
 package main
 
 import (
@@ -32,7 +32,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// version 由构建经 -ldflags 注入; 节点版本不一致时自动更新至该版本.
+// version 由构建经 -ldflags 注入；节点版本不一致时自动更新至该版本。
 var version = "dev"
 
 func main() {
@@ -57,7 +57,7 @@ func main() {
 }
 
 func run() error {
-	// SIGHUP 触发停机: 插件位于独立进程组, 需由停机流程关闭.
+	// SIGHUP 触发停机：插件位于独立进程组，需由停机流程关闭。
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 
@@ -101,7 +101,7 @@ func run() error {
 		return err
 	}
 	defer st.svc.Bridges.CloseAllPooled()
-	// 返回时先取消 ctx 并等待后台循环退出, 再由上方 defer 关闭连接池与数据库.
+	// 返回时先取消 ctx 并等待后台循环退出，再由上方 defer 关闭连接池与数据库。
 	var loops sync.WaitGroup
 	defer func() {
 		stop()
@@ -158,7 +158,7 @@ type stack struct {
 	closing   chan struct{}
 }
 
-// assemble 按依赖顺序装配进程: 流水投递 -> 领域 Service -> 内置插件与运行时 -> 表单端口与路由; 失败时关闭已打开的运行时.
+// assemble 按依赖顺序装配进程：流水投递 -> 领域 Service -> 内置插件与运行时 -> 表单端口与路由；失败时关闭已打开的运行时。
 func assemble(ctx context.Context, cfg config.Config, pgDB *sql.DB, hub *rt.ChangesHub) (*stack, error) {
 	st := &stack{deliverer: hook.NewDeliverer(journal.NewQueue(pgDB), hub), closing: make(chan struct{})}
 	forms := &wiring.RuntimeForms{}

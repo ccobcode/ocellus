@@ -1,4 +1,4 @@
-// Package httpx 提供统一的 HTTP JSON 信封响应, 请求参数解析与 SSE 输出.
+// Package httpx 提供统一的 HTTP JSON 信封响应，请求参数解析与 SSE 输出。
 package httpx
 
 import (
@@ -17,8 +17,8 @@ import (
 	"time"
 )
 
-// Envelope 是统一 JSON 响应体: code 等于 HTTP 状态码, 成功时 message 为 "success",
-// 报错时 key 与 args 供控制台按 errors.<key> 本地化 (见 @docs/internals/i18n.md).
+// Envelope 是统一 JSON 响应体：code 等于 HTTP 状态码，成功时 message 为 "success"，
+// 报错时 key 与 args 供控制台按 errors.<key> 本地化（见 @docs/internals/i18n.md）。
 type Envelope struct {
 	Code    int            `json:"code"`
 	Message string         `json:"message"`
@@ -41,12 +41,12 @@ func Status(w http.ResponseWriter, status int, data any) {
 	write(w, Envelope{Code: status, Message: "success", Data: data})
 }
 
-// Fail 写出错误响应; key 为控制台词表键, message 为英文原文, args 可为 nil.
+// Fail 写出错误响应；key 为控制台词表键，message 为英文原文，args 可为 nil。
 func Fail(w http.ResponseWriter, status int, key, message string, args map[string]any) {
 	write(w, Envelope{Code: status, Message: message, Key: key, Args: args})
 }
 
-// Internal 写出 500 内部错误 (固定 key internal), 仅记录非 context.Canceled 的错误原文到日志.
+// Internal 写出 500 内部错误（固定 key internal），仅记录非 context.Canceled 的错误原文到日志。
 func Internal(w http.ResponseWriter, err error) {
 	if !errors.Is(err, context.Canceled) {
 		slog.Error("request failed", "err", err)
@@ -54,13 +54,13 @@ func Internal(w http.ResponseWriter, err error) {
 	Fail(w, http.StatusInternalServerError, "internal", "internal error", nil)
 }
 
-// Page 是分页响应体, Total 为不受 limit/offset 影响的总数.
+// Page 是分页响应体，Total 为不受 limit/offset 影响的总数。
 type Page[T any] struct {
 	Items []T `json:"items"`
 	Total int `json:"total"`
 }
 
-// Error 定义单条错误映射 (按 errors.Is 匹配). Detail 为真时, 提取 "<Err>: <说明>" 后的内容作为 args["error"].
+// Error 定义单条错误映射（按 errors.Is 匹配）。Detail 为真时，提取 "<Err>：<说明>" 后的内容作为 args["error"]。
 type Error struct {
 	Err    error
 	Status int
@@ -78,7 +78,7 @@ type statusError interface {
 	HTTPStatus() int
 }
 
-// Fail 优先取错误自带的 HTTPStatus 与 ErrorKey, 其次匹配表内首行写出响应; 未命中时按 Internal 处理.
+// Fail 优先取错误自带的 HTTPStatus 与 ErrorKey，其次匹配表内首行写出响应；未命中时按 Internal 处理。
 func (t Errors) Fail(w http.ResponseWriter, err error) {
 	status, key := 0, ""
 	var args map[string]any
@@ -109,7 +109,7 @@ func (t Errors) Fail(w http.ResponseWriter, err error) {
 	Fail(w, status, key, err.Error(), args)
 }
 
-// Params 解析查询参数并记录首个非法项, 由 Fail 统一写出 400.
+// Params 解析查询参数并记录首个非法项，由 Fail 统一写出 400。
 type Params struct {
 	v          url.Values
 	bad, value string
@@ -121,14 +121,14 @@ func (p *Params) Get(name string) string { return p.v.Get(name) }
 
 func (p *Params) Has(name string) bool { return p.v.Has(name) }
 
-// Invalid 记录首个非法参数名与原值, 供自定义校验使用.
+// Invalid 记录首个非法参数名与原值，供自定义校验使用。
 func (p *Params) Invalid(name string) {
 	if p.bad == "" {
 		p.bad, p.value = name, p.v.Get(name)
 	}
 }
 
-// Int 解析非负整数参数, 缺失时返回 def.
+// Int 解析非负整数参数，缺失时返回 def。
 func (p *Params) Int(name string, def int) int {
 	s := p.v.Get(name)
 	if s == "" {
@@ -142,7 +142,7 @@ func (p *Params) Int(name string, def int) int {
 	return n
 }
 
-// ID 解析正整数参数, 缺失时返回 0.
+// ID 解析正整数参数，缺失时返回 0。
 func (p *Params) ID(name string) int64 {
 	s := p.v.Get(name)
 	if s == "" {
@@ -156,7 +156,7 @@ func (p *Params) ID(name string) int64 {
 	return n
 }
 
-// IDs 解析逗号分隔的正整数列表, 缺失时返回 nil.
+// IDs 解析逗号分隔的正整数列表，缺失时返回 nil。
 func (p *Params) IDs(name string) []int64 {
 	s := p.v.Get(name)
 	if s == "" {
@@ -175,7 +175,7 @@ func (p *Params) IDs(name string) []int64 {
 	return out
 }
 
-// Bool 解析 true/false 参数, 缺失时返回 false.
+// Bool 解析 true/false 参数，缺失时返回 false。
 func (p *Params) Bool(name string) bool {
 	switch p.v.Get(name) {
 	case "", "false":
@@ -187,7 +187,7 @@ func (p *Params) Bool(name string) bool {
 	return false
 }
 
-// OptBool 解析可选的 true/false 参数, 缺失时返回 nil.
+// OptBool 解析可选的 true/false 参数，缺失时返回 nil。
 func (p *Params) OptBool(name string) *bool {
 	if p.v.Get(name) == "" {
 		return nil
@@ -196,7 +196,7 @@ func (p *Params) OptBool(name string) *bool {
 	return &v
 }
 
-// Page 解析 limit/offset 分页参数; limit 缺省或为 0 时取 def, 上限 max.
+// Page 解析 limit/offset 分页参数；limit 缺省或为 0 时取 def，上限 max。
 func (p *Params) Page(def, max int) (limit, offset int) {
 	limit, offset = p.Int("limit", 0), p.Int("offset", 0)
 	if limit > max {
@@ -208,7 +208,7 @@ func (p *Params) Page(def, max int) (limit, offset int) {
 	return limit, offset
 }
 
-// Fail 在存在非法参数时写出 400 并返回 true.
+// Fail 在存在非法参数时写出 400 并返回 true。
 func (p *Params) Fail(w http.ResponseWriter) bool {
 	if p.bad == "" {
 		return false
@@ -217,7 +217,7 @@ func (p *Params) Fail(w http.ResponseWriter) bool {
 	return true
 }
 
-// PathID 解析路径中的正整数参数, 非法时写出 400.
+// PathID 解析路径中的正整数参数，非法时写出 400。
 func PathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 	s := r.PathValue(name)
 	id, err := strconv.ParseInt(s, 10, 64)
@@ -232,15 +232,15 @@ func Required(w http.ResponseWriter, name string) {
 	Fail(w, http.StatusBadRequest, "request.required", name+" is required", map[string]any{"name": name})
 }
 
-// Decode 解析 JSON 请求体 (上限 1 MB), 失败时自动写出 400 或 413.
+// Decode 解析 JSON 请求体（上限 1 MB），失败时自动写出 400 或 413。
 func Decode(w http.ResponseWriter, r *http.Request, v any) bool { return DecodeLimit(w, r, v, 1<<20) }
 
-// DecodeLimit 同 Decode, 使用自定义字节上限.
+// DecodeLimit 同 Decode，使用自定义字节上限。
 func DecodeLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
 	return decode(w, r, v, limit, false)
 }
 
-// DecodeStrict 解析 JSON 请求体 (上限 4 MB), 拒绝未知字段与尾随数据.
+// DecodeStrict 解析 JSON 请求体（上限 4 MB），拒绝未知字段与尾随数据。
 func DecodeStrict(w http.ResponseWriter, r *http.Request, v any) bool {
 	return decode(w, r, v, 4<<20, true)
 }
@@ -269,7 +269,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any, limit int64, strict b
 	return true
 }
 
-// SSE 持续写出事件流并每 20 秒发送保活注释, 直至连接断开, frames 关闭或 done 关闭.
+// SSE 持续写出事件流并每 20 秒发送保活注释，直至连接断开，frames 关闭或 done 关闭。
 func SSE[T any](w http.ResponseWriter, r *http.Request, frames <-chan T, done <-chan struct{}, write func(io.Writer, T)) {
 	rc := http.NewResponseController(w)
 	_ = rc.SetWriteDeadline(time.Time{})

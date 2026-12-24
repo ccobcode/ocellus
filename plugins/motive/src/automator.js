@@ -1,4 +1,4 @@
-// motive:automator: 按库内目标, 任务与派发期望态与宿主会话快照机械对账 (动作按标签与 key 幂等).
+// motive:automator：按库内目标，任务与派发期望态与宿主会话快照机械对账（动作按标签与 key 幂等）。
 import {
     batchText,
     consolidationPrompt,
@@ -28,7 +28,7 @@ import { toModel } from "./codes.js";
 import { both } from "./i18n.js";
 import { filterSerial, findSerial, someSerial } from "./serial.js";
 
-/** 产物与用户事件立即投递. */
+/** 产物与用户事件立即投递。 */
 export async function wakesPlanner(store, trigger) {
     if (await store.lateOutcome(trigger)) return false;
     switch (trigger.triggerKind) {
@@ -56,13 +56,13 @@ export async function wakesPlanner(store, trigger) {
             return false;
     }
 }
-/** 执行会话自主停止却未提交时的催办上限 (超限后派发判失败; restart 中断不计入). */
+/** 执行会话自主停止却未提交时的催办上限（超限后派发判失败；restart 中断不计入）。 */
 const MAX_NUDGES = 3;
-/** 仅交产物未交回执时的接续次数上限 (超限判失败提示拆分任务). */
+/** 仅交产物未交回执时的接续次数上限（超限判失败提示拆分任务）。 */
 const MAX_CONTINUATIONS = 10;
-/** 宿主重启导致的中断: 自动续跑且不计入催办次数. */
+/** 宿主重启导致的中断：自动续跑且不计入催办次数。 */
 const imposedStop = (session) => session?.end_reason === "restart";
-/** planner 正常结束原因集合; 其余原因按退避续跑. */
+/** planner 正常结束原因集合；其余原因按退避续跑。 */
 const PLANNER_DONE = new Set(["natural", "stop"]);
 const LIVE_SESSION = new Set(["running", "idle"]);
 
@@ -71,9 +71,9 @@ export const AUTOMATOR = {
     name: both("Blackboard Team", "黑板协作团队"),
     description: both(
         "Coordinates multi-role planning, execution, review, and shared blackboard knowledge for workspace goals and tasks",
-        "围绕工作空间的目标与任务分工规划, 执行, 审查并沉淀共享黑板知识",
+        "围绕工作空间的目标与任务分工规划、执行、审查并沉淀共享黑板知识",
     ),
-    // 动态读取注册表以响应模板热更新.
+    // 动态读取注册表以响应模板热更新。
     get roles() {
         return roles().map((role) => roleName(role.name));
     },
@@ -101,14 +101,14 @@ const startDispatchSession = async (store, dispatch, withInput) => ({
     title: (await store.taskByID(dispatch.taskID))?.subject ?? dispatch.nodeID,
     ...(withInput ? { input: await dispatchInput(store, dispatch) } : {}),
 });
-/** 前置任务状态: done 已完成, pending 活跃推进中, dead 终态失败或放弃. */
+/** 前置任务状态：done 已完成，pending 活跃推进中，dead 终态失败或放弃。 */
 async function dependencyState(store, task) {
     if (!task) return "dead";
     if (task.status === "completed") return "done";
     const dispatch = await store.dispatchOf(task.nodeID);
     return task.status === "in_progress" && dispatch && (await store.dispatchActive(dispatch)) ? "pending" : "dead";
 }
-/** 外部会话发起的任务到达终态或失败时, 每种状态按幂等键经 notify_session 回传一次. */
+/** 外部会话发起的任务到达终态或失败时，每种状态按幂等键经 notify_session 回传一次。 */
 async function notifyCallerAction(store, dispatch) {
     if (!["succeeded", "failed", "abandoned"].includes(dispatch.status)) return [];
     if (dispatch.notifiedStatus === dispatch.status) return [];
@@ -125,7 +125,7 @@ async function notifyCallerAction(store, dispatch) {
     ];
 }
 
-/** 单条派发对账: 终态/暂停停会话并按需回传发起方, ready 检查前置后开工, running 照看执行轮次. */
+/** 单条派发对账：终态/暂停停会话并按需回传发起方，ready 检查前置后开工，running 照看执行轮次。 */
 async function dispatchActions(store, dispatch, { event, byLabel, own }) {
     const actions = [];
     const resident = isResident(dispatch.role) ? await store.resident(dispatch.role) : null;
@@ -167,7 +167,7 @@ async function dispatchActions(store, dispatch, { event, byLabel, own }) {
     return actions;
 }
 
-/** 启动 ready 派发: 校验目标活跃与前置完成, 原会话已删时替换重派, 否则新建或续跑会话. */
+/** 启动 ready 派发：校验目标活跃与前置完成，原会话已删时替换重派，否则新建或续跑会话。 */
 async function startDispatch(store, dispatch, session, place = {}) {
     if (dispatch.goalID) {
         const goal = await store.goalByID(dispatch.goalID);
@@ -201,7 +201,7 @@ async function startDispatch(store, dispatch, session, place = {}) {
         return await startDispatch(store, next, null, { label: next.label, current: true, resident: null });
     }
     if (dispatch.status !== "running") {
-        // 任务并发门控: 达到工作空间上限时留在 ready 等待空位.
+        // 任务并发门控：达到工作空间上限时留在 ready 等待空位。
         if (await store.taskConcurrencyReached()) return [];
         await store.startRun(dispatch.nodeID);
     }
@@ -214,7 +214,7 @@ async function startDispatch(store, dispatch, session, place = {}) {
     return [await continuation(store, current, session, text, key)];
 }
 
-/** 启动常驻专家派发 (pinned: true): 专家串行执行, 仅在空闲且会话 stopped 时派发. */
+/** 启动常驻专家派发（pinned: true）：专家串行执行，仅在空闲且会话 stopped 时派发。 */
 async function startResidentDispatch(store, dispatch, session, { label, resident }) {
     const busy = await store.residentDispatch(label);
     if (busy && busy.nodeID !== dispatch.nodeID) return [];
@@ -260,7 +260,7 @@ async function careSession(store, dispatch, session, { event, own, label = dispa
     return [...wrapUp, ...(await careRound(store, dispatch, session, { event, own, label, resident }))];
 }
 
-/** 照看停止态执行轮次: 上游错误按退避重试, restart 自动续跑, 未交回执则接续或催办直至超限判失败. */
+/** 照看停止态执行轮次：上游错误按退避重试，restart 自动续跑，未交回执则接续或催办直至超限判失败。 */
 async function careRound(store, dispatch, session, { event, own, label = dispatch.label, resident = null }) {
     const tag = resident ? `${label}/${dispatch.label}` : label;
     const rounds = roundsEnded(session);
@@ -331,8 +331,8 @@ async function careRound(store, dispatch, session, { event, own, label = dispatc
 }
 
 /**
- * 单次对账入口: 会话对账 -> planner 批次与重试 -> 派发对账 -> 启停 planner 与推送批次 ->
- * 知识整合 -> 漏洞成稿 -> 孤儿会话清理 -> 会话置顶/状态与重试计划同步.
+ * 单次对账入口：会话对账 -> planner 批次与重试 -> 派发对账 -> 启停 planner 与推送批次 ->
+ * 知识整合 -> 漏洞成稿 -> 孤儿会话清理 -> 会话置顶/状态与重试计划同步。
  */
 export async function decide(store, request = {}) {
     const { event = {}, sessions = [] } = request;
@@ -383,7 +383,7 @@ export async function decide(store, request = {}) {
         );
     }
 
-    // 常驻会话已删时切换下一代并替换进行中/暂停中的派发.
+    // 常驻会话已删时切换下一代并替换进行中/暂停中的派发。
     for (const resident of await store.residents()) {
         if (byLabel.get(resident.label)?.status !== "deleted") continue;
         const current = await store.residentDispatch(resident.label);
@@ -446,7 +446,7 @@ export async function decide(store, request = {}) {
     ];
 }
 
-/** 停止已删除任务 (node_remove) 残留的活跃派发会话. */
+/** 停止已删除任务（node_remove）残留的活跃派发会话。 */
 async function orphanSessionActions(store, sessions) {
     return (
         await filterSerial(
@@ -479,7 +479,7 @@ async function consolidationActions(store, byLabel) {
 
 const WRITING_LABEL = /^write:(.+?)(?::\d+)?$/;
 
-/** 漏洞成稿对账: 停止已删或已离开草稿态 (成稿或人工定论) 漏洞的成稿会话, 为归属本团队的草稿漏洞派发并照看 writer 会话. */
+/** 漏洞成稿对账：停止已删或已离开草稿态（成稿或人工定论）漏洞的成稿会话，为归属本团队的草稿漏洞派发并照看 writer 会话。 */
 async function writingActions(store, byLabel) {
     const actions = [];
     for (const session of byLabel.values()) {
@@ -542,7 +542,7 @@ async function writingActions(store, byLabel) {
     return actions;
 }
 
-/** 同步团队会话的 pinned (仅当前 planner 与当代常驻专家) 与 attention (paused/failed), 仅与快照不同时发 set_session. */
+/** 同步团队会话的 pinned（仅当前 planner 与当代常驻专家）与 attention（paused/failed），仅与快照不同时发 set_session。 */
 async function sessionMetaActions(store, sessions) {
     const planner = await store.currentPlanner();
     const residentLabels = new Set((await store.residents()).map((item) => item.label));
@@ -567,7 +567,7 @@ async function sessionMetaActions(store, sessions) {
     return actions;
 }
 
-/** 上报 planner 与执行会话的重试计划 (set_retry): 正常结束或退避清空时清除, 仅与快照不同时发出. */
+/** 上报 planner 与执行会话的重试计划（set_retry）：正常结束或退避清空时清除，仅与快照不同时发出。 */
 async function retryPlanActions(store, sessions) {
     const planner = await store.currentPlanner();
     return (
@@ -635,7 +635,7 @@ async function compacted(store, request) {
     ];
 }
 
-/** 将发往会话正文中的内部 id 替换为短编号. */
+/** 将发往会话正文中的内部 id 替换为短编号。 */
 async function forSession(store, action) {
     if (action.type === "send" || action.type === "notify_session")
         return { ...action, text: await toModel(store, action.text) };
@@ -644,7 +644,7 @@ async function forSession(store, action) {
     return action;
 }
 
-/** 控制台手动中断团队顶层会话 (session.interrupted): 关联派发转 paused, 随后对账标注 attention="paused". */
+/** 控制台手动中断团队顶层会话（session.interrupted）：关联派发转 paused，随后对账标注 attention="paused"。 */
 async function onSessionInterrupted(store, request) {
     const label = String(request.event?.payload?.label ?? "");
     const dispatch = label ? await store.dispatchForSessionLabel(label) : null;
@@ -654,7 +654,7 @@ async function onSessionInterrupted(store, request) {
     return await decide(store, request);
 }
 
-/** 控制台向团队顶层会话发送输入或重试 (session.input): 关联的 paused/failed 派发回到 running, 随后清 attention. */
+/** 控制台向团队顶层会话发送输入或重试（session.input）：关联的 paused/failed 派发回到 running，随后清 attention。 */
 async function onSessionInput(store, request) {
     const label = String(request.event?.payload?.label ?? "");
     const dispatch = label ? await store.dispatchForSessionLabel(label) : null;
@@ -664,7 +664,7 @@ async function onSessionInput(store, request) {
     return await decide(store, request);
 }
 
-/** 规则处理器工厂: 宿主经 automator.invoke 按规则名调用, 在事务内执行并将输出转短编号. */
+/** 规则处理器工厂：宿主经 automator.invoke 按规则名调用，在事务内执行并将输出转短编号。 */
 export function automatorHandlers(stores) {
     const rule = (fn) => async (_ctx, request) => {
         const team = request.team ?? {};

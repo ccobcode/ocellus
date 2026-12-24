@@ -33,8 +33,8 @@ func randPrivateIP() string {
 	return fmt.Sprintf("10.%d.%d.%d", rand.IntN(256), rand.IntN(256), 1+rand.IntN(254))
 }
 
-// TestResolveNetworkFollowsAddressAndHost: 每条推导规则各给一例: 服务商接口与公网地址是公网, 绑定的主机给出它的平面,
-// 只在一台主机上有意义的地址仅在绑定 HostID 时落到那台主机的局部平面 (按需建立), 私网地址仅按组织私网里的唯一同址主机定位, 其余为 0.
+// TestResolveNetworkFollowsAddressAndHost：每条推导规则各给一例：服务商接口与公网地址是公网，绑定的主机给出它的平面，
+// 只在一台主机上有意义的地址仅在绑定 HostID 时落到那台主机的局部平面（按需建立），私网地址仅按组织私网里的唯一同址主机定位，其余为 0。
 func TestResolveNetworkFollowsAddressAndHost(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -77,8 +77,8 @@ func TestResolveNetworkFollowsAddressAndHost(t *testing.T) {
 	}
 }
 
-// TestResolveNetworkChecksGivenAndKeepsCurrent: 明确给出的平面须是组织能用的, 绑定了主机时须是主机的平面或它的局部平面; 眼下的平面
-// 还配得上时留着, 配不上时重新推导.
+// TestResolveNetworkChecksGivenAndKeepsCurrent：明确给出的平面须是组织能用的，绑定了主机时须是主机的平面或它的局部平面；眼下的平面
+// 还配得上时留着，配不上时重新推导。
 func TestResolveNetworkChecksGivenAndKeepsCurrent(t *testing.T) {
 	f := newFixture(t)
 	a, b := f.org(t, "GivenA"), f.org(t, "GivenB")
@@ -107,8 +107,8 @@ func TestResolveNetworkChecksGivenAndKeepsCurrent(t *testing.T) {
 	}
 }
 
-// TestHostPlanesListsTheHostsPlaneItsAttachedPlanesAndItsLocalPlane: 主机站在的平面是它所在的平面, 接入的平面与它的局部平面 (去重,
-// 升序); 不存在的主机不在结果里. 网桥据此推链尾立足点能到哪些平面.
+// TestHostPlanesListsTheHostsPlaneItsAttachedPlanesAndItsLocalPlane：主机站在的平面是它所在的平面，接入的平面与它的局部平面（去重，
+// 升序）；不存在的主机不在结果里。网桥据此推链尾立足点能到哪些平面。
 func TestHostPlanesListsTheHostsPlaneItsAttachedPlanesAndItsLocalPlane(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

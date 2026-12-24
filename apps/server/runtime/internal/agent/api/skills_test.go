@@ -60,7 +60,7 @@ func files(t *testing.T, h *Handler, name string) string {
 	return strings.Join(out.Data, ",")
 }
 
-// 外部 Skill 可以新建, 编辑 (SKILL.md 按运行时的规则校验, 不合规不保存), 增删参考文件, 删除; 插件的只读.
+// 外部 Skill 可以新建，编辑（SKILL.md 按运行时的规则校验，不合规不保存），增删参考文件，删除；插件的只读。
 func TestExternalSkillsAreEditableAndPluginSkillsAreReadOnly(t *testing.T) {
 	h, dir := skillsHandler(t)
 
@@ -105,7 +105,7 @@ func TestExternalSkillsAreEditableAndPluginSkillsAreReadOnly(t *testing.T) {
 		}
 	}
 
-	// 插件的: 能看, 不能改
+	// 插件的：能看，不能改
 	if got := files(t, h, "p:listed"); got != "SKILL.md" {
 		t.Fatalf("插件 Skill 的文件: %s", got)
 	}
@@ -133,7 +133,7 @@ func TestExternalSkillsAreEditableAndPluginSkillsAreReadOnly(t *testing.T) {
 	}
 }
 
-// 磁盘上改坏了的外部 Skill (运行时跳过它) 也列出来, 带上原因; 在这里改好之后就是正常的.
+// 磁盘上改坏了的外部 Skill（运行时跳过它）也列出来，带上原因；在这里改好之后就是正常的。
 func TestBrokenExternalSkillsAreListedSoTheyCanBeFixed(t *testing.T) {
 	h, dir := skillsHandler(t)
 	if err := os.MkdirAll(filepath.Join(dir, "bad"), 0o755); err != nil {
@@ -153,8 +153,8 @@ func TestBrokenExternalSkillsAreListedSoTheyCanBeFixed(t *testing.T) {
 	}
 }
 
-// 带 workspace_id 时列出这个工作空间里实际生效的一套: 插件的, 全局一级的, 加上它的项目一级的 (带 SKILL.md 的绝对路径), 同名时项目一级的盖过
-// 全局一级的 (带 overrides, 被盖过的不列); 不带时只有插件的与全局一级的. 每项带 scope. 改坏了的项目一级 Skill 不生效, 不列.
+// 带 workspace_id 时列出这个工作空间里实际生效的一套：插件的，全局一级的，加上它的项目一级的（带 SKILL.md 的绝对路径），同名时项目一级的盖过
+// 全局一级的（带 overrides，被盖过的不列）；不带时只有插件的与全局一级的。每项带 scope。改坏了的项目一级 Skill 不生效，不列。
 func TestWorkspaceSkillsAreTheEffectiveSet(t *testing.T) {
 	home, workspaces := t.TempDir(), t.TempDir()
 	write := func(dir, name, desc string) {

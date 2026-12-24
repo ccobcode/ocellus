@@ -1,4 +1,4 @@
-// Package editor 装配 editor 领域 (见 @docs/architecture.md): 维护工作空间目录, 沙箱环境变量与执行环境覆盖, 并提供 HTTP 入口.
+// Package editor 装配 editor 领域（见 @docs/architecture.md）：维护工作空间目录，沙箱环境变量与执行环境覆盖，并提供 HTTP 入口。
 package editor
 
 import (
@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// Store 持久化单个工作空间的目录, 沙箱环境变量与执行环境覆盖 (各保存方法独立更新对应字段, nil 表示跟随设置页).
+// Store 持久化单个工作空间的目录，沙箱环境变量与执行环境覆盖（各保存方法独立更新对应字段，nil 表示跟随设置页）。
 type Store interface {
 	WorkspaceConfigs(ctx context.Context) (map[int64]workspace.Config, error)
 	WorkspaceConfig(ctx context.Context, workspaceID int64) (c workspace.Config, ok bool, err error)
@@ -27,7 +27,7 @@ type Store interface {
 	SaveWorkspaceEnv(ctx context.Context, workspaceID int64, env *string) error
 	SaveWorkspaceEnvironment(ctx context.Context, workspaceID int64, ov workspace.EnvironmentOverride) error
 	DeleteWorkspaceConfig(ctx context.Context, workspaceID int64) error
-	// WorkspaceBusy 报告工作空间是否存在活跃会话或后台 shell, 为真时禁止变更目录.
+	// WorkspaceBusy 报告工作空间是否存在活跃会话或后台 shell，为真时禁止变更目录。
 	WorkspaceBusy(ctx context.Context, workspaceID int64) (bool, error)
 }
 
@@ -43,7 +43,7 @@ type Module struct {
 	mu         sync.Mutex // 串行化配置落库与内存生效顺序
 }
 
-// Load 启动时将库中各工作空间配置加载到 Workspaces.
+// Load 启动时将库中各工作空间配置加载到 Workspaces。
 func (m *Module) Load(ctx context.Context) error {
 	configs, err := m.Store.WorkspaceConfigs(ctx)
 	if err != nil {
@@ -63,7 +63,7 @@ func (m *Module) Load(ctx context.Context) error {
 	return nil
 }
 
-// Directory 返回工作空间目录列表 (首个为默认目录), 是否为用户自选及默认目录当前是否存在.
+// Directory 返回工作空间目录列表（首个为默认目录），是否为用户自选及默认目录当前是否存在。
 func (m *Module) Directory(workspaceID int64) (paths []string, chosen, exists bool) {
 	paths = m.Workspaces.Paths(workspaceID)
 	_, chosen = m.Workspaces.External.Get(workspaceID)
@@ -71,7 +71,7 @@ func (m *Module) Directory(workspaceID int64) (paths []string, chosen, exists bo
 	return paths, chosen, err == nil && info.IsDir()
 }
 
-// CheckDir 校验并返回解引用后的绝对目录路径: 须存在且可读写进入, 且不可与运行时目录重叠 (防沙箱挂载逃逸).
+// CheckDir 校验并返回解引用后的绝对目录路径：须存在且可读写进入，且不可与运行时目录重叠（防沙箱挂载逃逸）。
 func (m *Module) CheckDir(path string) (string, error) {
 	path = workspace.ExpandHome(strings.TrimSpace(path))
 	if path == "" {
@@ -115,7 +115,7 @@ func (m *Module) runtimeDir() string {
 	return filepath.Clean(dir)
 }
 
-// SetDirs 更新工作空间目录 (首个为默认目录, 允许含托管目录 files/) 并重建沙箱; 存在活跃会话或后台命令时返回 ErrWorkspaceBusy.
+// SetDirs 更新工作空间目录（首个为默认目录，允许含托管目录 files/）并重建沙箱；存在活跃会话或后台命令时返回 ErrWorkspaceBusy。
 func (m *Module) SetDirs(ctx context.Context, workspaceID int64, candidates []string) ([]string, error) {
 	if len(candidates) == 0 {
 		return nil, workspace.ErrDirEmpty()
@@ -162,7 +162,7 @@ func (m *Module) Env(ctx context.Context, workspaceID int64) (workspace.Workspac
 	return out, err
 }
 
-// SaveEnv 校验并保存工作空间沙箱环境变量 (nil 表示跟随设置页), 下条命令生效.
+// SaveEnv 校验并保存工作空间沙箱环境变量（nil 表示跟随设置页），下条命令生效。
 func (m *Module) SaveEnv(ctx context.Context, workspaceID int64, env *string) error {
 	if env != nil {
 		if _, _, err := sandbox.ParseEnv(*env); err != nil {
@@ -193,7 +193,7 @@ func (m *Module) Environment(ctx context.Context, workspaceID int64) (workspace.
 	return out, nil
 }
 
-// SaveEnvironment 校验并保存工作空间执行环境覆盖 (nil 项跟随设置页), 下次建容器或下一轮生效.
+// SaveEnvironment 校验并保存工作空间执行环境覆盖（nil 项跟随设置页），下次建容器或下一轮生效。
 func (m *Module) SaveEnvironment(ctx context.Context, workspaceID int64, ov workspace.EnvironmentOverride) error {
 	if err := validateOverride(ov); err != nil {
 		return err
@@ -225,11 +225,11 @@ func validateOverride(ov workspace.EnvironmentOverride) error {
 	return nil
 }
 
-// Forget 在清理完全部会话后移除已删除工作空间的 editor 配置与沙箱, 仅将托管目录交给 discard (用户自选目录保留).
+// Forget 在清理完全部会话后移除已删除工作空间的 editor 配置与沙箱，仅将托管目录交给 discard（用户自选目录保留）。
 func (m *Module) Forget(ctx context.Context, workspaceID int64, discard func(path string) error) error {
 	m.Workspaces.Env.ClearWorkspace(workspaceID)
 	m.Workspaces.Overrides.ClearWorkspace(workspaceID)
-	// 先拆沙箱并处置托管目录, 成功后再删配置记录以防残留目录丢失归属
+	// 先拆沙箱并处置托管目录，成功后再删配置记录以防残留目录丢失归属
 	if err := m.Workspaces.Remove(ctx, workspaceID, discard); err != nil {
 		return err
 	}
@@ -240,7 +240,7 @@ func (m *Module) Forget(ctx context.Context, workspaceID int64, discard func(pat
 	return nil
 }
 
-// WorkspaceIDs 返回存在配置或目录的工作空间 ID, 供启动期对账清理.
+// WorkspaceIDs 返回存在配置或目录的工作空间 ID，供启动期对账清理。
 func (m *Module) WorkspaceIDs(ctx context.Context) []int64 {
 	var ids []int64
 	if configs, err := m.Store.WorkspaceConfigs(ctx); err != nil {
@@ -257,7 +257,7 @@ func (m *Module) WorkspaceIDs(ctx context.Context) []int64 {
 	return append(ids, dirs...)
 }
 
-// API 构造 editor HTTP 处理器; closing 关闭时断开终端等长连接.
+// API 构造 editor HTTP 处理器；closing 关闭时断开终端等长连接。
 func (m *Module) API(lookup func(ctx context.Context, workspaceID int64) (bool, error), closing <-chan struct{}) *api.Handler {
 	return &api.Handler{
 		LookupWorkspace: lookup, Workspace: m.Workspaces, Closing: closing,

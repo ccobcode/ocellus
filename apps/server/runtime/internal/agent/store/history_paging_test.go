@@ -10,8 +10,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 按轮翻页: 至多 rounds 轮, 累计到 bytes 就停在那一轮的开头 (不切开一轮); 最近的一轮自己就超了, 从它的末尾往前按字节截;
-// 不在轮里的消息归在它前面那一轮的页里; before 往前翻, MessagesRoundsAfter 从 after 往后翻 (切法对称); 翻到头是空页.
+// 按轮翻页：至多 rounds 轮，累计到 bytes 就停在那一轮的开头（不切开一轮）；最近的一轮自己就超了，从它的末尾往前按字节截；
+// 不在轮里的消息归在它前面那一轮的页里；before 往前翻，MessagesRoundsAfter 从 after 往后翻（切法对称）；翻到头是空页。
 func TestMessagesRoundsCutsAtRoundStartsWithinABudget(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
@@ -19,7 +19,7 @@ func TestMessagesRoundsCutsAtRoundStartsWithinABudget(t *testing.T) {
 	if err := st.CreateSession(ctx, s); err != nil {
 		t.Fatal(err)
 	}
-	// seq: 0..1 是第 1 轮, 2 不在轮里, 3..5 第 2 轮, 6..7 第 3 轮 (6 很大), 8..9 第 4 轮
+	// seq: 0..1 是第 1 轮，2 不在轮里，3..5 第 2 轮，6..7 第 3 轮（6 很大），8..9 第 4 轮
 	rounds := []int{1, 1, 0, 2, 2, 2, 3, 3, 4, 4}
 	for seq, r := range rounds {
 		text := "x"

@@ -63,7 +63,7 @@ func aiGraphGroup(rel, dir, kind string, provenance bool, total, offset int, nod
 	return out
 }
 
-// graphVisible 校验中心节点属于会话所属组织的可见范围.
+// graphVisible 校验中心节点属于会话所属组织的可见范围。
 func (p *Plugin) graphVisible(ctx context.Context, orgID int64, around wiring.GraphView) (bool, error) {
 	n := around.Node
 	hostVisible := func(id int64) (bool, error) {

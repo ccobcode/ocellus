@@ -16,12 +16,12 @@ import (
 	"time"
 )
 
-// helperEnv 让测试二进制以后台进程替身运行 (见 TestMain).
+// helperEnv 让测试二进制以后台进程替身运行（见 TestMain）。
 const helperEnv = "OCELLUS_NODE_DAEMON_HELPER"
 
 func TestMain(m *testing.M) {
 	if os.Getenv(helperEnv) == "1" {
-		// 后台进程替身: 记下收到的令牌, 等 SIGTERM 后退出.
+		// 后台进程替身：记下收到的令牌，等 SIGTERM 后退出。
 		fmt.Println("helper started with token", os.Getenv(envToken))
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, syscall.SIGTERM)

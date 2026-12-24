@@ -1,5 +1,5 @@
-// 角色清单装配: 基于团队模板将职能基础提示词 (prompts/) 与专家叠加正文拼装为 Role (overwrite 时整段替换);
-// 工具集按模板声明的 tools (未声明时取职能默认工具列表) 展开为完整工具名与契约重写交给宿主. 宿主加 motive: / motive__ 前缀.
+// 角色清单装配：基于团队模板将职能基础提示词（prompts/）与专家叠加正文拼装为 Role（overwrite 时整段替换）；
+// 工具集按模板声明的 tools（未声明时取职能默认工具列表）展开为完整工具名与契约重写交给宿主。宿主加 motive: / motive__ 前缀。
 import fs from "node:fs";
 import path from "node:path";
 import { RESIDENT, FUNCTION_ICONS, pluginRoot, registry, verifyContractSchema } from "./templates.js";
@@ -10,11 +10,11 @@ export const roleName = (role) => `${PLUGIN}:${role}`;
 const tool = (name) => `${PLUGIN}__${name}`;
 export const readPrompt = (name) => fs.readFileSync(path.join(pluginRoot(), "prompts", name), "utf8").trim();
 const residentContract = (def) => def.lifecycle === RESIDENT && def.slot !== "planner";
-/** 返回角色职能层内置提示词文件名 (overwrite 为真时为空, 常驻非 planner 追加 resident.md). */
+/** 返回角色职能层内置提示词文件名（overwrite 为真时为空，常驻非 planner 追加 resident.md）。 */
 export const motivePrompts = (def) =>
     def.overwrite ? [] : residentContract(def) ? [...def.prompts, "resident.md"] : def.prompts;
 
-/** 将角色内联工具契约转为宿主格式 [{name, description, params}], 校验工具归属与参数路径. */
+/** 将角色内联工具契约转为宿主格式 [{name, description, params}]，校验工具归属与参数路径。 */
 function resolveContracts(def, tools) {
     const entries = Object.entries(def.toolContracts ?? {});
     if (!entries.length) return undefined;
@@ -39,7 +39,7 @@ export function checkToolContracts(templateRoles) {
 }
 
 function buildRole(def) {
-    // 职能层在前, 专家领域层在后 (与 team.js roleLayers 分层顺序一致).
+    // 职能层在前，专家领域层在后（与 team.js roleLayers 分层顺序一致）。
     const parts = [...motivePrompts(def).map(readPrompt), def.overlay];
     const tools = [...def.expandedTools];
     const toolContracts = resolveContracts(def, tools);

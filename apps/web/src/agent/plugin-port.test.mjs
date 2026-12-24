@@ -1,5 +1,5 @@
-// 插件注册表的按项订阅 (plugin-port.ts): node --test 直接跑 (Node 去掉类型).
-// 使用模拟插件宿主加载插件 bundle, 验证各 hook 读到的项随之变化.
+// 插件注册表的按项订阅（plugin-port.ts）：node --test 直接跑（Node 去掉类型）。
+// 使用模拟插件宿主加载插件 bundle，验证各 hook 读到的项随之变化。
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
@@ -17,7 +17,7 @@ const { Puzzle } = await import("lucide-react");
 const { mentionIcon, paneIcon, providePluginHost, useMentionRenderer, usePaneFlush, usePaneIcon } =
     await import("./plugin-port.ts");
 
-/** 假的插件宿主: 注册表按插件存分区与引用渲染, load 装入一个插件的 bundle 后通知订阅者. */
+/** 假的插件宿主：注册表按插件存分区与引用渲染，load 装入一个插件的 bundle 后通知订阅者。 */
 function fakeHost() {
     const panes = new Map();
     const mentions = new Map();
@@ -55,7 +55,7 @@ test("loading a plugin bundle changes only the items of that plugin", () => {
         const OtherIcon = () => null;
         const renderer = { icon: MotiveIcon };
         fake.load("other", { panes: { board: { icon: OtherIcon, flush: true } } });
-        // 一个组件读几项 (同各处的 usePaneIcon, usePaneFlush, useMentionRenderer), 读到的项按身份记下
+        // 一个组件读几项（同各处的 usePaneIcon，usePaneFlush、useMentionRenderer），读到的项按身份记下
         const seen = [];
         const named = (v) => (v === Puzzle ? "puzzle" : v === MotiveIcon ? "motive" : v === OtherIcon ? "other" : v);
         const Probe = () => {

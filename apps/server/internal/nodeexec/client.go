@@ -49,7 +49,7 @@ func fatal(err error) bool {
 	return false
 }
 
-// client 调用中心节点接口, 并通过 offer 追踪响应头中的最新节点版本 (nodeapi.ReleaseHeader).
+// client 调用中心节点接口，并通过 offer 追踪响应头中的最新节点版本（nodeapi.ReleaseHeader）。
 type client struct {
 	base    string
 	token   string
@@ -122,7 +122,7 @@ func (c *client) post(ctx context.Context, path string, in, out any) error {
 		Data    json.RawMessage `json:"data"`
 	}
 	if jerr := json.Unmarshal(raw, &env); jerr != nil {
-		// 非 Ocellus JSON 信封 (如反代错误页) 截取正文片段.
+		// 非 Ocellus JSON 信封（如反代错误页）截取正文片段。
 		env.Message = strings.TrimSpace(string(raw[:min(len(raw), 200)]))
 		if resp.StatusCode/100 == 2 {
 			return fmt.Errorf("the gateway answered %d with a body that is not JSON: %q", resp.StatusCode, env.Message)
@@ -195,7 +195,7 @@ func (c *client) probeRelease(ctx context.Context, id int64) error {
 
 const maxRelease = 512 << 20
 
-// download 下载指定平台节点程序写入 dst, 边写边校验响应头 SHA-256.
+// download 下载指定平台节点程序写入 dst，边写边校验响应头 SHA-256。
 func (c *client) download(ctx context.Context, goos, goarch string, dst io.Writer) (string, string, error) {
 	q := url.Values{"os": {goos}, "arch": {goarch}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+nodeapi.ReleasePath+"?"+q.Encode(), nil)

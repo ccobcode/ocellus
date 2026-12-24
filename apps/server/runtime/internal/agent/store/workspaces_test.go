@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// 工作空间自己的配置: 目录, 环境变量与执行环境的覆盖各存各的, 互不覆盖; 各项都回到跟随时那一行删掉.
+// 工作空间自己的配置：目录、环境变量与执行环境的覆盖各存各的，互不覆盖；各项都回到跟随时那一行删掉。
 func TestWorkspaceConfigSavesDoNotOverwriteEachOther(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	env, mode := "A=1", "docker"

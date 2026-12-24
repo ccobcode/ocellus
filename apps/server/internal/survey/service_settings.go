@@ -18,7 +18,7 @@ func settingsEntry(orgID int64, op journal.Op, actor journal.Actor, detail map[s
 	}
 }
 
-// SaveSettings 保存全局默认 (orgID=0) 或组织覆盖配置 (无变化时空操作), 仅影响后续发现的派生主机.
+// SaveSettings 保存全局默认（orgID=0）或组织覆盖配置（无变化时空操作），仅影响后续发现的派生主机。
 func (s *Service) SaveSettings(ctx context.Context, actor journal.Actor, orgID int64, raw SettingsInput) (Settings, error) {
 	if orgID < 0 {
 		return Settings{}, invalidf("organization_id must be >= 0")
@@ -79,7 +79,7 @@ func (s *Service) SaveSettings(ctx context.Context, actor journal.Actor, orgID i
 	return out, err
 }
 
-// ResetSettings 删除组织覆盖配置以继承全局默认 (无覆盖行时空操作).
+// ResetSettings 删除组织覆盖配置以继承全局默认（无覆盖行时空操作）。
 func (s *Service) ResetSettings(ctx context.Context, actor journal.Actor, orgID int64) (OrganizationSettingsView, error) {
 	if orgID <= 0 {
 		return OrganizationSettingsView{}, invalidf("organization_id must be positive")
@@ -116,7 +116,7 @@ func (s *Service) GetOrganizationSettings(ctx context.Context, orgID int64) (Org
 	return s.store.GetOrganizationSettings(ctx, orgID)
 }
 
-// requireOrganization 在组织不存在时返回 404.
+// requireOrganization 在组织不存在时返回 404。
 func (s *Service) requireOrganization(ctx context.Context, orgID int64) error {
 	ok, err := s.orgs.OrganizationExists(ctx, orgID)
 	if err != nil {

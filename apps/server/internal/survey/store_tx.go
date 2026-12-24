@@ -49,7 +49,7 @@ func (st *store) createTx(ctx context.Context, tx *journal.Tx, in createRow) (in
 	return id, err
 }
 
-// createDerivedTx 以主机级事务咨询锁原子校验并创建派生测绘作业; 主机已有任意测绘记录时跳过并返回 false.
+// createDerivedTx 以主机级事务咨询锁原子校验并创建派生测绘作业；主机已有任意测绘记录时跳过并返回 false。
 func (st *store) createDerivedTx(ctx context.Context, tx *journal.Tx, in createRow) (int64, bool, error) {
 	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(7919, $1::int)`, int32(in.HostID)); err != nil {
 		return 0, false, err
@@ -76,7 +76,7 @@ func (st *store) derivedCountTx(ctx context.Context, tx *journal.Tx, surveyID in
 	return n, err
 }
 
-// ensureTaskTx 以单条 ON CONFLICT 语句原子复用或新建在途节点任务并关联作业; 若复用的任务已在运行中则同步推进作业状态.
+// ensureTaskTx 以单条 ON CONFLICT 语句原子复用或新建在途节点任务并关联作业；若复用的任务已在运行中则同步推进作业状态。
 func (st *store) ensureTaskTx(ctx context.Context, tx *journal.Tx, networkID, organizationID int64, kind string, p nodeapi.Payload, surveyIDs []int64) (int64, bool, bool, error) {
 	networkID = max(networkID, 1)
 	if len(p.Ports) > 0 {
@@ -111,7 +111,7 @@ func (st *store) ensureTaskTx(ctx context.Context, tx *journal.Tx, networkID, or
 	return id, created, running, nil
 }
 
-// claimTx 以 FOR UPDATE SKIP LOCKED 领取锁定给 nodeID 或归属 networkID 的排队任务, 并推进关联排队作业为 running.
+// claimTx 以 FOR UPDATE SKIP LOCKED 领取锁定给 nodeID 或归属 networkID 的排队任务，并推进关联排队作业为 running。
 func (st *store) claimTx(ctx context.Context, tx *journal.Tx, nodeID, networkID int64, limit int) ([]Task, []startedJob, error) {
 	rows, err := tx.QueryContext(ctx, `
 		UPDATE node_tasks SET status = 'running', node_id = $1, attempts = attempts + 1, claimed_at = now(),
@@ -172,7 +172,7 @@ func (st *store) claimTx(ctx context.Context, tx *journal.Tx, nodeID, networkID 
 	return tasks, started, err
 }
 
-// lockTaskTx 加行锁并校验节点租约归属; 失配时返回 LeaseLostError.
+// lockTaskTx 加行锁并校验节点租约归属；失配时返回 LeaseLostError。
 func (st *store) lockTaskTx(ctx context.Context, tx *journal.Tx, nodeID, taskID int64) (Task, error) {
 	t, err := scanTask(tx.QueryRowContext(ctx, `SELECT `+taskCols+` FROM node_tasks t WHERE t.id = $1 FOR UPDATE`, taskID).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -234,7 +234,7 @@ func (st *store) requeueTx(ctx context.Context, tx *journal.Tx, taskID int64, er
 	return err
 }
 
-// finishSurveyTx 结束作业; status 为 succeeded 时仅当全部关联任务均成功才生效.
+// finishSurveyTx 结束作业；status 为 succeeded 时仅当全部关联任务均成功才生效。
 func (st *store) finishSurveyTx(ctx context.Context, tx *journal.Tx, id int64, status, errMsg string, summary Summary) (bool, error) {
 	raw, err := json.Marshal(summary)
 	if err != nil {
@@ -256,7 +256,7 @@ func (st *store) finishSurveyTx(ctx context.Context, tx *journal.Tx, id int64, s
 
 func orphanReason(reason string) string { return "no active survey needs this task: " + reason }
 
-// endOrphansTx 终止与 surveyIDs 关联且无其余在途作业引用的节点任务.
+// endOrphansTx 终止与 surveyIDs 关联且无其余在途作业引用的节点任务。
 func (st *store) endOrphansTx(ctx context.Context, tx *journal.Tx, surveyIDs []int64, reason string) ([]int64, error) {
 	if len(surveyIDs) == 0 {
 		return nil, nil
@@ -274,7 +274,7 @@ func (st *store) endOrphansTx(ctx context.Context, tx *journal.Tx, surveyIDs []i
 	return scanIDs(rows)
 }
 
-// endStrayTasksTx 兜底终止无任何在途作业关联的孤儿节点任务.
+// endStrayTasksTx 兜底终止无任何在途作业关联的孤儿节点任务。
 func (st *store) endStrayTasksTx(ctx context.Context, tx *journal.Tx) (int64, error) {
 	res, err := tx.ExecContext(ctx, `
 		UPDATE node_tasks t SET status = 'failed', error = $1, lease_expires_at = NULL, finished_at = now()
@@ -335,7 +335,7 @@ func (st *store) activeIDs(ctx context.Context, q dbtx, organizationID int64, ho
 	return scanIDs(rows)
 }
 
-// lockTasksTx 按 ID 升序锁定受影响的在途任务, 与领取/回报保持一致的加锁顺序 (先锁任务再改作业).
+// lockTasksTx 按 ID 升序锁定受影响的在途任务，与领取/回报保持一致的加锁顺序（先锁任务再改作业）。
 func (st *store) lockTasksTx(ctx context.Context, tx *journal.Tx, surveyIDs, networkIDs []int64) error {
 	_, err := tx.ExecContext(ctx, `
 		SELECT t.id FROM node_tasks t
@@ -430,7 +430,7 @@ func (st *store) routeNetwork(ctx context.Context, rt routeTarget, r Route) (int
 	return res.RowsAffected()
 }
 
-// rerouteClaimed 更新已领取任务的路线; keep 为 false 时退回队列并退还尝试次数, 失租时返回 LeaseLostError.
+// rerouteClaimed 更新已领取任务的路线；keep 为 false 时退回队列并退还尝试次数，失租时返回 LeaseLostError。
 func (st *store) rerouteClaimed(ctx context.Context, nodeID, taskID int64, r Route, keep bool) (Task, error) {
 	target, bridge, gen, steps := routeColumns(r)
 	t, err := scanTask(st.db.QueryRowContext(ctx, `

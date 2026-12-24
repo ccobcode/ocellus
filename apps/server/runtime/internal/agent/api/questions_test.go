@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/question"
 )
 
-// questionHarness 记下转给 Harness 的回答, 按回答返回结果: "A" 收下, "B" 是会话不在等这一问, 别的不合法.
+// questionHarness 记下转给 Harness 的回答，按回答返回结果："A" 收下，"B" 是会话不在等这一问，别的不合法。
 type questionHarness struct {
 	harnessAPI
 	by string
@@ -25,7 +25,7 @@ func (h *questionHarness) AnswerUserQuestion(_ context.Context, id int64, answer
 	return nil, question.ErrInvalid
 }
 
-// 回答会话里的提问经 Harness: 回答人是鉴权上下文里的用户; 不合法 400, 会话不在等这一问 409, 编号不对 400.
+// 回答会话里的提问经 Harness：回答人是鉴权上下文里的用户；不合法 400，会话不在等这一问 409，编号不对 400。
 func TestAnswerUserQuestionRoute(t *testing.T) {
 	h, _ := storeHandler(t)
 	fake := &questionHarness{}

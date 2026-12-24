@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// pdfWithPages 是一份有 n 页的最小 PDF.
+// pdfWithPages 是一份有 n 页的最小 PDF。
 func pdfWithPages(n int) []byte {
 	var b bytes.Buffer
 	var offsets []int
@@ -42,7 +42,7 @@ func pdfWithPages(n int) []byte {
 	return b.Bytes()
 }
 
-// Read 的 pages 同 Claude Code: 超过 10 页的 PDF 要带 pages, 一次至多 20 页, 写法是一页或一段; 切出来的页成一份新的 PDF 交给模型.
+// Read 的 pages 同 Claude Code：超过 10 页的 PDF 要带 pages，一次至多 20 页，写法是一页或一段；切出来的页成一份新的 PDF 交给模型。
 func TestReadPDFPages(t *testing.T) {
 	dir := t.TempDir()
 	for name, n := range map[string]int{"short.pdf": 3, "long.pdf": 30} {

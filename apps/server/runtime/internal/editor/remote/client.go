@@ -9,10 +9,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/web"
 )
 
-// Call 向容器辅助程序发送单个请求并返回响应; 传输或编解码失败返回 error, 业务失败在 Response.Error 中.
+// Call 向容器辅助程序发送单个请求并返回响应；传输或编解码失败返回 error，业务失败在 Response.Error 中。
 type Call func(ctx context.Context, req Request) (Response, error)
 
-// Root 实现容器内目录的 fsx.FS, 经 Call 转发至辅助程序执行.
+// Root 实现容器内目录的 fsx.FS，经 Call 转发至辅助程序执行。
 type Root struct {
 	call Call
 	dir  string
@@ -121,7 +121,7 @@ func (r *Root) Delete(rel string) error {
 	return err
 }
 
-// Rewrite 分两步乐观并发改写: 先读取原文交给 fn, 再校验文件未变更后落盘 (冲突返回 fsx.ErrChanged).
+// Rewrite 分两步乐观并发改写：先读取原文交给 fn，再校验文件未变更后落盘（冲突返回 fsx.ErrChanged）。
 func (r *Root) Rewrite(rel string, create bool, fn func(old []byte, existed bool) ([]byte, error)) error {
 	got, err := r.do(Request{Op: "rewriteRead", Path: rel, Create: create})
 	if err != nil {

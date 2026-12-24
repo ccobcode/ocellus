@@ -18,9 +18,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 控制台用的能力: 单会话换模型, 用量, 会话透视.
+// 控制台用的能力：单会话换模型，用量，会话透视。
 
-// modelsPort 是认得几个模型 id 的模型端口: 空串是默认模型 "m-default", 别的 id 不在 known 里就解析失败. 记下每次调用用的模型与系统提示.
+// modelsPort 是认得几个模型 id 的模型端口：空串是默认模型 "m-default"，别的 id 不在 known 里就解析失败。记下每次调用用的模型与系统提示。
 type modelsPort struct {
 	known   map[string]bool
 	handler func(model, role string, req loop.Request, step int) (loop.Reply, error)
@@ -79,7 +79,7 @@ func (m *modelsPort) Stream(_ context.Context, req loop.Request, _ func(loop.Eve
 	return m.handler(model, r, req, step)
 }
 
-// modelsOf 是某个 Role 的各次调用用的模型 (按先后).
+// modelsOf 是某个 Role 的各次调用用的模型（按先后）。
 func (m *modelsPort) modelsOf(r string) []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -139,8 +139,8 @@ func send(t *testing.T, e *env, id int64, text string) {
 	}
 }
 
-// 给会话换模型, 下一轮生效 (进行中的轮不受影响); 空串恢复跟随 Role (没声明就跟随全局默认); 模型不存在报错, 会话不变;
-// Role 没声明模型的子会话记下父会话派生时在用的模型, 父会话之后换模型不影响它.
+// 给会话换模型，下一轮生效（进行中的轮不受影响）；空串恢复跟随 Role（没声明就跟随全局默认）；模型不存在报错，会话不变；
+// Role 没声明模型的子会话记下父会话派生时在用的模型，父会话之后换模型不影响它。
 func TestAChangedModelTakesEffectOnTheNextRoundAndAChildKeepsTheParentsModel(t *testing.T) {
 	db := openDB(t)
 	release := make(chan struct{})
@@ -156,7 +156,7 @@ func TestAChangedModelTakesEffectOnTheNextRoundAndAChildKeepsTheParentsModel(t *
 			case "spawn":
 				return call("s1", "SessionSpawn", `{"description":"d","prompt":"p","role":"child"}`), nil
 			case "hold":
-				once.Do(func() { <-release }) // 这一轮卡在模型调用里, 期间换模型
+				once.Do(func() { <-release }) // 这一轮卡在模型调用里，期间换模型
 			}
 		}
 		return text("ok"), nil
@@ -175,7 +175,7 @@ func TestAChangedModelTakesEffectOnTheNextRoundAndAChildKeepsTheParentsModel(t *
 		t.Fatalf("第一轮用默认模型: %v", got)
 	}
 
-	// 进行中的轮不受影响: 卡住第二轮, 换模型, 放开 —— 第二轮仍用旧模型, 第三轮才用新的.
+	// 进行中的轮不受影响：卡住第二轮，换模型，放开 —— 第二轮仍用旧模型，第三轮才用新的。
 	send(t, e, s.ID, "hold")
 	waitFor(t, "第二轮开跑", func() bool { return len(port.modelsOf("parent")) == 2 })
 	if err := e.h.SetModel(ctx, s.ID, "m1"); err != nil {
@@ -192,7 +192,7 @@ func TestAChangedModelTakesEffectOnTheNextRoundAndAChildKeepsTheParentsModel(t *
 		t.Fatalf("换了模型, 下一轮生效: %v", got)
 	}
 
-	// 派生的子会话: 它的 Role ("child") 没声明模型, 记下父会话这一轮在用的 "m2", 不落到全局默认; 父会话之后换模型不改它.
+	// 派生的子会话：它的 Role（"child"）没声明模型，记下父会话这一轮在用的 "m2"，不落到全局默认；父会话之后换模型不改它。
 	if err := e.h.SetModel(ctx, s.ID, "m2"); err != nil {
 		t.Fatal(err)
 	}
@@ -213,14 +213,14 @@ func TestAChangedModelTakesEffectOnTheNextRoundAndAChildKeepsTheParentsModel(t *
 		t.Fatalf("父会话之后换模型不改已派生的子会话: %q", kid.Model)
 	}
 
-	// 模型不存在: 报错, 会话不变.
+	// 模型不存在：报错，会话不变。
 	if err := e.h.SetModel(ctx, s.ID, "nope"); !errors.Is(err, ErrNoSuchModel) {
 		t.Fatalf("不存在的模型: %v", err)
 	}
 	if cur, _ := e.h.Session(ctx, s.ID); cur.Model != "m1" {
 		t.Fatalf("报错之后会话不变: %q", cur.Model)
 	}
-	// 空串恢复跟随默认模型.
+	// 空串恢复跟随默认模型。
 	if err := e.h.SetModel(ctx, s.ID, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func TestAChangedModelTakesEffectOnTheNextRoundAndAChildKeepsTheParentsModel(t *
 	}
 }
 
-// Role 可以声明默认的模型, 思考模式与推理强度 (会话没换过时用). 会话自己换过的值优先; 换回空串不是跟着裸的全局默认, 是跟着 Role 声明的值.
+// Role 可以声明默认的模型，思考模式与推理强度（会话没换过时用）。会话自己换过的值优先；换回空串不是跟着裸的全局默认，是跟着 Role 声明的值。
 func TestARoleCanDeclareItsDefaultModelThinkingAndEffort(t *testing.T) {
 	db := openDB(t)
 	port := newModelsPort(nil)
@@ -253,7 +253,7 @@ func TestARoleCanDeclareItsDefaultModelThinkingAndEffort(t *testing.T) {
 		t.Fatalf("没换过的会话跟随 Role 声明的默认值: %+v", got)
 	}
 
-	// 会话自己换过的值优先于 Role 声明的.
+	// 会话自己换过的值优先于 Role 声明的。
 	if err := e.h.SetModel(ctx, s.ID, "m2"); err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +269,7 @@ func TestARoleCanDeclareItsDefaultModelThinkingAndEffort(t *testing.T) {
 		t.Fatalf("会话自己换过的值优先: %+v", got)
 	}
 
-	// 空串恢复跟随 Role 声明的值 (不是裸的全局默认: 全局默认是 m-default, Role 声明的是 m1).
+	// 空串恢复跟随 Role 声明的值（不是裸的全局默认：全局默认是 m-default，Role 声明的是 m1）。
 	if err := e.h.SetModel(ctx, s.ID, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +286,7 @@ func TestARoleCanDeclareItsDefaultModelThinkingAndEffort(t *testing.T) {
 	}
 }
 
-// 每次模型调用记一条用量 (模型是这次实际用的, 不是会话上的设置), 压缩摘要的调用记为 compaction; 会话的累计用量与上下文大小从中算出.
+// 每次模型调用记一条用量（模型是这次实际用的，不是会话上的设置），压缩摘要的调用记为 compaction；会话的累计用量与上下文大小从中算出。
 func TestEveryModelCallRecordsUsageWithTheModelItUsed(t *testing.T) {
 	db := openDB(t)
 	var first sync.Once
@@ -321,7 +321,7 @@ func TestEveryModelCallRecordsUsageWithTheModelItUsed(t *testing.T) {
 	}
 	kinds := map[string]UsageAggregate{}
 	for _, a := range aggs {
-		if a.Model != "m-default" || a.Role != "worker" || a.WorkspaceID != 3 { // 会话没换过模型: 记的是实际用的默认模型, 不是会话上的空串
+		if a.Model != "m-default" || a.Role != "worker" || a.WorkspaceID != 3 { // 会话没换过模型：记的是实际用的默认模型，不是会话上的空串
 			t.Fatalf("用量归到会话的 Role, 工作空间与实际用的模型: %+v", a)
 		}
 		kinds[a.Kind] = a
@@ -339,7 +339,7 @@ func TestEveryModelCallRecordsUsageWithTheModelItUsed(t *testing.T) {
 		u.Requests != 3 || u.ContextTokens != 5007 || u.Model != "m-default" || u.ContextWindow != 200_000 {
 		t.Fatalf("会话累计的用量: %+v", u)
 	}
-	// 会话删了, 用量还在汇总里.
+	// 会话删了，用量还在汇总里。
 	if err := e.h.Delete(ctx, s.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -348,7 +348,7 @@ func TestEveryModelCallRecordsUsageWithTheModelItUsed(t *testing.T) {
 	}
 }
 
-// 会话透视的系统提示词与工具集就是真实运行的那一份 (同一个组装), 按会话当前的 Role 与工作空间现算; 统计, 用量与运行时信息随之给出.
+// 会话透视的系统提示词与工具集就是真实运行的那一份（同一个组装），按会话当前的 Role 与工作空间现算；统计，用量与运行时信息随之给出。
 func TestSessionMetaShowsWhatTheRoundActuallyUses(t *testing.T) {
 	db := openDB(t)
 	port := newModelsPort(func(model, r string, req loop.Request, step int) (loop.Reply, error) {
@@ -407,7 +407,7 @@ func TestSessionMetaShowsWhatTheRoundActuallyUses(t *testing.T) {
 		t.Fatalf("运行时信息: %+v", rt)
 	}
 
-	// 现算: 换了模型反映在下一次透视里, 系统提示不变.
+	// 现算：换了模型反映在下一次透视里，系统提示不变。
 	if err := e.h.SetModel(ctx, s.ID, "m2"); err != nil {
 		t.Fatal(err)
 	}
@@ -416,7 +416,7 @@ func TestSessionMetaShowsWhatTheRoundActuallyUses(t *testing.T) {
 		t.Fatalf("透视按当前的状态现算: %+v\n%s", again.Runtime, again.SystemPrompt)
 	}
 
-	// Role 已经不存在: 没有提示词与工具集, 其余照给.
+	// Role 已经不存在：没有提示词与工具集，其余照给。
 	cat.remove("parent")
 	gone, err := e.h.SessionMeta(ctx, s.ID)
 	if err != nil || gone.SystemPrompt != "" || len(gone.Tools) != 0 || len(gone.ToolCalls) != 1 || gone.ToolCalls[0].Calls != 2 {
@@ -427,7 +427,7 @@ func TestSessionMetaShowsWhatTheRoundActuallyUses(t *testing.T) {
 	}
 }
 
-// 改标题与归档只限顶层会话; 标题去首尾空白, 不能为空; 归档只影响列表: 状态不变, 归档的会话照常接收输入, 取消归档回到原样.
+// 改标题与归档只限顶层会话；标题去首尾空白，不能为空；归档只影响列表：状态不变，归档的会话照常接收输入，取消归档回到原样。
 func TestRenameAndArchiveAreForTopLevelSessionsAndLeaveTheStateAlone(t *testing.T) {
 	db := openDB(t)
 	e, _ := newConsoleEnv(t, db, newModelsPort(nil), nil, mkRole("worker"))
@@ -473,7 +473,7 @@ func TestRenameAndArchiveAreForTopLevelSessionsAndLeaveTheStateAlone(t *testing.
 		t.Fatalf("会话不存在: %v", err)
 	}
 
-	// 归档: 记下归档时间, 再归档保持原来的; 不改状态与活动时间.
+	// 归档：记下归档时间，再归档保持原来的；不改状态与活动时间。
 	if got := mustSession(t, e, s.ID); got.ArchivedAt != nil {
 		t.Fatalf("没归档过: %v", got.ArchivedAt)
 	}
@@ -499,13 +499,13 @@ func TestRenameAndArchiveAreForTopLevelSessionsAndLeaveTheStateAlone(t *testing.
 		t.Fatalf("没归档的不输出 archived_at: %s", unarchived)
 	}
 
-	// 归档的会话照常接收输入, 跑完一轮.
+	// 归档的会话照常接收输入，跑完一轮。
 	send(t, e, s.ID, "again")
 	e.waitRoundsDone(t, s.ID, 2)
 	if got := mustSession(t, e, s.ID); got.ArchivedAt == nil || got.EndReason != "natural" {
 		t.Fatalf("归档的会话照常跑: %+v", got)
 	}
-	// 在列表里照常出现 (列表不按归档过滤).
+	// 在列表里照常出现（列表不按归档过滤）。
 	list, _ := e.h.Sessions(ctx, store.ListFilter{WorkspaceID: 1, TopLevel: true})
 	if len(list) != 1 || list[0].ArchivedAt == nil {
 		t.Fatalf("归档的会话仍在列表里: %+v", list)
@@ -519,7 +519,7 @@ func TestRenameAndArchiveAreForTopLevelSessionsAndLeaveTheStateAlone(t *testing.
 	}
 }
 
-// 供应商页的批量应用: 所有顶层会话的模型设成它 (下一轮生效), 子会话不动; 模型必须存在.
+// 供应商页的批量应用：所有顶层会话的模型设成它（下一轮生效），子会话不动；模型必须存在。
 func TestApplyModelSetsEveryTopLevelSessionAndLeavesChildrenAlone(t *testing.T) {
 	db := openDB(t)
 	port := newModelsPort(nil)
@@ -561,7 +561,7 @@ func TestApplyModelSetsEveryTopLevelSessionAndLeavesChildrenAlone(t *testing.T) 
 	if got := mustSession(t, e, child.ID); got.Model != "m2" {
 		t.Fatalf("子会话不动: %q", got.Model)
 	}
-	// 下一轮生效.
+	// 下一轮生效。
 	send(t, e, a.ID, "go")
 	e.waitRoundsDone(t, a.ID, 1)
 	if got := port.modelsOf("worker"); len(got) != 1 || got[0] != "m1" {
@@ -569,7 +569,7 @@ func TestApplyModelSetsEveryTopLevelSessionAndLeavesChildrenAlone(t *testing.T) 
 	}
 }
 
-// 翻页读历史: seq 小于 before 的最近 limit 条 (升序), before 小于 0 取最近的 limit 条; 边界上不丢不重.
+// 翻页读历史：seq 小于 before 的最近 limit 条（升序），before 小于 0 取最近的 limit 条；边界上不丢不重。
 func TestHistoryBeforePagesBackwardsFromTheNewest(t *testing.T) {
 	db := openDB(t)
 	e, _ := newConsoleEnv(t, db, newModelsPort(nil), nil, mkRole("worker"))
@@ -628,7 +628,7 @@ func TestHistoryBeforePagesBackwardsFromTheNewest(t *testing.T) {
 	eq("limit 比历史多: 全部", seqs(-1, 200), rng(0, 25))
 	eq("limit 缺省 (200)", seqs(-1, 0), rng(0, 25))
 	eq("limit 太大回到缺省", seqs(-1, 5000), rng(0, 25))
-	// 一页一页翻到头, 不丢不重.
+	// 一页一页翻到头，不丢不重。
 	var all []int
 	cursor := -1
 	for pages := 0; pages < 10; pages++ {
@@ -645,7 +645,7 @@ func TestHistoryBeforePagesBackwardsFromTheNewest(t *testing.T) {
 	}
 }
 
-// deltaPort 同 modelsPort, 回复之前先流出一段增量 (同真实的模型端口).
+// deltaPort 同 modelsPort，回复之前先流出一段增量（同真实的模型端口）。
 type deltaPort struct{ *modelsPort }
 
 func (d deltaPort) Stream(ctx context.Context, req loop.Request, onEvent func(loop.Event) error) (loop.Reply, error) {
@@ -655,9 +655,9 @@ func (d deltaPort) Stream(ctx context.Context, req loop.Request, onEvent func(lo
 	return d.modelsPort.Stream(ctx, req, onEvent)
 }
 
-// Complete 是一次单轮调用: 提示词是唯一一条 user 消息, 不开思考, 返回回复里的文字; 流式的增量不交给谁, 端口照常流出也不出错.
-// 模型是会话下一轮的模型 (设了的, 否则 Role 声明的, 没声明用全局默认), 不属于会话的调用用全局默认. 每次调用记一条用量, 种类, 工作空间, Role 与会话对得上.
-// 解析不出模型报 ErrNoModel, 不调模型也不记用量.
+// Complete 是一次单轮调用：提示词是唯一一条 user 消息，不开思考，返回回复里的文字；流式的增量不交给谁，端口照常流出也不出错。
+// 模型是会话下一轮的模型（设了的，否则 Role 声明的，没声明用全局默认），不属于会话的调用用全局默认。每次调用记一条用量，种类，工作空间，Role 与会话对得上。
+// 解析不出模型报 ErrNoModel，不调模型也不记用量。
 func TestCompleteChoosesOneModelAndRecordsUsageOfItsKind(t *testing.T) {
 	db := openDB(t)
 	port := newModelsPort(nil)
@@ -680,7 +680,7 @@ func TestCompleteChoosesOneModelAndRecordsUsageOfItsKind(t *testing.T) {
 		Role, Model, Kind  string
 		Input              int
 	}
-	// 输出上限只在关得掉思考的模型 (m1) 上生效: 关不掉时思考会吃光这份预算.
+	// 输出上限只在关得掉思考的模型（m1）上生效：关不掉时思考会吃光这份预算。
 	for _, c := range []struct {
 		in        Completion
 		model     string

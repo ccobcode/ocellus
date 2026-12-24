@@ -1,4 +1,4 @@
-// 差异标签的行 (unified-diff.ts): node --test 直接跑 (Node 去掉类型).
+// 差异标签的行（unified-diff.ts）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { diffRows } from "./unified-diff.ts";

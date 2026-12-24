@@ -16,13 +16,13 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clip"
 )
 
-// 事件类领域 (EventDomain) 在 PreModelCall 经拉取投递: 先读取事件序号 (store.EventSeq) 再于事务外只读拉取未送达事项,
-// 随后在单事务内执行 Ack, 写入历史并推进确认序号.
+// 事件类领域（EventDomain）在 PreModelCall 经拉取投递：先读取事件序号（store.EventSeq）再于事务外只读拉取未送达事项，
+// 随后在单事务内执行 Ack，写入历史并推进确认序号。
 
-// errEventsUnread 表示部分事件类领域拉取失败, 跳过确认序号推进并由执行单元退避重试.
+// errEventsUnread 表示部分事件类领域拉取失败，跳过确认序号推进并由执行单元退避重试。
 var errEventsUnread = errors.New("undelivered events were not all read this time")
 
-// pulled 保存单次拉取结果: rung 为拉取前读取的事件序号; partial 为 true 时仅投递已读事项, 跳过确认序号推进.
+// pulled 保存单次拉取结果：rung 为拉取前读取的事件序号；partial 为 true 时仅投递已读事项，跳过确认序号推进。
 type pulled struct {
 	evs     []Contribution
 	rung    int64
@@ -39,7 +39,7 @@ func (h *Harness) pullEvents(s *session.Session, r *role.Role) (pulled, error) {
 	return pulled{evs: evs, rung: rung, partial: o.partial}, nil
 }
 
-// writeEvents 在事务内按序 Ack 并写入事件消息, 全量拉取成功时将确认序号推进至 p.rung.
+// writeEvents 在事务内按序 Ack 并写入事件消息，全量拉取成功时将确认序号推进至 p.rung。
 func (h *Harness) writeEvents(tx *store.Tx, sessionID int64, seq int, p pulled) ([]loop.Message, error) {
 	var msgs []loop.Message
 	for _, e := range p.evs {
@@ -53,7 +53,7 @@ func (h *Harness) writeEvents(tx *store.Tx, sessionID int64, seq int, p pulled) 
 			}
 		}
 		if len(e.Parts) == 0 {
-			continue // 仅推进游标, 跳过空消息写入
+			continue // 仅推进游标，跳过空消息写入
 		}
 		m := loop.Message{Role: "user", Kind: loop.KindSynthetic, Parts: e.Parts}
 		if _, err := h.appendMessageMeta(tx, sessionID, seq+len(msgs), m, nil); err != nil {
@@ -80,7 +80,7 @@ func owedEvents(owed []store.Owed, state func(o store.Owed) any, ack func(ctx co
 	return out
 }
 
-// taskState 记于后台任务通知的 origin.state, 供控制台渲染任务卡片.
+// taskState 记于后台任务通知的 origin.state，供控制台渲染任务卡片。
 type taskState struct {
 	TaskID      string `json:"task_id"`
 	Status      string `json:"status,omitempty"`
@@ -90,7 +90,7 @@ type taskState struct {
 	Description string `json:"description,omitempty"`
 }
 
-// childNotifications 投递未等待父会话的子会话完成通知 (由 deliverTx 写入, 新一轮结果覆盖未送达结果).
+// childNotifications 投递未等待父会话的子会话完成通知（由 deliverTx 写入，新一轮结果覆盖未送达结果）。
 type childNotifications struct{}
 
 func (childNotifications) Owed(ctx context.Context, st *store.Store, sessionID int64) ([]Contribution, error) {
@@ -111,7 +111,7 @@ func (childNotifications) Discard(ctx context.Context, tx *store.Store, sessionI
 	return tx.DiscardChildNotifications(ctx, sessionID)
 }
 
-// shellNotifications 投递后台 shell 完成通知 (由 finishShell 写入).
+// shellNotifications 投递后台 shell 完成通知（由 finishShell 写入）。
 type shellNotifications struct{}
 
 func (shellNotifications) Owed(ctx context.Context, st *store.Store, sessionID int64) ([]Contribution, error) {
@@ -128,16 +128,16 @@ func (shellNotifications) Owed(ctx context.Context, st *store.Store, sessionID i
 	}), err
 }
 
-// Discard 一并作废 shell 完成通知与 Monitor 游标事件.
+// Discard 一并作废 shell 完成通知与 Monitor 游标事件。
 func (shellNotifications) Discard(ctx context.Context, tx *store.Store, sessionID int64) error {
 	return tx.DiscardShellNotifications(ctx, sessionID)
 }
 
-// monitorDomain 投递 Monitor 输出文件的新增行: 消费偏移 (store.MonitorCursor) 与历史写入在单事务内推进, 若仍有未读输出则再次递增事件序号;
-// 启动矫正按文件末尾续接 (见 recoverShells).
+// monitorDomain 投递 Monitor 输出文件的新增行：消费偏移（store.MonitorCursor）与历史写入在单事务内推进，若仍有未读输出则再次递增事件序号；
+// 启动矫正按文件末尾续接（见 recoverShells）。
 type monitorDomain struct{ workspaces Workspaces }
 
-// monitorReadLimit 为单次拉取 Monitor 输出的字节上限.
+// monitorReadLimit 为单次拉取 Monitor 输出的字节上限。
 const monitorReadLimit = 64 << 10
 
 func (m monitorDomain) Owed(ctx context.Context, st *store.Store, sessionID int64) ([]Contribution, error) {
@@ -155,7 +155,7 @@ func (m monitorDomain) Owed(ctx context.Context, st *store.Store, sessionID int6
 		if err != nil {
 			return nil, err
 		}
-		// 本次有推进或 shell 仍在运行时, 若仍有剩余输出则由 AdvanceMonitor 再次唤醒
+		// 本次有推进或 shell 仍在运行时，若仍有剩余输出则由 AdvanceMonitor 再次唤醒
 		again := next > c.Delivered || sh.Status != session.ShellEnded
 		e := Contribution{Seq: c.Seq, Ack: func(ctx context.Context, tx *store.Store) (bool, error) {
 			return tx.AdvanceMonitor(ctx, c.ShellID, c.Delivered, next, min(1, len(lines)), again, monitorEvents)
@@ -182,7 +182,7 @@ func (m monitorDomain) read(ctx context.Context, sh *session.Shell, c store.Moni
 	return lines, c.Delivered + int64(end), more || end < len(data), nil
 }
 
-// monitorChunk 按末个换行切分非空行并截断至 monitorLine 字符; 已结束或无换行且读满 (more) 时消费整段.
+// monitorChunk 按末个换行切分非空行并截断至 monitorLine 字符；已结束或无换行且读满（more）时消费整段。
 func monitorChunk(data []byte, ended, more bool) (lines []string, used int) {
 	used = bytes.LastIndexByte(data, '\n') + 1
 	if ended || used == 0 && more {
@@ -200,7 +200,7 @@ func (monitorDomain) Discard(context.Context, *store.Store, int64) error {
 	return nil // 随 shellNotifications.Discard 一并作废
 }
 
-// monitorNotice 组装无状态词的 <task-notification> (沿用 Claude Code 契约), 最多内联 monitorLines 行; 第 monitorEvents 次事件附截断说明.
+// monitorNotice 组装无状态词的 <task-notification>（沿用 Claude Code 契约），最多内联 monitorLines 行；第 monitorEvents 次事件附截断说明。
 func monitorNotice(sh *session.Shell, file string, lines []string, more bool, n int) string {
 	var b strings.Builder
 	b.WriteString(strings.Join(lines[:min(len(lines), monitorLines)], "\n"))
@@ -216,7 +216,7 @@ func monitorNotice(sh *session.Shell, file string, lines []string, more bool, n 
 	return taskNotification{TaskID: ref.String(), ToolUseID: sh.ToolUseID, TaskType: ref.Type(), Summary: ctxml.CDATA{Text: monitorSummary(sh)}, Event: optionalCDATA(b.String())}.String()
 }
 
-// oweChildNotification 将子会话轮末回复 (上限 MaxToolOutput) 写入待投递通知并递增父会话事件序号.
+// oweChildNotification 将子会话轮末回复（上限 MaxToolOutput）写入待投递通知并递增父会话事件序号。
 func (h *Harness) oweChildNotification(tx *store.Tx, receiver int64, child *session.Session) error {
 	text := childNotification(child, clip.Runes(cmp.Or(strings.TrimSpace(roundReply(tx.Store, child)), "(no output)"), h.cfg().MaxToolOutput)).String()
 	seq, err := tx.RingSession(background(), receiver)

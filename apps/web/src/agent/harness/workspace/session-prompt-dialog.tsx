@@ -412,7 +412,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
     );
 }
 
-/** 按来源展示上下文账本状态与上次压缩后的片段记录. */
+/** 按来源展示上下文账本状态与上次压缩后的片段记录。 */
 function ContextSources({ context }: { context: SessionContext | null }) {
     const t = useT();
     const [expanded, setExpanded] = React.useState<string | null>(null);
@@ -468,7 +468,7 @@ function ContextSources({ context }: { context: SessionContext | null }) {
                                 ) : null}
                                 {src.fragments.map((f, i) => (
                                     <div
-                                        // biome-ignore lint/suspicious/noArrayIndexKey: 同一来源的第几笔, 次序即身份
+                                        // biome-ignore lint/suspicious/noArrayIndexKey: 同一来源的第几笔，次序即身份
                                         key={i}
                                         className="flex flex-col gap-1 border-t border-border-subtle pt-2"
                                     >
@@ -491,7 +491,7 @@ function ContextSources({ context }: { context: SessionContext | null }) {
                                         </span>
                                         {f.texts.map((text, j) => (
                                             <HighlightedPre
-                                                // biome-ignore lint/suspicious/noArrayIndexKey: 一笔里的第几段, 次序即身份
+                                                // biome-ignore lint/suspicious/noArrayIndexKey: 一笔里的第几段，次序即身份
                                                 key={j}
                                                 value={text}
                                                 lang="xml"

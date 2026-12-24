@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// pathFacts: 公网 (1), 内网 A (20) 与内网 B (30). 登录 sshA 的地址在公网, 它的主机 H7 接入了 A; 登录 sshB 的地址在 A, 它的主机 H8 在 A 并接入
-// 了 B. 节点 5 在公网, 节点 6 站在 A 上. 目标 T 是 B 里的一个 postgres.
+// pathFacts：公网（1），内网 A（20）与内网 B（30）。登录 sshA 的地址在公网，它的主机 H7 接入了 A；登录 sshB 的地址在 A，它的主机 H8 在 A 并接入
+// 了 B。节点 5 在公网，节点 6 站在 A 上。目标 T 是 B 里的一个 postgres。
 type pathFacts struct {
 	*topoFacts
 	org                 int64
@@ -48,7 +48,7 @@ func (pt *pathFacts) plan(t *testing.T, id int64) Plan {
 	return plan
 }
 
-// resourceHops 是计划路线上的 SSH 登录 (节点点不算).
+// resourceHops 是计划路线上的 SSH 登录（节点点不算）。
 func resourceHops(plan Plan) []int64 {
 	var out []int64
 	for _, h := range plan.Route {
@@ -59,12 +59,12 @@ func resourceHops(plan Plan) []int64 {
 	return out
 }
 
-// TestRouteToAPlaneFollowsTheNodesAndLoginsStandingOnIt: 到达一个平面的路是现算的 (没有网桥行): 站在平面上的在线节点是驻场路线, 节点不在时
-// 站在平面上的 SSH 登录 (地址在别的平面里) 是路线, 再往里一层的平面递归地先到立足点所在的平面.
+// TestRouteToAPlaneFollowsTheNodesAndLoginsStandingOnIt：到达一个平面的路是现算的（没有网桥行）：站在平面上的在线节点是驻场路线，节点不在时
+// 站在平面上的 SSH 登录（地址在别的平面里）是路线，再往里一层的平面递归地先到立足点所在的平面。
 func TestRouteToAPlaneFollowsTheNodesAndLoginsStandingOnIt(t *testing.T) {
 	pt := newPathFacts()
 
-	// 目标在 A 里的资源 (sshB 本身除外): 节点 6 驻场.
+	// 目标在 A 里的资源（sshB 本身除外）：节点 6 驻场。
 	inA := ResourceInfo{ID: 400, OrganizationID: pt.org, HostID: pt.hostInA, NetworkID: pt.netA, Kind: "redis", Address: "10.0.0.5:6379", Status: "valid"}
 	pt.resources[inA.ID] = inA
 	plan := pt.plan(t, inA.ID)
@@ -73,14 +73,14 @@ func TestRouteToAPlaneFollowsTheNodesAndLoginsStandingOnIt(t *testing.T) {
 		t.Fatalf("a resident node is the route into its plane, got %+v", plan)
 	}
 
-	// 节点 6 下线: 经登录 sshA (它的主机接入了 A), 由公网节点 5 拨号.
+	// 节点 6 下线：经登录 sshA（它的主机接入了 A），由公网节点 5 拨号。
 	pt.setNode(pt.nodeInA, false)
 	plan = pt.plan(t, inA.ID)
 	if !plan.Reachable || plan.EntryNodeID == nil || *plan.EntryNodeID != pt.nodePublic || !slices.Equal(resourceHops(plan), []int64{pt.sshA}) {
 		t.Fatalf("with the resident node offline the login standing on the plane is the route, got %+v", plan)
 	}
 
-	// 目标在 B 里: 要经 sshB (站在 B 上, 地址在 A), 到 A 先要有路: 节点 6 在线时是 [节点 6, sshB], 下线后是 [sshA, sshB].
+	// 目标在 B 里：要经 sshB（站在 B 上，地址在 A），到 A 先要有路：节点 6 在线时是 [节点 6，sshB]，下线后是 [sshA，sshB]。
 	pt.setNode(pt.nodeInA, true)
 	plan = pt.plan(t, pt.target)
 	if !plan.Reachable || plan.EntryNodeID == nil || *plan.EntryNodeID != pt.nodeInA || !slices.Equal(resourceHops(plan), []int64{pt.sshB}) {
@@ -93,7 +93,7 @@ func TestRouteToAPlaneFollowsTheNodesAndLoginsStandingOnIt(t *testing.T) {
 	}
 }
 
-// TestAnOperatorsBridgeBeatsAResidentNodeAndALogin: 到得了这个平面的网桥是操作员的意图, 排在驻场节点与立足点之前; 它不就绪时才往后找.
+// TestAnOperatorsBridgeBeatsAResidentNodeAndALogin：到得了这个平面的网桥是操作员的意图，排在驻场节点与立足点之前；它不就绪时才往后找。
 func TestAnOperatorsBridgeBeatsAResidentNodeAndALogin(t *testing.T) {
 	pt := newPathFacts()
 	pt.bridgeList = []Bridge{{ID: 77, OrganizationID: pt.org, Name: "via-a", Enabled: true, Hops: []Hop{{Kind: HopNode, NodeID: pt.nodeInA}}}}
@@ -104,25 +104,25 @@ func TestAnOperatorsBridgeBeatsAResidentNodeAndALogin(t *testing.T) {
 		t.Fatalf("the operator's bridge is preferred, got %+v", plan)
 	}
 	pt.bridgeList[0].Enabled = false
-	// 停用的网桥是不能用的候选: 回到驻场节点.
+	// 停用的网桥是不能用的候选：回到驻场节点。
 	plan = pt.plan(t, inA.ID)
 	if !plan.Reachable || plan.BridgeID != nil || plan.EntryNodeID == nil || *plan.EntryNodeID != pt.nodeInA {
 		t.Fatalf("without the bridge the resident node is the route, got %+v", plan)
 	}
 }
 
-// TestALoginIsNeverItsOwnRoute: 探的目标本身是登录时不能经它自己到达, 也不会为了到它所在的平面去绕经自己; 循环依赖的两个登录互相要对方时
-// 找不到路 (而不是死循环).
+// TestALoginIsNeverItsOwnRoute：探的目标本身是登录时不能经它自己到达，也不会为了到它所在的平面去绕经自己；循环依赖的两个登录互相要对方时
+// 找不到路（而不是死循环）。
 func TestALoginIsNeverItsOwnRoute(t *testing.T) {
 	pt := newPathFacts()
 	pt.setNode(pt.nodeInA, false)
-	// 探 sshB 本身 (地址在 A): 可以经 sshA, 不能经 sshB 自己.
+	// 探 sshB 本身（地址在 A）：可以经 sshA，不能经 sshB 自己。
 	plan := pt.plan(t, pt.sshB)
 	if !plan.Reachable || !slices.Equal(resourceHops(plan), []int64{pt.sshA}) {
 		t.Fatalf("a login on A is reached through the login on the public plane, got %+v", plan)
 	}
 
-	// 两个登录互为唯一的路: P 里的目标只能经 sshQ (站在 P, 地址在 Q), 到 Q 只能经 sshP (站在 Q, 地址在 P).
+	// 两个登录互为唯一的路：P 里的目标只能经 sshQ（站在 P，地址在 Q），到 Q 只能经 sshP（站在 Q，地址在 P）。
 	org := pt.org
 	p, q := int64(40), int64(50)
 	pt.nets = append(pt.nets, orgNet(p, "private:p", "private", org), orgNet(q, "private:q", "private", org))
@@ -139,7 +139,7 @@ func TestALoginIsNeverItsOwnRoute(t *testing.T) {
 	}
 }
 
-// TestAnInvalidLoginIsNotARoute: 失效的登录不当路, 不会因为它没法用就悄悄换成别的 (失效立即止步): 唯一的路失效时给出原因.
+// TestAnInvalidLoginIsNotARoute：失效的登录不当路，不会因为它没法用就悄悄换成别的（失效立即止步）：唯一的路失效时给出原因。
 func TestAnInvalidLoginIsNotARoute(t *testing.T) {
 	pt := newPathFacts()
 	pt.setNode(pt.nodeInA, false)

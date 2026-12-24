@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/backoff"
 )
 
-// 给只读的子会话 SendMessage, 消息没入队, 工具不能回"已发送": 返回错误, 说明只读和原因.
+// 给只读的子会话 SendMessage，消息没入队，工具不能回"已发送"：返回错误，说明只读和原因。
 func TestSendMessageToAReadOnlyChildReportsItAndDoesNotSayItWasSent(t *testing.T) {
 	db := openDB(t)
 	var childID atomic.Int64
@@ -53,7 +53,7 @@ func TestSendMessageToAReadOnlyChildReportsItAndDoesNotSayItWasSent(t *testing.T
 	}
 }
 
-// 父会话只在子树全停之后进入已停止. 两个 stop 同时停同一棵树, 先行方停子会话时写库失败: 后到的一方不能越过它去停父会话.
+// 父会话只在子树全停之后进入已停止。两个 stop 同时停同一棵树，先行方停子会话时写库失败：后到的一方不能越过它去停父会话。
 func TestAParentIsNeverStoppedBeforeItsChildEvenWhenTheFirstStopperFails(t *testing.T) {
 	defer func(old backoff.Policy) { untilDone = old }(untilDone)
 	untilDone = backoff.Policy{Initial: time.Millisecond, Max: time.Millisecond}
@@ -80,7 +80,7 @@ func TestAParentIsNeverStoppedBeforeItsChildEvenWhenTheFirstStopperFails(t *test
 	e.waitRoundsDone(t, p.ID, 1)
 	kids, _ := e.h.Sessions(ctx, store.ListFilter{ParentSessionID: p.ID})
 	c := kids[0].ID
-	faults.fail("SET stop_kind='' WHERE", 1) // 第一次收尾 (C 的) 失败
+	faults.fail("SET stop_kind='' WHERE", 1) // 第一次收尾（C 的）失败
 	hold, release := make(chan struct{}), make(chan struct{})
 	var once sync.Once
 	e.h.seams.beforeStopTx = func(id int64) {
@@ -91,7 +91,7 @@ func TestAParentIsNeverStoppedBeforeItsChildEvenWhenTheFirstStopperFails(t *test
 	errs := make(chan error, 2)
 	go func() { errs <- e.h.Stop(ctx, p.ID) }()
 	waitCh(t, hold)
-	go func() { errs <- e.h.Stop(ctx, p.ID) }() // 后到的: 在 C 上排队
+	go func() { errs <- e.h.Stop(ctx, p.ID) }() // 后到的：在 C 上排队
 	time.Sleep(200 * time.Millisecond)
 	close(release)
 	for i := 0; i < 2; i++ {
@@ -116,7 +116,7 @@ func TestAParentIsNeverStoppedBeforeItsChildEvenWhenTheFirstStopperFails(t *test
 	}
 }
 
-// 收尾也有兜底 —— 子会话还没停时父会话不能置为已停止 (FinishStop 拒绝), 子会话停了之后才行.
+// 收尾也有兜底 —— 子会话还没停时父会话不能置为已停止（FinishStop 拒绝），子会话停了之后才行。
 func TestFinishStopRefusesWhileAChildIsNotStopped(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -144,8 +144,8 @@ func TestFinishStopRefusesWhileAChildIsNotStopped(t *testing.T) {
 	}
 }
 
-// 子会话上记下派生它的那次 SessionSpawn 调用的 tool_use_id, 会话接口 (JSON) 里返回 —— 调用方把父会话历史里的 SessionSpawn 调用和子会话对上,
-// 不必从工具结果的文本里解析. 顶层会话没有.
+// 子会话上记下派生它的那次 SessionSpawn 调用的 tool_use_id，会话接口（JSON）里返回 —— 调用方把父会话历史里的 SessionSpawn 调用和子会话对上，
+// 不必从工具结果的文本里解析。顶层会话没有。
 func TestChildSessionCarriesTheToolUseIDOfTheCallThatSpawnedIt(t *testing.T) {
 	db := openDB(t)
 	m := &roleCtxModel{fn: func(ctx context.Context, r string, req loop.Request, step int) (loop.Reply, error) {
@@ -167,7 +167,7 @@ func TestChildSessionCarriesTheToolUseIDOfTheCallThatSpawnedIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 工具调用的 id 由 Ocellus 生成 (供应商给的 toolu_agent_7 存在 provider_id 里): 子会话带着的是派生它的那次调用在父会话历史里的 id.
+	// 工具调用的 id 由 Ocellus 生成（供应商给的 toolu_agent_7 存在 provider_id 里）：子会话带着的是派生它的那次调用在父会话历史里的 id。
 	msgs, _ := e.h.History(ctx, p.ID, -1, 100)
 	var callID, providerID string
 	for _, m := range msgs {
@@ -188,8 +188,8 @@ func TestChildSessionCarriesTheToolUseIDOfTheCallThatSpawnedIt(t *testing.T) {
 	}
 }
 
-// 工具调用 id 一律由 Ocellus 生成 (会话内唯一, 与供应商给的分开存); 发回供应商的请求里用供应商的 id, 调用与结果仍成对.
-// 供应商复用 id (如 call_0) 或不给 id 时, Ocellus 的 id 照样互不相同.
+// 工具调用 id 一律由 Ocellus 生成（会话内唯一，与供应商给的分开存）；发回供应商的请求里用供应商的 id，调用与结果仍成对。
+// 供应商复用 id（如 call_0）或不给 id 时，Ocellus 的 id 照样互不相同。
 func TestToolUseIDsAreGeneratedByOcellusAndMappedBackForTheProvider(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -242,7 +242,7 @@ func TestToolUseIDsAreGeneratedByOcellusAndMappedBackForTheProvider(t *testing.T
 	if fmt.Sprint(providers) != "[call_0 call_0 ]" {
 		t.Fatalf("供应商给的 id 分开存 (没给的为空): %q", providers)
 	}
-	// 发回供应商的请求: 调用用供应商的 id (没给的用 Ocellus 的), 结果跟着映射, 成对.
+	// 发回供应商的请求：调用用供应商的 id（没给的用 Ocellus 的），结果跟着映射，成对。
 	mu.Lock()
 	defer mu.Unlock()
 	last := seen[len(seen)-1]
@@ -262,7 +262,7 @@ func TestToolUseIDsAreGeneratedByOcellusAndMappedBackForTheProvider(t *testing.T
 	}
 }
 
-// FinishStop 的守卫和 liveChild 同一个"没停"的定义: 状态已是 stopped 但还标着停止中的子会话也算没停.
+// FinishStop 的守卫和 liveChild 同一个"没停"的定义：状态已是 stopped 但还标着停止中的子会话也算没停。
 func TestFinishStopGuardCountsAChildThatIsStillMarkedStopping(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -281,12 +281,12 @@ func TestFinishStopGuardCountsAChildThatIsStillMarkedStopping(t *testing.T) {
 	}
 }
 
-// 迟到的派生 (调用在 stop 之后才执行到) 不能让停掉的树重新活过来.
+// 迟到的派生（调用在 stop 之后才执行到）不能让停掉的树重新活过来。
 func TestSpawnRefusedOnceTheParentRoundIsOver(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
 	ctx := context.Background()
-	p, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "parent"}) // 已停止: 没有进行中的轮
+	p, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "parent"}) // 已停止：没有进行中的轮
 	cr, _ := e.h.catalog.Role("child")
 	if _, err := e.h.spawn(&sessionEnv{h: e.h, s: p}, cr, "late", spawnInput{Prompt: "p"}); !errors.Is(err, store.ErrStopping) {
 		t.Fatalf("父会话没有进行中的轮, 不该再派生: %v", err)
@@ -296,7 +296,7 @@ func TestSpawnRefusedOnceTheParentRoundIsOver(t *testing.T) {
 	}
 }
 
-// SessionSpawn 不受工具超时约束: 派生本身比工具超时慢 (SubagentStart hook 慢), 子会话也不能变成"已建好却永远没人叫醒".
+// SessionSpawn 不受工具超时约束：派生本身比工具超时慢（SubagentStart hook 慢），子会话也不能变成"已建好却永远没人叫醒"。
 func TestSessionSpawnIsNotBoundByTheToolTimeout(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("wait")}, Config{DefaultToolTimeout: 150 * time.Millisecond}, nil,
@@ -312,7 +312,7 @@ func TestSessionSpawnIsNotBoundByTheToolTimeout(t *testing.T) {
 	}
 }
 
-// 父会话在 stop 期间 SendMessage: 祖先正在停止, 不能让已经停下的子会话复活.
+// 父会话在 stop 期间 SendMessage：祖先正在停止，不能让已经停下的子会话复活。
 func TestSendMessageIsRefusedWhileAnAncestorIsStopping(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -322,10 +322,10 @@ func TestSendMessageIsRefusedWhileAnAncestorIsStopping(t *testing.T) {
 	if err := e.st.CreateSession(ctx, child); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`UPDATE agent_sessions SET status='running' WHERE id=$1`, p.ID); err != nil { // p 有进行中的轮 (已停止的会话不会被标为停止中)
+	if _, err := db.Exec(`UPDATE agent_sessions SET status='running' WHERE id=$1`, p.ID); err != nil { // p 有进行中的轮（已停止的会话不会被标为停止中）
 		t.Fatal(err)
 	}
-	if err := e.st.MarkStopping(ctx, []int64{p.ID}, p.ID, session.StopKindStop, "stop", nil); err != nil { // stop 已经处理过 child, 正在收尾 p
+	if err := e.st.MarkStopping(ctx, []int64{p.ID}, p.ID, session.StopKindStop, "stop", nil); err != nil { // stop 已经处理过 child，正在收尾 p
 		t.Fatal(err)
 	}
 	res, err := e.st.EnqueueInputActiveWith(ctx, &session.Input{SessionID: child.ID, Kind: session.InputParent, Text: "revive?"}, nil)
@@ -337,8 +337,8 @@ func TestSendMessageIsRefusedWhileAnAncestorIsStopping(t *testing.T) {
 	}
 }
 
-// stop 重新扫描子树: 已经停下的子会话如果在两次扫描之间又被唤醒 (这里用被指向的会话的 Stop hook 模拟: 它在子会话停下之后,
-// 同一遍扫描里触发), 要再停一次 (不记"处理过的", 否则下一遍扫描跳过它).
+// stop 重新扫描子树：已经停下的子会话如果在两次扫描之间又被唤醒（这里用被指向的会话的 Stop hook 模拟：它在子会话停下之后，
+// 同一遍扫描里触发），要再停一次（不记"处理过的"，否则下一遍扫描跳过它）。
 func TestStopRescansAndStopsAChildThatCameBackToLife(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -351,13 +351,13 @@ func TestStopRescansAndStopsAChildThatCameBackToLife(t *testing.T) {
 	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: child.ID, Kind: session.InputParent, Text: "work"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: p.ID, Kind: session.InputUser, Text: "queued"}); err != nil { // p 排队中: 也在这次 stop 里
+	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: p.ID, Kind: session.InputUser, Text: "queued"}); err != nil { // p 排队中：也在这次 stop 里
 		t.Fatal(err)
 	}
 	var revived atomic.Bool
 	e.h.seams.beforeStopTx = func(id int64) {
 		if id == p.ID && revived.CompareAndSwap(false, true) {
-			// child 在这一遍里已经停了; 这条输入在 stop 标记它之前通过了检查, 让它又活了过来.
+			// child 在这一遍里已经停了；这条输入在 stop 标记它之前通过了检查，让它又活了过来。
 			_ = e.st.EnqueueInput(ctx, &session.Input{SessionID: child.ID, Kind: session.InputParent, Text: "late"})
 		}
 	}
@@ -375,10 +375,10 @@ func TestStopRescansAndStopsAChildThatCameBackToLife(t *testing.T) {
 	}
 }
 
-// ---- 被停的会话在轮到它之前, 这一轮先自然结束了 ----
+// ---- 被停的会话在轮到它之前，这一轮先自然结束了 ----
 
-// stop 父会话 P: 子树已标为停止中, 还没轮到子会话 C, C 的这一轮自然结束了. C 的这一轮照常按自然结束记录 (事件, 结束原因),
-// 父会话在被停的子树里, 什么都不写 (不投成完成通知); C 不因此被激活; 轮到 C 时它没有进行中的轮, 再触发一次 SubagentStop (stop).
+// stop 父会话 P：子树已标为停止中，还没轮到子会话 C，C 的这一轮自然结束了。C 的这一轮照常按自然结束记录（事件，结束原因），
+// 父会话在被停的子树里，什么都不写（不投成完成通知）；C 不因此被激活；轮到 C 时它没有进行中的轮，再触发一次 SubagentStop（stop）。
 func TestAChildThatEndsNaturallyDuringAStopIsRecordedAndNotReactivated(t *testing.T) {
 	db := openDB(t)
 	gate, cStarted := make(chan struct{}), make(chan struct{})
@@ -420,7 +420,7 @@ func TestAChildThatEndsNaturallyDuringAStopIsRecordedAndNotReactivated(t *testin
 	defer closeOnce(release)
 	stopErr := make(chan error, 1)
 	go func() { stopErr <- e.h.Stop(ctx, p.ID) }()
-	<-atMark // 子树已标为停止中, 还没轮到 C
+	<-atMark // 子树已标为停止中，还没轮到 C
 	closeOnce(gate)
 	waitFor(t, "C 的这一轮按自然结束记录", func() bool { cur, _ := e.h.Session(ctx, c); return roundsDone(cur) == 1 })
 	cur := mustSession(t, e, c)

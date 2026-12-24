@@ -17,9 +17,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 子会话是会话树里的普通会话: 人可以直接和它对话, 模型的几项从父会话派生时在用的值记下, 去掉的工具随祖先链.
+// 子会话是会话树里的普通会话：人可以直接和它对话，模型的几项从父会话派生时在用的值记下，去掉的工具随祖先链。
 
-// lastText 是请求最后一条消息里的文字 (上下文与输入一起).
+// lastText 是请求最后一条消息里的文字（上下文与输入一起）。
 func lastText(req loop.Request) string {
 	var b strings.Builder
 	for _, p := range req.Messages[len(req.Messages)-1].Parts {
@@ -29,7 +29,7 @@ func lastText(req loop.Request) string {
 	return b.String()
 }
 
-// restart 关掉 e 的 Harness, 在同一个库上起一个新的 (同一份工具, 目录与模型) 并做重启矫正.
+// restart 关掉 e 的 Harness，在同一个库上起一个新的（同一份工具，目录与模型）并做重启矫正。
 func restart(t *testing.T, e *env, cat testCatalog, m ModelPort, mcp MCP) *env {
 	t.Helper()
 	ctx := context.Background()
@@ -48,7 +48,7 @@ func restart(t *testing.T, e *env, cat testCatalog, m ModelPort, mcp MCP) *env {
 	return &env{h: h, st: e.st}
 }
 
-// childOf 是会话唯一的子会话.
+// childOf 是会话唯一的子会话。
 func childOf(t *testing.T, e *env, parent int64) *session.Session {
 	t.Helper()
 	kids, err := e.h.Sessions(context.Background(), store.ListFilter{ParentSessionID: parent})
@@ -58,8 +58,8 @@ func childOf(t *testing.T, e *env, parent int64) *session.Session {
 	return kids[0]
 }
 
-// 子会话的 Role 声明了的模型, 思考模式与推理强度用它的; 没声明的记下父会话派生时实际在用的值 (父会话跟随全局默认时记解析出的模型 id),
-// 不落到全局默认. 这是子会话自己的值: 父会话之后换模型, 重启, 人直接和子会话对话, 都还是它.
+// 子会话的 Role 声明了的模型，思考模式与推理强度用它的；没声明的记下父会话派生时实际在用的值（父会话跟随全局默认时记解析出的模型 id），
+// 不落到全局默认。这是子会话自己的值：父会话之后换模型，重启，人直接和子会话对话，都还是它。
 func TestAChildTakesWhatItsRoleLeavesOutFromTheParentsRound(t *testing.T) {
 	db := openDB(t)
 	port := newModelsPort(func(_, r string, req loop.Request, step int) (loop.Reply, error) {
@@ -71,7 +71,7 @@ func TestAChildTakesWhatItsRoleLeavesOutFromTheParentsRound(t *testing.T) {
 		}
 		return text("ok"), nil
 	})
-	port.known["m-default"] = true // 全局默认模型解析出的 id, 记在子会话上之后按 id 解析
+	port.known["m-default"] = true // 全局默认模型解析出的 id，记在子会话上之后按 id 解析
 	picky := &role.Role{Name: "picky", Prompt: "ROLE:picky", MaxTurns: 20, Model: "m1", Effort: "high"}
 	e, cat := newConsoleEnv(t, db, port, nil, mkRole("lead", "SessionSpawn(plain, picky)"), mkRole("plain"), picky)
 	ctx := context.Background()
@@ -108,7 +108,7 @@ func TestAChildTakesWhatItsRoleLeavesOutFromTheParentsRound(t *testing.T) {
 		t.Fatalf("picky 的模型调用: %+v", got)
 	}
 
-	// 父会话换模型与思考模式, 再重启: 人直接和子会话对话, 用的还是派生时记下的.
+	// 父会话换模型与思考模式，再重启：人直接和子会话对话，用的还是派生时记下的。
 	if err := e.h.SetModel(ctx, lead.ID, "m2"); err != nil {
 		t.Fatal(err)
 	}
@@ -123,16 +123,16 @@ func TestAChildTakesWhatItsRoleLeavesOutFromTheParentsRound(t *testing.T) {
 	}
 }
 
-// 子会话最终可用工具为自身与祖先链每一层可用工具的交集 (childAllowed ∩ ancestorAllowed), 作用于所有工具 (含伴随工具与动态 MCP 工具);
-// 子会话 Role 声明了而祖先没有的工具不会生效 (委派不扩权). 人直接和子会话对话时一样. 每一轮按持久化祖先链与 Role 现行定义重算: 重启后照旧, 祖先 Role 改了随之改.
+// 子会话最终可用工具为自身与祖先链每一层可用工具的交集（childAllowed ∩ ancestorAllowed），作用于所有工具（含伴随工具与动态 MCP 工具）；
+// 子会话 Role 声明了而祖先没有的工具不会生效（委派不扩权）。人直接和子会话对话时一样。每一轮按持久化祖先链与 Role 现行定义重算：重启后照旧，祖先 Role 改了随之改。
 func TestAChildIntersectsToolsWithEveryAncestor(t *testing.T) {
 	db := openDB(t)
 	port := newModelsPort(nil)
-	// lead 拥有 SessionSpawn(mid), StepGet, StepList, mcp.ping.*; 没有 AskUserQuestion, Bash, mcp__srv__echo
+	// lead 拥有 SessionSpawn(mid)，StepGet、StepList、mcp.ping.*；没有 AskUserQuestion，Bash、mcp__srv__echo
 	lead := mkRole("lead", "SessionSpawn(mid)", "StepGet", "StepList", "mcp.ping.*")
-	// mid 拥有 SessionSpawn(leaf), StepGet, Bash, mcp.*; 没有 StepList
+	// mid 拥有 SessionSpawn(leaf)，StepGet、Bash、mcp.*；没有 StepList
 	mid := mkRole("mid", "SessionSpawn(leaf)", "StepGet", "Bash", "mcp.*")
-	// leaf 声明 AskUserQuestion, Bash, StepList, StepGet, mcp.*
+	// leaf 声明 AskUserQuestion，Bash、StepList、StepGet、mcp.*
 	leaf := mkRole("leaf", "AskUserQuestion", "Bash", "StepList", "StepGet", "mcp.*")
 	e, _ := newConsoleEnv(t, db, port, nil, lead, mid, leaf)
 	mcp := fakeMCP{defs: []tool.Def{
@@ -184,7 +184,7 @@ func TestAChildIntersectsToolsWithEveryAncestor(t *testing.T) {
 	check("leaf", tools(e, l.ID), []string{"StepGet", "BugReportCreate", "mcp__ping__ok"},
 		[]string{"AskUserQuestion", "Bash", "Monitor", "TaskStop", "StepList", "mcp__srv__echo"})
 
-	// 人直接和最深的子会话对话: 交给模型的工具同样受祖先链求交约束.
+	// 人直接和最深的子会话对话：交给模型的工具同样受祖先链求交约束。
 	send(t, e, l.ID, "PERSON-HELLO")
 	e.waitRoundsDone(t, l.ID, 1)
 	var offered []string
@@ -193,7 +193,7 @@ func TestAChildIntersectsToolsWithEveryAncestor(t *testing.T) {
 	}
 	check("leaf 的模型调用", offered, []string{"StepGet", "mcp__ping__ok"}, []string{"AskUserQuestion", "Bash", "StepList", "mcp__srv__echo"})
 
-	// 重启: 祖先链在库里, 照旧; lead 补上 Bash 与 mcp.* 后, 子孙随之获得 Bash, Monitor, TaskStop 与 mcp__srv__echo.
+	// 重启：祖先链在库里，照旧；lead 补上 Bash 与 mcp.* 后，子孙随之获得 Bash，Monitor，TaskStop 与 mcp__srv__echo。
 	same := testCatalog{"lead": lead, "mid": mid, "leaf": leaf}
 	e2 := restart(t, e, same, port, mcp)
 	check("重启后的 leaf", tools(e2, l.ID), []string{"StepGet", "mcp__ping__ok"}, []string{"AskUserQuestion", "Bash", "StepList", "mcp__srv__echo"})
@@ -202,7 +202,7 @@ func TestAChildIntersectsToolsWithEveryAncestor(t *testing.T) {
 	check("lead 放宽定义之后的 leaf", tools(e3, l.ID), []string{"Bash", "Monitor", "TaskStop", "mcp__srv__echo", "mcp__ping__ok"}, []string{"AskUserQuestion", "StepList"})
 }
 
-// treeModel: lead 按输入里的记号派生 helper, 或用 SendMessage 再问它; helper 回它看到的记号. 收到 helper 的结果时 lead 回 "lead notified".
+// treeModel: lead 按输入里的记号派生 helper，或用 SendMessage 再问它；helper 回它看到的记号。收到 helper 的结果时 lead 回 "lead notified"。
 func treeModel(helper *atomic.Int64) *scriptModel {
 	return &scriptModel{handler: func(r string, req loop.Request, _ int) (loop.Reply, error) {
 		in := lastText(req)
@@ -227,7 +227,7 @@ func treeModel(helper *atomic.Int64) *scriptModel {
 	}}
 }
 
-// awaited 读库里子会话上"父会话在等它的结果"的标记.
+// awaited 读库里子会话上"父会话在等它的结果"的标记。
 func awaited(t *testing.T, db *sql.DB, id int64) bool {
 	t.Helper()
 	var v bool
@@ -237,8 +237,8 @@ func awaited(t *testing.T, db *sql.DB, id int64) bool {
 	return v
 }
 
-// 子会话的结果交回之后, 它就是一个普通会话: 人和它的对话结果留在它自己的历史里, 父会话不被叫醒 (重启之后也一样, 标记在库里);
-// 父会话再用 SendMessage 问它, 结果又交回.
+// 子会话的结果交回之后，它就是一个普通会话：人和它的对话结果留在它自己的历史里，父会话不被叫醒（重启之后也一样，标记在库里）；
+// 父会话再用 SendMessage 问它，结果又交回。
 func TestTalkingToAChildAfterItsResultCameBackStaysWithTheChild(t *testing.T) {
 	db := openDB(t)
 	var helperID atomic.Int64
@@ -250,7 +250,7 @@ func TestTalkingToAChildAfterItsResultCameBackStaysWithTheChild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.waitRoundsDone(t, lead.ID, 2) // 派生; 收到结果
+	e.waitRoundsDone(t, lead.ID, 2) // 派生；收到结果
 	helper := childOf(t, e, lead.ID)
 	helperID.Store(helper.ID)
 	if !strings.Contains(e.historyText(t, lead.ID), "helper saw TASK-START") || awaited(t, db, helper.ID) {
@@ -282,7 +282,7 @@ func TestTalkingToAChildAfterItsResultCameBackStaysWithTheChild(t *testing.T) {
 	e2.waitRoundsDone(t, helper.ID, 3)
 	quiet(e2, 3)
 
-	// 父会话再问: 父会话又在等, 子会话停下时结果交回.
+	// 父会话再问：父会话又在等，子会话停下时结果交回。
 	send(t, e2, lead.ID, "ASK-AGAIN")
 	e2.waitRoundsDone(t, lead.ID, 4)
 	if h := e2.historyText(t, lead.ID); !strings.Contains(h, "helper saw PARENT-AGAIN") || strings.Contains(h, "helper saw PERSON-HELLO") {
@@ -293,7 +293,7 @@ func TestTalkingToAChildAfterItsResultCameBackStaysWithTheChild(t *testing.T) {
 	}
 }
 
-// 父会话等着子会话 (run_in_background=false) 时人插话: 插话进了子会话的这一轮, 子会话停下时的结果照常交回父会话, 带着插话的影响.
+// 父会话等着子会话（run_in_background=false）时人插话：插话进了子会话的这一轮，子会话停下时的结果照常交回父会话，带着插话的影响。
 func TestAnInterjectionWhileTheParentWaitsShapesTheResult(t *testing.T) {
 	db := openDB(t)
 	gate, blocked := make(chan struct{}), make(chan struct{})
@@ -342,7 +342,7 @@ func TestAnInterjectionWhileTheParentWaitsShapesTheResult(t *testing.T) {
 	}
 }
 
-// 父会话停下, 交互随之结束: 之后人和子会话的对话结果不交回, 父会话不被叫醒.
+// 父会话停下，交互随之结束：之后人和子会话的对话结果不交回，父会话不被叫醒。
 func TestAStoppedParentNoLongerAwaitsItsChild(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{})

@@ -9,7 +9,7 @@ export function rolePlugin(role: string): string {
     return i > 0 ? role.slice(0, i) : "";
 }
 
-/** 提取声明了图标的插件 ID 列表, 供 useEnsurePlugins 预加载前端模块. */
+/** 提取声明了图标的插件 ID 列表，供 useEnsurePlugins 预加载前端模块。 */
 export function iconPlugins(roles: readonly { name: string; icon?: string }[] | null | undefined): string[] {
     return [
         ...new Set(
@@ -21,7 +21,7 @@ export function iconPlugins(roles: readonly { name: string; icon?: string }[] | 
     ];
 }
 
-/** 角色图标: 内置 Agent 为 LogoMark, 插件角色取插件 icons 表, 缺省回退 ExpertMark. */
+/** 角色图标：内置 Agent 为 LogoMark，插件角色取插件 icons 表，缺省回退 ExpertMark。 */
 export function RoleMark({ role, icon, className }: { role: string; icon?: string; className?: string }) {
     const Glyph = usePluginIcon(rolePlugin(role), role === BASE_ROLE ? undefined : icon);
     if (role === BASE_ROLE) return <LogoMark className={cn("size-4 shrink-0 rounded-sm", className)} />;

@@ -10,9 +10,9 @@ import (
 	"time"
 )
 
-// 一轮的测试替身: 按脚本回复的模型, 放行一切的 hook, 记在内存里的落库.
+// 一轮的测试替身：按脚本回复的模型，放行一切的 hook，记在内存里的落库。
 
-// script 是按脚本回复的模型: 第 n 次调用 (从 0 数) 由 fn 决定, 请求都记下来.
+// script 是按脚本回复的模型：第 n 次调用（从 0 数）由 fn 决定，请求都记下来。
 type script struct {
 	mu   sync.Mutex
 	reqs []Request
@@ -41,19 +41,19 @@ func (allowHooks) PostToolBatch(context.Context, []BatchCall) BatchHookOutcome {
 func (h allowHooks) PreCompact(context.Context) string { return h.preCompact }
 func (allowHooks) PostCompact(context.Context, string) {}
 
-// round 是一轮的现场: 落库的消息 (含压缩摘要) 与结果.
+// round 是一轮的现场：落库的消息（含压缩摘要）与结果。
 type round struct {
 	saved []Message
 	res   Result
 }
 
-// runRound 跑一轮: 历史只有一条 "go", 有一个回 "ran <入参>" 的工具 Echo. edit 可以改 spec.
+// runRound 跑一轮：历史只有一条 "go"，有一个回 "ran <入参>" 的工具 Echo。edit 可以改 spec。
 func runRound(t *testing.T, m Provider, edit func(*Spec)) *round {
 	t.Helper()
 	return runRoundCtx(t, context.Background(), m, edit)
 }
 
-// runRoundCtx 同 runRound, 这一轮跑在 ctx 上 (stop 与超时取消它).
+// runRoundCtx 同 runRound，这一轮跑在 ctx 上（stop 与超时取消它）。
 func runRoundCtx(t *testing.T, ctx context.Context, m Provider, edit func(*Spec)) *round {
 	t.Helper()
 	r := &round{}
@@ -84,7 +84,7 @@ func runRoundCtx(t *testing.T, ctx context.Context, m Provider, edit func(*Spec)
 	return r
 }
 
-// summary 认出压缩的摘要请求.
+// summary 认出压缩的摘要请求。
 func summary(req Request) bool {
 	last := req.Messages[len(req.Messages)-1]
 	return len(last.Parts) == 1 && strings.HasPrefix(last.Parts[0].Text, "Pause the current task and compact")
@@ -98,7 +98,7 @@ func callEcho(id, input string) Part {
 	return Part{Type: "tool_call", ToolUseID: id, Name: "Echo", Input: json.RawMessage(input)}
 }
 
-// shape 把落库的消息写成一行一条: role[kind]: 各片段 (文字, 调用的入参, 结果, 摘要).
+// shape 把落库的消息写成一行一条：role[kind]：各片段（文字，调用的入参，结果，摘要）。
 func shape(msgs []Message) string {
 	var lines []string
 	for _, m := range msgs {
@@ -124,7 +124,7 @@ func shape(msgs []Message) string {
 	return strings.Join(lines, "\n")
 }
 
-// 回复被输出上限截断: 截在工具调用中间的那个调用不要, 前面完整的调用照常执行, 再追加 Claude Code 的续写提示接着跑.
+// 回复被输出上限截断：截在工具调用中间的那个调用不要，前面完整的调用照常执行，再追加 Claude Code 的续写提示接着跑。
 func TestMaxTokensDropsTheCutCallAndContinues(t *testing.T) {
 	m := &script{fn: func(req Request, n int) (Reply, error) {
 		if n == 0 {
@@ -147,7 +147,7 @@ func TestMaxTokensDropsTheCutCallAndContinues(t *testing.T) {
 	}
 }
 
-// 只有思考就被截断的回复不落库, 提示换成思考那一句; 正文被截断的用接着写的那一句. 连着截断超过三次才按 api_error 结束.
+// 只有思考就被截断的回复不落库，提示换成思考那一句；正文被截断的用接着写的那一句。连着截断超过三次才按 api_error 结束。
 func TestMaxTokensNudgesByWhereTheCutFellAndGivesUpAfterThree(t *testing.T) {
 	m := &script{fn: func(req Request, n int) (Reply, error) {
 		if n == 0 {
@@ -170,7 +170,7 @@ func TestMaxTokensNudgesByWhereTheCutFellAndGivesUpAfterThree(t *testing.T) {
 	}
 }
 
-// 正常的回复把截断的次数清零: 截断与正常的回复交替时不会因为累计次数结束.
+// 正常的回复把截断的次数清零：截断与正常的回复交替时不会因为累计次数结束。
 func TestANormalReplyResetsTheTruncationCount(t *testing.T) {
 	m := &script{fn: func(req Request, n int) (Reply, error) {
 		switch {
@@ -186,7 +186,7 @@ func TestANormalReplyResetsTheTruncationCount(t *testing.T) {
 	}
 }
 
-// 请求本身超窗 (prompt is too long) 时立即压缩一次再接着跑; 压缩之后又超窗而中间没有正常的回复, 按 api_error 结束.
+// 请求本身超窗（prompt is too long）时立即压缩一次再接着跑；压缩之后又超窗而中间没有正常的回复，按 api_error 结束。
 func TestAPromptTooLongCompactsOnceAndThenGivesUp(t *testing.T) {
 	tooLong := &FailedRequest{Err: errors.New("prompt is too long"), Cause: StopContextWindow}
 	for _, again := range []bool{false, true} {
@@ -210,7 +210,7 @@ func TestAPromptTooLongCompactsOnceAndThenGivesUp(t *testing.T) {
 	}
 }
 
-// 回复因窗口满停下: 产出的内容落库, 其中的调用不执行 (截在中间的那个不要), 压缩一次接着跑. PreCompact 阻止时按 api_error 结束.
+// 回复因窗口满停下：产出的内容落库，其中的调用不执行（截在中间的那个不要），压缩一次接着跑。PreCompact 阻止时按 api_error 结束。
 func TestAFullWindowKeepsTheReplyAndCompacts(t *testing.T) {
 	m := &script{fn: func(req Request, n int) (Reply, error) {
 		switch {
@@ -236,7 +236,7 @@ func TestAFullWindowKeepsTheReplyAndCompacts(t *testing.T) {
 	}
 }
 
-// 拒绝: 已产出的内容落库, 调用不执行 (补错误结果), 按 api_error 结束, 错误里带着拒绝的原因.
+// 拒绝：已产出的内容落库，调用不执行（补错误结果），按 api_error 结束，错误里带着拒绝的原因。
 func TestARefusalKeepsWhatWasProducedAndCarriesTheReason(t *testing.T) {
 	m := &script{fn: func(Request, int) (Reply, error) {
 		return Reply{Stop: StopRefusal, Refusal: "Malware. (cyber)", Parts: []Part{{Type: "text", Text: "Let me"}, callEcho("a", `{}`)}}, nil
@@ -248,7 +248,7 @@ func TestARefusalKeepsWhatWasProducedAndCarriesTheReason(t *testing.T) {
 	}
 }
 
-// 摘要请求自己超窗: 再试一次, 这次图片与 PDF 换成说明, 工具结果截短.
+// 摘要请求自己超窗：再试一次，这次图片与 PDF 换成说明，工具结果截短。
 func TestASummaryRequestThatOverflowsIsRetriedShrunk(t *testing.T) {
 	big := strings.Repeat("x", 5000)
 	var shrunk Request
@@ -284,7 +284,7 @@ func TestASummaryRequestThatOverflowsIsRetriedShrunk(t *testing.T) {
 	}
 }
 
-// orderHooks 记下 PreToolUse 触发时看到的工具调用次数, 按调用记下补的上下文, 可以要求停止 loop.
+// orderHooks 记下 PreToolUse 触发时看到的工具调用次数，按调用记下补的上下文，可以要求停止 loop。
 type orderHooks struct {
 	allowHooks
 	ran    *int
@@ -301,7 +301,7 @@ func (h *orderHooks) PreToolUse(_ context.Context, c ToolCall) ToolHookDecision 
 	return d
 }
 
-// PreToolUse 在每个调用执行之前触发 (同 Claude Code): 串行的第二个调用的 PreToolUse 看得到第一个调用的副作用; 补的上下文接在结果后面.
+// PreToolUse 在每个调用执行之前触发（同 Claude Code）：串行的第二个调用的 PreToolUse 看得到第一个调用的副作用；补的上下文接在结果后面。
 func TestPreToolUseFiresRightBeforeEachCall(t *testing.T) {
 	ran := 0
 	hooks := &orderHooks{ran: &ran}
@@ -328,7 +328,7 @@ func TestPreToolUseFiresRightBeforeEachCall(t *testing.T) {
 	}
 }
 
-// cancelHooks 在 PreToolUse 里取消这一轮 (stop 落在 hook 期间), 照样放行.
+// cancelHooks 在 PreToolUse 里取消这一轮（stop 落在 hook 期间），照样放行。
 type cancelHooks struct {
 	allowHooks
 	cancel context.CancelCauseFunc
@@ -339,7 +339,7 @@ func (h cancelHooks) PreToolUse(context.Context, ToolCall) ToolHookDecision {
 	return ToolHookDecision{Decision: DecisionAllow}
 }
 
-// stop 落在 PreToolUse 期间: hook 放行了, 工具也不开跑, 这次调用记为已中断.
+// stop 落在 PreToolUse 期间：hook 放行了，工具也不开跑，这次调用记为已中断。
 func TestAStopDuringPreToolUseKeepsTheToolFromRunning(t *testing.T) {
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)
@@ -359,7 +359,7 @@ func TestAStopDuringPreToolUseKeepsTheToolFromRunning(t *testing.T) {
 	}
 }
 
-// PreToolUse 要求停止 loop (continue:false): 这次调用不执行, 这一批结束之后这一轮以 hook_stop 结束.
+// PreToolUse 要求停止 loop（continue:false）：这次调用不执行，这一批结束之后这一轮以 hook_stop 结束。
 func TestPreToolUseCanStopTheRound(t *testing.T) {
 	ran := 0
 	hooks := &orderHooks{ran: &ran, stopAt: `{"n":2}`}

@@ -239,7 +239,7 @@ func mountProbes(mux *http.ServeMux, d Deps) {
 		}
 	})
 
-	// ---- 探针规则 (Probe Rules) ----
+	// ---- 探针规则（Probe Rules）----
 
 	mux.HandleFunc("GET /api/v1/probe-rules", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
@@ -339,7 +339,7 @@ func mountProbes(mux *http.ServeMux, d Deps) {
 		httpx.OK(w, map[string]string{"status": "deleted"})
 	})
 
-	// ---- 探针配置 (全局默认 + 组织沿用/自定义) ----
+	// ---- 探针配置（全局默认 + 组织沿用/自定义）----
 
 	mux.HandleFunc("GET /api/v1/probe-settings", func(w http.ResponseWriter, r *http.Request) {
 		cfg, err := d.Probes.GetGlobalSettings(r.Context())

@@ -21,10 +21,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/layout"
 )
 
-// 工作空间删除后清理会话与 Workspace: 宿主通知 WorkspaceDeleted 时清理一次; 启动时对照事实, 工作空间已不存在的会话照样清理,
-// 目录挪进回收站; 查到的工作空间一个都不存在时整段跳过.
+// 工作空间删除后清理会话与 Workspace：宿主通知 WorkspaceDeleted 时清理一次；启动时对照事实，工作空间已不存在的会话照样清理，
+// 目录挪进回收站；查到的工作空间一个都不存在时整段跳过。
 
-// newModule 装配一个模块; workspaceExists 为空时工作空间都在, 给了就按它回答工作空间在不在 (都不是系统工作空间).
+// newModule 装配一个模块；workspaceExists 为空时工作空间都在，给了就按它回答工作空间在不在（都不是系统工作空间）。
 func newModule(t *testing.T, db *sql.DB, home string, workspaceExists func(context.Context, int64) (bool, error)) *Module {
 	t.Helper()
 	lookup := everyWorkspace
@@ -37,11 +37,11 @@ func newModule(t *testing.T, db *sql.DB, home string, workspaceExists func(conte
 	return newModuleLooking(t, db, home, lookup)
 }
 
-// newModuleLooking 同 newModule, 工作空间由 lookup 回答.
+// newModuleLooking 同 newModule，工作空间由 lookup 回答。
 func newModuleLooking(t *testing.T, db *sql.DB, home string, lookup func(context.Context, int64) (WorkspaceInfo, error)) *Module {
 	t.Helper()
 	cfg := &config.Config{SecretKey: make([]byte, 32), Home: home}
-	// 模块级的测试连带看会话透视与工作团队的接线, 跑在开发者模式下 (关着时的行为见 api 包的测试)
+	// 模块级的测试连带看会话透视与工作团队的接线，跑在开发者模式下（关着时的行为见 api 包的测试）
 	m, err := New(context.Background(), Deps{Source: plugin.NewSource(nil, nil), DB: db, Config: cfg, LookupWorkspace: lookup, Developer: true})
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +49,7 @@ func newModuleLooking(t *testing.T, db *sql.DB, home string, lookup func(context
 	return m
 }
 
-// addSession 在工作空间里放一个顶层会话 (直接写库, 不经模型).
+// addSession 在工作空间里放一个顶层会话（直接写库，不经模型）。
 func addSession(t *testing.T, m *Module, workspaceID int64) int64 {
 	t.Helper()
 	s := &session.Session{WorkspaceID: workspaceID, Role: "agent", Status: session.Stopped}
@@ -59,7 +59,7 @@ func addSession(t *testing.T, m *Module, workspaceID int64) int64 {
 	return s.ID
 }
 
-// addDir 建工作空间目录, 里面放一个文件与检查点仓库 (只有 HEAD), 返回工作空间目录.
+// addDir 建工作空间目录，里面放一个文件与检查点仓库（只有 HEAD），返回工作空间目录。
 func addDir(t *testing.T, m *Module, workspaceID int64) string {
 	t.Helper()
 	dir := m.Workspaces.OcellusDir(workspaceID)
@@ -96,11 +96,11 @@ func sessionsOf(m *Module, workspaceID int64) int {
 	return len(list)
 }
 
-// 宿主通知了 WorkspaceDeleted: 清理该工作空间的会话 (连同子树), Automator 开关 (连同会话归属; 引擎投递完 workspace.deleted 再删) 与 Workspace 目录;
-// 别的工作空间不受影响.
+// 宿主通知了 WorkspaceDeleted：清理该工作空间的会话（连同子树），Automator 开关（连同会话归属；引擎投递完 workspace.deleted 再删）与 Workspace 目录；
+// 别的工作空间不受影响。
 func TestAWorkspaceDeletedEventTriggersTheCleanup(t *testing.T) {
 	db := openTestDB(t)
-	absentContainers(t, db) // 拆沙箱能做完 (容器本来就不在), 之后才删工作空间的配置
+	absentContainers(t, db) // 拆沙箱能做完（容器本来就不在），之后才删工作空间的配置
 	m := newModule(t, db, t.TempDir(), nil)
 	defer m.Close(context.Background())
 	ctx := context.Background()
@@ -136,7 +136,7 @@ func TestAWorkspaceDeletedEventTriggersTheCleanup(t *testing.T) {
 	}
 
 	m.WorkspaceDeleted(7)
-	// 拆完沙箱 (目录挪走) 之后才删工作空间的配置那一行: 等两样都做完
+	// 拆完沙箱（目录挪走）之后才删工作空间的配置那一行：等两样都做完
 	waitUntil(t, "工作空间 7 的会话, 目录与配置清掉了", func() bool {
 		_, own, _ := m.Store.WorkspaceConfig(ctx, 7)
 		return sessionsOf(m, 7) == 0 && gone(dir7) && !own
@@ -161,21 +161,21 @@ func TestAWorkspaceDeletedEventTriggersTheCleanup(t *testing.T) {
 	}
 }
 
-// 事件漏了 (进程在删除与发布之间崩溃): 启动时取会话, Automator 开关里出现过的工作空间和 Workspace 根目录下的工作空间目录, 工作空间已不存在的清理
-// (只有会话的, 只有目录的, 只有开关的都算), 还在的不动.
+// 事件漏了（进程在删除与发布之间崩溃）：启动时取会话，Automator 开关里出现过的工作空间和 Workspace 根目录下的工作空间目录，工作空间已不存在的清理
+// （只有会话的，只有目录的，只有开关的都算），还在的不动。
 func TestStartupCleansUpTheWorkspacesThatNoLongerExist(t *testing.T) {
 	db := openTestDB(t)
 	root := t.TempDir()
 	m1 := newModule(t, db, root, nil)
 	addSession(t, m1, 7)                                                       // 工作空间还在
-	addSession(t, m1, 8)                                                       // 工作空间已删: 会话与目录
-	addSession(t, m1, 9)                                                       // 工作空间已删: 只有会话
-	dir7, dir8, dir10 := addDir(t, m1, 7), addDir(t, m1, 8), addDir(t, m1, 10) // 10: 工作空间已删, 只有目录
+	addSession(t, m1, 8)                                                       // 工作空间已删：会话与目录
+	addSession(t, m1, 9)                                                       // 工作空间已删：只有会话
+	dir7, dir8, dir10 := addDir(t, m1, 7), addDir(t, m1, 8), addDir(t, m1, 10) // 10：工作空间已删，只有目录
 	notAWorkspace := filepath.Join(root, "workspaces", "not-a-workspace")
 	if err := os.MkdirAll(notAWorkspace, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []int64{7, 12} { // 12: 工作空间已删, 只有团队
+	for _, p := range []int64{7, 12} { // 12：工作空间已删，只有团队
 		if _, err := runstore.New(m1.Store).EnsureTeam(context.Background(), runstore.EnsureTeamParams{WorkspaceID: p, Name: "Flow", AutomatorID: "x:flow"}); err != nil {
 			t.Fatal(err)
 		}
@@ -210,7 +210,7 @@ func TestStartupCleansUpTheWorkspacesThatNoLongerExist(t *testing.T) {
 	}
 }
 
-// 查询工作空间是否存在出错: 跳过, 绝不当成不存在而清理.
+// 查询工作空间是否存在出错：跳过，绝不当成不存在而清理。
 func TestStartupDoesNotCleanUpAWorkspaceWhoseLookupFails(t *testing.T) {
 	db := openTestDB(t)
 	root := t.TempDir()
@@ -247,14 +247,14 @@ func TestStartupDoesNotCleanUpAWorkspaceWhoseLookupFails(t *testing.T) {
 	}
 }
 
-// 有顶层会话删不掉: 清理直接返回错误, 不碰 Workspace 的目录.
+// 有顶层会话删不掉：清理直接返回错误，不碰 Workspace 的目录。
 func TestCleanupDoesNotTouchTheWorkspaceWhileASessionCannotBeDeleted(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
 	ctx := context.Background()
 	addSession(t, m, 7)
 	dir := addDir(t, m, 7)
-	if err := m.Close(ctx); err != nil { // Harness 关了, 删会话失败
+	if err := m.Close(ctx); err != nil { // Harness 关了，删会话失败
 		t.Fatal(err)
 	}
 
@@ -269,7 +269,7 @@ func TestCleanupDoesNotTouchTheWorkspaceWhileASessionCannotBeDeleted(t *testing.
 	}
 }
 
-// 查到的工作空间一个都不存在 (新库, 换了库, 库与运行时目录对不上): 整段跳过, 会话与目录都不动, 也不建回收站.
+// 查到的工作空间一个都不存在（新库、换了库、库与运行时目录对不上）：整段跳过，会话与目录都不动，也不建回收站。
 func TestStartupLeavesEverythingWhenNoWorkspaceExists(t *testing.T) {
 	db := openTestDB(t)
 	root := t.TempDir()
@@ -289,12 +289,12 @@ func TestStartupLeavesEverythingWhenNoWorkspaceExists(t *testing.T) {
 	}
 }
 
-// 换了库 (新库已经建过自己的工作空间): 这个库没发过的 id 的目录属于另一个库, 不清理; 这个库删掉了的照常清理.
+// 换了库（新库已经建过自己的工作空间）：这个库没发过的 id 的目录属于另一个库，不清理；这个库删掉了的照常清理。
 func TestStartupLeavesTheWorkspacesOfAnotherDatabase(t *testing.T) {
 	db := openTestDB(t)
 	root := t.TempDir()
 	m1 := newModule(t, db, root, nil)
-	addSession(t, m1, 1) // 这个库的, 还在
+	addSession(t, m1, 1) // 这个库的，还在
 	dir1, dir2, dir343 := addDir(t, m1, 1), addDir(t, m1, 2), addDir(t, m1, 343)
 	if err := m1.Close(context.Background()); err != nil {
 		t.Fatal(err)
@@ -302,7 +302,7 @@ func TestStartupLeavesTheWorkspacesOfAnotherDatabase(t *testing.T) {
 
 	logs := captureLog(t)
 	m2 := newModuleLooking(t, db, root, func(_ context.Context, id int64) (WorkspaceInfo, error) {
-		// 1 在, 2 是这个库删掉了的, 343 这个库从没建过
+		// 1 在，2 是这个库删掉了的，343 这个库从没建过
 		return WorkspaceInfo{Exists: id == 1, Foreign: id > 2}, nil
 	})
 	defer m2.Close(context.Background())
@@ -313,7 +313,7 @@ func TestStartupLeavesTheWorkspacesOfAnotherDatabase(t *testing.T) {
 	}
 }
 
-// lockedBuffer 收下后台协程写的日志.
+// lockedBuffer 收下后台协程写的日志。
 type lockedBuffer struct {
 	mu sync.Mutex
 	b  strings.Builder
@@ -331,7 +331,7 @@ func (l *lockedBuffer) String() string {
 	return l.b.String()
 }
 
-// captureLog 让标准日志写进一个缓冲, 测试结束改回标准错误.
+// captureLog 让标准日志写进一个缓冲，测试结束改回标准错误。
 func captureLog(t *testing.T) *lockedBuffer {
 	buf := &lockedBuffer{}
 	log.SetOutput(buf)

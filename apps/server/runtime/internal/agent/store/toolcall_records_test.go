@@ -10,8 +10,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 会话历史里的工具调用记录: 结果与它之前最近的同 id 调用配对 (一条消息里几个结果按位置排, 重复的 id 各配各的), 连同子会话按结果写入的时间排列;
-// 结局来自调用记录 (按会话与 tool_use_id 对上, 对不上为空串); 找不到调用的结果照样列出 (tool 为空). 按 cursor 的位置翻页; 按 id 读最近的一次, 只在这个会话里找.
+// 会话历史里的工具调用记录：结果与它之前最近的同 id 调用配对（一条消息里几个结果按位置排，重复的 id 各配各的），连同子会话按结果写入的时间排列；
+// 结局来自调用记录（按会话与 tool_use_id 对上，对不上为空串）；找不到调用的结果照样列出（tool 为空）。按 cursor 的位置翻页；按 id 读最近的一次，只在这个会话里找。
 func TestToolCallRecordsPairResultsWithTheirCallsAcrossTheTree(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	root := &session.Session{WorkspaceID: 7, Role: "w"}
@@ -22,7 +22,7 @@ func TestToolCallRecordsPairResultsWithTheirCallsAcrossTheTree(t *testing.T) {
 	if err := st.CreateSession(ctx, child); err != nil {
 		t.Fatal(err)
 	}
-	// 每条消息的写入时间按写的先后各差 1 毫秒 (库的缺省时间只到毫秒, 紧挨着写的几条会同一时刻).
+	// 每条消息的写入时间按写的先后各差 1 毫秒（库的缺省时间只到毫秒，紧挨着写的几条会同一时刻）。
 	seqs, written, base := map[int64]int{}, 0, time.Now()
 	add := func(s *session.Session, role, parts string) int {
 		t.Helper()

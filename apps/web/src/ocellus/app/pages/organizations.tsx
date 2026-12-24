@@ -14,6 +14,7 @@ import {
     DataTable,
     FilterBar,
     formatAgo,
+    formatNumber,
     HeaderAction,
     InlineError,
     LedgerLayout,
@@ -130,7 +131,7 @@ export function OrganizationsPage({
     onOpenCreate,
 }: {
     organizations: Organization[];
-    /** 服务端的组织总数; 大于 organizations 时台账只列出前一页. */
+    /** 服务端的组织总数；大于 organizations 时台账只列出前一页。 */
     total: number;
     loading: boolean;
     error: string | null;
@@ -162,7 +163,7 @@ export function OrganizationsPage({
         [stateByOrg],
     );
 
-    // 沿用组织目录顺序 (与侧栏一致), 工作态与最近活动只更新单元格不重排行; 按最近活动排序由用户点列头选择.
+    // 沿用组织目录顺序（与侧栏一致），工作态与最近活动只更新单元格不重排行；按最近活动排序由用户点列头选择。
     const filtered = React.useMemo(
         () => searchKeywords(organizations, query, (o) => [o.name, o.key, o.description]),
         [query, organizations],
@@ -354,7 +355,7 @@ export function OrganizationsPage({
     );
 }
 
-/** 删除组织确认弹窗, 展示服务端返回的级联删除影响预览. */
+/** 删除组织确认弹窗，展示服务端返回的级联删除影响预览。 */
 function OrganizationDeleteDialog({
     organization,
     onClose,
@@ -380,8 +381,8 @@ function OrganizationDeleteDialog({
             }}
         >
             {organization ? (
-                <div className="flex flex-col gap-3">
-                    <p>{t("organization.delete.desc", { name: organization.name })}</p>
+                <div className="flex flex-col gap-4">
+                    <p className="wrap-anywhere">{t("organization.delete.desc", { name: organization.name })}</p>
                     <OrganizationDeletePreviewBlock organizationID={organization.id} />
                 </div>
             ) : null}
@@ -389,83 +390,41 @@ function OrganizationDeleteDialog({
     );
 }
 
-interface DeletePreviewRow {
-    key: string;
-    label: string;
-    value: React.ReactNode;
+/** 影响预览的一节：小标题与内容，相邻两节以细线分隔。*/
+function DeletePreviewSection({ name, title, children }: { name: string; title: string; children: React.ReactNode }) {
+    return (
+        <section data-delete-preview-group={name} className="flex flex-col gap-2.5 p-3.5">
+            <h3 className="font-medium text-foreground">{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+/** 保留但受影响的实体清单：说明一行、其下逐个列出。*/
+function DeletePreviewStays({ label, children }: { label: string; children: React.ReactNode }) {
+    return (
+        <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-muted-foreground">{label}</span>
+            {children}
+        </div>
+    );
 }
 
 function OrganizationDeletePreviewBlock({ organizationID }: { organizationID: number }) {
     const t = useT();
     const { data, loading, error, reload } = useOrganizationDeletePreview(organizationID);
-    if (loading && !data) return <SkeletonLines lines={2} />;
-    if (!data) return error ? <InlineError message={error} onRetry={reload} /> : null;
-    const counted = (items: [OrganizationDeleteCount, string][]): DeletePreviewRow[] =>
-        items
-            .filter(([key]) => (data.counts[key] ?? 0) > 0)
-            .map(([key, label]) => ({
-                key,
-                label,
-                value: <span className="tabular-nums">{data.counts[key]}</span>,
-            }));
+    if (!data && !loading) return error ? <InlineError message={error} onRetry={reload} /> : null;
+    const panel = "rounded-md border border-border bg-muted/30 text-xs";
+    // 骨架取常见结果（两行计数加保留一节）的高度，读数到达时弹窗的高度变化小于一行
+    if (!data) return <SkeletonLines lines={4} className={cn(panel, "h-64 p-3.5")} />;
     const networks = data.items.ownerless_networks ?? [];
     const nodes = data.items.ownerless_nodes ?? [];
     const bridges = data.items.unavailable_global_bridges ?? [];
-    const stays: DeletePreviewRow[] = [];
-    if (networks.length > 0) {
-        stays.push({
-            key: "networks",
-            label: t("organization.delete.ownerlessNetworks"),
-            value: networks.map((n) => (
-                <div key={n.id} className="flex items-center justify-between gap-2">
-                    <NetworkKeyTag networkKey={n.key} kind={n.kind} />
-                    <span className="tabular-nums text-muted-foreground">
-                        {t("organization.delete.networkHosts", { count: n.hosts })}
-                    </span>
-                </div>
-            )),
-        });
-    }
-    if (nodes.length > 0) {
-        stays.push({
-            key: "nodes",
-            label: t("organization.delete.ownerlessNodes"),
-            value: nodes.map((n) => (
-                <div key={n.id} className="truncate">
-                    {n.name}
-                </div>
-            )),
-        });
-    }
-    if (bridges.length > 0) {
-        stays.push({
-            key: "global-bridges",
-            label: t("organization.delete.globalBridges"),
-            value: bridges.map((b) => (
-                <div key={b.id} className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate">{b.name}</span>
-                    {b.is_default ? (
-                        <CategoryTag icon={AlertTriangle} title={t("organization.delete.defaultBridgeHint")}>
-                            {t("bridges.flag.default")}
-                        </CategoryTag>
-                    ) : null}
-                </div>
-            )),
-        });
-    }
-    const groups = [
-        {
-            key: "cancelled",
-            title: t("organization.delete.cancelled"),
-            rows: counted([
-                ["surveys_cancelled", t("organization.delete.surveys")],
-                ["probes_cancelled", t("organization.delete.probes")],
-            ]),
-        },
+    const counted: { key: string; title: string; items: [OrganizationDeleteCount, string][] }[] = [
         {
             key: "removed",
             title: t("organization.delete.removed"),
-            rows: counted([
+            items: [
                 ["resources", t("organization.delete.resources")],
                 ["findings", t("organization.delete.findings")],
                 ["paths", t("organization.delete.paths")],
@@ -474,26 +433,78 @@ function OrganizationDeletePreviewBlock({ organizationID }: { organizationID: nu
                 ["bridges", t("organization.delete.bridges")],
                 ["probe_settings", t("organization.delete.probeSettings")],
                 ["survey_derivation", t("organization.delete.surveyDerivation")],
-            ]),
+            ],
         },
-        { key: "stays", title: t("organization.delete.stays"), rows: stays },
-    ].filter((g) => g.rows.length > 0);
-    if (groups.length === 0) return null;
+        {
+            key: "cancelled",
+            title: t("organization.delete.cancelled"),
+            items: [
+                ["surveys_cancelled", t("organization.delete.surveys")],
+                ["probes_cancelled", t("organization.delete.probes")],
+            ],
+        },
+    ];
     return (
-        <div data-delete-preview="" className="flex flex-col gap-2.5 text-xs">
-            {groups.map((g) => (
-                <div key={g.key} data-delete-preview-group={g.key} className="flex flex-col gap-1">
-                    <span className="text-muted-foreground">{g.title}</span>
-                    <dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-x-3 gap-y-1">
-                        {g.rows.map((r) => (
-                            <React.Fragment key={r.key}>
-                                <dt className="text-muted-foreground">{r.label}</dt>
-                                <dd className="flex min-w-0 flex-col gap-1 text-foreground">{r.value}</dd>
-                            </React.Fragment>
+        <div data-delete-preview="" className={cn(panel, "divide-y divide-border-subtle")}>
+            {counted.map((group) => {
+                const items = group.items.filter(([key]) => (data.counts[key] ?? 0) > 0);
+                if (items.length === 0) return null;
+                return (
+                    <DeletePreviewSection key={group.key} name={group.key} title={group.title}>
+                        <dl className="grid grid-cols-3 gap-x-4 gap-y-3">
+                            {items.map(([key, label]) => (
+                                <div key={key} className="flex min-w-0 flex-col gap-0.5">
+                                    <dt className="text-muted-foreground">{label}</dt>
+                                    <dd className="text-lg leading-6 font-medium tabular-nums text-foreground">
+                                        {formatNumber(data.counts[key])}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </DeletePreviewSection>
+                );
+            })}
+            <DeletePreviewSection name="stays" title={t("organization.delete.stays")}>
+                <p className="text-muted-foreground">{t("organization.delete.globalStays")}</p>
+                {networks.length > 0 ? (
+                    <DeletePreviewStays label={t("organization.delete.ownerlessNetworks")}>
+                        {networks.map((n) => (
+                            <div key={n.id} className="flex items-center justify-between gap-2">
+                                <NetworkKeyTag networkKey={n.key} kind={n.kind} />
+                                <span className="shrink-0 tabular-nums text-muted-foreground">
+                                    {t("organization.delete.networkHosts", { count: n.hosts })}
+                                </span>
+                            </div>
                         ))}
-                    </dl>
-                </div>
-            ))}
+                    </DeletePreviewStays>
+                ) : null}
+                {nodes.length > 0 ? (
+                    <DeletePreviewStays label={t("organization.delete.ownerlessNodes")}>
+                        {nodes.map((n) => (
+                            <div key={n.id} className="truncate text-foreground">
+                                {n.name}
+                            </div>
+                        ))}
+                    </DeletePreviewStays>
+                ) : null}
+                {bridges.length > 0 ? (
+                    <DeletePreviewStays label={t("organization.delete.globalBridges")}>
+                        {bridges.map((b) => (
+                            <div key={b.id} className="flex min-w-0 items-center gap-1.5 text-foreground">
+                                <span className="truncate">{b.name}</span>
+                                {b.is_default ? (
+                                    <CategoryTag
+                                        icon={AlertTriangle}
+                                        title={t("organization.delete.defaultBridgeHint")}
+                                    >
+                                        {t("bridges.flag.default")}
+                                    </CategoryTag>
+                                ) : null}
+                            </div>
+                        ))}
+                    </DeletePreviewStays>
+                ) : null}
+            </DeletePreviewSection>
         </div>
     );
 }
@@ -884,7 +895,7 @@ function SurveyingSub({ running, queued }: { running: number; queued: number }) 
 function OrganizationHostRow({ host: h, organizationID }: { host: HostRow; organizationID: number }) {
     const t = useT();
     const source = h.membership?.source ?? "registered";
-    const sources = h.membership?.sources.join(", ");
+    const sources = h.membership?.sources.join(t("common.listSeparator"));
     const active = h.survey && surveyActive(h.survey) ? h.survey.status : null;
     const edge = (h.cdn_kind === "cdn" || h.cdn_kind === "waf") && h.cdn ? h.cdn_kind : null;
     return (
@@ -898,7 +909,7 @@ function OrganizationHostRow({ host: h, organizationID }: { host: HostRow; organ
                     {active ? <SurveyStatus status={active} /> : null}
                     {edge && h.cdn ? <CDNBadge kind={edge} provider={h.cdn} /> : null}
                     <span
-                        title={sources ? `${t("hosts.col.sources")}: ${sources}` : undefined}
+                        title={sources ? `${t("hosts.col.sources")}${t("common.labelSeparator")}${sources}` : undefined}
                         className="max-sm:hidden"
                     >
                         <HostSourceBadge source={source} even />

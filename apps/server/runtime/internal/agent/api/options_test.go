@@ -9,8 +9,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// 选择框的选项按输入现查: Role 按名字或显示名, Automator 按名字或 id (选中项按 ids 取), 都不区分大小写; limit 截断, 超过上限 400;
-// 不带参数是全部.
+// 选择框的选项按输入现查：Role 按名字或显示名，Automator 按名字或 id（选中项按 ids 取），都不区分大小写；limit 截断，超过上限 400；
+// 不带参数是全部。
 func TestRolesAndAutomatorsAnswerOptionSearches(t *testing.T) {
 	cat, _, err := plugin.AssembleWith(plugin.Options{}, builtinRegistry(t), skillPlugin{})
 	if err != nil {
@@ -78,7 +78,7 @@ func TestRolesAndAutomatorsAnswerOptionSearches(t *testing.T) {
 	}
 }
 
-// 团队按名字或键现查, 按 Automator 与 ids 筛 (都在 filterOptions 与 listWorkspaceTeams 里, 这里查 filterOptions 本身): 次序不变, 截到 limit.
+// 团队按名字或键现查，按 Automator 与 ids 筛（都在 filterOptions 与 listWorkspaceTeams 里，这里查 filterOptions 本身）：次序不变，截到 limit。
 func TestFilterOptionsKeepsOrderAndLimit(t *testing.T) {
 	teams := []automator.TeamView{
 		{ID: 1, Key: "motive:automator", Name: "Red team"},

@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// Automator 的 id 与规则名限定字符集, 拼键用的分隔符都在字符集之外 —— 不会有两组不同的 (id, 规则名) 拼出同一把键.
+// Automator 的 id 与规则名限定字符集，拼键用的分隔符都在字符集之外 —— 不会有两组不同的（id，规则名）拼出同一把键。
 func TestAutomatorIDsAndRuleNamesAreRestrictedToAKeySafeCharset(t *testing.T) {
 	rule := func(name string) automator.Rule {
 		return automator.Rule{Name: name, On: automator.OnDomain("t.x"), Do: actions()}
@@ -32,7 +32,7 @@ func TestAutomatorIDsAndRuleNamesAreRestrictedToAKeySafeCharset(t *testing.T) {
 			t.Errorf("规则名 %q 应被接受: %v", name, err)
 		}
 	}
-	// ("p:a", "b/c") 与 ("p:a/b", "c") 按 "/" 拼出的是同一把 "p:a/b/c" —— 两组都被拒绝.
+	// （"p:a"、"b/c"）与（"p:a/b"、"c"）按 "/" 拼出的是同一把 "p:a/b/c" —— 两组都被拒绝。
 	if _, err := automator.NewEngine(nil, nil, automator.Automator{ID: "p:a", Rules: []automator.Rule{rule("b/c")}}); err == nil {
 		t.Error(`("p:a", "b/c") 应被拒绝`)
 	}
@@ -41,7 +41,7 @@ func TestAutomatorIDsAndRuleNamesAreRestrictedToAKeySafeCharset(t *testing.T) {
 	}
 }
 
-// 装配时校验: Plugin 声明的 Automator 短 id 带非法字符, 在装配阶段就报错.
+// 装配时校验：Plugin 声明的 Automator 短 id 带非法字符，在装配阶段就报错。
 func TestAssembleRejectsAAutomatorIDWithForbiddenCharacters(t *testing.T) {
 	for _, short := range []string{"a/b", "a|b", "A", "a:b", "a b"} {
 		_, _, err := plugin.AssembleWith(plugin.Options{}, builtinRegistry(t), badIDPlugin{short})
@@ -54,7 +54,7 @@ func TestAssembleRejectsAAutomatorIDWithForbiddenCharacters(t *testing.T) {
 	}
 }
 
-// 规则名在装配时校验 (NewEngine 也校验): 坏名字在 Plugin 装配阶段就报出来, 指明是哪个 Plugin 的哪个 Automator.
+// 规则名在装配时校验（NewEngine 也校验）：坏名字在 Plugin 装配阶段就报出来，指明是哪个 Plugin 的哪个 Automator。
 func TestAssembleRejectsARuleNameWithForbiddenCharacters(t *testing.T) {
 	reg := builtinRegistry(t)
 	for _, name := range []string{"b/c", "b|c", "B", "b c", ""} {
@@ -80,7 +80,7 @@ func (p badIDPlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// Automator 的 id 必填且全局唯一, 在装配时校验; roles 允许 agent 与任意合法的 <plugin>:<name> Role.
+// Automator 的 id 必填且全局唯一，在装配时校验；roles 允许 agent 与任意合法的 <plugin>:<name> Role。
 func TestAutomatorIDsAreRequiredAndUnique(t *testing.T) {
 	if _, err := automator.NewEngine(nil, nil, automator.Automator{Name: "no id"}); err == nil {
 		t.Error("缺 id 应报错")

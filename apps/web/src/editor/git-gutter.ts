@@ -1,4 +1,4 @@
-// CodeMirror Git 改动槽扩展: 实时对比基准行并在行号旁绘制新增/修改/删除标记.
+// CodeMirror Git 改动槽扩展：实时对比基准行并在行号旁绘制新增/修改/删除标记。
 import { Chunk, type DiffConfig } from "@codemirror/merge";
 import { type Extension, RangeSet, StateEffect, StateField, Text } from "@codemirror/state";
 import { EditorView, GutterMarker, gutter } from "@codemirror/view";
@@ -28,10 +28,10 @@ const MARKERS: Record<Kind, ChangeMarker> = {
 
 export const setGitBase = StateEffect.define<readonly string[] | null>();
 
-/** 限制大差异扫描步数以防阻塞输入. */
+/** 限制大差异扫描步数以防阻塞输入。 */
 const DIFF: DiffConfig = { scanLimit: 500 };
 
-/** 将 diff Chunk 映射为新文档 1-based 行级改动 (纯删除标于上一行, 末尾空行不计). */
+/** 将 diff Chunk 映射为新文档 1-based 行级改动（纯删除标于上一行，末尾空行不计）。 */
 export function lineChanges(chunks: readonly Chunk[], a: Text, b: Text): Map<number, Kind> {
     const lines = (doc: Text, from: number, to: number) => {
         if (to <= from) return null;

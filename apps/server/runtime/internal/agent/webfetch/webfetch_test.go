@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/web"
 )
 
-// ws 是假的工作空间: 工作目录与工作空间目录 (ocellusDir) 都在宿主机上.
+// ws 是假的工作空间：工作目录与工作空间目录（ocellusDir）都在宿主机上。
 type ws struct{ root, ocellus *fsx.Root }
 
 func (w ws) Root() *fsx.Root    { return w.root }
@@ -46,13 +46,13 @@ func run(t *testing.T, d tool.Def, env tool.Env, in string) tool.Result {
 	return d.Call(context.Background(), env, json.RawMessage(in))
 }
 
-// newEnv 建一个假的工作空间, 返回它和工作空间目录.
+// newEnv 建一个假的工作空间，返回它和工作空间目录。
 func newEnv(t *testing.T) (ws, string) {
 	work, ocellusDir := t.TempDir(), t.TempDir()
 	return ws{root: &fsx.Root{Dir: work}, ocellus: &fsx.Root{Dir: ocellusDir}}, ocellusDir
 }
 
-// asker 是假的单轮调用: 记下会话与提示, 回答固定的一句.
+// asker 是假的单轮调用：记下会话与提示，回答固定的一句。
 type asker struct {
 	session int64
 	prompt  string
@@ -65,7 +65,7 @@ func (a *asker) ask(_ context.Context, sessionID int64, prompt string) (string, 
 	return "ANSWER", nil
 }
 
-// 网页转成 Markdown, 连同 prompt 按 Claude Code 的写法交给会话自己的单轮调用, 结果就是它的回答.
+// 网页转成 Markdown，连同 prompt 按 Claude Code 的写法交给会话自己的单轮调用，结果就是它的回答。
 func TestFetchAnswersThePromptAboutThePage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -84,7 +84,7 @@ func TestFetchAnswersThePromptAboutThePage(t *testing.T) {
 	}
 }
 
-// 超过 maxContent 的内容截掉再交给单轮调用 (同 Claude Code), 全文存进工作空间目录, 结果写它的绝对路径.
+// 超过 maxContent 的内容截掉再交给单轮调用（同 Claude Code），全文存进工作空间目录，结果写它的绝对路径。
 func TestLongContentIsTruncatedAndSaved(t *testing.T) {
 	body := strings.Repeat("abcdefghij\n", maxContent/10)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -110,7 +110,7 @@ func TestLongContentIsTruncatedAndSaved(t *testing.T) {
 	}
 }
 
-// 单轮调用的回答在工具输出的预算之内: 长的截短, 末尾全文的去处照常留着.
+// 单轮调用的回答在工具输出的预算之内：长的截短，末尾全文的去处照常留着。
 func TestTheAnswerStaysWithinTheOutputBudget(t *testing.T) {
 	body := strings.Repeat("abcdefghij\n", maxContent/10)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -127,7 +127,7 @@ func TestTheAnswerStaysWithinTheOutputBudget(t *testing.T) {
 	}
 }
 
-// 网页短 (没有存全文) 而回答长: 截在预算之内, 末尾说明怎么要其余的.
+// 网页短（没有存全文）而回答长：截在预算之内，末尾说明怎么要其余的。
 func TestAClippedAnswerSaysHowToGetTheRest(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
@@ -143,7 +143,7 @@ func TestAClippedAnswerSaysHowToGetTheRest(t *testing.T) {
 	}
 }
 
-// 二进制内容不交给模型: 存进工作空间目录, 结果写它的绝对路径.
+// 二进制内容不交给模型：存进工作空间目录，结果写它的绝对路径。
 func TestBinaryIsSavedAndReported(t *testing.T) {
 	png := []byte("\x89PNG\r\n\x1a\n0000")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -162,7 +162,7 @@ func TestBinaryIsSavedAndReported(t *testing.T) {
 	}
 }
 
-// 4xx / 5xx 是错误结果, 不调模型.
+// 4xx / 5xx 是错误结果，不调模型。
 func TestErrorStatusIsAnError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
@@ -178,7 +178,7 @@ func TestErrorStatusIsAnError(t *testing.T) {
 	}
 }
 
-// 单轮调用失败是错误结果.
+// 单轮调用失败是错误结果。
 func TestAFailedAnswerIsAnError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("text")) }))
 	defer srv.Close()
@@ -189,7 +189,7 @@ func TestAFailedAnswerIsAnError(t *testing.T) {
 	}
 }
 
-// 字符集: 声明了的按声明, 没声明的 HTML 看 <meta>, 其余按 UTF-8 (BOM 优先). 前 1 KB 全是 ASCII, 中文在后面的也不乱码.
+// 字符集：声明了的按声明，没声明的 HTML 看 <meta>，其余按 UTF-8（BOM 优先）。前 1 KB 全是 ASCII，中文在后面的也不乱码。
 func TestDecodeCharset(t *testing.T) {
 	pad := strings.Repeat("x", 2000)
 	gbk := "\xd6\xd0\xce\xc4" // GBK 的 "中文"

@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// 成员条目的来源标识 (AdmitInput.Origin), 仅记录于流水.
+// 成员条目的来源标识（AdmitInput.Origin），仅记录于流水。
 const (
 	OriginRegister        = "register"
 	OriginSurvey          = "survey"
@@ -28,14 +28,14 @@ const (
 	OriginNetworkAssign   = "network_assign"
 )
 
-// HostRef 定位一台主机: 按编号, 或按主机键 (<地址> 或 <平面键>/<地址>) 与可选平面编号 (缺省为公网).
+// HostRef 定位一台主机：按编号，或按主机键（<地址> 或 <平面键>/<地址>）与可选平面编号（缺省为公网）。
 type HostRef struct {
 	ID        int64
 	NetworkID int64
 	Key       string
 }
 
-// AdmitInput 描述入组织请求: SourceHostID > 0 时按 derived 写入 (来源主机须已是成员); MemberOnly 仅放行已有成员.
+// AdmitInput 描述入组织请求：SourceHostID > 0 时按 derived 写入（来源主机须已是成员）；MemberOnly 仅放行已有成员。
 type AdmitInput struct {
 	OrganizationID int64
 	Target         HostRef
@@ -47,7 +47,7 @@ type AdmitInput struct {
 	Remark         string
 }
 
-// AdmitResult 为入组织结果: Joined 表示新加入, Sourced 表示新增来源条目; Refused 非空时未执行写入.
+// AdmitResult 为入组织结果：Joined 表示新加入，Sourced 表示新增来源条目；Refused 非空时未执行写入。
 type AdmitResult struct {
 	Host     Host
 	Joined   bool
@@ -80,7 +80,7 @@ func isMemberTx(ctx context.Context, q dbtx, orgID, hostID int64) (bool, error) 
 	return ok, err
 }
 
-// lockMemberTx 检查主机是否为组织成员并以 FOR SHARE 锁定一条成员记录, 与并发移出事务串行.
+// lockMemberTx 检查主机是否为组织成员并以 FOR SHARE 锁定一条成员记录，与并发移出事务串行。
 func lockMemberTx(ctx context.Context, tx *journal.Tx, orgID, hostID int64) (bool, error) {
 	var one int
 	err := tx.QueryRowContext(ctx, `SELECT 1 FROM organization_hosts WHERE organization_id = $1 AND host_id = $2 LIMIT 1 FOR SHARE`, orgID, hostID).Scan(&one)
@@ -193,7 +193,7 @@ func resolveTargetTx(ctx context.Context, q dbtx, ref HostRef) (target, error) {
 	return t, nil
 }
 
-// lockMembership 对同组织同平面同地址加事务级咨询锁 (主机尚未创建时同样生效).
+// lockMembership 对同组织同平面同地址加事务级咨询锁（主机尚未创建时同样生效）。
 func lockMembership(ctx context.Context, tx *journal.Tx, orgID, networkID int64, addr string) error {
 	_, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, fmt.Sprintf("organization_host:%d:%d:%s", orgID, networkID, addr))
 	return err
@@ -227,14 +227,14 @@ func (s *Service) Admit(ctx context.Context, by journal.Actor, in AdmitInput) (A
 	return res, err
 }
 
-// AdmitTx 在调用方事务内校验排除规则与平面准入并幂等写入成员关系 (加锁顺序: 平面 -> 成员条目 -> 地址咨询锁).
+// AdmitTx 在调用方事务内校验排除规则与平面准入并幂等写入成员关系（加锁顺序：平面 -> 成员条目 -> 地址咨询锁）。
 func (s *Service) AdmitTx(ctx context.Context, tx *journal.Tx, by journal.Actor, in AdmitInput) (AdmitResult, error) {
 	if in.OrganizationID <= 0 {
 		return AdmitResult{}, invalidf("admitting a host needs an organization")
 	}
 	t, err := resolveTargetTx(ctx, tx, in.Target)
 	if in.MemberOnly {
-		// 非成员统一返回 host.notMember, 避免暴露跨组织或全局存在性.
+		// 非成员统一返回 host.notMember，避免暴露跨组织或全局存在性。
 		member := false
 		switch {
 		case errors.As(err, new(NotFoundError)):
@@ -343,7 +343,7 @@ func (s *Service) RecordHost(ctx context.Context, by journal.Actor, in HostRegis
 	return h, created, err
 }
 
-// RecordHostTx 在调用方事务内登记全局主机而不创建组织成员关系, 供独立测绘使用.
+// RecordHostTx 在调用方事务内登记全局主机而不创建组织成员关系，供独立测绘使用。
 func (s *Service) RecordHostTx(ctx context.Context, tx *journal.Tx, by journal.Actor, in HostRegisterInput) (Host, bool, error) {
 	t, err := resolveTargetTx(ctx, tx, HostRef{NetworkID: in.NetworkID, Key: in.Key})
 	if err != nil {
@@ -370,13 +370,13 @@ func (s *Service) IsMember(ctx context.Context, orgID, hostID int64) (bool, erro
 	return isMemberTx(ctx, s.store.db, orgID, hostID)
 }
 
-// RemoveResult 中 Left 为全部条目被移除的主机, Pruned 为保留成员资格但来源条目减少的主机.
+// RemoveResult 中 Left 为全部条目被移除的主机，Pruned 为保留成员资格但来源条目减少的主机。
 type RemoveResult struct {
 	Left   []Host `json:"left"`
 	Pruned []Host `json:"pruned"`
 }
 
-// RemoveHost 移除主机成员关系并迭代清理失主局部平面成员与不可达 derived 条目, 通知参与方并记录流水 (主机与资产本体保留).
+// RemoveHost 移除主机成员关系并迭代清理失主局部平面成员与不可达 derived 条目，通知参与方并记录流水（主机与资产本体保留）。
 func (s *Service) RemoveHost(ctx context.Context, by journal.Actor, orgID int64, hostKey string) (RemoveResult, error) {
 	if orgID <= 0 {
 		return RemoveResult{}, invalidf("removing a host needs an organization")
@@ -531,7 +531,7 @@ func hostsTx(ctx context.Context, q dbtx, ids []int64) ([]Host, error) {
 	return out, rows.Err()
 }
 
-// RelateTx 写入主机关系 (a/aaaa/origin/cname/cert): 新建记录 host.updated, 已存在仅刷新 last_seen_at.
+// RelateTx 写入主机关系（a/aaaa/origin/cname/cert）：新建记录 host.updated，已存在仅刷新 last_seen_at。
 func (s *Service) RelateTx(ctx context.Context, tx *journal.Tx, by journal.Actor, kind string, hostID, targetHostID int64) error {
 	if !relationKinds[kind] {
 		return invalidf("host relation %q is not supported (want a, aaaa, cname, cert or origin)", kind)

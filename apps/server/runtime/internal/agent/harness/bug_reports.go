@@ -12,7 +12,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// Bug 报告: 模型经 BugReportCreate (所有 Role 默认内置) 或用户经 ReportBug 提交问题记录, 仅落库且不打断对话.
+// Bug 报告：模型经 BugReportCreate（所有 Role 默认内置）或用户经 ReportBug 提交问题记录，仅落库且不打断对话。
 
 const bugReportToolName = "BugReportCreate"
 
@@ -46,7 +46,7 @@ type UserBugReport struct {
 	Repro        string
 }
 
-// ReportBug 记录用户在任意状态会话 (含子会话与只读会话) 提交的反馈, 不写入对话且不打断运行. 同会话同标题幂等去重, 已存在时返回原记录且 created 为 false.
+// ReportBug 记录用户在任意状态会话（含子会话与只读会话）提交的反馈，不写入对话且不打断运行。同会话同标题幂等去重，已存在时返回原记录且 created 为 false。
 func (h *Harness) ReportBug(ctx context.Context, sessionID int64, in UserBugReport) (*BugReport, bool, error) {
 	s, err := h.st.Session(ctx, sessionID)
 	if err != nil {
@@ -68,7 +68,7 @@ func (h *Harness) ReportBug(ctx context.Context, sessionID int64, in UserBugRepo
 	})
 }
 
-// reportModel 返回解析后的实际模型名, 解析失败时回退至声明值.
+// reportModel 返回解析后的实际模型名，解析失败时回退至声明值。
 func (h *Harness) reportModel(ctx context.Context, s *session.Session, r *role.Role) string {
 	if m := h.nextProfile(ctx, s, r).Model; m != "" {
 		return m

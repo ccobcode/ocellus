@@ -44,7 +44,7 @@ FROM agent_usage WHERE session_id=$1`, sessionID).Scan(&u.Input, &u.Output, &u.C
 	return u, err
 }
 
-// Window 限定会话统计时间窗 [Since, Until), nil 表示不设边界.
+// Window 限定会话统计时间窗 [Since，Until)，nil 表示不设边界。
 type Window struct {
 	SessionID    int64
 	Since, Until *time.Time
@@ -55,7 +55,7 @@ var (
 	windowLast  = time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
 )
 
-// UsageOfWindows 按分组汇总指定会话及其子会话在半开时间窗 [Since, Until) 内的用量 (group -> windows); 忽略无用量分组, 要求同会话窗口互不重叠.
+// UsageOfWindows 按分组汇总指定会话及其子会话在半开时间窗 [Since，Until) 内的用量（group -> windows）；忽略无用量分组，要求同会话窗口互不重叠。
 func (s *Store) UsageOfWindows(ctx context.Context, groups map[int64][]Window) (map[int64]Usage, error) {
 	out := map[int64]Usage{}
 	var windows [][4]any
@@ -115,9 +115,9 @@ type UsageQuery struct {
 	WorkspaceID int64
 	SessionID   int64
 	Role        string
-	// Bucket 为 "hour" 时按小时分桶, 否则按天.
+	// Bucket 为 "hour" 时按小时分桶，否则按天。
 	Bucket string
-	// TimeZone 为分桶时区 (IANA 名, 空串按 UTC).
+	// TimeZone 为分桶时区（IANA 名，空串按 UTC）。
 	TimeZone string
 }
 
@@ -136,7 +136,7 @@ type UsageAggregate struct {
 	Requests    int
 }
 
-// quarterMicros 为 SQL 侧 15 分钟预聚合粒度 (微秒); 全球时区偏移与夏令时切换均为 15 分钟整数倍, 可在 Go 侧无损归入本地小时或天.
+// quarterMicros 为 SQL 侧 15 分钟预聚合粒度（微秒）；全球时区偏移与夏令时切换均为 15 分钟整数倍，可在 Go 侧无损归入本地小时或天。
 const quarterMicros = 15 * 60 * 1_000_000
 
 func quarterStart(n int64, loc *time.Location) time.Time {

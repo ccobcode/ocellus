@@ -16,8 +16,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// TestFingerprintLearningHTTPFlow: 录入 -> 第一道闸门 (批准, 开编写表单) -> 编写会话交出草稿 -> 第二道闸门按快照的摘要安装 (不收请求体
-// 里的草稿); 撞名时 409, 改名的快照安装成功; 安装与驳回之后编写表单由领域反应收起. 每步记流水与操作者.
+// TestFingerprintLearningHTTPFlow：录入 -> 第一道闸门（批准，开编写表单）-> 编写会话交出草稿 -> 第二道闸门按快照的摘要安装（不收请求体
+// 里的草稿）；撞名时 409，改名的快照安装成功；安装与驳回之后编写表单由领域反应收起。每步记流水与操作者。
 func TestFingerprintLearningHTTPFlow(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -121,7 +121,7 @@ func TestFingerprintLearningHTTPFlow(t *testing.T) {
 	}
 }
 
-// 录入台账的搜索与分页在服务端: 关键词任一命中且命中词多的在前, 状态可逗号并列, 各状态计数随关键词而变且不受状态筛选影响.
+// 录入台账的搜索与分页在服务端：关键词任一命中且命中词多的在前，状态可逗号并列，各状态计数随关键词而变且不受状态筛选影响。
 func TestFingerprintIntakeLedgerSearchesAndCountsOnTheServer(t *testing.T) {
 	e := newE2E(t)
 	tag := fmt.Sprintf("ledger%d", time.Now().UnixNano())

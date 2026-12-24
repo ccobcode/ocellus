@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Schedule 为会话定时任务; Cron 为空 (ScheduleWakeup) 或 Recurring 为 false 时为一次性任务.
+// Schedule 为会话定时任务；Cron 为空（ScheduleWakeup）或 Recurring 为 false 时为一次性任务。
 type Schedule struct {
 	ID          int64     `json:"id"`
 	SessionID   int64     `json:"session_id"`
@@ -30,7 +30,7 @@ func scanSchedule(r Scanner) (Schedule, error) {
 	return s, err
 }
 
-// CreateSchedule 在写事务内校验工作空间定时数量上限 limit 后插入, 达到上限返回 ErrTooManySchedules.
+// CreateSchedule 在写事务内校验工作空间定时数量上限 limit 后插入，达到上限返回 ErrTooManySchedules。
 func (s *Store) CreateSchedule(ctx context.Context, sc *Schedule, limit int) error {
 	return s.InTx(ctx, func(tx *Tx) error {
 		var n int
@@ -63,7 +63,7 @@ func (s *Store) Schedule(ctx context.Context, id int64) (*Schedule, error) {
 	return &sc, nil
 }
 
-// DueSchedules 按触发时间升序列出 next_at <= now 的到期定时, 排除回收站会话 (恢复后按单次补触发).
+// DueSchedules 按触发时间升序列出 next_at <= now 的到期定时，排除回收站会话（恢复后按单次补触发）。
 func (s *Store) DueSchedules(ctx context.Context, now time.Time) ([]Schedule, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT `+scheduleCols+` FROM agent_schedules WHERE next_at <= $1
 AND NOT EXISTS (SELECT 1 FROM agent_sessions s WHERE s.id = agent_schedules.session_id AND s.deleted_at IS NOT NULL) ORDER BY next_at, id`, now)
@@ -74,7 +74,7 @@ func (s *Store) DeleteSchedule(ctx context.Context, id int64) error {
 	return s.touchOne(ctx, AspectSchedules, `DELETE FROM agent_schedules WHERE id=$1 RETURNING session_id`, id)
 }
 
-// FireSchedule 以 next_at == sc.NextAt 作为 CAS 条件推进循环定时或删除一次性定时 (next 为 nil), 并发重复触发返回 false.
+// FireSchedule 以 next_at == sc.NextAt 作为 CAS 条件推进循环定时或删除一次性定时（next 为 nil），并发重复触发返回 false。
 func (s *Store) FireSchedule(ctx context.Context, sc Schedule, next *time.Time) (bool, error) {
 	var ids []int64
 	var err error

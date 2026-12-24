@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store/storetest"
 )
 
-// 列团队的读接口每次都确保一遍团队: 什么也没变时不写也不报团队变了, 名称或说明变了才写并报; team id 始终不变.
+// 列团队的读接口每次都确保一遍团队：什么也没变时不写也不报团队变了，名称或说明变了才写并报；team id 始终不变。
 func TestEnsureTeamReportsOnlyWhenTheTeamChanges(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, storetest.Open(t))

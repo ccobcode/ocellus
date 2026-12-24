@@ -17,7 +17,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/event"
 )
 
-// 团队管理, 唤醒与模板操作的领域错误.
+// 团队管理、唤醒与模板操作的领域错误。
 var (
 	ErrNotFound        = errors.New("not found")
 	ErrInvalid         = errors.New("invalid request")
@@ -26,7 +26,7 @@ var (
 
 const catalogTimeout = 5 * time.Second
 
-// AutomatorInfo 描述已声明的 Automator 元信息.
+// AutomatorInfo 描述已声明的 Automator 元信息。
 type AutomatorInfo struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
@@ -36,7 +36,7 @@ type AutomatorInfo struct {
 	Team        bool     `json:"team"`
 }
 
-// Automators 按展示名排序返回已声明的 Automator.
+// Automators 按展示名排序返回已声明的 Automator。
 func (e *Engine) Automators() []AutomatorInfo {
 	cfg := e.cfg()
 	out := make([]AutomatorInfo, 0, len(cfg.infos))
@@ -49,12 +49,12 @@ func (e *Engine) Automators() []AutomatorInfo {
 	return out
 }
 
-// AutomatorSessions 返回指定 Automator 全部团队名下的顶层会话 id (跨工作空间).
+// AutomatorSessions 返回指定 Automator 全部团队名下的顶层会话 id（跨工作空间）。
 func (e *Engine) AutomatorSessions(ctx context.Context, automatorID string) ([]int64, error) {
 	return e.rs.AutomatorSessions(ctx, automatorID)
 }
 
-// TeamKey 返回团队稳定键 (无模板为 automator_id, 有模板为 automator_id/template).
+// TeamKey 返回团队稳定键（无模板为 automator_id，有模板为 automator_id/template）。
 func TeamKey(automatorID, template string) string {
 	if template == "" {
 		return automatorID
@@ -62,7 +62,7 @@ func TeamKey(automatorID, template string) string {
 	return automatorID + "/" + template
 }
 
-// CatalogTeam 表示全局共享目录中的可用团队定义.
+// CatalogTeam 表示全局共享目录中的可用团队定义。
 type CatalogTeam struct {
 	Key          string   `json:"key"`
 	AutomatorID  string   `json:"automator_id"`
@@ -74,7 +74,7 @@ type CatalogTeam struct {
 	HasTemplates bool     `json:"has_templates"`
 }
 
-// TeamView 表示工作空间内的团队视图.
+// TeamView 表示工作空间内的团队视图。
 type TeamView struct {
 	ID            int64                            `json:"id"`
 	WorkspaceID   int64                            `json:"workspace_id"`
@@ -92,7 +92,7 @@ type TeamView struct {
 	UpdatedAt     time.Time                        `json:"updated_at"`
 }
 
-// Catalog 按 Automator 展示名与模板顺序返回全局可用团队.
+// Catalog 按 Automator 展示名与模板顺序返回全局可用团队。
 func (e *Engine) Catalog(ctx context.Context) []CatalogTeam {
 	infos := e.Automators()
 	out := make([]CatalogTeam, 0, len(infos))
@@ -180,14 +180,14 @@ func (e *Engine) teamView(tm *runstore.Team, rolesOverride []string) TeamView {
 	}
 }
 
-// 团队 Role 预设允许的思考模式与推理强度取值 (空串跟随 Role 默认).
+// 团队 Role 预设允许的思考模式与推理强度取值（空串跟随 Role 默认）。
 var (
 	overrideThinkings = []string{"", "enabled", "disabled"}
 	overrideEfforts   = []string{"", "low", "medium", "high", "xhigh", "max"}
 )
 
-// SetRoleOverrides 全量替换团队各 Role 的模型与推理预设 (空项不存, 仅作用于后续新建的顶层会话);
-// 调用方负责校验模型存在性.
+// SetRoleOverrides 全量替换团队各 Role 的模型与推理预设（空项不存，仅作用于后续新建的顶层会话）；
+// 调用方负责校验模型存在性。
 func (e *Engine) SetRoleOverrides(ctx context.Context, workspaceID, teamID int64, overrides map[string]runstore.RoleOverride) (TeamView, error) {
 	teams, err := e.Teams(ctx, workspaceID)
 	if err != nil {
@@ -224,7 +224,7 @@ func (e *Engine) SetRoleOverrides(ctx context.Context, workspaceID, teamID int64
 	return e.teamView(tm, team.Roles), nil
 }
 
-// Teams 确保工作空间已物化全部目录团队并返回完整列表 (可用团队在前, 已卸载插件记录在后).
+// Teams 确保工作空间已物化全部目录团队并返回完整列表（可用团队在前，已卸载插件记录在后）。
 func (e *Engine) Teams(ctx context.Context, workspaceID int64) ([]TeamView, error) {
 	if workspaceID <= 0 {
 		return nil, fmt.Errorf("%w: workspace_id is required", ErrInvalid)
@@ -264,7 +264,7 @@ func (e *Engine) Teams(ctx context.Context, workspaceID int64) ([]TeamView, erro
 	return out, nil
 }
 
-// ensureTeam 优先复用 existing 中未变化的团队记录, 仅在缺失或名称/说明变更时写库.
+// ensureTeam 优先复用 existing 中未变化的团队记录，仅在缺失或名称/说明变更时写库。
 func (e *Engine) ensureTeam(ctx context.Context, existing []*runstore.Team, p runstore.EnsureTeamParams) (*runstore.Team, error) {
 	for _, tm := range existing {
 		if tm.AutomatorID == p.AutomatorID && tm.Template == p.Template {
@@ -291,7 +291,7 @@ func (e *Engine) automatorWorkspace(ctx context.Context, workspaceID int64) erro
 	return nil
 }
 
-// Wake 为工作空间中指定 Automator 的团队写入 wake 事件 (teamID > 0 时限定该团队).
+// Wake 为工作空间中指定 Automator 的团队写入 wake 事件（teamID > 0 时限定该团队）。
 func (e *Engine) Wake(ctx context.Context, automatorID string, workspaceID, teamID int64) error {
 	cfg := e.cfg()
 	if _, ok := cfg.infos[automatorID]; !ok {
@@ -323,7 +323,7 @@ type Owner = runstore.Owner
 type RetryPlan = runstore.RetryPlan
 type RoleOverride = runstore.RoleOverride
 
-// OwnerOf 返回会话 (含子会话) 归属的团队及顶层会话元数据, 非团队会话返回 nil.
+// OwnerOf 返回会话（含子会话）归属的团队及顶层会话元数据，非团队会话返回 nil。
 func (e *Engine) OwnerOf(ctx context.Context, sessionID int64) (*Owner, error) {
 	tm, owned, err := e.teamOfSession(ctx, sessionID)
 	if err != nil || tm == nil {
@@ -335,27 +335,27 @@ func (e *Engine) OwnerOf(ctx context.Context, sessionID int64) (*Owner, error) {
 	}, nil
 }
 
-// Owners 批量查询顶层会话归属团队 (仅包含团队会话).
+// Owners 批量查询顶层会话归属团队（仅包含团队会话）。
 func (e *Engine) Owners(ctx context.Context, rootSessionIDs []int64) (map[int64]Owner, error) {
 	return e.rs.OwnersOf(ctx, rootSessionIDs)
 }
 
-// TeamSessionIDs 返回指定范围的团队顶层会话 id (workspaceID/teamID 为 0 表示不限).
+// TeamSessionIDs 返回指定范围的团队顶层会话 id（workspaceID/teamID 为 0 表示不限）。
 func (e *Engine) TeamSessionIDs(ctx context.Context, workspaceID, teamID int64) ([]int64, error) {
 	return e.rs.TeamSessionIDs(ctx, workspaceID, teamID)
 }
 
-// PinnedSessions 返回置顶团队顶层会话 id (workspaceID 为 0 表示全部工作空间).
+// PinnedSessions 返回置顶团队顶层会话 id（workspaceID 为 0 表示全部工作空间）。
 func (e *Engine) PinnedSessions(ctx context.Context, workspaceID int64) ([]int64, error) {
 	return e.rs.PinnedSessions(ctx, workspaceID)
 }
 
-// TeamWorkspaces 返回存在团队记录的工作空间 id.
+// TeamWorkspaces 返回存在团队记录的工作空间 id。
 func (e *Engine) TeamWorkspaces(ctx context.Context) ([]int64, error) {
 	return e.rs.TeamWorkspaces(ctx)
 }
 
-// ForgetWorkspace 在工作空间存在团队时幂等写入 workspace.deleted 事件以触发清理.
+// ForgetWorkspace 在工作空间存在团队时幂等写入 workspace.deleted 事件以触发清理。
 func (e *Engine) ForgetWorkspace(ctx context.Context, workspaceID int64) error {
 	has, err := e.rs.HasTeams(ctx, workspaceID)
 	if err != nil {

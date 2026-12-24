@@ -1,4 +1,4 @@
-// Package llm 实现模型提供方适配层 (Anthropic Messages 与 OpenAI Chat Completions 官方 SDK), 仅遵循标准协议并依赖 loop 类型.
+// Package llm 实现模型提供方适配层（Anthropic Messages 与 OpenAI Chat Completions 官方 SDK），仅遵循标准协议并依赖 loop 类型。
 package llm
 
 import (
@@ -13,12 +13,12 @@ import (
 	"github.com/openai/openai-go/v3"
 )
 
-// adapter 封装单家供应商的流式调用实现, 经 guarded 统一添加超时, 重试与失败现场捕获.
+// adapter 封装单家供应商的流式调用实现，经 guarded 统一添加超时，重试与失败现场捕获。
 type adapter interface {
 	stream(ctx context.Context, req loop.Request, onEvent func(loop.Event) error) (loop.Reply, error)
 }
 
-// New 按画像格式构造提供方并包装超时与重试 (见 Config).
+// New 按画像格式构造提供方并包装超时与重试（见 Config）。
 func New(p loop.Profile, baseURL, apiKey string, cfg Config) (loop.Provider, error) {
 	cfg = cfg.normalized()
 	inner, err := newAdapter(p.Format, baseURL, apiKey, httpClient(cfg))
@@ -40,7 +40,7 @@ func newAdapter(format, baseURL, apiKey string, hc *http.Client) (adapter, error
 
 var errDryRun = errors.New("dry run")
 
-// RequestBody 经真实适配器与 SDK 序列化请求体并在传输层截断发出, 媒体内容替换为占位符.
+// RequestBody 经真实适配器与 SDK 序列化请求体并在传输层截断发出，媒体内容替换为占位符。
 func RequestBody(ctx context.Context, req loop.Request) ([]byte, error) {
 	var body []byte
 	a, err := newAdapter(req.Profile.Format, "", "dry-run", &http.Client{Transport: dryRun{body: &body}})
@@ -57,7 +57,7 @@ func RequestBody(ctx context.Context, req loop.Request) ([]byte, error) {
 	return stripMedia(body), nil
 }
 
-// dryRun 在传输层捕获请求体后中止发送.
+// dryRun 在传输层捕获请求体后中止发送。
 type dryRun struct{ body *[]byte }
 
 func (d dryRun) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -74,7 +74,7 @@ func (d dryRun) RoundTrip(r *http.Request) (*http.Response, error) {
 	return nil, errDryRun
 }
 
-// stopAnthropic 将 Anthropic stop_reason 映射为 loop 停止常量 (未知值归为 StopEnd).
+// stopAnthropic 将 Anthropic stop_reason 映射为 loop 停止常量（未知值归为 StopEnd）。
 func stopAnthropic(msg anthropic.Message) (stop, refusal string) {
 	switch msg.StopReason {
 	case anthropic.StopReasonToolUse:
@@ -96,7 +96,7 @@ func stopAnthropic(msg anthropic.Message) (stop, refusal string) {
 	return loop.StopEnd, ""
 }
 
-// stopOpenAI 将 OpenAI finish_reason 与 refusal 映射为 loop 停止常量 (未知值归为 StopEnd).
+// stopOpenAI 将 OpenAI finish_reason 与 refusal 映射为 loop 停止常量（未知值归为 StopEnd）。
 func stopOpenAI(c openai.ChatCompletionChoice) (stop, refusal string) {
 	if c.Message.Refusal != "" {
 		return loop.StopRefusal, c.Message.Refusal

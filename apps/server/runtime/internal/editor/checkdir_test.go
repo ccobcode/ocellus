@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// 选作工作目录的路径不能和运行时目录重叠: 运行时目录本身, 包含它的 (主目录这类), 落在它里面的都拒绝, 别处的照常.
+// 选作工作目录的路径不能和运行时目录重叠：运行时目录本身，包含它的（主目录这类），落在它里面的都拒绝，别处的照常。
 func TestAChosenDirectoryMustNotOverlapTheRuntimeDirectory(t *testing.T) {
 	home, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {

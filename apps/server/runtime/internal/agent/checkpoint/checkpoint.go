@@ -1,5 +1,5 @@
-// Package checkpoint 维护工作空间检查点影子 git 仓库 (checkpoints.git, 遵守工作目录 .gitignore 且不修改其 .git);
-// 无引用快照由 Prune 回收, 宿主机缺少 git 时静默跳过.
+// Package checkpoint 维护工作空间检查点影子 git 仓库（checkpoints.git，遵守工作目录 .gitignore 且不修改其 .git）；
+// 无引用快照由 Prune 回收，宿主机缺少 git 时静默跳过。
 package checkpoint
 
 import (
@@ -24,19 +24,19 @@ const timeout = time.Minute
 
 const pruneTimeout = 15 * time.Minute
 
-// retain 为快照最短保留期 (测试可置 0), 未满期快照不受 Prune 回收 (保护未落库快照与恢复前备份).
+// retain 为快照最短保留期（测试可置 0），未满期快照不受 Prune 回收（保护未落库快照与恢复前备份）。
 var retain = 24 * time.Hour
 
-// waitDelay 限制 git 超时后等待子进程释放管道的时长.
+// waitDelay 限制 git 超时后等待子进程释放管道的时长。
 var waitDelay = 5 * time.Second
 
 var commitRe = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
-// Store 管理各工作空间的影子 git 仓库, 按 workspaceID 串行化快照与恢复.
+// Store 管理各工作空间的影子 git 仓库，按 workspaceID 串行化快照与恢复。
 type Store struct {
 	GitDir func(workspaceID int64) string
 	Dir    func(workspaceID int64) string
-	// Ensure 在目录尚未创建时初始化工作空间 (可选), 使首轮即可打空树快照.
+	// Ensure 在目录尚未创建时初始化工作空间（可选），使首轮即可打空树快照。
 	Ensure func(workspaceID int64) error
 
 	mu    sync.Mutex // 保护 locks 映射
@@ -69,7 +69,7 @@ func Available() bool {
 
 func (s *Store) Enabled(int64) bool { return Available() }
 
-// git 隔离系统/全局 git 配置并放行 safe.directory (兼容容器 root 写入), 强制记录 reflog 以支持保留期.
+// git 隔离系统/全局 git 配置并放行 safe.directory（兼容容器 root 写入），强制记录 reflog 以支持保留期。
 func (s *Store) git(ctx context.Context, workspaceID int64, args ...string) (string, error) {
 	return s.gitInput(ctx, workspaceID, "", args...)
 }
@@ -114,7 +114,7 @@ func (s *Store) prepare(ctx context.Context, workspaceID int64) error {
 	return err
 }
 
-// Snapshot 为工作目录生成快照提交; 树内容未变时复用 HEAD 提交.
+// Snapshot 为工作目录生成快照提交；树内容未变时复用 HEAD 提交。
 func (s *Store) Snapshot(ctx context.Context, workspaceID int64, message string) (string, error) {
 	if !s.Enabled(workspaceID) || !Available() {
 		return "", ErrUnavailable
@@ -140,7 +140,7 @@ func (s *Store) snapshot(ctx context.Context, workspaceID int64, message string)
 	if err != nil {
 		return "", err
 	}
-	// 树未变则复用 HEAD, 否则创建无父提交; 均通过 update-ref 刷新 reflog 时间戳以续期保留窗口.
+	// 树未变则复用 HEAD，否则创建无父提交；均通过 update-ref 刷新 reflog 时间戳以续期保留窗口。
 	commit := ""
 	if head, err := s.git(ctx, workspaceID, "rev-parse", "-q", "--verify", "HEAD^{tree}"); err == nil && head == tree {
 		if commit, err = s.git(ctx, workspaceID, "rev-parse", "HEAD"); err != nil {
@@ -155,7 +155,7 @@ func (s *Store) snapshot(ctx context.Context, workspaceID int64, message string)
 	return commit, nil
 }
 
-// Restore 将工作目录还原至 commit (保留 .gitignore 忽略文件), 并先为当前状态生成备份快照返回以支持撤销.
+// Restore 将工作目录还原至 commit（保留 .gitignore 忽略文件），并先为当前状态生成备份快照返回以支持撤销。
 func (s *Store) Restore(ctx context.Context, workspaceID int64, commit string) (string, error) {
 	if !s.Enabled(workspaceID) || !Available() {
 		return "", ErrUnavailable
@@ -177,14 +177,14 @@ func (s *Store) Restore(ctx context.Context, workspaceID int64, commit string) (
 	if err != nil {
 		return "", err
 	}
-	// 索引已同步为备份快照, read-tree --reset -u 会清理目标快照中不存在的受跟踪文件.
+	// 索引已同步为备份快照，read-tree --reset -u 会清理目标快照中不存在的受跟踪文件。
 	if _, err := s.git(ctx, workspaceID, "read-tree", "--reset", "-u", commit); err != nil {
 		return "", err
 	}
 	return backup, nil
 }
 
-// Changed 返回快照 from 到 to (空串表示当前工作目录) 的变更文件列表, 至多 limit 条.
+// Changed 返回快照 from 到 to（空串表示当前工作目录）的变更文件列表，至多 limit 条。
 func (s *Store) Changed(ctx context.Context, workspaceID int64, from, to string, limit int) ([]string, error) {
 	if !s.Enabled(workspaceID) || !Available() {
 		return nil, ErrUnavailable
@@ -219,7 +219,7 @@ func (s *Store) Changed(ctx context.Context, workspaceID int64, from, to string,
 	return files, nil
 }
 
-// Discard 在工作空间锁下执行 remove, 等待在途快照或恢复完成并阻止新操作介入.
+// Discard 在工作空间锁下执行 remove，等待在途快照或恢复完成并阻止新操作介入。
 func (s *Store) Discard(workspaceID int64, remove func() error) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout+2*waitDelay)
 	defer cancel()
@@ -231,7 +231,7 @@ func (s *Store) Discard(workspaceID int64, remove func() error) error {
 	return remove()
 }
 
-// Prune 在锁内同步 refs/keep/ 保护 keep 提交并裁剪过期 reflog, 随后在无锁状态下执行 git gc 回收超期无引用对象.
+// Prune 在锁内同步 refs/keep/ 保护 keep 提交并裁剪过期 reflog，随后在无锁状态下执行 git gc 回收超期无引用对象。
 func (s *Store) Prune(ctx context.Context, workspaceID int64, keep []string) error {
 	if !s.Enabled(workspaceID) || !Available() {
 		return nil

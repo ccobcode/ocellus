@@ -9,8 +9,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/automator"
 )
 
-// set_retry 记下标签对应的会话的重试计划: 会话的归属与规则读到的会话快照都带着它; attempt 为 0 时清掉;
-// 缺 max 或 next_at, 标签不存在都是永久错误, 只跳过那一个动作.
+// set_retry 记下标签对应的会话的重试计划：会话的归属与规则读到的会话快照都带着它；attempt 为 0 时清掉；
+// 缺 max 或 next_at，标签不存在都是永久错误，只跳过那一个动作。
 func TestSetRetryRecordsTheRetryPlanOfALabel(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	next := time.Date(2026, 11, 10, 9, 30, 0, 0, time.UTC)

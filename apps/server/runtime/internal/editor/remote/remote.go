@@ -1,4 +1,4 @@
-// Package remote 将沙箱模式下的文件操作与网页抓取经 JSON 请求转发至容器辅助程序 (cmd/ocellus-workspace) 执行.
+// Package remote 将沙箱模式下的文件操作与网页抓取经 JSON 请求转发至容器辅助程序（cmd/ocellus-workspace）执行。
 package remote
 
 import (
@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/web"
 )
 
-// Request 表示发往容器辅助程序的单次文件或网页抓取操作.
+// Request 表示发往容器辅助程序的单次文件或网页抓取操作。
 type Request struct {
 	Op        string           `json:"op"`
 	Dir       string           `json:"dir,omitempty"`
@@ -34,7 +34,7 @@ type Request struct {
 	URL       string           `json:"url,omitempty"`
 }
 
-// Response 表示单次远程操作结果; 业务失败填入 Error (Kind 对应 fsx.KindOf).
+// Response 表示单次远程操作结果；业务失败填入 Error（Kind 对应 fsx.KindOf）。
 type Response struct {
 	Error   *Error         `json:"error,omitempty"`
 	Spot    *fsx.Spot      `json:"spot,omitempty"`
@@ -54,7 +54,7 @@ type Error struct {
 	Message string `json:"message"`
 }
 
-// Serve 从 in 读取单条请求并写出响应 (用于容器辅助程序).
+// Serve 从 in 读取单条请求并写出响应（用于容器辅助程序）。
 func Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	var req Request
 	if err := json.NewDecoder(in).Decode(&req); err != nil {
@@ -150,5 +150,5 @@ func handle(ctx context.Context, q Request) (Response, error) {
 	return Response{}, fmt.Errorf("unknown operation %q", q.Op)
 }
 
-// errRead 中断 rewriteRead 回调, 仅读取原文不落盘.
+// errRead 中断 rewriteRead 回调，仅读取原文不落盘。
 var errRead = errors.New("read only")

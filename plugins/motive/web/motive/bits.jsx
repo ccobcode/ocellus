@@ -1,6 +1,6 @@
 import { cn } from "@ocellus/design";
 
-/** Graph 子条计数与操作按钮. */
+/** Graph 子条计数与操作按钮。 */
 export function ChipButton({ className, children, ...props }) {
     return (
         <button

@@ -7,22 +7,22 @@ import { emitter } from "@/lib/emitter";
 import { recall, remember } from "@/window/lib/local-memory";
 import { useRightRegionWide } from "@/window/lib/use-wide";
 
-/** 工作空间右侧互斥视图与底部面板注册表. */
+/** 工作空间右侧互斥视图与底部面板注册表。 */
 
-/** 面板开关的外观: icon 恒定表示面板内容, 开合由按下态表达; label 按开合给出动作名. */
+/** 面板开关的外观：icon 恒定表示面板内容，开合由按下态表达；label 按开合给出动作名。 */
 interface PanelToggleSpec {
     order: number;
     icon: LucideIcon;
     label: (open: boolean, t: T) => string;
 }
 
-/** 右侧互斥视图定义; 选中项持久化至本机. */
+/** 右侧互斥视图定义；选中项持久化至本机。 */
 export interface WorkspaceRightView extends PanelToggleSpec {
     shortcut?: ShortcutId;
     render: (ctx: { workspaceID: number; open: boolean }) => React.ReactNode;
 }
 
-/** 底部面板定义; 首次打开后保持挂载直至切换工作空间. */
+/** 底部面板定义；首次打开后保持挂载直至切换工作空间。 */
 export interface WorkspaceBottomPanel extends PanelToggleSpec {
     shortcut: ShortcutId;
     render: (ctx: { workspaceID: number; open: boolean; close: () => void }) => React.ReactNode;
@@ -121,7 +121,7 @@ function useBottomState() {
     return state;
 }
 
-/** 工作空间面板开关 (底部面板与右侧视图共用一种按钮). */
+/** 工作空间面板开关（底部面板与右侧视图共用一种按钮）。 */
 function PanelToggle({
     spec,
     open,
@@ -180,7 +180,7 @@ function BottomToggle({ id, panel }: { id: string; panel: WorkspaceBottomPanel }
     );
 }
 
-/** 右侧视图只在右栏能展开的宽度 (lg 起) 给出开关, 更窄时不留一个点不动的按钮. */
+/** 右侧视图只在右栏能展开的宽度（lg 起）给出开关，更窄时不留一个点不动的按钮。 */
 function RightToggle({ id, view }: { id: string; view: WorkspaceRightView }) {
     const { workspaceID } = useBottomState();
     const visible = useRightView() === id;

@@ -13,8 +13,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/changes"
 )
 
-// 经 store.Observe 注册的提交后广播: 除消息外各帧均为提交后现读快照, 持单会话发布锁 (pubLocks) 保证读与发有序且跨会话并发;
-// session 帧同步广播至工作空间流.
+// 经 store.Observe 注册的提交后广播：除消息外各帧均为提交后现读快照，持单会话发布锁（pubLocks）保证读与发有序且跨会话并发；
+// session 帧同步广播至工作空间流。
 
 var aspectNames = []struct {
 	a    store.Aspect
@@ -45,7 +45,7 @@ func (h *Harness) reportChanges(c store.Commit) {
 	}
 }
 
-// publishCommit 按会话 id 依次广播消息 (按 seq) 与变更快照 (session 帧最后), 并上报变更流.
+// publishCommit 按会话 id 依次广播消息（按 seq）与变更快照（session 帧最后），并上报变更流。
 func (h *Harness) publishCommit(c store.Commit) {
 	h.reportChanges(c)
 	msgs := map[int64][]*session.Message{}
@@ -95,8 +95,8 @@ func (h *Harness) publishSession(c store.Commit, id int64, msgs []*session.Messa
 	}
 }
 
-// frames 读取指定方面的当前快照 (session 帧置于末尾), 读取失败仅记日志跳过.
-// after < 0 时轮次仅取最近一轮, 否则取 seq <= after 所在轮及后续轮.
+// frames 读取指定方面的当前快照（session 帧置于末尾），读取失败仅记日志跳过。
+// after < 0 时轮次仅取最近一轮，否则取 seq <= after 所在轮及后续轮。
 func (h *Harness) frames(ctx context.Context, id int64, a store.Aspect, after int) []Feedback {
 	var out []Feedback
 	read := func(what string, err error) bool {

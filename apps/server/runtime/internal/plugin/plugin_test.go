@@ -24,7 +24,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/webfetch"
 )
 
-// registry 是装配需要的注册表 (BaseRole 引用内置工具).
+// registry 是装配需要的注册表（BaseRole 引用内置工具）。
 func registry(t *testing.T) *tool.Registry {
 	t.Helper()
 	reg := tool.NewRegistry()
@@ -53,7 +53,7 @@ func (p automatorPlugin) Register(r *Registrar) error {
 	return nil
 }
 
-// Automator 的 id 必填且全局唯一; 声明里写短 id, 装配时加 `<plugin>:` 前缀 (同 Role), 展示名缺省同 id.
+// Automator 的 id 必填且全局唯一；声明里写短 id，装配时加 `<plugin>:` 前缀（同 Role），展示名缺省同 id。
 func TestAutomatorIDsAreQualifiedRequiredAndUnique(t *testing.T) {
 	_, automators, err := AssembleWith(Options{}, registry(t), automatorPlugin{name: "a", automators: []automator.Automator{{ID: "flow"}, {ID: "other", Name: "展示名"}}})
 	if err != nil {
@@ -68,7 +68,7 @@ func TestAutomatorIDsAreQualifiedRequiredAndUnique(t *testing.T) {
 	if _, _, err := AssembleWith(Options{}, registry(t), automatorPlugin{name: "a", automators: []automator.Automator{{ID: "x"}, {ID: "x"}}}); err == nil {
 		t.Fatal("同一个 Plugin 里 id 重复应报错")
 	}
-	// 不同 Plugin 的短 id 相同不冲突 (完整 id 带 Plugin 名).
+	// 不同 Plugin 的短 id 相同不冲突（完整 id 带 Plugin 名）。
 	if _, _, err := AssembleWith(Options{}, registry(t), automatorPlugin{name: "a", automators: []automator.Automator{{ID: "x"}}}, automatorPlugin{name: "b", automators: []automator.Automator{{ID: "x"}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func (p rolePlugin) Register(r *Registrar) error {
 	return nil
 }
 
-// 插件 Role 的名字同插件 id 的规则: 小写字母开头, 只用小写字母, 数字与连字符; 下划线与大写字母装配失败.
+// 插件 Role 的名字同插件 id 的规则：小写字母开头，只用小写字母，数字与连字符；下划线与大写字母装配失败。
 func TestRoleNamesUseHyphens(t *testing.T) {
 	for name, ok := range map[string]bool{"expkit-author": true, "recon": true, "expkit_author": false, "Recon": false} {
 		_, _, err := AssembleWith(Options{}, registry(t), rolePlugin{specs: []role.Role{{Name: name, Prompt: "p", Tools: []string{"Read"}}}})
@@ -94,7 +94,7 @@ func TestRoleNamesUseHyphens(t *testing.T) {
 	}
 }
 
-// Role 引用 SessionSpawn / SessionSpawn(a, b) 装配通过; SessionSpawn(...) 限定的 Role 要存在, 不存在时装配报错.
+// Role 引用 SessionSpawn / SessionSpawn(a, b) 装配通过；SessionSpawn(...) 限定的 Role 要存在，不存在时装配报错。
 func TestSessionSpawnIsValidated(t *testing.T) {
 	worker := role.Role{Name: "worker", Prompt: "w", Tools: []string{"Read"}}
 	ok := func(tools ...string) error {
@@ -164,7 +164,7 @@ func (n named) Register(r *Registrar) error {
 	return nil
 }
 
-// 不重名的 Plugin 照常装配出 Role; 重名在装配时报错并指出名字.
+// 不重名的 Plugin 照常装配出 Role；重名在装配时报错并指出名字。
 func TestPluginsAreAssembledAndDuplicateNamesFailAtAssembly(t *testing.T) {
 	cat, _, err := AssembleWith(Options{}, registry(t), named("acme"), named("globex"))
 	if err != nil {
@@ -203,7 +203,7 @@ func oneSkill(name string) fstest.MapFS {
 	return fstest.MapFS{"skills/" + name + "/SKILL.md": &fstest.MapFile{Data: []byte("---\nname: " + name + "\ndescription: d\n---\nbody")}}
 }
 
-// 全局 Skill (外部的) 所有 Role 都看得到, 插件的要在 Role 里列出; 插件的名字带 Plugin 前缀.
+// 全局 Skill（外部的）所有 Role 都看得到，插件的要在 Role 里列出；插件的名字带 Plugin 前缀。
 func TestSkillVisibilityFollowsTheRole(t *testing.T) {
 	cat, _, err := AssembleWith(Options{ExternalSkills: oneSkill("everyone")}, registry(t),
 		skillPlugin{name: "a", local: oneSkill("listed"), role: []string{"a:listed"}},
@@ -251,8 +251,8 @@ func TestBadSkillsFailAtStartup(t *testing.T) {
 	}
 }
 
-// 项目一级的 Skill 在工作空间目录的 skills/: 只在那个工作空间里看得到, 工作空间里的 Role 都看得到; 与全局一级的同名时用项目一级的
-// (范围小的优先). 同全局一级的每次读盘, 坏文件跳过; 不进 Skills (控制台的全局清单).
+// 项目一级的 Skill 在工作空间目录的 skills/：只在那个工作空间里看得到，工作空间里的 Role 都看得到；与全局一级的同名时用项目一级的
+// （范围小的优先）。同全局一级的每次读盘，坏文件跳过；不进 Skills（控制台的全局清单）。
 func TestProjectSkillsBelongToTheirWorkspace(t *testing.T) {
 	skillFile := func(name, description string) *fstest.MapFile {
 		return &fstest.MapFile{Data: []byte("---\nname: " + name + "\ndescription: " + description + "\n---\nbody")}
@@ -315,7 +315,7 @@ func TestProjectSkillsBelongToTheirWorkspace(t *testing.T) {
 	}
 }
 
-// 外部 Skill 不用重启: 增删改下一次读取就生效, 坏文件跳过, 都是全局的, 名字不带前缀.
+// 外部 Skill 不用重启：增删改下一次读取就生效，坏文件跳过，都是全局的，名字不带前缀。
 func TestExternalSkillsFollowTheDirectory(t *testing.T) {
 	dir := fstest.MapFS{}
 	write := func(name, description string) {
@@ -367,7 +367,7 @@ func TestExternalSkillsFollowTheDirectory(t *testing.T) {
 	}
 }
 
-// httpPlugin 注册一段路由.
+// httpPlugin 注册一段路由。
 type httpPlugin struct{}
 
 func (httpPlugin) ID() string { return "hp" }
@@ -376,7 +376,7 @@ func (httpPlugin) Register(r *Registrar) error {
 	return nil
 }
 
-// 插件注册的路由挂在 /plugins/<插件>/ 下, 能挂载到 HTTP mux 上.
+// 插件注册的路由挂在 /plugins/<插件>/ 下，能挂载到 HTTP mux 上。
 func TestPluginRegistersHTTPRoutes(t *testing.T) {
 	cat, _, err := AssembleWith(Options{}, registry(t), httpPlugin{})
 	if err != nil {
@@ -399,7 +399,7 @@ func (p panePlugin) Register(r *Registrar) error {
 	return nil
 }
 
-// 插件 id 小写字母开头, 只有小写字母, 数字与连字符; 装配按 ValidID 校验 (上传安装也用它, 见 Manager.install).
+// 插件 id 小写字母开头，只有小写字母，数字与连字符；装配按 ValidID 校验（上传安装也用它，见 Manager.install）。
 func TestValidIDIsTheAssemblyRule(t *testing.T) {
 	for id, want := range map[string]bool{
 		"motive": true, "a": true, "my-plugin2": true,
@@ -414,8 +414,8 @@ func TestValidIDIsTheAssemblyRule(t *testing.T) {
 	}
 }
 
-// 分区在 URL 里用 <plugin>/<key>, 所以同一个 key 只在同一插件内唯一不够:
-// 两个插件都叫 graph, 前端靠 key 认不出是谁声明的.
+// 分区在 URL 里用 <plugin>/<key>，所以同一个 key 只在同一插件内唯一不够：
+// 两个插件都叫 graph，前端靠 key 认不出是谁声明的。
 func TestPanesAreKeyedByPluginAndKey(t *testing.T) {
 	if _, _, err := AssembleWith(Options{}, registry(t), panePlugin{name: "a"}, panePlugin{name: "b"}); err != nil {
 		t.Fatalf("不同插件用同一个 key 不该冲突: %v", err)
@@ -430,7 +430,7 @@ func TestPanesAreKeyedByPluginAndKey(t *testing.T) {
 	}
 }
 
-// mentionPlugin 登记引用种类 (kinds 是短名): 检索给出一条, 键里写着工作空间, 查询与条数; 按键读给出名字.
+// mentionPlugin 登记引用种类（kinds 是短名）：检索给出一条，键里写着工作空间，查询与条数；按键读给出名字。
 type mentionPlugin struct {
 	name  string
 	kinds []string
@@ -456,7 +456,7 @@ func (p mentionPlugin) Register(r *Registrar) error {
 	return nil
 }
 
-// rawMention 原样登记一种引用 (用来缺接口, 指向没声明的视图); 另外声明一个视图 "detail".
+// rawMention 原样登记一种引用（用来缺接口，指向没声明的视图）；另外声明一个视图 "detail"。
 type rawMention struct{ m contrib.MentionKind }
 
 func (p rawMention) ID() string { return "raw" }
@@ -466,8 +466,8 @@ func (p rawMention) Register(r *Registrar) error {
 	return nil
 }
 
-// 插件登记的引用种类: 完整名带插件前缀 (<插件>/<短名>), 名字缺省同短名, 按完整名取得到且带着两个接口;
-// 短名写错, 重复, 缺接口都在装配时报错.
+// 插件登记的引用种类：完整名带插件前缀（<插件>/<短名>），名字缺省同短名，按完整名取得到且带着两个接口；
+// 短名写错，重复，缺接口都在装配时报错。
 func TestMentionKindsAreQualifiedAndValidated(t *testing.T) {
 	cat, _, err := AssembleWith(Options{}, registry(t), mentionPlugin{name: "kit", kinds: []string{"finding", "fact"}})
 	if err != nil {
@@ -506,7 +506,7 @@ func TestMentionKindsAreQualifiedAndValidated(t *testing.T) {
 	}
 }
 
-// 引用种类的 pattern 可省, 写了原样留在目录里 (宿主不解释); 不以 ^ 开头, 不以 $ 结尾, 不能编译成正则的装配失败, 报错指出种类.
+// 引用种类的 pattern 可省，写了原样留在目录里（宿主不解释）；不以 ^ 开头，不以 $ 结尾，不能编译成正则的装配失败，报错指出种类。
 func TestMentionPatternIsKeptAndValidated(t *testing.T) {
 	search := func(context.Context, int64, string, int) ([]contrib.MentionItem, error) { return nil, nil }
 	resolve := func(context.Context, int64, []string) (map[string]*contrib.MentionEntry, error) { return nil, nil }
@@ -527,7 +527,7 @@ func TestMentionPatternIsKeptAndValidated(t *testing.T) {
 	}
 }
 
-// scopeProbe 记下装配时拿到的 Registrar, 声明一个 Automator flow.
+// scopeProbe 记下装配时拿到的 Registrar，声明一个 Automator flow。
 type scopeProbe struct{ r *Registrar }
 
 func (p *scopeProbe) ID() string { return "probe" }
@@ -537,7 +537,7 @@ func (p *scopeProbe) Register(r *Registrar) error {
 	return nil
 }
 
-// scopeHost 是只给工作空间视图的插件端口 (别的方法这里用不到).
+// scopeHost 是只给工作空间视图的插件端口（别的方法这里用不到）。
 type scopeHost struct {
 	contrib.Host
 	scope func(ws, teamID int64, id string) *automator.Scope
@@ -547,8 +547,8 @@ func (h scopeHost) Scope(ws, teamID int64, id string) (*automator.Scope, error) 
 	return h.scope(ws, teamID, id), nil
 }
 
-// Registrar.Scope 把调用所在的工作空间, 团队 id 与本插件 Automator 的完整 id 交给装配根的端口 (同 Automator 规则读到的 Scope);
-// Automator 不是本插件声明的, 没有工作空间都报错.
+// Registrar.Scope 把调用所在的工作空间，团队 id 与本插件 Automator 的完整 id 交给装配根的端口（同 Automator 规则读到的 Scope）；
+// Automator 不是本插件声明的，没有工作空间都报错。
 func TestRegistrarScopeHandsOutTheWorkspaceView(t *testing.T) {
 	eng, err := automator.NewEngine(nil, nil)
 	if err != nil {

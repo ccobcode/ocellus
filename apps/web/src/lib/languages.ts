@@ -1,7 +1,7 @@
 import { LanguageDescription } from "@codemirror/language";
 import { languages as known } from "@codemirror/language-data";
 
-// 覆盖 language-data 默认 Markdown 解析器以支持开头 YAML frontmatter.
+// 覆盖 language-data 默认 Markdown 解析器以支持开头 YAML frontmatter。
 const markdown = LanguageDescription.of({
     name: "Markdown",
     extensions: ["md", "markdown", "mkd"],

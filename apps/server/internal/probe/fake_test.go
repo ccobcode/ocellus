@@ -14,14 +14,14 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// fakeTopo 是探针读别的领域的只读视图: 资源, 主机, 平面, 主机接入的平面与节点由测试给出.
+// fakeTopo 是探针读别的领域的只读视图：资源、主机、平面、主机接入的平面与节点由测试给出。
 type fakeTopo struct {
 	resources map[int64]ResourceMeta
 	hosts     map[int64]HostNode
 	nets      []NetworkNode
 	edges     []HostNetworkEdge
 	nodes     []OnlineNode
-	// left 是已移出组织的主机 (IsMember 为假); 别的主机都是成员.
+	// left 是已移出组织的主机（IsMember 为假）；别的主机都是成员。
 	left map[int64]bool
 }
 
@@ -85,7 +85,7 @@ func (f *fakeTopo) MatchExclusion(_ context.Context, _ int64, _, _ string) (*rul
 	return nil, nil
 }
 
-// testHop 与 testBridge 是测试里的点与网桥 (点的 JSON 同网桥的点链).
+// testHop 与 testBridge 是测试里的点与网桥（点的 JSON 同网桥的点链）。
 type testHop struct {
 	Kind       string `json:"kind"`
 	NodeID     int64  `json:"node_id,omitempty"`
@@ -101,9 +101,9 @@ type testBridge struct {
 	Hops               []testHop
 }
 
-// fakeRoutes 是网桥领域选路的替身 (选路本身的规则由 internal/bridge 的测试守): scripted 里有的资源照给; 否则是显式网桥, 生效的默认
-// 网桥 (组织设了就只认它, 再是全局的, 失败关闭), 都没有时直连. 首点是节点时由它执行 (吊销或离线时不可达), 否则交给编号最小的在线
-// 公网节点 (Lifted).
+// fakeRoutes 是网桥领域选路的替身（选路本身的规则由 internal/bridge 的测试守）：scripted 里有的资源照给；否则是显式网桥，生效的默认
+// 网桥（组织设了就只认它，再是全局的，失败关闭），都没有时直连。首点是节点时由它执行（吊销或离线时不可达），否则交给编号最小的在线
+// 公网节点（Lifted）。
 type fakeRoutes struct {
 	topo     *fakeTopo
 	mu       sync.Mutex
@@ -200,7 +200,7 @@ func (r *fakeRoutes) PlanResource(_ context.Context, resourceID, requested int64
 	return plan, nil
 }
 
-// Assemble 装配计划的原样路线: 首点是节点时跳过它, 代理照抄, 资源跳读出口令.
+// Assemble 装配计划的原样路线：首点是节点时跳过它，代理照抄，资源跳读出口令。
 func (r *fakeRoutes) Assemble(ctx context.Context, _ int64, plan RoutePlan) ([]nodeapi.Hop, error) {
 	var hops []testHop
 	if len(plan.Raw) > 0 {
@@ -237,7 +237,7 @@ func (r *fakeRoutes) BridgeState(_ context.Context, id int64) (int64, bool, bool
 	return 0, false, false, nil
 }
 
-// routePoints 是探针存的路线上的点.
+// routePoints 是探针存的路线上的点。
 func routePoints(t *testing.T, raw json.RawMessage) []testHop {
 	t.Helper()
 	var out []testHop

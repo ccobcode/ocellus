@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// bannerServer 是 127.0.0.1 上先发问候 Banner 的 TCP 服务, 返回端口.
+// bannerServer 是 127.0.0.1 上先发问候 Banner 的 TCP 服务，返回端口。
 func bannerServer(t *testing.T, banner string) int {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

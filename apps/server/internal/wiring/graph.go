@@ -15,16 +15,16 @@ import (
 	"github.com/ccobcode/ocellus/internal/resource"
 )
 
-// 资产 Graph 查询: 按中心节点分页读取一层双向邻居与子级计数.
+// 资产 Graph 查询：按中心节点分页读取一层双向邻居与子级计数。
 
 const GraphPageSize = 12
 
-// GraphAll 是跨组织根节点的种类标识 (编号 0, 仅组织外可用).
+// GraphAll 是跨组织根节点的种类标识（编号 0，仅组织外可用）。
 const GraphAll = "all"
 
 var ErrGraphNode = errors.New("graph node not found")
 
-// graphRelation 定义资产 Graph 的单条有向关系 (parent -> child); provenance 为真表示纯派生血缘, 不代表网络可达.
+// graphRelation 定义资产 Graph 的单条有向关系（parent -> child）；provenance 为真表示纯派生血缘，不代表网络可达。
 type graphRelation struct {
 	rel           string
 	parent, child string
@@ -63,7 +63,7 @@ func graphRelations(s *Services) []graphRelation {
 		{"hop", bridgeKind, resourceKind, bridge.GraphHopResource, false, bridges},
 		{"pinned_via", resourceKind, nodeKind, bridge.GraphPinnedNode, false, bridges},
 		{"pinned_via", resourceKind, resourceKind, bridge.GraphPinnedResource, false, bridges},
-		// 纯派生血缘 (provenance = true): 仅记录来源关系, 不代表网络可达.
+		// 纯派生血缘（provenance = true）：仅记录来源关系，不代表网络可达。
 		{"derived", host, host, asset.GraphDerived, true, assets},
 		{"harvested", host, resourceKind, resource.GraphHarvested, true, resources},
 		{"derived", resourceKind, resourceKind, resource.GraphDerived, true, resources},
@@ -92,7 +92,7 @@ func graphNames(s *Services) map[string]func(context.Context, []int64) ([]pgdb.G
 	}
 }
 
-// GraphNode 是资产 Graph 节点; Key 格式为 <kind>:<id>, Children 为全部出边邻居总数.
+// GraphNode 是资产 Graph 节点；Key 格式为 <kind>:<id>，Children 为全部出边邻居总数。
 type GraphNode struct {
 	Key            string `json:"key"`
 	Kind           string `json:"kind"`
@@ -105,7 +105,7 @@ type GraphNode struct {
 	Children       int    `json:"children"`
 }
 
-// GraphGroup 是中心节点按关系与方向 (out/in) 分组的一页邻居.
+// GraphGroup 是中心节点按关系与方向（out/in）分组的一页邻居。
 type GraphGroup struct {
 	Rel        string      `json:"rel"`
 	Dir        string      `json:"dir"`
@@ -132,7 +132,7 @@ type Graph struct {
 	names map[string]func(context.Context, []int64) ([]pgdb.GraphNode, error)
 }
 
-// Graph 返回指定组织 (0 为全局) 的资产 Graph 查询句柄.
+// Graph 返回指定组织（0 为全局）的资产 Graph 查询句柄。
 func (s *Services) Graph(organizationID int64) Graph {
 	r := Graph{org: organizationID, names: graphNames(s)}
 	for _, rel := range graphRelations(s) {
@@ -209,7 +209,7 @@ func (r Graph) center(ctx context.Context, kind string, id int64) (GraphNode, er
 	return nodes[0], nil
 }
 
-// Around 读取 kind:id 及其全部非空双向邻居分组的第一页, 不存在时返回 ErrGraphNode.
+// Around 读取 kind:id 及其全部非空双向邻居分组的第一页，不存在时返回 ErrGraphNode。
 func (r Graph) Around(ctx context.Context, kind string, id int64) (GraphView, error) {
 	node, err := r.center(ctx, kind, id)
 	if err != nil {
@@ -291,7 +291,7 @@ func (r Graph) groups(ctx context.Context, kind string, ids []int64, limit int) 
 	return out, nil
 }
 
-// Page 读取 kind:id 指定关系与方向的下一页邻居.
+// Page 读取 kind:id 指定关系与方向的下一页邻居。
 func (r Graph) Page(ctx context.Context, kind string, id int64, rel, dir, end string, offset int) (GraphPage, error) {
 	if _, err := r.center(ctx, kind, id); err != nil {
 		return GraphPage{}, err

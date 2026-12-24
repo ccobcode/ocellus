@@ -29,7 +29,7 @@ import { t } from "./i18n";
 const LIVE = new Set(["ready", "running", "paused"]);
 const TERMINAL = new Set(["succeeded", "abandoned"]);
 
-/** 新建任务弹窗: 标题, 详情, 验收标准, 目标团队 (固定 goalID 时团队随之锁定). */
+/** 新建任务弹窗：标题，详情，验收标准，目标团队（固定 goalID 时团队随之锁定）。 */
 export function NewTaskDialog({ workspaceID, open, onOpenChange, goalID = null, lockedTeamID = 0, onCreated }) {
     const id = React.useId();
     const { teams } = useTeamState(workspaceID);
@@ -111,7 +111,7 @@ export function NewTaskDialog({ workspaceID, open, onOpenChange, goalID = null, 
     );
 }
 
-/** 可复用的任务表格: 黑板"任务"分类页用分页 DataTable, 目标详情内嵌用 SimpleTable (embedded). */
+/** 可复用的任务表格：黑板"任务"分类页用分页 DataTable，目标详情内嵌用 SimpleTable（embedded）。 */
 export function TaskListTable({
     workspaceID,
     items,
@@ -286,7 +286,7 @@ export function TaskListTable({
     );
 }
 
-/** 黑板任务分类页 (由 WorkbenchPane 的 frame 承载页头与筛选行). */
+/** 黑板任务分类页（由 WorkbenchPane 的 frame 承载页头与筛选行）。 */
 export function TasksBoardSection({ workspaceID, openTab, query = "", onClearSearch, onChanged, frame }) {
     const resource = useMotiveTasks(workspaceID);
     const teamState = useTeamState(workspaceID);
@@ -320,7 +320,7 @@ export function TasksBoardSection({ workspaceID, openTab, query = "", onClearSea
             if (statusTab === "finished" && !TERMINAL.has(st) && st !== "completed") return false;
             return true;
         });
-        // 检索同宿主台账与会话工具: 分词, 命中任一词, 命中多的在前
+        // 检索同宿主台账与会话工具：分词，命中任一词，命中多的在前
         return searchKeywords(inScope, query, (item) => [
             item.title,
             item.code,

@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// blockingFirstRound 是第一次调模型一直等到这一轮被取消, 之后的调用回复 reply 的模型; started 在第一次调用开始时收到一个值.
+// blockingFirstRound 是第一次调模型一直等到这一轮被取消，之后的调用回复 reply 的模型；started 在第一次调用开始时收到一个值。
 func blockingFirstRound(reply string) (*roleCtxModel, chan struct{}) {
 	started := make(chan struct{}, 1)
 	var calls atomic.Int32
@@ -30,8 +30,8 @@ func blockingFirstRound(reply string) (*roleCtxModel, chan struct{}) {
 	}}, started
 }
 
-// 同一个会话上同时到的 Interrupt 与 Stop 合成一次 stop, 类别取强的 (stop): 用户排着的输入照 stop 作废, 会话停下, 不开下一轮;
-// 两个调用方拿到同一个结果, Stop hook 只触发一次.
+// 同一个会话上同时到的 Interrupt 与 Stop 合成一次 stop，类别取强的（stop）：用户排着的输入照 stop 作废，会话停下，不开下一轮；
+// 两个调用方拿到同一个结果，Stop hook 只触发一次。
 func TestStopAndInterruptAtOnceMergeIntoOneStop(t *testing.T) {
 	db := openDB(t)
 	m, started := blockingFirstRound("should not run")
@@ -57,7 +57,7 @@ func TestStopAndInterruptAtOnceMergeIntoOneStop(t *testing.T) {
 	defer closeOnce(release)
 	interrupted, stopped := make(chan error, 1), make(chan error, 1)
 	go func() { interrupted <- e.h.Interrupt(ctx, s.ID, nil) }()
-	waitCh(t, atMark) // interrupt 已把会话标为停止中, 还没轮到收尾
+	waitCh(t, atMark) // interrupt 已把会话标为停止中，还没轮到收尾
 	go func() { stopped <- e.h.Stop(ctx, s.ID) }()
 	waitFor(t, "stop 合进了正在做的那一次", func() bool {
 		var kind string
@@ -90,8 +90,8 @@ func TestStopAndInterruptAtOnceMergeIntoOneStop(t *testing.T) {
 	}
 }
 
-// Interrupt 留下用户排着的输入: 停完会话回到排队的轮, 接着开下一轮 (不会停在"已停止却有排队的输入");
-// 那条输入被 UserPromptSubmit 阻止的话, 这一轮没开跑就结束, 会话停下, hook 不反复触发.
+// Interrupt 留下用户排着的输入：停完会话回到排队的轮，接着开下一轮（不会停在"已停止却有排队的输入"）；
+// 那条输入被 UserPromptSubmit 阻止的话，这一轮没开跑就结束，会话停下，hook 不反复触发。
 func TestInterruptKeepsTheUsersInputForTheNextRound(t *testing.T) {
 	for _, blocked := range []bool{false, true} {
 		t.Run(map[bool]string{false: "开下一轮", true: "下一轮的输入被阻止"}[blocked], func(t *testing.T) {
@@ -127,7 +127,7 @@ func TestInterruptKeepsTheUsersInputForTheNextRound(t *testing.T) {
 				}
 				return
 			}
-			time.Sleep(300 * time.Millisecond) // 没有热循环: 不会一直重试那条输入
+			time.Sleep(300 * time.Millisecond) // 没有热循环：不会一直重试那条输入
 			got = mustSession(t, e, s.ID)
 			if got.EndReason != "input_blocked" || got.Round != 2 || got.Status != session.Stopped || got.Phase != session.PhaseNone {
 				t.Fatalf("被阻止的输入让下一轮没开跑就结束: %+v", got)
@@ -142,7 +142,7 @@ func TestInterruptKeepsTheUsersInputForTheNextRound(t *testing.T) {
 	}
 }
 
-// 回复连着被输出上限截断而结束的一轮, StopFailure 的 error 是 max_output_tokens (Claude Code 的同名错误类型), 不是 unknown.
+// 回复连着被输出上限截断而结束的一轮，StopFailure 的 error 是 max_output_tokens（Claude Code 的同名错误类型），不是 unknown。
 func TestStopFailureReportsMaxOutputTokensAfterRepeatedTruncation(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(string, loop.Request, int) (loop.Reply, error) {
@@ -180,8 +180,8 @@ func TestStopFailureReportsMaxOutputTokensAfterRepeatedTruncation(t *testing.T) 
 	}
 }
 
-// Interrupt 的 OnMark 在把会话标为停止中的同一个事务里调用: 它出错则标记一起回滚, 退避重试到成功, 成功的只有一次;
-// 会话本来就停着 (没有标记) 时不调.
+// Interrupt 的 OnMark 在把会话标为停止中的同一个事务里调用：它出错则标记一起回滚，退避重试到成功，成功的只有一次；
+// 会话本来就停着（没有标记）时不调。
 func TestInterruptCallsOnMarkInTheMarkTransaction(t *testing.T) {
 	db := openDB(t)
 	m, started := blockingFirstRound("done")

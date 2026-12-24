@@ -33,7 +33,7 @@ export function scopeMeta(
 
 const refIcon = (kind: MentionRef["kind"]): LucideIcon => (isPluginKind(kind) ? mentionIcon(kind) : REF_ICON[kind]);
 
-/** 空态提示; 全空表示筛选无匹配. */
+/** 空态提示；全空表示筛选无匹配。 */
 export interface MentionStatus {
     icon?: LucideIcon;
     text?: string;
@@ -67,7 +67,7 @@ const rowKey = (r: MentionRow) =>
         ? `scope:${r.scope}`
         : `${r.item.ref.kind}:${"id" in r.item.ref ? r.item.ref.id : "path" in r.item.ref ? r.item.ref.path : r.item.ref.key}`;
 
-/** 输入框上方的 @ 引用补全菜单. */
+/** 输入框上方的 @ 引用补全菜单。 */
 export function MentionMenu({
     rows,
     kinds,
@@ -79,7 +79,7 @@ export function MentionMenu({
     rows: MentionRow[];
     kinds: readonly PluginMentionKindInfo[];
     active: number;
-    /** 无候选项时的空态配置; 为 null 且无行时隐藏菜单. */
+    /** 无候选项时的空态配置；为 null 且无行时隐藏菜单。 */
     status: MentionStatus | null;
     onPick: (row: MentionRow) => void;
     onHover: (i: number) => void;

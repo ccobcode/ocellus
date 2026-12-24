@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/automator"
 )
 
-// EngineHost 通过 Automator 引擎实现 Host 端口; 原地重装配沿用同一引擎.
+// EngineHost 通过 Automator 引擎实现 Host 端口；原地重装配沿用同一引擎。
 type EngineHost struct {
 	Changes *changes.Hub
 	Engine  func() *automator.Engine

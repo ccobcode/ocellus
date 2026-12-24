@@ -30,9 +30,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// 后台 shell (含 Bash 后台命令与 Monitor): 转入后台后由 shell 单元独立运行至结束, 结束记录与通知同事务落库, 且在 stop 时先于所属会话终止.
+// 后台 shell（含 Bash 后台命令与 Monitor）：转入后台后由 shell 单元独立运行至结束，结束记录与通知同事务落库，且在 stop 时先于所属会话终止。
 
-// 后台 shell 专属结束原因 (其余沿用 loop.EndReason).
+// 后台 shell 专属结束原因（其余沿用 loop.EndReason）。
 const (
 	endOutputLimit loop.EndReason = "output_limit"
 	endLost        loop.EndReason = "lost"
@@ -42,32 +42,32 @@ var (
 	errBashTimeout      = errors.New("the command timed out")
 	errShellTimeout     = errors.New("the command reached its background time limit")
 	errShellOutputLimit = errors.New("the command's output exceeded the limit")
-	// ErrTooManyShells 表示工作空间运行中的后台 shell 数达到上限.
+	// ErrTooManyShells 表示工作空间运行中的后台 shell 数达到上限。
 	ErrTooManyShells = store.ErrTooManyShells
-	// ErrNoForegroundShell 表示会话无运行中的前台命令可转入后台.
+	// ErrNoForegroundShell 表示会话无运行中的前台命令可转入后台。
 	ErrNoForegroundShell = errors.New("no foreground command is running")
 )
 
-// 环境变量进程标记 (子孙进程含 setsid/nohup 均继承), 供 Reap 回收; 启动时后台记录尚未创建, 故调用标记采用 toolUseID.
+// 环境变量进程标记（子孙进程含 setsid/nohup 均继承），供 Reap 回收；启动时后台记录尚未创建，故调用标记采用 toolUseID。
 func callMark(toolUseID string) string { return "OCELLUS_CALL=" + toolUseID }
 func sessionMark(id int64) string      { return "OCELLUS_SESSION=" + strconv.FormatInt(id, 10) }
 
 const (
-	memHead             = 1 << 20 // 前台内存保留的输出头部, 转入后台时落盘
-	tailKeep            = 1 << 18 // 内存常驻的输出尾部, 供完成通知截取
+	memHead             = 1 << 20 // 前台内存保留的输出头部，转入后台时落盘
+	tailKeep            = 1 << 18 // 内存常驻的输出尾部，供完成通知截取
 	outputFrameEvery    = time.Second
 	outputFrameBytes    = 4096
 	reapTimeout         = 30 * time.Second
 	housekeepingTimeout = 30 * time.Second
 )
 
-// shellOutput 缓存命令输出: 前台驻留内存, 后台追加至输出文件, 尾部常驻内存; 超限时触发 over 并丢弃后续输出.
+// shellOutput 缓存命令输出：前台驻留内存，后台追加至输出文件，尾部常驻内存；超限时触发 over 并丢弃后续输出。
 type shellOutput struct {
 	limit int64
 	over  func()
 	mu    sync.Mutex
 	total int64
-	// 受 mu 保护; lineEnd 为最后换行符后的累计字节偏移, 供 Monitor 检测新整行.
+	// 受 mu 保护；lineEnd 为最后换行符后的累计字节偏移，供 Monitor 检测新整行。
 	lineEnd int64
 	head    []byte
 	tail    []byte
@@ -132,7 +132,7 @@ func (o *shellOutput) tailText(n int) string {
 	return string(r[max(0, len(r)-n):])
 }
 
-// latest 取输出末尾至多 n 字节并按 UTF-8 字符边界对齐, 避免每秒推送时解码整段尾部.
+// latest 取输出末尾至多 n 字节并按 UTF-8 字符边界对齐，避免每秒推送时解码整段尾部。
 func (o *shellOutput) latest(n int) string {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -143,7 +143,7 @@ func (o *shellOutput) latest(n int) string {
 	return strings.ToValidUTF8(string(b), "\uFFFD")
 }
 
-// spool 将已有内存输出写入输出文件并切换后续写入为文件追加.
+// spool 将已有内存输出写入输出文件并切换后续写入为文件追加。
 func (o *shellOutput) spool(root *fsx.Root, path string) error {
 	if root == nil {
 		return errors.New("the workspace directory is not available")
@@ -171,7 +171,7 @@ func (o *shellOutput) close() {
 	}
 }
 
-// shellExec 表示运行中的 Bash 或 Monitor 命令; 转入后台后由 superviseShell 接管并复用原连接.
+// shellExec 表示运行中的 Bash 或 Monitor 命令；转入后台后由 superviseShell 接管并复用原连接。
 type shellExec struct {
 	h    *Harness
 	s    *session.Session
@@ -185,19 +185,19 @@ type shellExec struct {
 	out    *shellOutput
 
 	res    sandbox.Result
-	exited chan struct{} // 进程退出后关闭, res 可读
+	exited chan struct{} // 进程退出后关闭，res 可读
 
-	moves   chan chan error // 手动转后台请求, 仅前台等待消费
-	settled chan struct{}   // 工具返回时关闭, 停止接收 moves
+	moves   chan chan error // 手动转后台请求，仅前台等待消费
+	settled chan struct{}   // 工具返回时关闭，停止接收 moves
 
-	// Monitor 事件泵完成末次投递后关闭, 保证完成通知排在末次事件后.
+	// Monitor 事件泵完成末次投递后关闭，保证完成通知排在末次事件后。
 	pumped   chan struct{}
 	shell    atomic.Pointer[session.Shell]
-	finished chan struct{} // shell 单元退出后关闭, summary 可读
+	finished chan struct{} // shell 单元退出后关闭，summary 可读
 	summary  string
 }
 
-// startExec 启动命令进程; ctx 独立于工具调用以便后台命令跨轮存活.
+// startExec 启动命令进程；ctx 独立于工具调用以便后台命令跨轮存活。
 func (h *Harness) startExec(e *sessionEnv, in bashInput, call string) (*shellExec, error) {
 	ws := e.Workspace()
 	box := ws.Box()
@@ -240,7 +240,7 @@ func (h *Harness) dropExec(x *shellExec) {
 	}
 }
 
-// toBackground 将命令转入后台: 同事务校验轮状态并落库, 转存输出文件并启动 shell 单元 (limit 为后台时限).
+// toBackground 将命令转入后台：同事务校验轮状态并落库，转存输出文件并启动 shell 单元（limit 为后台时限）。
 func (x *shellExec) toBackground(limit time.Duration) (*session.Shell, error) {
 	h := x.h
 	sh := &session.Shell{SessionID: x.s.ID, WorkspaceID: x.s.WorkspaceID, ToolUseID: x.call, Command: x.in.Command, Description: x.in.Description, Monitor: x.in.monitor}
@@ -249,7 +249,7 @@ func (x *shellExec) toBackground(limit time.Duration) (*session.Shell, error) {
 		if err != nil {
 			return err
 		}
-		// 与派生子会话一致, 要求调用所在轮次仍开放 (见 roundOpen), 阻断已停止轮次的迟到后台化.
+		// 与派生子会话一致，要求调用所在轮次仍开放（见 roundOpen），阻断已停止轮次的迟到后台化。
 		if !roundOpen(p, x.s.Round) {
 			return store.ErrStopping
 		}
@@ -274,7 +274,7 @@ func (x *shellExec) toBackground(limit time.Duration) (*session.Shell, error) {
 	return sh, nil
 }
 
-// superviseShell 是后台 shell 结束记录的唯一写入方: 等待退出或超时, 回收残留进程, 落库通知并按保留上限清理输出文件.
+// superviseShell 是后台 shell 结束记录的唯一写入方：等待退出或超时，回收残留进程，落库通知并按保留上限清理输出文件。
 func (h *Harness) superviseShell(x *shellExec, sh *session.Shell, limit time.Duration) {
 	defer h.wg.Done()
 	defer Guard("shell")
@@ -294,7 +294,7 @@ func (h *Harness) superviseShell(x *shellExec, sh *session.Shell, limit time.Dur
 	defer x.out.close()
 	cause := context.Cause(x.ctx)
 	if errors.Is(cause, errShutdown) {
-		return // 关闭阶段仅终止进程, 跳过落库, 现场留待启动矫正
+		return // 关闭阶段仅终止进程，跳过落库，现场留待启动矫正
 	}
 	end, exit, note := x.outcome(cause, limit)
 	if err := h.reapMark(sh.WorkspaceID, callMark(sh.ToolUseID), x.box); err != nil {
@@ -320,10 +320,10 @@ func (x *shellExec) outcome(cause error, limit time.Duration) (loop.EndReason, *
 	return loop.EndNatural, &code, ""
 }
 
-// reapRetry 限制回收重试次数, 避免沙箱不可用时拖慢 stop 与删除.
+// reapRetry 限制回收重试次数，避免沙箱不可用时拖慢 stop 与删除。
 var reapRetry = backoff.Policy{Initial: 200 * time.Millisecond, Max: 400 * time.Millisecond, Attempts: 3}
 
-// reapMark 按进程标记回收沙箱残留进程; box 为 nil (重启矫正) 时经 Workspaces 回收且不新建容器.
+// reapMark 按进程标记回收沙箱残留进程；box 为 nil（重启矫正）时经 Workspaces 回收且不新建容器。
 func (h *Harness) reapMark(workspaceID int64, mark string, box *sandbox.Box) error {
 	return backoff.Do(background(), reapRetry, func(int) error {
 		ctx, cancel := context.WithTimeout(background(), reapTimeout)
@@ -335,8 +335,8 @@ func (h *Harness) reapMark(workspaceID int64, mark string, box *sandbox.Box) err
 	})
 }
 
-// finishShell 在锁住所属会话行的事务内幂等写入结束记录与通知: 会话停止中时仅落库结束记录; 否则递增通知序号 (RingSession) 并挂载完成通知.
-// Monitor 同时按 output 字节位置记录末段未送达事件, 排在完成通知前.
+// finishShell 在锁住所属会话行的事务内幂等写入结束记录与通知：会话停止中时仅落库结束记录；否则递增通知序号（RingSession）并挂载完成通知。
+// Monitor 同时按 output 字节位置记录末段未送达事件，排在完成通知前。
 func (h *Harness) finishShell(sh *session.Shell, end loop.EndReason, exit *int, tail, note string, output int64) string {
 	var text string
 	var wake bool
@@ -359,7 +359,7 @@ func (h *Harness) finishShell(sh *session.Shell, end loop.EndReason, exit *int, 
 				return nil
 			}
 			wake = true
-			if ended.Monitor { // 含末行无换行尾部; 落库顺序确保事件排在完成通知前
+			if ended.Monitor { // 含末行无换行尾部；落库顺序确保事件排在完成通知前
 				if _, err := tx.ObserveMonitor(background(), ended.ID, owner.ID, output, monitorEvents); err != nil {
 					return err
 				}
@@ -381,7 +381,7 @@ func (h *Harness) finishShell(sh *session.Shell, end loop.EndReason, exit *int, 
 	return text
 }
 
-// MaxBashTimeout 为前台命令超时上限 (同 Claude Code: 600000ms).
+// MaxBashTimeout 为前台命令超时上限（同 Claude Code: 600000ms）。
 const MaxBashTimeout = 10 * time.Minute
 
 type bashInput struct {
@@ -389,7 +389,7 @@ type bashInput struct {
 	Timeout         int    `json:"timeout,omitempty" jsonschema:"Optional timeout in milliseconds (max 600000 for a foreground command)"`
 	Description     string `json:"description,omitempty" jsonschema:"Clear, concise description of what this command does in active voice."`
 	RunInBackground bool   `json:"run_in_background,omitempty" jsonschema:"Set to true to run this command in the background."`
-	// monitor 标识由 Monitor 工具发起, 按行输出事件.
+	// monitor 标识由 Monitor 工具发起，按行输出事件。
 	monitor bool
 }
 
@@ -407,7 +407,7 @@ func bashDef() tool.Def {
 			"Set run_in_background to start it in the background at once. A background command returns its task ID and output file, and you are notified when it completes; stop it with TaskStop. " +
 			"Background commands run for at most the background time limit set in Ocellus. " +
 			"Do not wait with a leading long sleep: to wait for a condition, use Monitor with an until-loop; to wait for a command you started, use run_in_background.",
-		// Bash 自行处理前台超时 (超时转入后台), 仅受本轮运行超时取消约束.
+		// Bash 自行处理前台超时（超时转入后台），仅受本轮运行超时取消约束。
 		NoTimeout: true,
 	}, bashCall)
 }
@@ -440,12 +440,12 @@ func bashCall(ctx context.Context, env tool.Env, in bashInput) tool.Result {
 	return x.foreground(ctx)
 }
 
-// longSleep 为前台命令开头 sleep 的拦截阈值 (秒, 同 Claude Code).
+// longSleep 为前台命令开头 sleep 的拦截阈值（秒，同 Claude Code）。
 const longSleep = 25
 
 var sleepHead = regexp.MustCompile(`^\s*sleep\s+(\d+(?:\.\d*)?)\s*(?:(?:&&|\|\||;|\n)\s*([\s\S]*))?$`)
 
-// leadingSleep 识别前台命令开头的长 sleep 描述 (同 Claude Code 格式), 未命中返回空串.
+// leadingSleep 识别前台命令开头的长 sleep 描述（同 Claude Code 格式），未命中返回空串。
 func leadingSleep(command string) string {
 	m := sleepHead.FindStringSubmatch(command)
 	if m == nil {
@@ -468,7 +468,7 @@ func (h *Harness) foregroundWait(timeoutMS int) time.Duration {
 	return time.Duration(timeoutMS) * time.Millisecond
 }
 
-// foreground 监视前台命令至退出, 超时/手动转后台或被轮次中断; 转后台后的时限按 DefaultShellTimeout 重新起算.
+// foreground 监视前台命令至退出，超时/手动转后台或被轮次中断；转后台后的时限按 DefaultShellTimeout 重新起算。
 func (x *shellExec) foreground(ctx context.Context) tool.Result {
 	h := x.h
 	wait := h.foregroundWait(x.in.Timeout)
@@ -508,7 +508,7 @@ func (x *shellExec) foreground(ctx context.Context) tool.Result {
 	}
 }
 
-// abort 终止前台命令并同步等待进程退出与资源释放.
+// abort 终止前台命令并同步等待进程退出与资源释放。
 func (x *shellExec) abort(cause error) {
 	x.cancel(cause)
 	<-x.exited
@@ -516,7 +516,7 @@ func (x *shellExec) abort(cause error) {
 	x.h.dropExec(x)
 }
 
-// foregroundResult 按 Claude Code 格式封装前台命令结果 (非零退出码附加 Exit code N 并标为错误).
+// foregroundResult 按 Claude Code 格式封装前台命令结果（非零退出码附加 Exit code N 并标为错误）。
 func (x *shellExec) foregroundResult() tool.Result {
 	x.h.dropExec(x)
 	cause := context.Cause(x.ctx)
@@ -533,7 +533,7 @@ func (x *shellExec) foregroundResult() tool.Result {
 	return tool.Text(out)
 }
 
-// stopShell 终止运行中的后台 shell 并等待单元退出; 无运行单元 (重启续停) 时直接按标记回收进程并落库.
+// stopShell 终止运行中的后台 shell 并等待单元退出；无运行单元（重启续停）时直接按标记回收进程并落库。
 func (h *Harness) stopShell(ctx context.Context, sh *session.Shell) (string, error) {
 	x := h.shellExecOf(sh.ID)
 	if x == nil {
@@ -566,7 +566,7 @@ func (h *Harness) shellExecOf(id int64) *shellExec {
 	return h.shells[id]
 }
 
-// stopShells 先终止会话全部后台 shell, 再按会话标记回收残留进程 (含前台 Bash 启动的后台子进程).
+// stopShells 先终止会话全部后台 shell，再按会话标记回收残留进程（含前台 Bash 启动的后台子进程）。
 func (h *Harness) stopShells(ctx context.Context, s *session.Session) error {
 	running, err := h.st.RunningShells(ctx, s.ID)
 	if err != nil {
@@ -590,7 +590,7 @@ func (h *Harness) stopShells(ctx context.Context, s *session.Session) error {
 	return nil
 }
 
-// reapSessions 按会话标记回收残留进程 (覆盖已停止会话前台 Bash 遗留的后台进程), 失败仅告警.
+// reapSessions 按会话标记回收残留进程（覆盖已停止会话前台 Bash 遗留的后台进程），失败仅告警。
 func (h *Harness) reapSessions(sessions []*session.Session) {
 	for _, s := range sessions {
 		if err := h.reapMark(s.WorkspaceID, sessionMark(s.ID), nil); err != nil {
@@ -599,7 +599,7 @@ func (h *Harness) reapSessions(sessions []*session.Session) {
 	}
 }
 
-// StopShell 幂等终止指定后台 shell 并正常投递完成通知.
+// StopShell 幂等终止指定后台 shell 并正常投递完成通知。
 func (h *Harness) StopShell(ctx context.Context, id int64) error {
 	sh, err := h.st.Shell(ctx, id)
 	if err != nil {
@@ -612,7 +612,7 @@ func (h *Harness) StopShell(ctx context.Context, id int64) error {
 	return err
 }
 
-// MoveToBackground 将会话运行中的前台命令转入后台, 返回转移数; 无前台命令返回 ErrNoForegroundShell, 达上限时保留在前台并返回错误.
+// MoveToBackground 将会话运行中的前台命令转入后台，返回转移数；无前台命令返回 ErrNoForegroundShell，达上限时保留在前台并返回错误。
 func (h *Harness) MoveToBackground(ctx context.Context, sessionID int64) (int, error) {
 	h.mu.Lock()
 	var fg []*shellExec
@@ -655,7 +655,7 @@ func (h *Harness) MoveToBackground(ctx context.Context, sessionID int64) (int, e
 	return moved, nil
 }
 
-// outputFile 返回后台 shell 输出文件在会话视角下的绝对路径.
+// outputFile 返回后台 shell 输出文件在会话视角下的绝对路径。
 func (h *Harness) outputFile(sh *session.Shell) string {
 	return h.workspaces.OcellusPath(sh.WorkspaceID, sh.OutputPath())
 }
@@ -668,7 +668,7 @@ func (h *Harness) purgeShellOutputs(workspaceID int64) {
 	}
 }
 
-// PurgeShellOutputs 清理超出保留数的已结束 shell 输出文件 (保留库记录) 以及无对应记录的孤立文件; 目录不存在直接返回.
+// PurgeShellOutputs 清理超出保留数的已结束 shell 输出文件（保留库记录）以及无对应记录的孤立文件；目录不存在直接返回。
 func (h *Harness) PurgeShellOutputs(ctx context.Context, workspaceID int64) error {
 	root, err := h.workspaces.OcellusRoot(ctx, workspaceID, false)
 	if err != nil {
@@ -706,7 +706,7 @@ func (h *Harness) PurgeShellOutputs(ctx context.Context, workspaceID int64) erro
 	var ids []int64
 	byID := map[int64]string{}
 	for _, entry := range entries {
-		// 目录在沙箱内可写, 仅清理符合 "<id>.output" 命名的受管文件.
+		// 目录在沙箱内可写，仅清理符合 "<id>.output" 命名的受管文件。
 		if num, ok := strings.CutSuffix(entry.Name, ".output"); ok {
 			if id, err := strconv.ParseInt(num, 10, 64); err == nil && id > 0 && strconv.FormatInt(id, 10) == num {
 				ids = append(ids, id)
@@ -730,7 +730,7 @@ func (h *Harness) PurgeShellOutputs(ctx context.Context, workspaceID int64) erro
 	return errors.Join(errs...)
 }
 
-// recoverShells 在重启矫正时将运行中后台 shell 按 restart 结束并附带输出尾部与未达 Monitor 事件; 返回待异步回收的列表.
+// recoverShells 在重启矫正时将运行中后台 shell 按 restart 结束并附带输出尾部与未达 Monitor 事件；返回待异步回收的列表。
 func (h *Harness) recoverShells(ctx context.Context) ([]*session.Shell, error) {
 	running, err := h.st.AllRunningShells(ctx)
 	if err != nil {
@@ -744,7 +744,7 @@ func (h *Harness) recoverShells(ctx context.Context) ([]*session.Shell, error) {
 	return running, nil
 }
 
-// outputEnd 读取后台 shell 输出文件大小与末尾 MaxToolOutput 字符, 读取失败返回零值并告警.
+// outputEnd 读取后台 shell 输出文件大小与末尾 MaxToolOutput 字符，读取失败返回零值并告警。
 func (h *Harness) outputEnd(ctx context.Context, sh *session.Shell) (int64, string) {
 	root, err := h.workspaces.OcellusRoot(ctx, sh.WorkspaceID, false)
 	if err != nil || root == nil {
@@ -787,11 +787,11 @@ const (
 	monitorEvery = 2 * time.Second
 	monitorLines = 50
 	monitorLine  = 500
-	// monitorEvents 为单个 Monitor 的事件推送上限; 达到上限后命令与文件写入继续, 停止推送事件.
+	// monitorEvents 为单个 Monitor 的事件推送上限；达到上限后命令与文件写入继续，停止推送事件。
 	monitorEvents = 100
 )
 
-// Monitor 时限默认值与上限 (毫秒, 同 Claude Code).
+// Monitor 时限默认值与上限（毫秒，同 Claude Code）。
 const (
 	monitorDefaultTimeout = 300000
 	monitorMaxTimeout     = 3600000
@@ -842,15 +842,15 @@ func monitorDef() tool.Def {
 	})
 }
 
-// pumpMonitor 定期检测 Monitor 新增整行并经 observeMonitor 推进送达偏移, 进程退出时执行末次检测.
-// 末行无换行尾部由 finishShell 在结束事务内一并记录; monitorEvents 上限由 store.ObserveMonitor 强制.
+// pumpMonitor 定期检测 Monitor 新增整行并经 observeMonitor 推进送达偏移，进程退出时执行末次检测。
+// 末行无换行尾部由 finishShell 在结束事务内一并记录；monitorEvents 上限由 store.ObserveMonitor 强制。
 func (h *Harness) pumpMonitor(x *shellExec, sh *session.Shell) {
 	defer h.wg.Done()
 	defer Guard("monitor")
 	defer close(x.pumped)
 	t := time.NewTicker(monitorEvery)
 	defer t.Stop()
-	var sent int64 // 已落库偏移, 无新整行时跳过写库
+	var sent int64 // 已落库偏移，无新整行时跳过写库
 	for {
 		final := false
 		select {
@@ -870,7 +870,7 @@ func (h *Harness) pumpMonitor(x *shellExec, sh *session.Shell) {
 	}
 }
 
-// observeMonitor 将 Monitor 可送达字节偏移 upto 写入库并按需递增通知序号唤醒会话 (停止中会话跳过), 返回写库事务是否成功.
+// observeMonitor 将 Monitor 可送达字节偏移 upto 写入库并按需递增通知序号唤醒会话（停止中会话跳过），返回写库事务是否成功。
 func (h *Harness) observeMonitor(sh *session.Shell, upto int64) bool {
 	rung := false
 	err := backoff.Do(background(), writeRetry, func(int) error {

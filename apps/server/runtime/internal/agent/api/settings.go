@@ -23,7 +23,7 @@ func (h *Handler) getSettings(w http.ResponseWriter, _ *http.Request) {
 	httpx.OK(w, settingsView{Settings: cur, Defaults: def})
 }
 
-// dockerImages 列出指定或已保存 Docker socket 的本地镜像 (不可达返回 502).
+// dockerImages 列出指定或已保存 Docker socket 的本地镜像（不可达返回 502）。
 func (h *Handler) dockerImages(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Socket *string `json:"socket"`
@@ -46,7 +46,7 @@ func (h *Handler) dockerImages(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, images)
 }
 
-// patchSettings 在锁内将部分 JSON 合并至运行设置副本并校验落库, 失败不生效.
+// patchSettings 在锁内将部分 JSON 合并至运行设置副本并校验落库，失败不生效。
 func (h *Handler) patchSettings(w http.ResponseWriter, r *http.Request) {
 	var body json.RawMessage
 	if !httpx.Decode(w, r, &body) {
@@ -74,7 +74,7 @@ func (h *Handler) getPreferences(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, p)
 }
 
-// setReplyLanguage 保存模型回复语言偏好 (en | zh-CN), 下一轮生效.
+// setReplyLanguage 保存模型回复语言偏好（en | zh-CN），下一轮生效。
 func (h *Handler) setReplyLanguage(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		ReplyLanguage string `json:"reply_language"`

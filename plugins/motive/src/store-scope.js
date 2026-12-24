@@ -1,4 +1,4 @@
-// 工作空间 SQL 作用域守卫: 校验每条涉及带 workspace_id 表的 SQL 均绑定 $ws, Store 准备语句时强制执行.
+// 工作空间 SQL 作用域守卫：校验每条涉及带 workspace_id 表的 SQL 均绑定 $ws，Store 准备语句时强制执行。
 
 const KEYWORDS = new Set(
     "WHERE ON USING JOIN LEFT RIGHT FULL INNER CROSS NATURAL OUTER SET ORDER GROUP HAVING LIMIT OFFSET UNION EXCEPT INTERSECT WINDOW VALUES DEFAULT SELECT RETURNING DO INDEXED NOT AND OR".split(
@@ -9,9 +9,9 @@ const REFERENCE = /\b(FROM|JOIN|INTO|UPDATE)\s+(\w+)(\s+(?:AS\s+)?(\w+))?/gi;
 const count = (text, pattern) => [...text.matchAll(pattern)].length;
 const escape = (name) => name.replace(/[^\w]/g, "");
 
-/** 一条 SQL 里没有限定本工作空间的引用, 每处一句说明; 全都限定了时为空. tables 是带 workspace_id 列的表名. */
+/** 一条 SQL 里没有限定本工作空间的引用，每处一句说明；全都限定了时为空。tables 是带 workspace_id 列的表名。 */
 export function scopeProblems(sql, tables) {
-    // 字符串常量里的词不算引用; 带引号的标识符照不带引号的认
+    // 字符串常量里的词不算引用；带引号的标识符照不带引号的认
     const text = String(sql)
         .replace(/'(?:[^']|'')*'/g, "''")
         .replace(/"(\w+)"/g, "$1");

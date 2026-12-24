@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// stepsContext 在压缩后 (ContextReset) 将当前步骤清单重新注入上下文.
+// stepsContext 在压缩后（ContextReset）将当前步骤清单重新注入上下文。
 type stepsContext struct{ st *store.Store }
 
 func (c stepsContext) register(l *lifecycle) { l.on(ContextReset, "steps", c.plan) }

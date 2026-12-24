@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store/storetest"
 )
 
-// 控制台用的数据: 单会话的模型, 用量记录, 当前上下文, 排队的输入, 按用户最后一次输入排序的会话列表.
+// 控制台用的数据：单会话的模型，用量记录，当前上下文，排队的输入，按用户最后一次输入排序的会话列表。
 
 func testDB(t *testing.T) *sql.DB {
 	t.Helper()
@@ -126,7 +126,7 @@ func TestUsageIsRecordedAggregatedAndOutlivesTheSession(t *testing.T) {
 		t.Fatalf("起点在将来: %+v", future)
 	}
 
-	// 用量不随会话删除.
+	// 用量不随会话删除。
 	if _, err := st.q.ExecContext(ctx, `DELETE FROM agent_sessions WHERE id=$1`, s1.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -138,8 +138,8 @@ func TestUsageIsRecordedAggregatedAndOutlivesTheSession(t *testing.T) {
 	}
 }
 
-// CutInInputs 只把这个会话里还排着, 等这一轮结束的输入改成插队, 先后不变, 重复调用不改什么; 已处理的输入不动.
-// QueuedInputs 按到达顺序列出排着的输入, 已处理的不列.
+// CutInInputs 只把这个会话里还排着，等这一轮结束的输入改成插队，先后不变，重复调用不改什么；已处理的输入不动。
+// QueuedInputs 按到达顺序列出排着的输入，已处理的不列。
 func TestCutInInputsKeepsScopeOrderAndProcessedMessages(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	s, other := &session.Session{WorkspaceID: 7, Role: "agent"}, &session.Session{WorkspaceID: 8, Role: "agent"}
@@ -180,7 +180,7 @@ func TestCutInInputsKeepsScopeOrderAndProcessedMessages(t *testing.T) {
 	}
 }
 
-// IDs 圈出一批会话 (入口层按 Automator 的置顶圈的): nil 不限, 空切片一个都不列; 总数照同一组条件算.
+// IDs 圈出一批会话（入口层按 Automator 的置顶圈的）：nil 不限，空切片一个都不列；总数照同一组条件算。
 func TestSessionsCanBeLimitedToGivenIDs(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	var ids []int64
@@ -212,7 +212,7 @@ func TestSessionsCanBeLimitedToGivenIDs(t *testing.T) {
 	}
 }
 
-// 会话列表可以按用户最后一次发输入的时间排: 只有用户的输入算数 (Automator 的输入不挪动位置), 没发过的按创建时间.
+// 会话列表可以按用户最后一次发输入的时间排：只有用户的输入算数（Automator 的输入不挪动位置），没发过的按创建时间。
 func TestSessionsCanBeOrderedByTheUsersLastInput(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	mk := func(title string) *session.Session {

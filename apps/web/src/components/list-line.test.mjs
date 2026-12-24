@@ -1,7 +1,7 @@
-// 刻线列表 (list-line) 守卫:
-// 所有刻线列表统一收敛到 components/list-line.tsx (ListLine / ListLineRow / ListLineAction / listLineHead),
-// 不再保留旧的平行定义 (foldList, foldRow, foldRowHead, BandList, BandRow),
-// 也不在业务页面手工拼接 "-mx-2 ... w-[calc(100%+1rem)]" 悬停行头.
+// 刻线列表（list-line）守卫：
+// 所有刻线列表统一收敛到 components/list-line.tsx（ListLine / ListLineRow / ListLineAction / listLineHead），
+// 不再保留旧的平行定义（foldList、foldRow、foldRowHead、BandList、BandRow），
+// 也不在业务页面手工拼接 "-mx-2 ... w-[calc(100%+1rem)]" 悬停行头。
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

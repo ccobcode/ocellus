@@ -1,5 +1,5 @@
-// Package resource 管理结构化身份资源 (resources 表).
-// List 与 Get 省略明文 password 与 SecretExtraKeys; 明文读取仅经 Reveal (审计) 或 Secret (进程内探测与拨号).
+// Package resource 管理结构化身份资源（resources 表）。
+// List 与 Get 省略明文 password 与 SecretExtraKeys；明文读取仅经 Reveal（审计）或 Secret（进程内探测与拨号）。
 package resource
 
 import (
@@ -50,7 +50,7 @@ func secretHash(password string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Resource 表示脱敏后的资源元数据 (不含 password 与 SecretExtraKeys, 以 SecretFields 列出已存密钥字段名).
+// Resource 表示脱敏后的资源元数据（不含 password 与 SecretExtraKeys，以 SecretFields 列出已存密钥字段名）。
 type Resource struct {
 	ID               int64          `json:"id"`
 	Key              string         `json:"key,omitempty"`
@@ -75,7 +75,7 @@ type Resource struct {
 	UpdatedAt        time.Time      `json:"updated_at"`
 }
 
-// SecretValue 包含明文口令及未脱敏 Extra; Fingerprint 用于探针回填时检测并发修改.
+// SecretValue 包含明文口令及未脱敏 Extra；Fingerprint 用于探针回填时检测并发修改。
 type SecretValue struct {
 	Resource
 	Password    string `json:"password"`

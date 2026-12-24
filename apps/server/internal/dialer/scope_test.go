@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 只在某一台主机上有意义的地址与主机名: 回环, 未指定, 链路本地, 组播, 云元数据与 localhost 一类; 公网与私网地址不是.
+// 只在某一台主机上有意义的地址与主机名：回环，未指定，链路本地，组播，云元数据与 localhost 一类；公网与私网地址不是。
 func TestHostScopedNamesTheAddressesOfOneHost(t *testing.T) {
 	for addr, want := range map[string]bool{
 		"127.0.0.1": true, "127.8.9.10": true, "::1": true, "0.0.0.0": true, "::": true,

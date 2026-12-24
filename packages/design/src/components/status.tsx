@@ -76,7 +76,7 @@ export function SourceTag({
             variant="outline"
             size={size}
             icon={icon}
-            title={name ? `${label}: ${name}` : label}
+            title={name ? `${label}${t("common.labelSeparator")}${name}` : label}
             className={cn("max-w-32 font-normal text-muted-foreground", className)}
         >
             <span className="truncate">{name || label}</span>
@@ -132,7 +132,7 @@ const SEAL_INK: Record<Severity, string> = {
 
 const SEAL_FONT = '"Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", serif';
 
-/** SVG 噪点遮罩, 模拟印泥颗粒质感. */
+/** SVG 噪点遮罩，模拟印泥颗粒质感。 */
 const SEAL_GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 6.9'/></filter><rect width='64' height='64' filter='url(#g)'/></svg>",
 )}")`;
@@ -185,7 +185,7 @@ function Seal({
     );
 }
 
-/** 严重度标签: 小号是淡色底的圆角标签 (极高为实底); even 按最宽级别锁定宽度对齐列, size="lg" 渲染双线大印, stamp 播放盖章动画. */
+/** 严重度标签：小号是淡色底的圆角标签（极高为实底）；even 按最宽级别锁定宽度对齐列，size="lg" 渲染双线大印，stamp 播放盖章动画。 */
 export function SeverityBadge({
     severity,
     size,

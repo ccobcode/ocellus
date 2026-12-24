@@ -1,6 +1,6 @@
 import { openDatabase } from "../src/db.js";
 
-/** 库里一个工作空间在各表的行数之和 (用一个单独的连接池, 读完即关). */
+/** 库里一个工作空间在各表的行数之和（用一个单独的连接池，读完即关）。 */
 export async function rowsOf(url, workspaceID) {
     const db = await openDatabase(url);
     try {
@@ -18,7 +18,7 @@ let clock = Date.parse(AT);
 export const tick = () => new Date((clock += 1000)).toISOString();
 let nextEntitySeq = 0;
 
-/** 在 Motive 原生 goals 表创建进行中的目标, 返回它的目标 id. */
+/** 在 Motive 原生 goals 表创建进行中的目标，返回它的目标 id。 */
 export async function createGoal(store, title, fields = {}) {
     const opts = typeof title === "object" && title !== null ? title : { title, ...fields };
     const created = await store.createGoal({
@@ -50,10 +50,10 @@ export async function createGoal(store, title, fields = {}) {
     return created.goalID;
 }
 
-/** 创建目标并返回目标 id. */
+/** 创建目标并返回目标 id。 */
 export const adoptGoal = async (store, title, fields = {}) => await createGoal(store, title, fields);
 
-/** 更新或转换原生 Motive 目标状态. */
+/** 更新或转换原生 Motive 目标状态。 */
 export async function updateGoal(store, goalID, patch = {}) {
     const resolved = (await store.refOf(goalID)) ?? goalID;
     if (patch.kind === "goal.finished" || (patch.status === "met" && (patch.finished || patch.libraryIDs?.length))) {
@@ -76,7 +76,7 @@ export async function updateGoal(store, goalID, patch = {}) {
     return res.goal;
 }
 
-/** 将目标标记为 planner 收尾达成并连上 concludes 依据. */
+/** 将目标标记为 planner 收尾达成并连上 concludes 依据。 */
 export async function finishGoal(
     store,
     { goalID, summary = "", libraryIDs = [], createdBy = { kind: "session", id: "10" } },
@@ -89,7 +89,7 @@ export async function finishGoal(
     return res.goal;
 }
 
-/** 文字里 events 代码块中的事件 (一行一个 JSON 对象, 见 src/messages.js 的 eventsBlock), 按出现的次序. */
+/** 文字里 events 代码块中的事件（一行一个 JSON 对象，见 src/messages.js 的 eventsBlock），按出现的次序。 */
 export const eventsIn = (text) =>
     [...String(text ?? "").matchAll(/^(`{3,})events\n([\s\S]*?)\n\1$/gm)].flatMap((block) =>
         block[2].split("\n").map((line) => JSON.parse(line)),
@@ -97,13 +97,13 @@ export const eventsIn = (text) =>
 
 export const eventIn = (text, kind) => eventsIn(text).find((item) => item.event === kind);
 
-/** 一个 Ocellus 桩连同它的信号经 store.syncOcellus 投影 (同 ocellus-batch 的请求体); 有被拒的条目时抛错. */
+/** 一个 Ocellus 桩连同它的信号经 store.syncOcellus 投影（同 ocellus-batch 的请求体）；有被拒的条目时抛错。 */
 async function project(store, item, signal = null) {
     const res = await store.syncOcellus({ items: [item], signals: signal ? [signal] : [] });
     if (res.rejected.length) throw new Error(`projection rejected: ${JSON.stringify(res.rejected)}`);
 }
 
-/** Ocellus 写入的发起人在批次里的样子: 会话带会话编号与任务派发标签. */
+/** Ocellus 写入的发起人在批次里的样子：会话带会话编号与任务派发标签。 */
 function originActor(actor, opts) {
     return {
         kind: actor.kind ?? "user",
@@ -113,7 +113,7 @@ function originActor(actor, opts) {
     };
 }
 
-/** 派工场景里任务引用的 Ocellus 主机图桩 (组织名下的主机): opts.assets 是主机上的资产 ({id, label, port, ...}); 给了 goalID 时连上 goal -has_host->. */
+/** 派工场景里任务引用的 Ocellus 主机图桩（组织名下的主机）：opts.assets 是主机上的资产（{id, label, port, ...}）；给了 goalID 时连上 goal -has_host->。 */
 export async function fixtureHost(store, goalID, host = "fixture.test", opts = {}) {
     const seq = ++nextEntitySeq;
     const ocellusID = opts.ocellus_id ?? seq;
@@ -148,7 +148,7 @@ export async function fixtureHost(store, goalID, host = "fixture.test", opts = {
     return nodeID;
 }
 
-/** 被引用的 Ocellus 资产图桩: 连到它的主机 (hostID). */
+/** 被引用的 Ocellus 资产图桩：连到它的主机（hostID）。 */
 export async function fixtureAsset(store, hostID, opts = {}) {
     const seq = ++nextEntitySeq;
     const assetID = opts.asset_id ?? seq;
@@ -177,7 +177,7 @@ export async function fixtureAsset(store, hostID, opts = {}) {
     return nodeID;
 }
 
-/** 测试辅助: 经 syncOcellus 投影 Ocellus 漏洞图桩 (opts.silent 为假时连同 finding.created 信号). */
+/** 测试辅助：经 syncOcellus 投影 Ocellus 漏洞图桩（opts.silent 为假时连同 finding.created 信号）。 */
 export async function fixtureFinding(store, opts = {}) {
     const seq = ++nextEntitySeq;
     const ocellusID = opts.ocellus_id ?? seq;
@@ -212,7 +212,7 @@ export async function fixtureFinding(store, opts = {}) {
     return nodeID;
 }
 
-/** 测试辅助: 经 syncOcellus 投影 Ocellus 资源图桩 (payload 不保存 password; opts.silent 为假时连同 resource.created 信号). */
+/** 测试辅助：经 syncOcellus 投影 Ocellus 资源图桩（payload 不保存 password；opts.silent 为假时连同 resource.created 信号）。 */
 export async function fixtureResource(store, opts = {}) {
     const seq = ++nextEntitySeq;
     const ocellusID = opts.ocellus_id ?? seq;

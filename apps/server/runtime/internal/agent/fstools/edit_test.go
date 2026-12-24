@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// editRoot 建一个只有 files 这几个文件的工作空间.
+// editRoot 建一个只有 files 这几个文件的工作空间。
 func editRoot(t *testing.T, files map[string]string) *fsx.Root {
 	t.Helper()
 	dir := t.TempDir()
@@ -52,7 +52,7 @@ func mustFail(t *testing.T, res tool.Result, want string) {
 	}
 }
 
-// Edit 以文件当前内容为准, 返回回执与逐行改动.
+// Edit 以文件当前内容为准，返回回执与逐行改动。
 func TestEditMatchesCurrentContent(t *testing.T) {
 	root := editRoot(t, map[string]string{"a.go": "package a\n\nfunc A() {}\n"})
 	ctx := context.Background()
@@ -70,7 +70,7 @@ func TestEditMatchesCurrentContent(t *testing.T) {
 		t.Fatalf("改动 = %+v, 要 %+v", got, want)
 	}
 
-	// 其他进程已改了这一行: 先要重新读, 读过之后旧上下文不匹配, 当前的原文可以直接改.
+	// 其他进程已改了这一行：先要重新读，读过之后旧上下文不匹配，当前的原文可以直接改。
 	if err := os.WriteFile(filepath.Join(root.Dir, "a.go"), []byte("package a\n\nfunc A() int { return 9 }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestEditMatchesCurrentContent(t *testing.T) {
 	mustFail(t, call(t, ctx, "Edit", `{"file_path":"none.go","old_string":"a","new_string":"b"}`, root), "does not exist")
 }
 
-// Edit 的规则同 Claude Code: 原文要唯一 (或者 replace_all), 不能为空, 不能和新文本一样, 找不到就报错.
+// Edit 的规则同 Claude Code：原文要唯一（或者 replace_all），不能为空，不能和新文本一样，找不到就报错。
 func TestEditRules(t *testing.T) {
 	root := editRoot(t, map[string]string{"a.txt": "x = 1\ny = 1\n"})
 	ctx := context.Background()
@@ -98,7 +98,7 @@ func TestEditRules(t *testing.T) {
 	}
 }
 
-// Write 新建时记行数, 覆盖时记逐行改动.
+// Write 新建时记行数，覆盖时记逐行改动。
 func TestWriteCreatesOrRewrites(t *testing.T) {
 	root := editRoot(t, map[string]string{"old.txt": "one\ntwo\n"})
 	ctx := context.Background()
@@ -119,7 +119,7 @@ func TestWriteCreatesOrRewrites(t *testing.T) {
 	}
 }
 
-// 覆盖二进制文件时不生成逐行改动.
+// 覆盖二进制文件时不生成逐行改动。
 func TestWriteOverAnImage(t *testing.T) {
 	png := "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
 	root := editRoot(t, map[string]string{"a.png": png})
@@ -130,7 +130,7 @@ func TestWriteOverAnImage(t *testing.T) {
 	}
 }
 
-// diffOf 的改动按行号照做一遍就把 a 变成 b, 而且步数最少 (删加的行数 = 两边行数之和减去两倍的最长公共子序列).
+// diffOf 的改动按行号照做一遍就把 a 变成 b，而且步数最少（删加的行数 = 两边行数之和减去两倍的最长公共子序列）。
 func TestDiffIsMinimal(t *testing.T) {
 	rng := rand.New(rand.NewSource(7))
 	pick := func() []string {
@@ -203,7 +203,7 @@ func lcs(a, b []string) int {
 	return dp[0][0]
 }
 
-// 改动分段: 挨得近的 (中间没变的不超过 6 行) 并成一段, 远的分开; 每段前后各带 3 行, 行号从 1 起.
+// 改动分段：挨得近的（中间没变的不超过 6 行）并成一段，远的分开；每段前后各带 3 行，行号从 1 起。
 func TestHunksKeepThreeLinesOfContext(t *testing.T) {
 	var old []string
 	for i := 1; i <= 30; i++ {
@@ -211,8 +211,8 @@ func TestHunksKeepThreeLinesOfContext(t *testing.T) {
 	}
 	next := append([]string{}, old...)
 	next[4] = "X"  // 第 5 行
-	next[10] = "Y" // 第 11 行: 和第 5 行之间 5 行没变, 并成一段
-	next[25] = "Z" // 第 26 行: 另起一段
+	next[10] = "Y" // 第 11 行：和第 5 行之间 5 行没变，并成一段
+	next[25] = "Z" // 第 26 行：另起一段
 	c := diffOf("f", []byte(strings.Join(old, "\n")+"\n"), []byte(strings.Join(next, "\n")+"\n"), false)
 	if c.Added != 3 || c.Removed != 3 || len(c.Hunks) != 2 {
 		t.Fatalf("改动: %+v", c)
@@ -226,7 +226,7 @@ func TestHunksKeepThreeLinesOfContext(t *testing.T) {
 	}
 }
 
-// 只改了行尾 (CRLF 换成 LF) 的行照 git 的写法留着 \r, 删掉与加上的两行看得出不同.
+// 只改了行尾（CRLF 换成 LF）的行照 git 的写法留着 \r，删掉与加上的两行看得出不同。
 func TestLineEndingChangesAreVisible(t *testing.T) {
 	c := diffOf("f", []byte("a\r\nb\r\n"), []byte("a\nb\r\n"), false)
 	if c.Added != 1 || c.Removed != 1 || len(c.Hunks) != 1 || !reflect.DeepEqual(c.Hunks[0].Lines, []string{"-a\r", "+a", " b\r"}) {
@@ -234,7 +234,7 @@ func TestLineEndingChangesAreVisible(t *testing.T) {
 	}
 }
 
-// 一个文件里散落的很多处改动逐处对上, 加减的行数就是改了的行数.
+// 一个文件里散落的很多处改动逐处对上，加减的行数就是改了的行数。
 func TestScatteredChangesStayExact(t *testing.T) {
 	var old, next []string
 	for i := range 3000 {
@@ -251,7 +251,7 @@ func TestScatteredChangesStayExact(t *testing.T) {
 	}
 }
 
-// 改动太长时只记前面一部分, 行数仍是全部的.
+// 改动太长时只记前面一部分，行数仍是全部的。
 func TestLongChangesAreClipped(t *testing.T) {
 	old := strings.Repeat("a\n", maxDiffLines)
 	next := strings.Repeat("b\n", maxDiffLines)
@@ -265,7 +265,7 @@ func TestLongChangesAreClipped(t *testing.T) {
 	}
 }
 
-// Edit 的入参是平铺的 (file_path, old_string, new_string, replace_all).
+// Edit 的入参是平铺的（file_path、old_string、new_string、replace_all）。
 func TestEditSchemas(t *testing.T) {
 	reg := tool.NewRegistry()
 	if err := Register(reg); err != nil {

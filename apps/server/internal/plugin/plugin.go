@@ -1,4 +1,4 @@
-// Package plugin 实现内置插件 "ocellus", 向会话暴露 ocellus__* 业务工具集.
+// Package plugin 实现内置插件 "ocellus"，向会话暴露 ocellus__* 业务工具集。
 package plugin
 
 import (
@@ -25,7 +25,7 @@ import (
 
 type Deps struct {
 	*wiring.Services
-	// Motive 用于写工具返回前等待 Motive 投递; 为 nil 时跳过等待.
+	// Motive 用于写工具返回前等待 Motive 投递；为 nil 时跳过等待。
 	Motive MotiveWaiter
 }
 
@@ -35,18 +35,18 @@ type MotiveWaiter interface {
 
 type Plugin struct {
 	deps Deps
-	// reg 缓存最近一次 Register 传入的注册器, 用于查询会话所属团队与任务标签.
+	// reg 缓存最近一次 Register 传入的注册器，用于查询会话所属团队与任务标签。
 	reg atomic.Pointer[rt.Registrar]
 }
 
 func New(deps Deps) *Plugin { return &Plugin{deps: deps} }
 
-// hostGetAssets 为 ocellus__host_get 单次返回的资产数上限.
+// hostGetAssets 为 ocellus__host_get 单次返回的资产数上限。
 const hostGetAssets = 200
 
 func (p *Plugin) ID() string { return "ocellus" }
 
-// actor 构造当前会话发起人, 附带所属团队与任务派发标签.
+// actor 构造当前会话发起人，附带所属团队与任务派发标签。
 func (p *Plugin) actor(ctx context.Context, env rt.ToolEnv) journal.Actor {
 	sid := env.SessionID()
 	var team int64
@@ -59,7 +59,7 @@ func (p *Plugin) actor(ctx context.Context, env rt.ToolEnv) journal.Actor {
 	return journal.Session(sid, team, label)
 }
 
-// settle 在写工具返回前等待本组织 Motive 投递完成 (至多 hook.MotiveWait), 超时不报错.
+// settle 在写工具返回前等待本组织 Motive 投递完成（至多 hook.MotiveWait），超时不报错。
 func (p *Plugin) settle(ctx context.Context, orgID int64) {
 	if p.deps.Motive != nil {
 		p.deps.Motive.AwaitMotive(ctx, orgID, hook.MotiveWait)
@@ -74,7 +74,7 @@ func jsonResult(v any) rt.ToolResult {
 	return rt.TextResult(string(b))
 }
 
-// keptOut 为入组织闸门拒绝原因的统一表述, 与 plugins/motive/prompts/execution-contract.md 保持一致.
+// keptOut 为入组织闸门拒绝原因的统一表述，与 plugins/motive/prompts/execution-contract.md 保持一致。
 const keptOut = "an exclusion rule, another organization's network, a network without an owner or the local network of a host outside the organization"
 
 const skippedNote = "References under skipped were not linked: host.notMember is an asset or host ID that is not in this organization (an ID never adds a host; give its address instead); otherwise " + keptOut + " keeps them out of the organization (reason excluded, network.foreign, network.ownerless or network.hostNotMember, in that order). The record itself is saved."
@@ -308,7 +308,7 @@ func (findingCreateIn) RefineSchema(s *jsonschema.Schema) {
 	s.Properties["category"].Enum = enumAny(finding.Categories)
 }
 
-// sessionStatuses 限制会话仅能将 draft 漏洞转为 confirmed 或 false_positive.
+// sessionStatuses 限制会话仅能将 draft 漏洞转为 confirmed 或 false_positive。
 var sessionStatuses = []string{"confirmed", "false_positive"}
 
 type findingUpdateIn struct {
@@ -869,7 +869,7 @@ func (p *Plugin) findingUpdateTool() rt.ToolDef {
 	})
 }
 
-// hostRegisterTool 入参即 survey.RegisterItem, 其 schema 同时作为侦察表单项 (见 reconRole).
+// hostRegisterTool 入参即 survey.RegisterItem，其 schema 同时作为侦察表单项（见 reconRole）。
 func (p *Plugin) hostRegisterTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
 		Description: "Register a host (one IP, domain or URL) into the current organization. Ocellus then surveys a newly registered host and records the services it finds as assets on it. A host already registered in the organization stays unchanged; a target an exclusion rule matches is refused, except that a rule stopping only surveys lets the host in without surveying it. The result states the assets known on the host now.",
@@ -897,7 +897,7 @@ func (p *Plugin) hostRegisterTool() rt.ToolDef {
 	})
 }
 
-// hostKey 将节点引用 ocellus:host:<id> 解析为主机键; 组织不可见的主机按不存在处理, 不回显外组织主机键.
+// hostKey 将节点引用 ocellus:host:<id> 解析为主机键；组织不可见的主机按不存在处理，不回显外组织主机键。
 func (p *Plugin) hostKey(ctx context.Context, orgID int64, raw string) (string, error) {
 	s := strings.TrimSpace(raw)
 	rest, ok := strings.CutPrefix(s, "ocellus:host:")

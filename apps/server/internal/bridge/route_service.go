@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/nodeapi"
 )
 
-// PlanResource 计算资源 resourceID 当前的确定性选路计划; bridgeID > 0 时限定使用该网桥.
+// PlanResource 计算资源 resourceID 当前的确定性选路计划；bridgeID > 0 时限定使用该网桥。
 func (s *Service) PlanResource(ctx context.Context, resourceID, bridgeID int64) (Plan, error) {
 	f := s.planFacts(ctx)
 	res, ok, err := f.resource(resourceID)
@@ -23,12 +23,12 @@ func (s *Service) PlanResource(ctx context.Context, resourceID, bridgeID int64) 
 	return planResource(f, res, bridgeID)
 }
 
-// PlanNetwork 计算组织 orgID 测绘任务到达平面 networkID 的选路计划.
+// PlanNetwork 计算组织 orgID 测绘任务到达平面 networkID 的选路计划。
 func (s *Service) PlanNetwork(ctx context.Context, orgID, networkID int64) (Plan, error) {
 	return planNetwork(s.planFacts(ctx), orgID, networkID)
 }
 
-// PlanNetworks 批量计算多个目标平面的测绘选路计划 (共享同一次事实缓存).
+// PlanNetworks 批量计算多个目标平面的测绘选路计划（共享同一次事实缓存）。
 func (s *Service) PlanNetworks(ctx context.Context, targets []NetworkTarget) (map[int64]Plan, error) {
 	f := s.planFacts(ctx)
 	out := make(map[int64]Plan, len(targets))
@@ -47,8 +47,8 @@ type NetworkTarget struct {
 	NetworkID      int64
 }
 
-// AssembleRoute 在节点领取时将未脱敏点链 (如 Plan.Raw) 装配为跳板指令并读取 SSH 明文凭据.
-// 首跳为节点时须与 executor 一致, 下发其后的后缀跳板.
+// AssembleRoute 在节点领取时将未脱敏点链（如 Plan.Raw）装配为跳板指令并读取 SSH 明文凭据。
+// 首跳为节点时须与 executor 一致，下发其后的后缀跳板。
 func (s *Service) AssembleRoute(ctx context.Context, executor int64, route []Hop, targetNetID int64, targetNetKey string) ([]nodeapi.Hop, error) {
 	suffix := route
 	if len(route) > 0 && route[0].Kind == HopNode {
@@ -98,7 +98,7 @@ func (s *Service) AssembleRoute(ctx context.Context, executor int64, route []Hop
 	return hops, nil
 }
 
-// BridgeState 返回网桥当前代次与启用状态; 已删除或不存在时 found 为 false.
+// BridgeState 返回网桥当前代次与启用状态；已删除或不存在时 found 为 false。
 func (s *Service) BridgeState(ctx context.Context, id int64) (generation int64, enabled, found bool, err error) {
 	b, err := s.store.GetRaw(ctx, id)
 	if errors.As(err, new(NotFoundError)) {

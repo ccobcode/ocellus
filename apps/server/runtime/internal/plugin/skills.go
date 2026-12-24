@@ -10,10 +10,10 @@ import (
 	"strings"
 )
 
-// 插件 Skill 暂存于运行时目录 SkillsDir (<root>/<id>/skills/), 供沙箱只读挂载并随重载原子替换.
+// 插件 Skill 暂存于运行时目录 SkillsDir（<root>/<id>/skills/），供沙箱只读挂载并随重载原子替换。
 
-// stageSkills 将插件目录 dir 下声明的 Skill 目录 rel 经临时目录原子拷贝至 root/<id>/skills 并返回 root/<id>;
-// 上一份暂存改名为 .old-* 留待提交后的 pruneSkills 清理, restore 在新实例未能接管时换回上一份.
+// stageSkills 将插件目录 dir 下声明的 Skill 目录 rel 经临时目录原子拷贝至 root/<id>/skills 并返回 root/<id>；
+// 上一份暂存改名为 .old-* 留待提交后的 pruneSkills 清理，restore 在新实例未能接管时换回上一份。
 func stageSkills(root, id, dir, rel string) (dest string, restore func(), err error) {
 	if root == "" {
 		return "", nil, errors.New("the host has no directory to stage plugin skills in")
@@ -70,8 +70,8 @@ func stageSkills(root, id, dir, rel string) (dest string, restore func(), err er
 	return dest, restore, nil
 }
 
-// copySkillTree 递归拷贝目录与普通文件 (保留权限并解引用符号链接以适配沙箱只读挂载), 跳过断链, 循环链接
-// 与解析后越出插件目录 base 的链接 (暂存目录只读挂进沙箱, 不得带出宿主文件).
+// copySkillTree 递归拷贝目录与普通文件（保留权限并解引用符号链接以适配沙箱只读挂载），跳过断链，循环链接
+// 与解析后越出插件目录 base 的链接（暂存目录只读挂进沙箱，不得带出宿主文件）。
 func copySkillTree(base, src, dst string, open map[string]bool) error {
 	real, err := filepath.EvalSymlinks(src)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -134,7 +134,7 @@ func copyFile(src, dst string, perm fs.FileMode) error {
 	return err
 }
 
-// pruneSkills 持 reloadMu 清理 SkillsRoot 中不属于当前存活插件的残留目录.
+// pruneSkills 持 reloadMu 清理 SkillsRoot 中不属于当前存活插件的残留目录。
 func (h *Manager) pruneSkills(units []*unit) {
 	root := h.cfg.SkillsRoot
 	if root == "" {

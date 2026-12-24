@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 向插件宿主重导出的 Agent 类型与函数门面 (插件宿主仅依赖本包, 由 runtime/internal/arch 的 TestPluginLayering 守卫).
+// 向插件宿主重导出的 Agent 类型与函数门面（插件宿主仅依赖本包，由 runtime/internal/arch 的 TestPluginLayering 守卫）。
 
 type (
 	Role         = role.Role

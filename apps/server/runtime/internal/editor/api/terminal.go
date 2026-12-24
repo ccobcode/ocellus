@@ -14,16 +14,16 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// terminalProtocol 为终端 WebSocket 子协议, 握手沿用外层路由鉴权.
+// terminalProtocol 为终端 WebSocket 子协议，握手沿用外层路由鉴权。
 const terminalProtocol = "ocellus.terminal"
 
-// terminal 提供工作空间交互终端 WebSocket (二进制帧下发输出, 文本帧接收 input/resize); shell 退出以 1000 关闭并附退出码.
+// terminal 提供工作空间交互终端 WebSocket（二进制帧下发输出、文本帧接收 input/resize）；shell 退出以 1000 关闭并附退出码。
 func (h *Handler) terminal(w http.ResponseWriter, r *http.Request) {
 	id, valid := h.workspaceID(w, r)
 	if !valid {
 		return
 	}
-	// 跨站 WebSocket 劫持由外层路由按 Sec-Fetch-Site 拒绝 (auth.crossSite), 会话 Cookie 带 SameSite=Lax.
+	// 跨站 WebSocket 劫持由外层路由按 Sec-Fetch-Site 拒绝（auth.crossSite），会话 Cookie 带 SameSite=Lax。
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{terminalProtocol}, InsecureSkipVerify: true})
 	if err != nil {
 		return
@@ -47,7 +47,7 @@ func (h *Handler) terminal(w http.ResponseWriter, r *http.Request) {
 	}
 	term, err := h.openTerminal(ctx, id, size("cols", 80, 1000), size("rows", 24, 500))
 	if err != nil {
-		// WebSocket 关闭原因上限 123 字节, 截断至 120 字节并清理无效 UTF-8.
+		// WebSocket 关闭原因上限 123 字节，截断至 120 字节并清理无效 UTF-8。
 		reason := err.Error()
 		_ = conn.Close(websocket.StatusInternalError, strings.ToValidUTF8(reason[:min(len(reason), 120)], ""))
 		return

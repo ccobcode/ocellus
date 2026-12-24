@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// 工作空间目录头一次建出来时补齐全部子目录与空的记忆索引, 没选目录时另有工作目录 files/ 与它的 .gitignore; 再来一次不动已有的文件,
-// 只补删掉的目录.
+// 工作空间目录头一次建出来时补齐全部子目录与空的记忆索引，没选目录时另有工作目录 files/ 与它的 .gitignore；再来一次不动已有的文件，
+// 只补删掉的目录。
 func TestEnsureLayoutBuildsTheWorkspaceDirectoryAndKeepsExistingFiles(t *testing.T) {
 	for _, managed := range []bool{false, true} {
 		dir := filepath.Join(t.TempDir(), "workspaces", "9")
@@ -55,7 +55,7 @@ func TestEnsureLayoutBuildsTheWorkspaceDirectoryAndKeepsExistingFiles(t *testing
 	}
 }
 
-// 子目录是指向别处的符号链接时不顺着它往外建.
+// 子目录是指向别处的符号链接时不顺着它往外建。
 func TestEnsureLayoutDoesNotFollowSymlinksOutOfTheWorkspaceDirectory(t *testing.T) {
 	dir, outside := t.TempDir(), t.TempDir()
 	if err := os.Symlink(outside, filepath.Join(dir, Memory)); err != nil {

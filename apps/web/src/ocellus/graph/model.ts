@@ -1,4 +1,4 @@
-// 资产拓扑 Graph 的纯函数视图模型: 引擎配置, 可达树布局, 取景框与高亮.
+// 资产拓扑 Graph 的纯函数视图模型：引擎配置，可达树布局，取景框与高亮。
 import type { GraphConfig, GraphLink, GraphNode, GraphView } from "@ocellus/design";
 import type {
     AssetGraphKind,
@@ -16,7 +16,7 @@ import type {
     TopologyView,
 } from "@/ocellus/lib/client";
 
-/** 图例与筛选的节点种类 (按入口到目标的拓扑顺序). */
+/** 图例与筛选的节点种类（按入口到目标的拓扑顺序）。 */
 export const GRAPH_KINDS: readonly Exclude<AssetGraphKind, "all" | "organization">[] = [
     "node",
     "bridge",
@@ -29,17 +29,17 @@ export const GRAPH_KINDS: readonly Exclude<AssetGraphKind, "all" | "organization
 
 const RING = "ring:";
 
-/** 布局参考缩放 (世界单位到屏幕像素); 缩放低于 LABEL_SCALE 时隐藏文字签. */
+/** 布局参考缩放（世界单位到屏幕像素）；缩放低于 LABEL_SCALE 时隐藏文字签。 */
 export const READABLE_SCALE = 0.5;
 const LABEL_SCALE = 0.4;
-/** 布局间距 (世界单位). */
+/** 布局间距（世界单位）。 */
 export const ROW = 60;
 const COLUMN_ROOM = 140;
 const ELBOW_BACK = 70;
 const FAMILY_GAP = 24;
 const SECTION_GAP = 2 * ROW;
 
-/** 资产拓扑与主机派生共用的平面图引擎配置. */
+/** 资产拓扑与主机派生共用的平面图引擎配置。 */
 export function assetGraphConfig(text: GraphConfig["text"]): GraphConfig {
     return {
         planar: true,
@@ -129,7 +129,7 @@ export function lookOf(item: {
     }
 }
 
-/** 估算节点文字签的世界宽度 (上限 220px). */
+/** 估算节点文字签的世界宽度（上限 220px）。 */
 export function labelWidth(title: string, badge?: string) {
     let px = 12;
     for (const ch of title) px += (ch.codePointAt(0) ?? 0) > 0x2e80 ? 11 : 6.6;
@@ -180,9 +180,9 @@ export interface TopologyLabels {
 }
 
 export interface TopologyExtra {
-    /** 原地展开已拉取的节点页 (按 ringKeyOf 索引). */
+    /** 原地展开已拉取的节点页（按 ringKeyOf 索引）。 */
     pages: ReadonlyMap<string, readonly AssetGraphNode[]>;
-    /** 已全部展开的分组键 (隐藏圆环). */
+    /** 已全部展开的分组键（隐藏圆环）。 */
     done: ReadonlySet<string>;
 }
 
@@ -200,7 +200,7 @@ export interface TopologyScene {
     };
 }
 
-/** 有地址但尚未归属网络平面的资源视为待定位 (无地址凭据除外). */
+/** 有地址但尚未归属网络平面的资源视为待定位（无地址凭据除外）。 */
 export const unlocatedResource = (r: Pick<TopologyResource, "network_id" | "address">) =>
     r.network_id == null && Boolean(r.address);
 
@@ -236,8 +236,8 @@ const RANK: Record<string, number> = {
 };
 
 /**
- * 将拓扑快照编排为自左向右的可达树: 入口节点为根, 不可达平面与待定位资源置入底部警示区.
- * 实线仅表示拓扑归属与可达路线 (派生血缘由 highlightTopology 按需绘制虚线), 隐藏种类自动跳过并桥接上级.
+ * 将拓扑快照编排为自左向右的可达树：入口节点为根，不可达平面与待定位资源置入底部警示区。
+ * 实线仅表示拓扑归属与可达路线（派生血缘由 highlightTopology 按需绘制虚线），隐藏种类自动跳过并桥接上级。
  */
 export function topologyScene(
     topology: TopologyView,
@@ -250,7 +250,7 @@ export function topologyScene(
     const resByID = new Map(topology.resources.map((r) => [r.id, r]));
     const assetByID = new Map(topology.assets.map((a) => [a.id, a]));
 
-    // 合并原地展开的邻居页.
+    // 合并原地展开的邻居页。
     for (const [ring, list] of extra?.pages ?? []) {
         const [owner, rest] = ring.slice(RING.length).split(">");
         const [ownerKind, ownerIDText] = owner.split(":");
@@ -289,7 +289,7 @@ export function topologyScene(
         }
     }
 
-    // 1. 收集候选节点与上级.
+    // 1. 收集候选节点与上级。
     interface Slot {
         key: string;
         kind: AssetGraphKind | "group";
@@ -472,7 +472,7 @@ export function topologyScene(
         );
     }
 
-    // 2. 为未完整展示的邻居组生成 "+N" 圆环.
+    // 2. 为未完整展示的邻居组生成 "+N" 圆环。
     const rings = new Map<string, ExpandableGroup>();
     const count = <T>(list: Iterable<T>, of: (x: T) => Iterable<number>) => {
         const out = new Map<number, number>();
@@ -521,7 +521,7 @@ export function topologyScene(
         });
     }
 
-    // 3. 确定树父节点并防御性破环.
+    // 3. 确定树父节点并防御性破环。
     const treeParent = new Map<string, string>();
     for (const s of slots.values()) {
         const p = s.parents.find((k) => k !== s.key && slots.has(k));
@@ -537,7 +537,7 @@ export function topologyScene(
             seen.add(p);
         }
     }
-    // 过滤隐藏种类并将可见子节点桥接至最近可见上级.
+    // 过滤隐藏种类并将可见子节点桥接至最近可见上级。
     const shown = (s: Slot): boolean =>
         s.kind === "group"
             ? kinds.has(rings.get(s.key)?.kind ?? "all") &&
@@ -551,7 +551,7 @@ export function topologyScene(
         if (p) parentOf.set(key, p);
     }
 
-    // 4. 排序子节点与根节点 (可达子树在前, 警示区在后).
+    // 4. 排序子节点与根节点（可达子树在前，警示区在后）。
     const order = (a: string, b: string) => {
         const sa = slots.get(a) as Slot;
         const sb = slots.get(b) as Slot;
@@ -568,7 +568,7 @@ export function topologyScene(
     const isolatedRoot = (key: string) => (slots.get(key) as Slot).isolated;
     roots.sort((a, b) => Number(isolatedRoot(a)) - Number(isolatedRoot(b)) || order(a, b));
 
-    // 5. 按代计算列坐标.
+    // 5. 按代计算列坐标。
     const depthOf = new Map<string, number>();
     const isolatedOf = new Map<string, boolean>();
     const walk = (key: string, depth: number, isolated: boolean) => {
@@ -585,7 +585,7 @@ export function topologyScene(
     const columnX: number[] = [0];
     for (let d = 1; d < widest.length; d++) columnX[d] = columnX[d - 1] + widest[d - 1] + COLUMN_ROOM;
 
-    // 6. 自上而下排布叶子并居中父节点.
+    // 6. 自上而下排布叶子并居中父节点。
     const y = new Map<string, number>();
     let cursor = 0;
     const bushy = (key: string) => (childrenOf.get(key)?.length ?? 0) > 0;
@@ -610,7 +610,7 @@ export function topologyScene(
         place(root);
     });
 
-    // 7. 生成场景节点与折线.
+    // 7. 生成场景节点与折线。
     const nodes: GraphNode[] = [];
     const links: GraphLink[] = [];
     let [minX, minY, maxX, maxY] = [0, 0, 0, 0];
@@ -653,7 +653,7 @@ export function topologyScene(
     };
 }
 
-/** 按 READABLE_SCALE 计算可读视口范围: 全图放得下时居中, 否则从左上对齐. */
+/** 按 READABLE_SCALE 计算可读视口范围：全图放得下时居中，否则从左上对齐。 */
 export function readableBox(
     bounds: { minX: number; minY: number; maxX: number; maxY: number },
     visible: { w: number; h: number },
@@ -667,7 +667,7 @@ export function readableBox(
     return { minX, minY, maxX, maxY };
 }
 
-/** 计算选中节点的高亮集合 (树来路, 直接下级, 相关路线与派生血缘虚线 refs). */
+/** 计算选中节点的高亮集合（树来路，直接下级，相关路线与派生血缘虚线 refs）。 */
 export function highlightTopology(
     scene: TopologyScene,
     selectedKey: string | null,

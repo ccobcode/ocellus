@@ -2,8 +2,8 @@ package workspace
 
 import "github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 
-// reportingFS 包装 fsx.FS, 在写, 新建, 移动, 删除与改写成功后触发变更回调;
-// 写入口均经 Reach/ReachLink 取落点再写其 Root, 故落点的 Root 同样包装.
+// reportingFS 包装 fsx.FS，在写，新建，移动，删除与改写成功后触发变更回调；
+// 写入口均经 Reach/ReachLink 取落点再写其 Root，故落点的 Root 同样包装。
 type reportingFS struct {
 	fsx.FS
 	changed func()

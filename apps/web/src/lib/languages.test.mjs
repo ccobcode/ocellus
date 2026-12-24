@@ -1,4 +1,4 @@
-// 语言的认法 (languages.ts, CodeMirror 的 language-data): node --test 直接跑.
+// 语言的认法（languages.ts、CodeMirror 的 language-data）：node --test 直接跑。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { languageNamed, languageOfFile } from "./languages.ts";

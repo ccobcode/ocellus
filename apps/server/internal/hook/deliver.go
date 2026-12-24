@@ -1,4 +1,4 @@
-// Package hook 是流水 (internal/journal) 的订阅者宿主: 事务提交后在进程内广播控制台事实, 并为 Motive 与各领域反应独立运行持久投递协程.
+// Package hook 是流水（internal/journal）的订阅者宿主：事务提交后在进程内广播控制台事实，并为 Motive 与各领域反应独立运行持久投递协程。
 package hook
 
 import (
@@ -16,14 +16,14 @@ import (
 const SubscriberMotive = "motive"
 
 const (
-	// scanEvery 是兜底扫描间隔, 用于捕获跨进程写入与漏唤醒.
+	// scanEvery 是兜底扫描间隔，用于捕获跨进程写入与漏唤醒。
 	scanEvery = 2 * time.Second
-	// callTimeout 是单次投递超时上限.
+	// callTimeout 是单次投递超时上限。
 	callTimeout = 60 * time.Second
 	maxBackoff  = 5 * time.Minute
 )
 
-// Deliverer 实现 journal.Bus 并管理持久订阅者的后台投递协程.
+// Deliverer 实现 journal.Bus 并管理持久订阅者的后台投递协程。
 type Deliverer struct {
 	queue     *journal.Queue
 	changes   *rt.ChangesHub
@@ -35,10 +35,10 @@ type Deliverer struct {
 	batch       int
 	backoff     func(attempts int) time.Duration
 	resyncRetry time.Duration
-	pinged      time.Time // 最近一次探测 Motive 恢复的时间 (仅 Motive 投递协程读写)
+	pinged      time.Time // 最近一次探测 Motive 恢复的时间（仅 Motive 投递协程读写）
 
 	running atomic.Bool
-	absent  atomic.Bool // 最近一次投递确认 Motive 不可用, 探测恢复后清除
+	absent  atomic.Bool // 最近一次投递确认 Motive 不可用，探测恢复后清除
 	mu      sync.Mutex
 	waiters map[*waiter]struct{}
 }
@@ -69,7 +69,7 @@ func newDeliverer(queue *journal.Queue, changes *rt.ChangesHub, motive string, r
 	return d
 }
 
-// Routes 返回 Motive 与全部领域反应的流水订阅路由, 供服务端与 CLI 共用.
+// Routes 返回 Motive 与全部领域反应的流水订阅路由，供服务端与 CLI 共用。
 func Routes(audience MotiveAudience) []journal.Route {
 	return routes(SubscriberMotive, reactions, audience)
 }
@@ -82,7 +82,7 @@ func routes(motive string, rs []Reaction, audience MotiveAudience) []journal.Rou
 	return out
 }
 
-// Committed 广播控制台事实并异步唤醒对应订阅者.
+// Committed 广播控制台事实并异步唤醒对应订阅者。
 func (d *Deliverer) Committed(entries []journal.Committed) {
 	d.publish(entries)
 	for _, c := range entries {
@@ -97,7 +97,7 @@ func (d *Deliverer) Committed(entries []journal.Committed) {
 	}
 }
 
-// Run 为每个持久订阅者启动投递协程直至 ctx 结束; motive 为 nil 时跳过 Motive 消费.
+// Run 为每个持久订阅者启动投递协程直至 ctx 结束；motive 为 nil 时跳过 Motive 消费。
 func (d *Deliverer) Run(ctx context.Context, motive MotiveSync, deps ReactionDeps) {
 	var wg sync.WaitGroup
 	if motive != nil {
@@ -113,7 +113,7 @@ func (d *Deliverer) Run(ctx context.Context, motive MotiveSync, deps ReactionDep
 	d.running.Store(false)
 }
 
-// loop 驱动单个订阅者的消费循环: 启动即扫一轮, 收到唤醒或到期后再扫, 满批则连续消费.
+// loop 驱动单个订阅者的消费循环：启动即扫一轮，收到唤醒或到期后再扫，满批则连续消费。
 func (d *Deliverer) loop(ctx context.Context, subscriber string, pass func(context.Context) bool) {
 	wake := d.wake[subscriber]
 	t := time.NewTimer(0)

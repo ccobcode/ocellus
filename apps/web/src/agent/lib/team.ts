@@ -10,7 +10,7 @@ export interface TeamFunction {
     id: string;
     label: string;
     hint: string;
-    /** 每个团队至少需有一位专家担任此职能. */
+    /** 每个团队至少需有一位专家担任此职能。 */
     required?: boolean;
 }
 
@@ -23,7 +23,7 @@ export interface TeamRole {
     prompt?: string;
 }
 
-/** planner 推送模板 (仅开发者模式); 空 text 回退 default, 提交时服务端仅取 kind 与 text. */
+/** planner 推送模板（仅开发者模式）；空 text 回退 default，提交时服务端仅取 kind 与 text。 */
 export interface PlannerText {
     kind: string;
     hint: string;
@@ -90,7 +90,7 @@ export const teamsOf = (automator: string): Refetch => [
     `${AGENT}/workspaces/*/teams`,
 ];
 
-/** 提交团队模板变更; 落盘成功但宿主重载失败 (refresh_error) 时告警提示. */
+/** 提交团队模板变更；落盘成功但宿主重载失败（refresh_error）时告警提示。 */
 async function sendTemplate(
     automator: string,
     path: string,

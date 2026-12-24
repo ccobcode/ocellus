@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// 会话搜索: 列表的 q 去掉首尾空白, 至多 200 个字; 摘录截出命中处 (不区分大小写), 前面留一点上文, 截掉的一侧写省略号, 换行压成空格.
+// 会话搜索：列表的 q 去掉首尾空白，至多 200 个字；摘录截出命中处（不区分大小写），前面留一点上文，截掉的一侧写省略号，换行压成空格。
 func TestSessionSearchQueryAndSnippet(t *testing.T) {
 	query := func(q string) *httpx.Params {
 		return httpx.Query(httptest.NewRequest("GET", "/sessions?"+url.Values{"q": {q}}.Encode(), nil))

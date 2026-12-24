@@ -17,7 +17,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// 设置页的默认值就是 harness 与模型适配器自己的默认值, 原样换得回去; 默认值本身合规.
+// 设置页的默认值就是 harness 与模型适配器自己的默认值，原样换得回去；默认值本身合规。
 func TestDefaultSettingsAreTheRuntimeDefaults(t *testing.T) {
 	s := DefaultSettings()
 	if err := validateSettings(s); err != nil {
@@ -55,7 +55,7 @@ func TestMaxTurnsSettingsAcceptOnlyMinusOneAsUnlimited(t *testing.T) {
 	}
 }
 
-// 执行模式只接受 docker 与 local; docker 模式下镜像不能空, docker socket 留空时由沙箱现找.
+// 执行模式只接受 docker 与 local；docker 模式下镜像不能空，docker socket 留空时由沙箱现找。
 func TestSandboxModeAndImageValidation(t *testing.T) {
 	for _, tc := range []struct {
 		name                string
@@ -76,7 +76,7 @@ func TestSandboxModeAndImageValidation(t *testing.T) {
 	}
 }
 
-// 不合规的设置一次报出全部问题.
+// 不合规的设置一次报出全部问题。
 func TestInvalidSettingsReportEveryProblem(t *testing.T) {
 	s := DefaultSettings()
 	s.Session.RoundTimeout = s.Session.RoundTimeoutMax + 1
@@ -94,7 +94,7 @@ func TestInvalidSettingsReportEveryProblem(t *testing.T) {
 	}
 }
 
-// 第一次启动写入默认值; 改了立即生效, 重启后读回来的是改后的值; fn 报错或不合规时不落库, 也不生效.
+// 第一次启动写入默认值；改了立即生效，重启后读回来的是改后的值；fn 报错或不合规时不落库，也不生效。
 func TestSavedSettingsTakeEffectAndSurviveARestart(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -103,7 +103,7 @@ func TestSavedSettingsTakeEffectAndSurviveARestart(t *testing.T) {
 		t.Fatalf("第一次启动是默认值: %+v", cur)
 	}
 	if err := m.UpdateSettings(ctx, func(s *config.Settings) error {
-		s.Session.MaxTurns, s.Session.MaxTurnsMax = 5, 7 // BaseRole 没声明轮次, 用默认值
+		s.Session.MaxTurns, s.Session.MaxTurnsMax = 5, 7 // BaseRole 没声明轮次，用默认值
 		s.Model.MaxRetries = 0
 		s.Sandbox.Env = "PROXY_URL=http://gw:1"
 		s.Assistant.Name = "Sentinel"
@@ -150,7 +150,7 @@ func TestSavedSettingsTakeEffectAndSurviveARestart(t *testing.T) {
 	}
 }
 
-// 模型优先级是切片: 校验失败的更新 (与控制台一样把 JSON 合并进副本) 不能经共用的底层数组改坏现行设置.
+// 模型优先级是切片：校验失败的更新（与控制台一样把 JSON 合并进副本）不能经共用的底层数组改坏现行设置。
 func TestRejectedUpdateLeavesPriorityIntact(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -174,7 +174,7 @@ func TestRejectedUpdateLeavesPriorityIntact(t *testing.T) {
 	}
 }
 
-// 库里的设置有不认识的字段时照常读出: 不认识的忽略, 认识的取库里的值, 缺的用默认值.
+// 库里的设置有不认识的字段时照常读出：不认识的忽略，认识的取库里的值，缺的用默认值。
 func TestStoredSettingsIgnoreUnknownFields(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -195,7 +195,7 @@ func TestStoredSettingsIgnoreUnknownFields(t *testing.T) {
 	}
 }
 
-// 工作空间自己的一份环境变量只给这个工作空间, 不与设置页的合并, 空的也算 (工作空间不带变量); 改回跟随就用设置页的. 写错的不落库, 重启后读回来.
+// 工作空间自己的一份环境变量只给这个工作空间，不与设置页的合并，空的也算（工作空间不带变量）；改回跟随就用设置页的。写错的不落库，重启后读回来。
 func TestWorkspaceEnvOverridesTheSettingsForThatWorkspaceOnly(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -251,7 +251,7 @@ func TestWorkspaceEnvOverridesTheSettingsForThatWorkspaceOnly(t *testing.T) {
 	}
 }
 
-// 控制台的接口: 读到工作空间的一份与设置页的一份 (打开开关时回填用); 写错的 400 不落库; null 改回跟随; 工作空间不存在 404.
+// 控制台的接口：读到工作空间的一份与设置页的一份（打开开关时回填用）；写错的 400 不落库；null 改回跟随；工作空间不存在 404。
 func TestWorkspaceEnvEndpoints(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -297,8 +297,8 @@ func TestWorkspaceEnvEndpoints(t *testing.T) {
 	}
 }
 
-// 工作空间的执行环境覆盖与须知: 跟着环境覆盖整份存取 (PUT 没传的项算 null), 重启后读回;
-// 三项都 null 时删掉整行, 回到完全跟随.
+// 工作空间的执行环境覆盖与须知：跟着环境覆盖整份存取（PUT 没传的项算 null），重启后读回；
+// 三项都 null 时删掉整行，回到完全跟随。
 func TestWorkspaceEnvironmentKeepsTheNote(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -358,8 +358,8 @@ func TestWorkspaceEnvironmentKeepsTheNote(t *testing.T) {
 	}
 }
 
-// PATCH /settings 只改请求体里给的项: 别的项与偏好不动 (请求体里的 chosen 与 language 不认); 写错或不合规时 400,
-// 现行设置与库里的都不变.
+// PATCH /settings 只改请求体里给的项：别的项与偏好不动（请求体里的 chosen 与 language 不认）；写错或不合规时 400，
+// 现行设置与库里的都不变。
 func TestPatchingSettingsChangesOnlyTheGivenFields(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -403,7 +403,7 @@ func TestPatchingSettingsChangesOnlyTheGivenFields(t *testing.T) {
 	}
 }
 
-// 模型优先级在 settings.model.priority: 只发它不动 model 组的其他项, 反过来改别的项也不动它; 空数组清空; 响应里它始终是数组.
+// 模型优先级在 settings.model.priority：只发它不动 model 组的其他项，反过来改别的项也不动它；空数组清空；响应里它始终是数组。
 func TestPatchingPriorityLeavesTheRestOfTheModelGroup(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -453,7 +453,7 @@ func TestPatchingPriorityLeavesTheRestOfTheModelGroup(t *testing.T) {
 	}
 }
 
-// 同时改运行设置的不同项, 记模型的选择与回复语言: 各自改的都留在现行设置与库里, 谁也不把别人的改动盖回去.
+// 同时改运行设置的不同项，记模型的选择与回复语言：各自改的都留在现行设置与库里，谁也不把别人的改动盖回去。
 func TestConcurrentChangesToSettingsAndPreferencesAllPersist(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()

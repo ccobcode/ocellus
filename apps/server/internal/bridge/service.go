@@ -29,7 +29,7 @@ type NodeState struct {
 	Online    bool
 }
 
-// ResourceInfo 为选路与跳板校验使用的资源元数据 (不含明文口令).
+// ResourceInfo 为选路与跳板校验使用的资源元数据（不含明文口令）。
 type ResourceInfo struct {
 	ID             int64
 	OrganizationID int64
@@ -43,7 +43,7 @@ type ResourceInfo struct {
 	Label          string
 }
 
-// Directory 批量读取跨领域元数据 (不含密钥); UsableNetworks 定义作用域可用网络平面的唯一谓词 (组织 0 仅含公网).
+// Directory 批量读取跨领域元数据（不含密钥）；UsableNetworks 定义作用域可用网络平面的唯一谓词（组织 0 仅含公网）。
 type Directory interface {
 	Networks(ctx context.Context, ids []int64) (map[int64]NetworkInfo, error)
 	UsableNetworks(ctx context.Context, orgID int64, ids []int64) (map[int64]bool, error)
@@ -52,15 +52,15 @@ type Directory interface {
 	HostPlanes(ctx context.Context, hostIDs []int64) (map[int64][]int64, error)
 }
 
-// Topology 提供选路所需的跨领域只读拓扑 (不含密钥).
+// Topology 提供选路所需的跨领域只读拓扑（不含密钥）。
 type Topology interface {
 	Hosts(ctx context.Context, ids []int64) (map[int64]HostInfo, error)
 	HostInNetwork(ctx context.Context, networkID int64, addr string) (*HostInfo, error)
-	// HostsByAddress 返回公网与组织私网中匹配 addr 的主机, 公网在前.
+	// HostsByAddress 返回公网与组织私网中匹配 addr 的主机，公网在前。
 	HostsByAddress(ctx context.Context, orgID int64, addr string) ([]HostInfo, error)
 	VisibleNetworks(ctx context.Context, orgID int64) ([]NetworkInfo, error)
 	AllNodes(ctx context.Context) (map[int64]NodeState, error)
-	// SSHLogins 返回组织全部有效 SSH 资源 (不分页), 按编号升序.
+	// SSHLogins 返回组织全部有效 SSH 资源（不分页），按编号升序。
 	SSHLogins(ctx context.Context, orgID int64) ([]ResourceInfo, error)
 }
 
@@ -68,7 +68,7 @@ type Exclusions interface {
 	MatchExclusion(ctx context.Context, organizationID int64, action, target string) (*rule.Exclusion, error)
 }
 
-// Facts 在反向隧道状态变化时推送进程内控制台通知.
+// Facts 在反向隧道状态变化时推送进程内控制台通知。
 type Facts interface {
 	BridgesChanged(organizationID int64)
 }
@@ -80,7 +80,7 @@ type Ports struct {
 	Facts      Facts
 }
 
-// Service 管理网桥与单资源覆盖路由的读写, 事务流水记录及进程内路由缓存, 连接池与网关连接回收.
+// Service 管理网桥与单资源覆盖路由的读写，事务流水记录及进程内路由缓存，连接池与网关连接回收。
 type Service struct {
 	*state
 	journal     *journal.Writer
@@ -89,13 +89,13 @@ type Service struct {
 	exclusions  Exclusions
 	facts       Facts
 	gatewayAddr string
-	// AllowLoopbackExit 仅用于测试放行直连回环目标.
+	// AllowLoopbackExit 仅用于测试放行直连回环目标。
 	AllowLoopbackExit bool
 
 	listening atomic.Bool
 }
 
-// NewService 构造网桥服务并初始化节点反向隧道枢纽; gatewayAddr 为空时关闭外部网关监听.
+// NewService 构造网桥服务并初始化节点反向隧道枢纽；gatewayAddr 为空时关闭外部网关监听。
 func NewService(db *sql.DB, w *journal.Writer, resolver Resolver, gatewayAddr string, p Ports) *Service {
 	if w == nil || resolver == nil || p.Directory == nil || p.Topology == nil || p.Exclusions == nil || p.Facts == nil {
 		panic("bridge.NewService: the journal writer, resolver and every port are required")
@@ -124,8 +124,8 @@ func recordCleared(tx *journal.Tx, actor journal.Actor, orgID int64, ids []int64
 	}
 }
 
-// Create 创建网桥并在设为默认时同事务清除同作用域既有默认标记.
-// 非操作员仅可创建组织网桥 (强制 Expose=false, 禁止设默认与严格模式), 且首跳受本地/元数据地址防护 (checkFirstHop).
+// Create 创建网桥并在设为默认时同事务清除同作用域既有默认标记。
+// 非操作员仅可创建组织网桥（强制 Expose=false，禁止设默认与严格模式），且首跳受本地/元数据地址防护（checkFirstHop）。
 func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInput) (Bridge, error) {
 	if !actor.Operator() {
 		switch {
@@ -183,8 +183,8 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 	return s.Get(ctx, 0, id)
 }
 
-// checkFirstHop 阻断非操作员写入的首跳 (代理或 SSH 资源, 由本机直拨) 指向宿主机回环, 局部或云元数据地址; 节点首跳经远端出网.
-// 全部点链写入口 (网桥创建与更新, 资源覆盖路由) 共用; 拨号期由 dialer.OpenChain 对首跳域名单次解析防 DNS 重绑定.
+// checkFirstHop 阻断非操作员写入的首跳（代理或 SSH 资源，由本机直拨）指向宿主机回环，局部或云元数据地址；节点首跳经远端出网。
+// 全部点链写入口（网桥创建与更新，资源覆盖路由）共用；拨号期由 dialer.OpenChain 对首跳域名单次解析防 DNS 重绑定。
 func (s *Service) checkFirstHop(ctx context.Context, actor journal.Actor, hops []Hop) error {
 	if actor.Operator() || len(hops) == 0 {
 		return nil
@@ -208,7 +208,7 @@ func (s *Service) checkFirstHop(ctx context.Context, actor journal.Actor, hops [
 			raw = r.Address
 		}
 		if host, _, _ = dialer.ResourceAddress(dialer.HopSSH, raw, r.HostKey); strings.Contains(host, "/") {
-			return nil // 非公网平面主机键, 不在本机网络平面
+			return nil // 非公网平面主机键，不在本机网络平面
 		}
 	default:
 		return nil
@@ -219,8 +219,8 @@ func (s *Service) checkFirstHop(ctx context.Context, actor journal.Actor, hops [
 	return nil
 }
 
-// Update 在事务内加行锁按字段补丁更新网桥 (作用域不可变更).
-// 无字段变化时跳过写入与流水; 任意变更均递增代次, 其中跳链或状态变化额外标记 route_changed.
+// Update 在事务内加行锁按字段补丁更新网桥（作用域不可变更）。
+// 无字段变化时跳过写入与流水；任意变更均递增代次，其中跳链或状态变化额外标记 route_changed。
 func (s *Service) Update(ctx context.Context, actor journal.Actor, id int64, in UpdateInput) (Bridge, error) {
 	if !actor.Operator() && (in.IsDefault != nil || in.Strict != nil || in.Expose != nil) {
 		return Bridge{}, operatorOnly("only an operator can change is_default, strict or expose")
@@ -324,7 +324,7 @@ func applyUpdate(cur Bridge, in UpdateInput) (Bridge, error) {
 	return next, nil
 }
 
-// diffBridge 生成字段差异供流水记录; hops 仅记录变更标记与跳数, 避免代理口令落入流水.
+// diffBridge 生成字段差异供流水记录；hops 仅记录变更标记与跳数，避免代理口令落入流水。
 func diffBridge(cur, next Bridge) map[string]any {
 	out := map[string]any{}
 	add := func(k string, from, to any) { out[k] = map[string]any{"from": from, "to": to} }
@@ -352,7 +352,7 @@ func diffBridge(cur, next Bridge) map[string]any {
 	return out
 }
 
-// Delete 软删网桥以保留历史引用名称; orgID > 0 时限定组织归属, 默认网桥仅操作员可删.
+// Delete 软删网桥以保留历史引用名称；orgID > 0 时限定组织归属，默认网桥仅操作员可删。
 func (s *Service) Delete(ctx context.Context, actor journal.Actor, orgID, id int64) error {
 	cur, err := s.store.GetRaw(ctx, id)
 	if err != nil {
@@ -397,7 +397,7 @@ func (s *Service) afterRemoval(ids ...int64) {
 	}
 }
 
-// RotateToken 轮换外部网关令牌 (代次加一) 并断开该网桥的外部网关活连接.
+// RotateToken 轮换外部网关令牌（代次加一）并断开该网桥的外部网关活连接。
 func (s *Service) RotateToken(ctx context.Context, actor journal.Actor, id int64) (TokenView, error) {
 	var b Bridge
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -422,7 +422,7 @@ func (s *Service) RotateToken(ctx context.Context, actor journal.Actor, id int64
 	return tokenView(b, s.gatewayAddr), nil
 }
 
-// GetToken 返回外部网关令牌与接入地址, 并记录 bridge.token_read 审计流水.
+// GetToken 返回外部网关令牌与接入地址，并记录 bridge.token_read 审计流水。
 func (s *Service) GetToken(ctx context.Context, actor journal.Actor, id int64) (TokenView, error) {
 	b, err := s.store.GetRaw(ctx, id)
 	if err != nil {
@@ -437,7 +437,7 @@ func (s *Service) GetToken(ctx context.Context, actor journal.Actor, id int64) (
 	return tokenView(b, s.gatewayAddr), nil
 }
 
-// Test 校验网桥跳板链连通性 (停用网桥亦可测试), 并在指定 target 时先校验排除规则, 记录 bridge.tested 审计流水.
+// Test 校验网桥跳板链连通性（停用网桥亦可测试），并在指定 target 时先校验排除规则，记录 bridge.tested 审计流水。
 func (s *Service) Test(ctx context.Context, actor journal.Actor, orgID, id int64, target string) (TestResult, error) {
 	b, err := s.store.GetRaw(ctx, id)
 	if err != nil {
@@ -511,7 +511,7 @@ func (s *Service) runTest(ctx context.Context, b Bridge, target string) TestResu
 	return res
 }
 
-// NodeMoved 在节点变更, 吊销或删除后失效选路缓存并关闭经该节点的复用链.
+// NodeMoved 在节点变更，吊销或删除后失效选路缓存并关闭经该节点的复用链。
 func (s *Service) NodeMoved(_ context.Context, nodeID int64) error {
 	s.routes.invalidate()
 	s.closePooled(func(pc *pooledChain) bool { return pc.nodeID == nodeID })
@@ -520,8 +520,8 @@ func (s *Service) NodeMoved(_ context.Context, nodeID int64) error {
 
 const orgBridges = `organization_id = $1 AND deleted_at IS NULL`
 
-// OrganizationDeletingTx 在组织删除事务内物理删除该组织全部网桥行 (含软删行), 并为存活网桥记录 bridge.deleted.
-// 借用该组织资源作跳的全局网桥予以保留并计入 unavailable_global_bridges; 提交后由 CloseOrganizationPool 回收复用链.
+// OrganizationDeletingTx 在组织删除事务内物理删除该组织全部网桥行（含软删行），并为存活网桥记录 bridge.deleted。
+// 借用该组织资源作跳的全局网桥予以保留并计入 unavailable_global_bridges；提交后由 CloseOrganizationPool 回收复用链。
 func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, orgID int64, actor journal.Actor) (map[string]int64, error) {
 	if orgID <= 0 {
 		return nil, nil
@@ -550,7 +550,7 @@ type BorrowingBridge struct {
 	IsDefault bool   `json:"is_default"`
 }
 
-// OrganizationDeletionPreview 以与 OrganizationDeletingTx 一致的谓词只读预览待删网桥及受影响的全局网桥.
+// OrganizationDeletionPreview 以与 OrganizationDeletingTx 一致的谓词只读预览待删网桥及受影响的全局网桥。
 func (s *Service) OrganizationDeletionPreview(ctx context.Context, orgID int64) (map[string]int64, map[string]any, error) {
 	if orgID <= 0 {
 		return nil, nil, nil
@@ -611,7 +611,7 @@ func (s *Service) borrowingGlobalBridges(ctx context.Context, q interface {
 	return out, nil
 }
 
-// CloseOrganizationPool 在组织删除后失效选路缓存, 并关闭该组织网桥以及引用已删除资源的全局网桥复用链.
+// CloseOrganizationPool 在组织删除后失效选路缓存，并关闭该组织网桥以及引用已删除资源的全局网桥复用链。
 func (s *Service) CloseOrganizationPool(ctx context.Context, orgID int64) (int, error) {
 	s.routes.invalidate()
 	n := s.closePooled(func(pc *pooledChain) bool { return pc.orgID == orgID })
@@ -637,7 +637,7 @@ func (s *Service) RoutedResources(ctx context.Context, organizationID int64) ([]
 	return s.store.routedResources(ctx, organizationID)
 }
 
-// ResourceRoutes 批量返回已脱敏的单资源覆盖路由.
+// ResourceRoutes 批量返回已脱敏的单资源覆盖路由。
 func (s *Service) ResourceRoutes(ctx context.Context, ids []int64) (map[int64][]Hop, error) {
 	raw, err := s.store.resourceRoutesRaw(ctx, ids)
 	if err != nil {
@@ -711,7 +711,7 @@ func (s *Service) saveResourceRoute(ctx context.Context, actor journal.Actor, or
 	})
 }
 
-// PinResourceRoute 为资源设置单资源覆盖路由, 返回脱敏后的规范化点链.
+// PinResourceRoute 为资源设置单资源覆盖路由，返回脱敏后的规范化点链。
 func (s *Service) PinResourceRoute(ctx context.Context, actor journal.Actor, scope, resourceID int64, hops []Hop) ([]Hop, error) {
 	res, err := s.resourceTarget(ctx, scope, resourceID)
 	if err != nil {
@@ -730,7 +730,7 @@ func (s *Service) PinResourceRoute(ctx context.Context, actor journal.Actor, sco
 	return RedactHops(out), nil
 }
 
-// CopyBridgeToResource 复制存活网桥当前点链 (含原始代理口令) 作为资源的独立覆盖路由副本, 返回脱敏后的点链.
+// CopyBridgeToResource 复制存活网桥当前点链（含原始代理口令）作为资源的独立覆盖路由副本，返回脱敏后的点链。
 func (s *Service) CopyBridgeToResource(ctx context.Context, actor journal.Actor, scope, resourceID, bridgeID int64) ([]Hop, error) {
 	res, err := s.resourceTarget(ctx, scope, resourceID)
 	if err != nil {
@@ -753,7 +753,7 @@ func (s *Service) CopyBridgeToResource(ctx context.Context, actor journal.Actor,
 	return RedactHops(out), nil
 }
 
-// ClearResourceRoute 清除资源的覆盖路由; 未配置时为空操作.
+// ClearResourceRoute 清除资源的覆盖路由；未配置时为空操作。
 func (s *Service) ClearResourceRoute(ctx context.Context, actor journal.Actor, scope, resourceID int64) error {
 	res, err := s.resourceTarget(ctx, scope, resourceID)
 	if err != nil {
@@ -780,8 +780,8 @@ func (s *Service) ClearResourceRoute(ctx context.Context, actor journal.Actor, s
 	})
 }
 
-// RebindResourceTx 在资源归并事务内将 bridges 与 resource_routes 中对 fromID 的引用改写为 toID 并剪环.
-// 若 toID 无覆盖路由则继承改写后的 fromID 路由; 若改写后指向自身则清除并记 route_cleared.
+// RebindResourceTx 在资源归并事务内将 bridges 与 resource_routes 中对 fromID 的引用改写为 toID 并剪环。
+// 若 toID 无覆盖路由则继承改写后的 fromID 路由；若改写后指向自身则清除并记 route_cleared。
 func (s *Service) RebindResourceTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, fromID, toID int64) error {
 	if fromID <= 0 || toID <= 0 || fromID == toID {
 		return nil
@@ -966,7 +966,7 @@ func (s *Service) rebindResourceRoutesTx(ctx context.Context, tx *journal.Tx, ac
 	return nil
 }
 
-// rebindHops 将 hops 中的资源跳 from 替换为 to, 并在同一资源重复出现时裁去中间环路.
+// rebindHops 将 hops 中的资源跳 from 替换为 to，并在同一资源重复出现时裁去中间环路。
 func rebindHops(hops []Hop, from, to int64) []Hop {
 	out := cloneHops(hops)
 	for i := range out {
@@ -988,7 +988,7 @@ func rebindHops(hops []Hop, from, to int64) []Hop {
 	return out
 }
 
-// validateRefs 校验组织存在性, 节点跳状态及平面归属 (UsableNetworks), 以及 SSH 资源跳归属.
+// validateRefs 校验组织存在性，节点跳状态及平面归属（UsableNetworks），以及 SSH 资源跳归属。
 func (s *Service) validateRefs(ctx context.Context, orgID int64, hops []Hop) error {
 	if orgID > 0 {
 		ok, err := s.resolver.OrganizationExists(ctx, orgID)
@@ -1053,7 +1053,7 @@ func (s *Service) validateRefs(ctx context.Context, orgID int64, hops []Hop) err
 	return nil
 }
 
-// entryUsable 在拨号前校验节点首跳处于活跃状态且位于网桥作用域可用平面 (结果入选路缓存, 失败关闭).
+// entryUsable 在拨号前校验节点首跳处于活跃状态且位于网桥作用域可用平面（结果入选路缓存，失败关闭）。
 func (s *Service) entryUsable(ctx context.Context, b Bridge) error {
 	if len(b.Hops) == 0 || b.Hops[0].Kind != HopNode {
 		return nil

@@ -29,7 +29,7 @@ func (o orgStub) Exists(ctx context.Context, id int64) (bool, error) {
 	return ok, err
 }
 
-// hostStub 记成员关系与地址到主机的映射; admit 决定闸门的结论, 默认按 members 放行 (引用是主机编号的十进制).
+// hostStub 记成员关系与地址到主机的映射；admit 决定闸门的结论，默认按 members 放行（引用是主机编号的十进制）。
 type hostStub struct {
 	mu      sync.Mutex
 	members map[[2]int64]bool
@@ -67,7 +67,7 @@ func (m *mergeStub) MergingTx(_ context.Context, _ *journal.Tx, _ journal.Actor,
 	return nil
 }
 
-// networkStub 记下推导平面的请求, 按 resolve 回答 (没设时: 明确给出的照用, 服务商接口为公网, 其余定不下来).
+// networkStub 记下推导平面的请求，按 resolve 回答（没设时：明确给出的照用，服务商接口为公网，其余定不下来）。
 type networkStub struct {
 	mu      sync.Mutex
 	queries []NetworkQuery
@@ -155,7 +155,7 @@ func (f *fixture) newOrg() int64 {
 	return id
 }
 
-// newHost 建一台公网主机, member 为真时登记为 org 的成员 (只在替身里).
+// newHost 建一台公网主机，member 为真时登记为 org 的成员（只在替身里）。
 func (f *fixture) newHost(org int64, member bool) (int64, string) {
 	f.t.Helper()
 	ip := fmt.Sprintf("198.18.%d.%d", rand.IntN(256), 1+rand.IntN(254))
@@ -198,7 +198,7 @@ func (f *fixture) entries(id int64) []journal.Committed {
 	return got
 }
 
-// ops 是这条资源的流水操作词, 按编号排序.
+// ops 是这条资源的流水操作词，按编号排序。
 func (f *fixture) ops(id int64) []journal.Op {
 	var out []journal.Op
 	for _, c := range f.entries(id) {
@@ -242,13 +242,13 @@ func TestUpsertDedupsAcrossAllEntries(t *testing.T) {
 	hostID, ip := f.newHost(f.org, true)
 	in := NewInput{Kind: "ssh", Address: ip + ":22", Username: "root", Password: "s3cret"}
 
-	first := f.create(in) // 操作员: 主机由地址推出
+	first := f.create(in) // 操作员：主机由地址推出
 	if !first.Created || idOf(first.Resource.HostID) != hostID {
 		t.Fatalf("first create = %+v, want created and anchored to host %d", first, hostID)
 	}
 	tool := in
 	tool.Host = fmt.Sprint(hostID)
-	second := f.create(tool) // 会话: 主机引用经闸门
+	second := f.create(tool) // 会话：主机引用经闸门
 	backfill := in
 	backfill.HostID = hostID
 	backfill.Provenance = &Provenance{Method: "file"}
@@ -309,7 +309,7 @@ func TestUpsertAdmitsToolHostAtomically(t *testing.T) {
 			VALUES ($1, $2, 'registered', 'user', 'test')`, org, hostID)
 		return hostID, "", err
 	}
-	// 平面解析返回不存在的外键编号: 插入资源时失败, 前面的入组织写入必须随事务一起回滚.
+	// 平面解析返回不存在的外键编号：插入资源时失败，前面的入组织写入必须随事务一起回滚。
 	f.nets.resolve = func(NetworkQuery) int64 { return 1 << 50 }
 	_, err := f.svc.Upsert(f.ctx, journal.Session(7, 0, ""), NewInput{OrganizationID: f.org, Kind: "ssh", Address: "x", Host: "h"})
 	if err == nil {
@@ -397,7 +397,7 @@ func TestUpsertTombstoneKeepsDeletedSecretAway(t *testing.T) {
 	if !res.Tombstone || res.Created || res.Resource.ID != 0 {
 		t.Fatalf("backfill of a deleted secret = %+v, want a tombstone hit", res)
 	}
-	// 会话即便带来源指针 (不设 RespectTombstone) 也可以重新登记已删除的密钥.
+	// 会话即便带来源指针（不设 RespectTombstone）也可以重新登记已删除的密钥。
 	sessionWithProv := in
 	sessionWithProv.Provenance = &Provenance{Method: "manual"}
 	if again := f.create(sessionWithProv); !again.Created || again.Resource.ID == first.Resource.ID {
@@ -410,7 +410,7 @@ func TestUpsertNormalizesDefaultPortsAndBackfillsEmptyFields(t *testing.T) {
 	hostID, ip := f.newHost(f.org, true)
 	lanA, lanB := f.newNetwork(f.org), f.newNetwork(f.org)
 
-	// 默认端口规范化: 裸 IP 与带默认端口命中同一身份; 第二个请求按空缺单调补齐元信息与 basis_refs.
+	// 默认端口规范化：裸 IP 与带默认端口命中同一身份；第二个请求按空缺单调补齐元信息与 basis_refs。
 	first := f.create(NewInput{Kind: "ssh", Address: ip, Username: "ops", Password: "pw", NetworkID: lanA})
 	if !first.Created || first.Resource.Address != ip+":22" {
 		t.Fatalf("first create = %+v, want normalized %s:22", first, ip)
@@ -427,13 +427,13 @@ func TestUpsertNormalizesDefaultPortsAndBackfillsEmptyFields(t *testing.T) {
 		t.Fatalf("idempotent hit journal = %+v, want basis [l7]", e)
 	}
 
-	// 不同平面上相同地址与密钥是两条独立资源.
+	// 不同平面上相同地址与密钥是两条独立资源。
 	otherPlane := f.create(NewInput{Kind: "ssh", Address: ip, Username: "ops", Password: "pw", NetworkID: lanB})
 	if !otherPlane.Created || otherPlane.Resource.ID == first.Resource.ID {
 		t.Fatalf("same credential on another plane = %+v, want a distinct resource", otherPlane)
 	}
 
-	// 本机回环的各种写法 (localhost, ::1, 127.0.0.1, 带不带端口) 是同一个端点: 写成 127.0.0.1 并命中同一身份.
+	// 本机回环的各种写法（localhost、::1、127.0.0.1，带不带端口）是同一个端点：写成 127.0.0.1 并命中同一身份。
 	localName := f.create(NewInput{Kind: "mysql", Address: "localhost", Username: "root", Password: "db", NetworkID: lanA})
 	if !localName.Created || localName.Resource.Address != "127.0.0.1:3306" {
 		t.Fatalf("localhost = %+v, want 127.0.0.1:3306", localName.Resource)
@@ -443,7 +443,7 @@ func TestUpsertNormalizesDefaultPortsAndBackfillsEmptyFields(t *testing.T) {
 			t.Fatalf("%s = %+v, want the same resource %d", spelling, got.Resource, localName.Resource.ID)
 		}
 	}
-	// IP 写成标准形式 (IPv4 映射的 IPv6 写回 IPv4, IPv6 写成压缩形式), 主机名写成小写.
+	// IP 写成标准形式（IPv4 映射的 IPv6 写回 IPv4，IPv6 写成压缩形式），主机名写成小写。
 	for spelling, want := range map[string]string{"::ffff:10.0.0.7": "10.0.0.7:5432", "[2001:db8:0:0:0:0:0:9]:5432": "[2001:db8::9]:5432",
 		"DB.Example.TEST": "db.example.test:5432"} {
 		if got := f.create(NewInput{Kind: "postgresql", Address: spelling, Username: "app", Password: "db", NetworkID: lanA}); got.Resource.Address != want {
@@ -452,8 +452,8 @@ func TestUpsertNormalizesDefaultPortsAndBackfillsEmptyFields(t *testing.T) {
 	}
 }
 
-// TestUpsertAdoptsTheTwinWhosePlaneIsUndecided: 除平面外身份相同的资源, 一边平面没定一边定了时是同一条: 给出平面的创建认下没定平面的
-// 那条并补上平面; 没给平面的创建认下恰好一条定了平面的; 两个平面各有一条时说不清, 另建一条.
+// TestUpsertAdoptsTheTwinWhosePlaneIsUndecided：除平面外身份相同的资源，一边平面没定一边定了时是同一条：给出平面的创建认下没定平面的
+// 那条并补上平面；没给平面的创建认下恰好一条定了平面的；两个平面各有一条时说不清，另建一条。
 func TestUpsertAdoptsTheTwinWhosePlaneIsUndecided(t *testing.T) {
 	f := newFixture(t)
 	lanA, lanB := f.newNetwork(f.org), f.newNetwork(f.org)
@@ -525,7 +525,7 @@ func TestUpdatePatchKeepsSecretExtraKeys(t *testing.T) {
 	if c.Extra["passphrase"] != nil || !slices.Equal(c.SecretFields, []string{"password", "passphrase"}) {
 		t.Fatalf("created read = %+v, want the passphrase redacted and listed", c)
 	}
-	// 客户端回传读到的 extra (没有密钥键) 并改一个键
+	// 客户端回传读到的 extra（没有密钥键）并改一个键
 	got, _, err := f.svc.Update(f.ctx, operatorActor, 0, c.ID, Patch{Extra: map[string]any{"port": float64(2222), "user_hint": "ops"}})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
@@ -540,7 +540,7 @@ func TestUpdatePatchKeepsSecretExtraKeys(t *testing.T) {
 	if e := f.last(c.ID); !slices.Equal(fieldsOf(e), []string{"extra"}) {
 		t.Fatalf("partial extra patch fields = %v", fieldsOf(e))
 	}
-	// null 删键; 密钥键的变化记作 secret
+	// null 删键；密钥键的变化记作 secret
 	if _, _, err := f.svc.Update(f.ctx, operatorActor, 0, c.ID, Patch{Extra: map[string]any{"passphrase": nil}}); err != nil {
 		t.Fatal(err)
 	}
@@ -569,7 +569,7 @@ func TestUpdateToDuplicateIdentityIs409(t *testing.T) {
 	}
 }
 
-// 改平面撞上目标平面里身份相同的资源时同样 409, 什么也不改.
+// 改平面撞上目标平面里身份相同的资源时同样 409，什么也不改。
 func TestUpdateNetworkToADuplicateIdentityIs409(t *testing.T) {
 	f := newFixture(t)
 	lanA, lanB := f.newNetwork(f.org), f.newNetwork(f.org)
@@ -639,7 +639,7 @@ func TestRecordVerificationUnchangedWritesNothing(t *testing.T) {
 	if !slices.Equal(fieldsOf(e), []string{"status", "host_id"}) || e.Actor != actor {
 		t.Fatalf("verification entry = %+v", e)
 	}
-	// 同一结果重报: 空操作
+	// 同一结果重报：空操作
 	if _, err := f.svc.RecordVerification(f.ctx, actor, c.ID, Verification{Valid: false, HostID: hostID, Fingerprint: v.Fingerprint}); err != nil {
 		t.Fatal(err)
 	}
@@ -703,8 +703,8 @@ func TestRebindHostJournalsLiveRows(t *testing.T) {
 	}
 }
 
-// 平面归并后身份相同的资源并成编号小的那条: 子资源跟着走, 通知全部 MergeParticipants, 被并掉的行删掉 (不留墓碑),
-// 记 deleted {merged_into}.
+// 平面归并后身份相同的资源并成编号小的那条：子资源跟着走，通知全部 MergeParticipants，被并掉的行删掉（不留墓碑），
+// 记 deleted {merged_into}。
 func TestRebindNetworkCollapsesDuplicateIdentities(t *testing.T) {
 	f := newFixture(t)
 	fromNet, toNet := f.newNetwork(f.org), f.newNetwork(f.org)
@@ -754,7 +754,7 @@ func TestRebindNetworkCollapsesDuplicateIdentities(t *testing.T) {
 	if e := f.last(child.ID); !slices.Equal(fieldsOf(e), []string{"source_resource_id"}) || e.Detail["merged_resource"] != float64(drop.ID) {
 		t.Fatalf("journal of the child = %+v", e)
 	}
-	// 同一份密钥之后再被抽到: 认到留下的那条, 不被墓碑挡掉.
+	// 同一份密钥之后再被抽到：认到留下的那条，不被墓碑挡掉。
 	again := same
 	again.HostID, again.NetworkID, again.Provenance, again.RespectTombstone = toHost, toNet, &Provenance{HostID: toHost}, true
 	if res := f.create(again); res.Tombstone || res.Resource.ID != keep.ID {
@@ -762,7 +762,7 @@ func TestRebindNetworkCollapsesDuplicateIdentities(t *testing.T) {
 	}
 }
 
-// 主机归并让资源换了主机, 新主机的平面里已有身份相同的资源: 重推平面后并成编号小的一条.
+// 主机归并让资源换了主机，新主机的平面里已有身份相同的资源：重推平面后并成编号小的一条。
 func TestRebindHostsCollapsesIntoTheNewHostsPlane(t *testing.T) {
 	f := newFixture(t)
 	fromNet, toNet := f.newNetwork(f.org), f.newNetwork(f.org)
@@ -802,7 +802,7 @@ func TestRebindHostsCollapsesIntoTheNewHostsPlane(t *testing.T) {
 	}
 }
 
-// 启动对账给平面没定的资源推出平面, 那个平面里已有身份相同的资源: 并成编号小的一条.
+// 启动对账给平面没定的资源推出平面，那个平面里已有身份相同的资源：并成编号小的一条。
 func TestReconcileNetworksCollapsesIntoTheResolvedPlane(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)
@@ -811,7 +811,7 @@ func TestReconcileNetworksCollapsesIntoTheResolvedPlane(t *testing.T) {
 	if drop.NetworkID != nil {
 		t.Fatalf("fixture: %+v must have no plane", drop)
 	}
-	// 平面没定的同身份行 (Upsert 会认下, 这里直接写出存量里的样子).
+	// 平面没定的同身份行（Upsert 会认下，这里直接写出存量里的样子）。
 	if _, err := f.db.ExecContext(f.ctx, `UPDATE resources SET username = 'app' WHERE id = $1`, drop.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -962,7 +962,7 @@ func TestJournalDetailNeverContainsSecret(t *testing.T) {
 	}
 }
 
-// newNetwork 建组织的一张私网, 测试推导的回答要落进有外键的列.
+// newNetwork 建组织的一张私网，测试推导的回答要落进有外键的列。
 func (f *fixture) newNetwork(org int64) int64 {
 	f.t.Helper()
 	var id int64
@@ -974,8 +974,8 @@ func (f *fixture) newNetwork(org int64) int64 {
 	return id
 }
 
-// TestUpsertResolvesNetworkFromAddressHostAndSource: 登记时按地址的主机部分, 绑定的主机与读到它的主机推出平面, 写进行与流水;
-// 服务商接口的资源按公网推.
+// TestUpsertResolvesNetworkFromAddressHostAndSource：登记时按地址的主机部分，绑定的主机与读到它的主机推出平面，写进行与流水；
+// 服务商接口的资源按公网推。
 func TestUpsertResolvesNetworkFromAddressHostAndSource(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)
@@ -1003,7 +1003,7 @@ func TestUpsertResolvesNetworkFromAddressHostAndSource(t *testing.T) {
 	}
 }
 
-// TestUpdateRederivesNetworkOnlyWhenItsInputsChange: 改地址时重新推导 (不带眼下的平面), 给了平面时校验后照用, 改别的字段不推导.
+// TestUpdateRederivesNetworkOnlyWhenItsInputsChange：改地址时重新推导（不带眼下的平面），给了平面时校验后照用，改别的字段不推导。
 func TestUpdateRederivesNetworkOnlyWhenItsInputsChange(t *testing.T) {
 	f := newFixture(t)
 	a, b := f.newNetwork(f.org), f.newNetwork(f.org)
@@ -1019,7 +1019,7 @@ func TestUpdateRederivesNetworkOnlyWhenItsInputsChange(t *testing.T) {
 		t.Fatalf("a title change derived the network: %+v", q)
 	}
 
-	// extra 里不参与推导的键改了, 平面不动 (操作员给的平面不丢); endpoint 改了才重推.
+	// extra 里不参与推导的键改了，平面不动（操作员给的平面不丢）；endpoint 改了才重推。
 	if _, _, err := f.svc.Update(f.ctx, operatorActor, 0, c.ID, Patch{Extra: map[string]any{"database": "app"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -1056,7 +1056,7 @@ func TestUpdateRederivesNetworkOnlyWhenItsInputsChange(t *testing.T) {
 	}
 }
 
-// TestRecordVerificationAnchorKeepsFittingNetwork: 校验锚定主机时带着眼下的平面推导, 配得上就留着.
+// TestRecordVerificationAnchorKeepsFittingNetwork：校验锚定主机时带着眼下的平面推导，配得上就留着。
 func TestRecordVerificationAnchorKeepsFittingNetwork(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)
@@ -1078,7 +1078,7 @@ func TestRecordVerificationAnchorKeepsFittingNetwork(t *testing.T) {
 	}
 }
 
-// TestUpsertRespectsTheTombstoneOfAPlaneTwin: 操作员在某个平面删掉的资源, 探针之后在没定平面的情况下再抽到它, 也不再建回来.
+// TestUpsertRespectsTheTombstoneOfAPlaneTwin：操作员在某个平面删掉的资源，探针之后在没定平面的情况下再抽到它，也不再建回来。
 func TestUpsertRespectsTheTombstoneOfAPlaneTwin(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)
@@ -1094,8 +1094,8 @@ func TestUpsertRespectsTheTombstoneOfAPlaneTwin(t *testing.T) {
 	}
 }
 
-// TestReconcileAddressesNormalizesAndCollapses: 启动对账把旧写法的地址改成规范写法: 与同平面已有资源撞上身份时并成编号小的一条,
-// 墓碑也改写; 再跑一次什么也不写.
+// TestReconcileAddressesNormalizesAndCollapses：启动对账把旧写法的地址改成规范写法：与同平面已有资源撞上身份时并成编号小的一条，
+// 墓碑也改写；再跑一次什么也不写。
 func TestReconcileAddressesNormalizesAndCollapses(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)
@@ -1141,7 +1141,7 @@ func TestReconcileAddressesNormalizesAndCollapses(t *testing.T) {
 	}
 }
 
-// TestReconcileNetworksFillsOnlyUndecidedRows: 启动对账只推导平面为空的未删除行, 推出来的写上并记 updated, 再跑一次什么也不写.
+// TestReconcileNetworksFillsOnlyUndecidedRows：启动对账只推导平面为空的未删除行，推出来的写上并记 updated，再跑一次什么也不写。
 func TestReconcileNetworksFillsOnlyUndecidedRows(t *testing.T) {
 	f := newFixture(t)
 	lan := f.newNetwork(f.org)

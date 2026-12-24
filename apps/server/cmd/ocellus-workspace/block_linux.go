@@ -13,12 +13,12 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// metadataNets 为云元数据与链路本地网段, 与宿主直连 SSRF 防护 (dialer.SafeLocalDial) 一致.
+// metadataNets 为云元数据与链路本地网段，与宿主直连 SSRF 防护（dialer.SafeLocalDial）一致。
 var metadataNets = []string{"169.254.0.0/16", "100.100.100.200/32", "fd00:ec2::254/128"}
 
-// block 为参数地址, 云元数据网段, 默认网关 (IPv4 与 IPv6) 及 Docker 宿主域名添加不可达路由以隔离宿主机.
-// 由宿主在共享容器网络命名空间且仅具 CAP_NET_ADMIN 的一次性辅助容器内运行, 容器内普通进程无法撤销.
-// 内核未启用 IPv6 (无 /proc/net/if_inet6) 时容器无从发出 IPv6 流量, 跳过 IPv6 目标.
+// block 为参数地址，云元数据网段，默认网关（IPv4 与 IPv6）及 Docker 宿主域名添加不可达路由以隔离宿主机。
+// 由宿主在共享容器网络命名空间且仅具 CAP_NET_ADMIN 的一次性辅助容器内运行，容器内普通进程无法撤销。
+// 内核未启用 IPv6（无 /proc/net/if_inet6）时容器无从发出 IPv6 流量，跳过 IPv6 目标。
 func block(args []string) error {
 	var dsts []*net.IPNet
 	for _, a := range append(args, metadataNets...) {
@@ -62,7 +62,7 @@ func hostNet(ip net.IP) *net.IPNet {
 	return &net.IPNet{IP: ip.To16(), Mask: net.CIDRMask(128, 128)}
 }
 
-// defaultGateways 读取 IPv4 (/proc/net/route, 小端十六进制) 与 IPv6 (/proc/net/ipv6_route) 默认路由的下一跳.
+// defaultGateways 读取 IPv4（/proc/net/route、小端十六进制）与 IPv6（/proc/net/ipv6_route）默认路由的下一跳。
 func defaultGateways() []net.IP {
 	var out []net.IP
 	scan("/proc/net/route", func(fields []string) {
@@ -98,7 +98,7 @@ func scan(path string, line func([]string)) {
 	}
 }
 
-// unreachable 经 netlink 替换或添加不可达路由 (等效 ip route replace unreachable).
+// unreachable 经 netlink 替换或添加不可达路由（等效 ip route replace unreachable）。
 func unreachable(to *net.IPNet) error {
 	family, dst := unix.AF_INET, to.IP.To4()
 	if dst == nil {

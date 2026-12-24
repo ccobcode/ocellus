@@ -1,5 +1,5 @@
-// Package mcpclient 管理外部 MCP 服务器的常驻连接 (stdio, http, sse), 以 mcp__<server>__<tool> 形式向会话提供工具.
-// 每个启用的服务器由独立协程维持并按退避重连; 会话每轮开始时取已连上工具, 变更在下一轮生效.
+// Package mcpclient 管理外部 MCP 服务器的常驻连接（stdio、http、sse），以 mcp__<server>__<tool> 形式向会话提供工具。
+// 每个启用的服务器由独立协程维持并按退避重连；会话每轮开始时取已连上工具，变更在下一轮生效。
 package mcpclient
 
 import (
@@ -39,12 +39,12 @@ var ErrInvalid = errors.New("invalid MCP server configuration")
 var ErrExists = store.ErrMCPServerExists
 
 var (
-	// 限制服务器名长度与字符集, 便于拼接至 mcp__<server>__<tool> 工具名.
+	// 限制服务器名长度与字符集，便于拼接至 mcp__<server>__<tool> 工具名。
 	nameRE   = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
 	headerRE = regexp.MustCompile("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$") // RFC 9110 token
 )
 
-// Input 为 MCP 服务器保存请求; Env 与 Headers 为 nil 时保留原加密值, 空串清空.
+// Input 为 MCP 服务器保存请求；Env 与 Headers 为 nil 时保留原加密值，空串清空。
 type Input struct {
 	Name      string   `json:"name"`
 	Transport string   `json:"transport"`
@@ -53,12 +53,12 @@ type Input struct {
 	Env       *string  `json:"env"`
 	URL       string   `json:"url"`
 	Headers   *string  `json:"headers"`
-	// Timeout 为工具超时 (秒), 0 表示使用运行设置默认值.
+	// Timeout 为工具超时（秒），0 表示使用运行设置默认值。
 	Timeout int  `json:"timeout"`
 	Enabled bool `json:"enabled"`
 }
 
-// View 为控制台展示的 MCP 服务器配置 (凭据仅暴露键名) 与实时状态.
+// View 为控制台展示的 MCP 服务器配置（凭据仅暴露键名）与实时状态。
 type View struct {
 	*store.MCPServer
 	EnvNames    []string `json:"env_names"`
@@ -78,12 +78,12 @@ type ToolInfo struct {
 	ReadOnly    bool   `json:"read_only,omitempty"`
 }
 
-// Manager 管理全部 MCP 服务器连接, 须经 New 构造.
+// Manager 管理全部 MCP 服务器连接，须经 New 构造。
 type Manager struct {
 	Changes *changes.Hub
 	st      *store.Store
 	key     []byte
-	// dir 为 stdio 服务器的工作目录根 (<dir>/<name>); 为空时沿用进程工作目录.
+	// dir 为 stdio 服务器的工作目录根（<dir>/<name>）；为空时沿用进程工作目录。
 	dir string
 
 	mu     sync.Mutex
@@ -95,7 +95,7 @@ func New(st *store.Store, key []byte, dir string) *Manager {
 	return &Manager{st: st, key: key, dir: dir, conns: map[int64]*conn{}}
 }
 
-// Start 读取全部配置并异步启动已启用的连接.
+// Start 读取全部配置并异步启动已启用的连接。
 func (m *Manager) Start(ctx context.Context) error {
 	all, err := m.st.MCPServers(ctx)
 	if err != nil {
@@ -107,7 +107,7 @@ func (m *Manager) Start(ctx context.Context) error {
 	return nil
 }
 
-// Close 断开全部连接并等待退出或 ctx 到期, 关闭后禁止再建连接.
+// Close 断开全部连接并等待退出或 ctx 到期，关闭后禁止再建连接。
 func (m *Manager) Close(ctx context.Context) {
 	m.mu.Lock()
 	m.closed = true
@@ -138,7 +138,7 @@ func (m *Manager) Servers(ctx context.Context) ([]*View, error) {
 	return out, nil
 }
 
-// Save 新增 (id 为 0) 或更新 MCP 服务器配置并重连, 等待首次连接结果或 ctx 到期.
+// Save 新增（id 为 0）或更新 MCP 服务器配置并重连，等待首次连接结果或 ctx 到期。
 func (m *Manager) Save(ctx context.Context, id int64, in Input) (*View, error) {
 	s, err := in.server()
 	if err != nil {
@@ -156,7 +156,7 @@ func (m *Manager) Save(ctx context.Context, id int64, in Input) (*View, error) {
 			return nil, err
 		}
 	}
-	// 清空另一种传输方式的凭据.
+	// 清空另一种传输方式的凭据。
 	if s.Transport == TransportStdio {
 		setHeaders, s.HeadersEnc = true, ""
 	} else {
@@ -184,7 +184,7 @@ func (m *Manager) Delete(ctx context.Context, id int64) error {
 	return nil
 }
 
-// Reconnect 按已存配置立即重连并等待首次结果或 ctx 到期.
+// Reconnect 按已存配置立即重连并等待首次结果或 ctx 到期。
 func (m *Manager) Reconnect(ctx context.Context, id int64) (*View, error) {
 	s, err := m.st.MCPServer(ctx, id)
 	if err != nil {
@@ -194,7 +194,7 @@ func (m *Manager) Reconnect(ctx context.Context, id int64) (*View, error) {
 	return m.view(s), nil
 }
 
-// Tools 按服务器名与远端顺序返回已连接工具, 规整后重名时保留前者.
+// Tools 按服务器名与远端顺序返回已连接工具，规整后重名时保留前者。
 func (m *Manager) Tools() []tool.Def {
 	var out []tool.Def
 	seen := map[string]bool{}
@@ -230,7 +230,7 @@ func (m *Manager) sorted() []*conn {
 	return out
 }
 
-// restart 停止该服务器现有连接, 启用且未关闭时启动新连接.
+// restart 停止该服务器现有连接，启用且未关闭时启动新连接。
 func (m *Manager) restart(s *store.MCPServer) *conn {
 	m.mu.Lock()
 	old := m.conns[s.ID]
@@ -260,7 +260,7 @@ func (m *Manager) wait(ctx context.Context, c *conn) {
 	}
 }
 
-// newConn 构造连接并解密凭据; 凭据损坏时标记 broken, run 阶段直接置为失败.
+// newConn 构造连接并解密凭据；凭据损坏时标记 broken，run 阶段直接置为失败。
 func (m *Manager) newConn(s *store.MCPServer) *conn {
 	c := newConn(*s, m.call)
 	c.onChange = func() { m.Changes.Publish(changes.Fact{Topic: changes.TopicMCP, ID: s.ID}) }
@@ -281,7 +281,7 @@ func (m *Manager) newConn(s *store.MCPServer) *conn {
 	return c
 }
 
-// call 按服务器 ID 动态查找现行连接, 使重连后会话持有的工具定义继续生效.
+// call 按服务器 ID 动态查找现行连接，使重连后会话持有的工具定义继续生效。
 func (m *Manager) call(ctx context.Context, env tool.Env, id int64, server, name string, input []byte) tool.Result {
 	m.mu.Lock()
 	c := m.conns[id]
@@ -331,7 +331,7 @@ func (m *Manager) open(sealed string) (string, error) {
 	return secret.Decrypt(m.key, sealed)
 }
 
-// server 校验配置并仅保留当前传输方式对应字段.
+// server 校验配置并仅保留当前传输方式对应字段。
 func (in Input) server() (*store.MCPServer, error) {
 	bad := func(format string, args ...any) (*store.MCPServer, error) {
 		return nil, fmt.Errorf("%w: %s", ErrInvalid, fmt.Sprintf(format, args...))
@@ -377,7 +377,7 @@ func (in Input) server() (*store.MCPServer, error) {
 	return s, nil
 }
 
-// parseHeaders 解析每行一个 Name: value, 忽略空行与 # 注释行.
+// parseHeaders 解析每行一个 Name: value，忽略空行与 # 注释行。
 func parseHeaders(text string) (http.Header, error) {
 	h := http.Header{}
 	for i, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {

@@ -14,7 +14,7 @@ import (
 //go:embed fingerprint-author.md
 var fingerprintAuthorPrompt string
 
-// fingerprintAuthorRole 定义表单 Role ocellus:fingerprint-author; 同工作空间允许不同 fingerprint_key 并发编写 (Alone=false), 同键互斥由 public.fingerprint_intakes 唯一索引保证.
+// fingerprintAuthorRole 定义表单 Role ocellus:fingerprint-author；同工作空间允许不同 fingerprint_key 并发编写（Alone=false），同键互斥由 public.fingerprint_intakes 唯一索引保证。
 func fingerprintAuthorRole(r *rt.Registrar, item json.RawMessage, assets *asset.Service) rt.Role {
 	return rt.Role{
 		Name:        "fingerprint-author",

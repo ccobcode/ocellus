@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 拆 frontmatter: 认 BOM, \r\n, 空的 frontmatter, 行尾空白, 以及作为最后一行 (后面没有换行) 的结束 ---.
+// 拆 frontmatter：认 BOM，\r\n，空的 frontmatter，行尾空白，以及作为最后一行（后面没有换行）的结束 ---。
 func TestSplit(t *testing.T) {
 	for _, c := range []struct {
 		in, header, body string
@@ -30,7 +30,7 @@ func TestSplit(t *testing.T) {
 	}
 }
 
-// Parse 按 YAML 解 frontmatter, 返回正文; YAML 不合法时报错.
+// Parse 按 YAML 解 frontmatter，返回正文；YAML 不合法时报错。
 func TestParse(t *testing.T) {
 	var meta struct {
 		Name string `yaml:"name"`

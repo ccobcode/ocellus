@@ -24,7 +24,7 @@ func TestInvalidHookDoesNotPublishAutomatorConfig(t *testing.T) {
 	}
 }
 
-// 缓存的模板目录与交给调用方的那份互不共享切片: 调用方清掉 Role 提示词 (非开发者模式) 不改到缓存.
+// 缓存的模板目录与交给调用方的那份互不共享切片：调用方清掉 Role 提示词（非开发者模式）不改到缓存。
 func TestCachedTemplatesAreNotSharedWithTheCaller(t *testing.T) {
 	e, err := NewEngine(nil, &harness.Harness{}, Automator{ID: "demo:team"})
 	if err != nil {
@@ -41,7 +41,7 @@ func TestCachedTemplatesAreNotSharedWithTheCaller(t *testing.T) {
 	}
 }
 
-// 仅因团队被前序滞留事件挡住而留下的事件, 与挡住它的事件同时重试, 不在每一遍都重新路由; 自身超时的按退避.
+// 仅因团队被前序滞留事件挡住而留下的事件，与挡住它的事件同时重试，不在每一遍都重新路由；自身超时的按退避。
 func TestEventsWaitingBehindAHeldEventShareItsRetryTime(t *testing.T) {
 	e := &Engine{}
 	blocked := blockers{}

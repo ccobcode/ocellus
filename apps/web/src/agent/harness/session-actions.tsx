@@ -12,7 +12,7 @@ import { type TKey, useT } from "@/i18n";
 
 export type SessionKey = "stop" | "archive" | "restore" | "delete";
 
-/** 后台团队会话支持停止, 删除 (团队随后接替) 与恢复已归档项; 普通会话支持停止/归档/恢复与删除. */
+/** 后台团队会话支持停止，删除（团队随后接替）与恢复已归档项；普通会话支持停止/归档/恢复与删除。 */
 export function sessionKeys(s: AgentSession): SessionKey[] {
     if (isTeamSession(s)) {
         if (s.archived_at) return ["restore"];
@@ -22,12 +22,12 @@ export function sessionKeys(s: AgentSession): SessionKey[] {
     return [s.status === "running" ? "stop" : "archive", "delete"];
 }
 
-/** 预留行尾操作键宽度 (单键 24px, 间隔 2px), 避免悬停切换时标题跳动. */
+/** 预留行尾操作键宽度（单键 24px，间隔 2px），避免悬停切换时标题跳动。 */
 export function keysWidth(n: number): string {
     return n >= 2 ? "min-w-[50px]" : "min-w-6";
 }
 
-/** 会话行操作: 删除先本地隐藏并在撤销窗口结束后提交 (团队会话不进回收站, 彻底删除), 停止立即生效. */
+/** 会话行操作：删除先本地隐藏并在撤销窗口结束后提交（团队会话不进回收站，彻底删除），停止立即生效。 */
 export function useSessionActions({
     onChanged,
     onRemoved,
@@ -92,7 +92,7 @@ export function useSessionActions({
         changed();
     };
 
-    // 指针连点保护; 键盘与右键菜单无指针坐标时跳过
+    // 指针连点保护；键盘与右键菜单无指针坐标时跳过
     const guard = useSpotGuard();
 
     const run = (key: SessionKey, s: AgentSession, e?: React.MouseEvent) => {

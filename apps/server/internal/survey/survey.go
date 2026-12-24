@@ -1,4 +1,4 @@
-// Package survey 编排主机测绘作业 (surveys) 与节点扫描任务 (node_tasks).
+// Package survey 编排主机测绘作业（surveys）与节点扫描任务（node_tasks）。
 package survey
 
 import (
@@ -26,16 +26,16 @@ const (
 	StatusFailed    = "failed"
 )
 
-// MaxAttempts 限制单任务的最大领取次数 (节点主动交还的 Release 退还尝试次数).
+// MaxAttempts 限制单任务的最大领取次数（节点主动交还的 Release 退还尝试次数）。
 const MaxAttempts = 3
 
-// MaxAutoDepth 与 maxDerivedHosts 限制自动派生测绘的递归深度与单任务扇出上限, 阻断无限派生环路.
+// MaxAutoDepth 与 maxDerivedHosts 限制自动派生测绘的递归深度与单任务扇出上限，阻断无限派生环路。
 const (
 	MaxAutoDepth    = 2
 	maxDerivedHosts = 32
 )
 
-// MethodOrigin 为登记源站 IP 时写入 hosts.source_method 的固定方法键.
+// MethodOrigin 为登记源站 IP 时写入 hosts.source_method 的固定方法键。
 const MethodOrigin = "origin"
 
 var hostLabelRE = regexp.MustCompile(`^[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?$`)
@@ -72,7 +72,7 @@ func (e LeaseLostError) Error() string {
 
 func (LeaseLostError) HTTPStatus() int { return http.StatusConflict }
 
-// CreatedBy 记录测绘发起方; 会话发起时的 TeamID 与 Label 仅落库供结算与派生还原, 不对外输出.
+// CreatedBy 记录测绘发起方；会话发起时的 TeamID 与 Label 仅落库供结算与派生还原，不对外输出。
 type CreatedBy struct {
 	Kind   string `json:"created_by_kind"`
 	ID     string `json:"created_by_id"`
@@ -116,7 +116,7 @@ type TaskCounts struct {
 	Failed    int `json:"failed"`
 }
 
-// Survey 表示单台主机的测绘作业; OrganizationID 为 0 表示独立测绘.
+// Survey 表示单台主机的测绘作业；OrganizationID 为 0 表示独立测绘。
 type Survey struct {
 	ID             int64  `json:"id"`
 	OrganizationID int64  `json:"organization_id,omitempty"`
@@ -137,7 +137,7 @@ type Survey struct {
 	UpdatedAt  time.Time  `json:"updated_at"`
 }
 
-// Text 生成绑定组织作业结束时随 host.surveyed 推送给图谱的英文摘要.
+// Text 生成绑定组织作业结束时随 host.surveyed 推送给图谱的英文摘要。
 func (s Survey) Text() string {
 	if s.Status == StatusFailed {
 		return fmt.Sprintf("Survey of host %s failed: %s. Assets found so far: %d.%s", s.Host, strings.TrimSuffix(s.Error, "."), s.Summary.Assets, s.Summary.joinedText())
@@ -173,8 +173,8 @@ type Filter struct {
 	Sort           string
 }
 
-// Task 表示下发给节点执行的 ip 或 domain 任务.
-// AssignedNodeID 非空时锁定至该入口节点并经 Route 跳转, 为空时由目标平面驻场节点领取.
+// Task 表示下发给节点执行的 ip 或 domain 任务。
+// AssignedNodeID 非空时锁定至该入口节点并经 Route 跳转，为空时由目标平面驻场节点领取。
 type Task struct {
 	ID               int64           `json:"id"`
 	NetworkID        int64           `json:"network_id"`
@@ -186,7 +186,7 @@ type Task struct {
 	BridgeID         *int64          `json:"bridge_id,omitempty"`
 	BridgeGeneration *int64          `json:"bridge_generation,omitempty"`
 	Route            json.RawMessage `json:"route"`
-	// RawRoute 仅在领取时于内存传递未脱敏点链供装配跳板, 绝不落库或序列化.
+	// RawRoute 仅在领取时于内存传递未脱敏点链供装配跳板，绝不落库或序列化。
 	RawRoute       json.RawMessage `json:"-"`
 	LeaseExpiresAt *time.Time      `json:"lease_expires_at,omitempty"`
 	ClaimedAt      *time.Time      `json:"claimed_at,omitempty"`
@@ -207,7 +207,7 @@ type Target struct {
 	Port int
 }
 
-// Apex 返回域名的可注册根域 (eTLD+1), 无法解析公共后缀时返回原域名.
+// Apex 返回域名的可注册根域（eTLD+1），无法解析公共后缀时返回原域名。
 func Apex(domain string) string {
 	if apex, err := publicsuffix.EffectiveTLDPlusOne(domain); err == nil && apex != "" {
 		return apex
@@ -215,7 +215,7 @@ func Apex(domain string) string {
 	return domain
 }
 
-// ParseTarget 解析单个 IP, 域名, host:port 或 URL (拒绝多地址 CIDR 与 IPv6 zone).
+// ParseTarget 解析单个 IP、域名、host:port 或 URL（拒绝多地址 CIDR 与 IPv6 zone）。
 func ParseTarget(raw string) (Target, error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -268,7 +268,7 @@ func ParseTarget(raw string) (Target, error) {
 	return t, nil
 }
 
-// ParseDomain 规范化域名并拒绝形似 IPv4 的全数字 TLD.
+// ParseDomain 规范化域名并拒绝形似 IPv4 的全数字 TLD。
 func ParseDomain(raw string) (string, error) {
 	host := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(raw)), ".")
 	if host == "" || len(host) > 253 {

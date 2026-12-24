@@ -58,7 +58,7 @@ func hostInterfaceIPs() map[netip.Addr]bool {
 	return out
 }
 
-// HostScoped 判定 ip 是否为仅单机有效的局部地址 (回环, 未指定, 链路本地, 组播, 云元数据), 返回类别名或空串.
+// HostScoped 判定 ip 是否为仅单机有效的局部地址（回环，未指定，链路本地，组播，云元数据），返回类别名或空串。
 func HostScoped(ip netip.Addr) string {
 	ip = ip.Unmap()
 	switch {
@@ -90,7 +90,7 @@ func HostScopedAddress(addr string) bool {
 	return HostScopedName(s)
 }
 
-// CheckLocalIP 拦截直连的局部地址与宿主机网卡地址 (allowLoopback 为真时放行回环与宿主机网卡).
+// CheckLocalIP 拦截直连的局部地址与宿主机网卡地址（allowLoopback 为真时放行回环与宿主机网卡）。
 func CheckLocalIP(ip netip.Addr, allowLoopback bool) error {
 	ip = ip.Unmap()
 	if !ip.IsValid() {
@@ -105,7 +105,7 @@ func CheckLocalIP(ip netip.Addr, allowLoopback bool) error {
 	return nil
 }
 
-// CheckLocalHost 单次解析并校验全部结果 IP, 返回首个通过校验的 IP 以防 DNS 重绑定.
+// CheckLocalHost 单次解析并校验全部结果 IP，返回首个通过校验的 IP 以防 DNS 重绑定。
 func CheckLocalHost(ctx context.Context, host string, opts SafeLocalOptions) (netip.Addr, error) {
 	h := strings.ToLower(strings.Trim(strings.TrimSpace(host), "[]"))
 	if h == "" {
@@ -141,7 +141,7 @@ func CheckLocalHost(ctx context.Context, host string, opts SafeLocalOptions) (ne
 	return addrs[0].Unmap(), nil
 }
 
-// SafeLocalDial 包装 base 执行 SSRF 防护: 禁止 unix 套接字, 单次解析校验后直拨 IP 以防 DNS 重绑定.
+// SafeLocalDial 包装 base 执行 SSRF 防护：禁止 unix 套接字，单次解析校验后直拨 IP 以防 DNS 重绑定。
 func SafeLocalDial(base DialFunc, opts SafeLocalOptions) DialFunc {
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if network == "unix" {
@@ -159,8 +159,8 @@ func SafeLocalDial(base DialFunc, opts SafeLocalOptions) DialFunc {
 	}
 }
 
-// pinFirstHop 包装首跳直拨: 域名单次解析, 解析结果含本机局部或宿主机网卡地址即拒绝 (防 DNS 重绑定), 再按已校验 IP 依次拨号;
-// 字面 IP 与显式本机名 (localhost 等) 为写入期已定的配置, 原样拨号.
+// pinFirstHop 包装首跳直拨：域名单次解析、解析结果含本机局部或宿主机网卡地址即拒绝（防 DNS 重绑定），再按已校验 IP 依次拨号；
+// 字面 IP 与显式本机名（localhost 等）为写入期已定的配置，原样拨号。
 func pinFirstHop(base DialFunc) DialFunc {
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(addr)

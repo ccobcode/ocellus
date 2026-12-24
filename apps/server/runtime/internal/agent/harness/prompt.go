@@ -7,9 +7,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/role"
 )
 
-// 系统提示仅包含静态说明, 按命名空间分块; 动态数据由快照类上下文领域注入 (见 snapshots.go).
+// 系统提示仅包含静态说明，按命名空间分块；动态数据由快照类上下文领域注入（见 snapshots.go）。
 
-// systemPrompt 按命名空间组装系统提示 ("# Core" 与各 "# Plugins.<plugin>"), 插件 Role 提示并入所属插件节.
+// systemPrompt 按命名空间组装系统提示（"# Core" 与各 "# Plugins.<plugin>"），插件 Role 提示并入所属插件节。
 func (h *Harness) systemPrompt(r *role.Role) []string {
 	out := []string{h.CorePrompt(r)}
 	plugin, pluginRole := rolePlugin(r)
@@ -32,7 +32,7 @@ func (h *Harness) systemPrompt(r *role.Role) []string {
 	return out
 }
 
-// CorePrompt 生成宿主 "# Core" 节 (标题固定), 按当前启用的能力组装对应小节.
+// CorePrompt 生成宿主 "# Core" 节（标题固定），按当前启用的能力组装对应小节。
 func (h *Harness) CorePrompt(r *role.Role) string {
 	parts := []string{coreSection, identity(h.cfg().AssistantName), toolUsePrompt}
 	if plugin, ok := rolePlugin(r); ok {
@@ -70,7 +70,7 @@ const pluginsPrompt = `## Plugins
 
 Plugin records you read with tools keep changing while other sessions work. When what you are about to do or decide depends on them being current, read them again first.`
 
-// rolePlugin 解析插件 Role 命名 "<plugin>:<name>".
+// rolePlugin 解析插件 Role 命名 "<plugin>:<name>"。
 func rolePlugin(r *role.Role) (string, bool) {
 	plugin, _, ok := strings.Cut(r.Name, ":")
 	return plugin, ok && plugin != ""
@@ -104,7 +104,7 @@ These tags, written in plain text, render as clickable links in the console; ins
 - Session: @{session:ID}
 - File: @{file:path} (path relative to the workspace directory)`
 
-// coreMentionKinds 为宿主保留的引用短名, 冲突时插件改用全名.
+// coreMentionKinds 为宿主保留的引用短名，冲突时插件改用全名。
 var coreMentionKinds = map[string]bool{
 	"workspace": true, "session": true, "file": true,
 }

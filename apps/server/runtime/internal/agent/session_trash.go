@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 定期彻底删除回收站中超过 store.TrashRetention 的顶层会话及其子树.
+// 定期彻底删除回收站中超过 store.TrashRetention 的顶层会话及其子树。
 
 const trashSweepEvery = time.Hour
 
@@ -29,7 +29,7 @@ func (m *Module) sweepTrash() {
 	})
 }
 
-// purgeExpiredTrash 分页彻底删除到期回收站会话; 单页出现删除失败即结束本轮, 留待下次重试.
+// purgeExpiredTrash 分页彻底删除到期回收站会话；单页出现删除失败即结束本轮，留待下次重试。
 func (m *Module) purgeExpiredTrash(ctx context.Context, now time.Time) {
 	f := store.ListFilter{TopLevel: true, Deleted: true, DeletedBefore: now.Add(-store.TrashRetention), Limit: store.MaxListLimit}
 	purged := 0

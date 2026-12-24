@@ -11,12 +11,12 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n";
 
-/** 结构化事件代码块语言标识 (见 @docs/runtime/plugin-protocol.md), 按行解析 JSON 对象. */
+/** 结构化事件代码块语言标识（见 @docs/runtime/plugin-protocol.md），按行解析 JSON 对象。 */
 export const EVENTS_LANG = "events";
 
 export type EventLine = { item: Record<string, unknown> } | { raw: string };
 
-/** 逐行解析 JSON 对象; 无任何合法对象行时返回 null 以回退普通代码块. */
+/** 逐行解析 JSON 对象；无任何合法对象行时返回 null 以回退普通代码块。 */
 export function parseEvents(source: string): EventLine[] | null {
     const lines = source
         .split("\n")
@@ -58,14 +58,14 @@ export function EventList({ lines, ...render }: { lines: EventLine[] } & Rendere
             {lines.map((line, i) =>
                 "raw" in line ? (
                     <pre
-                        // biome-ignore lint/suspicious/noArrayIndexKey: 代码块里的行, 次序即身份
+                        // biome-ignore lint/suspicious/noArrayIndexKey: 代码块里的行，次序即身份
                         key={i}
                         className={cn(ROW, "font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground")}
                     >
                         {stripAnsi(line.raw)}
                     </pre>
                 ) : (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: 代码块里的行, 次序即身份
+                    // biome-ignore lint/suspicious/noArrayIndexKey: 代码块里的行，次序即身份
                     <EventRow key={i} item={line.item} {...render} />
                 ),
             )}
@@ -148,7 +148,7 @@ const CLAMP = {
     body: "max-h-48 overflow-hidden",
 } as const;
 
-/** 按实际排版高度折叠预览, 保留完整内容供展开和引用跳转. */
+/** 按实际排版高度折叠预览，保留完整内容供展开和引用跳转。 */
 function ContentPreview({ value, mode = "text", ...render }: { value: string; mode?: keyof typeof CLAMP } & Renderers) {
     const t = useT();
     const id = useId();
@@ -211,7 +211,7 @@ function ArrayItems({ items, ...render }: { items: unknown[] } & Renderers) {
     return (
         <ul className="flex min-w-0 flex-col gap-2.5">
             {items.map((entry, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: 数组的项, 次序即身份
+                // biome-ignore lint/suspicious/noArrayIndexKey: 数组的项，次序即身份
                 <li key={i} className="min-w-0 border-l border-border-subtle pl-3">
                     <Value value={entry} {...render} />
                 </li>

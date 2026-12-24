@@ -4,7 +4,7 @@ import { apiJSON, ok } from "@/lib/api";
 import { type Fact, onFact } from "@/lib/changes";
 import { type Loader, queryClient, type Refetch, useAsync } from "@/lib/use-fetch";
 
-/** 引用标签 (@{种类:键}) 批量解析与缓存 (runtime/internal/agent/api/refs.go): 16ms 合批, 按变更流前缀失效; 覆盖 workspace 与插件种类. */
+/** 引用标签（@{种类:键}）批量解析与缓存（runtime/internal/agent/api/refs.go）：16ms 合批，按变更流前缀失效；覆盖 workspace 与插件种类。 */
 
 const AGENT = "/api/v1/agent";
 const SHARE = "refs";
@@ -65,7 +65,7 @@ function flushReads() {
     }
 }
 
-/** 批量解析引用; 已确认缺失 (null) 正常 resolve, 插件失败或缺失键则 reject 供下次重试. */
+/** 批量解析引用；已确认缺失（null）正常 resolve，插件失败或缺失键则 reject 供下次重试。 */
 async function readBatch(workspaceID: number, refs: string[], waiters: Map<string, Waiter[]>) {
     const params = new URLSearchParams();
     if (workspaceID > 0) params.set("workspace", String(workspaceID));
@@ -88,7 +88,7 @@ async function readBatch(workspaceID: number, refs: string[], waiters: Map<strin
     }
 }
 
-/** 按帧合并引用读取; 不随单个组件卸载中止以免影响同批等待者. */
+/** 按帧合并引用读取；不随单个组件卸载中止以免影响同批等待者。 */
 const loadRef: Loader<RefEntry> = (k) =>
     new Promise((resolve, reject) => {
         const { workspaceID, ref } = parseKey(k);
@@ -134,7 +134,7 @@ export function useRefEntries(
         combine: (results) => results.map((r) => (r.data as { data?: RefEntry | null } | undefined)?.data ?? null),
     });
     const sig = JSON.stringify(entries);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 按内容 (sig) 换, 内容没变时留着同一个数组
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 按内容（sig）换，内容没变时留着同一个数组
     return React.useMemo(() => entries, [sig]);
 }
 
@@ -148,7 +148,7 @@ export function seedRefs(workspaceID: number, refs: RefMap | undefined) {
     }
 }
 
-/** 缓存检索结果供编辑区立即显示名称; 不覆盖已有缓存且置 updatedAt=0 以便按需补拉完整 meta. */
+/** 缓存检索结果供编辑区立即显示名称；不覆盖已有缓存且置 updatedAt=0 以便按需补拉完整 meta。 */
 export function rememberRefs(workspaceID: number, kind: string, items: readonly (RefEntry & { key: string })[]) {
     for (const item of items) {
         const k = refKey(workspaceID, kind, item.key);
@@ -165,7 +165,7 @@ export function rememberRefs(workspaceID: number, kind: string, items: readonly 
 
 export const refLabel = (kind: string, key: string): string | undefined => labels.get(`${kind}:${key}`);
 
-/** 变更流失效规则: 插件数据变更失效该插件对应前缀, 工作空间变更失效 workspace 引用. */
+/** 变更流失效规则：插件数据变更失效该插件对应前缀，工作空间变更失效 workspace 引用。 */
 export const refFacts: Record<string, (f: Fact) => Refetch | undefined> = {
     plugin: (f) => (f.plugin ? [`${SHARE}/${f.workspace ?? "*"}/${f.plugin}`] : undefined),
     workspaces: () => [`${SHARE}/0/workspace`],

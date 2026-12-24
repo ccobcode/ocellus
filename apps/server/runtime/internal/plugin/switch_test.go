@@ -25,7 +25,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/event"
 )
 
-// 清单里 Automator 的订阅: hook / domain / every / wake / automator 写且只写一种; when 只用于 hook, 只认 role, 写了别的不悄悄放宽.
+// 清单里 Automator 的订阅：hook / domain / every / wake / automator 写且只写一种；when 只用于 hook，只认 role，写了别的不悄悄放宽。
 func TestManifestRulesAcceptTheFiveSubscriptionsAndOnlyARoleCondition(t *testing.T) {
 	for name, tc := range map[string]struct {
 		rule Rule
@@ -57,9 +57,9 @@ func TestManifestRulesAcceptTheFiveSubscriptionsAndOnlyARoleCondition(t *testing
 	}
 }
 
-// 用 testdata/switchdemo (按开关模型写的最小插件) 走一遍协议: 打开开关投递 switch 事件, 规则返回的 start_session 建出计划会话 (带着 pinned);
-// 会话的工具调用 env 带 Automator, 开关与标签; 计划会话结束一轮投递 Stop (when.role), 请求带开关与会话快照, 调用期间只有只读的 session,
-// 没有写会话的能力; 带 key 的 send 只发一次; 插件路由里 wake 排一个唤醒; workspace.deleted 的 payload.
+// 用 testdata/switchdemo（按开关模型写的最小插件）走一遍协议：打开开关投递 switch 事件，规则返回的 start_session 建出计划会话（带着 pinned）；
+// 会话的工具调用 env 带 Automator，开关与标签；计划会话结束一轮投递 Stop（when.role），请求带开关与会话快照，调用期间只有只读的 session，
+// 没有写会话的能力；带 key 的 send 只发一次；插件路由里 wake 排一个唤醒；workspace.deleted 的 payload。
 func TestASwitchDrivesAPluginThroughTheProtocol(t *testing.T) {
 	d := startDemo(t)
 	st, db, h, eng := d.st, d.db, d.h, d.eng
@@ -275,7 +275,7 @@ func TestAutomatorInvokeBuildsSnapshotAfterAcquiringSlot(t *testing.T) {
 	})
 }
 
-// logEntry 是 testdata 插件记下的一次调用.
+// logEntry 是 testdata 插件记下的一次调用。
 type logEntry struct {
 	Rule      string `json:"rule"`
 	Automator string `json:"automator"`
@@ -326,7 +326,7 @@ func (e *toolEnv) UnmarshalJSON(raw []byte) error {
 	return nil
 }
 
-// toolModel: 有 sd__whoami 可用时先调一次它, 拿到结果就结束这一轮.
+// toolModel：有 sd__whoami 可用时先调一次它，拿到结果就结束这一轮。
 type toolModel struct{ n atomic.Int64 }
 
 func (*toolModel) Resolve(context.Context, string) (loop.Profile, error) {
@@ -376,7 +376,7 @@ func (noWorkspaces) OcellusRoot(context.Context, int64, bool) (*fsx.Root, error)
 func (noWorkspaces) OcellusPath(int64, string) string                            { return "" }
 func (noWorkspaces) Reap(context.Context, int64, string) error                   { return nil }
 
-// testStore 在临时库上开 Agent 的 store, 每次从空库开始; 同时返回库的连接池给测试数行.
+// testStore 在临时库上开 Agent 的 store，每次从空库开始；同时返回库的连接池给测试数行。
 func testStore(t *testing.T) (*store.Store, *sql.DB) {
 	t.Helper()
 	db := storetest.Open(t)

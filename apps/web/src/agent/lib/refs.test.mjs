@@ -1,4 +1,4 @@
-// 引用存储 (refs.ts): node --test 直接跑 (Node 去掉类型). 直接用缓存的 observer 测, 不渲染组件; @/ 别名解析到 apps/web/src.
+// 引用存储（refs.ts）：node --test 直接跑（Node 去掉类型）。直接用缓存的 observer 测，不渲染组件；@/ 别名解析到 apps/web/src。
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { after, beforeEach, test } from "node:test";
@@ -22,7 +22,7 @@ const { QueryObserver } = await import("@tanstack/react-query");
 const { queryClient, refetchWhere } = await import("../../lib/use-fetch.ts");
 const { refFacts, refLabel, refQuery, seedRefs } = await import("./refs.ts");
 
-/** 假的宿主: 记下每个请求的地址, 按引用回答 known 里有的 (读不到的是 null), 不在 known 里的不答. */
+/** 假的宿主：记下每个请求的地址，按引用回答 known 里有的（读不到的是 null），不在 known 里的不答。 */
 let requests = [];
 let known = {};
 globalThis.fetch = async (url) => {
@@ -36,7 +36,7 @@ globalThis.fetch = async (url) => {
 };
 
 const observers = [];
-/** 一个标签: 订阅这个引用 (同 useRefEntry 的那一份), 返回它眼下的结果. */
+/** 一个标签：订阅这个引用（同 useRefEntry 的那一份），返回它眼下的结果。 */
 function chip(workspaceID, kind, key) {
     const o = new QueryObserver(queryClient, refQuery(workspaceID, kind, key));
     observers.push(o.subscribe(() => {}));

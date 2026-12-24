@@ -20,7 +20,7 @@ import { type T, useT } from "@/i18n";
 import { cn } from "@ocellus/design";
 
 const NAME = /^[a-z][a-z0-9-]*$/;
-/** 生命周期固定的职能. */
+/** 生命周期固定的职能。 */
 const FIXED: Record<string, string> = {
     planner: "resident",
     reviewer: "oneshot",
@@ -29,7 +29,7 @@ const FIXED: Record<string, string> = {
 
 const PLACEHOLDER = /\{\{([^{}]*)\}\}/g;
 const wrap = (names: string[]) => names.map((n) => `{{${n}}}`).join(" ");
-/** 留空或与默认相同时提交空串以沿用默认正文. */
+/** 留空或与默认相同时提交空串以沿用默认正文。 */
 const isDefault = (p: PlannerText) => !p.text.trim() || p.text.trim() === p.default.trim();
 function textProblem(t: T, p: PlannerText): string {
     if (isDefault(p)) return "";
@@ -64,7 +64,7 @@ function PlaceholderHint({ text: p }: { text: PlannerText }) {
     );
 }
 
-/** 解析逗号或空白分隔的工具列表, 保留 SessionSpawn(a, b) 括号内的逗号与空格. */
+/** 解析逗号或空白分隔的工具列表，保留 SessionSpawn(a, b) 括号内的逗号与空格。 */
 function parseToolsInput(text: string): string[] {
     const out: string[] = [];
     let cur = "";
@@ -87,7 +87,7 @@ function parseToolsInput(text: string): string[] {
 
 interface Row extends TeamRole {
     key: number;
-    /** 已存在的专家不可改名. */
+    /** 已存在的专家不可改名。 */
     saved: boolean;
     toolsText: string;
 }
@@ -152,7 +152,7 @@ export function TeamEditor({
         ? t("settings.teamEditor.needName")
         : missing.length
           ? t("settings.teamEditor.missingFunctions", {
-                functions: missing.map((f) => f.label).join(", "),
+                functions: missing.map((f) => f.label).join(t("common.listSeparator")),
             })
           : badName
             ? t("settings.teamEditor.badName")
@@ -178,12 +178,12 @@ export function TeamEditor({
                     name: saved ? r.name : prefix ? `${prefix}:${shortName(r.name)}` : shortName(r.name),
                     lifecycle: FIXED[r.function] ?? r.lifecycle,
                     description: r.description.trim(),
-                    // 新增专家留空 tools 时省略该字段, 由插件按职能填充默认工具列表
+                    // 新增专家留空 tools 时省略该字段，由插件按职能填充默认工具列表
                     ...(saved || parsed.length ? { tools: parsed } : {}),
                     prompt: (r.prompt ?? "").trim(),
                 };
             }),
-            // 未加载 planner 推送正文时省略该字段, 服务端沿用原值
+            // 未加载 planner 推送正文时省略该字段，服务端沿用原值
             ...(texts
                 ? {
                       planner_texts: texts.map((p) => ({

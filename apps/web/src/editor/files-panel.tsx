@@ -62,7 +62,7 @@ const joinPath = (dir: string, name: string) => (dir ? `${dir.replace(/\/$/, "")
 const canMoveInto = (from: string, dir: string) =>
     dir !== from && !dir.startsWith(`${from.replace(/\/$/, "")}/`) && splitPath(from).dir !== dir;
 const EXPAND_DELAY = 600;
-/** 删除前内存缓存上限, 用于支持文件撤回删除. */
+/** 删除前内存缓存上限，用于支持文件撤回删除。 */
 const UNDO_DELETE_LIMIT = 20 * 1024 * 1024;
 
 interface FileStep {
@@ -123,7 +123,7 @@ export function FilesPanel({
     workspaceID: number;
     closed: boolean;
     active?: string | null;
-    /** 外部触发的目录展开定位请求 (seq 递增时生效). */
+    /** 外部触发的目录展开定位请求（seq 递增时生效）。 */
     reveal?: { path: string; seq: number } | null;
 }) {
     const t = useT();
@@ -141,7 +141,7 @@ export function FilesPanel({
         [directory.data],
     );
     const primary = roots[0] ?? "";
-    // 路径跳转命中工作空间外目录时作为临时浏览根.
+    // 路径跳转命中工作空间外目录时作为临时浏览根。
     const [browse, setBrowse] = React.useState<{ workspaceID: number; path: string } | null>(null);
     const browsing = browse?.workspaceID === workspaceID ? browse.path : "";
     const shown = React.useMemo(() => (browsing ? [browsing, ...roots] : roots), [browsing, roots]);
@@ -199,7 +199,7 @@ export function FilesPanel({
     };
 
     const loadedRoot = React.useRef("");
-    // 仅在工作空间或根目录变化时重置状态, Activity 恢复时保留展开位置.
+    // 仅在工作空间或根目录变化时重置状态，Activity 恢复时保留展开位置。
     React.useEffect(() => {
         const key = `${workspaceID}:${shown.join("\n")}`;
         if (loadedRoot.current === key) return;
@@ -221,9 +221,9 @@ export function FilesPanel({
         });
     };
 
-    // 目录数据就绪后定位并聚焦目标行.
+    // 目录数据就绪后定位并聚焦目标行。
     const pending = React.useRef<{ path: string; focus: boolean } | null>(null);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 目录读到了 (或展开了) 再找那一行
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 目录读到了（或展开了）再找那一行
     React.useEffect(() => {
         const want = pending.current;
         if (!want) return;
@@ -233,10 +233,10 @@ export function FilesPanel({
         if (want.focus) row.focus();
         else row.scrollIntoView({ block: "nearest" });
     }, [childrenMap, expanded]);
-    // 目录定位: 命中现有根则逐级展开, 否则设为临时浏览根.
+    // 目录定位：命中现有根则逐级展开，否则设为临时浏览根。
     const revealPath = reveal?.path;
     const revealSeq = reveal?.seq;
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 每次跳转 (seq 变) 做一次
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 每次跳转（seq 变）做一次
     React.useEffect(() => {
         if (!revealSeq || revealPath === undefined || !workspaceID || !primary) return;
         const target = absoluteWorkspacePath(revealPath, primary);
@@ -366,7 +366,7 @@ export function FilesPanel({
         [],
     );
 
-    /** 目录拖放处理器: 树内拖放执行移动, 外部拖入执行上传. */
+    /** 目录拖放处理器：树内拖放执行移动，外部拖入执行上传。 */
     const dropTarget = (dir: string, collapsed = false) => ({
         onDragOver: (e: React.DragEvent) => {
             const from = dragging.current;
@@ -454,7 +454,7 @@ export function FilesPanel({
         if (from < 0 || to < 0) return selectOnly(path);
         setSelection(list.slice(Math.min(from, to), Math.max(from, to) + 1));
     };
-    /** 操作目标集: 若已选中则取全部选中项并剔除已被父目录包含的子项. */
+    /** 操作目标集：若已选中则取全部选中项并剔除已被父目录包含的子项。 */
     const targetsOf = (path: string) => {
         const list = (selected.has(path) ? selection : [path]).filter((p) => !shown.includes(p));
         return list.filter((p) => !list.some((q) => q !== p && p.startsWith(`${q}/`)));
@@ -722,7 +722,7 @@ export function FilesPanel({
                         onFocus={(e) => e.target === e.currentTarget && setCursor(item.path)}
                         draggable={!isRenaming}
                         onDragStart={(e) => {
-                            // 写入 PATH_DRAG 供聊天区直接作为附件接收 (仅文件).
+                            // 写入 PATH_DRAG 供聊天区直接作为附件接收（仅文件）。
                             const paths = targetsOf(item.path);
                             const files = paths.filter((p) => entryOf(p)?.kind !== "dir");
                             dragging.current = paths;
@@ -763,7 +763,7 @@ export function FilesPanel({
                                 onChange={(e) => setRenameValue(e.target.value)}
                                 onBlur={submitRename}
                                 onFocus={(e) => {
-                                    // 重命名文件时默认仅选中扩展名前的部分.
+                                    // 重命名文件时默认仅选中扩展名前的部分。
                                     const dot = isDir ? -1 : e.currentTarget.value.lastIndexOf(".");
                                     e.currentTarget.setSelectionRange(0, dot > 0 ? dot : e.currentTarget.value.length);
                                 }}

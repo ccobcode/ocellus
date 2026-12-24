@@ -35,7 +35,7 @@ func (b *bugHarness) ReportBug(_ context.Context, id int64, in harness.UserBugRe
 	return &harness.BugReport{ID: 11, SessionID: id, Reporter: store.ReporterUser, Title: in.Title}, in.Title != "已有", nil
 }
 
-// 用户在会话里反馈: 新记下 201, 同标题已有 200 并带 created=false; 内容不合法 400, 会话不存在 404, id 不合法 400.
+// 用户在会话里反馈：新记下 201，同标题已有 200 并带 created=false；内容不合法 400，会话不存在 404，id 不合法 400。
 func TestReportBugRoute(t *testing.T) {
 	bh := &bugHarness{}
 	h := newHandler(t, Deps{Harness: bh})
@@ -56,7 +56,7 @@ func TestReportBugRoute(t *testing.T) {
 	}
 }
 
-// 归档与恢复: archived 原样交给 Harness; 没给 archived 或 id 不合法 400, 报告不存在 404.
+// 归档与恢复：archived 原样交给 Harness；没给 archived 或 id 不合法 400，报告不存在 404。
 func TestPatchBugReportRoute(t *testing.T) {
 	bh := &bugHarness{}
 	h := newHandler(t, Deps{Harness: bh})

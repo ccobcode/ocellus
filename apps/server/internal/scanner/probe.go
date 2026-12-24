@@ -1,4 +1,4 @@
-// Package scanner 实现节点侧端口扫描, Banner/TLS/HTTP/图标采集, Nerva 协议识别, 指纹打标与 DNS 解析.
+// Package scanner 实现节点侧端口扫描，Banner/TLS/HTTP/图标采集，Nerva 协议识别，指纹打标与 DNS 解析。
 package scanner
 
 import (
@@ -40,12 +40,12 @@ const (
 	maxIconBytes    = 256 * 1024
 
 	PortConcurrency = 384
-	// 常见端口与小范围探测留出内核首次 SYN 重传 (1 秒) 与跨境延迟余量.
+	// 常见端口与小范围探测留出内核首次 SYN 重传（1 秒）与跨境延迟余量。
 	connectTimeout         = 600 * time.Millisecond
 	priorityConnectTimeout = 1800 * time.Millisecond
 	probeTimeout           = 3500 * time.Millisecond
 
-	// fatalDialLimit 为中止扫描的累计致命建连错误阈值.
+	// fatalDialLimit 为中止扫描的累计致命建连错误阈值。
 	fatalDialLimit = 16
 )
 
@@ -87,7 +87,7 @@ func looksLikePlainHTTPToTLS(obs Observation) bool {
 		strings.Contains(lower, "ssl-enabled")
 }
 
-// Observation 为开放端口服务观测, JSON 字段与中心观测入库契约一致.
+// Observation 为开放端口服务观测，JSON 字段与中心观测入库契约一致。
 type Observation struct {
 	IP                   string     `json:"ip"`
 	Hostname             string     `json:"hostname,omitempty"`
@@ -114,7 +114,7 @@ type Observation struct {
 	Technologies         []string   `json:"technologies,omitempty"`
 }
 
-// ApplyRules 按观测所在的网络平面求值指纹规则; 资产种类同中心入库 (带 Hostname 为站点, 其余为端点), 观测时间为此刻.
+// ApplyRules 按观测所在的网络平面求值指纹规则；资产种类同中心入库（带 Hostname 为站点，其余为端点），观测时间为此刻。
 func (o *Observation) ApplyRules(rules *rule.Set, networkID int64, networkKey string) {
 	if rules == nil || rules.Len() == 0 {
 		return
@@ -207,8 +207,8 @@ func AllPorts() []int {
 	return out
 }
 
-// Scan 对单 IP 执行并发 TCP 端口扫描与服务探测; Hostname 非空时按站点探测, Dial 为空时直连.
-// NetworkID 与 NetworkKey 为任务所在的网络平面, 供指纹规则的 asset.network_id 与 host.network 求值.
+// Scan 对单 IP 执行并发 TCP 端口扫描与服务探测；Hostname 非空时按站点探测，Dial 为空时直连。
+// NetworkID 与 NetworkKey 为任务所在的网络平面，供指纹规则的 asset.network_id 与 host.network 求值。
 type Scan struct {
 	IP           string
 	Hostname     string
@@ -352,7 +352,7 @@ func probeOpenPort(ctx context.Context, initialConn net.Conn, ip, hostname strin
 	}
 
 	reusable := initialConn
-	// 非常见 HTTP/TLS 端口先短读主动 Banner; 超时无数据时复用同一连接继续握手.
+	// 非常见 HTTP/TLS 端口先短读主动 Banner；超时无数据时复用同一连接继续握手。
 	if port != 443 && port != 8443 && port != 9443 && !plainHTTPFirstPorts[port] {
 		_ = initialConn.SetReadDeadline(time.Now().Add(220 * time.Millisecond))
 		buf := make([]byte, maxBannerBytes)
@@ -373,7 +373,7 @@ func probeOpenPort(ctx context.Context, initialConn net.Conn, ip, hostname strin
 		}
 	}
 
-	// 复用连接探测 HTTP/TLS, 并借助 Keep-Alive 让首页与 /favicon.ico 共享连接.
+	// 复用连接探测 HTTP/TLS，并借助 Keep-Alive 让首页与 /favicon.ico 共享连接。
 	if plainHTTPFirstPorts[port] {
 		if probePlainHTTP(ctx, &obs, ip, hostname, port, timeout, reusable, dial) {
 			if looksLikePlainHTTPToTLS(obs) {
@@ -671,7 +671,7 @@ func formatHeaders(h http.Header) string {
 	return strings.TrimRight(b.String(), "\r\n")
 }
 
-// decodeBody 按 BOM/Content-Type/HTML meta 转 UTF-8; DetermineEncoding 仅查前 1024 字节并回退 windows-1252, 全文为合法 UTF-8 时保持 UTF-8.
+// decodeBody 按 BOM/Content-Type/HTML meta 转 UTF-8；DetermineEncoding 仅查前 1024 字节并回退 windows-1252，全文为合法 UTF-8 时保持 UTF-8。
 func decodeBody(body []byte, ctype string) []byte {
 	var enc encoding.Encoding = unicode.UTF8
 	mt, params, _ := mime.ParseMediaType(ctype)

@@ -94,7 +94,7 @@ export function ExpkitIntakesPage() {
     const total = counts ? counts.pending + counts.authoring + counts.installed + counts.rejected : undefined;
     const openCount = counts ? counts.pending + counts.authoring : undefined;
 
-    // 审阅中的录入以编号读取最新状态, 批准或驳回后不随列表翻页或筛选而消失.
+    // 审阅中的录入以编号读取最新状态，批准或驳回后不随列表翻页或筛选而消失。
     const latest = useExpkitIntake(review?.id ?? null);
     const selectedIntake = review && latest?.id === review.id ? latest : review;
 
@@ -516,7 +516,7 @@ function ExpkitIntakeReviewDialog({
     const authorForm = useExpkitAuthorForm(
         intake.status === "authoring" && intake.form_session_id > 0 ? intake.form_session_id : null,
     );
-    // 审阅服务端返回的最新草稿快照, 安装时按其 sha256 锁定版本
+    // 审阅服务端返回的最新草稿快照，安装时按其 sha256 锁定版本
     const snapshotRes = useIntakeSnapshot(
         "expkit",
         intake.status === "authoring" ? intake.id : null,
@@ -613,7 +613,7 @@ function ExpkitIntakeReviewDialog({
         const res = await installExpkitIntake(intake.id, snapshotSHA, allowOverride);
         setBusyAction(null);
         if (!res.ok) {
-            // 审阅期间草稿变更时重新拉取快照, 要求复核后再安装
+            // 审阅期间草稿变更时重新拉取快照，要求复核后再安装
             if (res.key === "intake.snapshotChanged") {
                 setSnapshotChanged(true);
                 snapshotRes.reload();

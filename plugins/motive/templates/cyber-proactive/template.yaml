@@ -5,7 +5,7 @@ roles:
     - name: cp-planner
       function: planner
       overwrite: true
-      description: 围绕战役目标规划主动渗透, 将新证据转成可用原语与下一跳动作, 派发侦察, 验证, 利用与审计任务.
+      description: 围绕战役目标规划主动渗透，将新证据转成可用原语与下一跳动作，派发侦察、验证、利用与审计任务。
       skills:
           - ocellus:fingerprint
           - ocellus:expkit
@@ -39,72 +39,72 @@ roles:
           - ocellus__bridge_list
           - ocellus__bridge_get
           - graph_chain: &cp_graph_chain
-                description: 以节点为视角读图, 缺省采用当前会话位置; 向前只沿入边, 向后只沿出边, 不折返到兄弟. 返回节点概况及引用, 被引用; 详情按节点类型读取. 全图显式 overview, 冷链可展开原件.
+                description: 以节点为视角读图，缺省采用当前会话位置；向前只沿入边，向后只沿出边，不折返到兄弟。返回节点概况及引用、被引用；详情按节点类型读取。全图显式 overview，冷链可展开原件。
                 params:
-                    node_id: 本次查询的视角节点; 省略时使用当前会话位置, 不改变保存的默认视角.
-                    in_depth: 向前只沿入边继续, 默认 1; 0 不展开. 与向后深度独立.
-                    out_depth: 向后只沿出边继续, 默认 1; 0 不展开. 不转向共同父节点或兄弟.
-                    overview: 显式 true 读取全图, 仍按返回位置分页.
+                    node_id: 本次查询的视角节点；省略时使用当前会话位置，不改变保存的默认视角。
+                    in_depth: 向前只沿入边继续，默认 1；0 不展开。与向后深度独立。
+                    out_depth: 向后只沿出边继续，默认 1；0 不展开。不转向共同父节点或兄弟。
+                    overview: 显式 true 读取全图，仍按返回位置分页。
           - library_get: &cp_library_get
-                description: "读取知识库条目的原始 JSON: 图字段与 detail 原始业务行, 保留 incoming, outgoing, refs, referenced_by 关系; 原文, 列名, 编号和 JSON 文本保持原值."
+                description: "读取知识库条目的原始 JSON：图字段与 detail 原始业务行，保留 incoming、outgoing、refs、referenced_by 关系；原文、列名、编号和 JSON 文本保持原值。"
                 params:
-                    node_id: 节点短编号或内部 ID; 返回数据中的内部编号保持原值.
+                    node_id: 节点短编号或内部 ID；返回数据中的内部编号保持原值。
           - hypothesis_search:
-                description: 分页检索已有假设, 按空格分隔的关键词匹配标题, 概括和正文; 留空列出全部, 按 next_offset 接续.
+                description: 分页检索已有假设，按空格分隔的关键词匹配标题、概括和正文；留空列出全部，按 next_offset 接续。
                 params:
-                    query: 忽略大小写, 命中任一关键词即列出, 命中词越多越靠前; 留空不按关键词过滤.
-                    offset: 跳过的匹配记录数, 默认 0.
-                    limit: 本页最多返回条数, 默认 50, 范围 1-200.
+                    query: 忽略大小写，命中任一关键词即列出，命中词越多越靠前；留空不按关键词过滤。
+                    offset: 跳过的匹配记录数，默认 0。
+                    limit: 本页最多返回条数，默认 50，范围 1-200。
           - hypothesis_create:
-                description: 记录对现场观察的一种机制解释, 并写出可检验的预测. 不同机制分别建假设, 让执行结果支持, 反驳或发展这些解释.
+                description: 记录对现场观察的一种机制解释，并写出可检验的预测。不同机制分别建假设，让执行结果支持、反驳或发展这些解释。
                 params:
-                    asset_refs: 本条记录涉及的资产编号数组, 可多选或省略; 使用现场已有编号.
-                    claim: 针对具体对象提出一项机制猜想, 描述该机制成立时预计出现的可观察表现.
-                    reason: 现场事实怎样引出这项解释, 同一现象还有哪些解释, 以及下一项实验要区分什么; 按需要展开.
-                    refute_if: 与该机制预测直接矛盾的具体观察, 注明对应的接口, 输入位置, 身份, 版本或配置.
-                    library_refs: 引出这项解释的已有 Library 条目编号; 尚无直接记录时省略或传 [].
+                    asset_refs: 本条记录涉及的资产编号数组，可多选或省略；使用现场已有编号。
+                    claim: 针对具体对象提出一项机制猜想，描述该机制成立时预计出现的可观察表现。
+                    reason: 现场事实怎样引出这项解释，同一现象还有哪些解释，以及下一项实验要区分什么；按需要展开。
+                    refute_if: 与该机制预测直接矛盾的具体观察，注明对应的接口、输入位置、身份、版本或配置。
+                    library_refs: 引出这项解释的已有 Library 条目编号；尚无直接记录时省略或传 []。
           - task_create:
-                description: 以目标为重心创建探索, 验证或利用任务, 将现场线索, 已有原语和要取得的目标结果交给对应专家; 具体方法由执行者选择, 同一方向连续推进.
+                description: 以目标为重心创建探索、验证或利用任务，将现场线索、已有原语和要取得的目标结果交给对应专家；具体方法由执行者选择，同一方向连续推进。
                 params:
-                    asset_refs: 本条记录涉及的资产编号数组, 可多选或省略; 使用现场已有编号.
-                    subject: 必填的任务短标题, 写目标对象与要取得的结果或要回答的问题.
-                    goal_id: 本次调查服务的进行中目标编号.
-                    summary: "执行者的任务正文: 现场线索, 已知前提, 具体动作, 目标结果与成功判据; 执行任务明确探索/验证/利用及希望取得的原语/资源/权限/控制能力, 测绘任务明确对象关系, 入口, 身份前提与覆盖结果, 审计任务明确源码链, 实际实现与静态结论; 按需要使用多句, 不要出现排比式否定."
-                    detail: 任务的补充说明; 执行者需要的正文写入 summary.
-                    rationale: "选择这条路线的依据: 哪项证据提供了当前前提, 本任务如何推进目标或解锁下游动作."
-                    role: 常规执行任务省略此字段, 使用当前团队默认的 cp-assignee; 攻击面测绘填写 cp-recon, 源码静态审计填写 cp-auditor.
-                    library_refs: 执行者需要阅读的已有 Library 条目编号, 用于传递现场观察和已完成的调查结果.
-                    hypothesis_id: 当前任务直接检验的一项假设编号.
-                    hypothesis_ids: 当前实验直接检验的多个假设编号, 例如同一观察的竞争解释; 最多 20 项.
-                    blocked_by: 需要先取得结果的任务编号数组; 接续时读取并判断其中的支持, 反驳与未决知识库条目.
+                    asset_refs: 本条记录涉及的资产编号数组，可多选或省略；使用现场已有编号。
+                    subject: 必填的任务短标题，写目标对象与要取得的结果或要回答的问题。
+                    goal_id: 本次调查服务的进行中目标编号。
+                    summary: "执行者的任务正文：现场线索、已知前提、具体动作、目标结果与成功判据；执行任务明确探索/验证/利用及希望取得的原语/资源/权限/控制能力，测绘任务明确对象关系、入口、身份前提与覆盖结果，审计任务明确源码链、实际实现与静态结论；按需要使用多句，不要出现排比式否定。"
+                    detail: 任务的补充说明；执行者需要的正文写入 summary。
+                    rationale: "选择这条路线的依据：哪项证据提供了当前前提，本任务如何推进目标或解锁下游动作。"
+                    role: 常规执行任务省略此字段，使用当前团队默认的 cp-assignee；攻击面测绘填写 cp-recon，源码静态审计填写 cp-auditor。
+                    library_refs: 执行者需要阅读的已有 Library 条目编号，用于传递现场观察和已完成的调查结果。
+                    hypothesis_id: 当前任务直接检验的一项假设编号。
+                    hypothesis_ids: 当前实验直接检验的多个假设编号，例如同一观察的竞争解释；最多 20 项。
+                    blocked_by: 需要先取得结果的任务编号数组；接续时读取并判断其中的支持、反驳与未决知识库条目。
           - task_search:
-                description: 分页检索已有任务, 按空格分隔的关键词匹配标题, 概括和正文; 留空列出全部, 按 next_offset 接续.
+                description: 分页检索已有任务，按空格分隔的关键词匹配标题、概括和正文；留空列出全部，按 next_offset 接续。
                 params:
-                    query: 忽略大小写, 命中任一关键词即列出, 命中词越多越靠前; 留空不按关键词过滤.
-                    offset: 跳过的匹配记录数, 默认 0.
-                    limit: 本页最多返回条数, 默认 50, 范围 1-200.
+                    query: 忽略大小写，命中任一关键词即列出，命中词越多越靠前；留空不按关键词过滤。
+                    offset: 跳过的匹配记录数，默认 0。
+                    limit: 本页最多返回条数，默认 50，范围 1-200。
           - task_get:
-                description: "读取任务的原始 JSON: 图字段与 detail 原始业务行, 保留 incoming, outgoing, refs, referenced_by 关系; 原文, 列名, 编号和 JSON 文本保持原值."
+                description: "读取任务的原始 JSON：图字段与 detail 原始业务行，保留 incoming、outgoing、refs、referenced_by 关系；原文、列名、编号和 JSON 文本保持原值。"
                 params:
-                    node_id: 节点短编号或内部 ID; 返回数据中的内部编号保持原值.
+                    node_id: 节点短编号或内部 ID；返回数据中的内部编号保持原值。
           - task_hands:
-                description: 查看当前任务, 负责角色, 会话和执行状态, 核对已有分工.
+                description: 查看当前任务、负责角色、会话和执行状态，核对已有分工。
                 params:
-                    task_id: 只查看这项任务的活动派发; 省略时查看全部活动派发.
+                    task_id: 只查看这项任务的活动派发；省略时查看全部活动派发。
           - task_retry:
-                description: 为未取得回执且可重试的任务再次安排执行, 并把本次调整交给执行者.
+                description: 为未取得回执且可重试的任务再次安排执行，并把本次调整交给执行者。
                 params:
-                    task_id: 要恢复执行的任务编号.
-                    reason: 本次重试使用的新知识库条目, 环境变化或方法调整, 以及执行者应接续的具体工作.
+                    task_id: 要恢复执行的任务编号。
+                    reason: 本次重试使用的新知识库条目、环境变化或方法调整，以及执行者应接续的具体工作。
           - task_withdraw:
-                description: 撤回指定调查任务及其执行安排, 用于替换任务, 消除重复派工或更新调查路线.
+                description: 撤回指定调查任务及其执行安排，用于替换任务、消除重复派工或更新调查路线。
                 params:
-                    task_id: 要撤回的任务编号.
-                    reason: 本次撤回的具体依据与后续安排, 例如由哪项已有任务接续.
+                    task_id: 要撤回的任务编号。
+                    reason: 本次撤回的具体依据与后续安排，例如由哪项已有任务接续。
     - name: cp-recon
       function: recon
       overwrite: true
-      description: 采集攻击面与隐入口, 识别可用资产, 身份和功能关系, 保存能支持后续利用的可复核观察.
+      description: 采集攻击面与隐入口，识别可用资产、身份和功能关系，保存能支持后续利用的可复核观察。
       skills:
           - ocellus:browser
           - ocellus:fingerprint
@@ -160,41 +160,41 @@ roles:
           - graph_chain: *cp_graph_chain
           - library_get: *cp_library_get
           - log_get: &cp_log_get
-                description: "读取日志的原始 JSON: 图字段与 detail 原始业务行, 保留 incoming, outgoing, refs, referenced_by 关系; 原文, 列名, 编号和 JSON 文本保持原值."
+                description: "读取日志的原始 JSON：图字段与 detail 原始业务行，保留 incoming、outgoing、refs、referenced_by 关系；原文、列名、编号和 JSON 文本保持原值。"
                 params:
-                    node_id: 节点短编号或内部 ID; 返回数据中的内部编号保持原值.
+                    node_id: 节点短编号或内部 ID；返回数据中的内部编号保持原值。
           - hypothesis_get: &cp_hypothesis_get
-                description: "读取假设的原始 JSON: 图字段与 detail 原始业务行, 保留 incoming, outgoing, refs, referenced_by 关系; 原文, 列名, 编号和 JSON 文本保持原值."
+                description: "读取假设的原始 JSON：图字段与 detail 原始业务行，保留 incoming、outgoing、refs、referenced_by 关系；原文、列名、编号和 JSON 文本保持原值。"
                 params:
-                    node_id: 节点短编号或内部 ID; 返回数据中的内部编号保持原值.
+                    node_id: 节点短编号或内部 ID；返回数据中的内部编号保持原值。
           - task_finish: &cp_task_finish
-                description: "提交当前任务的结果与未决事项; 过程中的知识库条目, 日志, 资源和漏洞使用各自工具保存."
+                description: "提交当前任务的结果与未决事项；过程中的知识库条目、日志、资源和漏洞使用各自工具保存。"
                 params:
-                    dispatch_id: 本次任务输入给出的 dispatch_id.
-                    summary: 当前任务的结果, 写实际执行与已验证机制; 执行任务写已取得的原语/资源/权限或控制能力和实际影响, 测绘任务写已建立的对象关系与覆盖, 审计任务写静态论证与待运行环节; 并写已保存的 Finding, 先核对已确认问题均已登记, 未达到目标时说明最后到达的环节和阻断条件.
-                    remaining: 本次结果引出的后续探索, 验证, 利用或审计方向数组, 一项一个方向; 交代对象, 已有依据, 下一动作及希望取得的能力, 关系, 代码结论或观察.
+                    dispatch_id: 本次任务输入给出的 dispatch_id。
+                    summary: 当前任务的结果，写实际执行与已验证机制；执行任务写已取得的原语/资源/权限或控制能力和实际影响，测绘任务写已建立的对象关系与覆盖，审计任务写静态论证与待运行环节；并写已保存的 Finding，先核对已确认问题均已登记，未达到目标时说明最后到达的环节和阻断条件。
+                    remaining: 本次结果引出的后续探索、验证、利用或审计方向数组，一项一个方向；交代对象，已有依据、下一动作及希望取得的能力、关系、代码结论或观察。
           - library_create: &cp_library_create
-                description: 取得新的可复用观察或修正就写回, 不等任务结束或最终漏洞结论. 已有日志可直接引用; 原任务继续, 无需等待回复.
+                description: 取得新的可复用观察或修正就写回，不等任务结束或最终漏洞结论。已有日志可直接引用；原任务继续，无需等待回复。
                 params:
-                    asset_refs: 本条记录涉及的资产编号数组, 可多选或省略; 使用现场已有编号.
-                    claim: 本次实际操作, 直接观察或实际读到的源码实现, 明确对象, 接口或符号, 输入位置及结果.
-                    quote: 能直接支持本条判断的工具原文, 从本次命令, 响应, 源码或其他输出中逐字摘录, 保留相关字段和实际内容.
-                    reason: 这些观察怎样联系到当前机制, 分别说明原文支持的内容和仍需验证的解释; 修正已有判断时说明对应差异.
-                    refutes: 被当前证据直接推翻且适用条件已获实际覆盖的已有 Library 条目编号数组; 单次失败, 过滤, 无回显, 工具故障或部分变体未成功只记录实际观察, 不用于推翻已有论断.
-                    supersedes: 由本条更准确或更完整的知识库条目取代的已有 Library 条目编号数组.
-                    hypothesis_id: 本条知识库条目直接检验的 Hypothesis 编号; 任务只关联一项假设时可以省略, 多项时指明对应编号.
-                    stance: 当前证据支持该机制时使用 supports; 观察与假设预测直接矛盾且实际覆盖其身份, 输入, 版本与配置时使用 refutes; 单次受阻, 部分变体失败或仅记录观察时省略.
-                    cites: 本次核对过的已有 Library 条目编号. 提交与假设当前状态不同的判断时, 引用其现有依据并在 reason 中解释差异.
-                    log_refs: 支持这条知识库条目的真实日志编号, 可先用 log_create 保存原文.
+                    asset_refs: 本条记录涉及的资产编号数组，可多选或省略；使用现场已有编号。
+                    claim: 本次实际操作、直接观察或实际读到的源码实现，明确对象、接口或符号、输入位置及结果。
+                    quote: 能直接支持本条判断的工具原文，从本次命令、响应、源码或其他输出中逐字摘录，保留相关字段和实际内容。
+                    reason: 这些观察怎样联系到当前机制，分别说明原文支持的内容和仍需验证的解释；修正已有判断时说明对应差异。
+                    refutes: 被当前证据直接推翻且适用条件已获实际覆盖的已有 Library 条目编号数组；单次失败、过滤、无回显、工具故障或部分变体未成功只记录实际观察，不用于推翻已有论断。
+                    supersedes: 由本条更准确或更完整的知识库条目取代的已有 Library 条目编号数组。
+                    hypothesis_id: 本条知识库条目直接检验的 Hypothesis 编号；任务只关联一项假设时可以省略，多项时指明对应编号。
+                    stance: 当前证据支持该机制时使用 supports；观察与假设预测直接矛盾且实际覆盖其身份、输入、版本与配置时使用 refutes；单次受阻，部分变体失败或仅记录观察时省略。
+                    cites: 本次核对过的已有 Library 条目编号。提交与假设当前状态不同的判断时，引用其现有依据并在 reason 中解释差异。
+                    log_refs: 支持这条知识库条目的真实日志编号，可先用 log_create 保存原文。
           - log_create: &cp_log_create
-                description: 保存工具输出原文, 取得稳定的日志编号供后续知识库条目与漏洞引用.
+                description: 保存工具输出原文，取得稳定的日志编号供后续知识库条目与漏洞引用。
                 params:
-                    asset_refs: 本条记录涉及的资产编号数组, 可多选或省略; 使用现场已有编号.
-                    quote: 本次实际看到的原文, 不改写或补造请求与响应.
+                    asset_refs: 本条记录涉及的资产编号数组，可多选或省略；使用现场已有编号。
+                    quote: 本次实际看到的原文，不改写或补造请求与响应。
     - name: cp-assignee
       function: executor
       overwrite: true
-      description: 执行安全验证与利用, 以实测证据, 资源和实际控制能力闭合任务; 发现突破口后继续沿利用链取得下游能力.
+      description: 执行安全验证与利用，以实测证据、资源和实际控制能力闭合任务；发现突破口后继续沿利用链取得下游能力。
       skills:
           - ocellus:browser
           - ocellus:fingerprint
@@ -257,7 +257,7 @@ roles:
     - name: cp-auditor
       function: executor
       overwrite: true
-      description: 结合身份语义, 数据流, 控制流和业务不变量审计真实实现, 交接源码证据与动态验证问题.
+      description: 结合身份语义、数据流、控制流和业务不变量审计真实实现，交接源码证据与动态验证问题。
       skills:
           - ocellus:browser
           - ocellus:fingerprint
@@ -318,7 +318,7 @@ roles:
     - name: cp-reviewer
       function: reviewer
       overwrite: true
-      description: 独立重建事实链, 检验其他机制解释和组合关系, 指出未回答的问题与所需证据.
+      description: 独立重建事实链，检验其他机制解释和组合关系，指出未回答的问题与所需证据。
       tools:
           - SendMessage
           - SessionList
@@ -347,18 +347,18 @@ roles:
           - graph_chain: *cp_graph_chain
           - library_get: *cp_library_get
           - goal_review_submit:
-                description: 提交独立审查结果, 填写 summary, recommendation, reason 和 suggestions, 结论附具体依据与尚未回答的问题.
+                description: 提交独立审查结果，填写 summary、recommendation、reason 和 suggestions，结论附具体依据与尚未回答的问题。
                 params:
-                    summary: 概括本次审查的主要判断, 证据情况与待验证问题.
-                    recommendation: "目标去留审查的建议: continue 表示仍有可执行的后续动作, abandon 仅用于关键路线均有实际覆盖且被具体证据排除, uncertain 表示现有材料尚不足以作出建议; 低概率判断, 未尝试变体, 单次失败或通用产品先验不构成 abandon 依据."
-                    reason: 已有事实如何支持本次建议, 说明已完成的调查, 相关线索与尚待核实的问题.
-                    suggestions: 独立审查提出的后续调查方向, 每项说明具体问题和调查依据.
-                    suggestions.action: 下一项调查的对象, 探索/验证/利用动作, 以及要取得的原语, 权限, 目标结果或观察.
-                    suggestions.reason: 哪项现有证据提供了当前前提, 该动作如何推进目标, 解锁下游或区分不同解释.
+                    summary: 概括本次审查的主要判断、证据情况与待验证问题。
+                    recommendation: "目标去留审查的建议：continue 表示仍有可执行的后续动作，abandon 仅用于关键路线均有实际覆盖且被具体证据排除，uncertain 表示现有材料尚不足以作出建议；低概率判断、未尝试变体、单次失败或通用产品先验不构成 abandon 依据。"
+                    reason: 已有事实如何支持本次建议，说明已完成的调查、相关线索与尚待核实的问题。
+                    suggestions: 独立审查提出的后续调查方向，每项说明具体问题和调查依据。
+                    suggestions.action: 下一项调查的对象、探索/验证/利用动作，以及要取得的原语、权限、目标结果或观察。
+                    suggestions.reason: 哪项现有证据提供了当前前提，该动作如何推进目标、解锁下游或区分不同解释。
     - name: cp-curator
       function: curator
       overwrite: true
-      description: 整合当前任务指定的目标, 把它留下的知识库条目按资产与机制合成涵盖它们的少数几条, 保留可复核细节与否定结果; 删去结果已入库的任务与已定论的假设, 清掉 planner 已收到的事件.
+      description: 整合当前任务指定的目标，把它留下的知识库条目按资产与机制合成涵盖它们的少数几条，保留可复核细节与否定结果；删去结果已入库的任务与已定论的假设，清掉 planner 已收到的事件。
       tools:
           - SendMessage
           - SessionList
@@ -385,19 +385,19 @@ roles:
           - ocellus__bridge_list
           - ocellus__bridge_get
           - library_merge:
-                description: 把同一资产或同一机制上的重复观察, 零散测绘事实与已检验假设的结论整合成一条涵盖它们的说法; 新条目接过日志, 检验, 结论与引用, 被涵盖的旧条目删除.
+                description: 把同一资产或同一机制上的重复观察，零散测绘事实与已检验假设的结论整合成一条涵盖它们的说法；新条目接过日志、检验、结论与引用，被涵盖的旧条目删除。
                 params:
-                    library_ids: 要合并的知识库条目编号, 属于同一对象且互不矛盾.
-                    claim: 关于对象本身的说法, 保留端口, 版本, 路径, 参数, 响应特征与测过的条件, 从中读得出每一条原条目.
-                    reason: 这几条为什么属于同一对象或同一机制, 能由这一说法涵盖.
+                    library_ids: 要合并的知识库条目编号，属于同一对象且互不矛盾。
+                    claim: 关于对象本身的说法，保留端口、版本、路径、参数、响应特征与测过的条件，从中读得出每一条原条目。
+                    reason: 这几条为什么属于同一对象或同一机制，能由这一说法涵盖。
           - node_remove:
-                description: 删去结果已写进知识库条目或漏洞的测绘与验证任务, 以及结论已由有效条目承载的假设; 任务交出的记录留在目标名下.
+                description: 删去结果已写进知识库条目或漏洞的测绘与验证任务，以及结论已由有效条目承载的假设；任务交出的记录留在目标名下。
                 params:
-                    reason: 这些任务与假设的结果落在哪些条目或漏洞里, 为什么不再需要它们.
+                    reason: 这些任务与假设的结果落在哪些条目或漏洞里，为什么不再需要它们。
     - name: cp-writer
       function: writer
       overwrite: true
-      description: 独立复核漏洞草稿的实测证据与触发条件, 按统一五段式结构整理成可复核安全报告或归档误报.
+      description: 独立复核漏洞草稿的实测证据与触发条件，按统一五段式结构整理成可复核安全报告或归档误报。
       tools:
           - Read
           - Glob
@@ -437,16 +437,16 @@ planner:
 
         {{cursor}}
 
-        - 核对目标, 当前组织主机与已有资产基线 (ocellus__organization_get, ocellus__host_list, ocellus__asset_search, ocellus__path_search) 及图内已有工作, 分离已知事实, 可用原语, 已有身份与权限, 实际控制能力和未知前提.
-        - 组织主机与已知服务通常已在 Ocellus 库中就绪, 结合已有主机与资产直接规划针对性侦察 (cp-recon), 源码审计 (cp-auditor) 或验证与利用 (cp-assignee); 仅当目标或调查中出现尚未入册的新域名/IP 时, 按需用 ocellus__host_register 补充登记, 依据陆续写回的知识库条目推进后续动作.
-        - 需要补全应用面基线时, 侦察优先覆盖路由/参数, 认证与重置, 对象与业务写入, 文件与配置, 上传下载, URL 拉取, 内部管理和已暴露服务;
-        - 产品与版本用于确定线索, 可达性, 可利用性与影响由实测确认. 这些方向是生成路线的种子, 根据目标技术栈, 业务对象和现场线索补充未列出的攻击面与机制, 不把清单当作覆盖上限.
-        - 已有突破口时优先沿当前链路取得下游资源, 权限, 数据, 文件或执行能力, 高价值链的深度优先于外围覆盖与同类验证. 一项漏洞成立后继续检查它解锁的身份, 组件, 处理链与业务状态.
-        - 关键观察保留竞争解释和实际覆盖;
-        - 初次受阻, 执行中断或单个变体失败不封闭路线, 根据防护与处理链安排绕过, 换路或复核. 能独立取得结果的任务同批派发, 真实依赖用 blocked_by.
+        - 核对目标、当前组织主机与已有资产基线（ocellus__organization_get，ocellus__host_list，ocellus__asset_search，ocellus__path_search）及图内已有工作，分离已知事实、可用原语、已有身份与权限、实际控制能力和未知前提。
+        - 组织主机与已知服务通常已在 Ocellus 库中就绪，结合已有主机与资产直接规划针对性侦察（cp-recon），源码审计（cp-auditor）或验证与利用（cp-assignee）；仅当目标或调查中出现尚未入册的新域名/IP 时，按需用 ocellus__host_register 补充登记，依据陆续写回的知识库条目推进后续动作。
+        - 需要补全应用面基线时，侦察优先覆盖路由/参数、认证与重置、对象与业务写入、文件与配置、上传下载、URL 拉取、内部管理和已暴露服务；
+        - 产品与版本用于确定线索，可达性、可利用性与影响由实测确认。这些方向是生成路线的种子，根据目标技术栈、业务对象和现场线索补充未列出的攻击面与机制，不把清单当作覆盖上限。
+        - 已有突破口时优先沿当前链路取得下游资源、权限、数据、文件或执行能力，高价值链的深度优先于外围覆盖与同类验证。一项漏洞成立后继续检查它解锁的身份、组件、处理链与业务状态。
+        - 关键观察保留竞争解释和实际覆盖；
+        - 初次受阻、执行中断或单个变体失败不封闭路线，根据防护与处理链安排绕过、换路或复核。能独立取得结果的任务同批派发，真实依赖用 blocked_by。
     continuation: |
-        接续当前批次, 核对已完成动作, 运行中的任务, 未决目标结果与可用原语, 处理尚未完成的派工, 接续突破口与下游控制链.
+        接续当前批次，核对已完成动作、运行中的任务、未决目标结果与可用原语，处理尚未完成的派工，接续突破口与下游控制链。
     retry: |
         上一轮没有正常结束{{error}}
 
-        核对哪些动作已生效, 定位错误对应的环境状态和执行环节, 接续现有利用链或调整绕过, 验证方法; 记录具体故障和未覆盖范围.
+        核对哪些动作已生效，定位错误对应的环境状态和执行环节，接续现有利用链或调整绕过、验证方法；记录具体故障和未覆盖范围。

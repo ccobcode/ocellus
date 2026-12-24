@@ -4,7 +4,7 @@ const BOTTOM_PX = 8;
 const TOP_PX = 240;
 type Anchor = { el: Element; top: number };
 
-/** 管理时间线底部跟随, 阅读锚点保持与历史翻页, 并以单组观察者按帧广播 onLayout. */
+/** 管理时间线底部跟随，阅读锚点保持与历史翻页，并以单组观察者按帧广播 onLayout。 */
 export function useFeedScroll({
     hasMore,
     loadingOlder,
@@ -56,7 +56,7 @@ export function useFeedScroll({
         const el = scroller.current;
         if (el) metrics.current = { top: el.scrollTop, height: el.scrollHeight, viewport: el.clientHeight };
     }, []);
-    // 捕获阅读线所在消息作锚点; 落在空缺行时改锚定相邻消息, 防止补齐内容顶出视口
+    // 捕获阅读线所在消息作锚点；落在空缺行时改锚定相邻消息，防止补齐内容顶出视口
     const capture = React.useCallback(() => {
         const el = scroller.current;
         if (!el) return;
@@ -119,7 +119,7 @@ export function useFeedScroll({
         notify();
     }, [atBottom, capture, fetchOlder, remember, notify]);
 
-    // 明确的阅读操作终止自动移动; 浏览器因内容收缩而夹回 scrollTop 不算用户滚动.
+    // 明确的阅读操作终止自动移动；浏览器因内容收缩而夹回 scrollTop 不算用户滚动。
     const detach = React.useCallback(() => {
         const el = scroller.current;
         if (!el) return;
@@ -176,7 +176,7 @@ export function useFeedScroll({
         [detach, remember],
     );
 
-    /** 停止跟随并滚至顶部, 同时锚定首条消息防止版面变动偏移. */
+    /** 停止跟随并滚至顶部，同时锚定首条消息防止版面变动偏移。 */
     const toTop = React.useCallback(() => {
         const el = scroller.current;
         if (!el?.clientHeight) return;
@@ -214,7 +214,7 @@ export function useFeedScroll({
             }
             userScroll.current = false;
         };
-        // 嵌套输出框自己能滚动时, 不改变外层消息流的跟随状态.
+        // 嵌套输出框自己能滚动时，不改变外层消息流的跟随状态。
         const intent = (target: EventTarget | null, delta: number) => {
             let node = target instanceof Element ? target : null;
             while (node && node !== el) {

@@ -10,17 +10,17 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/locale"
 )
 
-// Text 表示插件清单中的双语文本, 支持单字符串或 {"en": ..., "zh-CN": ...} 两种 JSON 形式.
+// Text 表示插件清单中的双语文本，支持单字符串或 {"en": ..., "zh-CN": ...} 两种 JSON 形式。
 type Text struct {
 	En string
 	Zh string
-	// Object 记录源 JSON 为双语对象形式, 序列化时保持同一形态.
+	// Object 记录源 JSON 为双语对象形式，序列化时保持同一形态。
 	Object bool
 }
 
 func TextOf(s string) Text { return Text{En: s, Zh: s} }
 
-// In 按语言取文本, 缺失时回退另一种语言; 非 en 语言 (含空串) 优先取 zh-CN.
+// In 按语言取文本，缺失时回退另一种语言；非 en 语言（含空串）优先取 zh-CN。
 func (t Text) In(lang string) string {
 	if lang == locale.En {
 		if t.En != "" {
@@ -77,7 +77,7 @@ func (t Text) MarshalJSON() ([]byte, error) {
 
 type localeKey struct{}
 
-// WithLocale 将合法的界面语言 (en 或 zh-CN) 写入 ctx, 非法值返回原 ctx.
+// WithLocale 将合法的界面语言（en 或 zh-CN）写入 ctx，非法值返回原 ctx。
 func WithLocale(ctx context.Context, lang string) context.Context {
 	if locale.Exact(lang) == "" {
 		return ctx
@@ -90,7 +90,7 @@ func LocaleOf(ctx context.Context) string {
 	return l
 }
 
-// RequestLocale 提取请求头 locale.Header 中的精确界面语言, 其余返回空串.
+// RequestLocale 提取请求头 locale.Header 中的精确界面语言，其余返回空串。
 func RequestLocale(r *http.Request) string {
 	return locale.Exact(r.Header.Get(locale.Header))
 }

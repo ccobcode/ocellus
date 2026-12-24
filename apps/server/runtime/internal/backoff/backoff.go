@@ -1,4 +1,4 @@
-// Package backoff 提供统一的指数退避重试原语.
+// Package backoff 提供统一的指数退避重试原语。
 package backoff
 
 import (
@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Policy 定义指数退避参数: 第 n 次失败 (从 0 计) 等待 min(Initial*2^n, Max); Attempts 为 0 表示不限次数.
+// Policy 定义指数退避参数：第 n 次失败（从 0 计）等待 min(Initial*2^n, Max)；Attempts 为 0 表示不限次数。
 type Policy struct {
 	Initial  time.Duration
 	Max      time.Duration
@@ -27,7 +27,7 @@ type permanent struct{ err error }
 func (p permanent) Error() string { return p.err.Error() }
 func (p permanent) Unwrap() error { return p.err }
 
-// Permanent 标记不可重试的错误, Do 遇到时解包并立即返回.
+// Permanent 标记不可重试的错误，Do 遇到时解包并立即返回。
 func Permanent(err error) error {
 	if err == nil {
 		return nil
@@ -40,7 +40,7 @@ func IsPermanent(err error) bool {
 	return errors.As(err, &p)
 }
 
-// Sleep 等待 d, ctx 结束时提前返回 false.
+// Sleep 等待 d，ctx 结束时提前返回 false。
 func Sleep(ctx context.Context, d time.Duration) bool {
 	t := time.NewTimer(d)
 	defer t.Stop()
@@ -52,7 +52,7 @@ func Sleep(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-// Do 按 p 退避重试 fn (attempt 从 0 计), 遇 Permanent 错误立即返回, ctx 取消时返回 context.Cause(ctx).
+// Do 按 p 退避重试 fn（attempt 从 0 计），遇 Permanent 错误立即返回，ctx 取消时返回 context.Cause(ctx)。
 func Do(ctx context.Context, p Policy, fn func(attempt int) error) error {
 	for attempt := 0; ; attempt++ {
 		err := fn(attempt)

@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/webfetch"
 )
 
-// builtinSchemas 是装配根注册的全部内置工具 (含 Ocellus 作用域的) 的入参 schema, 按工具名.
+// builtinSchemas 是装配根注册的全部内置工具（含 Ocellus 作用域的）的入参 schema，按工具名。
 func builtinSchemas(t *testing.T) map[string]*jsonschema.Schema {
 	t.Helper()
 	reg := tool.NewRegistry()
@@ -43,10 +43,10 @@ func builtinSchemas(t *testing.T) map[string]*jsonschema.Schema {
 	return out
 }
 
-// idParam 认出写 id 的参数名: id, to, …_id, …_ids, …Id, 以及步骤依赖的 addBlocks 与 addBlockedBy.
+// idParam 认出写 id 的参数名：id、to，…_id，…_ids，…Id，以及步骤依赖的 addBlocks 与 addBlockedBy。
 var idParam = regexp.MustCompile(`^(id|to|addBlocks|addBlockedBy)$|_ids?$|Id$`)
 
-// 内置工具的 id 参数在 schema 里都是 string (tool.ID), 数组的元素也是.
+// 内置工具的 id 参数在 schema 里都是 string（tool.ID），数组的元素也是。
 func TestEveryBuiltinIDParameterIsAString(t *testing.T) {
 	ids := 0
 	for name, s := range builtinSchemas(t) {
@@ -68,7 +68,7 @@ func TestEveryBuiltinIDParameterIsAString(t *testing.T) {
 	}
 }
 
-// 内置工具的 schema 同 Claude Code 的写法: 哪一层的类型里都没有 null, 不许多余的参数.
+// 内置工具的 schema 同 Claude Code 的写法：哪一层的类型里都没有 null，不许多余的参数。
 func TestBuiltinSchemasHaveNoNullTypesAndNoExtraParameters(t *testing.T) {
 	var walk func(where string, s *jsonschema.Schema)
 	walk = func(where string, s *jsonschema.Schema) {
@@ -91,7 +91,7 @@ func TestBuiltinSchemasHaveNoNullTypesAndNoExtraParameters(t *testing.T) {
 	}
 }
 
-// 结构体推断不出的约束 (取值, 条数, 范围, 缺省值) 与必填参数写在 schema 里, loop 执行之前按它校验.
+// 结构体推断不出的约束（取值，条数，范围，缺省值）与必填参数写在 schema 里，loop 执行之前按它校验。
 func TestBuiltinSchemasKeepTheirConstraints(t *testing.T) {
 	schemas := builtinSchemas(t)
 	prop := func(tool, path string) *jsonschema.Schema {

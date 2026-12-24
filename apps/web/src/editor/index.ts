@@ -1,4 +1,4 @@
-// editor 领域门面 (CodeMirror 编辑框经 @/editor/code-field 独立按需加载).
+// editor 领域门面（CodeMirror 编辑框经 @/editor/code-field 独立按需加载）。
 export { absoluteWorkspacePath, baseName, besidePath, isAbsolutePath, PATH_DRAG, workspacePath } from "./address";
 export {
     chooseWorkspaceDirs,

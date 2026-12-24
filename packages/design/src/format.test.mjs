@@ -16,7 +16,7 @@ test("durations stay compact at unit boundaries in both locales", () => {
     assert.equal(formatDuration(t, NaN), "—");
     assert.equal(
         formatDuration((key, vars) => translateDesign("zh-CN", key, vars), 4800000),
-        "1小时 20分钟",
+        "1 小时 20 分钟",
     );
 });
 

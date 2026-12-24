@@ -10,9 +10,9 @@ import (
 	"unicode/utf8"
 )
 
-// 写入参数经 cleaningQ 统一清洗: 文本与 JSON 中的 NUL, 非法 UTF-8, \u0000 转义及孤立代理对替换为 U+FFFD.
+// 写入参数经 cleaningQ 统一清洗：文本与 JSON 中的 NUL、非法 UTF-8、\u0000 转义及孤立代理对替换为 U+FFFD。
 
-// CleanText 将 NUL 与非法 UTF-8 替换为 U+FFFD, 合法字符串零分配原样返回.
+// CleanText 将 NUL 与非法 UTF-8 替换为 U+FFFD，合法字符串零分配原样返回。
 func CleanText(s string) string {
 	if strings.IndexByte(s, 0) < 0 && utf8.ValidString(s) {
 		return s
@@ -20,7 +20,7 @@ func CleanText(s string) string {
 	return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", "\uFFFD"), "\uFFFD")
 }
 
-// CleanJSON 清洗 JSON 字符串与对象键中的非法序列 (\u0000, 孤立代理对, 非法 UTF-8); 合法载荷走零解码快路径, 非法 JSON 原样透传由数据库 JSON 列拒绝.
+// CleanJSON 清洗 JSON 字符串与对象键中的非法序列（\u0000，孤立代理对，非法 UTF-8）；合法载荷走零解码快路径，非法 JSON 原样透传由数据库 JSON 列拒绝。
 func CleanJSON(raw []byte) []byte {
 	if len(raw) == 0 {
 		return raw
@@ -47,7 +47,7 @@ func CleanJSON(raw []byte) []byte {
 	return bytes.TrimRight(buf.Bytes(), "\n")
 }
 
-// hasRiskyEscape 检测 JSON 字节中是否包含 \u0000 或 \ud800-\udfff 代理对转义.
+// hasRiskyEscape 检测 JSON 字节中是否包含 \u0000 或 \ud800-\udfff 代理对转义。
 func hasRiskyEscape(raw []byte) bool {
 	for i := 0; i+5 < len(raw); i++ {
 		if raw[i] != '\\' {
@@ -90,10 +90,10 @@ func cleanValue(v any) any {
 	return v
 }
 
-// rawBytes 标记 BYTEA 原始二进制参数, cleaningQ 跳过文本清洗.
+// rawBytes 标记 BYTEA 原始二进制参数，cleaningQ 跳过文本清洗。
 type rawBytes []byte
 
-// cleaningQ 包装 *sql.DB/*sql.Tx 统一清洗参数: 文本走 CleanText, json.RawMessage/[]byte 走 CleanJSON 并转文本, rawBytes 原样传 BYTEA.
+// cleaningQ 包装 *sql.DB/*sql.Tx 统一清洗参数：文本走 CleanText，json.RawMessage/[]byte 走 CleanJSON 并转文本，rawBytes 原样传 BYTEA。
 type cleaningQ struct{ q q }
 
 func (c cleaningQ) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
@@ -138,7 +138,7 @@ func cleanArg(a any) (any, bool) {
 		}
 		c := CleanText(*v)
 		return &c, c != *v
-	case json.RawMessage: // 按文本传递以匹配 JSON 列 ([]byte 会编码为 BYTEA)
+	case json.RawMessage: // 按文本传递以匹配 JSON 列（[]byte 会编码为 BYTEA）
 		if v == nil {
 			return nil, true
 		}
@@ -150,7 +150,7 @@ func cleanArg(a any) (any, bool) {
 		return string(CleanJSON(v)), true
 	case rawBytes:
 		return []byte(v), true
-	case []int64: // nil 转为空数组, 避免 PostgreSQL ANY/ALL(NULL) 语义异常
+	case []int64: // nil 转为空数组，避免 PostgreSQL ANY/ALL(NULL) 语义异常
 		if v == nil {
 			return []int64{}, true
 		}
@@ -172,7 +172,7 @@ func cleanArg(a any) (any, bool) {
 
 const maxErrorTextBytes = 2000
 
-// CleanErrorText 清洗错误文本并按 UTF-8 字符边界截断至 maxErrorTextBytes.
+// CleanErrorText 清洗错误文本并按 UTF-8 字符边界截断至 maxErrorTextBytes。
 func CleanErrorText(s string) string {
 	s = CleanText(s)
 	if len(s) <= maxErrorTextBytes {

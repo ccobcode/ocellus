@@ -1,4 +1,4 @@
-// 普通会话 (用户的窗口, 不在本插件 Automator 名下) 在 Motive 上只读: 宿主把 readOnly 工具放进普通会话; 写工具只认 Automator 名下的会话.
+// 普通会话（用户的窗口，不在本插件 Automator 名下）在 Motive 上只读：宿主把 readOnly 工具放进普通会话；写工具只认 Automator 名下的会话。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { executionTools } from "../src/tools/execution.js";
@@ -7,7 +7,7 @@ import { createGoal } from "./fixtures.js";
 import { startPlugin } from "./host.js";
 import { freshStore } from "./pg.js";
 
-/** 用户的窗口: 会话 99, 宿主给的 env 不带 Automator 与标签. */
+/** 用户的窗口：会话 99，宿主给的 env 不带 Automator 与标签。 */
 const USER_WINDOW = { workspace_id: 1, session_id: 99 };
 const parse = (output) => JSON.parse(typeof output === "string" ? output : output.output);
 

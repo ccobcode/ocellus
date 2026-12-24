@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	// RelayMagic 为容器 bridge-relay 就绪握手魔数.
+	// RelayMagic 为容器 bridge-relay 就绪握手魔数。
 	RelayMagic = "OBR1"
 
 	maxTunnelFrame = 16 << 10
@@ -72,7 +72,7 @@ func readFrame(r io.Reader, out any) error {
 	return json.Unmarshal(buf, out)
 }
 
-// ServeNodeTunnel 运行在节点侧, 接收中心经 yamux 打开的拨号流并在本机网络平面发起连接.
+// ServeNodeTunnel 运行在节点侧，接收中心经 yamux 打开的拨号流并在本机网络平面发起连接。
 func ServeNodeTunnel(ctx context.Context, conn net.Conn, localDial DialFunc) error {
 	if localDial == nil {
 		d := &net.Dialer{Timeout: DefaultConnectTimeout, KeepAlive: 30 * time.Second}
@@ -129,7 +129,7 @@ func handleNodeTunnelStream(ctx context.Context, stream net.Conn, localDial Dial
 	pipeBidirectional(stream, target)
 }
 
-// TunnelClient 运行在中心侧, 经节点反向隧道打开出站拨号流.
+// TunnelClient 运行在中心侧，经节点反向隧道打开出站拨号流。
 type TunnelClient struct {
 	sess *yamux.Session
 }
@@ -194,7 +194,7 @@ func (c *TunnelClient) Close() error {
 	return c.sess.Close()
 }
 
-// WaitRelayReady 等待容器 bridge-relay 输出就绪魔数 RelayMagic.
+// WaitRelayReady 等待容器 bridge-relay 输出就绪魔数 RelayMagic。
 func WaitRelayReady(ctx context.Context, conn net.Conn, timeout time.Duration) error {
 	if timeout <= 0 {
 		timeout = 10 * time.Second
@@ -213,7 +213,7 @@ func WaitRelayReady(ctx context.Context, conn net.Conn, timeout time.Duration) e
 	return nil
 }
 
-// ServeRelayHost 在宿主机侧接收容器 bridge-relay 的 yamux 流并交由 handleConn 处理.
+// ServeRelayHost 在宿主机侧接收容器 bridge-relay 的 yamux 流并交由 handleConn 处理。
 func ServeRelayHost(ctx context.Context, conn net.Conn, handleConn func(context.Context, net.Conn)) error {
 	sess, err := yamux.Server(conn, yamuxConfig())
 	if err != nil {

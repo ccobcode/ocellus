@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// testScope 给工作空间 9 里 worker 的会话追加工具 Scoped (模拟装配方的作用域).
+// testScope 给工作空间 9 里 worker 的会话追加工具 Scoped（模拟装配方的作用域）。
 func testScope(_ context.Context, s *session.Session, r *role.Role) *role.Role {
 	if s.WorkspaceID != 9 || r.Name != "worker" {
 		return r
@@ -26,7 +26,7 @@ func testScope(_ context.Context, s *session.Session, r *role.Role) *role.Role {
 	return role.WithTools(r, "Scoped")
 }
 
-// countSnapshot 是装配方给的快照类领域 (模拟): 工作空间 9 的会话看得到一个计数, 计数变了写增量.
+// countSnapshot 是装配方给的快照类领域（模拟）：工作空间 9 的会话看得到一个计数，计数变了写增量。
 type countSnapshot struct{ n *atomic.Int32 }
 
 func (c countSnapshot) Now(_ context.Context, o *Occasion) (any, bool) {
@@ -44,8 +44,8 @@ func (countSnapshot) Diff(known json.RawMessage, now any) Contribution {
 	return Contribution{Parts: []loop.Part{Reminder(fmt.Sprintf("COUNT:%d->%d", was, now))}, Op: Delta}
 }
 
-// 作用域: 会话这一轮用的 Role 经装配方调整 —— 追加的工具这一轮能调用, 会话透视看到的也是调整后的; 系统提示不随作用域变;
-// 目录里的 Role 不变, 作用域不调整的会话 (别的工作空间) 照旧.
+// 作用域：会话这一轮用的 Role 经装配方调整 —— 追加的工具这一轮能调用，会话透视看到的也是调整后的；系统提示不随作用域变；
+// 目录里的 Role 不变，作用域不调整的会话（别的工作空间）照旧。
 func TestTheScopeAdjustsTheRoleOfEachRound(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -61,7 +61,7 @@ func TestTheScopeAdjustsTheRoleOfEachRound(t *testing.T) {
 	}
 	worker := mkRole("worker")
 	var mu sync.Mutex
-	var offered []string // 每次调模型时: 有没有 Scoped
+	var offered []string // 每次调模型时：有没有 Scoped
 	m := &scriptModel{handler: func(_ string, req loop.Request, step int) (loop.Reply, error) {
 		scoped := slices.ContainsFunc(req.Tools, func(s loop.ToolSpec) bool { return s.Name == "Scoped" })
 		mu.Lock()
@@ -111,8 +111,8 @@ func TestTheScopeAdjustsTheRoleOfEachRound(t *testing.T) {
 	}
 }
 
-// 装配方的快照类领域: 第一轮是上下文开头, 基线是排在输入之前的一条消息; 之后每一轮开跑时比较, 变了的增量附在这一轮第一条输入里
-// (输入本身是最后一段), 没变不说; 领域不给的会话 (别的工作空间) 什么也没有.
+// 装配方的快照类领域：第一轮是上下文开头，基线是排在输入之前的一条消息；之后每一轮开跑时比较，变了的增量附在这一轮第一条输入里
+// （输入本身是最后一段），没变不说；领域不给的会话（别的工作空间）什么也没有。
 func TestAssemblerSnapshotsBaselineThenDeltaPerRound(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()

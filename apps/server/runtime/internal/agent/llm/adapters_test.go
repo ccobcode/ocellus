@@ -15,9 +15,9 @@ import (
 	"github.com/openai/openai-go/v3"
 )
 
-// 两家适配器的映射写成共用的表: 每行一种输入, 经 RequestBody (同真实调用走适配器与 SDK) 断言两家各自的请求体.
+// 两家适配器的映射写成共用的表：每行一种输入，经 RequestBody（同真实调用走适配器与 SDK）断言两家各自的请求体。
 
-// body 是 req 经适配器写成的请求体, 解成 JSON 对象.
+// body 是 req 经适配器写成的请求体，解成 JSON 对象。
 func body(t *testing.T, req loop.Request) map[string]any {
 	t.Helper()
 	raw, err := RequestBody(context.Background(), req)
@@ -42,7 +42,7 @@ func jsonOf(v any) string {
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
-// 思考: anthropic 按画像发 (打开发 ThinkingOn, 关掉发 ThinkingOff, 画像里为空或这一轮没有选择时不发); openai 不发 (标准协议没有开关).
+// 思考：anthropic 按画像发（打开发 ThinkingOn，关掉发 ThinkingOff，画像里为空或这一轮没有选择时不发）；openai 不发（标准协议没有开关）。
 func TestThinkingFollowsTheProfile(t *testing.T) {
 	adaptiveOnly := loop.Profile{ThinkingOn: "adaptive"}
 	disabled := loop.Profile{ThinkingOn: "adaptive", ThinkingOff: "disabled"}
@@ -76,7 +76,7 @@ func TestThinkingFollowsTheProfile(t *testing.T) {
 	}
 }
 
-// 停止原因: 两家的每种停止原因对应的 Reply.Stop, 拒绝时连同原因 (Anthropic 的 stop_details, OpenAI 的 message.refusal).
+// 停止原因：两家的每种停止原因对应的 Reply.Stop，拒绝时连同原因（Anthropic 的 stop_details、OpenAI 的 message.refusal）。
 func TestStopReasons(t *testing.T) {
 	for _, c := range []struct{ in, stop, refusal string }{
 		{`{"stop_reason":"end_turn"}`, loop.StopEnd, ""},
@@ -115,7 +115,7 @@ func TestStopReasons(t *testing.T) {
 	}
 }
 
-// sse 回放一串 SSE 事件 (每项是 "event 名|data" 或只有 data), 交给 format 的适配器流一次, 返回回复.
+// sse 回放一串 SSE 事件（每项是 "event 名|data" 或只有 data），交给 format 的适配器流一次，返回回复。
 func sse(t *testing.T, format string, events ...string) loop.Reply {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -140,7 +140,7 @@ func sse(t *testing.T, format string, events ...string) loop.Reply {
 	return reply
 }
 
-// anthropicStream 是一条 Anthropic 回复的 SSE 事件: 依次是这些内容块 (content_block_start 的 JSON), 以 stop 停下.
+// anthropicStream 是一条 Anthropic 回复的 SSE 事件：依次是这些内容块（content_block_start 的 JSON），以 stop 停下。
 func anthropicStream(stop string, blocks ...string) []string {
 	out := []string{`message_start|{"type":"message_start","message":{"id":"m1","type":"message","role":"assistant","model":"m","content":[],"stop_reason":null,"usage":{"input_tokens":1,"output_tokens":1}}}`}
 	for i, b := range blocks {
@@ -153,7 +153,7 @@ func anthropicStream(stop string, blocks ...string) []string {
 		`message_stop|{"type":"message_stop"}`)
 }
 
-// redacted_thinking 收到时原样记下, 发回时原样写回.
+// redacted_thinking 收到时原样记下，发回时原样写回。
 func TestRedactedThinkingRoundTrips(t *testing.T) {
 	reply := sse(t, "anthropic", anthropicStream("end_turn",
 		`{"type":"redacted_thinking","data":"ENC"}`, `{"type":"text","text":"hi"}`)...)
@@ -170,7 +170,7 @@ func TestRedactedThinkingRoundTrips(t *testing.T) {
 	}
 }
 
-// 请求的映射: 每行一种输入, 两家各自的请求体.
+// 请求的映射：每行一种输入，两家各自的请求体。
 func TestRequestMapping(t *testing.T) {
 	user := func(parts ...loop.Part) loop.Message { return loop.Message{Role: "user", Parts: parts} }
 	assistant := func(parts ...loop.Part) loop.Message { return loop.Message{Role: "assistant", Parts: parts} }
@@ -232,7 +232,7 @@ func TestRequestMapping(t *testing.T) {
 	}
 }
 
-// 输出上限: anthropic 的画像总有 (适配器里没有默认值, 没有就报错); openai 为 0 时不发.
+// 输出上限：anthropic 的画像总有（适配器里没有默认值，没有就报错）；openai 为 0 时不发。
 func TestOutputLimitIsRequiredOnlyForAnthropic(t *testing.T) {
 	if _, err := RequestBody(context.Background(), loop.Request{Profile: loop.Profile{Format: "anthropic", Model: "m"}}); err == nil {
 		t.Fatal("anthropic 没有输出上限应报错")
@@ -242,7 +242,7 @@ func TestOutputLimitIsRequiredOnlyForAnthropic(t *testing.T) {
 	}
 }
 
-// 回复的映射: 空回复两家都没有片段; anthropic 的多个文字块各是一段, openai 只有一段.
+// 回复的映射：空回复两家都没有片段；anthropic 的多个文字块各是一段，openai 只有一段。
 func TestReplyMapping(t *testing.T) {
 	if r := sse(t, "anthropic", anthropicStream("end_turn")...); len(r.Parts) != 0 || r.Stop != loop.StopEnd {
 		t.Fatalf("anthropic 空回复: %+v", r)

@@ -4,12 +4,12 @@ import { fakeHost, startPlugin } from "./host.js";
 import { eventsIn } from "./fixtures.js";
 
 /**
- * planner 的输入规模, 搭一个中等规模的场景: 三个目标 (第 1–13 条, 第 14–26 条说法, 以及 4 处文档修改), 先各清点一遍,
- * 再一条说法一个假设一个任务, 每 4 条复核一次; 都做完后 planner 不再动作, 目标照旧进行中. planner 每轮像真的
- * planner 那样先读进行中的目标与任务账本, 再顺着事件里的节点读一层关联链. 输入按模型调用累计: 每次调用读系统提示与工具说明, 再加会话
- * 至今的上下文.
+ * planner 的输入规模，搭一个中等规模的场景：三个目标（第 1–13 条，第 14–26 条说法，以及 4 处文档修改），先各清点一遍，
+ * 再一条说法一个假设一个任务，每 4 条复核一次；都做完后 planner 不再动作，目标照旧进行中。planner 每轮像真的
+ * planner 那样先读进行中的目标与任务账本，再顺着事件里的节点读一层关联链。输入按模型调用累计：每次调用读系统提示与工具说明，再加会话
+ * 至今的上下文。
  */
-/** 给模型看的编号: 短编号 (D8, 如 h12). */
+/** 给模型看的编号：短编号（D8，如 h12）。 */
 const CODE = "[a-z][1-9]\\d*";
 const GOALS = [
     { title: "核对说法清单第 1 到 13 条是否属实", items: Array.from({ length: 13 }, (_, i) => `第 ${i + 1} 条说法`) },
@@ -23,8 +23,8 @@ const work = (subject, extra = {}) => ({
     ...extra,
 });
 /**
- * planner: 按黑板上的事实与这一轮的事件决定: 进行中的目标与任务账本; 清点的回执里写的还剩什么 (一条一件) 随事件
- * 送到, 当轮就派出去.
+ * planner：按黑板上的事实与这一轮的事件决定：进行中的目标与任务账本；清点的回执里写的还剩什么（一条一件）随事件
+ * 送到，当轮就派出去。
  */
 async function planner({ input, tool }) {
     const open = (await tool("graph_chain", { overview: true, relation_types: ["reviews"], limit: 200 })).nodes.filter(
@@ -79,7 +79,7 @@ async function planner({ input, tool }) {
     if (focus.length) await tool("graph_chain", { node_ids: focus.slice(0, 8), in_depth: 1, out_depth: 1 });
 }
 
-/** assignee: 清点在回执里一条条写还剩什么; 核对一条说法 (单数属实, 双数不属实), 知识库上写明支持还是反驳它的假设; 复核只补一条知识库. */
+/** assignee：清点在回执里一条条写还剩什么；核对一条说法（单数属实，双数不属实），知识库上写明支持还是反驳它的假设；复核只补一条知识库。 */
 async function assignee({ session, input, tool, run }) {
     const goal = GOALS.find((item) => input.includes(item.title)) ?? GOALS[0];
     const item = input.match(/核对(第 \d+ 条说法|文档第 \d+ 处)/)?.[1];
@@ -103,7 +103,7 @@ async function assignee({ session, input, tool, run }) {
     await tool("task_finish", { summary: `${session.title} 做完` });
 }
 
-/** 跑完整个场景, 返回 planner 全部会话的输入规模. 每个会话一轮算 60 秒 (模拟真实的时间流逝: 退避, 定时巡检). */
+/** 跑完整个场景，返回 planner 全部会话的输入规模。每个会话一轮算 60 秒（模拟真实的时间流逝：退避，定时巡检）。 */
 async function measure(t) {
     const host = await fakeHost(await startPlugin(t), {
         agents: { planner, assignee },

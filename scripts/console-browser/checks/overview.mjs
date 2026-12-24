@@ -37,8 +37,8 @@ export default async function ({ evaluate, wait, open, resize }) {
         "the overview draws a tick and a latest row per open finding, each opening it, lists no sessions, opens the one running session from its readout and gives token usage the whole row",
     );
 
-    // Overview bands (@docs/internals/console.md#分段与空态): every section is a borderless filled card (its header 20px
-    // inside the card's top), the first row 32px under the page header, 16px between cards down and across with nothing
+    // Overview bands（@docs/internals/console.md#分段与空态）：every section is a borderless filled card（its header 20px
+    // inside the card's top），the first row 32px under the page header，16px between cards down and across with nothing
     // drawn in the gutters, a band body keeps three rows beside a neighbour, an empty band holds exactly one quiet row and no
     // illustration tile, loading and empty draw the same frames, and data only grows downward. Misses are reported together.
     {

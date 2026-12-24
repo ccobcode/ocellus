@@ -24,7 +24,7 @@ import { wantTab } from "@/window/lib/places";
 
 declare module "@/window/tab-host" {
     interface WorkspaceTabMap {
-        /** 组织内实体详情标签, 按路径去重. */
+        /** 组织内实体详情标签，按路径去重。 */
         "organization-page": { path: string; title: string };
     }
 }
@@ -45,7 +45,7 @@ export function OrganizationDetail({ path }: { path: string }) {
     return <ResourceDetailPage resourceID={d.id} organizationID={id} organizations={organizations} />;
 }
 
-/** 子页标签名: 详情页头回填的实体标题 (RetitleTab); 回填前主机详情即主机名, 其余以分区名占位. */
+/** 子页标签名：详情页头回填的实体标题（RetitleTab）；回填前主机详情即主机名，其余以分区名占位。 */
 export function organizationPageTitle(t: T, path: string, title = ""): string {
     if (title) return title;
     const route = organizationRouteOf(path);
@@ -53,14 +53,14 @@ export function organizationPageTitle(t: T, path: string, title = ""): string {
     return route.detail.kind === "host" ? route.detail.host : organizationSectionLabel(t, route.section);
 }
 
-/** 组织路由命中实体详情时将其开为独立标签, 并将视图地址退回原一级页面 (viewPath, 上一条历史即该页时后退而不留重复条目). */
+/** 组织路由命中实体详情时将其开为独立标签，并将视图地址退回原一级页面（viewPath，上一条历史即该页时后退而不留重复条目）。 */
 export function OpenAsTab({ path, viewPath }: { path: string; viewPath: string }) {
     const open = useOpenInWorkspace();
     const router = useRouter();
     React.useEffect(() => {
         const route = organizationRouteOf(path);
         if (!open || !route) return;
-        // 延后至本轮副作用之后打开, 避免标签宿主按路由变更切回视图
+        // 延后至本轮副作用之后打开，避免标签宿主按路由变更切回视图
         const timer = setTimeout(() => {
             const tab: WorkspaceTab = { kind: "organization-page", path, title: "" };
             open(tab, true);
@@ -92,7 +92,7 @@ defineTabKind("organization-page", {
     screen: (tab) => `- 组织子页 ${tab.path}${screenTitle(tab.title)}`,
 });
 
-/** 标签对应的控制台深链 (组织详情, 组织 Graph, 浏览器会话); 其余标签无独立地址. */
+/** 标签对应的控制台深链（组织详情，组织 Graph，浏览器会话）；其余标签无独立地址。 */
 function tabLink(tab: WorkspaceTab): string | null {
     if (tab.kind === "organization-page") return tab.path;
     if (tab.kind === "asset-graph") return graphHref(tab.organization, tab.node);

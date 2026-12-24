@@ -17,11 +17,11 @@ import { isHuman } from "../registries/inputs";
 import { HoldContext } from "../row";
 import type { InputItem } from "../types";
 
-/** 正文栏与操作栏共用布局, 保持阅读态与就地编辑态对齐. */
+/** 正文栏与操作栏共用布局，保持阅读态与就地编辑态对齐。 */
 const textColumn = "flex min-w-0 flex-1 flex-col gap-1.5";
 const actionsColumn = "flex shrink-0 items-center gap-1";
 
-/** 输入消息外框; 切换就地编辑时以自身为阅读锚点 (HoldContext), 避免向上偏移 (timeline.mjs 校验). */
+/** 输入消息外框；切换就地编辑时以自身为阅读锚点（HoldContext），避免向上偏移（timeline.mjs 校验）。 */
 export function InputLine({
     tone,
     actions,
@@ -117,7 +117,7 @@ export function UserMessage({ item: e, time }: { item: InputItem; time?: string 
     );
 }
 
-/** 末条用户输入就地改写重发: 经 rewriteInput 分叉新会话并归档当前会话. */
+/** 末条用户输入就地改写重发：经 rewriteInput 分叉新会话并归档当前会话。 */
 function InputRewrite({ item: e, onDone }: { item: InputItem; onDone: () => void }) {
     const t = useT();
     const { sessionID, role, screen, running, onOpenSession } = useFeedEnv();

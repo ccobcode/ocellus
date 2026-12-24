@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// FingerprintPatch 为指纹规则局部更新; 改名保留原业务键.
+// FingerprintPatch 为指纹规则局部更新；改名保留原业务键。
 type FingerprintPatch struct {
 	Name        *string `json:"name,omitempty"`
 	Category    *string `json:"category,omitempty"`
@@ -62,7 +62,7 @@ func createFingerprintTx(ctx context.Context, tx *journal.Tx, by journal.Actor, 
 	return nil
 }
 
-// updateFingerprintTx 行锁更新指纹规则; 改名时同事务替换资产标签并记录 retagged.
+// updateFingerprintTx 行锁更新指纹规则；改名时同事务替换资产标签并记录 retagged。
 func updateFingerprintTx(ctx context.Context, tx *journal.Tx, by journal.Actor, id int64, p FingerprintPatch) (Fingerprint, bool, error) {
 	cur, err := scanFingerprint(tx.QueryRowContext(ctx, `SELECT `+fingerprintCols+` FROM fingerprints WHERE id = $1 FOR UPDATE`, id).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -124,7 +124,7 @@ func updateFingerprintTx(ctx context.Context, tx *journal.Tx, by journal.Actor, 
 	return out, true, nil
 }
 
-// CreateFingerprint 创建指纹规则并作废编译缓存 (不追溯已有资产).
+// CreateFingerprint 创建指纹规则并作废编译缓存（不追溯已有资产）。
 func (s *Service) CreateFingerprint(ctx context.Context, by journal.Actor, fp Fingerprint) (Fingerprint, error) {
 	fp.Key = ""
 	if err := normalizeFingerprint(&fp); err != nil {
@@ -137,7 +137,7 @@ func (s *Service) CreateFingerprint(ctx context.Context, by journal.Actor, fp Fi
 	return fp, nil
 }
 
-// UpdateFingerprint 局部更新指纹规则并在变更后作废编译缓存 (DSL 改动不追溯已有标签).
+// UpdateFingerprint 局部更新指纹规则并在变更后作废编译缓存（DSL 改动不追溯已有标签）。
 func (s *Service) UpdateFingerprint(ctx context.Context, by journal.Actor, id int64, p FingerprintPatch) (Fingerprint, error) {
 	var out Fingerprint
 	var changed bool
@@ -155,7 +155,7 @@ func (s *Service) UpdateFingerprint(ctx context.Context, by journal.Actor, id in
 	return out, nil
 }
 
-// DeleteFingerprint 硬删指纹规则, 同事务清除资产标签并作废编译缓存 (录入表保留 installed_fingerprint_id).
+// DeleteFingerprint 硬删指纹规则，同事务清除资产标签并作废编译缓存（录入表保留 installed_fingerprint_id）。
 func (s *Service) DeleteFingerprint(ctx context.Context, by journal.Actor, id int64) error {
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		var name string

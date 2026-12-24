@@ -107,10 +107,10 @@ export default function ProvidersPage() {
     const t = useT();
     const providers = useProviders();
     const priority = useModelPriority();
-    // 新建与复制共用一张未保存的草稿卡片, 保存才落库; n 让复制另一个供应商时重新装载卡片
+    // 新建与复制共用一张未保存的草稿卡片，保存才落库；n 让复制另一个供应商时重新装载卡片
     const [draft, setDraft] = React.useState<{ n: number; provider: AgentProvider } | null>(null);
     const startDraft = (provider: AgentProvider) => setDraft((d) => ({ n: (d?.n ?? 0) + 1, provider }));
-    // 复制全部配置 (协议, 地址, 模型及其参数), 不含 API Key
+    // 复制全部配置（协议、地址、模型及其参数），不含 API Key
     const copyOf = (p: AgentProvider): AgentProvider => ({
         ...NEW,
         name: t("settings.providers.copyName", { name: p.name }),
@@ -171,10 +171,10 @@ export default function ProvidersPage() {
     );
 }
 
-/** 模型优先级: 首项为默认模型; 模型故障时先由别名相同的模型接替, 再按此顺序选用可用模型. 拖动 (或聚焦把手后用空格与方向键) 调整, 放下即整体保存. */
+/** 模型优先级：首项为默认模型；模型故障时先由别名相同的模型接替，再按此顺序选用可用模型。拖动（或聚焦把手后用空格与方向键）调整，放下即整体保存。 */
 function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved: readonly string[] }) {
     const t = useT();
-    // 调整后先按本地顺序显示, 设置重新读回 (saved 换成新的一份) 后撤掉, 避免先闪回旧顺序
+    // 调整后先按本地顺序显示，设置重新读回（saved 换成新的一份）后撤掉，避免先闪回旧顺序
     const [pending, setPending] = React.useState<{ order: string[]; from: readonly string[] } | null>(null);
     const ordered = orderModels(providers, pending?.order ?? saved);
     const refs = ordered.map(modelRef);
@@ -197,7 +197,7 @@ function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved
         }
     };
 
-    // 读屏播报: active 的名称与 at 所在的位次
+    // 读屏播报：active 的名称与 at 所在的位次
     const place = (active: UniqueIdentifier, at: UniqueIdentifier = active) => {
         const model = ordered[refs.indexOf(String(active))]?.model;
         return {
@@ -305,17 +305,17 @@ function ProviderCard({
     onCopy,
 }: {
     provider: AgentProvider;
-    /** 已保存的模型优先级, 由列表统一读取. */
+    /** 已保存的模型优先级，由列表统一读取。 */
     priority: readonly string[];
     isNew?: boolean;
     onClose?: () => void;
-    /** 以此供应商的已保存配置开一张新建草稿; 已有草稿时为空 (按钮禁用). */
+    /** 以此供应商的已保存配置开一张新建草稿；已有草稿时为空（按钮禁用）。 */
     onCopy?: () => void;
 }) {
     const t = useT();
     const locale = useLocale();
     const draftID = React.useId();
-    // 草稿卡片排在列表顶部, 从下方的供应商复制时滚到它
+    // 草稿卡片排在列表顶部，从下方的供应商复制时滚到它
     React.useEffect(() => {
         if (isNew) document.getElementById(draftID)?.scrollIntoView({ block: "nearest" });
     }, [isNew, draftID]);
@@ -345,7 +345,7 @@ function ProviderCard({
     const current = probe?.key === credsKey ? probe : null;
     const modelsWithID = models.filter((m) => m.id.trim());
     const ids = new Set(modelsWithID.map((m) => m.id.trim()));
-    // 批量应用取已保存模型中优先级最高的一个, 忽略未保存编辑
+    // 批量应用取已保存模型中优先级最高的一个，忽略未保存编辑
     const applyTarget = orderModels([p], priority)[0]?.model;
 
     const applyAll = async () => {

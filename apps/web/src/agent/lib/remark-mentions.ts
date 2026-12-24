@@ -7,9 +7,9 @@ export interface MdNode {
     data?: Record<string, unknown>;
 }
 
-// 匹配空白/括号边界的 /name 指令, 排除含 "/" 的路径
+// 匹配空白/括号边界的 /name 指令，排除含 "/" 的路径
 const COMMAND = String.raw`(^|[\s(\uFF08])\/([^\s/()\uFF08\uFF09,.;:!?\uFF0C\u3002\uFF1B\uFF1A\uFF01\uFF1F]+)(?=$|[\s)\uFF09,.;:!?\uFF0C\u3002\uFF1B\uFF1A\uFF01\uFF1F])`;
-// 捕获组: 1-3 MENTION(插件种类/键/文件), 4-5 session/workspace, 6-7 别名, 8-9 指令, 10-11 通用 @{词:键}
+// 捕获组：1-3 MENTION（插件种类/键/文件），4-5 session/workspace，6-7 别名，8-9 指令，10-11 通用 @{词:键}
 const escapeRegExp = (kind: string) => kind.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function token(aliases: ReadonlyMap<string, PluginMentionKind>): RegExp {
     const names = [...aliases.keys()]
@@ -18,7 +18,7 @@ function token(aliases: ReadonlyMap<string, PluginMentionKind>): RegExp {
         .join("|");
     // 空别名以 "(?!)" 占位保持后续捕获组编号稳定
     const alias = `@\\{(${names || "(?!)"}):([^{}\\n]+)\\}`;
-    // session/workspace 仅正文渲染, 置于别名前确保优先匹配
+    // session/workspace 仅正文渲染，置于别名前确保优先匹配
     return new RegExp(
         `${MENTION.source}|@\\{(session|workspace):(\\d+)\\}|${alias}|${COMMAND}|@\\{([a-z][a-z0-9_-]*):([^{}\\n]+)\\}`,
         "g",
@@ -30,7 +30,7 @@ interface RefMatcher {
     re: RegExp;
 }
 
-/** 将文本节点中的引用与已知 /指令 拆为 span (跳过链接与代码); words=true 时按 pattern 识别裸词. */
+/** 将文本节点中的引用与已知 /指令 拆为 span（跳过链接与代码）；words=true 时按 pattern 识别裸词。 */
 export function remarkMentions(options: {
     commands: ReadonlySet<string>;
     aliases: ReadonlyMap<string, PluginMentionKind>;
@@ -78,7 +78,7 @@ const tag = (properties: Record<string, string>, text: string): MdNode => ({
     children: [{ type: "text", value: text }],
 });
 
-// 裸词排除经 . / \ _ - 连接的路径, 文件名或域名片段
+// 裸词排除经 . / \ _ - 连接的路径，文件名或域名片段
 const WORD = /[A-Za-z0-9]+/g;
 const JOINER = /[./\\_-]/;
 const ALNUM = /[A-Za-z0-9]/;
@@ -140,7 +140,7 @@ function split(
             continue;
         }
         if (m[10]) {
-            // 要求整键匹配 pattern, 兼容未写 ^$ 的插件正则
+            // 要求整键匹配 pattern，兼容未写 ^$ 的插件正则
             const key = m[11];
             const ref = refs.find((r) => r.re.exec(key)?.[0] === key);
             if (!ref) continue;

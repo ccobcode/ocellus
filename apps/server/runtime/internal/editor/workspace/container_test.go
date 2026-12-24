@@ -12,9 +12,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// 沙箱模式下工作空间就是容器: 文件经容器里的 Ocellus 小程序读写, 看到的是容器里的文件系统 (/tmp 是容器的, 指到宿主机文件的符号链接在容器里
-// 解开, 读不到宿主机的内容, 只读挂进来的目录写不进去); git 在容器里跑, 仓库的 hooks 照常运行. 要真的 docker 与 ocellus-sandbox 镜像,
-// 以及编好的小程序 (make workspace-helper).
+// 沙箱模式下工作空间就是容器：文件经容器里的 Ocellus 小程序读写，看到的是容器里的文件系统（/tmp 是容器的，指到宿主机文件的符号链接在容器里
+// 解开，读不到宿主机的内容，只读挂进来的目录写不进去）；git 在容器里跑，仓库的 hooks 照常运行。要真的 docker 与 ocellus-sandbox 镜像，
+// 以及编好的小程序（make workspace-helper）。
 func TestSandboxedWorkspaceIsTheContainer(t *testing.T) {
 	if os.Getenv("AGENT_SANDBOX_DOCKER_TEST") == "" {
 		t.Skip("AGENT_SANDBOX_DOCKER_TEST 未设置")

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// local 模式的终端: 宿主机上的登录 shell, 在工作空间目录里; 能输入, 能调整大小, 关掉时结束 shell.
+// local 模式的终端：宿主机上的登录 shell，在工作空间目录里；能输入，能调整大小，关掉时结束 shell。
 func TestLocalTerminal(t *testing.T) {
 	dir := t.TempDir()
 	b, err := New(Config{Mode: ModeLocal, Dir: dir})

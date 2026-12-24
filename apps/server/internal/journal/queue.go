@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-// Queue 管理持久订阅者的出箱投递 (至少一次语义): 进程内每订阅者独占一个投递协程, 投完删除, 崩溃后重启重投.
+// Queue 管理持久订阅者的出箱投递（至少一次语义）：进程内每订阅者独占一个投递协程，投完删除，崩溃后重启重投。
 type Queue struct{ db *sql.DB }
 
 func NewQueue(db *sql.DB) *Queue { return &Queue{db: db} }
 
-// Delivery 是一条到期的待投递行. Entry 为 nil 时是这个组织的整体重同步.
+// Delivery 是一条到期的待投递行。Entry 为 nil 时是这个组织的整体重同步。
 type Delivery struct {
 	ID             int64
 	Subscriber     string
@@ -23,17 +23,17 @@ type Delivery struct {
 	Entry          *Committed
 }
 
-// dueCols 列顺序须与 scanEntry 一致 (重同步行条目列填零值).
+// dueCols 列顺序须与 scanEntry 一致（重同步行条目列填零值）。
 const dueCols = `COALESCE(j.id, 0), COALESCE(j.organization_id, 0), COALESCE(j.kind, ''), COALESCE(j.entity_id, ''), COALESCE(j.op, ''),
 	COALESCE(j.actor_kind, ''), COALESCE(j.actor_id, ''), COALESCE(j.actor_team_id, 0), COALESCE(j.actor_label, ''),
 	COALESCE(j.detail, '{}'::jsonb), COALESCE(j.created_at, now())`
 
-// Due 读取到期行 (按组织与 ID 升序), 各行独立退避.
+// Due 读取到期行（按组织与 ID 升序），各行独立退避。
 func (q *Queue) Due(ctx context.Context, subscriber string, limit int) ([]Delivery, error) {
 	return q.due(ctx, subscriber, limit, "")
 }
 
-// DueOrganizations 同 Due, 但跳过存在任一退避中行的组织以保证同组织保序投递.
+// DueOrganizations 同 Due，但跳过存在任一退避中行的组织以保证同组织保序投递。
 func (q *Queue) DueOrganizations(ctx context.Context, subscriber string, limit int) ([]Delivery, error) {
 	return q.due(ctx, subscriber, limit, `
 		AND NOT EXISTS (SELECT 1 FROM journal_deliveries b
@@ -79,12 +79,12 @@ func (q *Queue) Retry(ctx context.Context, ids []int64, attempts int, delay time
 	return err
 }
 
-// Resync 将该组织全部普通待投递行折叠为单条重同步行; 已有未到期重同步行时保持其到期时刻.
+// Resync 将该组织全部普通待投递行折叠为单条重同步行；已有未到期重同步行时保持其到期时刻。
 func (q *Queue) Resync(ctx context.Context, subscriber string, organizationID int64, delay time.Duration, cause string) error {
 	return q.resync(ctx, subscriber, organizationID, nil, delay, cause)
 }
 
-// Fold 同 Resync, 仅折叠 ids 指定的普通行.
+// Fold 同 Resync，仅折叠 ids 指定的普通行。
 func (q *Queue) Fold(ctx context.Context, subscriber string, organizationID int64, ids []int64, delay time.Duration, cause string) error {
 	if ids == nil {
 		ids = []int64{}
@@ -116,7 +116,7 @@ func (q *Queue) resync(ctx context.Context, subscriber string, organizationID in
 	return tx.Commit()
 }
 
-// Deferred 返回最早到期且尚未到期的重同步行所属组织 ID (无则返回 0).
+// Deferred 返回最早到期且尚未到期的重同步行所属组织 ID（无则返回 0）。
 func (q *Queue) Deferred(ctx context.Context, subscriber string) (int64, error) {
 	var org int64
 	err := q.db.QueryRowContext(ctx, `
@@ -129,7 +129,7 @@ func (q *Queue) Deferred(ctx context.Context, subscriber string) (int64, error) 
 	return org, err
 }
 
-// Hasten 将订阅者全部未到期重同步行提前为立即可投.
+// Hasten 将订阅者全部未到期重同步行提前为立即可投。
 func (q *Queue) Hasten(ctx context.Context, subscriber string) error {
 	_, err := q.db.ExecContext(ctx, `
 		UPDATE journal_deliveries SET next_attempt_at = now()

@@ -26,7 +26,7 @@ func openStore(t *testing.T) *store.Store {
 	return st
 }
 
-// 模型端口把运行时配置 (期限, 重试) 交给适配器: 供应商挂住不返回时, 单次调用在配置的空闲超时内报错, 不会一直等到本轮的运行超时.
+// 模型端口把运行时配置（期限、重试）交给适配器：供应商挂住不返回时，单次调用在配置的空闲超时内报错，不会一直等到本轮的运行超时。
 func TestThePortPassesTheRuntimeConfigToTheAdapter(t *testing.T) {
 	st := openStore(t)
 	key := make([]byte, 32)
@@ -68,7 +68,7 @@ func TestThePortPassesTheRuntimeConfigToTheAdapter(t *testing.T) {
 	}
 }
 
-// 入口层不碰密钥: 保存供应商时模型端口加密 API Key (库里只有密文), nil 保留原密钥, 空串清掉; 查询模型时没给密钥就用已保存的 (在端口里解密).
+// 入口层不碰密钥：保存供应商时模型端口加密 API Key（库里只有密文），nil 保留原密钥，空串清掉；查询模型时没给密钥就用已保存的（在端口里解密）。
 func TestThePortOwnsTheEncryptionOfProviderKeys(t *testing.T) {
 	st := openStore(t)
 	key := make([]byte, 32)
@@ -105,8 +105,8 @@ func TestThePortOwnsTheEncryptionOfProviderKeys(t *testing.T) {
 	}
 }
 
-// Stream 按画像里的供应商 id 取凭据: 两个供应商有同名的模型时, 用的是画像所属的那一家 (不按模型 id 重新解析);
-// 这一轮的推理强度原样送到供应商.
+// Stream 按画像里的供应商 id 取凭据：两个供应商有同名的模型时，用的是画像所属的那一家（不按模型 id 重新解析）；
+// 这一轮的推理强度原样送到供应商。
 func TestStreamTakesTheCredentialsOfTheProfilesProvider(t *testing.T) {
 	st := openStore(t)
 	key := make([]byte, 32)
@@ -142,8 +142,8 @@ func TestStreamTakesTheCredentialsOfTheProfilesProvider(t *testing.T) {
 	}
 }
 
-// 同一模型配在两个供应商下 (类型, 地址, 模型 id 与名称都相同, 只有供应商名称与密钥不同): "<供应商 id>:<模型 id>" 引用选哪家就用哪家的密钥,
-// 解析出的画像拼回同一个引用 (子会话据此继承); 裸模型 id (Role 声明) 与供应商已删除的引用取首个列出该模型的供应商; 模型 id 自身可含冒号.
+// 同一模型配在两个供应商下（类型、地址、模型 id 与名称都相同，只有供应商名称与密钥不同）："<供应商 id>:<模型 id>" 引用选哪家就用哪家的密钥，
+// 解析出的画像拼回同一个引用（子会话据此继承）；裸模型 id（Role 声明）与供应商已删除的引用取首个列出该模型的供应商；模型 id 自身可含冒号。
 func TestAModelRefKeepsItsProviderWhenTwoProvidersListTheSameModel(t *testing.T) {
 	st := openStore(t)
 	port := &Port{Store: st, Key: make([]byte, 32)}
@@ -201,7 +201,7 @@ func TestAModelRefKeepsItsProviderWhenTwoProvidersListTheSameModel(t *testing.T)
 	}
 }
 
-// 画像里供应商行没填的项取格式的默认值, 填了的覆盖默认值 (导入的思考写法里空串是"没有", 也覆盖默认值).
+// 画像里供应商行没填的项取格式的默认值，填了的覆盖默认值（导入的思考写法里空串是"没有"，也覆盖默认值）。
 func TestResolveFillsTheFormatDefaults(t *testing.T) {
 	st := openStore(t)
 	key := make([]byte, 32)
@@ -261,7 +261,7 @@ func TestProbingModelsUsesTheSavedKeyAndMarksUpstreamFailures(t *testing.T) {
 	if err != nil || len(models) != 1 || models[0].ID != "m-1" {
 		t.Fatalf("没给密钥用已保存的: %+v %v (Authorization %v)", models, err, auth.Load())
 	}
-	// 复用已存密钥时只发往已存地址, 请求方传入的地址不参与
+	// 复用已存密钥时只发往已存地址，请求方传入的地址不参与
 	models, err = port.ProbeModels(ctx, "anthropic", "http://127.0.0.1:1", "", saved.ID)
 	if err != nil || len(models) != 1 {
 		t.Fatalf("复用已存密钥应发往已存地址: %+v %v", models, err)

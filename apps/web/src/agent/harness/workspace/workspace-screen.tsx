@@ -24,7 +24,7 @@ import type { Organization } from "@/lib/types";
 import { isWorkspacePane, type WorkspacePane } from "@/agent/lib/workspace-panes";
 import { draftHref, sessionHref, sessionsFrameOf, workspaceHref } from "@/lib/console";
 
-/** 组织与工作空间统一主屏: 协调侧栏切换 (业务分区 / 会话列表), 路由规范化与主体视图. */
+/** 组织与工作空间统一主屏：协调侧栏切换（业务分区 / 会话列表），路由规范化与主体视图。 */
 export function WorkspaceScreen({
     workspaceID,
     pathname = "",
@@ -122,7 +122,7 @@ export function WorkspaceScreen({
                 router.push(hostItem.href);
                 return;
             }
-            // 重建规范地址以清除无关查询参数, 仅透传未消费的 ?ref= / ?title=
+            // 重建规范地址以清除无关查询参数，仅透传未消费的 ?ref= / ?title=
             const base = next.draft
                 ? draftHref(next.draft, workspaceID)
                 : next.session && next.session > 0
@@ -142,7 +142,7 @@ export function WorkspaceScreen({
             const target = qs ? `${base}${base.includes("?") ? "&" : "?"}${qs}` : base;
             const here = `${window.location.pathname}${window.location.search}`;
             if (target === here) return;
-            // 下钻与跨层级切入会推入历史, 同级分区/会话切换原地替换
+            // 下钻与跨层级切入会推入历史，同级分区/会话切换原地替换
             const toSessions = Boolean(next.draft || next.session || next.pane === "chat");
             if (options?.drill) router.push(target, { relation: "drill-in" });
             else if (toSessions !== inSessions) router.push(target);
@@ -174,7 +174,7 @@ export function WorkspaceScreen({
     const newSession = () => navigate({ draft: BASE_ROLE }, { focusView: true });
     const created = (s: AgentSession) => openSession(s.id);
 
-    // 仅首次无数据时展示整页错误, 后台刷新失败保留既有视图
+    // 仅首次无数据时展示整页错误，后台刷新失败保留既有视图
     if (!valid || (!detail && workspace.error)) {
         return (
             <div data-main-surface className={`flex min-h-0 min-w-0 flex-1 ${mainSurface}`}>

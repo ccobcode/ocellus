@@ -13,7 +13,7 @@ var (
 	errModified = errors.New("File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.")
 )
 
-// 先读后写校验: Write 与 Edit 修改已有文件前比对会话最近一次读取或写入的整份内容摘要 (tool.Env.LastSeen), 新建文件直接放行.
+// 先读后写校验：Write 与 Edit 修改已有文件前比对会话最近一次读取或写入的整份内容摘要（tool.Env.LastSeen），新建文件直接放行。
 
 func checkSeen(ctx context.Context, env tool.Env, at fsx.Spot, old []byte) error {
 	sum, ok, err := env.LastSeen(ctx, at.Path())

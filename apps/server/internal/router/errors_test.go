@@ -14,8 +14,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// 错误表里没有被前面的行遮住的行: Fail 取第一行认得错误的, 更具体的哨兵 (errors.Is(后, 前)) 排在后面就永远轮不到, 它的键到不了
-// 控制台. 包里每张错误表都在这里列着.
+// 错误表里没有被前面的行遮住的行：Fail 取第一行认得错误的，更具体的哨兵（errors.Is（后，前））排在后面就永远轮不到，它的键到不了
+// 控制台。包里每张错误表都在这里列着。
 func TestErrorTablesHaveNoShadowedRows(t *testing.T) {
 	tables := map[string]httpx.Errors{
 		"ownStatus":          ownStatus,
@@ -75,7 +75,7 @@ func TestErrorTablesHaveNoShadowedRows(t *testing.T) {
 	}
 }
 
-// 单条记录的接口不收组织范围: 记录的组织是记录自己的事实, 根台账与组织工作台读写的是同一条 (会话工具的范围来自会话所属的组织).
+// 单条记录的接口不收组织范围：记录的组织是记录自己的事实，根台账与组织工作台读写的是同一条（会话工具的范围来自会话所属的组织）。
 func TestSingleRecordRoutesTakeNoOrganizationScope(t *testing.T) {
 	e := newE2E(t)
 	a, b := e.org(t, "RecordScopeA"), e.org(t, "RecordScopeB")

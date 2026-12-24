@@ -80,7 +80,7 @@ function toggleProbeRule(t: ReturnType<typeof useT>, r: ProbeRule) {
     );
 }
 
-/** 全局探针规则台账 (/probe-rules), 变更随节点心跳同步. */
+/** 全局探针规则台账（/probe-rules），变更随节点心跳同步。 */
 export function ProbeRulesPage() {
     const t = useT();
     const sections = useSectionTabs("probe-rules");

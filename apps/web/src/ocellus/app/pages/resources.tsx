@@ -453,7 +453,7 @@ export function ResourceCreateDialog({
     };
     const bridgesRes = useBridgesList(bridgeQuery, 1, open);
     const bridgeOptions = useBridgeOptions(bridgeQuery, formBridgeID, (b) => bridgeOption(t, b), "id", open);
-    // 未指定时由主机与地址推导网络平面; 无法推导时需手动补齐才可探测
+    // 未指定时由主机与地址推导网络平面；无法推导时需手动补齐才可探测
     const { many: _manyNetworks, ...networkOptions } = useNetworkOptions(selectedOrg, {
         value: formNetworkID,
         enabled: open,
@@ -504,7 +504,7 @@ export function ResourceCreateDialog({
                     summary: formSummary.trim(),
                 });
                 if (!res.ok) return res.message;
-                // 仅对尚无路由的资源钉定网桥路由; 钉定失败保留弹窗以便幂等重提交
+                // 仅对尚无路由的资源钉定网桥路由；钉定失败保留弹窗以便幂等重提交
                 const keepsRoute = !res.created && (res.data?.route?.length ?? 0) > 0;
                 if (bid > 0 && res.data?.id && !keepsRoute) {
                     const rr = await setResourceRoute(res.data.id, { via_bridge_id: bid });
@@ -862,7 +862,7 @@ export async function revealSecret(c: Resource): Promise<RevealedSecret | null> 
 export const toggleResourceStatus = (c: Resource) =>
     updateResource(c.id, { status: c.status === "valid" ? "invalid" : "valid" });
 
-/** 查看敏感值: 只读展示, 主按钮复制; 不是表单, 不提示提交快捷键. */
+/** 查看敏感值：只读展示，主按钮复制；不是表单，不提示提交快捷键。 */
 export function ResourceSecretDialog({ revealed, onClose }: { revealed: RevealedSecret | null; onClose: () => void }) {
     const t = useT();
     const { copied, copy } = useCopied();

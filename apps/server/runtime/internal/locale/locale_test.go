@@ -20,7 +20,7 @@ func TestOf(t *testing.T) {
 		{"", "", En},
 		{"en", "zh-CN", En},
 		{"zh-CN", "en-US", ZhCN},
-		{"zh", "en-US", En}, // 不是两种写法之一: 不算选过
+		{"zh", "en-US", En}, // 不是两种写法之一：不算选过
 	}
 	for _, c := range cases {
 		r := httptest.NewRequest("GET", "/login", nil)

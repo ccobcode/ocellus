@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { T } from "@/i18n";
 
-/** 工作空间内容标签注册表 (各领域经 declaration merging 扩展 WorkspaceTabMap). */
+/** 工作空间内容标签注册表（各领域经 declaration merging 扩展 WorkspaceTabMap）。 */
 // biome-ignore lint/suspicious/noEmptyInterface: 各领域经 declaration merging 往里加自己的标签种类
 export interface WorkspaceTabMap {}
 
@@ -31,17 +31,17 @@ export function screenTitle(title?: string): string {
 
 export interface TabKind<K extends keyof WorkspaceTabMap> {
     key: (tab: TabOf<K>) => string;
-    /** 多实例是否共用同一标签 (切内容时标题原位淡入). */
+    /** 多实例是否共用同一标签（切内容时标题原位淡入）。 */
     shared?: (tab: TabOf<K>) => boolean;
     title: (tab: TabOf<K>, t: T) => string;
-    /** 同名标签的括号区分后缀. */
+    /** 同名标签的括号区分后缀。 */
     detail?: (tab: TabOf<K>, label: string) => string;
     hint?: (tab: TabOf<K>) => string;
     icon: (tab: TabOf<K>, label: string) => React.ReactNode;
     render: (tab: TabOf<K>, ctx: TabContext) => React.ReactNode;
-    /** 打开前规整标签数据 (如补全绝对路径). */
+    /** 打开前规整标签数据（如补全绝对路径）。 */
     normalize?: (tab: TabOf<K>, dir: { path: string; home?: string }) => TabOf<K>;
-    /** 注入模型上下文的屏幕描述行; 省略则不计入屏幕状态. */
+    /** 注入模型上下文的屏幕描述行；省略则不计入屏幕状态。 */
     screen?: (tab: TabOf<K>, env: ScreenEnv) => string;
 }
 
@@ -66,7 +66,7 @@ export interface TabMenuContext {
     workspaceID: number;
     dir: { path: string; home?: string };
     t: T;
-    /** 复制文本到剪贴板, 失败由菜单宿主统一通知 (菜单随点击收起, 成功无处就地回报). */
+    /** 复制文本到剪贴板，失败由菜单宿主统一通知（菜单随点击收起，成功无处就地回报）。 */
     copy: (text: string) => Promise<boolean>;
 }
 
@@ -87,7 +87,7 @@ export const tabMenuGroups = (tab: WorkspaceTab, ctx: TabMenuContext): TabMenuIt
         .map((group) => group.items(tab, ctx))
         .filter((items) => items.length > 0);
 
-/** 打开工作空间标签; 省略 own 时点击开独立标签, 修饰键或程序调用并入副栏. */
+/** 打开工作空间标签；省略 own 时点击开独立标签，修饰键或程序调用并入副栏。 */
 export type OpenInWorkspace = (tab: WorkspaceTab, own?: boolean) => void;
 
 export const WorkspaceOpen = React.createContext<OpenInWorkspace | null>(null);

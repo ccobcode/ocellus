@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// onlyEntries 要求目录里正好是这些名字 (写入用的临时文件没有留下).
+// onlyEntries 要求目录里正好是这些名字（写入用的临时文件没有留下）。
 func onlyEntries(t *testing.T, dir string, want ...string) {
 	t.Helper()
 	items, err := os.ReadDir(dir)
@@ -23,7 +23,7 @@ func onlyEntries(t *testing.T, dir string, want ...string) {
 	sameList(t, "目录 "+dir+" 里的项", got, want...)
 }
 
-// 整份写入换上的是新文件: 权限沿用原文件的, 同目录里不留临时文件.
+// 整份写入换上的是新文件：权限沿用原文件的，同目录里不留临时文件。
 func TestWriteKeepsTheFileModeAndLeavesNoTempFile(t *testing.T) {
 	root := tree(t, map[string]string{"bin/run.sh": "echo old\n", "bin/secret.txt": "old"})
 	if err := os.Chmod(filepath.Join(root.Dir, "bin", "run.sh"), 0o755); err != nil {
@@ -53,8 +53,8 @@ func TestWriteKeepsTheFileModeAndLeavesNoTempFile(t *testing.T) {
 	onlyEntries(t, filepath.Join(root.Dir, "bin"), "run.sh", "secret.txt")
 }
 
-// 写入从不替换符号链接本身: 经 Reach 解开之后写的是链接指向的文件 (工作空间外的与工作空间里的都是); 直接在根上经链接的写入被拒绝.
-// 几种情况下链接都还是原来的链接.
+// 写入从不替换符号链接本身：经 Reach 解开之后写的是链接指向的文件（工作空间外的与工作空间里的都是）；直接在根上经链接的写入被拒绝。
+// 几种情况下链接都还是原来的链接。
 func TestWritesNeverReplaceASymlink(t *testing.T) {
 	outside := tree(t, map[string]string{"real.txt": "old"})
 	link := filepath.Join(outside.Dir, "link.txt")
@@ -99,7 +99,7 @@ func TestWritesNeverReplaceASymlink(t *testing.T) {
 	}
 }
 
-// Rewrite 读到的文件在算新内容期间被别处换掉: 报错, 不盖掉别处写下的内容, 临时文件删掉.
+// Rewrite 读到的文件在算新内容期间被别处换掉：报错，不盖掉别处写下的内容，临时文件删掉。
 func TestRewriteRefusesWhenTheFileWasReplacedMeanwhile(t *testing.T) {
 	root := tree(t, map[string]string{"a.txt": "A"})
 	p := filepath.Join(root.Dir, "a.txt")
@@ -122,14 +122,14 @@ func TestRewriteRefusesWhenTheFileWasReplacedMeanwhile(t *testing.T) {
 	onlyEntries(t, root.Dir, "a.txt")
 }
 
-// 写不成时原文件保持原样, 临时文件不留下; Rewrite 的 fn 报错时什么也不建.
+// 写不成时原文件保持原样，临时文件不留下；Rewrite 的 fn 报错时什么也不建。
 func TestFailedWritesLeaveTheOriginalAlone(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root ignores directory permissions")
 	}
 	root := tree(t, map[string]string{"ro/a.txt": "keep"})
 	dir := filepath.Join(root.Dir, "ro")
-	if err := os.Chmod(dir, 0o555); err != nil { // 目录不可写: 建不出临时文件
+	if err := os.Chmod(dir, 0o555); err != nil { // 目录不可写：建不出临时文件
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(dir, 0o755) })

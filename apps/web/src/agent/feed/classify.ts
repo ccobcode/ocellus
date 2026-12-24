@@ -3,18 +3,18 @@ import type { MessagePart, SessionMessage } from "@/agent/lib/types";
 import { blocksOf, type ContextBlock, stateField } from "./blocks.ts";
 import type { FeedItem, InputItem, ToolStatus } from "./types";
 
-/** 时间线唯一分类入口 (@docs/internals/console.md#时间线): 仅依据结构字段展开为七类条目. */
+/** 时间线唯一分类入口（@docs/internals/console.md#时间线）：仅依据结构字段展开为七类条目。 */
 
 export interface ClassifyDeps {
-    /** 归入 user 类的输入种类; 其余归入 developer 类. */
+    /** 归入 user 类的输入种类；其余归入 developer 类。 */
     user: (input: string) => boolean;
-    /** 断链独立成卡的工具 (tool 类). */
+    /** 断链独立成卡的工具（tool 类）。 */
     standalone: (tool: string) => boolean;
-    /** 归入输入气泡元数据的来源 (skills/attachments/schedules/peers). */
+    /** 归入输入气泡元数据的来源（skills/attachments/schedules/peers）。 */
     inputField: (source: string) => boolean;
 }
 
-/** 流式增量固定 seq, 排在末尾且跳过历史淡入. */
+/** 流式增量固定 seq，排在末尾且跳过历史淡入。 */
 export const LIVE_SEQ = Number.MAX_SAFE_INTEGER;
 
 function resultText(raw: string | undefined): string {
@@ -51,10 +51,10 @@ function resultsOf(messages: SessionMessage[]): Results {
     return results;
 }
 
-/** 按消息引用缓存展开结果; 含工具调用时按结果时间戳与 running 状态失效. */
+/** 按消息引用缓存展开结果；含工具调用时按结果时间戳与 running 状态失效。 */
 const cache = new WeakMap<SessionMessage, { sig: string; deps: ClassifyDeps; items: FeedItem[] }>();
 
-/** 将落库消息与非持久提示按 seq 展开为条目; running=true 时无结果的工具调用标为 run, 否则标为 stop. */
+/** 将落库消息与非持久提示按 seq 展开为条目；running=true 时无结果的工具调用标为 run，否则标为 stop。 */
 export function classify(
     messages: SessionMessage[],
     blocked: BlockedNote[],
@@ -79,7 +79,7 @@ export function classify(
         const meta = m.role === "assistant" ? m.meta : undefined;
         if (meta?.model) {
             const { model, provider, replaced } = meta;
-            // 同一模型 id 可配在多个供应商下 (同别名接替常是这种), 两边都记了供应商时一并比较.
+            // 同一模型 id 可配在多个供应商下（同别名接替常是这种），两边都记了供应商时一并比较。
             const changed =
                 prev && (prev.model !== model || (!!prev.provider && !!provider && prev.provider !== provider));
             if (replaced || (changed && m.kind !== "error"))
@@ -141,7 +141,7 @@ function expand(
     return replyItems(m, prev, results, running, deps);
 }
 
-/** 提取输入正文: Skill 调用还原为 "/name args", 其余取无来源文本段. */
+/** 提取输入正文：Skill 调用还原为 "/name args"，其余取无来源文本段。 */
 export function inputText(m: SessionMessage): string {
     const skill = blocksOf(m.parts).find((b) => b.source === "skills");
     const name = stateField<string>(skill, "name");
@@ -255,11 +255,11 @@ function replyItems(
     return out;
 }
 
-/** 构造末尾流式思考与正文条目, key 预对齐下一条落库消息 seq 以复用组件实例. */
+/** 构造末尾流式思考与正文条目，key 预对齐下一条落库消息 seq 以复用组件实例。 */
 export function liveItems(messages: SessionMessage[], live: LiveText): FeedItem[] {
     const out: FeedItem[] = [];
     const next = (messages[messages.length - 1]?.seq ?? -1) + 1;
-    // 忽略纯空白增量, 避免提前结束思考态或渲染空气泡
+    // 忽略纯空白增量，避免提前结束思考态或渲染空气泡
     const hasText = Boolean(live.text.trim());
     if (live.thinking)
         out.push({

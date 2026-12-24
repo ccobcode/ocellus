@@ -1,4 +1,4 @@
-// 3D 增量布局 (纯计算): 按目标分团横带排列, 团内分三列 (任务 / 知识库 / 目标与假设), 保留已有节点位置并仅放置新节点.
+// 3D 增量布局（纯计算）：按目标分团横带排列，团内分三列（任务 / 知识库 / 目标与假设），保留已有节点位置并仅放置新节点。
 
 export const COLUMN_X = [-340, 0, 340];
 export const LANE_GAP = 420;
@@ -23,7 +23,7 @@ export class LaneLayout {
         this.positions = new Map();
         this.laneY = new Map();
     }
-    /** 增量计算节点位置: nodes=[{key, kind, lane}], lanes 为车道排序, springs=[[a, b, weight]]. */
+    /** 增量计算节点位置：nodes=[{key, kind, lane}]，lanes 为车道排序，springs=[[a，b，weight]]。 */
     place(nodes, lanes, springs) {
         for (const lane of lanes) if (!this.laneY.has(lane)) this.laneY.set(lane, -this.laneY.size * LANE_GAP);
         let seed = 7;
@@ -61,12 +61,12 @@ export class LaneLayout {
             const pulls = springs
                 .map(([a, b, w]) => [index.get(a), index.get(b), w ?? 1])
                 .filter(([a, b]) => a != null && b != null);
-            // 大图只做少量预布局, 后台仿真接着收敛.
+            // 大图只做少量预布局，后台仿真接着收敛。
             const rounds = Math.min(free === items.length ? 240 : 80, Math.floor(40_000_000 / (free * items.length)));
             const order = items.map((_, i) => i);
             for (let round = 0; round < rounds; round++) {
                 const alpha = 1 - round / rounds;
-                // 排开: 按 y 排序后只看 y 相差不到 REACH 的
+                // 排开：按 y 排序后只看 y 相差不到 REACH 的
                 order.sort((i, j) => items[i].y - items[j].y);
                 for (let p = 0; p < order.length; p++) {
                     const a = items[order[p]];

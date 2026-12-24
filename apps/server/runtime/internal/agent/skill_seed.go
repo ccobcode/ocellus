@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/layout"
 )
 
-// 将团队模板携带的 Skill 按 (automator_id, template) 增量补种至工作空间项目 Skill 目录, 记于 skills-seeded, 保留已有同名目录.
+// 将团队模板携带的 Skill 按（automator_id、template）增量补种至工作空间项目 Skill 目录，记于 skills-seeded，保留已有同名目录。
 
 const skillsSeeded = layout.SkillsSeeded
 const seedTimeout = 30 * time.Second

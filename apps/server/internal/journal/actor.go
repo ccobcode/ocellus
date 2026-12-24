@@ -15,7 +15,7 @@ const (
 	ActorSystem    ActorKind = "system"
 )
 
-// Actor 为写入发起人快照: 会话在写入时固化 TeamID 与任务派发 Label, 作业表落库全部四项供回填还原.
+// Actor 为写入发起人快照：会话在写入时固化 TeamID 与任务派发 Label，作业表落库全部四项供回填还原。
 type Actor struct {
 	Kind   ActorKind `json:"kind"`
 	ID     string    `json:"id"`
@@ -49,7 +49,7 @@ func (a Actor) Valid() bool {
 	return false
 }
 
-// Operator 仅对控制台用户 (ActorUser) 返回 true, 用于人工专有操作鉴权.
+// Operator 仅对控制台用户（ActorUser）返回 true，用于人工专有操作鉴权。
 func (a Actor) Operator() bool { return a.Kind == ActorUser }
 
 func (a Actor) SessionID() int64 {

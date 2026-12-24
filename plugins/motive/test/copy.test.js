@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -9,17 +9,10 @@ const walk = (dir) =>
     readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) =>
         entry.isDirectory() ? walk(join(dir, entry.name)) : /\.jsx?$/.test(entry.name) ? [join(dir, entry.name)] : [],
     );
-const walkAll = (dir) =>
-    readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
-        if (["node_modules", ".git", "dist", "build"].includes(entry.name)) return [];
-        const rel = dir ? join(dir, entry.name) : entry.name;
-        if (entry.isDirectory()) return walkAll(rel);
-        return /\.(js|jsx|mjs|md|yaml|json)$/.test(entry.name) ? [rel] : [];
-    });
 
 /**
- * 界面与会话里看得到的文案: 面板, Automator 发进会话的文字, Automator 写给宿主的原因, 路由的提示, 清单里的分区名与角色说明,
- * @ 引用的标签与附给模型的内容.
+ * 界面与会话里看得到的文案：面板，Automator 发进会话的文字，Automator 写给宿主的原因，路由的提示、清单里的分区名与角色说明，
+ * @ 引用的标签与附给模型的内容。
  */
 const COPY = [
     ...walk("web/motive"),
@@ -31,7 +24,7 @@ const COPY = [
     "src/roles.js",
     "src/mentions.js",
 ];
-/** 文案里的中文片段: 字符串与 JSX 文本里含汉字, 不跨引号, 尖括号与花括号的一段 (注释行不算). */
+/** 文案里的中文片段：字符串与 JSX 文本里含汉字，不跨引号，尖括号与花括号的一段（注释行不算）。 */
 function spans(file) {
     return readFileSync(join(root, file), "utf8")
         .split("\n")
@@ -45,19 +38,6 @@ function spans(file) {
             }));
         });
 }
-
-test("half-width punctuation: repository files contain zero full-width CJK or curly punctuation", () => {
-    const FULLWIDTH =
-        /[\u3001\u3002\uff0c\uff1a\uff1b\uff08\uff09\uff1f\uff01\u201c\u201d\u2018\u2019\u300c\u300d\u300e\u300f\u300a\u300b\u3010\u3011]/u;
-    const hits = walkAll("").flatMap((file) =>
-        readFileSync(join(root, file), "utf8")
-            .split("\n")
-            .flatMap((line, index) =>
-                FULLWIDTH.test(line) ? [`${relative(root, join(root, file))}:${index + 1} ${line.trim()}`] : [],
-            ),
-    );
-    assert.deepEqual(hits, []);
-});
 
 test("terminology: UI and session copy use glossary terms, not colloquialisms; creation uses the console's verb for 'New'", () => {
     const COLLOQUIAL = [

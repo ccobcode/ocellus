@@ -23,7 +23,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/survey"
 )
 
-// world 是投影读到的此刻状态 (测试替身): 组织, 主机与成员关系, 资产, 资源, 漏洞与测绘作业.
+// world 是投影读到的此刻状态（测试替身）：组织、主机与成员关系，资产，资源，漏洞与测绘作业。
 type world struct {
 	orgs      map[int64]bool
 	hosts     map[int64]asset.HostRow
@@ -190,7 +190,7 @@ func (f fakeOrganizations) Get(_ context.Context, id int64) (organization.Organi
 	return organization.Organization{}, organization.ErrNotFound
 }
 
-// motiveRecorder 是进程内插件路由的替身: 记下每个请求, 按 answer 回答 (缺省 200).
+// motiveRecorder 是进程内插件路由的替身：记下每个请求，按 answer 回答（缺省 200）。
 type motiveRecorder struct {
 	mu     sync.Mutex
 	paths  []string
@@ -213,7 +213,7 @@ func (m *motiveRecorder) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_, _ = fmt.Fprintf(w, `{"code":%d,"data":{"applied":%d,"rejected":[],"signaled":0,"woke":false}}`, status, len(req.Items))
 }
 
-// committed 造一条已提交的流水 (detail 走一遍 JSON, 同从库里读出的形状).
+// committed 造一条已提交的流水（detail 走一遍 JSON，同从库里读出的形状）。
 func committed(id, org int64, kind journal.Kind, entity int64, op journal.Op, actor journal.Actor, detail map[string]any) journal.Committed {
 	raw, _ := json.Marshal(detail)
 	var d map[string]any
@@ -236,7 +236,7 @@ func project(t *testing.T, w *world, org int64, batch MotiveBatch) ([]motiveRequ
 	return rec.reqs, err
 }
 
-// ops 把一个请求的投影条目写成 "<op> <节点>[ -> <into>]".
+// ops 把一个请求的投影条目写成 "<op> <节点>[ -> <into>]"。
 func ops(req motiveRequest) []string {
 	var out []string
 	for _, it := range req.Items {
@@ -306,7 +306,7 @@ func TestProjectResourceLifecycle(t *testing.T) {
 		t.Fatalf("the request carries unprojected or secret fields: %s", raw)
 	}
 
-	// 状态变了: upsert + resource.changed; 只改了标题: upsert, 不发信号.
+	// 状态变了：upsert + resource.changed；只改了标题：upsert，不发信号。
 	status := committed(5522, 1, journal.KindResource, 12, journal.OpUpdated, journal.User("admin"),
 		map[string]any{"fields": []string{"status", "secret"}, "status": map[string]any{"from": "valid", "to": "invalid"}})
 	title := committed(5523, 1, journal.KindResource, 12, journal.OpUpdated, journal.User("admin"), map[string]any{"fields": []string{"title"}})
@@ -316,7 +316,7 @@ func TestProjectResourceLifecycle(t *testing.T) {
 		t.Fatalf("update request = %+v, want one changed signal for the usable fields and no origin", reqs[0])
 	}
 
-	// 删了: delete + resource.changed (不带节点, 内容带删除前的名字).
+	// 删了：delete + resource.changed（不带节点，内容带删除前的名字）。
 	delete(w.resources, 12)
 	deleted := committed(5524, 1, journal.KindResource, 12, journal.OpDeleted, journal.User("admin"), map[string]any{"label": "root"})
 	reqs, _ = project(t, w, 1, MotiveBatch{Entries: []journal.Committed{created, deleted}})
@@ -325,7 +325,7 @@ func TestProjectResourceLifecycle(t *testing.T) {
 		t.Fatalf("delete request = %+v, want the delete and only the deletion signal (the created one is stale)", reqs[0])
 	}
 
-	// 属于别的组织的行 (或被改到别的组织): 当作不可见, 删桩.
+	// 属于别的组织的行（或被改到别的组织）：当作不可见，删桩。
 	w.resources[13] = resource.Resource{ID: 13, OrganizationID: 2, Kind: "ssh", Status: "valid"}
 	reqs, _ = project(t, w, 1, MotiveBatch{Entries: []journal.Committed{committed(5525, 1, journal.KindResource, 13, journal.OpUpdated, session, nil)}})
 	if !reflect.DeepEqual(ops(reqs[0]), []string{"delete ocellus:resource:13"}) {
@@ -401,7 +401,7 @@ func TestProjectHostsAssetsMergesAndSurveys(t *testing.T) {
 		t.Fatalf("host assets = %v, want both", h.Payload["assets"])
 	}
 
-	// 资产改了 (全局条目): 主机 upsert, 资产 refresh; 资产删了: 资产 delete.
+	// 资产改了（全局条目）：主机 upsert，资产 refresh；资产删了：资产 delete。
 	updated := committed(2, 0, journal.KindAsset, 40, journal.OpUpdated, journal.Node(3), map[string]any{"host_id": 5, "fields": []string{"protocol"}})
 	delete(w.assets, 41)
 	removed := committed(3, 0, journal.KindAsset, 41, journal.OpDeleted, journal.User("admin"), map[string]any{"host_id": 5})
@@ -410,14 +410,14 @@ func TestProjectHostsAssetsMergesAndSurveys(t *testing.T) {
 		t.Fatalf("asset items = %v", got)
 	}
 
-	// 主机离开组织: delete.
+	// 主机离开组织：delete。
 	delete(w.members[1], 5)
 	reqs, _ = project(t, w, 1, MotiveBatch{Entries: []journal.Committed{committed(4, 1, journal.KindHost, 5, journal.OpLeft, journal.User("admin"), nil)}})
 	if !reflect.DeepEqual(ops(reqs[0]), []string{"delete ocellus:host:5", "delete ocellus:asset:40"}) {
 		t.Fatalf("left items = %v", ops(reqs[0]))
 	}
 
-	// 归并 (主机 6 并进 5, 资产 60 并进 40): merge 在前, 然后留下的主机 upsert, 资产 refresh.
+	// 归并（主机 6 并进 5，资产 60 并进 40）：merge 在前，然后留下的主机 upsert，资产 refresh。
 	w.members[1][5] = nil
 	merged := committed(5, 0, journal.KindHost, 6, journal.OpMerged, journal.User("admin"), map[string]any{"into": 5, "assets": [][]int64{{60, 40}}})
 	reqs, _ = project(t, w, 1, MotiveBatch{Entries: []journal.Committed{merged}})
@@ -426,7 +426,7 @@ func TestProjectHostsAssetsMergesAndSurveys(t *testing.T) {
 		t.Fatalf("merge items = %v", got)
 	}
 
-	// 测绘结束: 主机 upsert + host.surveyed (内容是作业的结语); 取消的不发; 主机已不是成员的不发.
+	// 测绘结束：主机 upsert + host.surveyed（内容是作业的结语）；取消的不发；主机已不是成员的不发。
 	w.surveys[30] = survey.Survey{ID: 30, OrganizationID: 1, HostID: 5, Host: "10.0.0.5", Status: survey.StatusSucceeded, Summary: survey.Summary{Assets: 1}}
 	finished := committed(6, 1, journal.KindSurvey, 30, journal.OpFinished, session, map[string]any{"status": "succeeded"})
 	cancelled := committed(7, 1, journal.KindSurvey, 30, journal.OpFinished, session, map[string]any{"status": "failed", "cancelled": true})
@@ -442,8 +442,8 @@ func TestProjectHostsAssetsMergesAndSurveys(t *testing.T) {
 	}
 }
 
-// 主机离开组织时它上面的资产桩一并删去 (资产的可见性就是主机的成员关系, 与重同步的 keep 一致), 不只是散资产; 重新加入时本组织漏洞
-// 引用的资产桩回来 (重同步同样会建它们), 别的资产不建.
+// 主机离开组织时它上面的资产桩一并删去（资产的可见性就是主机的成员关系，与重同步的 keep 一致），不只是散资产；重新加入时本组织漏洞
+// 引用的资产桩回来（重同步同样会建它们），别的资产不建。
 func TestProjectHostVisibilityCarriesItsAssets(t *testing.T) {
 	w := newWorld(1)
 	w.host(5, "10.0.0.5")
@@ -468,8 +468,8 @@ func TestProjectHostVisibilityCarriesItsAssets(t *testing.T) {
 	}
 }
 
-// 测绘的一次回报 (survey.reported) 是测绘主机上的 survey.batch, 探针的结局 (probe.finished) 是待测资源上的 probe.finished: 信号带着
-// 条目 detail 换成的回报内容 (主机编号换成节点, 略去的条数在 omitted); 探针回填写的资源只投影; 取消的探针不发.
+// 测绘的一次回报（survey.reported）是测绘主机上的 survey.batch，探针的结局（probe.finished）是待测资源上的 probe.finished：信号带着
+// 条目 detail 换成的回报内容（主机编号换成节点，略去的条数在 omitted）；探针回填写的资源只投影；取消的探针不发。
 func TestProjectSurveyBatchesAndProbeOutcomes(t *testing.T) {
 	w := newWorld(1)
 	w.host(5, "10.0.0.5", 1)
@@ -525,13 +525,13 @@ func TestProjectSurveyBatchesAndProbeOutcomes(t *testing.T) {
 	if got, want := jsonOf(reqs[0].Signals[2].Report), `{"error":"timeout","outcome":"failed","probe_id":42,"status":"failed"}`; got != want {
 		t.Fatalf("failed probe report = %s, want %s", got, want)
 	}
-	// 探针回填抽出的资源归在发起这次探针的会话名下, 不归 system.
+	// 探针回填抽出的资源归在发起这次探针的会话名下，不归 system。
 	if o := item(reqs[0], "ocellus:resource:13").Origin; o == nil || o.Actor != toMotiveActor(session) {
 		t.Fatalf("an extracted resource's origin = %+v, want the session that started the probe", o)
 	}
 }
 
-// 只有派生作业的回报 (depth 大于 0) 只刷新测绘主机的桩, 不给 planner 发批次; 派生作业结束时的 host.surveyed 照常发.
+// 只有派生作业的回报（depth 大于 0）只刷新测绘主机的桩，不给 planner 发批次；派生作业结束时的 host.surveyed 照常发。
 func TestProjectDerivedSurveyReportsOnlyAtTheEnd(t *testing.T) {
 	w := newWorld(1)
 	w.host(6, "10.0.0.6", 1)
@@ -557,8 +557,8 @@ func TestProjectDerivedSurveyReportsOnlyAtTheEnd(t *testing.T) {
 	}
 }
 
-// 重同步: 组织此刻可见的全部桩, 只按状态 (不带 origin, 同批普通行的创建条目除外), keep 是这几种桩应在的全集 (含成员主机上的全部
-// 资产); 同批的普通行照常出信号.
+// 重同步：组织此刻可见的全部桩，只按状态（不带 origin，同批普通行的创建条目除外），keep 是这几种桩应在的全集（含成员主机上的全部
+// 资产）；同批的普通行照常出信号。
 func TestProjectResyncRebuildsTheWholeOrganization(t *testing.T) {
 	w := newWorld(1, 2)
 	w.host(5, "10.0.0.5", 1)
@@ -594,7 +594,7 @@ func TestProjectResyncRebuildsTheWholeOrganization(t *testing.T) {
 	}
 }
 
-// 至多 motiveChunk 条一块, 信号与 keep 只在最后一块.
+// 至多 motiveChunk 条一块，信号与 keep 只在最后一块。
 func TestProjectChunksAndPutsSignalsLast(t *testing.T) {
 	w := newWorld(1)
 	var entries []journal.Committed
@@ -611,7 +611,7 @@ func TestProjectChunksAndPutsSignalsLast(t *testing.T) {
 	}
 }
 
-// 404 时组织在是 Motive 不在, 组织不在是组织已删; 组织已删时不投; 别的失败是暂时的; 没有插件路由按 Motive 不在.
+// 404 时组织在是 Motive 不在，组织不在是组织已删；组织已删时不投；别的失败是暂时的；没有插件路由按 Motive 不在。
 func TestProjectOutcomes(t *testing.T) {
 	w := newWorld(1)
 	w.resources[12] = resource.Resource{ID: 12, OrganizationID: 1, Kind: "ssh", Status: "valid"}
@@ -644,7 +644,7 @@ func TestProjectOutcomes(t *testing.T) {
 	if err := NewMotiveSync(w.readers(), func() http.Handler { return nil }).Sync(context.Background(), 1, batch); !errors.Is(err, ErrMotiveAbsent) {
 		t.Errorf("without a plugin route: err = %v, want ErrMotiveAbsent", err)
 	}
-	// 只有不出任何东西的行 (取消的测绘): 不发请求.
+	// 只有不出任何东西的行（取消的测绘）：不发请求。
 	rec := &motiveRecorder{}
 	cancelled := committed(2, 1, journal.KindSurvey, 30, journal.OpFinished, session, map[string]any{"cancelled": true})
 	if err := NewMotiveSync(w.readers(), func() http.Handler { return rec }).Sync(context.Background(), 1, MotiveBatch{Entries: []journal.Committed{cancelled}}); err != nil || len(rec.reqs) != 0 {

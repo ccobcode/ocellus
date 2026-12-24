@@ -1,4 +1,4 @@
-// 基于 prettier/standalone 的按需文档格式化.
+// 基于 prettier/standalone 的按需文档格式化。
 import type { Options, Plugin } from "prettier";
 import { listDir, readWorkspaceFile } from "./api";
 import { splitPath } from "./address";
@@ -45,7 +45,7 @@ const CONFIG_FILES = [
     "prettier.config.cjs",
 ];
 
-/** 解析 Prettier 配置: JSON 直接解析, YAML/JS 仅静态提取标量键值对 (不执行工作区 JS). */
+/** 解析 Prettier 配置：JSON 直接解析，YAML/JS 仅静态提取标量键值对（不执行工作区 JS）。 */
 function configOptions(text: string): Options {
     try {
         const parsed = JSON.parse(text);
@@ -67,7 +67,7 @@ function configOptions(text: string): Options {
     return options as Options;
 }
 
-/** 自文件所在目录向上查找最近的 Prettier 配置文件. */
+/** 自文件所在目录向上查找最近的 Prettier 配置文件。 */
 export async function workspaceFormatOptions(workspaceID: number, path: string): Promise<Options> {
     let dir = splitPath(path).dir;
     for (let depth = 0; depth < 32; depth++) {

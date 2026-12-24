@@ -10,7 +10,7 @@ export interface ListState<T> {
     setPage: (p: number) => void;
     setPageSize: (ps: number) => void;
     reload: () => void;
-    /** 排序键 (前缀 "-" 为倒序, 空串为默认顺序); 不可排序列表省略. */
+    /** 排序键（前缀 "-" 为倒序，空串为默认顺序）；不可排序列表省略。 */
     sort?: string;
     setSort?: (sort: string) => void;
 }
@@ -20,10 +20,10 @@ export type Paged<T> = Pick<
     "items" | "total" | "page" | "pageSize" | "setPage" | "setPageSize" | "sort" | "setSort"
 >;
 
-/** 本地排序取值函数; null/undefined/NaN 恒排末尾. */
+/** 本地排序取值函数；null/undefined/NaN 恒排末尾。 */
 export type SortValue<T> = (item: T) => number | string | null | undefined;
 
-/** 全量本地列表的分页与可选列排序; 变更排序或 resetKey 时回到第 1 页. */
+/** 全量本地列表的分页与可选列排序；变更排序或 resetKey 时回到第 1 页。 */
 export function useLocalList<T>(
     all: T[],
     resetKey: string,
@@ -65,7 +65,7 @@ function sortBy<T>(all: T[], by: SortValue<T>, desc: boolean): T[] {
     });
 }
 
-/** 弹框动作返回值: 字符串展示错误并保持打开, false 保持打开, undefined 关闭弹框. */
+/** 弹框动作返回值：字符串展示错误并保持打开，false 保持打开，undefined 关闭弹框。 */
 export type DialogResult = string | false | undefined;
 
 export function useDialogAction(

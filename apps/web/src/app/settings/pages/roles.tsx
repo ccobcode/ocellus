@@ -46,7 +46,7 @@ export default function RolesPage() {
     const current = list.find((r) => r.name === selected) ?? shown[0] ?? null;
     const paged = useLocalList(shown, `${filter}:${q}`);
     const { pageSize, setPage } = paged;
-    // 深链 (?name=) 选中项跨页时对齐页码
+    // 深链（?name=）选中项跨页时对齐页码
     // biome-ignore lint/correctness/useExhaustiveDependencies: 只在选中项或数据变化时对齐
     React.useEffect(() => {
         const i = shown.findIndex((r) => r.name === selected);

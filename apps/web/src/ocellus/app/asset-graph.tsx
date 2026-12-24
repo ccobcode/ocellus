@@ -78,7 +78,7 @@ import { WorkspaceFilter } from "@/window/workspace-filter";
 
 declare module "@/window/tab-host" {
     interface WorkspaceTabMap {
-        /** 组织内资产拓扑 Graph 标签 (每组织复用单标签并更新聚焦节点). */
+        /** 组织内资产拓扑 Graph 标签（每组织复用单标签并更新聚焦节点）。 */
         "asset-graph": { organization: number; node: string };
     }
 }
@@ -475,7 +475,7 @@ function NodeCard({
 }) {
     const t = useT();
     const kindName = t(`graph.kind.${item.kind}`);
-    // 无网络归属且无地址的资源 (如令牌) 不展示可达链路
+    // 无网络归属且无地址的资源（如令牌）不展示可达链路
     const addressless = item.kind === "resource" && item.resource?.network_id == null && !item.resource?.address;
 
     const activePlan: RoutePlan | null = (() => {
@@ -495,7 +495,7 @@ function NodeCard({
             return h ? (topology.networks.find((n) => n.id === h.network_id)?.plan ?? null) : null;
         }
         if (item.kind === "finding" && item.finding) {
-            // 资产级漏洞取首个资产所在主机, 主机级漏洞取首个受影响主机
+            // 资产级漏洞取首个资产所在主机，主机级漏洞取首个受影响主机
             const firstAssetID = item.finding.asset_ids?.[0];
             const a = firstAssetID ? topology.assets.find((x) => x.id === firstAssetID) : undefined;
             const hostID = a?.host_id ?? item.finding.host_ids?.[0];
@@ -505,7 +505,7 @@ function NodeCard({
         return null;
     })();
 
-    // 派生血缘来源 (独立于上方实时网络可达链路)
+    // 派生血缘来源（独立于上方实时网络可达链路）
     const provenance: {
         key: string;
         label: string;
@@ -817,7 +817,7 @@ function GraphCanvas({
 }: {
     scene: TopologyScene;
     view: GraphView;
-    /** 取景范围; 数据加载中为 null, 待新数据就绪后再取景. */
+    /** 取景范围；数据加载中为 null，待新数据就绪后再取景。 */
     scopeKey: string | null;
     focusKey: string | null;
     sceneRef: React.RefObject<GraphScene | null>;
@@ -865,7 +865,7 @@ function GraphCanvas({
         };
     }, [sceneRef, insets]);
 
-    // 首次进入或切换范围时自动取景, 之后镜头交由用户控制
+    // 首次进入或切换范围时自动取景，之后镜头交由用户控制
     React.useEffect(() => {
         const s = sceneRef.current;
         const host = hostRef.current;
@@ -927,7 +927,7 @@ const emptyExpanded = (org: number): Expanded => ({ org, pages: new Map(), curso
 
 const EMPTY_EXPANDED = emptyExpanded(0);
 
-/** 网络与资产拓扑 Graph: 单击选中并高亮可达链路与派生血缘, 双击进入详情. */
+/** 网络与资产拓扑 Graph：单击选中并高亮可达链路与派生血缘，双击进入详情。 */
 export function AssetGraph({
     organizationID,
     node,
@@ -955,7 +955,7 @@ export function AssetGraph({
     }));
     const activeFocus = requestScope.org === organizationID ? requestScope.focus : (nodeFocus ?? undefined);
     const { data, error, reload, loading } = useAssetTopology(organizationID, activeFocus);
-    // 同组织换焦点时沿用旧图, 换组织时等待新组织数据, 避免旧组织图串到新组织.
+    // 同组织换焦点时沿用旧图，换组织时等待新组织数据，避免旧组织图串到新组织。
     const loadedOrg = React.useRef(organizationID);
     if (!loading) loadedOrg.current = organizationID;
     const topology = loadedOrg.current === organizationID ? data : null;
@@ -985,7 +985,7 @@ export function AssetGraph({
         [topology, kinds, labels, expanded],
     );
 
-    // 外部聚焦节点不在当前快照中时, 附带 focus 重取一次
+    // 外部聚焦节点不在当前快照中时，附带 focus 重取一次
     React.useEffect(() => {
         if (!nodeFocus || !scene) return;
         if (!scene.items.has(nodeFocus) && activeFocus !== nodeFocus) {
@@ -1012,7 +1012,7 @@ export function AssetGraph({
         return highlightTopology(scene, selectedItem?.key ?? null, livePreview.data);
     }, [scene, selectedItem, livePreview.data]);
 
-    // 沿游标翻页展开收起组, 跳过图上已有节点直至拿到新节点或到达末尾
+    // 沿游标翻页展开收起组，跳过图上已有节点直至拿到新节点或到达末尾
     const expand = async (group: ExpandableGroup) => {
         if (!scene) return;
         const key = ringKeyOf(group);
@@ -1209,10 +1209,10 @@ defineTabKind("asset-graph", {
     icon: () => <Waypoints className="size-4" />,
     render: (tab) => <AssetGraphTabPage tab={tab} />,
     // i18n-allow: 给模型看的屏幕文字不译
-    screen: (tab) => `- 资产Graph, 聚焦: ${tab.node}`,
+    screen: (tab) => `- 资产 Graph，聚焦：${tab.node}`,
 });
 
-/** 组织内访问 Graph 路由时打开或聚焦组织 Graph 标签, 并将视图地址回退至 viewPath. */
+/** 组织内访问 Graph 路由时打开或聚焦组织 Graph 标签，并将视图地址回退至 viewPath。 */
 export function OpenGraphTab({
     organizationID,
     node,

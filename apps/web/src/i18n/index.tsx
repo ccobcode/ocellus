@@ -7,7 +7,7 @@ export type { MessageKey, PluralKey, T, TKey } from "./translate";
 
 const I18nContext = React.createContext<{ locale: Locale; chosen: Locale | null; messages: Messages } | null>(null);
 
-/** 界面语言上下文 (切换语言通过整页刷新生效). */
+/** 界面语言上下文（切换语言通过整页刷新生效）。 */
 export function I18nProvider({
     locale,
     chosen,
@@ -15,7 +15,7 @@ export function I18nProvider({
     children,
 }: {
     locale: Locale;
-    /** 用户显式选择的语言, 跟随系统为 null. */
+    /** 用户显式选择的语言，跟随系统为 null。 */
     chosen: Locale | null;
     messages: Messages;
     children: React.ReactNode;
@@ -27,7 +27,7 @@ export function I18nProvider({
 
 let current: { locale: Locale; messages: Messages } | null = null;
 
-/** 非组件上下文 (事件回调, 请求层) 使用的同步翻译函数. */
+/** 非组件上下文（事件回调，请求层）使用的同步翻译函数。 */
 export const tNow: T = (key, vars) => (current ? translate(current.messages, current.locale, key, vars) : key);
 
 export const listNow = (items: string[]) =>
@@ -57,9 +57,9 @@ export function useLocalePref(): LocalePref {
     return useI18n().chosen ?? "system";
 }
 
-/** 写入语言 cookie (system 则清除) 并刷新页面. */
+/** 写入语言 cookie（system 则清除）并刷新页面。 */
 export function setLocalePref(pref: LocalePref) {
-    // biome-ignore lint/suspicious/noDocumentCookie: 要在整页重新加载之前同步写好; Cookie Store API 是异步的, 也不是各浏览器都有
+    // biome-ignore lint/suspicious/noDocumentCookie: 要在整页重新加载之前同步写好；Cookie Store API 是异步的，也不是各浏览器都有
     document.cookie =
         pref === "system"
             ? `${LOCALE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`

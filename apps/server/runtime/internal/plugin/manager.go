@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 )
 
-// Assembler 是插件宿主驱动的下游模块 (Agent 模块): Reassemble 失败时保持现状.
+// Assembler 是插件宿主驱动的下游模块（Agent 模块）：Reassemble 失败时保持现状。
 type Assembler interface {
 	Reassemble(ctx context.Context, src contrib.Source) error
 	Close(ctx context.Context) error
@@ -26,32 +26,32 @@ type Assembler interface {
 
 type ManagerConfig struct {
 	Launch *Launch
-	// Builtins 为同进程原生 Go 插件, 固定排在边车插件之前且不可停用或卸载.
+	// Builtins 为同进程原生 Go 插件，固定排在边车插件之前且不可停用或卸载。
 	Builtins []Plugin
-	// InstallRoot 为上传插件的可写安装目录 (子目录名即插件 id), 为空时禁用上传安装.
+	// InstallRoot 为上传插件的可写安装目录（子目录名即插件 id），为空时禁用上传安装。
 	InstallRoot string
-	// Mounted 为内置挂载插件目录, 仅支持停用, 同 id 时优先于安装目录.
+	// Mounted 为内置挂载插件目录，仅支持停用，同 id 时优先于安装目录。
 	Mounted []string
-	// SkillsRoot 为插件 Skill 暂存目录 (plugin-skills/); 为空时声明 skills 的插件加载失败.
+	// SkillsRoot 为插件 Skill 暂存目录（plugin-skills/）；为空时声明 skills 的插件加载失败。
 	SkillsRoot string
 }
 
-// 单元自身状态; 运行期子进程状态见 process.state.
+// 单元自身状态；运行期子进程状态见 process.state。
 const (
 	stateDisabled = "disabled"
 	stateFailed   = "failed"
 )
 
-// unit 表示单个不可变插件单元, 变更时以新实例整项替换 (见 Manager.apply).
+// unit 表示单个不可变插件单元，变更时以新实例整项替换（见 Manager.apply）。
 type unit struct {
 	id  string
 	dir string
-	// 挂载插件仅支持停用, 脱离安装目录扫描增删
+	// 挂载插件仅支持停用，脱离安装目录扫描增删
 	mounted  bool
 	disabled bool
-	// 停用或加载失败时为 nil; 进程异常退出后保留实例直至手动重载, 保持会话不退役
+	// 停用或加载失败时为 nil；进程异常退出后保留实例直至手动重载，保持会话不退役
 	sidecar *Sidecar
-	// 最近一次加载时的目录指纹, 供热重载判别变更
+	// 最近一次加载时的目录指纹，供热重载判别变更
 	print    string
 	err      error
 	failedAt time.Time
@@ -67,33 +67,33 @@ func (u *unit) state() (state string, err error, since time.Time) {
 	return u.sidecar.State()
 }
 
-// Manager 管理插件单元表, 现行目录, 管理接口, 前端产物与热重载 (见 @docs/runtime/plugins.md).
-// 装卸持 reloadMu 串行执行, 仅重载目标单元并原地重装配 Agent 模块; 边车进程退出记为 exited, 由人工手动重载.
+// Manager 管理插件单元表、现行目录、管理接口、前端产物与热重载（见 @docs/runtime/plugins.md）。
+// 装卸持 reloadMu 串行执行，仅重载目标单元并原地重装配 Agent 模块；边车进程退出记为 exited，由人工手动重载。
 type Manager struct {
 	cfg       ManagerConfig
 	assembler Assembler
-	// catalog 为当前生效目录; startup 为启动期提交给 Agent 模块的来源
+	// catalog 为当前生效目录；startup 为启动期提交给 Agent 模块的来源
 	catalog *Catalog
 	startup *Source
 
 	reloadMu sync.Mutex
 	mu       sync.RWMutex
-	// 按装配顺序排列: 挂载插件在前, 安装目录插件按目录名排序
+	// 按装配顺序排列：挂载插件在前，安装目录插件按目录名排序
 	units  []*unit
 	closed bool
-	// 启动期读取失败或 id 冲突的挂载目录, 供 MountedFailures 汇报
+	// 启动期读取失败或 id 冲突的挂载目录，供 MountedFailures 汇报
 	unreadable []error
 
 	routes *http.ServeMux
 }
 
-// NewManager 创建空插件宿主; 启动顺序为 LoadAll -> Source -> Attach.
+// NewManager 创建空插件宿主；启动顺序为 LoadAll -> Source -> Attach。
 func NewManager(cfg ManagerConfig) *Manager {
 	h := &Manager{cfg: cfg, routes: http.NewServeMux()}
 	h.routes.HandleFunc("GET /plugins/installed", func(w http.ResponseWriter, r *http.Request) {
 		h.listInstalled(w, contrib.RequestLocale(r))
 	})
-	// 从插件 web/dist 伺服前端产物; 开发态控制台经 HEAD 轮询产物变化.
+	// 从插件 web/dist 伺服前端产物；开发态控制台经 HEAD 轮询产物变化。
 	h.routes.HandleFunc("GET /plugins/{id}/assets/{file...}", func(w http.ResponseWriter, r *http.Request) {
 		h.serveAsset(w, r, r.PathValue("id"), r.PathValue("file"))
 	})
@@ -105,7 +105,7 @@ func NewManager(cfg ManagerConfig) *Manager {
 	return h
 }
 
-// LoadAll 启动时清理安装残留并加载挂载与安装目录插件; 同 id 保留先出现项, 单插件失败记为 failed (挂载插件经 MountedFailures 阻断启动).
+// LoadAll 启动时清理安装残留并加载挂载与安装目录插件；同 id 保留先出现项，单插件失败记为 failed（挂载插件经 MountedFailures 阻断启动）。
 func (h *Manager) LoadAll(ctx context.Context) {
 	cleanInstallRoot(h.cfg.InstallRoot)
 	var units []*unit
@@ -149,7 +149,7 @@ func (h *Manager) LoadAll(ctx context.Context) {
 	h.mu.Unlock()
 }
 
-// MountedFailures 汇总启动期未能启动的挂载插件错误; 内置插件为交付必需项, 非 nil 时进程退出.
+// MountedFailures 汇总启动期未能启动的挂载插件错误；内置插件为交付必需项，非 nil 时进程退出。
 func (h *Manager) MountedFailures() error {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -162,7 +162,7 @@ func (h *Manager) MountedFailures() error {
 	return errors.Join(errs...)
 }
 
-// load 校验插件 id, 启动边车并暂存声明的 Skill; 暂存失败时关闭边车并返回错误.
+// load 校验插件 id，启动边车并暂存声明的 Skill；暂存失败时关闭边车并返回错误。
 func (h *Manager) load(ctx context.Context, dir string) (*Sidecar, error) {
 	cfg, err := ReadConfig(dir)
 	if err != nil {
@@ -196,7 +196,7 @@ func live(units []*unit) []*Sidecar {
 	return out
 }
 
-// Source 返回启动期容错贡献来源, 装配失败的单个插件会被摘除并记录失败状态.
+// Source 返回启动期容错贡献来源，装配失败的单个插件会被摘除并记录失败状态。
 func (h *Manager) Source() *Source {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -229,7 +229,7 @@ func (h *Manager) dropAtStartup(id string, err error) {
 	}
 }
 
-// Attach 绑定已装配的模块并接管启动目录, 须在 WatchInstalled 前调用.
+// Attach 绑定已装配的模块并接管启动目录，须在 WatchInstalled 前调用。
 func (h *Manager) Attach(a Assembler) {
 	h.reloadMu.Lock()
 	defer h.reloadMu.Unlock()
@@ -258,7 +258,7 @@ func (h *Manager) snapshot() []*unit {
 	return h.units
 }
 
-// with 替换或插入 u, 保持挂载插件在前, 安装插件按目录名排序.
+// with 替换或插入 u，保持挂载插件在前，安装插件按目录名排序。
 func with(units []*unit, u *unit) []*unit {
 	out := append(without(units, u.id), u)
 	slices.SortStableFunc(out, func(a, b *unit) int {
@@ -279,9 +279,9 @@ func without(units []*unit, id string) []*unit {
 	return slices.DeleteFunc(slices.Clone(units), func(u *unit) bool { return u.id == id })
 }
 
-// refresh 在不重启边车的前提下重读清单并原地重装配; 失败时回滚清单. 调用方须释放该插件的调用槽位.
+// refresh 在不重启边车的前提下重读清单并原地重装配；失败时回滚清单。调用方须释放该插件的调用槽位。
 func (h *Manager) refresh(ctx context.Context, id string) error {
-	// 独立超时, 与触发请求的取消解耦
+	// 独立超时，与触发请求的取消解耦
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), opTimeout)
 	defer cancel()
 	h.reloadMu.Lock()
@@ -306,7 +306,7 @@ func (h *Manager) refresh(ctx context.Context, id string) error {
 	return nil
 }
 
-// commit 在持 reloadMu 时切换单元表与目录并清理冗余 Skill 暂存; 宿主已关时返回 false.
+// commit 在持 reloadMu 时切换单元表与目录并清理冗余 Skill 暂存；宿主已关时返回 false。
 func (h *Manager) commit(units []*unit, catalog *Catalog) bool {
 	h.mu.Lock()
 	if h.closed {
@@ -321,7 +321,7 @@ func (h *Manager) commit(units []*unit, catalog *Catalog) bool {
 
 var errClosing = errors.New("Ocellus is shutting down")
 
-// apply 持 reloadMu 切换单元表; 存活边车集合变化时先收口待撤边车, 重装配成功后再关闭旧边车, 失败时回滚收口状态.
+// apply 持 reloadMu 切换单元表；存活边车集合变化时先收口待撤边车，重装配成功后再关闭旧边车，失败时回滚收口状态。
 func (h *Manager) apply(ctx context.Context, next []*unit) error {
 	h.mu.RLock()
 	cur, assembler, closed := h.units, h.assembler, h.closed
@@ -362,10 +362,10 @@ func (h *Manager) apply(ctx context.Context, next []*unit) error {
 	return nil
 }
 
-// Handler 匹配插件管理接口路由 (/plugins/...); 未命中时由 ServeHTTP 转发给现行目录.
+// Handler 匹配插件管理接口路由（/plugins/...）；未命中时由 ServeHTTP 转发给现行目录。
 func (h *Manager) Handler(r *http.Request) (http.Handler, string) { return h.routes.Handler(r) }
 
-// ServeHTTP 分发 /api/v1/plugins 请求: 优先匹配管理接口, 其余转发给现行插件目录.
+// ServeHTTP 分发 /api/v1/plugins 请求：优先匹配管理接口，其余转发给现行插件目录。
 func (h *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if _, pattern := h.Handler(r); pattern != "" {
 		h.routes.ServeHTTP(w, r) // 经 mux 分发以填充路径参数
@@ -384,7 +384,7 @@ func (h *Manager) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Close 标记停机, 在 ctx 期限内等待在途装卸, 再关闭已绑定模块并并行关闭全部边车.
+// Close 标记停机，在 ctx 期限内等待在途装卸，再关闭已绑定模块并并行关闭全部边车。
 func (h *Manager) Close(ctx context.Context) {
 	h.mu.Lock()
 	h.closed = true
@@ -418,7 +418,7 @@ func (h *Manager) lockReload(ctx context.Context) bool {
 
 const opTimeout = 2 * time.Minute
 
-// pluginErrors 映射停机 503; 插件显式错误 (CallError) 与无响应 (NoAnswer) 由其自带状态码处理.
+// pluginErrors 映射停机 503；插件显式错误（CallError）与无响应（NoAnswer）由其自带状态码处理。
 var pluginErrors = httpx.Errors{{Err: errClosing, Status: http.StatusServiceUnavailable, Key: "server.closing"}}
 
 func notInstalled(w http.ResponseWriter, id string) {
@@ -429,7 +429,7 @@ func loadFailed(w http.ResponseWriter, err error) {
 	httpx.Fail(w, http.StatusBadRequest, "plugin.loadFailed", "the plugin could not be loaded: "+err.Error(), map[string]any{"error": err.Error()})
 }
 
-// lifecycle 执行单插件 disable/enable/reload: disable 退役相关会话, enable/reload 重载目录并原地重装配 (失败保留既有边车).
+// lifecycle 执行单插件 disable/enable/reload: disable 退役相关会话，enable/reload 重载目录并原地重装配（失败保留既有边车）。
 func (h *Manager) lifecycle(w http.ResponseWriter, id, action string) {
 	h.reloadMu.Lock()
 	defer h.reloadMu.Unlock()
@@ -494,7 +494,7 @@ type installedPlugin struct {
 	Dir         string `json:"dir"`
 	// 仅安装目录下的插件可卸载
 	Removable bool `json:"removable"`
-	// running, disabled, failed, exited 或 stuck; 后三者附带 Error 与 Since
+	// running、disabled、failed、exited 或 stuck；后三者附带 Error 与 Since
 	State string     `json:"state"`
 	Error string     `json:"error,omitempty"`
 	Since *time.Time `json:"since,omitempty"`
@@ -522,7 +522,7 @@ func (h *Manager) listInstalled(w http.ResponseWriter, lang string) {
 	httpx.OK(w, out)
 }
 
-// serveAsset 伺服插件 web/dist 下的前端产物, 经 os.Root 限定在该目录内 (含符号链接解析), 防目录穿越.
+// serveAsset 伺服插件 web/dist 下的前端产物，经 os.Root 限定在该目录内（含符号链接解析），防目录穿越。
 func (h *Manager) serveAsset(w http.ResponseWriter, r *http.Request, id, rest string) {
 	u := h.unitOf(id)
 	if u == nil || !fs.ValidPath(rest) || rest == "." {
@@ -535,12 +535,12 @@ func (h *Manager) serveAsset(w http.ResponseWriter, r *http.Request, id, rest st
 		return
 	}
 	defer root.Close()
-	// URL 固定而产物随 reload 变化, 强制浏览器带条件请求校验
+	// URL 固定而产物随 reload 变化，强制浏览器带条件请求校验
 	w.Header().Set("Cache-Control", "no-cache")
 	http.ServeFileFS(w, r, root.FS(), rest)
 }
 
-// installedNames 返回安装目录下含 plugin.json 且非点开头的子目录名.
+// installedNames 返回安装目录下含 plugin.json 且非点开头的子目录名。
 func installedNames(root string) []string {
 	if root == "" {
 		return nil

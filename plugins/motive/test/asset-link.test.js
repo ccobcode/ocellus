@@ -1,4 +1,4 @@
-// motive__asset_link: 把组织名下的主机或其上的资产连到任务; 资产节点不在时照主机桩列出的那一项建出来.
+// motive__asset_link：把组织名下的主机或其上的资产连到任务；资产节点不在时照主机桩列出的那一项建出来。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { freshStore } from "./pg.js";
@@ -86,7 +86,7 @@ test("motive__asset_link links a host by name or code and an asset by URL, host:
         [asset.summary, asset.host, asset.port, asset.protocol, asset.detailRef.tool],
         ["example.com:443", "example.com", 443, "https", "ocellus__asset_get"],
     );
-    // 再连一次同一个资产: 不重复建节点与关系
+    // 再连一次同一个资产：不重复建节点与关系
     await tool.call({}, { target: "12" }, env);
     assert.equal((await store.assets()).length, 3);
     assert.equal((await linked()).length, 5);
@@ -95,13 +95,13 @@ test("motive__asset_link links a host by name or code and an asset by URL, host:
     await assert.rejects(tool.call({}, { target: "example.com:9999" }, env), /no known asset on port 9999/);
     await assert.rejects(tool.call({}, { target: goalID }, env), /has type goal\. Expected host or asset/);
 
-    // planner 没有在办的任务: 必须给 task_id
+    // planner 没有在办的任务：必须给 task_id
     await store.addPlanner();
     const planner = { workspace_id: 1, session_id: 10, automator: AUTOMATOR_ACTOR.id, label: "planner" };
     await assert.rejects(tool.call({}, { target: "example.com" }, planner), /task_id is required/);
     await tool.call({}, { target: "example.com:8443", task_id: await store.codeOf(taskID) }, planner);
 
-    // 预登记进组织且尚未连到目标的主机: 经 motive__asset_link 或 knownAssetRefs 触达后幂等补连 goal -has_host-> host
+    // 预登记进组织且尚未连到目标的主机：经 motive__asset_link 或 knownAssetRefs 触达后幂等补连 goal -has_host-> host
     const prescoped = await fixtureHost(store, null, "prescoped.example.com", {
         assets: [{ id: 30, kind: "site", label: "prescoped.example.com:443", port: 443, protocol: "https" }],
     });
@@ -111,7 +111,7 @@ test("motive__asset_link links a host by name or code and an asset by URL, host:
     await tool.call({}, { target: "prescoped.example.com" }, env);
     assert.equal((await store.relations({ source: goalID, kind: "has_host", target: prescoped })).length, 1);
 
-    // knownAssetRefs 统一支持短编号, host:port, URL 与裸主机, 未知引用记入 notes
+    // knownAssetRefs 统一支持短编号、host:port、URL 与裸主机，未知引用记入 notes
     const known = await store.knownAssetRefs([
         "prescoped.example.com:443",
         "https://prescoped.example.com/",

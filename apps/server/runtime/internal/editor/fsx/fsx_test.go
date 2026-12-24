@@ -76,25 +76,25 @@ func TestGlobAndGrep(t *testing.T) {
 	}
 }
 
-// path 指向单个文件时也要匹配. 与 Grep 同一个坑: 遍历器只接受目录, 打开失败被静默吞掉, 报成"没有匹配的文件".
+// path 指向单个文件时也要匹配。与 Grep 同一个坑：遍历器只接受目录，打开失败被静默吞掉，报成"没有匹配的文件"。
 func TestGlobOnASingleFilePath(t *testing.T) {
 	root := newRoot(t)
 	files, _, err := root.Glob(bg, "a.txt", "a.txt", false)
 	if err != nil || len(files) != 1 || files[0].Path != "a.txt" || files[0].Kind != "file" {
 		t.Fatalf("单文件 Glob = %+v, err=%v", files, err)
 	}
-	// 同一个文件, 模式不匹配就是没命中 (而不是报成路径不存在).
+	// 同一个文件，模式不匹配就是没命中（而不是报成路径不存在）。
 	if files, notice, err := root.Glob(bg, "b.txt", "a.txt", false); err != nil || len(files) != 0 || notice != "" {
 		t.Fatalf("不匹配的单文件 Glob = %+v, notice=%q, err=%v", files, notice, err)
 	}
-	// 含目录的模式按文件相对根的路径匹配.
+	// 含目录的模式按文件相对根的路径匹配。
 	if files, _, err := root.Glob(bg, "sub/b.go", "sub/b.go", false); err != nil || len(files) != 1 || files[0].Path != "sub/b.go" {
 		t.Fatalf("含目录的单文件 Glob = %+v, err=%v", files, err)
 	}
 }
 
-// path 指向单个文件时也要搜. 遍历器只接受目录, 用目录句柄打开文件会失败; 这个失败不能被静默吞掉,
-// 报成"没有匹配" —— 文件里明明有这一行.
+// path 指向单个文件时也要搜。遍历器只接受目录，用目录句柄打开文件会失败；这个失败不能被静默吞掉，
+// 报成"没有匹配" —— 文件里明明有这一行。
 func TestGrepOnASingleFilePath(t *testing.T) {
 	root := newRoot(t)
 	hits, notice, err := grepHits(root, bg, "world", "a.txt", "", false)
@@ -104,14 +104,14 @@ func TestGrepOnASingleFilePath(t *testing.T) {
 	if hits, _, err := grepHits(root, bg, "nothing-here", "a.txt", "", false); err != nil || len(hits) != 0 {
 		t.Fatalf("没命中的单文件 Grep = %+v, err=%v", hits, err)
 	}
-	// 目录照常搜.
+	// 目录照常搜。
 	if hits, _, err := grepHits(root, bg, "package", "sub", "", false); err != nil || len(hits) != 1 || hits[0].Path != "sub/b.go" {
 		t.Fatalf("子目录 Grep = %+v, err=%v", hits, err)
 	}
 }
 
-// 工作空间里的符号链接 (容器里的 Bash 随便建) 不能把宿主机上的 Ocellus 进程带出工作空间:
-// Grep 不能顺着链接读到工作空间外 (如 ln -s /proc/self/environ e): 文件大小取链接本身的话, 2MB 上限也被绕过.
+// 工作空间里的符号链接（容器里的 Bash 随便建）不能把宿主机上的 Ocellus 进程带出工作空间：
+// Grep 不能顺着链接读到工作空间外（如 ln -s /proc/self/environ e）：文件大小取链接本身的话，2MB 上限也被绕过。
 func TestSymlinksCannotLeadOutOfTheWorkspace(t *testing.T) {
 	outside := t.TempDir()
 	secret := filepath.Join(outside, "secret.txt")
@@ -130,7 +130,7 @@ func TestSymlinksCannotLeadOutOfTheWorkspace(t *testing.T) {
 		}
 	}
 	mustLink(secret, "link.txt")                  // 指到外面的文件
-	mustLink(big, "biglink.txt")                  // 指到外面的大文件 (绕过大小上限)
+	mustLink(big, "biglink.txt")                  // 指到外面的大文件（绕过大小上限）
 	mustLink(outside, "dirlink")                  // 指到外面的目录
 	mustLink("../"+filepath.Base(outside), "rel") // 相对路径逃逸
 	mustLink("a.txt", "inside.txt")               // 指向根目录内的链接是合法的
@@ -163,7 +163,7 @@ func TestSymlinksCannotLeadOutOfTheWorkspace(t *testing.T) {
 		t.Fatalf("ReadAll 不该读到外面")
 	}
 
-	// 写入不能经链接落到外面; 外面的文件原封不动.
+	// 写入不能经链接落到外面；外面的文件原封不动。
 	for _, p := range []string{"link.txt", "dirlink/new.txt", "rel/new.txt"} {
 		if err := root.Write(p, "pwn"); err == nil {
 			t.Fatalf("Write(%s) 应被拒绝", p)
@@ -178,7 +178,7 @@ func TestSymlinksCannotLeadOutOfTheWorkspace(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(outside, "new.txt")); !os.IsNotExist(err) {
 		t.Fatalf("不该在外面创建文件")
 	}
-	// 列目录 / Glob 也不跟随指向外面的链接.
+	// 列目录 / Glob 也不跟随指向外面的链接。
 	items, _ := root.List("")
 	for _, it := range items {
 		if it.Name == "dirlink" || it.Name == "rel" || it.Name == "biglink.txt" {
@@ -199,8 +199,8 @@ func TestSymlinksCannotLeadOutOfTheWorkspace(t *testing.T) {
 	}
 }
 
-// 写入前核对"打开的就是路径现在指向的那个文件": 路径在检查之后被换成指向别处的符号链接时, 不打开链接的目标 ——
-// os.Root 下 O_NOFOLLOW 不起作用, 写入改持父目录句柄逐个分量不跟随地打开.
+// 写入前核对"打开的就是路径现在指向的那个文件"：路径在检查之后被换成指向别处的符号链接时，不打开链接的目标 ——
+// os.Root 下 O_NOFOLLOW 不起作用，写入改持父目录句柄逐个分量不跟随地打开。
 func TestOpenWritableDetectsAPathThatBecameASymlink(t *testing.T) {
 	root := newRoot(t)
 	target := otherFile(t, root)
@@ -219,7 +219,7 @@ func TestOpenWritableDetectsAPathThatBecameASymlink(t *testing.T) {
 	if data, _ := os.ReadFile(target); string(data) != "[core]\n" {
 		t.Fatalf("other/config 被改了: %q", data)
 	}
-	// 普通文件不受影响; Edit 读写用同一个句柄.
+	// 普通文件不受影响；Edit 读写用同一个句柄。
 	if err := root.Write("plain.txt", "alpha beta"); err != nil {
 		t.Fatal(err)
 	}
@@ -231,9 +231,9 @@ func TestOpenWritableDetectsAPathThatBecameASymlink(t *testing.T) {
 	}
 }
 
-// 遍历的成本和目录的深度成正比 (逐层持有句柄往下打开), 不是平方 (每次打开都从根逐级解析就是平方级).
-// 上限放开, 400 层深的目录在 walkLimit 内走完, 底下的文件也搜得到. 平方级退化由 deep_unix_test.go 里 2000 层的用例把关;
-// 这里层数再多, macOS 内核自己的路径开销会让建目录这一步慢到没法当单元测试.
+// 遍历的成本和目录的深度成正比（逐层持有句柄往下打开），不是平方（每次打开都从根逐级解析就是平方级）。
+// 上限放开，400 层深的目录在 walkLimit 内走完，底下的文件也搜得到。平方级退化由 deep_unix_test.go 里 2000 层的用例把关；
+// 这里层数再多，macOS 内核自己的路径开销会让建目录这一步慢到没法当单元测试。
 func TestDeepTreesAreWalkedInLinearTime(t *testing.T) {
 	root := newRoot(t)
 	mkDeep(t, root.Dir, 400)
@@ -259,7 +259,7 @@ func TestDeepTreesAreWalkedInLinearTime(t *testing.T) {
 	})
 }
 
-// 层数有上限: 超出的目录不再往下, 结果里说明 (不然"没找到"会被当成"不存在"); 不管目录有多深, 遍历在上限处就返回.
+// 层数有上限：超出的目录不再往下，结果里说明（不然"没找到"会被当成"不存在"）；不管目录有多深，遍历在上限处就返回。
 func TestDeepTreesAreTruncatedAtTheDepthLimit(t *testing.T) {
 	root := newRoot(t)
 	mkDeep(t, root.Dir, 200)
@@ -279,7 +279,7 @@ func TestDeepTreesAreTruncatedAtTheDepthLimit(t *testing.T) {
 			t.Errorf("glob = %+v", files)
 		}
 	})
-	// 刚好在上限之内的深层目录照常搜到.
+	// 刚好在上限之内的深层目录照常搜到。
 	deep := newRoot(t)
 	mkDeep(t, deep.Dir, depthLimit-1)
 	if hits, notice, err := grepHits(deep, bg, "needle", "", "", false); err != nil || notice != "" || len(hits) != 1 {
@@ -287,7 +287,7 @@ func TestDeepTreesAreTruncatedAtTheDepthLimit(t *testing.T) {
 	}
 }
 
-// 目录数有上限 (MaxScan 只数文件, 空目录没有上限的话遍历可以被拖很久).
+// 目录数有上限（MaxScan 只数文件，空目录没有上限的话遍历可以被拖很久）。
 func TestDirectoryCountIsCapped(t *testing.T) {
 	root := newRoot(t)
 	for i := 0; i < 200; i++ {
@@ -304,7 +304,7 @@ func TestDirectoryCountIsCapped(t *testing.T) {
 	if err != nil || !strings.Contains(notice, "more than 50 directories") {
 		t.Fatalf("glob: %q, %v", notice, err)
 	}
-	if len(files) != 50 { // 起点不算, 只进入了前 50 个子目录
+	if len(files) != 50 { // 起点不算，只进入了前 50 个子目录
 		t.Fatalf("进入的目录数应当被限制在 50 个, 找到 %d 个文件", len(files))
 	}
 	hits, notice, err := grepHits(root, bg, "needle", "many", "", false)
@@ -313,7 +313,7 @@ func TestDirectoryCountIsCapped(t *testing.T) {
 	}
 }
 
-// 工具的 ctx 一路传进遍历: ctx 结束立即停止, 不是工具超时之后协程还在后台走完.
+// 工具的 ctx 一路传进遍历：ctx 结束立即停止，不是工具超时之后协程还在后台走完。
 func TestWalksStopWhenTheContextEnds(t *testing.T) {
 	root := newRoot(t)
 	for i := 0; i < 50; i++ {
@@ -339,7 +339,7 @@ func TestWalksStopWhenTheContextEnds(t *testing.T) {
 		t.Fatalf("遍历: %v", err)
 	}
 
-	// 遍历中途 ctx 结束: 当前这一项处理完就停, 后面的一项都不再回调.
+	// 遍历中途 ctx 结束：当前这一项处理完就停，后面的一项都不再回调。
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	calls := 0
@@ -351,7 +351,7 @@ func TestWalksStopWhenTheContextEnds(t *testing.T) {
 	if !errors.Is(err, context.Canceled) || calls != 1 {
 		t.Fatalf("遍历中途取消: 回调 %d 次, err = %v", calls, err)
 	}
-	// 同一个目录里有很多项时, 取消之后也一项都不再回调 (不是等这个目录走完).
+	// 同一个目录里有很多项时，取消之后也一项都不再回调（不是等这个目录走完）。
 	flat := newRoot(t)
 	for i := 0; i < 20; i++ {
 		if err := os.WriteFile(filepath.Join(flat.Dir, fmt.Sprintf("f%02d.txt", i)), []byte("x"), 0o644); err != nil {
@@ -369,7 +369,7 @@ func TestWalksStopWhenTheContextEnds(t *testing.T) {
 	if !errors.Is(err, context.Canceled) || calls != 1 {
 		t.Fatalf("同一目录里取消: 回调 %d 次, err = %v", calls, err)
 	}
-	// 读目录项本身分批读, 每批之间看 ctx (一个有几十万项的目录不能读完才发现已经取消).
+	// 读目录项本身分批读，每批之间看 ctx（一个有几十万项的目录不能读完才发现已经取消）。
 	rt, err := flat.open()
 	if err != nil {
 		t.Fatal(err)
@@ -383,7 +383,7 @@ func TestWalksStopWhenTheContextEnds(t *testing.T) {
 	if entries, _, err := top.readEntries(dead, MaxScan); !errors.Is(err, context.Canceled) || len(entries) != 0 {
 		t.Fatalf("readEntries: %d 项, %v", len(entries), err)
 	}
-	// 超时同理.
+	// 超时同理。
 	tctx, tcancel := context.WithTimeout(context.Background(), time.Nanosecond)
 	defer tcancel()
 	time.Sleep(time.Millisecond)
@@ -392,7 +392,7 @@ func TestWalksStopWhenTheContextEnds(t *testing.T) {
 	}
 }
 
-// 起点 / 中途的目录被换成符号链接时不跟随 (逐层相对句柄带 O_NOFOLLOW 打开): 只搜得到根目录内真实的目录.
+// 起点 / 中途的目录被换成符号链接时不跟随（逐层相对句柄带 O_NOFOLLOW 打开）：只搜得到根目录内真实的目录。
 func TestWalkDoesNotDescendIntoSymlinkedDirectories(t *testing.T) {
 	root := newRoot(t)
 	if err := os.Symlink("sub", filepath.Join(root.Dir, "alias")); err != nil {
@@ -402,7 +402,7 @@ func TestWalkDoesNotDescendIntoSymlinkedDirectories(t *testing.T) {
 	if err != nil || len(hits) != 1 || hits[0].Path != "sub/b.go" {
 		t.Fatalf("经符号链接搜到了重复的内容: %+v, %v", hits, err)
 	}
-	// 子目录里指向上一级的链接 (仍在根目录内) 读得到: 回退成从根按路径解析.
+	// 子目录里指向上一级的链接（仍在根目录内）读得到：回退成从根按路径解析。
 	if err := os.Symlink("../a.txt", filepath.Join(root.Dir, "sub", "up.txt")); err != nil {
 		t.Fatal(err)
 	}
@@ -416,7 +416,7 @@ func TestWalkDoesNotDescendIntoSymlinkedDirectories(t *testing.T) {
 	}
 }
 
-// Edit 只改已有的文件: 对一个不存在的文件 Edit 不能先建出一个空文件, 再报"没有找到要替换的内容".
+// Edit 只改已有的文件：对一个不存在的文件 Edit 不能先建出一个空文件，再报"没有找到要替换的内容"。
 func TestEditNeverCreatesAFile(t *testing.T) {
 	root := newRoot(t)
 	for _, p := range []string{"nope.txt", "sub/nope.txt", "nodir/nope.txt"} {
@@ -431,7 +431,7 @@ func TestEditNeverCreatesAFile(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(root.Dir, "nodir")); !os.IsNotExist(err) {
 		t.Fatalf("Edit 不该建目录: %v", err)
 	}
-	// Write 照常创建 (含缺的父目录), 之后 Edit 才有对象.
+	// Write 照常创建（含缺的父目录），之后 Edit 才有对象。
 	if err := root.Write("nodir/deeper/new.txt", "x"); err != nil {
 		t.Fatal(err)
 	}
@@ -440,8 +440,8 @@ func TestEditNeverCreatesAFile(t *testing.T) {
 	}
 }
 
-// 有硬链接的文件 (pnpm 装出来的 node_modules) 照常能 Write 与 Edit: 写入是写临时文件再改名, 换上的是新文件,
-// 别的名字仍是原来的内容. 追加就地写同一个 inode, 有多个名字的文件 OpenAppend 不打开.
+// 有硬链接的文件（pnpm 装出来的 node_modules）照常能 Write 与 Edit：写入是写临时文件再改名，换上的是新文件，
+// 别的名字仍是原来的内容。追加就地写同一个 inode，有多个名字的文件 OpenAppend 不打开。
 func TestHardLinkedFilesAreRewrittenButNotAppendedTo(t *testing.T) {
 	root := newRoot(t)
 	store := filepath.Join(root.Dir, "store.txt")
@@ -484,8 +484,8 @@ func TestHardLinkedFilesAreRewrittenButNotAppendedTo(t *testing.T) {
 	w.Close()
 }
 
-// 中间目录是符号链接 (检查之后被换成指向别处的链接): 打开时每个分量都不跟随, 直接失败 ——
-// 事后复核 (Lstat 最后一个分量 + SameFile) 拦不住这种情况, 路径经链接解析到的恰好就是打开的那个文件.
+// 中间目录是符号链接（检查之后被换成指向别处的链接）：打开时每个分量都不跟随，直接失败 ——
+// 事后复核（Lstat 最后一个分量 + SameFile）拦不住这种情况，路径经链接解析到的恰好就是打开的那个文件。
 func TestWriteRejectsASymlinkedIntermediateDirectory(t *testing.T) {
 	root := newRoot(t)
 	cfg := otherFile(t, root)
@@ -503,7 +503,7 @@ func TestWriteRejectsASymlinkedIntermediateDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rt.Close()
-	// 直接调 openWritable: 模拟 resolveWritable 检查通过之后路径才被换掉.
+	// 直接调 openWritable：模拟 resolveWritable 检查通过之后路径才被换掉。
 	for _, p := range []string{"d/config", "real/g/config", "d/new/x.txt"} {
 		for _, create := range []bool{true, false} {
 			if f, err := openWritable(rt, p, create); err == nil {
@@ -512,7 +512,7 @@ func TestWriteRejectsASymlinkedIntermediateDirectory(t *testing.T) {
 			}
 		}
 	}
-	// 经 Root 的公开接口同样不行, 也不会在 other 里建出目录 (经链接的写入先由 Reach 解开, 见 reach_test.go).
+	// 经 Root 的公开接口同样不行，也不会在 other 里建出目录（经链接的写入先由 Reach 解开，见 reach_test.go）。
 	if err := root.Write("d/new/x.txt", "pwn"); err == nil {
 		t.Fatalf("Write 经符号链接目录应被拒绝")
 	}
@@ -527,8 +527,8 @@ func TestWriteRejectsASymlinkedIntermediateDirectory(t *testing.T) {
 	}
 }
 
-// Glob: 含目录的模式按相对路径逐段匹配, ** 匹配零层或多层目录 (src/**/*.ts 命中 src/a.ts 和 src/x/y/c.ts); 不含目录的模式按文件名在任何深度里找;
-// 结果按修改时间降序 (最新的在前), 不是按路径.
+// Glob：含目录的模式按相对路径逐段匹配，** 匹配零层或多层目录（src/**/*.ts 命中 src/a.ts 和 src/x/y/c.ts）；不含目录的模式按文件名在任何深度里找；
+// 结果按修改时间降序（最新的在前），不是按路径。
 func TestGlobDoubleStarAndModificationOrder(t *testing.T) {
 	dir := t.TempDir()
 	base := time.Now().Add(-time.Hour)
@@ -578,7 +578,7 @@ func TestGlobDoubleStarAndModificationOrder(t *testing.T) {
 	eq("没有匹配", paths("nothing/**/*.go", ""))
 }
 
-// Grep 按正则 (Go regexp) 逐行匹配; 不合法的正则报错, 工具说明里讲的就是这个.
+// Grep 按正则（Go regexp）逐行匹配；不合法的正则报错，工具说明里讲的就是这个。
 func TestGrepTakesARegexpAndRejectsAnInvalidOne(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("foo(1)\nbar 22\nfoo bar\n"), 0o644); err != nil {
@@ -617,7 +617,7 @@ func TestGrepTakesARegexpAndRejectsAnInvalidOne(t *testing.T) {
 	}
 }
 
-// Read 缺省读 ReadLines 行, 结果不超过预算; 没读到末尾时末尾写明读到哪一行, 从哪一行接着读, 照着接着读能读完.
+// Read 缺省读 ReadLines 行，结果不超过预算；没读到末尾时末尾写明读到哪一行，从哪一行接着读，照着接着读能读完。
 func TestReadStaysWithinTheBudgetAndSaysWhereToContinue(t *testing.T) {
 	root := newRoot(t)
 	var b strings.Builder

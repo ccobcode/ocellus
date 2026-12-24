@@ -264,7 +264,7 @@ test("team editing reads and writes planner push bodies", async (t) => {
             /^template custom: planner\.baseline lacks the placeholders \{\{cursor\}\}/,
         ],
         [[{ kind: "summary", text: "总结" }], /^template custom: planner\.summary is not a planner text kind/],
-        [{ baseline: "{{cursor}}" }, /^planner_texts要是列表$/],
+        [{ baseline: "{{cursor}}" }, /^planner_texts 要是列表$/],
     ])
         await assert.rejects(
             async () => await saveTemplate({ template: { ...rest, planner_texts } }),

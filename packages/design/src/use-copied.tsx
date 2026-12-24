@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { useDesignT } from "./provider.js";
 
 /**
- * 复制到剪贴板并就地回报: copied 在 1.5 秒内为刚复制的值, 由触发控件自己换成对勾或 "已复制", 不弹成功通知
- * (通知落在固定角落, 会压住正在操作的区域); 失败以通知说明原因. 要复制的值可以现取 (异步函数), 取值失败同样算复制失败.
+ * 复制到剪贴板并就地回报：copied 在 1.5 秒内为刚复制的值，由触发控件自己换成对勾或 "已复制"，不弹成功通知
+ * （通知落在固定角落，会压住正在操作的区域）；失败以通知说明原因。要复制的值可以现取（异步函数），取值失败同样算复制失败。
  */
 export function useCopied() {
     const t = useDesignT();
@@ -31,7 +31,7 @@ export function useCopied() {
     return { copied, copy };
 }
 
-/** 读屏用的复制结果播报 (视觉上不占位). */
+/** 读屏用的复制结果播报（视觉上不占位）。 */
 export function CopiedStatus({ copied }: { copied: boolean }) {
     const t = useDesignT();
     return (

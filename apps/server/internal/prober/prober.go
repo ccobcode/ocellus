@@ -1,4 +1,4 @@
-// Package prober 经 dialer.Chain 执行只读资源探针 (SSH, 数据库, 云与 AI 密钥), 中心与节点共用.
+// Package prober 经 dialer.Chain 执行只读资源探针（SSH、数据库、云与 AI 密钥），中心与节点共用。
 package prober
 
 import (
@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// ZeroResources 任务结束后清零内存中的资源与跳板凭据.
+// ZeroResources 任务结束后清零内存中的资源与跳板凭据。
 func ZeroResources(t *nodeapi.ProbeTask) {
 	if t == nil {
 		return
@@ -22,7 +22,7 @@ func ZeroResources(t *nodeapi.ProbeTask) {
 	ZeroHops(t.Hops)
 }
 
-// ZeroHops 建链或任务结束后清零跳板凭据.
+// ZeroHops 建链或任务结束后清零跳板凭据。
 func ZeroHops(hops []nodeapi.Hop) {
 	for i := range hops {
 		hops[i].ProxyURL = ""
@@ -80,7 +80,7 @@ func OpenChain(ctx context.Context, hops []nodeapi.Hop, opts dialer.OpenOptions)
 	return dialer.OpenChain(ctx, dhops, opts)
 }
 
-// Run 执行单个资源探针: 明确鉴权拒绝转为 ProbeResult{Valid: false}, 非 nil 错误表示传输或不支持的类型.
+// Run 执行单个资源探针：明确鉴权拒绝转为 ProbeResult{Valid: false}，非 nil 错误表示传输或不支持的类型。
 func Run(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask, ps *rule.ProbeSet) (nodeapi.ProbeResult, error) {
 	if ps == nil {
 		ps = rule.CompileProbeSet(nil)

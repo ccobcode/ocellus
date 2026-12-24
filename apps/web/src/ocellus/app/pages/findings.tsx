@@ -182,7 +182,7 @@ export function FindingDeleteDialog({ finding, onClose }: { finding: Finding | n
     );
 }
 
-/** 编辑漏洞弹窗; asset_refs 仅在改动时提交并整体替换. */
+/** 编辑漏洞弹窗；asset_refs 仅在改动时提交并整体替换。 */
 export function FindingEditDialog({
     finding: f,
     open,
@@ -325,12 +325,12 @@ export function FindingEditDialog({
     );
 }
 
-/** 拉取完整漏洞正文与边界后再打开编辑弹窗. */
+/** 拉取完整漏洞正文与边界后再打开编辑弹窗。 */
 function FindingEditByID({ findingID, onClose }: { findingID: number; onClose: () => void }) {
     const detail = useFinding(findingID);
     const onCloseRef = React.useRef(onClose);
     onCloseRef.current = onClose;
-    // 加载失败时提示并退出编辑态, 以便再次发起编辑
+    // 加载失败时提示并退出编辑态，以便再次发起编辑
     React.useEffect(() => {
         if (!detail.error) return;
         toast.error(detail.error);

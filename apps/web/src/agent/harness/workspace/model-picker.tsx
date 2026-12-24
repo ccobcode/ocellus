@@ -11,7 +11,7 @@ import { defaultModel, findModel, type ModelChoice, modelRef } from "@/agent/lib
 import type { AgentModelFault, AgentProvider, AgentSession } from "@/agent/lib/types";
 import { useLocale, useT } from "@/i18n";
 
-/** 故障冷却中的模型标记; 悬停看原因与预计恢复时间. */
+/** 故障冷却中的模型标记；悬停看原因与预计恢复时间。 */
 export function ModelFaultBadge({ fault }: { fault: AgentModelFault }) {
     const t = useT();
     const locale = useLocale();
@@ -35,7 +35,7 @@ export function ModelMenu({
 }) {
     const t = useT();
     const priority = useModelPriority();
-    useProviders(); // 打开菜单时重新读取供应商, 故障标记是实时的
+    useProviders(); // 打开菜单时重新读取供应商，故障标记是实时的
     const first = defaultModel(providers, priority);
     const defaultRef = first && modelRef(first);
     return (
@@ -84,7 +84,7 @@ export function ModelMenu({
     );
 }
 
-/** 会话级模型选择器 (下轮生效); 未指定时回退到 Role 模型与全局默认模型. */
+/** 会话级模型选择器（下轮生效）；未指定时回退到 Role 模型与全局默认模型。 */
 export function ModelPicker({
     session,
     providers,

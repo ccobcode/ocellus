@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// 经工作空间的文件操作写, 新建, 移动, 删除成功之后报这个工作空间的文件变了; 读与失败的写不报.
+// 经工作空间的文件操作写，新建，移动，删除成功之后报这个工作空间的文件变了；读与失败的写不报。
 func TestFileWritesReportTheWorkspace(t *testing.T) {
 	p, _ := providerWithWorkspaceDir(t, sandbox.ModeLocal, "")
 	var got []int64
@@ -43,7 +43,7 @@ func TestFileWritesReportTheWorkspace(t *testing.T) {
 	if len(got) != 0 {
 		t.Fatalf("a failed write reported a change: %v", got)
 	}
-	// 文件工具与控制台经 Reach/ReachLink 取落点再写落点的 Root, 同样要报
+	// 文件工具与控制台经 Reach/ReachLink 取落点再写落点的 Root，同样要报
 	at, err := fs.Reach("b.txt")
 	if err != nil {
 		t.Fatal(err)

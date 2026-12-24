@@ -29,7 +29,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// motiveItem 与 motiveSignal 是 Motive 收到的一批里的投影条目与信号 (ocellus-batch 的请求体, 测试只解它关心的字段).
+// motiveItem 与 motiveSignal 是 Motive 收到的一批里的投影条目与信号（ocellus-batch 的请求体，测试只解它关心的字段）。
 type motiveItem struct {
 	Op       string `json:"op"`
 	NodeID   string `json:"node_id"`
@@ -57,7 +57,7 @@ type motiveSignal struct {
 	Report json.RawMessage `json:"report"`
 }
 
-// motiveCall 是 Motive 的替身收到的一个请求: 组织与这一块的投影和信号, Raw 是原文 (查密钥有没有漏进去).
+// motiveCall 是 Motive 的替身收到的一个请求：组织与这一块的投影和信号，Raw 是原文（查密钥有没有漏进去）。
 type motiveCall struct {
 	Org     int64
 	Items   []motiveItem
@@ -65,7 +65,7 @@ type motiveCall struct {
 	Raw     string
 }
 
-// fakeForms 是运行时表单会话的替身: 开表单回答递增的会话编号, 快照是测试放进去的项.
+// fakeForms 是运行时表单会话的替身：开表单回答递增的会话编号，快照是测试放进去的项。
 type fakeForms struct {
 	mu        sync.Mutex
 	next      int64
@@ -103,14 +103,14 @@ func (f *fakeForms) FormSnapshot(_ context.Context, id int64) ([]json.RawMessage
 	return f.snapshots[id], nil
 }
 
-// seen 是至此开过, 停下与归档的表单会话.
+// seen 是至此开过，停下与归档的表单会话。
 func (f *fakeForms) seen() (started []string, stopped, archived []int64) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.started), slices.Clone(f.stopped), slices.Clone(f.archived)
 }
 
-// hand 交给表单会话一项 (编写会话经 FormAdd 交出的草稿).
+// hand 交给表单会话一项（编写会话经 FormAdd 交出的草稿）。
 func (f *fakeForms) hand(id int64, item any) {
 	raw, _ := json.Marshal(item)
 	f.mu.Lock()
@@ -121,8 +121,8 @@ func (f *fakeForms) hand(id int64, item any) {
 	f.snapshots[id] = append(f.snapshots[id], raw)
 }
 
-// e2e 是整套路由: 真实的 PostgreSQL 与全部领域 Service (经 wiring 装配, 同组装根), 流水的投递 (Motive 是进程内的替身路由, 领域反应
-// 是真的), 表单会话的替身.
+// e2e 是整套路由：真实的 PostgreSQL 与全部领域 Service（经 wiring 装配，同组装根），流水的投递（Motive 是进程内的替身路由，领域反应
+// 是真的），表单会话的替身。
 type e2e struct {
 	db        *sql.DB
 	h         http.Handler
@@ -136,7 +136,7 @@ type e2e struct {
 	token     string
 }
 
-// e2eOptions 调整一套路由的装配: Infra 与 Deps 的个别字段, 以及要不要跑流水的投递与测绘的后台循环.
+// e2eOptions 调整一套路由的装配：Infra 与 Deps 的个别字段，以及要不要跑流水的投递与测绘的后台循环。
 type e2eOptions struct {
 	infra     func(*wiring.Infra)
 	deps      func(*Deps)
@@ -159,7 +159,7 @@ func openTestDB(t *testing.T) *sql.DB {
 
 func newE2E(t *testing.T) *e2e { return newE2EWith(t, e2eOptions{}) }
 
-// newE2EWith 是全部测试共用的装配 (同 cmd/ocellus 的写法): 投递在测试结束时停下.
+// newE2EWith 是全部测试共用的装配（同 cmd/ocellus 的写法）：投递在测试结束时停下。
 func newE2EWith(t *testing.T, o e2eOptions) *e2e {
 	t.Helper()
 	db := openTestDB(t)
@@ -227,26 +227,26 @@ func newE2EWith(t *testing.T, o e2eOptions) *e2e {
 		wg.Go(func() {
 			e.deliverer.Run(ctx, hook.NewMotiveSync(e.svc.MotiveReaders(), func() http.Handler { return e.plugins }), e.svc.Reactions(noWorkspaces{}))
 		})
-		// 测绘的后台循环 (清扫与非公网任务的选路) 同组装根; 探针的维护循环不在这里跑, 测试按需直接调它的入口.
+		// 测绘的后台循环（清扫与非公网任务的选路）同组装根；探针的维护循环不在这里跑，测试按需直接调它的入口。
 		wg.Go(func() { e.svc.Surveys.Run(ctx) })
 		t.Cleanup(func() { cancel(); wg.Wait() })
 	}
 	return e
 }
 
-// noWorkspaces 是测试里的运行时工作空间回收 (没有运行时).
+// noWorkspaces 是测试里的运行时工作空间回收（没有运行时）。
 type noWorkspaces struct{}
 
 func (noWorkspaces) WorkspaceDeleted(int64) {}
 
-// do 发一个带登录令牌的 JSON 请求, 2xx 时把信封里的 data 解到 out.
+// do 发一个带登录令牌的 JSON 请求，2xx 时把信封里的 data 解到 out。
 func (e *e2e) do(t *testing.T, method, path string, body any, out any) int {
 	t.Helper()
 	code, _ := e.doRaw(t, method, path, body, out)
 	return code
 }
 
-// doRaw 同 do, 另回答响应体原文.
+// doRaw 同 do，另回答响应体原文。
 func (e *e2e) doRaw(t *testing.T, method, path string, body any, out any) (int, string) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -276,7 +276,7 @@ func (e *e2e) doRaw(t *testing.T, method, path string, body any, out any) (int, 
 	return rec.Code, rec.Body.String()
 }
 
-// org 建一个测试独占的组织.
+// org 建一个测试独占的组织。
 func (e *e2e) org(t *testing.T, name string) organization.Organization {
 	t.Helper()
 	var org organization.Organization
@@ -286,7 +286,7 @@ func (e *e2e) org(t *testing.T, name string) organization.Organization {
 	return org
 }
 
-// settle 等流水的投递把到期的行都投完 (Motive 与领域反应), 至多 10 秒.
+// settle 等流水的投递把到期的行都投完（Motive 与领域反应），至多 10 秒。
 func (e *e2e) settle(t *testing.T) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
@@ -311,7 +311,7 @@ func (e *e2e) settle(t *testing.T) {
 	}
 }
 
-// motive 是 Motive 的替身至此为组织收到的请求.
+// motive 是 Motive 的替身至此为组织收到的请求。
 func (e *e2e) motive(org int64) []motiveCall {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -324,7 +324,7 @@ func (e *e2e) motive(org int64) []motiveCall {
 	return out
 }
 
-// signals 是组织收到的信号 (种类 节点), 按投递的顺序.
+// signals 是组织收到的信号（种类 节点），按投递的顺序。
 func (e *e2e) signals(org int64) []string {
 	var out []string
 	for _, c := range e.motive(org) {
@@ -335,7 +335,7 @@ func (e *e2e) signals(org int64) []string {
 	return out
 }
 
-// projected 是组织收到的投影条目 (操作 节点), 按投递的顺序.
+// projected 是组织收到的投影条目（操作 节点），按投递的顺序。
 func (e *e2e) projected(org int64) []motiveItem {
 	var out []motiveItem
 	for _, c := range e.motive(org) {
@@ -344,7 +344,7 @@ func (e *e2e) projected(org int64) []motiveItem {
 	return out
 }
 
-// entries 是流水里组织 (0 为全局) 一种实体的条目 (操作词), 按编号.
+// entries 是流水里组织（0 为全局）一种实体的条目（操作词），按编号。
 func (e *e2e) entries(t *testing.T, org int64, kind journal.Kind, entityID int64) []journal.Committed {
 	t.Helper()
 	out, err := e.svc.Journal.Entries(context.Background(), journal.Query{OrganizationID: org, Kind: kind, EntityID: journal.ID(entityID), Limit: 1000})
@@ -354,7 +354,7 @@ func (e *e2e) entries(t *testing.T, org int64, kind journal.Kind, entityID int64
 	return out
 }
 
-// ops 是这些条目的操作词.
+// ops 是这些条目的操作词。
 func ops(entries []journal.Committed) []string {
 	out := make([]string, len(entries))
 	for i, c := range entries {
@@ -363,10 +363,10 @@ func ops(entries []journal.Committed) []string {
 	return out
 }
 
-// admin 是测试里操作员的发起人 (同登录令牌的用户).
+// admin 是测试里操作员的发起人（同登录令牌的用户）。
 var admin = journal.User("admin")
 
-// member 让主机 (平面里的地址或带平面前缀的键) 经入组织闸门成为组织的成员, 返回它.
+// member 让主机（平面里的地址或带平面前缀的键）经入组织闸门成为组织的成员，返回它。
 func (e *e2e) member(t *testing.T, org, networkID int64, key string) asset.Host {
 	t.Helper()
 	res, err := e.svc.Assets.Admit(context.Background(), admin, asset.AdmitInput{OrganizationID: org, Target: asset.HostRef{NetworkID: networkID, Key: key},
@@ -377,7 +377,7 @@ func (e *e2e) member(t *testing.T, org, networkID int64, key string) asset.Host 
 	return res.Host
 }
 
-// signalsOf 是组织收到的一种信号 (按投递的顺序).
+// signalsOf 是组织收到的一种信号（按投递的顺序）。
 func (e *e2e) signalsOf(org int64, kind string) []motiveSignal {
 	var out []motiveSignal
 	for _, c := range e.motive(org) {
@@ -390,7 +390,7 @@ func (e *e2e) signalsOf(org int64, kind string) []motiveSignal {
 	return out
 }
 
-// admit 同 member, 让调用方处理错误 (网络编号 0 是公网).
+// admit 同 member，让调用方处理错误（网络编号 0 是公网）。
 func (e *e2e) admit(org, networkID int64, key string) (asset.Host, error) {
 	res, err := e.svc.Assets.Admit(context.Background(), admin, asset.AdmitInput{OrganizationID: org, Target: asset.HostRef{NetworkID: networkID, Key: key},
 		Origin: asset.OriginRegister})
@@ -400,7 +400,7 @@ func (e *e2e) admit(org, networkID int64, key string) (asset.Host, error) {
 	return res.Host, err
 }
 
-// inOrder 报告 want 依次出现在 got 里 (中间可以夹着别的).
+// inOrder 报告 want 依次出现在 got 里（中间可以夹着别的）。
 func inOrder(got []string, want ...string) bool {
 	i := 0
 	for _, g := range got {

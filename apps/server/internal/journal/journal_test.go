@@ -29,10 +29,10 @@ func openDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// testOrg 是测试独占的组织编号 (流水不建组织外键), 与共用测试库里别的测试互不相干.
+// testOrg 是测试独占的组织编号（流水不建组织外键），与共用测试库里别的测试互不相干。
 func testOrg() int64 { return 1<<40 + rand.Int64N(1<<40) }
 
-// subscriberFor 是测试独占的订阅者名.
+// subscriberFor 是测试独占的订阅者名。
 func subscriberFor(t *testing.T) string {
 	return "test." + strings.ReplaceAll(t.Name(), "/", ".") + "." + ID(rand.Int64N(1<<40))
 }
@@ -185,7 +185,7 @@ func TestInTxWithoutEntriesWritesNothing(t *testing.T) {
 	}
 }
 
-// 条目与它的待投递行在同一事务里: 提交时一起在, 回滚 (fn 出错, 条目不合法, 细节超长) 时一起没有, 也不进总线.
+// 条目与它的待投递行在同一事务里：提交时一起在，回滚（fn 出错，条目不合法，细节超长）时一起没有，也不进总线。
 func TestEntriesAndDeliveriesCommitAndRollBackTogether(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -257,7 +257,7 @@ func TestEntriesAndDeliveriesCommitAndRollBackTogether(t *testing.T) {
 	}
 }
 
-// 清扫删掉早于保留期的条目, 还有待投递行的留着, 投完之后的下一次清扫再删.
+// 清扫删掉早于保留期的条目，还有待投递行的留着，投完之后的下一次清扫再删。
 func TestRetentionKeepsEntriesWithPendingDeliveries(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -309,8 +309,8 @@ func TestRetentionKeepsEntriesWithPendingDeliveries(t *testing.T) {
 	}
 }
 
-// Resync 把一个组织此刻的全部普通行 (领到的与没领到的) 并成一条重同步行, 再并还是一条; Fold 只并掉给出的行, 别的留着; 整体退避中的
-// 组织不领, 别的组织照领; Deferred 给出在等的重同步行的组织, Hasten 让它此刻到期.
+// Resync 把一个组织此刻的全部普通行（领到的与没领到的）并成一条重同步行，再并还是一条；Fold 只并掉给出的行，别的留着；整体退避中的
+// 组织不领，别的组织照领；Deferred 给出在等的重同步行的组织，Hasten 让它此刻到期。
 func TestResyncFoldsDeliveriesIntoOneRowPerOrganization(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -327,7 +327,7 @@ func TestResyncFoldsDeliveriesIntoOneRowPerOrganization(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	id := func() string { return ID(testOrg()) } // 实体编号独占: 共用测试库里按 (种类, 编号) 读流水的测试读不到这里的条目
+	id := func() string { return ID(testOrg()) } // 实体编号独占：共用测试库里按（种类、编号）读流水的测试读不到这里的条目
 	count := func() (resyncs, ordinary int) {
 		t.Helper()
 		if err := db.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE journal_id IS NULL), count(*) FILTER (WHERE journal_id IS NOT NULL)
@@ -390,7 +390,7 @@ func TestResyncFoldsDeliveriesIntoOneRowPerOrganization(t *testing.T) {
 	}
 }
 
-// 全局条目经 Audience 投给它在事务里选出的组织 (每个组织一行, 没有组织时不插); 组织条目照常投给自己的组织; 别的路由不受影响.
+// 全局条目经 Audience 投给它在事务里选出的组织（每个组织一行，没有组织时不插）；组织条目照常投给自己的组织；别的路由不受影响。
 func TestAudienceFansGlobalEntriesOutPerOrganization(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -472,7 +472,7 @@ func TestAudienceFansGlobalEntriesOutPerOrganization(t *testing.T) {
 	}
 }
 
-// TestOnlyAUserIsAnOperator: 只有控制台用户有操作员的权限; 会话, Automator, 节点与 Ocellus 自己的子系统都没有.
+// TestOnlyAUserIsAnOperator：只有控制台用户有操作员的权限；会话，Automator，节点与 Ocellus 自己的子系统都没有。
 func TestOnlyAUserIsAnOperator(t *testing.T) {
 	for _, c := range []struct {
 		actor Actor

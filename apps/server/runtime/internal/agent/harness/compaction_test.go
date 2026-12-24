@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 压缩上下文之后, 计划重新放回上下文.
+// 压缩上下文之后，计划重新放回上下文。
 func TestPlanIsReinjectedAfterCompaction(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -26,7 +26,7 @@ func TestPlanIsReinjectedAfterCompaction(t *testing.T) {
 	}
 }
 
-// 压缩不是一轮的结束: 清单全部 completed 也保留.
+// 压缩不是一轮的结束：清单全部 completed 也保留。
 func TestCompletedPlanIsPreservedByManualCompaction(t *testing.T) {
 	ctx := context.Background()
 	e, _ := newEnvFull(t, openDB(t), okModel("<summary>Conversation summary</summary>"), Config{}, nil, mkRole("planner"))
@@ -53,8 +53,8 @@ func TestCompletedPlanIsPreservedByManualCompaction(t *testing.T) {
 	}
 }
 
-// PreCompact / PostCompact 与压缩落库的状态变化 (摘要消息) 写在同一个事务里 (同 Stop / SubagentStart / SessionStart): 压缩发生了, 两条事件都在,
-// 先 Pre 后 Post, 并且是同一个事务写的 —— 三行的 created_at 取的是事务开始时刻 (now()), 同一个事务里写的必然相同; 事件在事务之外单独写就会不同.
+// PreCompact / PostCompact 与压缩落库的状态变化（摘要消息）写在同一个事务里（同 Stop / SubagentStart / SessionStart）：压缩发生了，两条事件都在，
+// 先 Pre 后 Post，并且是同一个事务写的 —— 三行的 created_at 取的是事务开始时刻（now()），同一个事务里写的必然相同；事件在事务之外单独写就会不同。
 func TestCompactionEventsAreWrittenWithTheCompactionItself(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, compactingModel(nil), Config{}, nil, mkRole("chat", "StepList"))
@@ -79,7 +79,7 @@ SELECT count(DISTINCT t) = 1 FROM (
 	}
 }
 
-// PreCompact 被 hook 阻止: 不压缩, 也就没有这件事实 —— 没有摘要消息, 没有 PreCompact / PostCompact 事件 (同被阻止的 Stop 不留事件).
+// PreCompact 被 hook 阻止：不压缩，也就没有这件事实 —— 没有摘要消息，没有 PreCompact / PostCompact 事件（同被阻止的 Stop 不留事件）。
 func TestABlockedPreCompactWritesNeitherTheCompactionNorTheEvents(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, compactingModel(nil), Config{}, nil, mkRole("chat", "StepList"))
@@ -99,7 +99,7 @@ func TestABlockedPreCompactWritesNeitherTheCompactionNorTheEvents(t *testing.T) 
 	}
 }
 
-// 摘要消息写不进去时, 事件也不留 (同一个事务): 不会出现 "压缩没发生而事件说它发生了".
+// 摘要消息写不进去时，事件也不留（同一个事务）：不会出现 "压缩没发生而事件说它发生了"。
 func TestNoCompactionEventsWhenTheSummaryMessageCannotBeWritten(t *testing.T) {
 	db, faults := openFaultDB(t)
 	gate := make(chan struct{})
@@ -107,14 +107,14 @@ func TestNoCompactionEventsWhenTheSummaryMessageCannotBeWritten(t *testing.T) {
 	e, _ := newEnvFull(t, db, compactingModelCounting(gate, &summaries), Config{}, nil, mkRole("chat", "StepList"))
 	ctx := context.Background()
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "go"})
-	// 压缩之前这一轮会写三条消息 (用户输入, 助手的工具调用, 工具结果): 放过它们, 第四条 —— 压缩的摘要消息 —— 写失败.
+	// 压缩之前这一轮会写三条消息（用户输入，助手的工具调用，工具结果）：放过它们，第四条 —— 压缩的摘要消息 —— 写失败。
 	rule := faults.failAfter("INSERT INTO agent_messages", 3, 1)
 	close(gate)
 	e.waitRoundsDone(t, s.ID, 1)
 	if faults.hits(rule) != 1 {
 		t.Fatalf("故障没注入到: %d", faults.hits(rule))
 	}
-	// 确实进入了压缩: 向模型要过摘要 (落在更早的插入上的话压缩根本没开始, 下面的 "没有摘要, 没有事件" 是空话).
+	// 确实进入了压缩：向模型要过摘要（落在更早的插入上的话压缩根本没开始，下面的 "没有摘要，没有事件" 是空话）。
 	if summaries.Load() != 1 {
 		t.Fatalf("故障应落在摘要消息的插入上, 压缩要走到向模型要摘要这一步: 摘要请求 %d 次", summaries.Load())
 	}
@@ -123,7 +123,7 @@ func TestNoCompactionEventsWhenTheSummaryMessageCannotBeWritten(t *testing.T) {
 	}
 }
 
-// 事件写不进去时, 压缩的落库也整个回滚 (同一个事务): 不会压缩了而事件丢了.
+// 事件写不进去时，压缩的落库也整个回滚（同一个事务）：不会压缩了而事件丢了。
 func TestCompactionIsNotPersistedWithoutItsEvents(t *testing.T) {
 	db, faults := openFaultDB(t)
 	gate := make(chan struct{})
@@ -141,7 +141,7 @@ func TestCompactionIsNotPersistedWithoutItsEvents(t *testing.T) {
 	}
 }
 
-// 纯聊天的会话一轮只调一次模型: 压缩的判断跨轮 —— 下一轮开头取压缩之后历史里最后一条助手消息记下的输入 token 数, 据此压缩 (否则永远达不到阈值).
+// 纯聊天的会话一轮只调一次模型：压缩的判断跨轮 —— 下一轮开头取压缩之后历史里最后一条助手消息记下的输入 token 数，据此压缩（否则永远达不到阈值）。
 func TestAChatSessionIsCompactedAtTheStartOfTheRoundAfterItCrossedTheThreshold(t *testing.T) {
 	db := openDB(t)
 	var summaries, turns atomic.Int32
@@ -187,7 +187,7 @@ func TestAChatSessionIsCompactedAtTheStartOfTheRoundAfterItCrossedTheThreshold(t
 	}
 }
 
-// 挂起续跑同样带着挂起之前最近一次调用的输入 token 数: 续跑的第一次模型调用之前压缩.
+// 挂起续跑同样带着挂起之前最近一次调用的输入 token 数：续跑的第一次模型调用之前压缩。
 func TestASuspendedRoundIsCompactedWhenItResumes(t *testing.T) {
 	db := openDB(t)
 	var summaries, turns atomic.Int32
@@ -228,7 +228,7 @@ func isSummaryRequest(req loop.Request) bool {
 	return false
 }
 
-// countHooks 在 PreCompact / PostCompact 上各挂一个只计数的 hook.
+// countHooks 在 PreCompact / PostCompact 上各挂一个只计数的 hook。
 func countHooks(h *Harness) (pre, post *atomic.Int32) {
 	pre, post = new(atomic.Int32), new(atomic.Int32)
 	h.RegisterHook(hook.Hook{Name: "count-pre", Event: hook.PreCompact, Handle: func(context.Context, hook.Input) (hook.Output, error) {

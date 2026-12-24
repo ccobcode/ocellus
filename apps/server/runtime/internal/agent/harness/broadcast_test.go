@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// messagesFrom 收订阅里 n 条消息反馈 (按到达的先后), 等不到就失败.
+// messagesFrom 收订阅里 n 条消息反馈（按到达的先后），等不到就失败。
 func messagesFrom(t *testing.T, feed <-chan Feedback, n int) []*session.Message {
 	t.Helper()
 	var out []*session.Message
@@ -36,7 +36,7 @@ func messagesFrom(t *testing.T, feed <-chan Feedback, n int) []*session.Message 
 	return out
 }
 
-// 一个事务里写下的消息提交之后按 seq 广播: 结束挂起的一轮时补写的工具结果 (seq N) 在错误消息 (N+1) 之前到, 订阅方按 seq 去重不会丢掉哪一条.
+// 一个事务里写下的消息提交之后按 seq 广播：结束挂起的一轮时补写的工具结果（seq N）在错误消息（N+1）之前到，订阅方按 seq 去重不会丢掉哪一条。
 func TestMessagesOfOneTransactionAreBroadcastInSeqOrder(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -61,7 +61,7 @@ func TestMessagesOfOneTransactionAreBroadcastInSeqOrder(t *testing.T) {
 	}
 }
 
-// 补齐悬空的调用时并进已有工具结果消息的 "已中断" 也广播: 订阅方已经收到过这条消息 (同一个 seq), 照常再收到一次追加之后的.
+// 补齐悬空的调用时并进已有工具结果消息的 "已中断" 也广播：订阅方已经收到过这条消息（同一个 seq），照常再收到一次追加之后的。
 func TestBackfilledInterruptedResultsAreBroadcast(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -90,7 +90,7 @@ func TestBackfilledInterruptedResultsAreBroadcast(t *testing.T) {
 	}
 }
 
-// framesUntilQuiet 收订阅里的帧, 直到 quiet 这么久没有新的.
+// framesUntilQuiet 收订阅里的帧，直到 quiet 这么久没有新的。
 func framesUntilQuiet(feed <-chan Feedback, quiet time.Duration) []Feedback {
 	var out []Feedback
 	for {
@@ -106,8 +106,8 @@ func framesUntilQuiet(feed <-chan Feedback, quiet time.Duration) []Feedback {
 	}
 }
 
-// 一次提交的帧在提交之后才发: 写下的消息按 seq (原地追加的那条以原来的 seq 再来一次), 之后是改了的方面, 会话行最后;
-// 同一个事务里会话行改了几次也只发一帧.
+// 一次提交的帧在提交之后才发：写下的消息按 seq（原地追加的那条以原来的 seq 再来一次），之后是改了的方面，会话行最后；
+// 同一个事务里会话行改了几次也只发一帧。
 func TestFramesOfACommitArriveAfterItInSeqOrderOnce(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -162,7 +162,7 @@ func TestFramesOfACommitArriveAfterItInSeqOrderOnce(t *testing.T) {
 	}
 }
 
-// 工作空间流只给这个工作空间里的会话行: 别的工作空间的会话跑完一轮什么也不给, 这里的会话开跑与停下各有会话行的帧.
+// 工作空间流只给这个工作空间里的会话行：别的工作空间的会话跑完一轮什么也不给，这里的会话开跑与停下各有会话行的帧。
 func TestTheWorkspaceStreamCarriesOnlyItsOwnSessions(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("chat"))
@@ -191,7 +191,7 @@ func TestTheWorkspaceStreamCarriesOnlyItsOwnSessions(t *testing.T) {
 	}
 }
 
-// 提交之后的发布按会话加锁: 一个会话的发布 (读快照) 卡住时, 别的会话的帧照常发出.
+// 提交之后的发布按会话加锁：一个会话的发布（读快照）卡住时，别的会话的帧照常发出。
 func TestOneSessionsPublishingDoesNotHoldUpAnother(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))

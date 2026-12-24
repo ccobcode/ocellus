@@ -97,7 +97,7 @@ func (p *Plugin) surveyCancelTool() rt.ToolDef {
 	})
 }
 
-// aiSurveyTask 裁剪节点任务的路由与租约等基础设施字段, 仅保留状态与进度.
+// aiSurveyTask 裁剪节点任务的路由与租约等基础设施字段，仅保留状态与进度。
 func aiSurveyTask(t survey.Task) map[string]any {
 	view := map[string]any{
 		"id":       t.ID,

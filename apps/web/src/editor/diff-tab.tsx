@@ -57,7 +57,7 @@ export function DiffTab({
                 <div className="min-h-0 flex-1 overflow-auto bg-code-pane py-2 text-code-ink select-text">
                     <pre className="min-w-max font-mono text-code">
                         {rows.map((row, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: 差异的行, 次序即身份
+                            // biome-ignore lint/suspicious/noArrayIndexKey: 差异的行，次序即身份
                             <div key={i} className={cn("px-4 whitespace-pre", row.className)}>
                                 {row.text || " "}
                             </div>

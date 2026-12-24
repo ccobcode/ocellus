@@ -24,7 +24,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/survey"
 )
 
-// MotiveReaders 定义 Motive 投影所需的各领域只读端口.
+// MotiveReaders 定义 Motive 投影所需的各领域只读端口。
 type MotiveReaders struct {
 	Hosts         MotiveHosts
 	Resources     MotiveResources
@@ -34,7 +34,7 @@ type MotiveReaders struct {
 	Probes        MotiveProbes
 }
 
-// MotiveHosts 读取主机 (含组织成员关系, 非成员时 Membership 为 nil) 与资产.
+// MotiveHosts 读取主机（含组织成员关系，非成员时 Membership 为 nil）与资产。
 type MotiveHosts interface {
 	HostRow(ctx context.Context, hostID, organizationID int64) (asset.HostRow, error)
 	HostAssets(ctx context.Context, hostID int64, limit int) ([]asset.Asset, int64, error)
@@ -56,7 +56,7 @@ type MotiveSurveys interface {
 	Get(ctx context.Context, id int64) (survey.Survey, error)
 }
 
-// MotiveProbes 解析探针回填署名对应的原始发起人.
+// MotiveProbes 解析探针回填署名对应的原始发起人。
 type MotiveProbes interface {
 	Originator(ctx context.Context, a journal.Actor) (journal.Actor, error)
 }
@@ -66,14 +66,14 @@ type MotiveOrganizations interface {
 }
 
 const (
-	// motivePath 是 Motive 接收批次的路由后缀 (POST /plugins/motive/workspaces/<org>/<motivePath>).
+	// motivePath 是 Motive 接收批次的路由后缀（POST /plugins/motive/workspaces/<org>/<motivePath>）。
 	motivePath     = "ocellus-batch"
 	motiveChunk    = 200
 	listPage       = 200
 	findingRefuted = "false_positive"
 )
 
-// NewMotiveSync 构造进程内 MotiveSync; plugins 返回 nil 时视为 Motive 不可用.
+// NewMotiveSync 构造进程内 MotiveSync；plugins 返回 nil 时视为 Motive 不可用。
 func NewMotiveSync(r MotiveReaders, plugins func() http.Handler) MotiveSync {
 	return &motiveSync{r: r, plugins: plugins}
 }
@@ -89,7 +89,7 @@ type motiveRequest struct {
 	Keep    *motiveKeep    `json:"keep"`
 }
 
-// motiveItem 为单个投影操作 (upsert, refresh, delete, merge); Links 为该桩完整出边, Origin 仅在初次入组织时携带.
+// motiveItem 为单个投影操作（upsert、refresh、delete、merge）；Links 为该桩完整出边，Origin 仅在初次入组织时携带。
 type motiveItem struct {
 	Op        string         `json:"op"`
 	NodeID    string         `json:"node_id"`
@@ -110,13 +110,13 @@ type motiveLink struct {
 	Target string `json:"target"`
 }
 
-// motiveOrigin 携带记录首次入组织时的发起人与会话图引用 (basis, concludes).
+// motiveOrigin 携带记录首次入组织时的发起人与会话图引用（basis、concludes）。
 type motiveOrigin struct {
 	Actor motiveActor    `json:"actor"`
 	Refs  map[string]any `json:"refs,omitempty"`
 }
 
-// motiveSignal 为发往 planner 的事实信号, Key 按 ocellus:journal:<id> 去重.
+// motiveSignal 为发往 planner 的事实信号，Key 按 ocellus:journal:<id> 去重。
 type motiveSignal struct {
 	Key     string         `json:"key"`
 	Kind    string         `json:"kind"`
@@ -126,7 +126,7 @@ type motiveSignal struct {
 	Report  map[string]any `json:"report,omitempty"`
 }
 
-// motiveKeep 声明重同步后应保留的节点全集, 其余同类型桩由 Motive 删除.
+// motiveKeep 声明重同步后应保留的节点全集，其余同类型桩由 Motive 删除。
 type motiveKeep struct {
 	Types   []string `json:"types"`
 	NodeIDs []string `json:"node_ids"`
@@ -143,7 +143,7 @@ type motiveAnswer struct {
 	Woke     bool `json:"woke"`
 }
 
-// Sync 按当前状态组装批次并分块投递; 全部成功才确认, 投影幂等且信号按键去重.
+// Sync 按当前状态组装批次并分块投递；全部成功才确认，投影幂等且信号按键去重。
 func (m *motiveSync) Sync(ctx context.Context, organizationID int64, batch MotiveBatch) error {
 	if organizationID <= 0 {
 		return ErrOrganizationGone
@@ -199,7 +199,7 @@ func (m *motiveSync) gone(ctx context.Context, organizationID int64) (bool, erro
 	return false, err
 }
 
-// post 通过进程内插件路由投递批次: 404 时按组织是否存在区分 ErrOrganizationGone 与 ErrMotiveAbsent.
+// post 通过进程内插件路由投递批次：404 时按组织是否存在区分 ErrOrganizationGone 与 ErrMotiveAbsent。
 func (m *motiveSync) post(ctx context.Context, organizationID int64, req motiveRequest) (motiveAnswer, error) {
 	var h http.Handler
 	if m.plugins != nil {
@@ -255,7 +255,7 @@ func missing(err error) bool {
 		(errors.As(err, &status) && status.HTTPStatus() == http.StatusNotFound)
 }
 
-// plan 按状态式投影组装单组织批次: 收集目标, 合并与信号后读取当前真值, 不可见目标转为 delete.
+// plan 按状态式投影组装单组织批次：收集目标，合并与信号后读取当前真值，不可见目标转为 delete。
 type plan struct {
 	r   MotiveReaders
 	org int64
@@ -285,7 +285,7 @@ type hostState struct {
 	loaded bool
 }
 
-// pendingSignal 仅在 needs 节点可见 (或 needs 为空) 时发出.
+// pendingSignal 仅在 needs 节点可见（或 needs 为空）时发出。
 type pendingSignal struct {
 	signal  motiveSignal
 	needs   string
@@ -304,7 +304,7 @@ func (p *plan) addHost(id int64) {
 	}
 }
 
-// addAsset 登记资产目标, upsert 优先于 refresh.
+// addAsset 登记资产目标，upsert 优先于 refresh。
 func (p *plan) addAsset(id int64, op string) {
 	if id <= 0 {
 		return
@@ -337,7 +337,7 @@ func (p *plan) signal(c journal.Committed, kind, nodeID, needs string, content f
 	return &p.signals[len(p.signals)-1].signal
 }
 
-// origin 构造条目来源, 将探针回填署名还原为原始发起人.
+// origin 构造条目来源，将探针回填署名还原为原始发起人。
 func (p *plan) origin(ctx context.Context, c journal.Committed) (*motiveOrigin, error) {
 	actor := c.Entry.Actor
 	if id, ok := probe.BackfillProbeID(actor); ok && p.r.Probes != nil {
@@ -410,7 +410,7 @@ func entityID(c journal.Committed) int64 {
 	return id
 }
 
-// signalKind 返回流水对应的 planner 信号类型 (见 @docs/internals/integration.md); 跳过探针回填资源, 取消结局与派生测绘批次.
+// signalKind 返回流水对应的 planner 信号类型（见 @docs/internals/integration.md）；跳过探针回填资源，取消结局与派生测绘批次。
 func signalKind(e journal.Entry) string {
 	_, byProbe := probe.BackfillProbeID(e.Actor)
 	cancelled, _ := e.Detail["cancelled"].(bool)
@@ -529,7 +529,7 @@ func (p *plan) entry(ctx context.Context, c journal.Committed) error {
 	case journal.KindSurvey:
 		switch {
 		case e.Op == journal.OpReported && detailID(e.Detail, "host_id") > 0:
-			// 回报刷新主机桩; 派生作业不发 survey.batch.
+			// 回报刷新主机桩；派生作业不发 survey.batch。
 			host := detailID(e.Detail, "host_id")
 			node := NodeID("host", host)
 			p.addHost(host)
@@ -681,7 +681,7 @@ func assetPairs(v any) [][2]int64 {
 	return out
 }
 
-// resync 加载组织当前全部主机, 资源与漏洞为投影目标, 不携带 origin 以保留既有桩归因.
+// resync 加载组织当前全部主机，资源与漏洞为投影目标，不携带 origin 以保留既有桩归因。
 func (p *plan) resync(ctx context.Context) error {
 	p.resyncing = true
 	hosts, err := everyPage(func(limit, offset int) (httpx.Page[asset.HostRow], error) {
@@ -720,7 +720,7 @@ func (p *plan) resync(ctx context.Context) error {
 	return nil
 }
 
-// everyPage 读取全部分页; 翻页期间 Total 变化时从头重试, 至多 3 次.
+// everyPage 读取全部分页；翻页期间 Total 变化时从头重试，至多 3 次。
 func everyPage[T any](list func(limit, offset int) (httpx.Page[T], error)) ([]T, error) {
 	for attempt := 1; ; attempt++ {
 		var out []T
@@ -823,7 +823,7 @@ func (p *plan) finding(ctx context.Context, id int64) (*finding.Finding, error) 
 	return &f, nil
 }
 
-// rejoined 为本批加入组织的主机补回被本组织漏洞引用的资产 upsert.
+// rejoined 为本批加入组织的主机补回被本组织漏洞引用的资产 upsert。
 func (p *plan) rejoined(ctx context.Context) error {
 	if p.resyncing {
 		return nil
@@ -855,7 +855,7 @@ func (p *plan) rejoined(ctx context.Context) error {
 	return nil
 }
 
-// build 读取当前状态并按 merge, upsert/refresh, delete 分块组装请求, 信号与 keep 置于末块.
+// build 读取当前状态并按 merge，upsert/refresh，delete 分块组装请求，信号与 keep 置于末块。
 func (p *plan) build(ctx context.Context) ([]motiveRequest, error) {
 	var upserts, deletes []motiveItem
 	visible, deleted := map[string]bool{}, map[string]bool{}
@@ -866,7 +866,7 @@ func (p *plan) build(ctx context.Context) ([]motiveRequest, error) {
 		}
 	}
 
-	// 先读资源与漏洞, 将漏洞引用的资产加入 upsert.
+	// 先读资源与漏洞，将漏洞引用的资产加入 upsert。
 	var resourceItems, findItems []motiveItem
 	for _, id := range p.resourceIDs {
 		c, err := p.resource(ctx, id)
@@ -904,7 +904,7 @@ func (p *plan) build(ctx context.Context) ([]motiveRequest, error) {
 		}
 		node := NodeID("host", id)
 		if h == nil {
-			// 主机不可见时一并删除其全部资产桩.
+			// 主机不可见时一并删除其全部资产桩。
 			del(node)
 			assets, _, err := p.r.Hosts.HostAssets(ctx, id, 0)
 			if err != nil {
@@ -1049,7 +1049,7 @@ func hostItem(h *hostState, o *motiveOrigin) motiveItem {
 	return it
 }
 
-// assetItem 构造资产桩; 资产仅在被引用时 upsert, 其余改动只 refresh.
+// assetItem 构造资产桩；资产仅在被引用时 upsert，其余改动只 refresh。
 func assetItem(a asset.Asset, op string) motiveItem {
 	it := stub(op, "asset", a.ID, strings.TrimSpace(a.Ref().Label+" "+a.Protocol), "active", "ocellus__asset_get", map[string]any{
 		"asset_id": a.ID, "kind": a.Kind, "host": a.Host, "port": a.Port, "transport": a.Transport, "protocol": a.Protocol, "title": a.HTTPTitle,
@@ -1077,7 +1077,7 @@ func resourceItem(c resource.Resource, o *motiveOrigin) motiveItem {
 	return it
 }
 
-// findingItem 构造漏洞桩; team_id 仅随 origin 携带.
+// findingItem 构造漏洞桩；team_id 仅随 origin 携带。
 func findingItem(f finding.Finding, o *motiveOrigin) motiveItem {
 	payload := map[string]any{
 		"ocellus_id": f.ID, "title": f.Title, "severity": f.Severity, "category": f.Category, "summary": f.Summary,

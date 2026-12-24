@@ -6,7 +6,7 @@ import { useEnsurePlugins } from "@/agent/plugin-port";
 import { isPluginKind, MENTION, mentionToken, type PluginMentionKind } from "./mentions";
 import { type RefEntry, rememberRefs, useRefEntries } from "./refs";
 
-/** 插件 @ 引用种类与检索; 种类列表走 /api/v1/agent/mention-kinds, 按键读条目复用 refs.ts. */
+/** 插件 @ 引用种类与检索；种类列表走 /api/v1/agent/mention-kinds，按键读条目复用 refs.ts。 */
 
 const AGENT = "/api/v1/agent";
 
@@ -15,11 +15,11 @@ export interface PluginMentionKindInfo {
     kind: PluginMentionKind;
     label: string;
     view?: string;
-    /** 整词匹配正则 (如短编号), 声明后在正文中自动识别为引用标签. */
+    /** 整词匹配正则（如短编号），声明后在正文中自动识别为引用标签。 */
     pattern?: string;
 }
 
-/** meta 仅按键读取时返回, 透传给插件前端渲染标签. */
+/** meta 仅按键读取时返回，透传给插件前端渲染标签。 */
 export interface PluginMentionEntry extends RefEntry {
     key: string;
 }
@@ -62,7 +62,7 @@ export function usePluginMentionChips(workspaceID: number, text: string): Readon
     );
 }
 
-/** 检索插件引用条目并将结果写入引用缓存. */
+/** 检索插件引用条目并将结果写入引用缓存。 */
 export async function searchPluginMentions(
     workspaceID: number,
     kind: PluginMentionKind,

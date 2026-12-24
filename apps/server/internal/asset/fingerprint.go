@@ -144,7 +144,7 @@ func (s *store) loadRules(ctx context.Context, q querier) (*rule.Set, []rule.Rul
 	return set, list, nil
 }
 
-// EnabledRules 返回当前启用的指纹规则及版本摘要, 供节点差量同步.
+// EnabledRules 返回当前启用的指纹规则及版本摘要，供节点差量同步。
 func (s *store) EnabledRules(ctx context.Context) (string, []rule.Rule, error) {
 	set, list, err := s.loadRules(ctx, s.db)
 	if err != nil {

@@ -1,5 +1,5 @@
 import { emitter } from "../../lib/emitter.ts";
-/** 窗口内访问历史栈 (⌃- 返回上一处, 含路由与标签位置): 仅存于内存, 同址相邻记录合并. */
+/** 窗口内访问历史栈（⌃- 返回上一处，含路由与标签位置）：仅存于内存，同址相邻记录合并。 */
 export interface Place {
     href: string;
     workspaceID: number;
@@ -14,7 +14,7 @@ function currentHref() {
     return `${window.location.pathname}${query ? `?${query}` : ""}`;
 }
 
-/** 记录当前位置 (忽略已重定向的过期路径; 浏览器后退命中前项时弹出栈顶防堆叠). */
+/** 记录当前位置（忽略已重定向的过期路径；浏览器后退命中前项时弹出栈顶防堆叠）。 */
 export function notePlace(place: Place) {
     if (place.href !== currentHref()) return;
     const last = places.at(-1);
@@ -54,7 +54,7 @@ export function takeWantedTab(workspaceID: number): string | null {
 
 export const onWantedTab = wantedChanged.subscribe;
 
-/** 预约下一次路由切换后激活指定内容标签 (抑制自动退回视图标签). */
+/** 预约下一次路由切换后激活指定内容标签（抑制自动退回视图标签）。 */
 export function wantTab(workspaceID: number, tab: string) {
     wanted = { workspaceID, tab };
 }

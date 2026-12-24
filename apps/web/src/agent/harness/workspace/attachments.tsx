@@ -80,7 +80,7 @@ const isImagePath = (p: string) => /\.(png|jpe?g|gif|webp)$/i.test(p);
 
 export const FeedWorkspace = React.createContext(0);
 
-/** 点击会话引用 @{session:ID} 的跳转回调; 工作空间外为 null. */
+/** 点击会话引用 @{session:ID} 的跳转回调；工作空间外为 null。 */
 export const FeedOpenSession = React.createContext<((id: number) => void) | null>(null);
 
 function Thumb({ workspaceID, path, onOpen }: { workspaceID: number; path: string; onOpen?: (path: string) => void }) {

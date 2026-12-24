@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/probe"
 )
 
-// fakeRevokeDeps 记下节点反应调到的入口; probeFailures 次 ReleaseNode 先失败.
+// fakeRevokeDeps 记下节点反应调到的入口；probeFailures 次 ReleaseNode 先失败。
 type fakeRevokeDeps struct {
 	mu            sync.Mutex
 	surveys       []int64
@@ -102,8 +102,8 @@ type noNodes struct{}
 
 func (noNodes) List(context.Context) ([]ocnode.Node, error) { return nil, nil }
 
-// 节点吊销的几个反应 (忘掉经它学到的路线, 退回测绘任务, 退回探针, 重算锁定的探针) 各是一个订阅者: 一个连续失败时它单独退避重试, 别的照常
-// 完成. 换平面时一样退回它持有的全部工作, 并忘掉学到的路线.
+// 节点吊销的几个反应（忘掉经它学到的路线，退回测绘任务，退回探针，重算锁定的探针）各是一个订阅者：一个连续失败时它单独退避重试，别的照常
+// 完成。换平面时一样退回它持有的全部工作，并忘掉学到的路线。
 func TestNodeReactionsRunAndRetryIndependently(t *testing.T) {
 	db := openDB(t)
 	f := &fakeRevokeDeps{probeFailures: 2}
@@ -154,7 +154,7 @@ func TestNodeReactionsRunAndRetryIndependently(t *testing.T) {
 	resID := 1<<40 + rand.Int64N(1<<40)
 	mergedID := resID + 1
 	for _, entry := range []journal.Entry{
-		// 归并删掉的资源 (merged_into) 不让探针失败: 它的探针已由归并交给留下的资源. 排在前面, 订阅方按流水顺序处理.
+		// 归并删掉的资源（merged_into）不让探针失败：它的探针已由归并交给留下的资源。排在前面，订阅方按流水顺序处理。
 		{OrganizationID: 1, Kind: journal.KindResource, EntityID: journal.ID(mergedID), Op: journal.OpDeleted,
 			Actor: journal.User("admin"), Detail: map[string]any{"merged_into": resID, "label": "Twin"}},
 		{OrganizationID: 1, Kind: journal.KindResource, EntityID: journal.ID(resID), Op: journal.OpUpdated,

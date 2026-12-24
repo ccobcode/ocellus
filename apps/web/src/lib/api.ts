@@ -2,7 +2,7 @@ import { type TKey, tNow } from "@/i18n";
 import { notifyUnauthorized } from "./console";
 import type { Envelope } from "./types";
 
-/** 统一 fetch 封装: 非登录接口返回 401 时触发未授权回调. */
+/** 统一 fetch 封装：非登录接口返回 401 时触发未授权回调。 */
 export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
     const res = await fetch(path, init);
     if (res.status === 401 && !path.startsWith("/api/v1/auth/")) {
@@ -15,10 +15,10 @@ export const ok = (env: Pick<Envelope<unknown>, "code">): boolean => env.code >=
 
 const CREATED = 201;
 
-/** HTTP 201 表示新建记录 (200 表示命中已有记录). */
+/** HTTP 201 表示新建记录（200 表示命中已有记录）。 */
 export const created = (env: Pick<Envelope<unknown>, "code">): boolean => env.code === CREATED;
 
-/** 按 errors.<key> 翻译服务端错误码, 未命中词表返回 null. */
+/** 按 errors.<key> 翻译服务端错误码，未命中词表返回 null。 */
 export function errorText(key: string, args?: Record<string, string | number>): string | null {
     const id = `errors.${key}` as TKey;
     const text = tNow(id, args);
@@ -33,7 +33,7 @@ export class HttpError extends Error {
     }
 }
 
-/** 拉取二进制响应; 失败时解析信封错误并抛出 HttpError. */
+/** 拉取二进制响应；失败时解析信封错误并抛出 HttpError。 */
 export async function apiBlob(path: string, init?: RequestInit): Promise<Blob> {
     const res = await apiFetch(path, init);
     if (res.ok) return res.blob();
@@ -43,7 +43,7 @@ export async function apiBlob(path: string, init?: RequestInit): Promise<Blob> {
 
 export const isNotFound = (failure: unknown) => failure instanceof HttpError && failure.status === 404;
 
-/** 请求并解析统一信封, 命中 errors.<key> 时以本地化文案覆盖 message. */
+/** 请求并解析统一信封，命中 errors.<key> 时以本地化文案覆盖 message。 */
 export async function apiJSON<T>(path: string, init?: RequestInit): Promise<Envelope<T>> {
     const res = await apiFetch(path, init);
     let env: Envelope<T>;

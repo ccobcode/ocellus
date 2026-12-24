@@ -7,19 +7,19 @@ import { onFact, onRefocus } from "@/lib/changes";
 import { errText, fetchOnce, type Refetch, refetchWhere, useFetch } from "@/lib/use-fetch";
 import { command, deleteRow, type Outcome, saveRow } from "@/lib/use-list";
 
-/** editor 领域接口封装 (工作空间文件, Git, 终端与执行环境). */
+/** editor 领域接口封装（工作空间文件，Git，终端与执行环境）。 */
 const EDITOR = "/api/v1/editor";
 
 const gitOf = (workspaceID: number): Refetch => [`${EDITOR}/workspaces/${workspaceID}/git/`];
 
-/** 文件树, 文件搜索与 Git 状态失效前缀 (打开中的文件内容由编辑器自行检测外部变更). */
+/** 文件树，文件搜索与 Git 状态失效前缀（打开中的文件内容由编辑器自行检测外部变更）。 */
 export const filesOf = (workspaceID: number): Refetch => [
     `${EDITOR}/workspaces/${workspaceID}/files?`,
     `${EDITOR}/workspaces/${workspaceID}/files/search`,
     ...gitOf(workspaceID),
 ];
 
-// 变更流 files 事实刷新对应工作空间, 窗口回到前台时刷新全部工作空间以覆盖宿主机外部修改.
+// 变更流 files 事实刷新对应工作空间，窗口回到前台时刷新全部工作空间以覆盖宿主机外部修改。
 onFact("files", (f) => (f.workspace ? filesOf(f.workspace) : undefined));
 onRefocus(() => [
     `${EDITOR}/workspaces/*/files?`,
@@ -27,7 +27,7 @@ onRefocus(() => [
     `${EDITOR}/workspaces/*/git/`,
 ]);
 
-/** 面板打开期间的 60 秒兜底轮询, 覆盖宿主外的文件改动 (页面隐藏时暂停). */
+/** 面板打开期间的 60 秒兜底轮询，覆盖宿主外的文件改动（页面隐藏时暂停）。 */
 export function useFilesFallback(workspaceID: number, active: boolean) {
     useQuery({
         queryKey: ["files-fallback", workspaceID],
@@ -61,7 +61,7 @@ export async function listDir(workspaceID: number, dir: string, signal?: AbortSi
     }
 }
 
-/** 按名搜索工作空间文件 (空查询返回最近修改文件), 失败抛出 HttpError. */
+/** 按名搜索工作空间文件（空查询返回最近修改文件），失败抛出 HttpError。 */
 export async function searchWorkspaceFiles(
     workspaceID: number,
     q: string,
@@ -84,7 +84,7 @@ export async function homeDirectory(): Promise<string | null> {
 const fileURL = (workspaceID: number, path: string) =>
     `${EDITOR}/workspaces/${workspaceID}/file?path=${encodeURIComponent(path)}`;
 
-/** 工作空间文件; 二进制文件的 content 为 null. */
+/** 工作空间文件；二进制文件的 content 为 null。 */
 export interface WorkspaceFile {
     path: string;
     size: number;
@@ -119,7 +119,7 @@ export async function readFileBlob(workspaceID: number, path: string): Promise<B
     return res?.ok ? res.blob() : null;
 }
 
-/** 工作空间沙箱环境变量; env 为 null 表示继承全局设置. */
+/** 工作空间沙箱环境变量；env 为 null 表示继承全局设置。 */
 export interface WorkspaceEnv {
     env: string | null;
     global: string;
@@ -136,7 +136,7 @@ export const saveWorkspaceEnv = (workspaceID: number, env: string | null) =>
         { refetch: [`${EDITOR}/workspaces/${workspaceID}/env`] },
     );
 
-/** 工作空间执行环境覆盖; 各字段为 null 表示继承全局设置. */
+/** 工作空间执行环境覆盖；各字段为 null 表示继承全局设置。 */
 export interface EnvironmentView {
     environment: { mode: string | null; image: string | null; prompt: string | null };
     global_mode: string;
@@ -174,7 +174,7 @@ export async function chooseWorkspaceDirs(workspaceID: number, paths: string[]) 
     return why;
 }
 
-/** 宿主机目录补全结果; prefix 为末段输入前缀, usable 为假时 reason 说明原因. */
+/** 宿主机目录补全结果；prefix 为末段输入前缀，usable 为假时 reason 说明原因。 */
 export interface DirectoryListing {
     path: string;
     parent: string;
@@ -202,7 +202,7 @@ export const useDirectoryListing = (path: string | null, hidden: boolean) =>
         { keepPrevious: true },
     );
 
-/** 工作空间目录信息: path 为默认目录 (paths[0]), ocellus 为运行时产物目录 workspaces/<id>/. */
+/** 工作空间目录信息：path 为默认目录（paths[0]），ocellus 为运行时产物目录 workspaces/<id>/。 */
 export interface WorkspaceDirectory {
     path: string;
     ocellus?: string;
@@ -234,7 +234,7 @@ export interface GitStatus {
     changes: GitChange[];
     untracked: GitChange[];
     conflicts: GitChange[];
-    /** 忽略路径列表 (整目录以 "/" 结尾). */
+    /** 忽略路径列表（整目录以 "/" 结尾）。 */
     ignored: string[];
 }
 export type GitDiffSide = "worktree" | "staged" | "untracked";
@@ -250,7 +250,7 @@ export const useGitDiff = (workspaceID: number, repo: string, path: string, side
     useFetch<{ diff: string; truncated: boolean }>(
         `${EDITOR}/workspaces/${workspaceID}/git/diff?${gitQuery(repo)}&path=${encodeURIComponent(path)}${side === "staged" ? "&staged=1" : side === "untracked" ? "&untracked=1" : ""}`,
     );
-/** 编辑器行级改动标记基准 (未在 Git 仓库时 repo 为空). */
+/** 编辑器行级改动标记基准（未在 Git 仓库时 repo 为空）。 */
 export interface GitBase {
     repo: string;
     path: string;
@@ -268,7 +268,7 @@ export const useGitBranches = (workspaceID: number, repo: string | null) =>
     useFetch<string[]>(
         workspaceID > 0 && repo ? `${EDITOR}/workspaces/${workspaceID}/git/branches?${gitQuery(repo)}` : null,
     );
-/** 暂存指定路径 (paths 为空表示全部). */
+/** 暂存指定路径（paths 为空表示全部）。 */
 export const gitStage = (workspaceID: number, repo: string, paths: string[]) =>
     command<GitStatus>(
         `${EDITOR}/workspaces/${workspaceID}/git/stage`,
@@ -276,7 +276,7 @@ export const gitStage = (workspaceID: number, repo: string, paths: string[]) =>
         { repo, paths },
         { refetch: gitOf(workspaceID) },
     );
-/** 取消暂存指定路径 (paths 为空表示全部). */
+/** 取消暂存指定路径（paths 为空表示全部）。 */
 export const gitUnstage = (workspaceID: number, repo: string, paths: string[]) =>
     command<GitStatus>(
         `${EDITOR}/workspaces/${workspaceID}/git/unstage`,
@@ -284,7 +284,7 @@ export const gitUnstage = (workspaceID: number, repo: string, paths: string[]) =
         { repo, paths },
         { refetch: gitOf(workspaceID) },
     );
-/** 丢弃工作区改动 (untracked 项直接删除). */
+/** 丢弃工作区改动（untracked 项直接删除）。 */
 export const gitDiscard = (workspaceID: number, repo: string, paths: string[], untracked: string[]) =>
     command<GitStatus>(
         `${EDITOR}/workspaces/${workspaceID}/git/discard`,
@@ -342,7 +342,7 @@ export async function uploadFiles(workspaceID: number, files: File[], dir = ""):
 export const workspaceFileURL = (workspaceID: number, path: string) =>
     `${EDITOR}/workspaces/${workspaceID}/raw?path=${encodeURIComponent(path)}`;
 
-/** 下载工作空间文件 (上限 100 MB), 失败抛出 HttpError. */
+/** 下载工作空间文件（上限 100 MB），失败抛出 HttpError。 */
 export const downloadWorkspaceFile = (workspaceID: number, path: string) =>
     apiBlob(`${EDITOR}/workspaces/${workspaceID}/download?path=${encodeURIComponent(path)}`);
 

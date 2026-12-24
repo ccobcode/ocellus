@@ -54,7 +54,7 @@ var probeCategories = map[string]bool{
 	"other":      true,
 }
 
-// HostFact 描述 host_fact 固定清单中的单个运行时/面板探测项 (Command/VersionFile/ProbePath 至少填一项, VersionRE 取首个捕获组).
+// HostFact 描述 host_fact 固定清单中的单个运行时/面板探测项（Command/VersionFile/ProbePath 至少填一项，VersionRE 取首个捕获组）。
 type HostFact struct {
 	Key         string `json:"key"`
 	Command     string `json:"command,omitempty"`
@@ -64,7 +64,7 @@ type HostFact struct {
 	ProbePath   string `json:"probe_path,omitempty"`
 }
 
-// versionFlagRE 限定 host_fact 版本参数为空白分隔的普通参数, 采集时逐项 shell 转义.
+// versionFlagRE 限定 host_fact 版本参数为空白分隔的普通参数，采集时逐项 shell 转义。
 var versionFlagRE = regexp.MustCompile(`^[A-Za-z0-9_.=-]+( [A-Za-z0-9_.=-]+)*$`)
 
 func ValidProbeKind(k string) bool     { return probeKinds[k] }
@@ -197,7 +197,7 @@ type ExtractedResource struct {
 	Username string         `json:"username,omitempty"`
 	Password string         `json:"password,omitempty"`
 	Extra    map[string]any `json:"extra,omitempty"`
-	// SourcePath 非空表示凭据读取自被探测主机环境, 回填据此将本机地址锚定到该主机; 对象存储/库行等外部来源须留空.
+	// SourcePath 非空表示凭据读取自被探测主机环境，回填据此将本机地址锚定到该主机；对象存储/库行等外部来源须留空。
 	SourcePath   string `json:"source_path,omitempty"`
 	SourceMethod string `json:"source_method,omitempty"`
 }
@@ -248,7 +248,7 @@ type ProbeSet struct {
 	dbLikes       []string
 }
 
-// CompileProbeSet 编译探针规则集 (并发只读安全), 跳过无效规则.
+// CompileProbeSet 编译探针规则集（并发只读安全），跳过无效规则。
 func CompileProbeSet(rules []ProbeRule) *ProbeSet {
 	ps := &ProbeSet{rev: ProbeRevision(rules)}
 	seenLikes := map[string]bool{}
@@ -297,7 +297,7 @@ func CompileProbeSet(rules []ProbeRule) *ProbeSet {
 		}
 	}
 	if dbRegexOnly {
-		// 仅含正则的 db_table 规则无法下推 LIKE, 全量列举 (受预算上限约束) 以免其余规则的 LIKE 筛掉其命中.
+		// 仅含正则的 db_table 规则无法下推 LIKE，全量列举（受预算上限约束）以免其余规则的 LIKE 筛掉其命中。
 		ps.dbLikes = nil
 	}
 	return ps
@@ -324,7 +324,7 @@ var skipBinaryExts = map[string]bool{
 	".jar": true, ".war": true, ".class": true, ".pyc": true, ".whl": true, ".woff": true, ".woff2": true,
 }
 
-// ShouldHarvestFile 校验路径与大小是否命中 file_harvest 规则 (自动排除二进制扩展名).
+// ShouldHarvestFile 校验路径与大小是否命中 file_harvest 规则（自动排除二进制扩展名）。
 func (ps *ProbeSet) ShouldHarvestFile(filePath string, size int64) (string, int64, bool) {
 	if ps == nil || len(ps.fileHarvest) == 0 {
 		return "", 0, false
@@ -368,7 +368,7 @@ func (ps *ProbeSet) DBTableLikes() []string {
 	return slices.Clone(ps.dbLikes)
 }
 
-// RedisGlobs 将 db_table 的 SQL LIKE 模式转为 Redis SCAN MATCH glob.
+// RedisGlobs 将 db_table 的 SQL LIKE 模式转为 Redis SCAN MATCH glob。
 func (ps *ProbeSet) RedisGlobs() []string {
 	if ps == nil {
 		return nil
@@ -422,7 +422,7 @@ func (ps *ProbeSet) HostFacts() []HostFact {
 	return out
 }
 
-// SSHEnvGrepPattern 从 file_secret 规则键组生成远程 grep -E 模式 (无可用键时回退默认敏感变量集合).
+// SSHEnvGrepPattern 从 file_secret 规则键组生成远程 grep -E 模式（无可用键时回退默认敏感变量集合）。
 func (ps *ProbeSet) SSHEnvGrepPattern() string {
 	if ps == nil || len(ps.fileSecret) == 0 {
 		return `(?i)(PASS|SECRET|KEY|TOKEN|DSN|URL|HOST|USER|DB|REDIS|MONGO|MYSQL|PG|OSS|AWS|COS|MINIO)=`
@@ -462,7 +462,7 @@ var systemDBSchemas = map[string]bool{
 	"config":             true,
 }
 
-// MatchDBTable 过滤系统库后对表名与 columns 执行规则匹配, 任一命中即返回并记录 MatchedColumns.
+// MatchDBTable 过滤系统库后对表名与 columns 执行规则匹配，任一命中即返回并记录 MatchedColumns。
 func (ps *ProbeSet) MatchDBTable(schema, table string, estRows int64, columns []string) (DBTableHit, bool) {
 	if ps == nil || len(ps.dbTable) == 0 {
 		return DBTableHit{}, false
@@ -678,7 +678,7 @@ func isPlaceholderSecret(raw string) bool {
 	return false
 }
 
-// 提取资源的固定来源方法 (resources.source_method 取值, 控制台按键翻译); 会话写入的来源方法为自由文本.
+// 提取资源的固定来源方法（resources.source_method 取值，控制台按键翻译）；会话写入的来源方法为自由文本。
 const (
 	SourceMethodConfigFile   = "config_file"
 	SourceMethodProcessEnv   = "process_env"
@@ -686,7 +686,7 @@ const (
 	SourceMethodContainerEnv = "container_env"
 )
 
-// 配置文件里提取主机的来源方法 (hosts.source_method 取值, 控制台按键翻译): 反向代理配置与 hosts 静态解析.
+// 配置文件里提取主机的来源方法（hosts.source_method 取值，控制台按键翻译）：反向代理配置与 hosts 静态解析。
 const (
 	SourceMethodProxyConfig = "proxy_config"
 	SourceMethodHostsFile   = "hosts_file"
@@ -826,7 +826,7 @@ func evalSecretBlock(cr compiledProbeRule, blk map[string]string) (ExtractedReso
 			}
 		}
 	}
-	// 数据库规则要求块内同时存在地址或用户名, 避免通用 password 字段误归类.
+	// 数据库规则要求块内同时存在地址或用户名，避免通用 password 字段误归类。
 	if (sp.ResourceKind == "mysql" || sp.ResourceKind == "postgresql" || sp.ResourceKind == "redis" || sp.ResourceKind == "mongodb") && addr == "" && user == "" {
 		return ExtractedResource{}, false
 	}
@@ -892,7 +892,7 @@ func parseStructuredBlocks(sourcePath, content string) []map[string]string {
 		}
 	}
 
-	// KEY=VALUE 文本同时保留整块并按前缀 (如 ORDER_DB_HOST -> db_host) 拆分子块, 避免多库凭据互串.
+	// KEY=VALUE 文本同时保留整块并按前缀（如 ORDER_DB_HOST -> db_host）拆分子块，避免多库凭据互串。
 	kv, err := godotenv.Unmarshal(content)
 	if err != nil || len(kv) == 0 {
 		kv = parseLooseKV(content)
@@ -936,7 +936,7 @@ func flattenNestedBlocks(node any) []map[string]string {
 		switch m := cur.(type) {
 		case map[string]any:
 			local := map[string]string{}
-			// Docker Compose environment 支持 ["KEY=VAL"] 数组写法.
+			// Docker Compose environment 支持 ["KEY=VAL"] 数组写法。
 			if envList, ok := m["environment"].([]any); ok {
 				envBlk := map[string]string{}
 				for _, item := range envList {
@@ -1206,7 +1206,7 @@ func findNearbyCloudSecret(content string, start, end int, passKeys []string) st
 	return ""
 }
 
-// DefaultProbeRules 返回与数据库迁移基线一致的默认探针规则集, 供单测与离线求值使用.
+// DefaultProbeRules 返回与数据库迁移基线一致的默认探针规则集，供单测与离线求值使用。
 func DefaultProbeRules() []ProbeRule {
 	return []ProbeRule{
 		{Key: "harvest-dotenv", Name: "Dotenv Files", Kind: ProbeKindFileHarvest, Category: "config", Pattern: `(^|/)\.env(\.[A-Za-z0-9_.-]+)?$`, Spec: json.RawMessage(`{"max_bytes":262144}`)},

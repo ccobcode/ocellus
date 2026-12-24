@@ -1,4 +1,4 @@
-// 工作空间黑板库 (Store): 事务, 版本, 短编号与团队模板解析; 领域读写由 store-*.js 混入 (见 @docs/motive/blackboard-semantic-model.md).
+// 工作空间黑板库（Store）：事务、版本、短编号与团队模板解析；领域读写由 store-*.js 混入（见 @docs/motive/blackboard-semantic-model.md）。
 import { getRandomValues } from "node:crypto";
 import { refreshCold } from "./graph-cold.js";
 import { DEFAULT_TEMPLATE, registry } from "./templates.js";
@@ -12,15 +12,15 @@ import { taskMethods } from "./store-tasks.js";
 import { recordMethods } from "./store-records.js";
 
 const str = (value) => String(value ?? "");
-/** 进程唯一标记, 写入 Store 版本号以区分插件重载前后的实例. */
+/** 进程唯一标记，写入 Store 版本号以区分插件重载前后的实例。 */
 const PROCESS_MARK = getRandomValues(new Uint32Array(1))[0].toString(36);
 let storeSeq = 0;
 
-/** 进程内提交写事务的累计次数, 供 runtime.js 判断单次宿主调用是否写库. */
+/** 进程内提交写事务的累计次数，供 runtime.js 判断单次宿主调用是否写库。 */
 let commits = 0;
 export const committedWrites = () => commits;
 
-/** 工作空间写事务级 PostgreSQL advisory 锁前缀, 跨进程串行化同一工作空间的写事务. */
+/** 工作空间写事务级 PostgreSQL advisory 锁前缀，跨进程串行化同一工作空间的写事务。 */
 const LOCK_NAMESPACE = "motive:";
 
 export class Store {
@@ -30,10 +30,10 @@ export class Store {
         this.teamID = Number(teamID) || 0;
         this.activeTemplate = String(template || "").trim() || null;
         this.mark = mark ?? `${PROCESS_MARK}-${++storeSeq}`;
-        /** 同一工作空间跨团队视图共享的写入计数, 同步时间与删除标记. */
+        /** 同一工作空间跨团队视图共享的写入计数，同步时间与删除标记。 */
         this._wsState = wsState ?? { writes: 0, syncedAt: null, deleted: false };
     }
-    /** 派生同一工作空间的团队视图: 共享黑板与写入计数, 隔离 planner, residents, batches, dispatches 与 cursor. */
+    /** 派生同一工作空间的团队视图：共享黑板与写入计数，隔离 planner，residents，batches，dispatches 与 cursor。 */
     forTeam(teamID, template = "") {
         const id = Number(teamID) || 0;
         const tpl = String(template || "").trim() || null;
@@ -72,12 +72,12 @@ export class Store {
     async close() {
         return await this.db.close();
     }
-    /** 工作空间版本号 (进程标记.库提交版本.本实例写次数), 供纯读路由做无变更短路 (回滚也可能递增一次, 仅多回一次全量). */
+    /** 工作空间版本号（进程标记。库提交版本。本实例写次数），供纯读路由做无变更短路（回滚也可能递增一次，仅多回一次全量）。 */
     async version() {
         const row = await this._get("SELECT version FROM workspace_versions WHERE workspace_id=$ws");
         return `${this.mark}.${row?.version ?? 0}.${this.writes}`;
     }
-    /** 编译语句并强制校验工作空间作用域 (见 store-scope.js). */
+    /** 编译语句并强制校验工作空间作用域（见 store-scope.js）。 */
     _stmt(sql) {
         const entry = this.db.compiled(sql);
         if (entry.problems === undefined) entry.problems = scopeProblems(sql, this.db.tables);
@@ -85,7 +85,7 @@ export class Store {
             throw new Error(`SQL is not scoped to the workspace (${entry.problems.join("; ")}): ${sql}`);
         return entry;
     }
-    /** 执行语句: $ws 绑定当前工作空间, 首参为普通对象时按命名参数绑定, 否则按位置绑定. */
+    /** 执行语句：$ws 绑定当前工作空间，首参为普通对象时按命名参数绑定，否则按位置绑定。 */
     async _call(sql, args) {
         if (this.deleted)
             throw Object.assign(new Error(`Workspace ${this.workspaceID} has been deleted`), { status: 404 });
@@ -96,7 +96,7 @@ export class Store {
         const values = statement.bind(this.workspaceID, named ? first : null, named ? rest : args);
         return this.db.query(statement.text, values);
     }
-    /** 读一行并剥除内部列 workspace_id 与 rowid. */
+    /** 读一行并剥除内部列 workspace_id 与 rowid。 */
     async _get(sql, ...args) {
         const row = (await this._call(sql, args)).rows[0];
         if (row) {
@@ -114,8 +114,8 @@ export class Store {
         return rows;
     }
     /**
-     * 原子写事务: 嵌套调用经 SAVEPOINT 隔离; 最外层持工作空间级 advisory 锁并经 AsyncLocalStorage 复用连接,
-     * 有实际行改动时提交前重算冷热并递增 workspace_versions.
+     * 原子写事务：嵌套调用经 SAVEPOINT 隔离；最外层持工作空间级 advisory 锁并经 AsyncLocalStorage 复用连接，
+     * 有实际行改动时提交前重算冷热并递增 workspace_versions。
      */
     async _transaction(fn) {
         const current = this.db.transaction;
@@ -142,12 +142,12 @@ export class Store {
                     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
                         `${LOCK_NAMESPACE}${this.workspaceID}`,
                     ]);
-                    // 持锁后再取基线, 同工作空间的并发事务已提交的写入不计入本事务.
+                    // 持锁后再取基线，同工作空间的并发事务已提交的写入不计入本事务。
                     const before = this.writes;
                     const result = await fn();
                     const changed = this.writes !== before;
                     if (changed && !context.cleared) {
-                        // ponytail: 写事务整图重算冷热与摘要; 大图写入成为瓶颈时按受影响的目标增量维护.
+                        // ponytail：写事务整图重算冷热与摘要；大图写入成为瓶颈时按受影响的目标增量维护。
                         await refreshCold(this);
                         await this._bumpVersion();
                     }
@@ -164,7 +164,7 @@ export class Store {
         }
     }
 
-    // ---- 短编号 (见 codes.js): 建节点时分配, 内部 id 唯一映射 ----
+    // ---- 短编号（见 codes.js）：建节点时分配，内部 id 唯一映射 ----
 
     async codeOf(ref) {
         const row = await this._get("SELECT kind,seq FROM short_ids WHERE workspace_id=$ws AND ref=?", str(ref));
@@ -199,7 +199,7 @@ export class Store {
         if (HOST_ASSET_LETTERS.includes(row.kind) && !(await this.nodeByID(ref))) return null;
         return Object.keys(CODE_LETTERS).find((kind) => CODE_LETTERS[kind] === row.kind) ?? null;
     }
-    /** 编号缺失或类型不匹配时的错误文案 (存在但类型不同时写明实际类型). */
+    /** 编号缺失或类型不匹配时的错误文案（存在但类型不同时写明实际类型）。 */
     async missingText(id, kind, lead = "") {
         const actual = await this.kindOfRef(id);
         return actual && actual !== kind
@@ -209,7 +209,7 @@ export class Store {
 
     // ---- 团队模板 ----
 
-    /** 团队视图的模板 (宿主 agent_teams 物化时指定); 无团队或模板已不在注册表时用默认模板. */
+    /** 团队视图的模板（宿主 agent_teams 物化时指定）；无团队或模板已不在注册表时用默认模板。 */
     async templateID() {
         return this.activeTemplate && registry().has(this.activeTemplate) ? this.activeTemplate : DEFAULT_TEMPLATE;
     }
@@ -217,7 +217,7 @@ export class Store {
         return await registry().slotRole(await this.templateID(), slot);
     }
 
-    // ---- 任务并发上限 (默认 12, 0 表示不限) ----
+    // ---- 任务并发上限（默认 12，0 表示不限）----
 
     async maxTaskConcurrency() {
         const row = await this._get(
@@ -239,7 +239,7 @@ export class Store {
         );
         return Number.parseInt(value, 10);
     }
-    /** 占用并发上限的运行中派发数; 常驻专家串行执行且不受上限约束, 其派发不计入. */
+    /** 占用并发上限的运行中派发数；常驻专家串行执行且不受上限约束，其派发不计入。 */
     async runningTaskCount() {
         return Number(
             (

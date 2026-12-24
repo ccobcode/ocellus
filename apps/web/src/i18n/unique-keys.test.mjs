@@ -1,5 +1,5 @@
-// 一个键只属于一份词条 (见 @docs/internals/i18n.md): base 与各领域的词条合成整张词表时后合的会盖掉先合的,
-// 所以同一种语言里, 同一个键不得出现在两份词条里. 界面文字不用分号: 两件事拆成两句或用逗号连起来.
+// 一个键只属于一份词条（见 @docs/internals/i18n.md）：base 与各领域的词条合成整张词表时后合的会盖掉先合的，
+// 所以同一种语言里，同一个键不得出现在两份词条里。界面文字不用分号：两件事拆成两句或用逗号连起来。
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -34,7 +34,7 @@ for (const locale of ["en", "zh-CN"]) {
 
 for (const locale of ["en", "zh-CN"]) {
     test(`no ${locale} text has a semicolon`, () => {
-        // 词条的行 (键行与续写的字符串行) 都以缩进加引号开头
+        // 词条的行（键行与续写的字符串行）都以缩进加引号开头
         const hits = dictionaries(locale).flatMap((rel) =>
             readFileSync(path.join(SRC, rel), "utf8")
                 .split("\n")

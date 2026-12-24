@@ -1,6 +1,6 @@
 /**
- * 时间线的运行态 (实时行, 结尾行, 过程组与排队的状态词): 两种界面语言都写这份英文 (见 @docs/internals/i18n.md), zh-CN 原样并入.
- * 数量照英文的单复数 (runCount 取 .one 与 .other), 时长写 formatSpan.
+ * 时间线的运行态（实时行，结尾行，过程组与排队的状态词）：两种界面语言都写这份英文（见 @docs/internals/i18n.md），zh-CN 原样并入。
+ * 数量照英文的单复数（runCount 取 .one 与 .other），时长写 formatSpan。
  */
 export const agentRunState = {
     "run.phase.waiting": "Waiting for sub-sessions",
@@ -45,7 +45,7 @@ export const agentRunState = {
     "run.sendHint": "Cut in ({send}) · Queued ({queue})",
 } as const;
 
-/** agent 领域 (会话, 时间线, 发送框, 报告, 用量) 的英文词条 (见 i18n/en.ts): 组装根 (app/messages.ts) 合进整张词表. */
+/** agent 领域（会话，时间线，发送框，报告，用量）的英文词条（见 i18n/en.ts）：组装根（app/messages.ts）合进整张词表。 */
 export const agentEn = {
     ...agentRunState,
 
@@ -508,7 +508,7 @@ export const agentEn = {
     "docker.images.search": "Search local images…",
     "docker.images.none": "Docker has no tagged local images",
 
-    // 工作空间, 概览与首页 (agent/workspace 与对应页面)
+    // 工作空间，概览与首页（agent/workspace 与对应页面）
     "workspace.noun": "workspace",
     "workspace.field.name.placeholder": "A short name shown in lists and tabs",
     "workspace.field.paths": "Working directories",
@@ -644,7 +644,7 @@ export const agentEn = {
     "input.source.retry": "Retry this round",
     "input.source.continue": "Continue task",
 
-    // agent 领域的报错: 宿主回的 key 按 errors.<key> 查 (见 lib/api.ts)
+    // agent 领域的报错：宿主回的 key 按 errors.<key> 查（见 lib/api.ts）
     "errors.automator.noTeam": "This Automator has no team templates",
     "errors.automator.notFound": "No such Automator",
     "errors.bugReport.invalid": "Invalid bug report",

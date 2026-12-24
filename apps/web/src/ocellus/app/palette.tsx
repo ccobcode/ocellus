@@ -8,7 +8,7 @@ import { definePaletteSource, type PaletteContext, type PaletteRow } from "@/win
 
 const LIMIT = 4;
 
-/** ⌘K 检索 Ocellus 自己的漏洞, 主机与资产: 在组织内只查本组织, 详情在组织工作台里打开; 根页面跨组织查. */
+/** ⌘K 检索 Ocellus 自己的漏洞，主机与资产：在组织内只查本组织，详情在组织工作台里打开；根页面跨组织查。 */
 function useRecordGroups(ctx: PaletteContext) {
     const t = useT();
     const scope = ctx.workspaceID;
@@ -52,7 +52,7 @@ function useRecordGroups(ctx: PaletteContext) {
     };
 }
 
-/** Ocellus 界面登记的命令面板来源, 在首次渲染前调用一次. */
+/** Ocellus 界面登记的命令面板来源，在首次渲染前调用一次。 */
 export function contributeOcellusPalette() {
     definePaletteSource("ocellus.records", { modes: ["all"], use: useRecordGroups });
 }

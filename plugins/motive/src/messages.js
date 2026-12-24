@@ -1,4 +1,4 @@
-// 会话正文与事件渲染 (planner 推送, 执行任务输入与催办, 整合输入); 内部使用内部 id, 发给会话时经 codes.js 转为短编号.
+// 会话正文与事件渲染（planner 推送、执行任务输入与催办、整合输入）；内部使用内部 id，发给会话时经 codes.js 转为短编号。
 import { oneLine, truncate } from "./tools/scope.js";
 import { PLANNER_TEXT_DEFAULTS, renderPlannerText } from "./planner-texts.js";
 import { registry, executes, slotOf } from "./templates.js";
@@ -16,13 +16,13 @@ const SUBMISSION_TOOLS = {
 };
 const submitHint = (dispatch) => `motive__${SUBMISSION_TOOLS[slotOf(dispatch.role)]}`;
 
-/** 渲染 planner 模板正文 (优先采用工作空间团队模板自定义文本, 否则用默认值). */
+/** 渲染 planner 模板正文（优先采用工作空间团队模板自定义文本，否则用默认值）。 */
 async function plannerText(store, kind, values) {
     const template = registry().templates.get(await store.templateID());
     return renderPlannerText(template?.plannerTexts?.[kind] ?? PLANNER_TEXT_DEFAULTS[kind], values);
 }
 const DISPATCH_BASIS = { max: 15, chars: 300 };
-/** 附带前 DISPATCH_BASIS.max 条依据知识库陈述 (其余仅列 ID), 避免执行会话逐条回查. */
+/** 附带前 DISPATCH_BASIS.max 条依据知识库陈述（其余仅列 ID），避免执行会话逐条回查。 */
 async function basisFields(store, ids) {
     return await Array.fromAsync(ids, async (id, index) => {
         const library = annotation("library", id);
@@ -32,7 +32,7 @@ async function basisFields(store, ids) {
     });
 }
 const HYPOTHESIS_BASIS = 5;
-/** 装配待验证假设摘要 (含状态, 推翻条件与前 HYPOTHESIS_BASIS 条有效依据, 供反驳时经 cites 引用). */
+/** 装配待验证假设摘要（含状态，推翻条件与前 HYPOTHESIS_BASIS 条有效依据，供反驳时经 cites 引用）。 */
 async function hypothesisFields(store, ids) {
     return await Array.fromAsync(ids, async (id) => {
         const hypothesis = annotation("hypothesis", id);
@@ -61,7 +61,7 @@ const LINE_CHARS = 160;
 const clipLine = (value, chars = LINE_CHARS) => truncate(oneLine(value), chars * 3);
 const activeResources = async (store) => (await store.resources()).filter(isValid);
 
-/** 生成事件游标块 (供新 planner 首轮或上下文压缩后按 motive__event_list 补读). */
+/** 生成事件游标块（供新 planner 首轮或上下文压缩后按 motive__event_list 补读）。 */
 async function cursorBlock(store) {
     const from = await store.eventCursor();
     const to = await store.eventHead();
@@ -129,7 +129,7 @@ export const retryPlannerText = async (store, planner) =>
     });
 
 const UUID_PATTERN = new RegExp(UUID, "gi");
-/** 构造派发任务输入: 附加来源, 依据, 待验证假设, 有效资源索引与派发正文快照. */
+/** 构造派发任务输入：附加来源，依据，待验证假设，有效资源索引与派发正文快照。 */
 export async function dispatchInput(
     store,
     dispatch,
@@ -178,10 +178,10 @@ export async function dispatchInput(
         body_markdown: dispatch.summary,
     });
 }
-/** 常驻会话任务输入 (携带 dispatch_id 区分归属). */
+/** 常驻会话任务输入（携带 dispatch_id 区分归属）。 */
 export const residentDispatchText = async (store, dispatch, lead = "") =>
     [lead, await dispatchInput(store, dispatch, { resident: true })].filter(Boolean).join("\n\n");
-/** 常驻会话上下文压缩后重发当前任务, 防止摘要丢失 dispatch_id. */
+/** 常驻会话上下文压缩后重发当前任务，防止摘要丢失 dispatch_id。 */
 export const residentCompactedText = async (store, dispatch) =>
     await dispatchInput(store, dispatch, {
         event: "task.compacted",
@@ -222,7 +222,7 @@ const compact = (event) =>
                 value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && !value.length),
         ),
     );
-/** 渲染 ```events JSON Lines 块 (围栏长度始终大于内容中最长反引号串, 见 @docs/runtime/plugin-protocol.md). */
+/** 渲染 ```events JSON Lines 块（围栏长度始终大于内容中最长反引号串，见 @docs/runtime/plugin-protocol.md）。 */
 export function eventsBlock(events) {
     const body = events.map((event) => JSON.stringify(event)).join("\n");
     const fence = "`".repeat(Math.max(2, ...Array.from(body.matchAll(/`+/g), (run) => run[0].length)) + 1);
@@ -263,7 +263,7 @@ const reportFields = (payload) => ({
     ],
 });
 
-/** 仅依据事件快照 payload 渲染事件对象 (纯函数, 零查库). */
+/** 仅依据事件快照 payload 渲染事件对象（纯函数，零查库）。 */
 export function decisionEvent(trigger) {
     const session = trigger.payload?.session_id;
     return compact({
@@ -418,7 +418,7 @@ function decisionEventBody({ triggerKind: kind, triggerNodeID: id, payload = {} 
                 superseded_by: payload.by ? [annotation("finding", payload.by)] : [],
             };
         case "resource.created":
-            // 资源事件省略明文凭证.
+            // 资源事件省略明文凭证。
             return {
                 title: payload.title || "New resource",
                 resource: annotation("resource", id),
@@ -482,7 +482,7 @@ const CONSOLIDATION_LIBRARY = 150;
 const CONSOLIDATION_OTHERS = 60;
 const CONSOLIDATION_TASKS = 80;
 
-/** 从图上预展开整合输入: 目标知识库, 同主机/资产关联知识库, 已查假设, 候选归并组与任务清单 (超出上限标明条数). */
+/** 从图上预展开整合输入：目标知识库，同主机/资产关联知识库，已查假设，候选归并组与任务清单（超出上限标明条数）。 */
 export async function consolidationPrompt(store, goalID) {
     const goal = await store.goalByID(goalID);
     const own = await store.goalLibrary(goalID);
@@ -581,7 +581,7 @@ export async function consolidationPrompt(store, goalID) {
         .join("\n\n");
 }
 
-/** 派给团队 writer 角色的草稿成稿输入: 附带 Ocellus 数字编号 (供 ocellus__finding_get / finding_update 直接调用) 与关联证据列表. */
+/** 派给团队 writer 角色的草稿成稿输入：附带 Ocellus 数字编号（供 ocellus__finding_get / finding_update 直接调用）与关联证据列表。 */
 export async function findingWritePrompt(store, finding) {
     const ocellusID = Number(finding.ocellusId ?? finding.detailRef?.id ?? 0) || null;
     const rawGoal = String(finding.goalId ?? finding.payload?.goal_id ?? "").trim();

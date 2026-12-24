@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/dialer"
 )
 
-// 选路按当前拓扑即时计算到达目标平面的点链 (见 @docs/internals/probe.md#网桥选路与后缀切片).
+// 选路按当前拓扑即时计算到达目标平面的点链（见 @docs/internals/probe.md#网桥选路与后缀切片）。
 
 const (
 	ModeDirect      = "direct"
@@ -21,14 +21,14 @@ const (
 	ModeUnreachable = "unreachable"
 )
 
-// Plan 表示资源或网络平面的确定性选路结果 (预览, 入队与领取共用).
-// 仅 Mode 为 bridge 时填充 BridgeID/BridgeName; Route 中代理口令已脱敏.
+// Plan 表示资源或网络平面的确定性选路结果（预览、入队与领取共用）。
+// 仅 Mode 为 bridge 时填充 BridgeID/BridgeName；Route 中代理口令已脱敏。
 type Plan struct {
 	Reachable  bool   `json:"reachable"`
 	Mode       string `json:"mode"`
 	BridgeID   *int64 `json:"bridge_id,omitempty"`
 	BridgeName string `json:"bridge_name,omitempty"`
-	// BridgeGeneration 记录选路时的网桥代次, 领取时比对以触发重算.
+	// BridgeGeneration 记录选路时的网桥代次，领取时比对以触发重算。
 	BridgeGeneration int64  `json:"bridge_generation,omitempty"`
 	TargetHostID     int64  `json:"target_host_id,omitempty"`
 	TargetHost       string `json:"target_host,omitempty"`
@@ -42,12 +42,12 @@ type Plan struct {
 	Route            []Hop  `json:"route"`
 	Summary          string `json:"summary"`
 	Reason           string `json:"reason,omitempty"`
-	// Candidates 列出未绑定 host_id 且不可达资源的同址主机, 供绑定消歧.
+	// Candidates 列出未绑定 host_id 且不可达资源的同址主机，供绑定消歧。
 	Candidates []RouteCandidate `json:"candidates,omitempty"`
 
-	// Raw 保存未脱敏点链, 仅限进程内领取装配跳板使用.
+	// Raw 保存未脱敏点链，仅限进程内领取装配跳板使用。
 	Raw []Hop `json:"-"`
-	// Lifted 为 true 表示点链首跳为非节点, 由系统抬升至编号最小的在线公网节点执行.
+	// Lifted 为 true 表示点链首跳为非节点，由系统抬升至编号最小的在线公网节点执行。
 	Lifted bool `json:"-"`
 }
 
@@ -85,12 +85,12 @@ type candidate struct {
 
 func (c candidate) matches(netID int64) bool { return Covers(RoutingCoverage(c.reach), netID) }
 
-// planResource 按三层确定性优先级为资源选路:
-//  1. 显式 bridgeID (校验作用域, 覆盖目标平面与就绪状态);
-//  2. 资源覆盖路由 res.Route (失败关闭);
-//  3. 按网络平面匹配: 公网走生效默认网桥或直连; 私网/局部平面依次匹配网桥, 驻场节点, SSH 立足点.
+// planResource 按三层确定性优先级为资源选路：
+//  1. 显式 bridgeID（校验作用域，覆盖目标平面与就绪状态）；
+//  2. 资源覆盖路由 res.Route（失败关闭）；
+//  3. 按网络平面匹配：公网走生效默认网桥或直连；私网/局部平面依次匹配网桥，驻场节点，SSH 立足点。
 //
-// 目标平面仅取 res.NetworkID, 缺失时返回不可达并附同址候选主机; 所有可达计划最终落至在线执行节点.
+// 目标平面仅取 res.NetworkID，缺失时返回不可达并附同址候选主机；所有可达计划最终落至在线执行节点。
 func planResource(f routeFacts, res ResourceInfo, bridgeID int64) (plan Plan, err error) {
 	tp := strings.ToLower(strings.TrimSpace(res.Kind))
 	if tp == "" || tp == "other" {
@@ -109,7 +109,7 @@ func planResource(f routeFacts, res ResourceInfo, bridgeID int64) (plan Plan, er
 		}
 		plan.Candidates = routeCandidates(found, g.nets)
 	}()
-	// 探针仅由节点执行: 无节点首跳的计划抬升至编号最小的在线公网节点.
+	// 探针仅由节点执行：无节点首跳的计划抬升至编号最小的在线公网节点。
 	defer func() {
 		if err == nil && plan.Reachable && plan.EntryNodeID == nil && !g.lift(&plan) {
 			plan = Plan{Mode: ModeUnreachable, Route: []Hop{}, TargetHostID: plan.TargetHostID, TargetHost: plan.TargetHost,
@@ -228,7 +228,7 @@ func (g *graph) anyNodeOnline() bool { return len(g.onlineNodes(0)) > 0 }
 
 func (g *graph) hasOnlinePublic() bool { return len(g.onlineNodes(PublicNetworkID)) > 0 }
 
-// lift 将无节点首跳的可达计划分配给编号最小的在线公网节点.
+// lift 将无节点首跳的可达计划分配给编号最小的在线公网节点。
 func (g *graph) lift(plan *Plan) bool {
 	pub := g.onlineNodes(PublicNetworkID)
 	if len(pub) == 0 {
@@ -260,7 +260,7 @@ func routeCandidates(hosts []HostInfo, nets map[int64]NetworkInfo) []RouteCandid
 	return out
 }
 
-// planNetwork 为测绘任务选择到达目标平面的路线: 优先以节点为首跳, 其次抬升至编号最小的在线公网节点.
+// planNetwork 为测绘任务选择到达目标平面的路线：优先以节点为首跳，其次抬升至编号最小的在线公网节点。
 func planNetwork(f routeFacts, org, networkID int64) (Plan, error) {
 	g, err := loadGraph(f, org)
 	if err != nil {
@@ -299,8 +299,8 @@ func routeReach(f routeFacts, g *graph, hops []Hop) ([]int64, error) {
 	return slices.DeleteFunc(reach, func(p int64) bool { _, ok := g.nets[p]; return !ok }), nil
 }
 
-// bridgeCandidates 加载组织及全局存活网桥并计算可达平面.
-// 若组织配置了默认网桥, 清除全局网桥的 IsDefault 标记以保证默认网桥失败关闭.
+// bridgeCandidates 加载组织及全局存活网桥并计算可达平面。
+// 若组织配置了默认网桥，清除全局网桥的 IsDefault 标记以保证默认网桥失败关闭。
 func bridgeCandidates(f routeFacts, g *graph, org int64) ([]candidate, error) {
 	list, err := f.bridges(org)
 	if err != nil {
@@ -448,7 +448,7 @@ func planToNetworkWithBridges(f routeFacts, g *graph, org int64, plan Plan, targ
 	return plan, nil
 }
 
-// maxFootholdDepth 限制 SSH 立足点递归搜索的最大平面深度.
+// maxFootholdDepth 限制 SSH 立足点递归搜索的最大平面深度。
 const maxFootholdDepth = 6
 
 type chain struct {
@@ -517,14 +517,14 @@ func problem(f routeFacts, g *graph, c chain) (string, error) {
 	return chainProblem(c.what(), c.hops, g.nodes, resources, g.usable(c.scope)), nil
 }
 
-// pathFinder 按平面优先序 (匹配网桥 -> 驻场节点 -> SSH 立足点) 递归搜索可达点链, 并以 path 防环与 memo 缓存中间平面结果.
+// pathFinder 按平面优先序（匹配网桥 -> 驻场节点 -> SSH 立足点）递归搜索可达点链，并以 path 防环与 memo 缓存中间平面结果。
 type pathFinder struct {
 	f          routeFacts
 	g          *graph
 	org        int64
 	bridges    []candidate
-	exclude    int64 // 排除的资源 ID (探测目标本身)
-	preferNode bool  // 优先以节点为首跳 (测绘任务)
+	exclude    int64 // 排除的资源 ID（探测目标本身）
+	preferNode bool  // 优先以节点为首跳（测绘任务）
 	why        string
 	err        error
 
@@ -532,7 +532,7 @@ type pathFinder struct {
 	path     []int64
 	memo     map[int64]route
 	none     map[int64]bool
-	detoured int // 因防环/深度限制跳过搜索的计数, 变动时不将平面记入 none
+	detoured int // 因防环/深度限制跳过搜索的计数，变动时不将平面记入 none
 }
 
 func newPathFinder(f routeFacts, g *graph, org, exclude int64) (*pathFinder, error) {
@@ -562,7 +562,7 @@ func (pf *pathFinder) problem(c chain) string {
 	return why
 }
 
-// footholds 懒加载组织内锚定主机接入 plane 且自身地址位于另一平面的有效 SSH 资源.
+// footholds 懒加载组织内锚定主机接入 plane 且自身地址位于另一平面的有效 SSH 资源。
 func (pf *pathFinder) footholds(plane int64) []ResourceInfo {
 	if pf.onPlane == nil {
 		pf.onPlane = map[int64][]ResourceInfo{}
@@ -603,7 +603,7 @@ func (pf *pathFinder) footholds(plane int64) []ResourceInfo {
 
 func (pf *pathFinder) entered(plane int64) bool { return slices.Contains(pf.path, plane) }
 
-// routesTo 按网桥, 驻场节点, 立足点的顺序惰性产出到达 plane 的候选路径 (未做就绪校验).
+// routesTo 按网桥，驻场节点，立足点的顺序惰性产出到达 plane 的候选路径（未做就绪校验）。
 func (pf *pathFinder) routesTo(plane int64) iter.Seq[route] {
 	return func(yield func(route) bool) {
 		pf.path = append(pf.path, plane)
@@ -655,7 +655,7 @@ func (pf *pathFinder) throughFoothold(f ResourceInfo) (route, bool) {
 	return route{label: sshRouteName(f, hop), hops: hops, planes: slices.Clone(pre.planes)}, true
 }
 
-// reachFoothold 解析到达立足点 f 自身地址的前缀路线; 配置了固定覆盖路由时仅校验该路由 (失败关闭).
+// reachFoothold 解析到达立足点 f 自身地址的前缀路线；配置了固定覆盖路由时仅校验该路由（失败关闭）。
 func (pf *pathFinder) reachFoothold(f ResourceInfo) (route, bool) {
 	if f.NetworkID <= 0 {
 		pf.note(fmt.Sprintf("the address space of foothold SSH resource #%d is unknown", f.ID))
@@ -681,7 +681,7 @@ func (pf *pathFinder) reachFoothold(f ResourceInfo) (route, bool) {
 	return route{hops: f.Route, planes: []int64{f.NetworkID}}, true
 }
 
-// prefix 计算到达 plane 的前缀路径 (公网遵循默认网桥失败关闭, 私网按 memo 复用并做防环与深度检查).
+// prefix 计算到达 plane 的前缀路径（公网遵循默认网桥失败关闭，私网按 memo 复用并做防环与深度检查）。
 func (pf *pathFinder) prefix(plane int64) (route, bool) {
 	if plane == PublicNetworkID {
 		for i := range pf.bridges {
@@ -778,7 +778,7 @@ func sshRouteName(f ResourceInfo, hop Hop) string {
 	return "via SSH " + host
 }
 
-// planFromChain 校验点链并构造执行计划: 节点首跳指定该节点执行, 其余入口留待 graph.lift 分配公网节点.
+// planFromChain 校验点链并构造执行计划：节点首跳指定该节点执行，其余入口留待 graph.lift 分配公网节点。
 func planFromChain(f routeFacts, g *graph, base Plan, c chain) (Plan, string, error) {
 	why, err := problem(f, g, c)
 	if err != nil || why != "" {

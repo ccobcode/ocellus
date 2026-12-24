@@ -30,7 +30,7 @@ func ruleEntry(id int64, op journal.Op, actor journal.Actor, detail map[string]a
 	return journal.Entry{Kind: journal.KindProbeRule, EntityID: journal.ID(id), Op: op, Actor: actor, Detail: detail}
 }
 
-// CreateRule 创建探针规则, 记录流水并失效编译缓存.
+// CreateRule 创建探针规则，记录流水并失效编译缓存。
 func (s *Service) CreateRule(ctx context.Context, actor journal.Actor, r Rule) (Rule, error) {
 	if err := normalizeRule(&r); err != nil {
 		return Rule{}, err
@@ -54,14 +54,14 @@ func (s *Service) CreateRule(ctx context.Context, actor journal.Actor, r Rule) (
 	return r, nil
 }
 
-// UpdateRule 按补丁更新探针规则并失效编译缓存 (无字段变化时空操作).
+// UpdateRule 按补丁更新探针规则并失效编译缓存（无字段变化时空操作）。
 func (s *Service) UpdateRule(ctx context.Context, actor journal.Actor, id int64, in RuleUpdate) (Rule, error) {
 	if id <= 0 {
 		return Rule{}, invalidf("invalid probe rule id")
 	}
 	var out Rule
 	changed := false
-	// 读取, 合并与写回在同一事务内对行加锁, 避免并发部分更新互相覆盖.
+	// 读取，合并与写回在同一事务内对行加锁，避免并发部分更新互相覆盖。
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		cur, err := scanRule(tx.QueryRowContext(ctx, `SELECT `+ruleCols+` FROM probe_rules WHERE id = $1 FOR UPDATE`, id).Scan)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -143,7 +143,7 @@ func jsonEqual(a, b json.RawMessage) bool {
 	return bytes.Equal(ra, rb)
 }
 
-// DeleteRule 物理删除探针规则并失效编译缓存.
+// DeleteRule 物理删除探针规则并失效编译缓存。
 func (s *Service) DeleteRule(ctx context.Context, actor journal.Actor, id int64) error {
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		var key, name string
@@ -180,7 +180,7 @@ func settingsEntry(orgID int64, op journal.Op, actor journal.Actor, detail map[s
 	return journal.Entry{OrganizationID: orgID, Kind: journal.KindProbeSettings, EntityID: strconv.FormatInt(orgID, 10), Op: op, Actor: actor, Detail: detail}
 }
 
-// SaveSettings 保存全局默认 (orgID=0) 或组织覆盖配置 (无变化时空操作), 仅影响后续自动触发与回填.
+// SaveSettings 保存全局默认（orgID=0）或组织覆盖配置（无变化时空操作），仅影响后续自动触发与回填。
 func (s *Service) SaveSettings(ctx context.Context, actor journal.Actor, orgID int64, raw SettingsInput) (Settings, error) {
 	if orgID < 0 {
 		return Settings{}, invalidf("organization_id must be >= 0")
@@ -253,7 +253,7 @@ func sortedKinds(kinds []string) []string {
 	return out
 }
 
-// ResetSettings 删除组织覆盖配置以继承全局默认 (无覆盖行时空操作).
+// ResetSettings 删除组织覆盖配置以继承全局默认（无覆盖行时空操作）。
 func (s *Service) ResetSettings(ctx context.Context, actor journal.Actor, orgID int64) (OrganizationSettingsView, error) {
 	if orgID <= 0 {
 		return OrganizationSettingsView{}, invalidf("organization_id must be positive")
@@ -291,7 +291,7 @@ func orgDeletionCounts(ctx context.Context, q interface {
 	return map[string]int64{"probe_settings": settings, "probes_cancelled": inFlight}, err
 }
 
-// OrganizationDeletingTx 在组织删除事务内删除组织探针配置覆盖并返回受影响计数 (probes 随组织外键级联删除).
+// OrganizationDeletingTx 在组织删除事务内删除组织探针配置覆盖并返回受影响计数（probes 随组织外键级联删除）。
 func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, orgID int64, _ journal.Actor) (map[string]int64, error) {
 	counts, err := orgDeletionCounts(ctx, tx, orgID)
 	if err != nil {
@@ -321,7 +321,7 @@ func (s *Service) GetOrganizationSettings(ctx context.Context, orgID int64) (Org
 	return s.store.GetOrganizationSettings(ctx, orgID)
 }
 
-// requireOrganization 在组织不存在时返回 404.
+// requireOrganization 在组织不存在时返回 404。
 func (s *Service) requireOrganization(ctx context.Context, orgID int64) error {
 	ok, err := s.orgs.Exists(ctx, orgID)
 	if err != nil {

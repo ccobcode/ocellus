@@ -1,4 +1,4 @@
-// Package workspace 管理工作空间目录, 执行环境缓存, 沙箱环境变量与执行环境覆盖.
+// Package workspace 管理工作空间目录，执行环境缓存，沙箱环境变量与执行环境覆盖。
 package workspace
 
 import (
@@ -26,25 +26,25 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// BridgeProvider 将宿主统一网桥注入工作空间 (容器侧经 bridge-relay, 宿主机 WebFetch 经 DialContext).
+// BridgeProvider 将宿主统一网桥注入工作空间（容器侧经 bridge-relay，宿主机 WebFetch 经 DialContext）。
 type BridgeProvider struct {
 	ServeConn   func(ctx context.Context, workspaceID int64, conn net.Conn)
 	Policy      func(ctx context.Context, workspaceID int64) sandbox.BridgePolicy
 	DialContext func(ctx context.Context, workspaceID int64, network, addr string) (net.Conn, error)
 }
 
-// Provider 按工作空间缓存目录句柄与沙箱实例 (满足 harness.Workspaces), 沙箱按需拉起并在闲置后停止.
+// Provider 按工作空间缓存目录句柄与沙箱实例（满足 harness.Workspaces），沙箱按需拉起并在闲置后停止。
 type Provider struct {
-	Root    string // 工作空间数据根目录 (workspaces/)
+	Root    string // 工作空间数据根目录（workspaces/）
 	Network bool
 	Bridge  *BridgeProvider
-	// Sandbox 读取工作空间当前执行模式, 镜像与 socket; workspaceID<=0 返回全局配置 (闲置清理用).
+	// Sandbox 读取工作空间当前执行模式，镜像与 socket；workspaceID<=0 返回全局配置（闲置清理用）。
 	Sandbox   func(workspaceID int64) (mode sandbox.Mode, image, socket string)
 	Overrides EnvironmentOverrides
 	Env       SandboxEnv
 	External  ExternalDirs
-	ReadOnly  []string // 只读原位挂载进沙箱容器的宿主机目录 (全局与插件 Skill)
-	// Seed 在工作空间数据目录首次创建时调用; 调用方可能持锁或处于插件回调中, 禁止同步等待 Provider 或插件.
+	ReadOnly  []string // 只读原位挂载进沙箱容器的宿主机目录（全局与插件 Skill）
+	// Seed 在工作空间数据目录首次创建时调用；调用方可能持锁或处于插件回调中，禁止同步等待 Provider 或插件。
 	Seed    func(workspaceID int64, dir string)
 	Changed func(workspaceID int64) // 文件写入或命令结束/静默时通知变更流与 git 状态缓存
 
@@ -52,7 +52,7 @@ type Provider struct {
 	cache   map[int64]*handle
 	boxes   map[int64]*sandbox.Box // 与闲置检查共享沙箱实例
 	opening map[int64]*opening     // 同工作空间并发 Open 去重
-	rebuilt map[int64]int          // 重建代数, 防止并发 Rebuild 期间的旧 Open 写入缓存
+	rebuilt map[int64]int          // 重建代数，防止并发 Rebuild 期间的旧 Open 写入缓存
 }
 
 type handle struct {
@@ -62,7 +62,7 @@ type handle struct {
 	ocellus     *fsx.Root
 	box         *sandbox.Box
 	files       fsx.FS
-	ocellusDir  string // 未解引用的数据目录路径, 与沙箱挂载路径一致
+	ocellusDir  string // 未解引用的数据目录路径，与沙箱挂载路径一致
 }
 
 func (w *handle) Root() *fsx.Root    { return w.root }
@@ -102,7 +102,7 @@ func (p *Provider) OcellusDir(workspaceID int64) string {
 	return filepath.Join(p.Root, fmt.Sprintf("%d", workspaceID))
 }
 
-// OcellusPath 计算工作空间数据目录相对路径在会话侧的绝对路径 (不打开工作空间也不建目录).
+// OcellusPath 计算工作空间数据目录相对路径在会话侧的绝对路径（不打开工作空间也不建目录）。
 func (p *Provider) OcellusPath(workspaceID int64, rel string) string {
 	return sessionPath(p.UsesSandbox(workspaceID), p.OcellusDir(workspaceID), rel)
 }
@@ -111,7 +111,7 @@ func (p *Provider) ManagedDir(workspaceID int64) string {
 	return filepath.Join(p.OcellusDir(workspaceID), layout.Files)
 }
 
-// IDs 返回 Root 下正整数命名的工作空间目录 ID.
+// IDs 返回 Root 下正整数命名的工作空间目录 ID。
 func (p *Provider) IDs() ([]int64, error) {
 	entries, err := os.ReadDir(p.Root)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -132,13 +132,13 @@ func (p *Provider) IDs() ([]int64, error) {
 	return out, nil
 }
 
-// EnsureDir 初始化工作空间数据目录并在首次创建时触发 Seed (不启动沙箱).
+// EnsureDir 初始化工作空间数据目录并在首次创建时触发 Seed（不启动沙箱）。
 func (p *Provider) EnsureDir(workspaceID int64) error {
 	_, err := p.ensureDir(workspaceID)
 	return err
 }
 
-// ensureDir 初始化工作空间数据目录与检查点目录 (供沙箱只读挂载), 自选工作目录缺失时报错.
+// ensureDir 初始化工作空间数据目录与检查点目录（供沙箱只读挂载），自选工作目录缺失时报错。
 func (p *Provider) ensureDir(workspaceID int64) (string, error) {
 	ocellusDir, dir := p.OcellusDir(workspaceID), p.Dir(workspaceID)
 	_, external := p.External.Get(workspaceID)
@@ -172,13 +172,13 @@ func (p *Provider) UsesSandbox(workspaceID int64) bool {
 	return mode == sandbox.ModeDocker
 }
 
-// instance 基于 Root 短哈希生成实例标识, 隔离共用同一 Docker 的多 Ocellus 容器.
+// instance 基于 Root 短哈希生成实例标识，隔离共用同一 Docker 的多 Ocellus 容器。
 func (p *Provider) instance() string {
 	sum := sha256.Sum256([]byte(p.Root))
 	return hex.EncodeToString(sum[:4])
 }
 
-// box 持 p.mu 懒构造沙箱句柄 (不拉起容器, 供清理与回收复用).
+// box 持 p.mu 懒构造沙箱句柄（不拉起容器，供清理与回收复用）。
 func (p *Provider) box(workspaceID int64) (*sandbox.Box, error) {
 	if b, ok := p.boxes[workspaceID]; ok {
 		return b, nil
@@ -219,7 +219,7 @@ func (p *Provider) box(workspaceID int64) (*sandbox.Box, error) {
 	return b, nil
 }
 
-// Environment 生成会话上下文的执行环境说明 (仅列环境变量名以保护凭据值).
+// Environment 生成会话上下文的执行环境说明（仅列环境变量名以保护凭据值）。
 func (p *Provider) Environment(workspaceID int64) string {
 	mode, image, _ := p.sandboxCfg(workspaceID)
 	lines := environmentLines(mode, image, p.Paths(workspaceID), p.OcellusDir(workspaceID))
@@ -229,8 +229,8 @@ func (p *Provider) Environment(workspaceID int64) string {
 	return strings.Join(lines, "\n")
 }
 
-// WorkspaceNote 拼接项目 AGENTS.md 与工作空间须知作为会话上下文正文; 外部目录沿用 Claude Code 语义自 Git 根逐层读取,
-// 托管目录只读其自身 (运行时目录可能位于宿主仓库之内, 不得带入宿主仓库的 AGENTS.md).
+// WorkspaceNote 拼接项目 AGENTS.md 与工作空间须知作为会话上下文正文；外部目录沿用 Claude Code 语义自 Git 根逐层读取，
+// 托管目录只读其自身（运行时目录可能位于宿主仓库之内，不得带入宿主仓库的 AGENTS.md）。
 func (p *Provider) WorkspaceNote(workspaceID int64) string {
 	paths, bounded := p.External.Paths(workspaceID), false
 	if len(paths) == 0 {
@@ -288,10 +288,10 @@ type opening struct {
 
 var ensureLimit = 15 * time.Minute
 
-// ensureBox 为测试可替换的沙箱准备入口.
+// ensureBox 为测试可替换的沙箱准备入口。
 var ensureBox = func(ctx context.Context, _ int64, b *sandbox.Box) error { return b.Ensure(ctx) }
 
-// Open 并发去重打开工作空间与沙箱 (在锁外准备沙箱, 独立于首个调用方取消, 超时 ensureLimit).
+// Open 并发去重打开工作空间与沙箱（在锁外准备沙箱，独立于首个调用方取消，超时 ensureLimit）。
 func (p *Provider) Open(ctx context.Context, workspaceID int64) (Workspace, error) {
 	p.mu.Lock()
 	if w, ok := p.cache[workspaceID]; ok {
@@ -357,7 +357,7 @@ func (p *Provider) open(ctx context.Context, workspaceID int64, op *opening, box
 	close(op.done)
 }
 
-// Files 返回控制台文件区使用的 fsx.FS; create 为假且目录缺失时返回不存在错误, 为真时按需初始化.
+// Files 返回控制台文件区使用的 fsx.FS；create 为假且目录缺失时返回不存在错误，为真时按需初始化。
 func (p *Provider) Files(_ context.Context, workspaceID int64, create bool) (fsx.FS, error) {
 	dir := p.Dir(workspaceID)
 	if create {
@@ -379,7 +379,7 @@ func (p *Provider) Files(_ context.Context, workspaceID int64, create bool) (fsx
 	return p.reporting(workspaceID, files(root, box)), nil
 }
 
-// FilesChanged 通知变更流与 git 缓存 (用于检查点还原, git 写操作等绕过 fsx 的改动).
+// FilesChanged 通知变更流与 git 缓存（用于检查点还原，git 写操作等绕过 fsx 的改动）。
 func (p *Provider) FilesChanged(workspaceID int64) {
 	if p.Changed != nil {
 		p.Changed(workspaceID)
@@ -402,14 +402,14 @@ func (p *Provider) OcellusRoot(_ context.Context, workspaceID int64, create bool
 	return fsx.New(p.OcellusDir(workspaceID))
 }
 
-// Box 返回工作空间执行环境句柄 (仅构造不拉起容器).
+// Box 返回工作空间执行环境句柄（仅构造不拉起容器）。
 func (p *Provider) Box(workspaceID int64) (*sandbox.Box, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.box(workspaceID)
 }
 
-// Reap 回收沙箱内携带 mark 的进程 (仅构造句柄不拉起容器).
+// Reap 回收沙箱内携带 mark 的进程（仅构造句柄不拉起容器）。
 func (p *Provider) Reap(ctx context.Context, workspaceID int64, mark string) error {
 	p.mu.Lock()
 	box, err := p.box(workspaceID)
@@ -420,7 +420,7 @@ func (p *Provider) Reap(ctx context.Context, workspaceID int64, mark string) err
 	return box.Reap(ctx, mark)
 }
 
-// Remove 销毁沙箱容器并将工作空间数据目录 (Root/<id>) 交给 discard, 保留用户自选工作目录.
+// Remove 销毁沙箱容器并将工作空间数据目录（Root/<id>）交给 discard，保留用户自选工作目录。
 func (p *Provider) Remove(ctx context.Context, workspaceID int64, discard func(path string) error) error {
 	firstErr := p.Rebuild(ctx, workspaceID)
 	if err := discard(p.OcellusDir(workspaceID)); err != nil && firstErr == nil {
@@ -429,7 +429,7 @@ func (p *Provider) Remove(ctx context.Context, workspaceID int64, discard func(p
 	return firstErr
 }
 
-// Rebuild 清除缓存并销毁沙箱容器 (保留工作空间文件, 不预先拉起容器), 下次使用时按最新配置重建.
+// Rebuild 清除缓存并销毁沙箱容器（保留工作空间文件，不预先拉起容器），下次使用时按最新配置重建。
 func (p *Provider) Rebuild(ctx context.Context, workspaceID int64) error {
 	p.mu.Lock()
 	box, firstErr := p.box(workspaceID)
@@ -448,7 +448,7 @@ func (p *Provider) Rebuild(ctx context.Context, workspaceID int64) error {
 
 const idleCheckEvery = time.Minute
 
-// StopIdle 按动态间隔巡检并停止本实例闲置的沙箱容器 (按标签覆盖所有运行中的工作空间容器); 无法列容器时仅首次记日志.
+// StopIdle 按动态间隔巡检并停止本实例闲置的沙箱容器（按标签覆盖所有运行中的工作空间容器）；无法列容器时仅首次记日志。
 func (p *Provider) StopIdle(ctx context.Context, idle func() time.Duration) {
 	failing := false
 	for {

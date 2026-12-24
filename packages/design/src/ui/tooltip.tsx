@@ -17,7 +17,7 @@ function TooltipTrigger({ onFocus, ...props }: React.ComponentProps<typeof Toolt
             data-slot="tooltip-trigger"
             onFocus={(e) => {
                 onFocus?.(e);
-                // 浮层关闭把焦点还给触发钮时不弹提示, 否则提示会一直挂到失焦
+                // 浮层关闭把焦点还给触发钮时不弹提示，否则提示会一直挂到失焦
                 if (returningFocus()) e.preventDefault();
             }}
             {...props}

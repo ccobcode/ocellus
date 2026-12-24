@@ -5,10 +5,10 @@ import (
 	"io/fs"
 )
 
-// ErrChanged 表示跨步改写期间目标文件已被修改 (见 remote.Root.Rewrite).
+// ErrChanged 表示跨步改写期间目标文件已被修改（见 remote.Root.Rewrite）。
 var ErrChanged = errors.New("the file changed while it was being rewritten")
 
-// 宿主机与沙箱容器间按错误类别编解码, 还原后保留 errors.Is 语义.
+// 宿主机与沙箱容器间按错误类别编解码，还原后保留 errors.Is 语义。
 var kinds = []struct {
 	kind string
 	err  error
@@ -29,7 +29,7 @@ func KindOf(err error) string {
 	return ""
 }
 
-// ErrorOf 按类别与原文还原错误, 保留 errors.Is 与 ErrInvalid 的词表键.
+// ErrorOf 按类别与原文还原错误，保留 errors.Is 与 ErrInvalid 的词表键。
 func ErrorOf(kind, msg string) error {
 	if kind == "invalid" {
 		return &invalidError{msg}

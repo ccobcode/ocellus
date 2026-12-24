@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// 镜像列表走沙箱同一个 Engine API (协商到 Engine 的版本), 只列有标签的, 去重排序; socket 不在时报错.
+// 镜像列表走沙箱同一个 Engine API（协商到 Engine 的版本），只列有标签的，去重排序；socket 不在时报错。
 func TestDockerImages(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1.43/images/json", func(w http.ResponseWriter, _ *http.Request) {
@@ -28,10 +28,10 @@ func TestDockerImages(t *testing.T) {
 	}
 }
 
-// 本地没有的镜像照 Docker 的规则拉取: 短名补全 docker.io/library 与 latest, 按 digest 钉住的拉那个 digest; 拉取流里的错误报出来.
+// 本地没有的镜像照 Docker 的规则拉取：短名补全 docker.io/library 与 latest，按 digest 钉住的拉那个 digest；拉取流里的错误报出来。
 func TestDockerPullsMissingImagesByNormalizedReference(t *testing.T) {
 	const digest = "sha256:4bcff63911fcb4448bd4fdacec207030997caf25e9bea4045fa6c8c44de311d1"
-	// 镜像名 → 该发出的拉取 (fromImage 与 tag)
+	// 镜像名 → 该发出的拉取（fromImage 与 tag）
 	cases := map[string]string{
 		"alpine":                 "docker.io/library/alpine latest",
 		"alpine@" + digest:       "docker.io/library/alpine " + digest,

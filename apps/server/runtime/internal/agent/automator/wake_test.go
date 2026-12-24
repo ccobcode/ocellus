@@ -9,8 +9,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/automator"
 )
 
-// 插件路由请求唤醒: 开着的开关排一个 wake 事件 (先持久化, 带 id), 投给订阅了唤醒的规则; 关着, 还没有开关, 都忽略;
-// 别的工作空间的开关不受影响; 没有这个 Automator 报 ErrNotFound.
+// 插件路由请求唤醒：开着的开关排一个 wake 事件（先持久化，带 id），投给订阅了唤醒的规则；关着，还没有开关，都忽略；
+// 别的工作空间的开关不受影响；没有这个 Automator 报 ErrNotFound。
 func TestWakeQueuesAnEventForAnEnabledSwitchOnly(t *testing.T) {
 	st, db, ctx := setup(t), rawDB(t), context.Background()
 	type woke struct {

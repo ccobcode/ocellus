@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// Automator 的 hook 只作用于它开关名下的会话: 会话与归属在同一个事务里落库, 首轮的 hook 就看得到归属; 用户直接开的会话不受它管.
+// Automator 的 hook 只作用于它开关名下的会话：会话与归属在同一个事务里落库，首轮的 hook 就看得到归属；用户直接开的会话不受它管。
 func TestAnAutomatorsHooksGovernOnlyTheSessionsOfItsSwitches(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var blocked atomic.Int32
@@ -54,8 +54,8 @@ func TestAnAutomatorsHooksGovernOnlyTheSessionsOfItsSwitches(t *testing.T) {
 	}
 }
 
-// 一个会话属于哪个开关只看归属记录和它的顶层会话: 子会话随顶层会话, 标签是顶层会话的; 不属于 Automator 的会话没有归属;
-// 顶层会话的行删了 (先 stop 再硬删) 归属仍在, 还认得 —— 归属记录归 Automator, 会话表归 Harness, Automator 经 Harness API 取顶层会话.
+// 一个会话属于哪个开关只看归属记录和它的顶层会话：子会话随顶层会话，标签是顶层会话的；不属于 Automator 的会话没有归属；
+// 顶层会话的行删了（先 stop 再硬删）归属仍在，还认得 —— 归属记录归 Automator，会话表归 Harness，Automator 经 Harness API 取顶层会话。
 func TestASessionBelongsToTheSwitchOfItsRootEvenAfterTheSessionRowIsDeleted(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	h, eng := start(t, st, probe{name: "probe", rules: []automator.Rule{{Name: "on", On: automator.OnWake(), Do: actions()}}})
@@ -95,7 +95,7 @@ func TestASessionBelongsToTheSwitchOfItsRootEvenAfterTheSessionRowIsDeleted(t *t
 	}
 }
 
-// start_session 可以要会话置顶: 置顶随归属记下, 子会话随顶层会话, 没声明的不置顶; 同一标签已经建过时整个动作跳过, 置顶也不改.
+// start_session 可以要会话置顶：置顶随归属记下，子会话随顶层会话，没声明的不置顶；同一标签已经建过时整个动作跳过，置顶也不改。
 func TestAStartedSessionCarriesItsPinnedFlag(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	planner := automator.Action{Type: automator.ActionStartSession, Label: "planner", Role: "pin:worker", Title: "计划", Pinned: new(true)}
@@ -130,7 +130,7 @@ func TestAStartedSessionCarriesItsPinnedFlag(t *testing.T) {
 		if owners, err := eng.Owners(ctx, []int64{top, task}); err != nil || !owners[top].Pinned || owners[task].Pinned {
 			t.Fatalf("%s: 按顶层会话批量查: %+v %v", when, owners, err)
 		}
-		// 会话列表的 pinned 过滤: 只圈出置顶的顶层会话, 按工作空间; 别的工作空间是空列表 (不是不限)
+		// 会话列表的 pinned 过滤：只圈出置顶的顶层会话，按工作空间；别的工作空间是空列表（不是不限）
 		for ws, want := range map[int64][]int64{7: {top}, 0: {top}, 8: {}} {
 			if ids, err := eng.PinnedSessions(ctx, ws); err != nil || ids == nil || !slices.Equal(ids, want) {
 				t.Fatalf("%s: 工作空间 %d 置顶的会话 %v %v, 想要 %v", when, ws, ids, err, want)
@@ -261,7 +261,7 @@ func TestNotifySessionAndSessionInteractiveEvents(t *testing.T) {
 	}
 }
 
-// renamePlugin: Automator 的 id 固定为 flow, 展示名可变; 开关打开时建一个会话, 一条 Stop 规则计数, 一个拦截含 "blocked" 的输入的 hook.
+// renamePlugin: Automator 的 id 固定为 flow，展示名可变；开关打开时建一个会话，一条 Stop 规则计数，一个拦截含 "blocked" 的输入的 hook。
 type renamePlugin struct {
 	display string
 	stops   *atomic.Int32
@@ -292,7 +292,7 @@ func (p renamePlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 改名 (id 不变) 不改变归属: 开关名下的会话仍受这个 Automator 的 hook 与规则管控, 重启矫正也不把它们当成"Automator 已不存在".
+// 改名（id 不变）不改变归属：开关名下的会话仍受这个 Automator 的 hook 与规则管控，重启矫正也不把它们当成"Automator 已不存在"。
 func TestRenamingAnAutomatorKeepsItsSessionsGoverned(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var stops, blocked atomic.Int32

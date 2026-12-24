@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Subject 为单条资产/观测的规则求值快照, 首次求值时延迟计算并缓存小写文本与哈希.
+// Subject 为单条资产/观测的规则求值快照，首次求值时延迟计算并缓存小写文本与哈希。
 type Subject struct {
 	Kind               string
 	NetworkID          int64
@@ -339,7 +339,7 @@ func evalPred(e *PredExpr, s *Subject) bool {
 	return false
 }
 
-// matchText 按比较符匹配已转小写的文本 (OpNot 亦以包含语义求基础命中, 由调用方取反).
+// matchText 按比较符匹配已转小写的文本（OpNot 亦以包含语义求基础命中，由调用方取反）。
 func matchText(s, pat string, op Op) bool {
 	if s == "" {
 		return false
@@ -354,7 +354,7 @@ func matchText(s, pat string, op Op) bool {
 	}
 }
 
-// matchGlob 实现线性时间 * / ? 通配符匹配 (入参须已小写).
+// matchGlob 实现线性时间 * / ? 通配符匹配（入参须已小写）。
 func matchGlob(s, p string) bool {
 	sr, pr := []rune(s), []rune(p)
 	si, pi, starIdx, matchIdx := 0, 0, -1, 0
@@ -434,7 +434,7 @@ func (b *bucket) eval(s *Subject, matched *[]compiledRule) {
 	run(b.general)
 }
 
-// pinnedPorts 提取表达式必需的有限端口集合; 无端口收窄时返回 false.
+// pinnedPorts 提取表达式必需的有限端口集合；无端口收窄时返回 false。
 func pinnedPorts(expr Expr) ([]int, bool) {
 	switch e := expr.(type) {
 	case *AndExpr:
@@ -480,7 +480,7 @@ func pinnedPorts(expr Expr) ([]int, bool) {
 	return nil, false
 }
 
-// requiresHTTP 报告表达式在无 HTTP 信号时是否恒为假.
+// requiresHTTP 报告表达式在无 HTTP 信号时是否恒为假。
 func requiresHTTP(expr Expr) bool {
 	switch e := expr.(type) {
 	case *AndExpr:
@@ -493,7 +493,7 @@ func requiresHTTP(expr Expr) bool {
 	return false
 }
 
-// requiresTLS 报告表达式在无 TLS/证书信号时是否恒为假.
+// requiresTLS 报告表达式在无 TLS/证书信号时是否恒为假。
 func requiresTLS(expr Expr) bool {
 	switch e := expr.(type) {
 	case *AndExpr:
@@ -521,7 +521,7 @@ func refsServiceApp(expr Expr) bool {
 	return false
 }
 
-// Set 为两阶段分桶指纹匹配器 (并发只读安全): 阶段一命中合入 Technologies 后再求值阶段二.
+// Set 为两阶段分桶指纹匹配器（并发只读安全）：阶段一命中合入 Technologies 后再求值阶段二。
 type Set struct {
 	rev    string
 	count  int
@@ -529,7 +529,7 @@ type Set struct {
 	stage2 bucket
 }
 
-// CompileSet 编译规则集, 跳过语法无效的单条规则.
+// CompileSet 编译规则集，跳过语法无效的单条规则。
 func CompileSet(rules []Rule) *Set {
 	s := &Set{
 		rev:    Revision(rules),
@@ -569,7 +569,7 @@ func (s *Set) Len() int {
 	return s.count
 }
 
-// Match 执行两阶段求值, 原地追加命中至 sub.Technologies 并按规则顺序返回命中名.
+// Match 执行两阶段求值，原地追加命中至 sub.Technologies 并按规则顺序返回命中名。
 func (s *Set) Match(sub *Subject) []string {
 	if s == nil || s.count == 0 || sub == nil {
 		return nil

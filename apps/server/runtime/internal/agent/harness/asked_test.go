@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// askedModel: worker 按步数走脚本, helper 一直跑到这一轮被取消, 别的 Role 回一句话.
+// askedModel: worker 按步数走脚本，helper 一直跑到这一轮被取消，别的 Role 回一句话。
 type askedModel struct {
 	fakeTarget
 	worker func(step int) loop.Reply
@@ -31,8 +31,8 @@ func (m askedModel) Stream(ctx context.Context, req loop.Request, _ func(loop.Ev
 	return text("ok"), nil
 }
 
-// 父会话问的这一轮 (SendMessage 来的输入进了这一轮) 记在这一轮的输入里, 不在内存里: 子会话这一轮挂起时重启, 续跑结束时它还没停
-// (派生的 helper 还在跑), 回复照样交回父会话.
+// 父会话问的这一轮（SendMessage 来的输入进了这一轮）记在这一轮的输入里，不在内存里：子会话这一轮挂起时重启，续跑结束时它还没停
+// （派生的 helper 还在跑），回复照样交回父会话。
 func TestAnAskedRoundRepliesToTheParentAfterARestart(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, openDB(t))

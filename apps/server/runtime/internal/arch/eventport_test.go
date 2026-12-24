@@ -10,9 +10,9 @@ import (
 	"testing"
 )
 
-// 领域事件的端口 (@docs/architecture.md): 领域事件的接口与内核自己的事件 (如工作空间删除), 用到事件的一方只依赖这个端口.
-// 守卫: 基础设施不依赖 Agent (见 TestLayering 的 R5), 事件端口 (internal/event) 不依赖任何内部包; Agent 模块 (含装配根) 对基础设施的依赖
-// 由 agentViolations 的规则表管.
+// 领域事件的端口（@docs/architecture.md）：领域事件的接口与内核自己的事件（如工作空间删除），用到事件的一方只依赖这个端口。
+// 守卫：基础设施不依赖 Agent（见 TestLayering 的 R5），事件端口（internal/event）不依赖任何内部包；Agent 模块（含装配根）对基础设施的依赖
+// 由 agentViolations 的规则表管。
 
 func TestEventPortDependsOnNoInternalPackage(t *testing.T) {
 	mod := modulePath(t)
@@ -36,10 +36,10 @@ func TestEventPortDependsOnNoInternalPackage(t *testing.T) {
 var createTableRe = regexp.MustCompile(`(?im)^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)`)
 var renameTableRe = regexp.MustCompile(`(?im)^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?\s+RENAME\s+TO\s+"?([a-z_][a-z0-9_]*)`)
 
-// dropTableRe 找 DROP TABLE 语句里的表名列表 (到分号为止, 可以一次删几张).
+// dropTableRe 找 DROP TABLE 语句里的表名列表（到分号为止，可以一次删几张）。
 var dropTableRe = regexp.MustCompile(`(?im)^\s*DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([^;]+)`)
 
-// droppedTables 拆出一条 DROP TABLE 的表名: 逗号分开, 去掉 schema, 引号与末尾的 CASCADE/RESTRICT.
+// droppedTables 拆出一条 DROP TABLE 的表名：逗号分开、去掉 schema、引号与末尾的 CASCADE/RESTRICT。
 func droppedTables(list string) []string {
 	var out []string
 	for _, name := range strings.Split(list, ",") {
@@ -49,7 +49,7 @@ func droppedTables(list string) []string {
 	return out
 }
 
-// upSection 取迁移里 "+goose Down" 之前的部分: Down 是把 Up 倒回去, 算进去会把改名又改回旧名字.
+// upSection 取迁移里 "+goose Down" 之前的部分：Down 是把 Up 倒回去，算进去会把改名又改回旧名字。
 func upSection(sql string) string {
 	if i := strings.Index(sql, "-- +goose Down"); i >= 0 {
 		return sql[:i]
@@ -57,7 +57,7 @@ func upSection(sql string) string {
 	return sql
 }
 
-// tablesAfter 按迁移里语句的先后读出现存的表名: CREATE TABLE 加进来, ALTER TABLE ... RENAME TO 换名字, DROP TABLE 去掉.
+// tablesAfter 按迁移里语句的先后读出现存的表名：CREATE TABLE 加进来，ALTER TABLE ... RENAME TO 换名字，DROP TABLE 去掉。
 func tablesAfter(sql string, out map[string]bool) {
 	up := upSection(sql)
 	type step struct {
@@ -87,7 +87,7 @@ func tablesAfter(sql string, out map[string]bool) {
 	}
 }
 
-// migrationTables 读一个目录下的迁移 (*.sql) 走完之后现存的表名.
+// migrationTables 读一个目录下的迁移（*.sql）走完之后现存的表名。
 func migrationTables(t *testing.T, dir string) map[string]bool {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(dir, "*.sql"))
@@ -105,7 +105,7 @@ func migrationTables(t *testing.T, dir string) map[string]bool {
 	return out
 }
 
-// scanGoFile 解析单个文件 (scanGo 的单文件版, 复用同一套解析).
+// scanGoFile 解析单个文件（scanGo 的单文件版，复用同一套解析）。
 func scanGoFile(t *testing.T, dir, file string, visit func(name string, f *ast.File)) {
 	t.Helper()
 	found := false

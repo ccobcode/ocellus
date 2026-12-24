@@ -46,7 +46,7 @@ type Ref struct {
 }
 
 type Assets interface {
-	// ResolveRefTx 在调用方事务内解析受影响目标并按需准入组织或补录观测; 被排除或不可入时在 Ref.Skipped 返回原因.
+	// ResolveRefTx 在调用方事务内解析受影响目标并按需准入组织或补录观测；被排除或不可入时在 Ref.Skipped 返回原因。
 	ResolveRefTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, org int64, ref string) (Ref, error)
 }
 
@@ -73,7 +73,7 @@ func NewService(db *sql.DB, w *journal.Writer, deps Deps) *Service {
 	return &Service{store: newStore(db), w: w, deps: deps}
 }
 
-// 状态流转权限表: bySession 允许会话与操作员流转, byOperator 仅允许操作员流转, 缺省组合为非法流转 (409).
+// 状态流转权限表：bySession 允许会话与操作员流转，byOperator 仅允许操作员流转，缺省组合为非法流转（409）。
 const (
 	bySession = iota + 1
 	byOperator
@@ -105,7 +105,7 @@ func checkTransition(from, to string, actor journal.Actor) error {
 		Msg: fmt.Sprintf("a finding cannot move from %s to %s", from, to)}
 }
 
-// NewInput 为漏洞创建参数: 操作员可指定 draft/confirmed (默认 confirmed), 会话固定为 draft.
+// NewInput 为漏洞创建参数：操作员可指定 draft/confirmed（默认 confirmed），会话固定为 draft。
 type NewInput struct {
 	OrganizationID   int64    `json:"organization_id"`
 	Title            string   `json:"title"`
@@ -190,7 +190,7 @@ func (s *Service) resolveRefs(ctx context.Context, tx *journal.Tx, actor journal
 	return assets, hosts, skipped, nil
 }
 
-// Create 在单事务内解析受影响目标并创建漏洞 (被排除或不可入的目标记入 Skipped).
+// Create 在单事务内解析受影响目标并创建漏洞（被排除或不可入的目标记入 Skipped）。
 func (s *Service) Create(ctx context.Context, actor journal.Actor, scope int64, in NewInput) (Result, error) {
 	org := in.OrganizationID
 	if scope > 0 {
@@ -306,7 +306,7 @@ func sameSet(a, b []int64) bool {
 	return slices.Equal(x, y)
 }
 
-// Update 按补丁更新漏洞 (无变更时空操作); 状态变化按流转表校验并记 status_changed, 否则记 updated.
+// Update 按补丁更新漏洞（无变更时空操作）；状态变化按流转表校验并记 status_changed，否则记 updated。
 func (s *Service) Update(ctx context.Context, actor journal.Actor, scope, id int64, p Patch) (Finding, []Skip, error) {
 	var sev, cat, status string
 	var err error
@@ -422,7 +422,7 @@ func (s *Service) Update(ctx context.Context, actor journal.Actor, scope, id int
 	return out, skipped, nil
 }
 
-// Delete 软删漏洞并在流水中附带删除前状态.
+// Delete 软删漏洞并在流水中附带删除前状态。
 func (s *Service) Delete(ctx context.Context, actor journal.Actor, scope, id int64) error {
 	return s.w.InTx(ctx, func(tx *journal.Tx) error {
 		cur, err := s.lockRow(ctx, tx, scope, id)
@@ -476,7 +476,7 @@ func rewrite(ids []int64, mapping map[int64]int64) ([]int64, []int64) {
 	return out, hit
 }
 
-// RewriteAssetRefsTx 在资产删除或归并事务内按 mapping 改写存活漏洞的 asset_ids (映射为 0 表示移除).
+// RewriteAssetRefsTx 在资产删除或归并事务内按 mapping 改写存活漏洞的 asset_ids（映射为 0 表示移除）。
 func (s *Service) RewriteAssetRefsTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, mapping map[int64]int64) error {
 	if len(mapping) == 0 {
 		return nil
@@ -513,7 +513,7 @@ func (s *Service) RewriteAssetRefsTx(ctx context.Context, tx *journal.Tx, actor 
 	return nil
 }
 
-// RewriteHostRefsTx 在主机归并事务内将存活漏洞 host_ids 中的 from 替换为 to 并去重.
+// RewriteHostRefsTx 在主机归并事务内将存活漏洞 host_ids 中的 from 替换为 to 并去重。
 func (s *Service) RewriteHostRefsTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, from, to int64) error {
 	if from <= 0 || to <= 0 || from == to {
 		return nil
@@ -543,7 +543,7 @@ func orgDeletionCounts(ctx context.Context, q interface {
 	return map[string]int64{"findings": n}, err
 }
 
-// OrganizationDeletingTx 统计将随组织外键级联删除的存活漏洞数.
+// OrganizationDeletingTx 统计将随组织外键级联删除的存活漏洞数。
 func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, orgID int64, _ journal.Actor) (map[string]int64, error) {
 	return orgDeletionCounts(ctx, tx, orgID)
 }
@@ -585,7 +585,7 @@ func (s *Service) Tallies(ctx context.Context, scope int64, f Filter) ([]Tally, 
 	return s.store.Tallies(ctx, scoped(scope, f))
 }
 
-// HostTallies 按受影响资产所属主机与直接引用主机合并去重后分组统计漏洞数量 (无关联主机计入空串).
+// HostTallies 按受影响资产所属主机与直接引用主机合并去重后分组统计漏洞数量（无关联主机计入空串）。
 func (s *Service) HostTallies(ctx context.Context, scope int64, f Filter, assetHost, hostKey map[int64]string) ([]HostTally, error) {
 	return s.store.hostTallies(ctx, scoped(scope, f), assetHost, hostKey)
 }

@@ -13,9 +13,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 宿主快照类上下文领域 (见 Snapshot): 首轮建立基线, 后续每轮开始时按变化发送增量或覆盖; 提示正文使用英文.
+// 宿主快照类上下文领域（见 Snapshot）：首轮建立基线，后续每轮开始时按变化发送增量或覆盖；提示正文使用英文。
 
-// Entry 为清单类快照状态的条目, 按 Key 比对差异 (见 ListDiff).
+// Entry 为清单类快照状态的条目，按 Key 比对差异（见 ListDiff）。
 type Entry struct {
 	Key  string `json:"key"`
 	Text string `json:"text"`
@@ -28,7 +28,7 @@ func deltaOf(parts []string) Contribution {
 	return Contribution{Parts: []loop.Part{reminderPart(strings.Join(parts, "\n\n"))}, Op: Delta}
 }
 
-// ListDiff 按 Key 比对 was 与 now, 返回新增, 移除与变更条目 (移除项保留 was 顺序, 其余保留 now 顺序).
+// ListDiff 按 Key 比对 was 与 now，返回新增，移除与变更条目（移除项保留 was 顺序，其余保留 now 顺序）。
 func ListDiff(was, now []Entry) (added, removed, changed []Entry) {
 	old := map[string]string{}
 	for _, e := range was {
@@ -53,7 +53,7 @@ func ListDiff(was, now []Entry) (added, removed, changed []Entry) {
 	return added, removed, changed
 }
 
-// KnownEntries 从账本解码条目列表; 空值或解码失败返回 ok=false (触发基线).
+// KnownEntries 从账本解码条目列表；空值或解码失败返回 ok=false（触发基线）。
 func KnownEntries(known json.RawMessage) ([]Entry, bool) {
 	var was []Entry
 	if known == nil || json.Unmarshal(known, &was) != nil {
@@ -62,10 +62,10 @@ func KnownEntries(known json.RawMessage) ([]Entry, bool) {
 	return was, true
 }
 
-// Reminder 构造纯文本 <system-reminder> 片段.
+// Reminder 构造纯文本 <system-reminder> 片段。
 func Reminder(text string) loop.Part { return reminderPart(text) }
 
-// Fingerprint 计算文本状态指纹, 用于全量覆盖类快照的变更检测.
+// Fingerprint 计算文本状态指纹，用于全量覆盖类快照的变更检测。
 func Fingerprint(text string) string {
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:8])
@@ -76,7 +76,7 @@ type textState struct {
 	text string
 }
 
-// TextDiff 比对指纹类文本状态: 首轮非空建立基线, 变更时以 Overwrite 全量覆盖 (lead 为基线前导, name 为覆盖提示名).
+// TextDiff 比对指纹类文本状态：首轮非空建立基线，变更时以 Overwrite 全量覆盖（lead 为基线前导，name 为覆盖提示名）。
 func TextDiff(known json.RawMessage, text, lead, name string) Contribution {
 	var was textState
 	if known == nil || json.Unmarshal(known, &was) != nil {
@@ -94,13 +94,13 @@ func TextDiff(known json.RawMessage, text, lead, name string) Contribution {
 	return Contribution{Parts: []loop.Part{reminderPart(fmt.Sprintf("The %s were rewritten; this replaces the earlier copy.\n\n%s\n\n%s", name, lead, text))}, Op: Overwrite}
 }
 
-// TextState 封装全文及其指纹.
+// TextState 封装全文及其指纹。
 func TextState(text string) any { return textState{Hash: Fingerprint(text), text: text} }
 
-// TextOf 返回 TextState 保存的全文.
+// TextOf 返回 TextState 保存的全文。
 func TextOf(state any) string { return state.(textState).text }
 
-// environmentContext 注入执行环境与回复语言 (environment 领域, 沿用 Claude Code 语义), 按键发送增量.
+// environmentContext 注入执行环境与回复语言（environment 领域，沿用 Claude Code 语义），按键发送增量。
 type environmentContext struct{ h *Harness }
 
 func (c environmentContext) register(l *lifecycle) { l.onSnapshot("environment", c) }
@@ -154,7 +154,7 @@ func (environmentContext) Diff(known json.RawMessage, now any) Contribution {
 	return Contribution{Parts: []loop.Part{reminderPart(b.String())}, Op: Delta}
 }
 
-// projectContext 注入工作空间 AGENTS.md 与工作空间须知 (project 领域, 全量覆盖).
+// projectContext 注入工作空间 AGENTS.md 与工作空间须知（project 领域、全量覆盖）。
 type projectContext struct{ h *Harness }
 
 func (c projectContext) register(l *lifecycle) { l.onSnapshot("project", c) }
@@ -170,7 +170,7 @@ func (projectContext) Diff(known json.RawMessage, now any) Contribution {
 	return TextDiff(known, now.(textState).text, "Project instructions are shown below. Be sure to adhere to these instructions.", "project instructions")
 }
 
-// skillListingContext 注入当前 Role 在工作空间内可见的 Skill 清单 (skill-listing 领域, 按键发送增量).
+// skillListingContext 注入当前 Role 在工作空间内可见的 Skill 清单（skill-listing 领域，按键发送增量）。
 type skillListingContext struct{ h *Harness }
 
 func (c skillListingContext) register(l *lifecycle) { l.onSnapshot("skill-listing", c) }
@@ -222,7 +222,7 @@ func (skillListingContext) Diff(known json.RawMessage, now any) Contribution {
 	return deltaOf(parts)
 }
 
-// toolsContext 追踪会话每轮绑定的工具集合 (tools 领域, 沿用 Claude Code 语义): 工具定义已在请求 tools 中提供, 首轮仅记录基线, 后续发送增删增量.
+// toolsContext 追踪会话每轮绑定的工具集合（tools 领域，沿用 Claude Code 语义）：工具定义已在请求 tools 中提供，首轮仅记录基线，后续发送增删增量。
 type toolsContext struct{ h *Harness }
 
 func (c toolsContext) register(l *lifecycle) { l.onSnapshot("tools", c) }
@@ -261,7 +261,7 @@ func (toolsContext) Diff(known json.RawMessage, now any) Contribution {
 	return deltaOf(parts)
 }
 
-// mcpContext 注入已连接 MCP 服务器的使用说明 (mcp 领域, 按服务器发送增量).
+// mcpContext 注入已连接 MCP 服务器的使用说明（mcp 领域，按服务器发送增量）。
 type mcpContext struct{ h *Harness }
 
 func (c mcpContext) register(l *lifecycle) { l.onSnapshot("mcp", c) }
@@ -307,7 +307,7 @@ func (mcpContext) Diff(known json.RawMessage, now any) Contribution {
 	return deltaOf(parts)
 }
 
-// pluginMentionsContext 注入插件引用标签写法 (plugin-mentions 领域, 按插件发送增量); 短名唯一且不与宿主保留名冲突时使用短名.
+// pluginMentionsContext 注入插件引用标签写法（plugin-mentions 领域，按插件发送增量）；短名唯一且不与宿主保留名冲突时使用短名。
 type pluginMentionsContext struct{ h *Harness }
 
 func (c pluginMentionsContext) register(l *lifecycle) { l.onSnapshot("plugin-mentions", c) }

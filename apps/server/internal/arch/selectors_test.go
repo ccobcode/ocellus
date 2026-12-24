@@ -10,23 +10,23 @@ import (
 	"testing"
 )
 
-// 选择器与语义徽标守卫:
-// 1. 单选控件 (Segmented, SelectTrigger) 一律高 32px, 页面只传布局类, 不改尺寸.
-// 2. 工具条下拉筛选用 FilterSelect, 不手写 "全部..." 选项.
-// 3. 禁止原生 <select>.
-// 4. 禁止一排 Button 切 variant 充当单选.
-// 5. 底层 <Badge> 只允许出现在语义标签原语层.
-// 6. 子页左上返回统一使用胶囊样式 <BackButton label={...} className={...chromeSurface...} />, 禁止手写 <ArrowLeft> 或无文案裸箭头.
-// 7. 底部账号卡片 (<NavUser>) 仅挂载在父级外壳 ConsoleLayout, 子页面不挂底部账号卡片.
+// 选择器与语义徽标守卫：
+// 1. 单选控件（Segmented、SelectTrigger）一律高 32px，页面只传布局类，不改尺寸。
+// 2. 工具条下拉筛选用 FilterSelect，不手写 "全部..." 选项。
+// 3. 禁止原生 <select>。
+// 4. 禁止一排 Button 切 variant 充当单选。
+// 5. 底层 <Badge> 只允许出现在语义标签原语层。
+// 6. 子页左上返回统一使用胶囊样式 <BackButton label={...} className={...chromeSurface...} />，禁止手写 <ArrowLeft> 或无文案裸箭头。
+// 7. 底部账号卡片（<NavUser>）仅挂载在父级外壳 ConsoleLayout，子页面不挂底部账号卡片。
 
-// selectorSizeHomes 是可以写单选控件尺寸的地方: 两个控件自己的定义, 和写明理由的例外 (分页条的每页条数随分页条用 h-7).
+// selectorSizeHomes 是可以写单选控件尺寸的地方：两个控件自己的定义，和写明理由的例外（分页条的每页条数随分页条用 h-7）。
 var selectorSizeHomes = map[string]bool{
 	"packages/design/src/components/segmented.tsx": true,
 	"packages/design/src/ui/select.tsx":            true,
 	"packages/design/src/ui/table-pagination.tsx":  true,
 }
 
-// rawBadgeHomes 是可以直接用底层 <Badge> 的语义标签原语.
+// rawBadgeHomes 是可以直接用底层 <Badge> 的语义标签原语。
 var rawBadgeHomes = map[string]bool{
 	"packages/design/src/ui/badge.tsx":           true,
 	"packages/design/src/components/bits.tsx":    true,
@@ -34,7 +34,7 @@ var rawBadgeHomes = map[string]bool{
 	"apps/web/src/ocellus/components/status.tsx": true,
 }
 
-// backButtonHomes 是 <BackButton> 自己的定义: 只有它画 <ArrowLeft>.
+// backButtonHomes 是 <BackButton> 自己的定义：只有它画 <ArrowLeft>。
 var backButtonHomes = map[string]bool{
 	"packages/design/src/components/page-header.tsx": true,
 }

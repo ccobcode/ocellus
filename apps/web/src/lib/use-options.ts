@@ -8,7 +8,7 @@ export const OPTION_LIMIT = 20;
 type Rows<T> = T[] | { items: T[] };
 const rowsOf = <T>(data: Rows<T> | null | undefined): T[] => (Array.isArray(data) ? data : (data?.items ?? []));
 
-/** 防抖 (200ms) 按输入检索下拉选项, 兼容数组与分页对象响应. */
+/** 防抖（200ms）按输入检索下拉选项，兼容数组与分页对象响应。 */
 export function useOptionSearch<T>(base: string | null, toOption: (row: T) => SearchOption) {
     const [query, setQuery] = React.useState("");
     const settled = useDebounced(query.trim(), 200);
@@ -17,7 +17,7 @@ export function useOptionSearch<T>(base: string | null, toOption: (row: T) => Se
     const res = useFetch<Rows<T>>(base === null ? null : `${base}${base.includes("?") ? "&" : "?"}${sp}`, {
         keepPrevious: true,
     });
-    // 输入变化时沿用上一批选项; base 变化 (如切换组织) 时丢弃旧范围的选项.
+    // 输入变化时沿用上一批选项；base 变化（如切换组织）时丢弃旧范围的选项。
     const loadedBase = React.useRef(base);
     if (!res.loading) loadedBase.current = base;
     return {
@@ -28,7 +28,7 @@ export function useOptionSearch<T>(base: string | null, toOption: (row: T) => Se
     };
 }
 
-/** 按详情或 ids 查询解析选中项展示标签. */
+/** 按详情或 ids 查询解析选中项展示标签。 */
 export function useOptionLabel<T>(url: string | null, label: (row: T) => string): string | undefined {
     const res = useFetch<T | Rows<T>>(url);
     const data = res.data;

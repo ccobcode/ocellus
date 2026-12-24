@@ -1,7 +1,7 @@
 import type { MentionRef } from "@/agent/lib/mentions";
 import type { WorkspaceTab } from "@/window";
 
-/** 将引用映射为右侧工作区标签页的视图工厂. */
+/** 将引用映射为右侧工作区标签页的视图工厂。 */
 export type MentionView = (ref: MentionRef, label: string) => WorkspaceTab | null;
 
 const views = new Map<string, MentionView>();

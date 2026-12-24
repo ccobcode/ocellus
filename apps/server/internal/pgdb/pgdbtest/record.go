@@ -13,13 +13,13 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
-// Query 是一条执行过的 SQL 与它的参数.
+// Query 是一条执行过的 SQL 与它的参数。
 type Query struct {
 	SQL  string
 	Args []any
 }
 
-// Recorder 记下经它的连接池执行的每一条 SQL, 供测试核对条数与执行计划.
+// Recorder 记下经它的连接池执行的每一条 SQL，供测试核对条数与执行计划。
 type Recorder struct {
 	mu      sync.Mutex
 	queries []Query
@@ -34,7 +34,7 @@ func (r *Recorder) TraceQueryStart(ctx context.Context, _ *pgx.Conn, d pgx.Trace
 
 func (r *Recorder) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
-// During 返回 fn 执行期间记下的 SQL; 同一连接池上不能有别的并发查询.
+// During 返回 fn 执行期间记下的 SQL；同一连接池上不能有别的并发查询。
 func (r *Recorder) During(fn func()) []Query {
 	r.mu.Lock()
 	r.queries = nil
@@ -45,7 +45,7 @@ func (r *Recorder) During(fn func()) []Query {
 	return r.queries
 }
 
-// Record 在 TEST_DATABASE_URL (已迁移的库) 上另开一个带记录的连接池, 测试结束时关闭.
+// Record 在 TEST_DATABASE_URL（已迁移的库）上另开一个带记录的连接池，测试结束时关闭。
 func Record(t *testing.T) (*sql.DB, *Recorder) {
 	t.Helper()
 	cfg, err := pgx.ParseConfig(strings.TrimSpace(os.Getenv("TEST_DATABASE_URL")))
@@ -60,7 +60,7 @@ func Record(t *testing.T) (*sql.DB, *Recorder) {
 	return db, r
 }
 
-// Node 是 JSON 格式执行计划里的一个节点.
+// Node 是 JSON 格式执行计划里的一个节点。
 type Node struct {
 	Type     string `json:"Node Type"`
 	Relation string `json:"Relation Name"`
@@ -68,7 +68,7 @@ type Node struct {
 	Plans    []Node `json:"Plans"`
 }
 
-// Walk 自顶向下访问每个节点.
+// Walk 自顶向下访问每个节点。
 func (n Node) Walk(visit func(Node)) {
 	visit(n)
 	for _, c := range n.Plans {
@@ -76,8 +76,8 @@ func (n Node) Walk(visit func(Node)) {
 	}
 }
 
-// Explain 关掉 off 里的规划器选项 (enable_seqscan 等) 后取 q 的执行计划. 被关掉的做法仍出现在计划里, 说明没有别的路可走:
-// 判断的是索引够不够, 与测试库里有多少行无关.
+// Explain 关掉 off 里的规划器选项（enable_seqscan 等）后取 q 的执行计划。被关掉的做法仍出现在计划里，说明没有别的路可走：
+// 判断的是索引够不够，与测试库里有多少行无关。
 func Explain(t *testing.T, db *sql.DB, q Query, off ...string) Node {
 	t.Helper()
 	ctx := context.Background()

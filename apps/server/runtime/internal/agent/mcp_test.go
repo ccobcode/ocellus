@@ -12,8 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// MCP 服务器的接口接在模块上: 保存就连上, 工具与使用说明进每个会话 (会话透视与 Role 页都看得到), 请求头的值不出接口;
-// 重名 409, 不合规 400, 停用与删除之后工具不再提供.
+// MCP 服务器的接口接在模块上：保存就连上，工具与使用说明进每个会话（会话透视与 Role 页都看得到），请求头的值不出接口；
+// 重名 409，不合规 400，停用与删除之后工具不再提供。
 func TestMCPServersAreWiredIntoEverySession(t *testing.T) {
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1"}, &mcp.ServerOptions{Instructions: "查询前先确认范围."})
 	mcp.AddTool(srv, &mcp.Tool{Name: "lookup", Description: "查一条记录"},
@@ -21,7 +21,7 @@ func TestMCPServersAreWiredIntoEverySession(t *testing.T) {
 			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "ok"}}}, nil, nil
 		})
 	ts := httptest.NewServer(mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, nil))
-	t.Cleanup(ts.Close) // 后于模块关闭: 服务器要等客户端的长连接断开
+	t.Cleanup(ts.Close) // 后于模块关闭：服务器要等客户端的长连接断开
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), func(context.Context, int64) (bool, error) { return true, nil })
 	defer m.Close(context.Background())

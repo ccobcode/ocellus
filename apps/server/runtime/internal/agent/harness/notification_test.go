@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 触发类的输入 (重放, 接续任务) 只有文字, role 只能是 user.
+// 触发类的输入（重放、接续任务）只有文字，role 只能是 user。
 func TestTriggerInputsAreTextOnly(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -32,15 +32,15 @@ func TestTriggerInputsAreTextOnly(t *testing.T) {
 	}
 }
 
-// sameJSON 报告两段 JSON 的内容是否相同 (按值比, 键的顺序与空白不论).
+// sameJSON 报告两段 JSON 的内容是否相同（按值比，键的顺序与空白不论）。
 func sameJSON(a, b string) bool {
 	var x, y any
 	return json.Unmarshal([]byte(a), &x) == nil && json.Unmarshal([]byte(b), &y) == nil && reflect.DeepEqual(x, y)
 }
 
-// 用户的输入带的屏幕 (发这条消息时控制台上开着的是什么): 随输入落库, 取走时包在 <system-reminder> 里附在人写的文字后面交给模型
-// (屏幕里的 harness 标签先中和), 人写的文字仍是消息的头一段 (控制台只显示它). 只有用户的输入能带屏幕, 至多 MaxScreenBytes 字节;
-// 建会话时随第一条输入带, 没有第一条输入时不能带.
+// 用户的输入带的屏幕（发这条消息时控制台上开着的是什么）：随输入落库，取走时包在 <system-reminder> 里附在人写的文字后面交给模型
+// （屏幕里的 harness 标签先中和），人写的文字仍是消息的头一段（控制台只显示它）。只有用户的输入能带屏幕，至多 MaxScreenBytes 字节；
+// 建会话时随第一条输入带，没有第一条输入时不能带。
 func TestUserInputsCarryTheConsoleScreenIntoTheRound(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()

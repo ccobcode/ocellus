@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// maxOptions 为下拉检索接口的 limit 上限.
+// maxOptions 为下拉检索接口的 limit 上限。
 const maxOptions = 200
 
 type optionFilter struct {
@@ -15,7 +15,7 @@ type optionFilter struct {
 	limit int
 }
 
-// parseOptionFilter 解析 q 与 limit (超限记入 q 返回 400).
+// parseOptionFilter 解析 q 与 limit（超限记入 q 返回 400）。
 func parseOptionFilter(q *httpx.Params) optionFilter {
 	f := optionFilter{text: strings.ToLower(strings.TrimSpace(q.Get("q"))), limit: q.Int("limit", 0)}
 	if f.limit > maxOptions {
@@ -24,7 +24,7 @@ func parseOptionFilter(q *httpx.Params) optionFilter {
 	return f
 }
 
-// filterOptions 按不区分大小写的子串与数量上限过滤 items (保持原序).
+// filterOptions 按不区分大小写的子串与数量上限过滤 items（保持原序）。
 func filterOptions[T any](items []T, f optionFilter, fields func(T) []string) []T {
 	if f.text == "" && f.limit == 0 {
 		return items

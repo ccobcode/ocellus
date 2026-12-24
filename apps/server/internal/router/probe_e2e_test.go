@@ -704,7 +704,7 @@ func TestNetworksProbeRulesAndRealNodeProbeE2E(t *testing.T) {
 	}
 }
 
-// probeReport 是 probe.finished 信号带的探针结局.
+// probeReport 是 probe.finished 信号带的探针结局。
 type probeReport struct {
 	ProbeID   int64         `json:"probe_id"`
 	Status    string        `json:"status"`
@@ -722,7 +722,7 @@ type probeSignal struct {
 	Report probeReport
 }
 
-// probeFinished 是组织收到的探针 probeID 的 probe.finished 信号.
+// probeFinished 是组织收到的探针 probeID 的 probe.finished 信号。
 func (e *e2e) probeFinished(t *testing.T, org, probeID int64) []probeSignal {
 	t.Helper()
 	var out []probeSignal
@@ -738,8 +738,8 @@ func (e *e2e) probeFinished(t *testing.T, org, probeID int64) []probeSignal {
 	return out
 }
 
-// TestProbeObservationsPassTheAdmissionGate: 探针的观测经入组织闸门: 命中排除规则的什么也不写 (主机库里也没有), 结果里按原因略过;
-// 别的以 derived 自被探测主机入组织 (局部平面上的回环服务也是), 观测被探测主机自己的不改它的成员关系.
+// TestProbeObservationsPassTheAdmissionGate：探针的观测经入组织闸门：命中排除规则的什么也不写（主机库里也没有），结果里按原因略过；
+// 别的以 derived 自被探测主机入组织（局部平面上的回环服务也是），观测被探测主机自己的不改它的成员关系。
 func TestProbeObservationsPassTheAdmissionGate(t *testing.T) {
 	e := newE2E(t)
 	clearNodeQueue(t, e)

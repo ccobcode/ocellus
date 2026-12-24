@@ -123,7 +123,7 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// fixtureOrgs 是组织的存在性与排除规则 (组织的 Service 在资产的之后建出, 调用时才读).
+// fixtureOrgs 是组织的存在性与排除规则（组织的 Service 在资产的之后建出，调用时才读）。
 type fixtureOrgs struct{ f *fixture }
 
 func (o fixtureOrgs) Exists(ctx context.Context, id int64) (bool, error) {
@@ -138,7 +138,7 @@ func (o fixtureOrgs) MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID
 	return o.f.orgs.MatchExclusionTx(ctx, tx, orgID, action, target)
 }
 
-// org 建一个测试独占的组织, 测试结束时删除 (它的平面变为无主).
+// org 建一个测试独占的组织，测试结束时删除（它的平面变为无主）。
 func (f *fixture) org(t *testing.T, prefix string) int64 {
 	t.Helper()
 	o, err := f.orgs.Create(context.Background(), admin, fmt.Sprintf("%s-%d", prefix, time.Now().UnixNano()), "")
@@ -173,7 +173,7 @@ func ops(cs []journal.Committed) []string {
 	return out
 }
 
-// network 建组织的一张私网.
+// network 建组织的一张私网。
 func (f *fixture) network(t *testing.T, org int64, slug string) Network {
 	t.Helper()
 	n, _, err := f.svc.UpsertNetwork(context.Background(), admin, NetworkUpsertInput{OrganizationID: org, Slug: fmt.Sprintf("%s-%d", slug, time.Now().UnixNano())})
@@ -183,7 +183,7 @@ func (f *fixture) network(t *testing.T, org int64, slug string) Network {
 	return n
 }
 
-// randIP 是 100.64.0.0/10 里的一个随机地址 (测试之间不撞).
+// randIP 是 100.64.0.0/10 里的一个随机地址（测试之间不撞）。
 func randIP() string {
 	return fmt.Sprintf("100.%d.%d.%d", 64+rand.IntN(64), rand.IntN(256), 1+rand.IntN(254))
 }
@@ -213,7 +213,7 @@ func refusedKey(err error) string {
 	return ""
 }
 
-// TestAdmitRefusesExcludedTargetOnEveryOrigin: 命中排除规则时每条入组织路径都被拒, 没有主机, 没有条目, 没有流水.
+// TestAdmitRefusesExcludedTargetOnEveryOrigin：命中排除规则时每条入组织路径都被拒，没有主机，没有条目，没有流水。
 func TestAdmitRefusesExcludedTargetOnEveryOrigin(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -240,7 +240,7 @@ func TestAdmitRefusesExcludedTargetOnEveryOrigin(t *testing.T) {
 	}
 }
 
-// TestAdmitRefusesForeignAndOwnerlessPlanes: 别的组织的平面, 无主平面, 非成员宿主机的局部平面不可入; 成员宿主机的局部平面可入.
+// TestAdmitRefusesForeignAndOwnerlessPlanes：别的组织的平面，无主平面，非成员宿主机的局部平面不可入；成员宿主机的局部平面可入。
 func TestAdmitRefusesForeignAndOwnerlessPlanes(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -265,7 +265,7 @@ func TestAdmitRefusesForeignAndOwnerlessPlanes(t *testing.T) {
 	if res, err := f.svc.Admit(ctx, admin, AdmitInput{OrganizationID: a, Target: HostRef{Key: local.Key + "/127.0.0.1"}}); err != nil || refusedKey(res.Refused) != "network.hostNotMember" {
 		t.Fatalf("local plane of a non-member host = %+v, %v", res, err)
 	}
-	// 同一个谓词回答 "组织能用哪些平面" (测绘选路, 网桥的引用校验与就绪): 全局只有公网.
+	// 同一个谓词回答 "组织能用哪些平面"（测绘选路，网桥的引用校验与就绪）：全局只有公网。
 	planes := []int64{1, netB.ID, ownerless, local.ID}
 	usable := func(org int64) map[int64]bool {
 		t.Helper()
@@ -296,8 +296,8 @@ func TestAdmitRefusesForeignAndOwnerlessPlanes(t *testing.T) {
 	}
 }
 
-// TestAdmitUpgradesDerivedAndNeverDowngrades: derived 成员被显式登记时升级 (host.sourced upgraded), registered 成员再收到 derived
-// 只补来历; 重复的同一条目是空操作.
+// TestAdmitUpgradesDerivedAndNeverDowngrades: derived 成员被显式登记时升级（host.sourced upgraded），registered 成员再收到 derived
+// 只补来历；重复的同一条目是空操作。
 func TestAdmitUpgradesDerivedAndNeverDowngrades(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -334,7 +334,7 @@ func TestAdmitUpgradesDerivedAndNeverDowngrades(t *testing.T) {
 	}
 }
 
-// TestAdmitConcurrentRegistrationsJoinOnce: 会话与节点回报并发登记同一台新主机: 恰一条 host.joined, 主机只建一次.
+// TestAdmitConcurrentRegistrationsJoinOnce：会话与节点回报并发登记同一台新主机：恰一条 host.joined，主机只建一次。
 func TestAdmitConcurrentRegistrationsJoinOnce(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -364,7 +364,7 @@ func TestAdmitConcurrentRegistrationsJoinOnce(t *testing.T) {
 	}
 }
 
-// TestAdmitTxRollsBackWithCallerTransaction: 调用方的事务失败时主机与条目一起回滚 (漏洞没落库就不留成员关系).
+// TestAdmitTxRollsBackWithCallerTransaction：调用方的事务失败时主机与条目一起回滚（漏洞没落库就不留成员关系）。
 func TestAdmitTxRollsBackWithCallerTransaction(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -388,8 +388,8 @@ func TestAdmitTxRollsBackWithCallerTransaction(t *testing.T) {
 	}
 }
 
-// TestRemoveHostPrunesUnrootedEntriesAndCancelsSurveysAtomically: 移出域名带走只派生自它的 IP, 还有别的根的 IP 只少一条条目;
-// 参与方失败时成员关系不删; 成功时参与方收到全部离开的主机.
+// TestRemoveHostPrunesUnrootedEntriesAndCancelsSurveysAtomically：移出域名带走只派生自它的 IP，还有别的根的 IP 只少一条条目；
+// 参与方失败时成员关系不删；成功时参与方收到全部离开的主机。
 func TestRemoveHostPrunesUnrootedEntriesAndCancelsSurveysAtomically(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -440,7 +440,7 @@ func TestRemoveHostPrunesUnrootedEntriesAndCancelsSurveysAtomically(t *testing.T
 	}
 }
 
-// TestNetworkCreateIsIdempotentForSameOwnerAndConflictsOtherwise: 同一组织同键幂等返回, 别的组织 409 keyTaken, 无主 409 ownerless.
+// TestNetworkCreateIsIdempotentForSameOwnerAndConflictsOtherwise：同一组织同键幂等返回，别的组织 409 keyTaken，无主 409 ownerless。
 func TestNetworkCreateIsIdempotentForSameOwnerAndConflictsOtherwise(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -472,8 +472,8 @@ func TestNetworkCreateIsIdempotentForSameOwnerAndConflictsOtherwise(t *testing.T
 	}
 }
 
-// TestOrganizationDeleteReleasesPlanesAndKeepsFacts: 组织删除 (asset 是参与方) 释放平面, 平面上的主机与资产原样, 成员关系与路径
-// 随组织删除; 记 (network, released). 之后把平面划给新组织: assigned, admit_hosts 逐台经闸门.
+// TestOrganizationDeleteReleasesPlanesAndKeepsFacts：组织删除（asset 是参与方）释放平面、平面上的主机与资产原样，成员关系与路径
+// 随组织删除；记（network、released）。之后把平面划给新组织：assigned，admit_hosts 逐台经闸门。
 func TestOrganizationDeleteReleasesPlanesAndKeepsFacts(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -535,7 +535,7 @@ func TestOrganizationDeleteReleasesPlanesAndKeepsFacts(t *testing.T) {
 	}
 }
 
-// TestNetworkAssignConcurrentOwnersOneWins: 两个组织并发划归同一无主平面, 一个成功, 另一个 409.
+// TestNetworkAssignConcurrentOwnersOneWins：两个组织并发划归同一无主平面，一个成功，另一个 409。
 func TestNetworkAssignConcurrentOwnersOneWins(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -555,7 +555,7 @@ func TestNetworkAssignConcurrentOwnersOneWins(t *testing.T) {
 	}
 }
 
-// TestEnsureLocalPlaneRequiresMemberAndHasNoOwner: 局部平面随宿主机走, 没有组织主人; 调用的组织须是宿主机的成员; 幂等.
+// TestEnsureLocalPlaneRequiresMemberAndHasNoOwner：局部平面随宿主机走，没有组织主人；调用的组织须是宿主机的成员；幂等。
 func TestEnsureLocalPlaneRequiresMemberAndHasNoOwner(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -578,7 +578,7 @@ func TestEnsureLocalPlaneRequiresMemberAndHasNoOwner(t *testing.T) {
 	}
 }
 
-// TestEnsurePrivatePlaneRefusesOwnerlessAndForeign: 新建归调用的组织, 已属本组织时只补空网段, 别的组织或无主时拒绝, 网段不合法只告警.
+// TestEnsurePrivatePlaneRefusesOwnerlessAndForeign：新建归调用的组织，已属本组织时只补空网段，别的组织或无主时拒绝，网段不合法只告警。
 func TestEnsurePrivatePlaneRefusesOwnerlessAndForeign(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -609,7 +609,7 @@ func TestEnsurePrivatePlaneRefusesOwnerlessAndForeign(t *testing.T) {
 	}
 }
 
-// TestAttachHostNetworkRequiresMemberHostAndAdmissiblePlane: 主机须是成员, 平面须可入; 新接入与平面内 IP 变化各记一条, 重复不记.
+// TestAttachHostNetworkRequiresMemberHostAndAdmissiblePlane：主机须是成员，平面须可入；新接入与平面内 IP 变化各记一条，重复不记。
 func TestAttachHostNetworkRequiresMemberHostAndAdmissiblePlane(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -638,8 +638,8 @@ func TestAttachHostNetworkRequiresMemberHostAndAdmissiblePlane(t *testing.T) {
 	}
 }
 
-// TestUpsertAssetMergesAndSkipsJournalWhenOnlySeenTimesChange: 合并写入保留没给的字段; 只刷新看到的时间不记流水; 字段变了记
-// (asset, updated) {fields}.
+// TestUpsertAssetMergesAndSkipsJournalWhenOnlySeenTimesChange：合并写入保留没给的字段；只刷新看到的时间不记流水；字段变了记
+// （asset、updated）{fields}。
 func TestUpsertAssetMergesAndSkipsJournalWhenOnlySeenTimesChange(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -663,8 +663,8 @@ func TestUpsertAssetMergesAndSkipsJournalWhenOnlySeenTimesChange(t *testing.T) {
 	}
 }
 
-// TestUpsertAssetAdmitsBeforeWritingAndRefusesExcluded: 组织的资产登记先让主机入组织 (同一事务); 命中排除规则或平面不可入时整笔
-// 拒绝, 什么也不写.
+// TestUpsertAssetAdmitsBeforeWritingAndRefusesExcluded：组织的资产登记先让主机入组织（同一事务）；命中排除规则或平面不可入时整笔
+// 拒绝，什么也不写。
 func TestUpsertAssetAdmitsBeforeWritingAndRefusesExcluded(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -693,7 +693,7 @@ func TestUpsertAssetAdmitsBeforeWritingAndRefusesExcluded(t *testing.T) {
 	}
 }
 
-// TestDeleteAssetRemovesIDFromFindingsAndIntakes: 删资产在同一事务里交给参与方 (漏洞, Expkit 录入) 并从指纹录入里去掉编号.
+// TestDeleteAssetRemovesIDFromFindingsAndIntakes：删资产在同一事务里交给参与方（漏洞、Expkit 录入）并从指纹录入里去掉编号。
 func TestDeleteAssetRemovesIDFromFindingsAndIntakes(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -728,8 +728,8 @@ func TestDeleteAssetRemovesIDFromFindingsAndIntakes(t *testing.T) {
 	}
 }
 
-// TestMergeNetworksRebindsEveryReferrer: 同址主机合并 (同端口资产合并, 较新的观测胜出, 标签并集), 其余主机搬家改键, 两台都有局部
-// 平面时递归合并, 只有被并主机有时改键, 成员条目并集, 派生来源改指, 录入的资产编号改写; 参与方收到完整映射; 被并掉的行都删了.
+// TestMergeNetworksRebindsEveryReferrer：同址主机合并（同端口资产合并，较新的观测胜出，标签并集），其余主机搬家改键，两台都有局部
+// 平面时递归合并，只有被并主机有时改键，成员条目并集，派生来源改指，录入的资产编号改写；参与方收到完整映射；被并掉的行都删了。
 func TestMergeNetworksRebindsEveryReferrer(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -737,7 +737,7 @@ func TestMergeNetworksRebindsEveryReferrer(t *testing.T) {
 	src, dst := f.network(t, org, "lan-src"), f.network(t, org, "vpc-dst")
 	at := func(n Network, addr string) HostRef { return HostRef{NetworkID: n.ID, Key: addr} }
 
-	// 同一台 10.0.0.5 从两个立足点各看见一次; 两边各有 22 端口 (冲突) 与各自独有的端口.
+	// 同一台 10.0.0.5 从两个立足点各看见一次；两边各有 22 端口（冲突）与各自独有的端口。
 	shared := "10.0.0.5"
 	dstHost := f.admit(t, AdmitInput{OrganizationID: org, Target: at(dst, shared)}).Host
 	srcHost := f.admit(t, AdmitInput{OrganizationID: org, Target: at(src, shared)}).Host
@@ -755,7 +755,7 @@ func TestMergeNetworksRebindsEveryReferrer(t *testing.T) {
 	onlySrc := obs(src, 3306, "")
 	moved := f.admit(t, AdmitInput{OrganizationID: org, Target: at(src, "10.0.0.6"), SourceHostID: srcHost.ID}).Host
 
-	// 两台被合并主机各有局部平面, 局部平面里各有一台 127.0.0.1.
+	// 两台被合并主机各有局部平面，局部平面里各有一台 127.0.0.1。
 	srcLocal, err := f.svc.EnsureLocalPlane(ctx, admin, org, srcHost.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -825,8 +825,8 @@ func TestMergeNetworksRebindsEveryReferrer(t *testing.T) {
 	}
 }
 
-// TestMergeNetworksRekeysLoneLocalPlaneAndChecksOwners: 只有被并主机有局部平面时改键给留下的主机; 主人不同 (有主与无主) 时拒绝,
-// 两个无主平面可以归并.
+// TestMergeNetworksRekeysLoneLocalPlaneAndChecksOwners：只有被并主机有局部平面时改键给留下的主机；主人不同（有主与无主）时拒绝，
+// 两个无主平面可以归并。
 func TestMergeNetworksRekeysLoneLocalPlaneAndChecksOwners(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -869,7 +869,7 @@ func TestMergeNetworksRekeysLoneLocalPlaneAndChecksOwners(t *testing.T) {
 	if _, err := f.svc.MergeNetworks(ctx, admin, o2, dst.ID, 0); err == nil {
 		t.Fatal("merged an ownerless network into an owned one")
 	}
-	// 探针的自动归并带着它的组织: 两个平面都须归这个组织, 否则是闸门式的拒绝 (什么也不写).
+	// 探针的自动归并带着它的组织：两个平面都须归这个组织，否则是闸门式的拒绝（什么也不写）。
 	if _, err := f.svc.MergeNetworks(ctx, admin, o2, dst.ID, org); refusedKey(err) != "network.ownerless" {
 		t.Fatalf("scoped merge of an ownerless network = %v, want refused network.ownerless", err)
 	}
@@ -878,7 +878,7 @@ func TestMergeNetworksRekeysLoneLocalPlaneAndChecksOwners(t *testing.T) {
 	}
 }
 
-// TestDeleteNetworkReportsEachBlockerAndIsAtomic: 有主机 409 hasHosts; 参与方回答的阻挡让整笔回滚; 空平面删除并记 detached_hosts.
+// TestDeleteNetworkReportsEachBlockerAndIsAtomic：有主机 409 hasHosts；参与方回答的阻挡让整笔回滚；空平面删除并记 detached_hosts。
 func TestDeleteNetworkReportsEachBlockerAndIsAtomic(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -912,7 +912,7 @@ func TestDeleteNetworkReportsEachBlockerAndIsAtomic(t *testing.T) {
 	}
 }
 
-// TestUpsertPathRequiresOrganizationAndIsIdempotent: 路径必须属于组织; 同一路径再次提交只在说明变了时记 updated.
+// TestUpsertPathRequiresOrganizationAndIsIdempotent：路径必须属于组织；同一路径再次提交只在说明变了时记 updated。
 func TestUpsertPathRequiresOrganizationAndIsIdempotent(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -938,7 +938,7 @@ func TestUpsertPathRequiresOrganizationAndIsIdempotent(t *testing.T) {
 	}
 }
 
-// TestDeletePathIsHardAndJournaled: 删除是硬删并留痕; 会话读别的组织的路径 404.
+// TestDeletePathIsHardAndJournaled：删除是硬删并留痕；会话读别的组织的路径 404。
 func TestDeletePathIsHardAndJournaled(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -965,7 +965,7 @@ func TestDeletePathIsHardAndJournaled(t *testing.T) {
 	}
 }
 
-// TestUpdateFingerprintRenameKeepsKeyAndRetagsAssets / 删除去标签: 改名不改键, 同一事务把资产标签里的旧名换成新名; 删除去掉它.
+// TestUpdateFingerprintRenameKeepsKeyAndRetagsAssets / 删除去标签：改名不改键，同一事务把资产标签里的旧名换成新名；删除去掉它。
 func TestUpdateFingerprintRenameKeepsKeyAndRetagsAssets(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1017,8 +1017,8 @@ func draftItem(t *testing.T, d FingerprintDraft) json.RawMessage {
 	return raw
 }
 
-// TestApproveFingerprintIntakeKeepsAuthoringWhenFormStartFails: 批准先提交 (记批准者), 编写会话起不来时录入停在 authoring 且没有
-// 会话 (503), 重试开出会话且不重记批准.
+// TestApproveFingerprintIntakeKeepsAuthoringWhenFormStartFails：批准先提交（记批准者），编写会话起不来时录入停在 authoring 且没有
+// 会话（503），重试开出会话且不重记批准。
 func TestApproveFingerprintIntakeKeepsAuthoringWhenFormStartFails(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1026,7 +1026,7 @@ func TestApproveFingerprintIntakeKeepsAuthoringWhenFormStartFails(t *testing.T) 
 	if err != nil || !created || intake.SourceSessionID != 11 {
 		t.Fatalf("create = %+v, %v, %v", intake, created, err)
 	}
-	// 规则编写工作空间里不能提交录入 (与 Expkit 录入同一条规矩, 由 Service 把关)
+	// 规则编写工作空间里不能提交录入（与 Expkit 录入同一条规矩，由 Service 把关）
 	if _, _, err := f.svc.UpsertFingerprintIntake(ctx, journal.Session(12, 0, ""), UpsertFingerprintIntakeInput{Name: "From The Lab", Rationale: "x",
 		SourceOrganizationID: organization.AuthorWorkspaceID}); !errors.As(err, new(InvalidError)) || !strings.Contains(err.Error(), "rule authoring workspace") {
 		t.Fatalf("intake from the author workspace = %v, want an invalid error naming the workspace", err)
@@ -1054,8 +1054,8 @@ func TestApproveFingerprintIntakeKeepsAuthoringWhenFormStartFails(t *testing.T) 
 	}
 }
 
-// TestInstallFingerprintIntakeRequiresAuthoringAndSubmittedSnapshot: pending 与已结束的录入 409; 摘要不在已交项里 409; 成功时规则
-// 与录入同一事务, 装的是快照而记下终审者与摘要; 驳回后关表单的反应步骤停下并归档会话.
+// TestInstallFingerprintIntakeRequiresAuthoringAndSubmittedSnapshot: pending 与已结束的录入 409；摘要不在已交项里 409；成功时规则
+// 与录入同一事务，装的是快照而记下终审者与摘要；驳回后关表单的反应步骤停下并归档会话。
 func TestInstallFingerprintIntakeRequiresAuthoringAndSubmittedSnapshot(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1074,7 +1074,7 @@ func TestInstallFingerprintIntakeRequiresAuthoringAndSubmittedSnapshot(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 不合法的草稿也是一项快照, 带校验不过的原因 (与 Expkit 录入同形)
+	// 不合法的草稿也是一项快照，带校验不过的原因（与 Expkit 录入同形）
 	broken := FingerprintDraft{Name: fmt.Sprintf("Broken %d", n), Category: "app", RuleDSL: `http.body.title=`}
 	f.forms.mu.Lock()
 	f.forms.items[approved.FormSessionID] = []json.RawMessage{draftItem(t, broken)}
@@ -1120,7 +1120,7 @@ func TestInstallFingerprintIntakeRequiresAuthoringAndSubmittedSnapshot(t *testin
 	}
 }
 
-// TestRejectFingerprintIntakeArchivesFormByReaction: 驳回记终审者 (不覆盖批准者); 已结束的录入再驳回 409; 关表单的反应步骤幂等.
+// TestRejectFingerprintIntakeArchivesFormByReaction：驳回记终审者（不覆盖批准者）；已结束的录入再驳回 409；关表单的反应步骤幂等。
 func TestRejectFingerprintIntakeArchivesFormByReaction(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1158,7 +1158,7 @@ func TestRejectFingerprintIntakeArchivesFormByReaction(t *testing.T) {
 	}
 }
 
-// TestSessionReadsAreScopedToOrganization: 会话读主机, 资产 (含关联资产) 与路径只看得到本组织的; 操作员读不限范围.
+// TestSessionReadsAreScopedToOrganization：会话读主机，资产（含关联资产）与路径只看得到本组织的；操作员读不限范围。
 func TestSessionReadsAreScopedToOrganization(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1191,7 +1191,7 @@ func TestSessionReadsAreScopedToOrganization(t *testing.T) {
 	}
 }
 
-// TestRelateTxRecordsOnlyNewRelationsAndRecordHostIsIdempotent: 新关系记 host.updated, 只刷新时间不记; 全局库登记已有主机不记.
+// TestRelateTxRecordsOnlyNewRelationsAndRecordHostIsIdempotent：新关系记 host.updated，只刷新时间不记；全局库登记已有主机不记。
 func TestRelateTxRecordsOnlyNewRelationsAndRecordHostIsIdempotent(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1219,8 +1219,8 @@ func TestRelateTxRecordsOnlyNewRelationsAndRecordHostIsIdempotent(t *testing.T) 
 	}
 }
 
-// TestResolveRefTxNumericRefsResolveOnlyToMembers: 编号引用 (ocellus:host:<id>, ocellus:asset:<id>) 只认组织已看得到的 (成员主机与
-// 它上面的资产), 别的组织的, 世界库里的与不存在的都略过 (host.notMember), 不报错, 不入组织; 地址引用经入组织闸门 (排除的略过, 不写主机).
+// TestResolveRefTxNumericRefsResolveOnlyToMembers：编号引用（ocellus:host:<id>、ocellus:asset:<id>）只认组织已看得到的（成员主机与
+// 它上面的资产），别的组织的，世界库里的与不存在的都略过（host.notMember），不报错，不入组织；地址引用经入组织闸门（排除的略过，不写主机）。
 func TestResolveRefTxNumericRefsResolveOnlyToMembers(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1309,8 +1309,8 @@ func TestResolveRefTxNumericRefsResolveOnlyToMembers(t *testing.T) {
 	}
 }
 
-// TestAdmitDerivedHoldsItsSourceAgainstRemoval: 派生入组织在提交前锁住来源主机的条目, 并发移出来源的事务等它提交后再按可达性清理,
-// 派生条目不会留在一个已不在组织里的来源下.
+// TestAdmitDerivedHoldsItsSourceAgainstRemoval：派生入组织在提交前锁住来源主机的条目，并发移出来源的事务等它提交后再按可达性清理，
+// 派生条目不会留在一个已不在组织里的来源下。
 func TestAdmitDerivedHoldsItsSourceAgainstRemoval(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1342,8 +1342,8 @@ func TestAdmitDerivedHoldsItsSourceAgainstRemoval(t *testing.T) {
 	}
 }
 
-// TestAdmitDerivedFromItselfWritesNothing: 来源就是目标 (探针观测的正是被探测的主机) 时, 成员主机什么也不写 (不升级成 registered),
-// 不是成员时与别的派生一样拒绝 (host.sourceNotMember).
+// TestAdmitDerivedFromItselfWritesNothing：来源就是目标（探针观测的正是被探测的主机）时，成员主机什么也不写（不升级成 registered），
+// 不是成员时与别的派生一样拒绝（host.sourceNotMember）。
 func TestAdmitDerivedFromItselfWritesNothing(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1374,8 +1374,8 @@ func TestAdmitDerivedFromItselfWritesNothing(t *testing.T) {
 	}
 }
 
-// TestRemoveHostTakesItsLocalPlaneMembers: 移出宿主机时, 组织在它局部平面上的成员 (登记的也算) 一并离开, 只从它们派生的公网主机随之清理;
-// 参与方收到全部离开的主机, 局部平面上的记 host.left {via: local_plane}.
+// TestRemoveHostTakesItsLocalPlaneMembers：移出宿主机时，组织在它局部平面上的成员（登记的也算）一并离开，只从它们派生的公网主机随之清理；
+// 参与方收到全部离开的主机，局部平面上的记 host.left {via: local_plane}。
 func TestRemoveHostTakesItsLocalPlaneMembers(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -1418,7 +1418,7 @@ func TestRemoveHostTakesItsLocalPlaneMembers(t *testing.T) {
 	}
 }
 
-// actorOf 是指纹录入的流水里第一条 op 条目的发起人编号 (谁在何时审批只记在流水里).
+// actorOf 是指纹录入的流水里第一条 op 条目的发起人编号（谁在何时审批只记在流水里）。
 func (f *fixture) actorOf(t *testing.T, id int64, op journal.Op) string {
 	t.Helper()
 	for _, c := range f.entries(t, journal.KindFingerprintIntake, id) {

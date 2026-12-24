@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clip"
 )
 
-// 为 Agent 顶层会话提供工作空间说明与可用团队两类快照上下文.
+// 为 Agent 顶层会话提供工作空间说明与可用团队两类快照上下文。
 
 func (a *agentScope) snapshots() []harness.NamedSnapshot {
 	return []harness.NamedSnapshot{
@@ -23,7 +23,7 @@ func (a *agentScope) snapshots() []harness.NamedSnapshot {
 	}
 }
 
-// place 返回 Agent 顶层会话的工作空间信息; 非 Agent 角色, 子会话或查询失败返回 false.
+// place 返回 Agent 顶层会话的工作空间信息；非 Agent 角色，子会话或查询失败返回 false。
 func (a *agentScope) place(ctx context.Context, o *harness.Occasion) (WorkspaceInfo, bool) {
 	if o.Role.Name != role.BaseName || o.Sub() {
 		return WorkspaceInfo{}, false

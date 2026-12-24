@@ -1,4 +1,4 @@
-// Package usage 汇总模型调用用量报表 (见 @docs/architecture.md), 按时间桶, 模型, 种类, Role, 工作空间与会话分组.
+// Package usage 汇总模型调用用量报表（见 @docs/architecture.md），按时间桶，模型，种类，Role，工作空间与会话分组。
 package usage
 
 import (
@@ -19,7 +19,7 @@ type Source interface {
 
 type Query = store.UsageQuery
 
-// Summary 为 token 用量合计; InputTokens 包含缓存命中与缓存写入子项.
+// Summary 为 token 用量合计；InputTokens 包含缓存命中与缓存写入子项。
 type Summary struct {
 	InputTokens              int `json:"input_tokens"`
 	CachedInputTokens        int `json:"cached_input_tokens"`
@@ -61,7 +61,7 @@ type Session struct {
 	Summary
 }
 
-// Report 为用量汇总报表; ByBucket 仅含非空时间桶, BySession 仅保留用量最高的 topSessions 个会话.
+// Report 为用量汇总报表；ByBucket 仅含非空时间桶，BySession 仅保留用量最高的 topSessions 个会话。
 type Report struct {
 	From        *time.Time  `json:"from"`
 	To          time.Time   `json:"to"`
@@ -76,7 +76,7 @@ type Report struct {
 
 const topSessions = 20
 
-// Build 查询并汇总用量报表, 同时补全会话标题; From 与 To 由调用方填充.
+// Build 查询并汇总用量报表，同时补全会话标题；From 与 To 由调用方填充。
 func Build(ctx context.Context, src Source, q Query) (*Report, error) {
 	aggs, err := src.UsageAggregates(ctx, q)
 	if err != nil {
@@ -134,7 +134,7 @@ func summarize(aggs []store.UsageAggregate) *Report {
 	return rep
 }
 
-// ranked 按总 token 降序, 键升序输出分组明细.
+// ranked 按总 token 降序，键升序输出分组明细。
 func ranked[K cmp.Ordered, T any](m map[K]*Summary, row func(K, Summary) T) []T {
 	keys := slices.SortedFunc(maps.Keys(m), func(a, b K) int {
 		return cmp.Or(cmp.Compare(m[b].tokens(), m[a].tokens()), cmp.Compare(a, b))

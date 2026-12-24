@@ -11,9 +11,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 回收站 (Trash, Restore): 移进回收站先 stop 整棵子树 (SubagentStop 照常触发), 再给整棵树记下删除时间, 数据都留着; 按 id 照常可读,
-// 默认的列表里没有; 回收站里的会话只读, 输入被拒绝并说明原因; 再移一次什么也不改. 子会话不能单独移进或恢复. 恢复回到删除前的样子,
-// 照常接收输入; 彻底删除 (Delete) 对回收站里的会话照常.
+// 回收站（Trash、Restore）：移进回收站先 stop 整棵子树（SubagentStop 照常触发），再给整棵树记下删除时间，数据都留着；按 id 照常可读，
+// 默认的列表里没有；回收站里的会话只读，输入被拒绝并说明原因；再移一次什么也不改。子会话不能单独移进或恢复。恢复回到删除前的样子，
+// 照常接收输入；彻底删除（Delete）对回收站里的会话照常。
 func TestTrashStopsTheTreeAndRestoreBringsItBack(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{})
@@ -91,7 +91,7 @@ func TestTrashStopsTheTreeAndRestoreBringsItBack(t *testing.T) {
 	}
 }
 
-// 移进回收站与彻底删除的命令在 stop 之前记在会话行上: 做完时清掉; 进程在做完之前退出的, 重启矫正续做完.
+// 移进回收站与彻底删除的命令在 stop 之前记在会话行上：做完时清掉；进程在做完之前退出的，重启矫正续做完。
 func TestARemovalLeftBeforeARestartIsFinishedAfterIt(t *testing.T) {
 	db := openDB(t)
 	e, cat := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("worker"))
@@ -110,7 +110,7 @@ func TestARemovalLeftBeforeARestartIsFinishedAfterIt(t *testing.T) {
 	if pending, err := e.st.PendingRemovals(ctx); err != nil || len(pending) != 0 {
 		t.Fatalf("a finished trash leaves no removal behind: %v %v", pending, err)
 	}
-	// 进程在记下命令之后, 做完之前退出
+	// 进程在记下命令之后，做完之前退出
 	if err := e.st.MarkRemoval(ctx, trash, store.RemovalTrash); err != nil {
 		t.Fatal(err)
 	}

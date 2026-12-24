@@ -1,8 +1,8 @@
 import readline from "node:readline";
 
 /**
- * Ocellus 插件边车运行时: stdio NDJSON/JSON-RPC (见 @docs/runtime/plugin-protocol.md).
- * 读循环异步分派宿主调用以支持嵌套 capability.call (带 parent 绑定调用上下文); stdout 专走协议, 日志写 stderr.
+ * Ocellus 插件边车运行时：stdio NDJSON/JSON-RPC（见 @docs/runtime/plugin-protocol.md）。
+ * 读循环异步分派宿主调用以支持嵌套 capability.call（带 parent 绑定调用上下文）；stdout 专走协议，日志写 stderr。
  */
 export async function startRuntime({
     manifest,
@@ -78,7 +78,7 @@ export async function startRuntime({
         }
     }
 
-    /** 调用期间有写事务提交 (含部分提交后抛错) 时, 在返回前发出 data.changed 通知宿主刷新控制台. */
+    /** 调用期间有写事务提交（含部分提交后抛错）时，在返回前发出 data.changed 通知宿主刷新控制台。 */
     async function answer(msg) {
         const before = committed();
         try {

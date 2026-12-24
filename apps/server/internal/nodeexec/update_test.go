@@ -20,8 +20,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/nodeapi"
 )
 
-// 协议不同 (426) 而中心给了新版本: 节点下载它, 校验 SHA-256, 换掉可执行文件, 以 Restart 停下. 校验对不上, 中心带着的就是正在运行的
-// 这个程序, 或节点是开发态的构建时, 可执行文件不变, 节点以中心的拒绝停下.
+// 协议不同（426）而中心给了新版本：节点下载它，校验 SHA-256，换掉可执行文件，以 Restart 停下。校验对不上，中心带着的就是正在运行的
+// 这个程序，或节点是开发态的构建时，可执行文件不变，节点以中心的拒绝停下。
 func TestRunReplacesItselfWithTheOfferedRelease(t *testing.T) {
 	binary := []byte("#!/bin/sh\necho 2.0.0\n")
 	sum := sha256.Sum256(binary)
@@ -84,7 +84,7 @@ func TestRunReplacesItselfWithTheOfferedRelease(t *testing.T) {
 	}
 }
 
-// 隧道先于领取与心跳被以 426 拒绝时同样换上中心给的版本: 版本取自隧道的回答.
+// 隧道先于领取与心跳被以 426 拒绝时同样换上中心给的版本：版本取自隧道的回答。
 func TestTunnelRefusalUpdatesTheNode(t *testing.T) {
 	binary := []byte("#!/bin/sh\necho 2.0.0\n")
 	sum := sha256.Sum256(binary)
@@ -94,7 +94,7 @@ func TestTunnelRefusalUpdatesTheNode(t *testing.T) {
 		_, _ = io.WriteString(w, `{"code":200,"data":{"lost":[]}}`)
 	})
 	mux.HandleFunc("POST /api/v1/nodes/claim", func(w http.ResponseWriter, r *http.Request) {
-		// 读完请求体, 服务端才看得到节点断开 (请求的 ctx 随之结束)
+		// 读完请求体，服务端才看得到节点断开（请求的 ctx 随之结束）
 		_, _ = io.Copy(io.Discard, r.Body)
 		<-r.Context().Done()
 	})

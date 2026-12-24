@@ -1,4 +1,4 @@
-// 主机与资产的关联工具: 把组织名下的主机或其上的资产连到任务 (asset_ref).
+// 主机与资产的关联工具：把组织名下的主机或其上的资产连到任务（asset_ref）。
 import { nodeID, toolScope } from "./scope.js";
 import { slotOf } from "../templates.js";
 

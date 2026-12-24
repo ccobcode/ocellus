@@ -3,7 +3,7 @@ import { cn } from "@ocellus/design";
 
 export const cardSummary = "min-w-0 truncate text-muted-foreground";
 
-/** 断链工具 (tool) 卡片外框; bare 交由正文自管内边距. */
+/** 断链工具（tool）卡片外框；bare 交由正文自管内边距。 */
 export function CardFrame({
     icon,
     name,

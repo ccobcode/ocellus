@@ -104,7 +104,7 @@ func TestExclusionSetMatchingAndExpiry(t *testing.T) {
 	}
 }
 
-// TestExclusionSetMatchesByAction: 规则只挡自己的动作, 挡全部的规则挡一切动作; 空的动作是任何规则 (命中测试).
+// TestExclusionSetMatchesByAction：规则只挡自己的动作，挡全部的规则挡一切动作；空的动作是任何规则（命中测试）。
 func TestExclusionSetMatchesByAction(t *testing.T) {
 	set := CompileExclusionSet([]Exclusion{
 		{ID: 1, Kind: ExclusionKindDomain, Pattern: "*.aliyuncs.com", Action: ExclusionActionSurvey, Enabled: true},

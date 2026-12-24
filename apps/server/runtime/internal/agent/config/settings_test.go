@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// 时长在 JSON 里写成人读的样子, 读回来是同一个值; 写错了报出怎么写.
+// 时长在 JSON 里写成人读的样子，读回来是同一个值；写错了报出怎么写。
 func TestDurationReadsAndWritesLikeTheSettingsPage(t *testing.T) {
 	for v, want := range map[time.Duration]string{
 		0: "0s", 30 * time.Second: "30s", 15 * time.Minute: "15m", 2 * time.Hour: "2h", 90 * time.Minute: "1h30m", 90 * time.Second: "1m30s",

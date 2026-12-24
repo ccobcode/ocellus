@@ -90,7 +90,7 @@ func (b *limitedBuffer) Write(p []byte) (int, error) {
 
 func (b *limitedBuffer) String() string { return b.buf.String() }
 
-// probeSSH 经只读 POSIX /bin/sh 采集主机信息并在节点内存执行规则求值 (零落盘).
+// probeSSH 经只读 POSIX /bin/sh 采集主机信息并在节点内存执行规则求值（零落盘）。
 func probeSSH(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask, ps *rule.ProbeSet) (nodeapi.ProbeResult, error) {
 	cli, err := dialer.ConnectSSHOverDialer(ctx, chain.DialContext, task.Resource.Address, toSSHCandidate(task.Resource))
 	if err != nil {
@@ -216,7 +216,7 @@ ip -o -4 addr show 2>/dev/null | awk '{print "NIC:" $2 ":" $4}'
 
 	{
 		began := time.Now()
-		// 去掉正则 (?i) 前缀以适配 grep -E -i.
+		// 去掉正则（?i）前缀以适配 grep -E -i。
 		envGrep := strings.TrimPrefix(ps.SSHEnvGrepPattern(), "(?i)")
 		script := `
 echo "===SS==="
@@ -605,7 +605,7 @@ func parseListeningSockets(raw, hostOS string) []nodeapi.DiscoveredEndpoint {
 			continue
 		}
 		localAddr := fields[3]
-		// 兼容 ss 输出格式 (如 127.0.0.53%lo:53, *:80, [::1]:6379).
+		// 兼容 ss 输出格式（如 127.0.0.53%lo:53，*:80、[::1]:6379）。
 		hostPart, portStr, err := net.SplitHostPort(localAddr)
 		if err != nil {
 			if idx := strings.LastIndexByte(localAddr, ':'); idx > 0 {
@@ -632,7 +632,7 @@ func parseListeningSockets(raw, hostOS string) []nodeapi.DiscoveredEndpoint {
 		ip := hostPart
 		switch {
 		case hostPart == "*" || hostPart == "0.0.0.0" || hostPart == "::":
-			// 全网卡监听: 记在被测主机自身网络 (ip 留空由中心回填锚定主机 IP)
+			// 全网卡监听：记在被测主机自身网络（ip 留空由中心回填锚定主机 IP）
 			ip = ""
 		case hostPart == "127.0.0.53" && port == 53:
 			continue
@@ -835,7 +835,7 @@ func isPrivateAddrStr(s string) bool {
 	return false
 }
 
-// collectHostFacts 在单次 /bin/sh 往返内批量采集固定清单 host_fact (有界无截断).
+// collectHostFacts 在单次 /bin/sh 往返内批量采集固定清单 host_fact（有界无截断）。
 func collectHostFacts(ctx context.Context, cli *ssh.Client, facts []rule.HostFact) map[string]string {
 	var b strings.Builder
 	for _, f := range facts {

@@ -1,4 +1,4 @@
-// d3-force-3d 缺少官方类型声明, 仅声明本图引擎使用的子集.
+// d3-force-3d 缺少官方类型声明，仅声明本图引擎使用的子集。
 declare module "d3-force-3d" {
     type Accessor<T, R> = R | ((item: T) => R);
 

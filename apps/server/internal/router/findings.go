@@ -16,7 +16,7 @@ import (
 
 const noneKey = "none"
 
-// findingFilter 解析漏洞列表, 分组与汇总共用的筛选; empty 为真表示条件必然命中零条.
+// findingFilter 解析漏洞列表，分组与汇总共用的筛选；empty 为真表示条件必然命中零条。
 func findingFilter(ctx context.Context, q *httpx.Params, assets *asset.Service) (f finding.Filter, empty bool, err error) {
 	f = finding.Filter{
 		OrganizationID: q.ID("organization_id"),
@@ -219,7 +219,7 @@ func mountFindingGroups(mux *http.ServeMux, d Deps) {
 			if by == "severity" {
 				return cmp.Compare(sevRank(a.Key), sevRank(b.Key))
 			}
-			// none 组置底, 其余按最高严重度与总数降序.
+			// none 组置底，其余按最高严重度与总数降序。
 			return cmp.Or(
 				cmp.Compare(boolInt(a.Key == noneKey), boolInt(b.Key == noneKey)),
 				cmp.Compare(worst(a), worst(b)),

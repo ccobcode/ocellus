@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// parseDSLCases 也是 FuzzParseDSL 的种子语料.
+// parseDSLCases 也是 FuzzParseDSL 的种子语料。
 var parseDSLCases = []struct {
 	name      string
 	query     string
@@ -159,7 +159,7 @@ func TestExtractHTMLTitleAndObservationNormalize(t *testing.T) {
 	}
 }
 
-// seedFingerprints 从迁移基线里取出内置指纹规则的 名字 -> DSL.
+// seedFingerprints 从迁移基线里取出内置指纹规则的 名字 -> DSL。
 func seedFingerprints(t testing.TB) map[string]string {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join("..", "pgdb", "migrations", "*_init.sql"))

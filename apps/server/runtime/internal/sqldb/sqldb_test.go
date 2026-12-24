@@ -20,7 +20,7 @@ func exec(t *testing.T, db interface {
 	}
 }
 
-// 一个事务里的 now() 都是事务开始的时刻 (同一事务写下的时间彼此相等), 事务之外每次取当前时间; 读出来的时间是 UTC.
+// 一个事务里的 now() 都是事务开始的时刻（同一事务写下的时间彼此相等），事务之外每次取当前时间；读出来的时间是 UTC。
 func TestNowIsTheTransactionStartWithinATransaction(t *testing.T) {
 	db := storetest.OpenPool(t)
 	exec(t, db, `CREATE TABLE t (n BIGINT, at TIMESTAMPTZ NOT NULL DEFAULT now())`)
@@ -57,8 +57,8 @@ func TestNowIsTheTransactionStartWithinATransaction(t *testing.T) {
 	}
 }
 
-// 写事务彼此串行: 后开的事务等先开的提交之后才开始, 它读得到先提交的写, 它写下的 now() 也在后面.
-// 事务外的一条写同样等着开着的事务.
+// 写事务彼此串行：后开的事务等先开的提交之后才开始，它读得到先提交的写，它写下的 now() 也在后面。
+// 事务外的一条写同样等着开着的事务。
 func TestWritesOnASchemaAreSerial(t *testing.T) {
 	db := storetest.OpenPool(t)
 	exec(t, db, `CREATE TABLE c (id BIGINT PRIMARY KEY, n BIGINT NOT NULL, at TIMESTAMPTZ)`)
@@ -128,7 +128,7 @@ func TestWritesOnASchemaAreSerial(t *testing.T) {
 	}
 }
 
-// WithSchema 的连接串连上来落在那个 schema 里.
+// WithSchema 的连接串连上来落在那个 schema 里。
 func TestWithSchemaPointsTheSearchPathAtTheSchema(t *testing.T) {
 	schema := storetest.Schema(t)
 	dsn, err := sqldb.WithSchema(storetest.URL(t), schema)
@@ -144,7 +144,7 @@ func TestWithSchemaPointsTheSearchPathAtTheSchema(t *testing.T) {
 	if err := db.QueryRowContext(context.Background(), `SELECT current_schema()`).Scan(&got); err != nil || got != schema {
 		t.Fatalf("current_schema() = %q (%v), want %q", got, err, schema)
 	}
-	// 连接串原有的 options 保留, search_path 追加在后
+	// 连接串原有的 options 保留，search_path 追加在后
 	u, err := url.Parse(storetest.URL(t))
 	if err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestWithSchemaPointsTheSearchPathAtTheSchema(t *testing.T) {
 	}
 }
 
-// 唯一键与主键冲突认作 IsUnique, 别的约束错误不算.
+// 唯一键与主键冲突认作 IsUnique，别的约束错误不算。
 func TestIsUnique(t *testing.T) {
 	db := storetest.OpenPool(t)
 	exec(t, db, `CREATE TABLE p (id BIGINT PRIMARY KEY)`)

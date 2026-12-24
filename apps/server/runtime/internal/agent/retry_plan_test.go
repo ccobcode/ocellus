@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// retryBoard 声明一个 Automator: 开关打开时建一个 planner 会话 (没有输入, 不跑轮) 并报它的重试计划.
+// retryBoard 声明一个 Automator：开关打开时建一个 planner 会话（没有输入，不跑轮）并报它的重试计划。
 type retryBoard struct{}
 
 func (retryBoard) ID() string { return "rb" }
@@ -33,7 +33,7 @@ func (retryBoard) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 会话接口带着 Automator 报来的重试计划 (retry_plan): 顶层会话带, 它的子会话与不属于 Automator 的会话为 null.
+// 会话接口带着 Automator 报来的重试计划（retry_plan）：顶层会话带，它的子会话与不属于 Automator 的会话为 null。
 func TestSessionsCarryTheRetryPlanTheirAutomatorReported(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()

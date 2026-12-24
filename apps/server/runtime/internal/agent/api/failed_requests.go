@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/harness"
 )
 
-// listFailedRequests 分页返回失败模型请求摘要 (按时间倒序, 不含报文原文).
+// listFailedRequests 分页返回失败模型请求摘要（按时间倒序，不含报文原文）。
 func (h *Handler) listFailedRequests(w http.ResponseWriter, r *http.Request) {
 	params := httpx.Query(r)
 	sc := scopeOf(params)
@@ -31,7 +31,7 @@ func (h *Handler) listFailedRequests(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, httpx.Page[harness.FailedRequest]{Items: items, Total: total})
 }
 
-// getFailedRequest 返回单条失败请求详情; 仅开发者模式包含 RequestBody 原文.
+// getFailedRequest 返回单条失败请求详情；仅开发者模式包含 RequestBody 原文。
 func (h *Handler) getFailedRequest(w http.ResponseWriter, r *http.Request) {
 	id, good := httpx.PathID(w, r, "id")
 	if !good {

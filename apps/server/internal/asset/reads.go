@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
-// RefResult 是资源与漏洞引用的解析结果. Refused 非空表示闸门拒绝关联, 调用方仅保留原始文本引用.
+// RefResult 是资源与漏洞引用的解析结果。Refused 非空表示闸门拒绝关联，调用方仅保留原始文本引用。
 type RefResult struct {
 	Ref     string
 	Asset   *Asset
@@ -19,8 +19,8 @@ type RefResult struct {
 	Refused error
 }
 
-// ResolveRefTx 在事务内解析主机或资产引用: ID 引用 (ocellus:host:<id> 或资产 ID) 仅匹配当前组织成员范围, 未命中则置 Refused;
-// 地址引用经入组织闸门接纳, 缺失的 host:port 或 URL 幂等建档. 闸门拒绝记入 Refused 并返回 nil error, 格式非法返回错误.
+// ResolveRefTx 在事务内解析主机或资产引用：ID 引用（ocellus:host:<id> 或资产 ID）仅匹配当前组织成员范围，未命中则置 Refused；
+// 地址引用经入组织闸门接纳，缺失的 host:port 或 URL 幂等建档。闸门拒绝记入 Refused 并返回 nil error，格式非法返回错误。
 func (s *Service) ResolveRefTx(ctx context.Context, tx *journal.Tx, by journal.Actor, orgID, networkID int64, raw, origin string) (RefResult, error) {
 	raw = strings.TrimSpace(raw)
 	out := RefResult{Ref: raw}
@@ -49,7 +49,7 @@ func (s *Service) ResolveRefTx(ctx context.Context, tx *journal.Tx, by journal.A
 			return out, err
 		}
 		ref := HostRef{NetworkID: networkID, Key: raw}
-		// 单段主机名仅匹配已登记主机, 避免将短编号误建为新主机.
+		// 单段主机名仅匹配已登记主机，避免将短编号误建为新主机。
 		if !isIP && !strings.Contains(addr, ".") {
 			if tg, terr := resolveTargetTx(ctx, tx, ref); terr != nil || tg.host.ID == 0 {
 				return out, err
@@ -108,7 +108,7 @@ func (s *Service) Hosts(ctx context.Context, ids []int64) ([]Host, error) {
 	return s.store.Hosts(ctx, ids)
 }
 
-// HostPlanes 返回各主机所在平面, 经 host_networks 接入的平面与自身局部平面的去重升序集合.
+// HostPlanes 返回各主机所在平面，经 host_networks 接入的平面与自身局部平面的去重升序集合。
 func (s *Service) HostPlanes(ctx context.Context, hostIDs []int64) (map[int64][]int64, error) {
 	return s.store.HostPlanes(ctx, hostIDs)
 }

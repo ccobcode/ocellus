@@ -14,14 +14,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// workspaces 是测试用的 LookupWorkspace: 只认得这几个工作空间, 都不是系统工作空间.
+// workspaces 是测试用的 LookupWorkspace：只认得这几个工作空间，都不是系统工作空间。
 func workspaces(ids ...int64) func(context.Context, int64) (automator.WorkspaceInfo, error) {
 	return func(_ context.Context, id int64) (automator.WorkspaceInfo, error) {
 		return automator.WorkspaceInfo{Exists: slices.Contains(ids, id)}, nil
 	}
 }
 
-// flowEngine 是声明了 Automator p:flow 的引擎 (没有库: 只走到校验), 工作空间由 lookup 查.
+// flowEngine 是声明了 Automator p:flow 的引擎（没有库：只走到校验），工作空间由 lookup 查。
 func flowEngine(t *testing.T, lookup func(context.Context, int64) (automator.WorkspaceInfo, error)) *automator.Engine {
 	t.Helper()
 	eng, err := automator.NewEngine(nil, nil, automator.Automator{ID: "p:flow", Name: "Flow"})
@@ -32,7 +32,7 @@ func flowEngine(t *testing.T, lookup func(context.Context, int64) (automator.Wor
 	return eng
 }
 
-// 全局目录路由 GET /teams 返回已声明团队; 不存在的工作空间的团队列表 404.
+// 全局目录路由 GET /teams 返回已声明团队；不存在的工作空间的团队列表 404。
 func TestTeamCatalogAndUnknownWorkspace(t *testing.T) {
 	lookup := workspaces(1)
 	h := newHandler(t, Deps{Engine: flowEngine(t, lookup), LookupWorkspace: lookup})
@@ -54,8 +54,8 @@ func (c *createHarness) CreateSession(_ context.Context, p harness.CreateParams)
 	return &session.Session{ID: 1, WorkspaceID: p.WorkspaceID, Role: p.Role}, nil
 }
 
-// 用户新建的会话都是和 Agent 的会话 (BaseRole): 不给 role 时用它;
-// 给了插件的 Role 400, 不建会话 (插件 Role 的会话只由 Automator 拉起).
+// 用户新建的会话都是和 Agent 的会话（BaseRole）：不给 role 时用它；
+// 给了插件的 Role 400，不建会话（插件 Role 的会话只由 Automator 拉起）。
 func TestSessionsUsersCreateAreWithAgent(t *testing.T) {
 	for _, c := range []struct {
 		body string
@@ -84,7 +84,7 @@ func TestSessionsUsersCreateAreWithAgent(t *testing.T) {
 	}
 }
 
-// 工作空间的团队接口: 工作空间 id 不合法 400; 工作空间不存在 404, 没有团队时是空数组.
+// 工作空间的团队接口：工作空间 id 不合法 400；工作空间不存在 404，没有团队时是空数组。
 func TestWorkspaceAutomatorRoutesValidateTheRequest(t *testing.T) {
 	h := newHandler(t, Deps{LookupWorkspace: workspaces(1)})
 	if w := do(h, "GET", "/workspaces/x/teams", ""); w.Code != http.StatusBadRequest {
@@ -98,7 +98,7 @@ func TestWorkspaceAutomatorRoutesValidateTheRequest(t *testing.T) {
 	}
 }
 
-// 会话列表与会话详情里, 普通用户会话 team_id, team_name, automator_id, label, pinned 为 null.
+// 会话列表与会话详情里，普通用户会话 team_id，team_name、automator_id、label，pinned 为 null。
 func TestSessionsCarryNullAutomatorFieldsWhenNotOwned(t *testing.T) {
 	l := &listHarness{items: []*session.Session{{ID: 3, RootSessionID: 3}}, total: 1}
 	if w := do(newHandler(t, Deps{Harness: l}), "GET", "/sessions", ""); !strings.Contains(w.Body.String(), `"team_id":null,"team_name":null,"automator_id":null,"label":null,"pinned":null`) {
@@ -200,7 +200,7 @@ func TestActivityEnrichesLiveTeamSessionsWithPlanner(t *testing.T) {
 	}
 }
 
-// presetEngine 记下交给引擎的团队预设, 团队 3 之外都不存在.
+// presetEngine 记下交给引擎的团队预设，团队 3 之外都不存在。
 type presetEngine struct {
 	noAutomators
 	got map[string]automator.RoleOverride
@@ -214,8 +214,8 @@ func (e *presetEngine) SetRoleOverrides(_ context.Context, _, teamID int64, over
 	return automator.TeamView{ID: teamID, AutomatorID: "p:flow", Template: "t", RoleOverrides: overrides}, nil
 }
 
-// 改团队为各个 Role 预设的模型与推理 (PATCH /workspaces/{id}/teams/{teamID}): 写错的字段与不在的模型 400, 不存在的工作空间与团队 404;
-// 模型在的交给引擎 (Role 与推理参数归引擎核对), 回答改后的团队.
+// 改团队为各个 Role 预设的模型与推理（PATCH /workspaces/{id}/teams/{teamID}）：写错的字段与不在的模型 400，不存在的工作空间与团队 404；
+// 模型在的交给引擎（Role 与推理参数归引擎核对），回答改后的团队。
 func TestUpdateWorkspaceTeamChecksTheBodyAndTheModel(t *testing.T) {
 	eng := &presetEngine{}
 	h := newHandler(t, Deps{Harness: &choiceHarness{known: map[string]bool{"m2": true}}, Engine: eng, LookupWorkspace: workspaces(1)})

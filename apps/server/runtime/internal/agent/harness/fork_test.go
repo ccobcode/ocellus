@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// fakeCheckpoints 记下快照与恢复, 提交就是序号.
+// fakeCheckpoints 记下快照与恢复，提交就是序号。
 type fakeCheckpoints struct {
 	mu        sync.Mutex
 	snapshots []string
@@ -40,8 +40,8 @@ func (f *fakeCheckpoints) Changed(context.Context, int64, string, string, int) (
 	return []string{"M\ta.txt"}, nil
 }
 
-// 分叉带上历史, 原会话不动; 回退到某条人的输入之前只带它之前的; 不是人的输入不能回退; 分叉出来的会话接着对话.
-// 每一轮开始时给工作空间打快照, 记在这一轮第一条消息上, 分叉时随历史复制; 恢复文件时工作空间里不能有会话在跑.
+// 分叉带上历史，原会话不动；回退到某条人的输入之前只带它之前的；不是人的输入不能回退；分叉出来的会话接着对话。
+// 每一轮开始时给工作空间打快照，记在这一轮第一条消息上，分叉时随历史复制；恢复文件时工作空间里不能有会话在跑。
 func TestForkRewindAndCheckpoints(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -121,7 +121,7 @@ func TestForkRewindAndCheckpoints(t *testing.T) {
 	}
 }
 
-// 分叉与改写重发沿用源会话的内部标记: 复制出的历史对其他会话同样不可见, 公开会话复制出来仍公开.
+// 分叉与改写重发沿用源会话的内部标记：复制出的历史对其他会话同样不可见，公开会话复制出来仍公开。
 func TestForkAndRewriteKeepTheInternalMark(t *testing.T) {
 	for _, internal := range []bool{true, false} {
 		t.Run(fmt.Sprintf("internal=%v", internal), func(t *testing.T) {

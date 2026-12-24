@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 失败的模型请求: 原文按字节存取 (半个字换成替换字符), 列表不带原文并按范围过滤, 过了保留期的写入时删掉, 随会话删除.
+// 失败的模型请求：原文按字节存取（半个字换成替换字符），列表不带原文并按范围过滤，过了保留期的写入时删掉，随会话删除。
 func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 	st := testStore(t)
 	db := st.db
@@ -65,7 +65,7 @@ func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 	if only, _ := st.FailedRequests(ctx, FailedRequestQuery{SessionID: a.ID}); len(only) != 1 || only[0].SessionID != a.ID {
 		t.Fatalf("按会话过滤: %+v", only)
 	}
-	// 分页: 一页一条, 第二页是更早的那条; 总数不受分页影响, 跟着过滤条件走
+	// 分页：一页一条，第二页是更早的那条；总数不受分页影响，跟着过滤条件走
 	if page, _ := st.FailedRequests(ctx, FailedRequestQuery{WorkspaceID: workspace, Limit: 1, Offset: 1}); len(page) != 1 || page[0].SessionID != a.ID {
 		t.Fatalf("第二页是更早的一条: %+v", page)
 	}
@@ -88,7 +88,7 @@ func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 		t.Fatalf("不存在: %v", err)
 	}
 
-	// 过了保留期的: 下一次写入时删掉
+	// 过了保留期的：下一次写入时删掉
 	if _, err := db.Exec(`UPDATE agent_failed_requests SET created_at = now() - interval '31 days' WHERE id = $1`, got.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestFailedRequestsRoundTripFilterExpireAndGoWithTheSession(t *testing.T) {
 	}
 }
 
-// 失败的归类有模型输出失控的三种: 写得进去.
+// 失败的归类有模型输出失控的三种：写得进去。
 func TestFailedRequestsTakeTheRunawayCauses(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	s := &session.Session{WorkspaceID: 7008, Role: "worker"}
@@ -130,7 +130,7 @@ func TestFailedRequestsTakeTheRunawayCauses(t *testing.T) {
 	}
 }
 
-// 适配器归类产出的每一种失败归因 (loop.FailureCauses) 都写得进去, 含请求超出上下文窗口的 context_window.
+// 适配器归类产出的每一种失败归因（loop.FailureCauses）都写得进去，含请求超出上下文窗口的 context_window。
 func TestFailedRequestsTakeEveryClassifiedCause(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	s := &session.Session{WorkspaceID: 7009, Role: "worker"}

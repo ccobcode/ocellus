@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/backoff"
 )
 
-// 单次模型调用的期限与重试默认及硬上限.
+// 单次模型调用的期限与重试默认及硬上限。
 const (
 	DefaultRequestTimeout = 15 * time.Minute
 	MaxRequestTimeout     = time.Hour
@@ -24,14 +24,14 @@ const (
 	MaxRetriesCap         = 15
 )
 
-// 服务端 Retry-After 超过此上限时直接失败.
+// 服务端 Retry-After 超过此上限时直接失败。
 const maxRetryAfter = time.Minute
 
-// Config 控制单次模型调用的超时与重试; 零值取默认值, 超出硬上限按上限截断.
+// Config 控制单次模型调用的超时与重试；零值取默认值，超出硬上限按上限截断。
 type Config struct {
-	RequestTimeout time.Duration // 单次调用总期限 (含整个流式响应)
-	IdleTimeout    time.Duration // 流式读取空闲超时 (含心跳等所有响应字节)
-	// MaxRetries 为重试次数上限 (0 取默认, 负数禁用重试). 仅在未流出正文或本次尝试作废 (verdict.Voided) 时重试.
+	RequestTimeout time.Duration // 单次调用总期限（含整个流式响应）
+	IdleTimeout    time.Duration // 流式读取空闲超时（含心跳等所有响应字节）
+	// MaxRetries 为重试次数上限（0 取默认，负数禁用重试）。仅在未流出正文或本次尝试作废（verdict.Voided）时重试。
 	MaxRetries int
 }
 
@@ -59,16 +59,16 @@ func clamp[T time.Duration | int](v, def, max T) T {
 	return v
 }
 
-// 请求总超时与空闲超时均归类为可重试且作废本次尝试.
+// 请求总超时与空闲超时均归类为可重试且作废本次尝试。
 var (
 	errIdle           = errors.New("the model request went idle")
 	errRequestTimeout = errors.New("the model request timed out")
 )
 
-// retryPolicy 为指数退避策略 (500ms 起翻倍至 32s, 沿用 Claude Code).
+// retryPolicy 为指数退避策略（500ms 起翻倍至 32s，沿用 Claude Code）。
 var retryPolicy = backoff.Policy{Initial: 500 * time.Millisecond, Max: 32 * time.Second}
 
-// guarded 为适配器包装总期限, 有限次重试与失败现场捕获 (空闲超时由 idleTransport 负责); 调用方取消时原样返回错误.
+// guarded 为适配器包装总期限，有限次重试与失败现场捕获（空闲超时由 idleTransport 负责）；调用方取消时原样返回错误。
 type guarded struct {
 	inner  adapter
 	cfg    Config
@@ -86,7 +86,7 @@ func (g *guarded) Stream(ctx context.Context, req loop.Request, onEvent func(loo
 		began := time.Now()
 		cctx, cancel := context.WithTimeoutCause(ctx, g.cfg.RequestTimeout, errRequestTimeout)
 		reply, err := g.inner.stream(cctx, req, func(ev loop.Event) error {
-			// tool_input 仅作进度展示, 重复发送不产生重复正文, 不计入 emitted.
+			// tool_input 仅作进度展示，重复发送不产生重复正文，不计入 emitted。
 			if ev.Kind != "tool_input" {
 				emitted = true
 			}
@@ -97,7 +97,7 @@ func (g *guarded) Stream(ctx context.Context, req loop.Request, onEvent func(loo
 		if err == nil {
 			return reply, nil
 		}
-		if ctx.Err() != nil { // 调用方 ctx 已取消, 直接返回
+		if ctx.Err() != nil { // 调用方 ctx 已取消，直接返回
 			return loop.Reply{}, err
 		}
 		if errors.Is(cause, errRequestTimeout) {
@@ -110,7 +110,7 @@ func (g *guarded) Stream(ctx context.Context, req loop.Request, onEvent func(loo
 		status, _ := rec.response()
 		attempts = append(attempts, attemptOf(began, status, err))
 		v := classify(err, rec)
-		// 已输出内容且非作废尝试时停止重试, 避免订阅方收到重复正文.
+		// 已输出内容且非作废尝试时停止重试，避免订阅方收到重复正文。
 		if (emitted && !v.Voided) || attempt >= g.cfg.MaxRetries || !v.Retry {
 			if attempt > 0 {
 				err = fmt.Errorf("%w (after %d retries)", err, attempt)
@@ -125,7 +125,7 @@ func (g *guarded) Stream(ctx context.Context, req loop.Request, onEvent func(loo
 			}
 			delay = max(delay, after)
 		}
-		// 通知调用方退避状态 (不触发 emitted).
+		// 通知调用方退避状态（不触发 emitted）。
 		_ = onEvent(loop.Event{Kind: "retry", Retry: &loop.Retry{Attempt: attempt + 1, Max: g.cfg.MaxRetries, At: time.Now().Add(delay), Error: err.Error()}})
 		wait := time.NewTimer(delay)
 		select {
@@ -137,12 +137,12 @@ func (g *guarded) Stream(ctx context.Context, req loop.Request, onEvent func(loo
 	}
 }
 
-// retryDelay 计算第 attempt 次失败 (从 0 计) 的退避时长, 附带至多 25% 向下随机抖动.
+// retryDelay 计算第 attempt 次失败（从 0 计）的退避时长，附带至多 25% 向下随机抖动。
 func retryDelay(attempt int) time.Duration {
 	return time.Duration(float64(retryPolicy.Delay(attempt)) * (1 - rand.Float64()/4))
 }
 
-// retryAfter 解析末次响应的 Retry-After-Ms 或 Retry-After 头 (秒数或 HTTP 日期).
+// retryAfter 解析末次响应的 Retry-After-Ms 或 Retry-After 头（秒数或 HTTP 日期）。
 func (r *recorder) retryAfter() (time.Duration, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -169,7 +169,7 @@ func (g *guarded) failed(req loop.Request, rec *recorder, attempts []loop.Attemp
 	return fr
 }
 
-// idleTransport 在传输层监控响应字节活跃度 (涵盖不经过 onEvent 的心跳帧), 超时以 errIdle 取消请求.
+// idleTransport 在传输层监控响应字节活跃度（涵盖不经过 onEvent 的心跳帧），超时以 errIdle 取消请求。
 type idleTransport struct {
 	base http.RoundTripper
 	idle time.Duration
@@ -220,7 +220,7 @@ func (b *idleBody) Close() error {
 	return err
 }
 
-// httpClient 组装带失败现场捕获与空闲超时监控的 HTTP 客户端.
+// httpClient 组装带失败现场捕获与空闲超时监控的 HTTP 客户端。
 func httpClient(cfg Config) *http.Client {
 	return &http.Client{Transport: captureTransport{base: idleTransport{base: http.DefaultTransport, idle: cfg.IdleTimeout}}}
 }

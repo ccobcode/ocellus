@@ -12,7 +12,7 @@ import (
 
 func failed(cause string) error { return &loop.FailedRequest{Err: errors.New(cause), Cause: cause} }
 
-// 默认模型是模型优先级的第一个; 没排进优先级的模型按供应商与模型的配置顺序排在后面, 失效的引用不算.
+// 默认模型是模型优先级的第一个；没排进优先级的模型按供应商与模型的配置顺序排在后面，失效的引用不算。
 func TestTheDefaultModelIsTheFirstInThePriority(t *testing.T) {
 	st := openStore(t)
 	port := &Port{Store: st, Key: make([]byte, 32)}
@@ -51,8 +51,8 @@ func TestTheDefaultModelIsTheFirstInThePriority(t *testing.T) {
 	}
 }
 
-// 模型故障时由别的模型接替: 别名相同的优先 (哪怕优先级更低), 其余按优先级从高到低; 冷却中, 没有 API Key 与
-// 上下文窗口装不下的跳过; 请求本身有误不接替. 冷却期内新的调用在发出前就换走; 供应商改了配置 (如换 Key) 即解除冷却.
+// 模型故障时由别的模型接替：别名相同的优先（哪怕优先级更低），其余按优先级从高到低；冷却中，没有 API Key 与
+// 上下文窗口装不下的跳过；请求本身有误不接替。冷却期内新的调用在发出前就换走；供应商改了配置（如换 Key）即解除冷却。
 func TestAFailingModelHandsOverToTheSameAliasThenThePriority(t *testing.T) {
 	st := openStore(t)
 	port := &Port{Store: st, Key: make([]byte, 32)}
@@ -133,8 +133,8 @@ func TestAFailingModelHandsOverToTheSameAliasThenThePriority(t *testing.T) {
 	}
 }
 
-// 记下的模型已不在任何供应商下 (供应商删了, 或不再列出它): Resolve 报它没了, 接替按同别名在前, 再按优先级从高到低选 (冷却中,
-// 没有 API Key, 窗口装不下的跳过); 没得选时仍是解析的那个错误. 其他解析不了的 (没有供应商, 缺 Key) 不属于这一种, 不接替.
+// 记下的模型已不在任何供应商下（供应商删了，或不再列出它）：Resolve 报它没了，接替按同别名在前，再按优先级从高到低选（冷却中，
+// 没有 API Key，窗口装不下的跳过）；没得选时仍是解析的那个错误。其他解析不了的（没有供应商，缺 Key）不属于这一种，不接替。
 func TestAGoneModelIsReplacedLikeAFailingOne(t *testing.T) {
 	st := openStore(t)
 	port := &Port{Store: st, Key: make([]byte, 32)}
@@ -183,7 +183,7 @@ func TestAGoneModelIsReplacedLikeAFailingOne(t *testing.T) {
 	if got := next("other", 0); got != Ref(a.ID, "m1") {
 		t.Fatalf("冷却中的跳过: %q", got)
 	}
-	// 没有 Key 的供应商不是模型没了.
+	// 没有 Key 的供应商不是模型没了。
 	_, err := port.Resolve(ctx, Ref(c.ID, "c1"))
 	if err == nil || errors.Is(err, errModelGone) {
 		t.Fatalf("缺 Key 不是模型没了: %v", err)
@@ -191,7 +191,7 @@ func TestAGoneModelIsReplacedLikeAFailingOne(t *testing.T) {
 	if _, _, ok := port.Fallback(ctx, loop.Profile{Provider: c.ID, Model: "c1"}, err, 0); ok {
 		t.Fatal("缺 Key 不接替")
 	}
-	// 全部供应商都删了: 没得选, 还是解析的错误.
+	// 全部供应商都删了：没得选，还是解析的错误。
 	for _, p := range []*Provider{a, b, c} {
 		if err := port.DeleteProvider(ctx, p.ID); err != nil {
 			t.Fatal(err)

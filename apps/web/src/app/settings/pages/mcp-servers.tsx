@@ -98,7 +98,7 @@ export default function McpServersPage() {
     );
 }
 
-/** 凭据输入: 已存值仅回传键名, 留空保留原值, 填写整体替换. */
+/** 凭据输入：已存值仅回传键名，留空保留原值，填写整体替换。 */
 function SecretField({
     label,
     names,
@@ -136,7 +136,11 @@ function SecretField({
                 className={cn(field, mono, "min-h-14")}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder={names.length ? t("settings.mcp.configured", { names: names.join(", ") }) : placeholder}
+                placeholder={
+                    names.length
+                        ? t("settings.mcp.configured", { names: names.join(t("common.listSeparator")) })
+                        : placeholder
+                }
                 spellCheck={false}
                 autoComplete="off"
             />

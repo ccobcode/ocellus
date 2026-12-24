@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// InTx 的回调 panic (上层收住了): 事务要回滚, 连接要还回池里. 测试库只有一个连接, 事务漏关的话下一次读会卡住.
+// InTx 的回调 panic（上层收住了）：事务要回滚，连接要还回池里。测试库只有一个连接，事务漏关的话下一次读会卡住。
 func TestInTxRollsBackWhenTheCallbackPanics(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()

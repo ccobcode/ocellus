@@ -14,7 +14,7 @@ type Thinking = AgentSession["thinking"];
 type Effort = AgentSession["effort"];
 type Setting = "thinking" | "effort";
 
-/** 分段控件中 "跟随默认" 的占位值 (会话接口对应空串). */
+/** 分段控件中 "跟随默认" 的占位值（会话接口对应空串）。 */
 const DEFAULT = "default";
 const THINKING_LABEL: Record<Exclude<Thinking, "">, TKey> = { enabled: "thinking.on", disabled: "thinking.off" };
 
@@ -48,7 +48,7 @@ export function summarize(t: T, thinking: Thinking, effort: Effort): string {
     return parts.length ? parts.join(" · ") : t("thinking.summary.default");
 }
 
-/** 思考模式与推理强度的分段表单, 供会话选择器与团队预设共用. */
+/** 思考模式与推理强度的分段表单，供会话选择器与团队预设共用。 */
 export function ThinkingEffortFields({
     thinking,
     effort,
@@ -101,7 +101,7 @@ export function ThinkingEffortFields({
     );
 }
 
-/** 会话级思考模式与推理强度选择器 (下轮生效); 空串回退到 Role 声明与模型默认. */
+/** 会话级思考模式与推理强度选择器（下轮生效）；空串回退到 Role 声明与模型默认。 */
 export function ThinkingEffortPicker({
     session,
     onPick,

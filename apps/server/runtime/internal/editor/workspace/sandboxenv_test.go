@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// 写法同 docker 的 --env-file: 注释与空行跳过, 不合规的行跳过并报出第一处, 值原样, 同名的后写的赢.
+// 写法同 docker 的 --env-file：注释与空行跳过，不合规的行跳过并报出第一处，值原样，同名的后写的赢。
 func TestSandboxEnvParsesLikeDockerEnvFiles(t *testing.T) {
 	e := &SandboxEnv{}
 	if e.Vars(1) != nil {
@@ -28,7 +28,7 @@ func TestSandboxEnvParsesLikeDockerEnvFiles(t *testing.T) {
 	}
 }
 
-// 变量注入每一条命令, 改完下一条命令生效; 系统提示里只写名字, 不写值.
+// 变量注入每一条命令，改完下一条命令生效；系统提示里只写名字，不写值。
 func TestSandboxEnvReachesEveryCommandAndOnlyNamesReachThePrompt(t *testing.T) {
 	p := &Provider{Root: t.TempDir(), Sandbox: fixedSandbox(sandbox.ModeLocal, "", "")}
 	env := &p.Env
@@ -57,7 +57,7 @@ func TestSandboxEnvReachesEveryCommandAndOnlyNamesReachThePrompt(t *testing.T) {
 	if got := run(); got != "http://other@gw:2" {
 		t.Fatalf("改完下一条命令生效: %q", got)
 	}
-	// 工作空间自己的一份不与全局合并: 系统提示与命令都只带它.
+	// 工作空间自己的一份不与全局合并：系统提示与命令都只带它。
 	env.SetWorkspace(1, "TOKEN=t")
 	if got := run(); got != "" {
 		t.Fatalf("工作空间有自己的一份时不带全局的: %q", got)

@@ -18,7 +18,7 @@ const (
 	ephemeralPortCount = 65536 - ephemeralPortFirst
 )
 
-// portAllocator 管理 OOB 回调端口: 固定端口按 protocol/port 互斥排队, 临时端口探测宿主空闲后预占.
+// portAllocator 管理 OOB 回调端口：固定端口按 protocol/port 互斥排队，临时端口探测宿主空闲后预占。
 type portAllocator struct {
 	mu    sync.Mutex
 	fixed map[string]chan struct{}
@@ -71,7 +71,7 @@ func (a *portAllocator) fixedLock(key string) chan struct{} {
 	return ch
 }
 
-// lockFixed 按排序后的协议/端口键加锁, 必须在获取全局并发槽位前调用.
+// lockFixed 按排序后的协议/端口键加锁，必须在获取全局并发槽位前调用。
 func (a *portAllocator) lockFixed(ctx context.Context, decls []Port) (func(), error) {
 	if len(decls) == 0 {
 		return func() {}, nil
@@ -105,7 +105,7 @@ func (a *portAllocator) lockFixed(ctx context.Context, decls []Port) (func(), er
 	return release, nil
 }
 
-// reserve 在持有固定端口锁与并发槽位后登记固定端口并分配临时端口.
+// reserve 在持有固定端口锁与并发槽位后登记固定端口并分配临时端口。
 func (a *portAllocator) reserve(decls []Port) ([]Port, func(), error) {
 	if len(decls) == 0 {
 		return []Port{}, func() {}, nil

@@ -11,18 +11,18 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// SQLClause 是布尔检索 DSL 编译出的 SQL WHERE 片段 (占位符为 ?, 由 Rebind 改写为 $1..$N).
+// SQLClause 是布尔检索 DSL 编译出的 SQL WHERE 片段（占位符为 ?, 由 Rebind 改写为 $1..$N）。
 type SQLClause struct {
 	SQL  string
 	Args []any
 }
 
-// addrText 匹配只由 text(inet) 可能输出的字符组成的词.
+// addrText 匹配只由 text(inet) 可能输出的字符组成的词。
 var addrText = regexp.MustCompile(`^[0-9A-Fa-f.:/]*$`)
 
 var globReplacer = strings.NewReplacer("*", "%", "?", "_")
 
-// Rebind 将 SQL 中的 ? 占位符依次改写为 $start 起的参数编号 (跳过单引号字面量).
+// Rebind 将 SQL 中的 ? 占位符依次改写为 $start 起的参数编号（跳过单引号字面量）。
 func Rebind(sql string, start int) string {
 	var sb strings.Builder
 	sb.Grow(len(sql) + 16)
@@ -51,7 +51,7 @@ func Rebind(sql string, start int) string {
 	return sb.String()
 }
 
-// ParseDSL 将布尔检索 DSL 编译为 assets 视图的 SQL WHERE 子句与参数 (空白串返回 nil, nil).
+// ParseDSL 将布尔检索 DSL 编译为 assets 视图的 SQL WHERE 子句与参数（空白串返回 nil，nil）。
 func ParseDSL(query string) (*SQLClause, error) {
 	expr, err := rule.Parse(query)
 	if err != nil {
@@ -67,7 +67,7 @@ func ParseDSL(query string) (*SQLClause, error) {
 	return compileSQL(expr), nil
 }
 
-// dslUsesField 报告查询是否引用指定字段.
+// dslUsesField 报告查询是否引用指定字段。
 func dslUsesField(query, field string) bool {
 	expr, err := rule.Parse(query)
 	if err != nil {
@@ -100,7 +100,7 @@ func compileSQL(expr rule.Expr) *SQLClause {
 			SQL:  "raw_banner ILIKE ? OR http_body ILIKE ? OR http_title ILIKE ? OR http_headers ILIKE ? OR hostname ILIKE ?",
 			Args: []any{p, p, p, p, p},
 		}
-		// 地址没有文本索引, 留着它整组 OR 都得全表扫描; 含地址里不会出现的字符的词命不中地址, 略去这一项结果不变.
+		// 地址没有文本索引，留着它整组 OR 都得全表扫描；含地址里不会出现的字符的词命不中地址，略去这一项结果不变。
 		if addrText.MatchString(e.Value) {
 			c.SQL += " OR text(ip) ILIKE ?"
 			c.Args = append(c.Args, p)

@@ -14,7 +14,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// dirHandle 持有单层目录 fd, 子项经 openat(..., O_NOFOLLOW) 逐段打开以消除路径替换窗口并防止 FIFO 阻塞.
+// dirHandle 持有单层目录 fd，子项经 openat(..., O_NOFOLLOW) 逐段打开以消除路径替换窗口并防止 FIFO 阻塞。
 type dirHandle struct {
 	f    *os.File
 	fd   int
@@ -29,7 +29,7 @@ func openTopDir(rt *os.Root, p string) (*dirHandle, error) {
 	return &dirHandle{f: f, fd: int(f.Fd()), name: f.Name()}, nil
 }
 
-// checkName 约束 name 为单个路径分量, 禁止含 "/" 或 "..".
+// checkName 约束 name 为单个路径分量，禁止含 "/" 或 ".."。
 func checkName(name string) error {
 	if name == "" || name == "." || name == ".." || strings.ContainsRune(name, '/') {
 		return invalidf("not a single path component: %q", name)
@@ -55,7 +55,7 @@ func fstatat(dirfd int, name string, st *unix.Stat_t) error {
 	}
 }
 
-// openChild 以 O_DIRECTORY|O_NONBLOCK|O_NOFOLLOW 打开子目录, 拒绝符号链接与命名管道.
+// openChild 以 O_DIRECTORY|O_NONBLOCK|O_NOFOLLOW 打开子目录，拒绝符号链接与命名管道。
 func (d *dirHandle) openChild(name string) (*dirHandle, error) {
 	if err := checkName(name); err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func (d *dirHandle) lstatRegular(name string) (int64, bool, error) {
 	return int64(st.Size), uint32(st.Mode)&unix.S_IFMT == unix.S_IFREG, nil
 }
 
-// openRegular 先 fstatat 再以 O_NONBLOCK|O_NOFOLLOW 打开并用 fstat 复核, 避免打开设备文件引发副作用.
+// openRegular 先 fstatat 再以 O_NONBLOCK|O_NOFOLLOW 打开并用 fstat 复核，避免打开设备文件引发副作用。
 func (d *dirHandle) openRegular(name string) (*os.File, fs.FileInfo, error) {
 	_, regular, err := d.lstatRegular(name)
 	if err != nil {
@@ -121,7 +121,7 @@ func (d *dirHandle) mkdir(name string) error {
 	}
 }
 
-// mkdirNoFollow 逐级 O_NOFOLLOW 创建目录及缺失父目录, 目标已存在返回 ErrExist.
+// mkdirNoFollow 逐级 O_NOFOLLOW 创建目录及缺失父目录，目标已存在返回 ErrExist。
 func mkdirNoFollow(rt *os.Root, p string) error {
 	dir, name, err := openParent(rt, p, true)
 	if err != nil {
@@ -137,7 +137,7 @@ func mkdirNoFollow(rt *os.Root, p string) error {
 	return nil
 }
 
-// createNoFollow 逐级 O_NOFOLLOW 创建空文件及缺失父目录, 目标已存在返回 ErrExist 且不截断既有文件.
+// createNoFollow 逐级 O_NOFOLLOW 创建空文件及缺失父目录，目标已存在返回 ErrExist 且不截断既有文件。
 func createNoFollow(rt *os.Root, p string) error {
 	dir, name, err := openParent(rt, p, true)
 	if err != nil {
@@ -158,7 +158,7 @@ func createNoFollow(rt *os.Root, p string) error {
 	return f.Close()
 }
 
-// openWritable 逐级 O_NOFOLLOW 打开普通文件读写 (不带 O_TRUNC 避免误截断), 经 fstat 复核类型.
+// openWritable 逐级 O_NOFOLLOW 打开普通文件读写（不带 O_TRUNC 避免误截断），经 fstat 复核类型。
 func openWritable(rt *os.Root, p string, create bool) (*os.File, error) {
 	dir, name, err := openParent(rt, p, create)
 	if err != nil {
@@ -168,7 +168,7 @@ func openWritable(rt *os.Root, p string, create bool) (*os.File, error) {
 	return dir.openWritableFile(name, p, create)
 }
 
-// openTarget 逐级 O_NOFOLLOW 打开父目录与原文件句柄供原子替换; create 为真且目标缺失时原文件返回 nil.
+// openTarget 逐级 O_NOFOLLOW 打开父目录与原文件句柄供原子替换；create 为真且目标缺失时原文件返回 nil。
 func openTarget(rt *os.Root, p string, create bool) (*dirHandle, string, *os.File, error) {
 	dir, name, err := openParent(rt, p, create)
 	if err != nil {
@@ -182,7 +182,7 @@ func openTarget(rt *os.Root, p string, create bool) (*dirHandle, string, *os.Fil
 	return dir, name, f, nil
 }
 
-// createTemp 在目录内以 O_EXCL|O_NOFOLLOW 创建独占临时文件.
+// createTemp 在目录内以 O_EXCL|O_NOFOLLOW 创建独占临时文件。
 func (d *dirHandle) createTemp(name string, perm fs.FileMode) (*os.File, string, error) {
 	for range 100 {
 		tmp := tempName(name)
@@ -198,7 +198,7 @@ func (d *dirHandle) createTemp(name string, perm fs.FileMode) (*os.File, string,
 	return nil, "", fmt.Errorf("cannot create a temporary file next to %s", name)
 }
 
-// same 以 fstatat 比对设备号与 inode 确认目标未被并发替换; st 为 nil 时确认目标仍不存在.
+// same 以 fstatat 比对设备号与 inode 确认目标未被并发替换；st 为 nil 时确认目标仍不存在。
 func (d *dirHandle) same(name string, st fs.FileInfo) bool {
 	var cur unix.Stat_t
 	err := fstatat(d.fd, name, &cur)
@@ -209,7 +209,7 @@ func (d *dirHandle) same(name string, st fs.FileInfo) bool {
 	return err == nil && ok && uint64(cur.Dev) == uint64(sys.Dev) && uint64(cur.Ino) == uint64(sys.Ino)
 }
 
-// rename 原子覆盖目录项本身 (目标为符号链接时不跟随).
+// rename 原子覆盖目录项本身（目标为符号链接时不跟随）。
 func (d *dirHandle) rename(from, to string) error { return renameat(d.fd, from, d.fd, to) }
 
 func (d *dirHandle) remove(name string) error { return unlinkat(d.fd, name, 0) }
@@ -223,7 +223,7 @@ func renameat(oldfd int, oldname string, newfd int, newname string) error {
 	}
 }
 
-// openParent 自根目录逐段 O_NOFOLLOW 打开父目录, 路径分量被替换为符号链接时立即失败.
+// openParent 自根目录逐段 O_NOFOLLOW 打开父目录，路径分量被替换为符号链接时立即失败。
 func openParent(rt *os.Root, p string, create bool) (*dirHandle, string, error) {
 	parts := strings.Split(p, "/")
 	dir, err := openTopDir(rt, ".")
@@ -252,7 +252,7 @@ func openParent(rt *os.Root, p string, create bool) (*dirHandle, string, error) 
 	return dir, parts[len(parts)-1], nil
 }
 
-// moveNoFollow 逐级 O_NOFOLLOW 校验源与目标父目录后 renameat (源为符号链接时移动链接本身), 目标已存在返回 ErrExist.
+// moveNoFollow 逐级 O_NOFOLLOW 校验源与目标父目录后 renameat（源为符号链接时移动链接本身），目标已存在返回 ErrExist。
 func moveNoFollow(rt *os.Root, src, dst string) error {
 	sdir, sname, err := openParent(rt, src, false)
 	if err != nil {
@@ -280,7 +280,7 @@ func moveNoFollow(rt *os.Root, src, dst string) error {
 	return renameat(sdir.fd, sname, ddir.fd, dname)
 }
 
-// removeNoFollow 逐级 O_NOFOLLOW 递归删除文件或目录 (符号链接按普通项删除), 缺失按成功处理.
+// removeNoFollow 逐级 O_NOFOLLOW 递归删除文件或目录（符号链接按普通项删除），缺失按成功处理。
 func removeNoFollow(rt *os.Root, p string) error {
 	dir, name, err := openParent(rt, p, false)
 	if err != nil {
@@ -338,7 +338,7 @@ func removeAllAt(d *dirHandle, name string) error {
 		case err == nil || errors.Is(err, unix.ENOENT):
 			return nil
 		case errors.Is(err, unix.ENOTEMPTY) || errors.Is(err, unix.EEXIST):
-			continue // 并发写入导致目录非空, 重试清空
+			continue // 并发写入导致目录非空，重试清空
 		default:
 			return err
 		}

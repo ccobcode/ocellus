@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	// BridgeRelayAddr 为容器回环上的统一网桥代理监听地址 (支持 HTTP CONNECT 与 SOCKS5).
+	// BridgeRelayAddr 为容器回环上的统一网桥代理监听地址（支持 HTTP CONNECT 与 SOCKS5）。
 	BridgeRelayAddr = "127.0.0.1:1080"
 	relayMagic      = "OBR1"
 )
@@ -27,7 +27,7 @@ type BridgePolicy struct {
 	Strict     bool
 }
 
-// BridgeHooks 将沙箱容器接入宿主统一网桥中继与路由策略.
+// BridgeHooks 将沙箱容器接入宿主统一网桥中继与路由策略。
 type BridgeHooks struct {
 	ServeConn func(ctx context.Context, conn net.Conn)
 	Policy    func(ctx context.Context) BridgePolicy
@@ -60,7 +60,7 @@ func (r *activeRelay) alive() bool {
 	}
 }
 
-// dialExec 在容器内执行 cmd 并将 stdin/stdout 封装为 net.Conn (丢弃 stderr).
+// dialExec 在容器内执行 cmd 并将 stdin/stdout 封装为 net.Conn（丢弃 stderr）。
 func (d *dockerAPI) dialExec(ctx context.Context, name string, cmd ...string) (net.Conn, error) {
 	created, err := d.ExecCreate(ctx, name, client.ExecCreateOptions{
 		AttachStdin:  true,
@@ -118,7 +118,7 @@ func (b *Box) stopRelay() {
 	r.stop()
 }
 
-// ensureBridgeRelay 按需安装辅助程序并在容器回环启动 bridge-relay, 经 yamux 将连接复用至宿主 Bridge.ServeConn; 全程持 relayMu, 并发调用只启动一个中继.
+// ensureBridgeRelay 按需安装辅助程序并在容器回环启动 bridge-relay，经 yamux 将连接复用至宿主 Bridge.ServeConn；全程持 relayMu，并发调用只启动一个中继。
 func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 	if b.cfg.Bridge == nil || b.cfg.Bridge.ServeConn == nil {
 		return nil
@@ -147,7 +147,7 @@ func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 	_ = conn.SetReadDeadline(time.Time{})
 	if rerr != nil || string(magic[:]) != relayMagic {
 		_ = conn.Close()
-		b.helperRun.Store("") // 辅助程序可能已被容器内进程删改, 下次重装
+		b.helperRun.Store("") // 辅助程序可能已被容器内进程删改，下次重装
 		if rerr != nil {
 			return fmt.Errorf("sandbox: bridge relay handshake failed: %w", rerr)
 		}
@@ -194,7 +194,7 @@ func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 
 	b.relay = ar
 
-	// 按需写入 proxychains4 配置, 供非代理感知工具经 127.0.0.1:1080 出网
+	// 按需写入 proxychains4 配置，供非代理感知工具经 127.0.0.1:1080 出网
 	conf := "strict_chain\nproxy_dns\nquiet_mode\ntcp_read_time_out 15000\ntcp_connect_time_out 8000\n[ProxyList]\nsocks5 127.0.0.1 1080\n"
 	_, _ = b.api.run(ctx, b.cfg.Name, []string{"sh", "-c", "if [ -w /etc ] || [ -w /etc/proxychains4.conf ]; then cat > /etc/proxychains4.conf; fi"}, nil, "/", strings.NewReader(conf), io.Discard, io.Discard)
 	return nil

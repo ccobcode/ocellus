@@ -35,7 +35,7 @@ async function lookup(workspaceID: number, path: string): Promise<FileEntry | nu
 
 type Note = { kind: "missing"; path: string } | { kind: "revealed"; path: string } | { kind: "invalid" };
 
-/** 新标签与路径跳转地址栏: 支持路径补全, 模糊搜文件与 URL 跳转; Esc 先清空后关闭. */
+/** 新标签与路径跳转地址栏：支持路径补全，模糊搜文件与 URL 跳转；Esc 先清空后关闭。 */
 export function NewTab({
     workspaceID,
     active,
@@ -46,7 +46,7 @@ export function NewTab({
     workspaceID: number;
     active: boolean;
     onOpen: (tab: WorkspaceTab) => void;
-    /** 选中目录时在文件栏展开定位 (仅路径跳转模式传入). */
+    /** 选中目录时在文件栏展开定位（仅路径跳转模式传入）。 */
     onReveal?: (path: string) => void;
     onClose: () => void;
 }) {
@@ -134,7 +134,7 @@ export function NewTab({
         if (address.kind === "web") return onOpen({ kind: "web", url: address.url });
         const entry = await lookup(workspaceID, address.path);
         if (entry) return open(entry);
-        // 非精确路径时回退打开模糊搜索首项.
+        // 非精确路径时回退打开模糊搜索首项。
         const first =
             query === null ? null : (hits?.query === query ? found : await searchFiles(workspaceID, query))[0];
         if (first) return open(first);
@@ -199,14 +199,14 @@ export function NewTab({
                 ) : null}
                 <div id={listID} role="listbox" aria-label={t("newtab.matches")} className="flex flex-col">
                     {matches.map((entry, i) => (
-                        // biome-ignore lint/a11y/useKeyWithClickEvents: 键盘在地址栏里操作 (上下键选, Tab 补全, 回车打开)
+                        // biome-ignore lint/a11y/useKeyWithClickEvents: 键盘在地址栏里操作（上下键选，Tab 补全，回车打开）
                         <div
                             key={entry.path}
                             id={`${listID}-${i}`}
                             role="option"
                             tabIndex={-1}
                             aria-selected={i === picked}
-                            // 阻止失焦以保持输入焦点在地址栏.
+                            // 阻止失焦以保持输入焦点在地址栏。
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => (entry.kind === "dir" && !empty ? complete(entry) : open(entry))}
                             className={cn(listItem, "h-8 w-full gap-2 px-2.5", i === picked && listItemOn)}

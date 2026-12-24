@@ -27,7 +27,7 @@ type merger struct {
 	dead struct{ hosts, networks []int64 }
 }
 
-// MergeNetworks 在单事务内将私网 src 并入 dst (需归属同一组织或同为无主; orgScope > 0 时须均归属该组织): 合并表内记录, 调用跨领域参与方重绑, 最终清理原行 (RESTRICT 外键兜底).
+// MergeNetworks 在单事务内将私网 src 并入 dst（需归属同一组织或同为无主；orgScope > 0 时须均归属该组织）：合并表内记录，调用跨领域参与方重绑，最终清理原行（RESTRICT 外键兜底）。
 func (s *Service) MergeNetworks(ctx context.Context, by journal.Actor, src, dst, orgScope int64) (MergeResult, error) {
 	if src <= PublicNetworkID || dst <= PublicNetworkID || src == dst {
 		return MergeResult{}, invalidf("source and target must be two distinct private networks")
@@ -297,7 +297,7 @@ func (mg *merger) host(ctx context.Context, from, to int64) error {
 	if err := mergeMembershipsTx(ctx, tx, from, to); err != nil {
 		return err
 	}
-	// 重写其余主机的 source_host_id (避免自引用), 再用 from 补齐 to 缺失的来源与属性.
+	// 重写其余主机的 source_host_id（避免自引用），再用 from 补齐 to 缺失的来源与属性。
 	if _, err := tx.ExecContext(ctx, `UPDATE hosts SET source_host_id = CASE WHEN id = $2 THEN NULL ELSE $2 END WHERE source_host_id = $1`, from, to); err != nil {
 		return err
 	}
@@ -327,7 +327,7 @@ func (mg *merger) host(ctx context.Context, from, to int64) error {
 	return nil
 }
 
-// mergeMembershipsTx 逐组织合并 from 与 to 的成员条目并消除自派生; 若删空后失根则补一条 registered.
+// mergeMembershipsTx 逐组织合并 from 与 to 的成员条目并消除自派生；若删空后失根则补一条 registered。
 func mergeMembershipsTx(ctx context.Context, tx *journal.Tx, from, to int64) error {
 	type root struct {
 		org            int64
@@ -378,7 +378,7 @@ func mergeMembershipsTx(ctx context.Context, tx *journal.Tx, from, to int64) err
 	return nil
 }
 
-// localPlane 迁移或递归合并被并主机的局部平面 (单方拥有则改键并触发主机重键, 双方拥有则递归合并).
+// localPlane 迁移或递归合并被并主机的局部平面（单方拥有则改键并触发主机重键，双方拥有则递归合并）。
 func (mg *merger) localPlane(ctx context.Context, from, to int64) error {
 	tx := mg.tx
 	localOf := func(host int64) (plane, error) {
@@ -418,7 +418,7 @@ func (mg *merger) localPlane(ctx context.Context, from, to int64) error {
 	return err
 }
 
-// purge 迭代删除已归并的主机与平面 (打破主机与局部平面的 RESTRICT 环依赖), 停滞时报错回滚.
+// purge 迭代删除已归并的主机与平面（打破主机与局部平面的 RESTRICT 环依赖），停滞时报错回滚。
 func (mg *merger) purge(ctx context.Context) error {
 	hosts, nets := mg.dead.hosts, mg.dead.networks
 	for len(hosts)+len(nets) > 0 {

@@ -16,8 +16,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// fakeDocker 是一个只认识"删容器"的 Docker 守护进程 (unix socket): 记下收到的每个请求, 删容器按 removeStatus 回答.
-// 其它请求 (检查镜像, 创建容器 ...) 一律回 500: 清理不该走到那里. 客户端协商 API 版本的 /_ping 照答, 不记.
+// fakeDocker 是一个只认识"删容器"的 Docker 守护进程（unix socket）：记下收到的每个请求，删容器按 removeStatus 回答。
+// 其它请求（检查镜像、创建容器 ...）一律回 500：清理不该走到那里。客户端协商 API 版本的 /_ping 照答，不记。
 type fakeDocker struct {
 	mu           sync.Mutex
 	requests     []string
@@ -62,7 +62,7 @@ func (d *fakeDocker) seen() []string {
 	return append([]string(nil), d.requests...)
 }
 
-// fixedSandbox 是测试用的执行配置: 每个工作空间都是同一个模式, 镜像与 socket.
+// fixedSandbox 是测试用的执行配置：每个工作空间都是同一个模式，镜像与 socket。
 func fixedSandbox(mode sandbox.Mode, image, socket string) func(int64) (sandbox.Mode, string, string) {
 	return func(int64) (sandbox.Mode, string, string) { return mode, image, socket }
 }
@@ -80,7 +80,7 @@ func providerWithWorkspaceDir(t *testing.T, mode sandbox.Mode, socket string) (*
 	return p, dir
 }
 
-// docker 模式的环境说明写出工作空间实际用的镜像与挂载点, 不替镜像报发行版.
+// docker 模式的环境说明写出工作空间实际用的镜像与挂载点，不替镜像报发行版。
 func TestEnvironmentNamesTheImage(t *testing.T) {
 	p := &Provider{Root: "/runtime/workspaces", Sandbox: fixedSandbox(sandbox.ModeDocker, "ocellus-sandbox:latest", "")}
 	env := p.Environment(1)
@@ -89,7 +89,7 @@ func TestEnvironmentNamesTheImage(t *testing.T) {
 	}
 }
 
-// 两种模式的环境说明都把工作目录 (cwd) 与按顺序列出的工作空间路径分开写; docker 模式按原路径挂载, 写明文件工具与 bash 只到这些路径, 不出现 /workspace.
+// 两种模式的环境说明都把工作目录（cwd）与按顺序列出的工作空间路径分开写；docker 模式按原路径挂载，写明文件工具与 bash 只到这些路径，不出现 /workspace。
 func TestLocalEnvironmentNamesTheOSAndTheWorkingDirectory(t *testing.T) {
 	p := &Provider{Sandbox: fixedSandbox(sandbox.ModeLocal, "", "")}
 	p.External.SetWorkspace(3, "/site", "/shared")
@@ -121,7 +121,7 @@ func TestDirectoriesDefaultOnlyWhenNoneAreSelected(t *testing.T) {
 	}
 }
 
-// 清理只删容器: 不确保它存在 (镜像缺失时清理永远做不完, 也不该为了删而去拉镜像, 创建容器). 容器本来就不存在算成功.
+// 清理只删容器：不确保它存在（镜像缺失时清理永远做不完，也不该为了删而去拉镜像，创建容器）。容器本来就不存在算成功。
 func TestRemovingAWorkspaceOnlyDeletesTheContainerAndTreatsAMissingOneAsDone(t *testing.T) {
 	for _, status := range []int{http.StatusNoContent, http.StatusNotFound} {
 		socket, docker := newFakeDocker(t, status)
@@ -138,7 +138,7 @@ func TestRemovingAWorkspaceOnlyDeletesTheContainerAndTreatsAMissingOneAsDone(t *
 	}
 }
 
-// 删容器失败, 或者连沙箱都构造不出来 (docker 不可用): 都是错误, 调用方据此知道没清干净, 不能当成"没有沙箱".
+// 删容器失败，或者连沙箱都构造不出来（docker 不可用）：都是错误，调用方据此知道没清干净，不能当成"没有沙箱"。
 func TestRemovingAWorkspaceReportsTheSandboxErrors(t *testing.T) {
 	t.Run("删容器失败", func(t *testing.T) {
 		socket, _ := newFakeDocker(t, http.StatusInternalServerError)
@@ -164,7 +164,7 @@ func TestRemovingAWorkspaceReportsTheSandboxErrors(t *testing.T) {
 	})
 }
 
-// 命令与闲置检查用的是同一个执行环境 (它记着工作空间最近一次活动); 删工作空间时一起丢掉.
+// 命令与闲置检查用的是同一个执行环境（它记着工作空间最近一次活动）；删工作空间时一起丢掉。
 func TestCommandsAndTheIdleCheckShareOneBoxPerWorkspace(t *testing.T) {
 	p := &Provider{Root: t.TempDir(), Sandbox: fixedSandbox(sandbox.ModeLocal, "", "")}
 	w, err := p.Open(context.Background(), 1)
@@ -188,7 +188,7 @@ func TestCommandsAndTheIdleCheckShareOneBoxPerWorkspace(t *testing.T) {
 	}
 }
 
-// 工作空间目录头一次建出来时 (打开工作空间, 检查点要目录, 控制台往里写文件, 哪一条路都一样) 在初始化之后调一次 Seed; 已有的目录不调.
+// 工作空间目录头一次建出来时（打开工作空间，检查点要目录，控制台往里写文件，哪一条路都一样）在初始化之后调一次 Seed；已有的目录不调。
 func TestSeedRunsOnceWhenTheDirectoryIsFirstMade(t *testing.T) {
 	var seeded []string
 	p := &Provider{Root: t.TempDir(), Sandbox: fixedSandbox(sandbox.ModeLocal, "", "")}
@@ -227,8 +227,8 @@ func TestSeedRunsOnceWhenTheDirectoryIsFirstMade(t *testing.T) {
 	}
 }
 
-// 准备一个工作空间的沙箱 (可能在拉镜像) 不挡别的工作空间; 同一个工作空间同时打开只准备一次, 各调用方按自己的期限等;
-// 打开的过程中被 Rebuild 了, 这次的结果不进缓存, 下次打开重新准备.
+// 准备一个工作空间的沙箱（可能在拉镜像）不挡别的工作空间；同一个工作空间同时打开只准备一次，各调用方按自己的期限等；
+// 打开的过程中被 Rebuild 了，这次的结果不进缓存，下次打开重新准备。
 func TestOpeningAWorkspaceDoesNotHoldUpTheOthers(t *testing.T) {
 	release := map[int64]chan struct{}{1: make(chan struct{}), 3: make(chan struct{})}
 	var mu sync.Mutex
@@ -327,7 +327,7 @@ func TestSandboxMemoryDocker(t *testing.T) {
 	if err := os.WriteFile(global, []byte("global"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	// 用唯一的工作空间 id, 碰不到用户已有的容器.
+	// 用唯一的工作空间 id，碰不到用户已有的容器。
 	id := int64(time.Now().UnixNano())
 	p := &Provider{Root: filepath.Join(root, "workspaces"), Sandbox: fixedSandbox(sandbox.ModeDocker, "ocellus-sandbox:latest", os.Getenv("AGENT_SANDBOX_DOCKER_SOCKET"))}
 	ws, err := p.Open(context.Background(), id)
@@ -338,7 +338,7 @@ func TestSandboxMemoryDocker(t *testing.T) {
 	if err := ws.Ocellus().Write(layout.Memory+"/"+layout.MemoryIndex, "workspace"); err != nil {
 		t.Fatal(err)
 	}
-	// 工作空间目录在容器里挂在同一个路径, 也挂在容器的 ~/.ocellus; 运行时目录的全局记忆不挂进去
+	// 工作空间目录在容器里挂在同一个路径，也挂在容器的 ~/.ocellus；运行时目录的全局记忆不挂进去
 	var out strings.Builder
 	index := ws.OcellusPath(layout.Memory + "/" + layout.MemoryIndex)
 	result := ws.Box().Run(context.Background(), sandbox.Exec{Command: "cat '" + index + "' ~/.ocellus/memory/MEMORY.md; test ! -e '" + global + "'", Out: &out})

@@ -25,7 +25,7 @@ function merge(...parts: Part[]): Messages {
     return out as Messages;
 }
 
-/** 合并基础词表, 各领域词条与组装根传入的词条. */
+/** 合并基础词表，各领域词条与组装根传入的词条。 */
 export function dictionaryOf(locale: Locale, root: Part): Messages {
     return locale === "zh-CN"
         ? merge(baseZhCN, windowZhCN, editorZhCN, agentZhCN, pluginsZhCN, appZhCN, root)

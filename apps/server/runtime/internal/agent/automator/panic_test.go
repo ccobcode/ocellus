@@ -10,9 +10,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/runstore"
 )
 
-// 循环类的协程 (投递, 定时) 每一遍各自恢复 panic, 循环继续 —— 往指定循环的下一遍注入一次 panic, 之后照常处理.
+// 循环类的协程（投递，定时）每一遍各自恢复 panic，循环继续 —— 往指定循环的下一遍注入一次 panic，之后照常处理。
 
-// armPanicOnce 让名为 name 的循环的下一遍 panic 一次, 返回已经 panic 的次数.
+// armPanicOnce 让名为 name 的循环的下一遍 panic 一次，返回已经 panic 的次数。
 func armPanicOnce(name string) (fired *atomic.Int32, restore func()) {
 	var armed atomic.Bool
 	armed.Store(true)

@@ -14,14 +14,14 @@ import (
 	"testing"
 )
 
-// writerPackages 是有 Service 的领域包 (核心治理层与业务领域层): 写入只经它们的 Service.
+// writerPackages 是有 Service 的领域包（核心治理层与业务领域层）：写入只经它们的 Service。
 var writerPackages = []string{
 	"internal/organization", "internal/node",
 	"internal/asset", "internal/survey", "internal/resource", "internal/finding",
 	"internal/probe", "internal/bridge", "internal/expkit", "internal/browser",
 }
 
-// parsePackage 解析一个包目录里的非测试文件.
+// parsePackage 解析一个包目录里的非测试文件。
 func parsePackage(t *testing.T, fset *token.FileSet, rel string) []*ast.File {
 	t.Helper()
 	dir := filepath.Join("..", "..", rel)
@@ -46,8 +46,8 @@ func parsePackage(t *testing.T, fset *token.FileSet, rel string) []*ast.File {
 	return files
 }
 
-// 领域包的仓储 (Store) 只在包内: 不导出任何 *Store 类型或构造函数, 适配层 (router, plugin, hook, wiring) 也不引用别的包的 Store;
-// 写入与读取一律经 Service.
+// 领域包的仓储（Store）只在包内：不导出任何 *Store 类型或构造函数，适配层（router、plugin、hook、wiring）也不引用别的包的 Store；
+// 写入与读取一律经 Service。
 func TestDomainStoresStayInTheirPackage(t *testing.T) {
 	fset := token.NewFileSet()
 	for _, pkg := range writerPackages {
@@ -95,9 +95,9 @@ func TestDomainStoresStayInTheirPackage(t *testing.T) {
 	}
 }
 
-// 控制台事实与 Motive 只由 internal/hook 发: 别处 (领域包, router, plugin, wiring) 不碰运行时的变更流 (ChangeFact, ChangesHub)
-// 也不调 Motive 的路由; 写入经流水, hook 订阅流水后发. 网桥就绪 (节点隧道连断) 不是库写入, 由网桥领域经它的 Facts 端口交给 hook.
-// 组装根 cmd/ocellus 建变更流并交给 hook.
+// 控制台事实与 Motive 只由 internal/hook 发：别处（领域包、router、plugin、wiring）不碰运行时的变更流（ChangeFact、ChangesHub）
+// 也不调 Motive 的路由；写入经流水，hook 订阅流水后发。网桥就绪（节点隧道连断）不是库写入，由网桥领域经它的 Facts 端口交给 hook。
+// 组装根 cmd/ocellus 建变更流并交给 hook。
 func TestOnlyHookPublishesConsoleFactsAndCallsMotive(t *testing.T) {
 	root := filepath.Join("..", "..")
 	fset := token.NewFileSet()
@@ -160,9 +160,9 @@ func TestOnlyHookPublishesConsoleFactsAndCallsMotive(t *testing.T) {
 	}
 }
 
-// 领域 Service 的每个导出的写方法 (自开写事务 InTx, 记流水 tx.Record, 或执行 INSERT / UPDATE / DELETE, 含经本包别的函数间接做的)
-// 带发起人 journal.Actor. 例外是发起人由协议定下的两种: 节点接口的方法 (nodeProtocol 逐个列出: 发起人是通过鉴权的那个节点), 与只收
-// ctx 的后台循环 (发起人是 Service 自己的系统身份); 另有 unrecordedWrites 列出的有意不记流水的写.
+// 领域 Service 的每个导出的写方法（自开写事务 InTx，记流水 tx.Record，或执行 INSERT / UPDATE / DELETE，含经本包别的函数间接做的）
+// 带发起人 journal.Actor。例外是发起人由协议定下的两种：节点接口的方法（nodeProtocol 逐个列出：发起人是通过鉴权的那个节点），与只收
+// ctx 的后台循环（发起人是 Service 自己的系统身份）；另有 unrecordedWrites 列出的有意不记流水的写。
 func TestServiceWritesTakeAnActor(t *testing.T) {
 	fset := token.NewFileSet()
 	checked := 0
@@ -220,7 +220,7 @@ func funcKey(fd *ast.FuncDecl) string {
 	return fd.Name.Name
 }
 
-// writingFuncs 是包里会写的函数: 自己调 InTx 或 tx.Record, 执行写库的 SQL, 或调了 (按名字, 方法按接收者类型) 会写的同包函数.
+// writingFuncs 是包里会写的函数：自己调 InTx 或 tx.Record，执行写库的 SQL，或调了（按名字，方法按接收者类型）会写的同包函数。
 func writingFuncs(decls map[string]*ast.FuncDecl) map[string]bool {
 	writes := map[string]bool{}
 	calls := map[string][]string{}
@@ -243,7 +243,7 @@ func writingFuncs(decls map[string]*ast.FuncDecl) map[string]bool {
 				case x != nil && x.Name == recv:
 					calls[key] = append(calls[key], recvType+"."+fn.Sel.Name)
 				default:
-					// 嵌入的状态与同包的别的类型 (s.core.x, s.store.y): 按方法名匹配同包任一非 Service 类型的方法.
+					// 嵌入的状态与同包的别的类型（s.core.x、s.store.y）：按方法名匹配同包任一非 Service 类型的方法。
 					calls[key] = append(calls[key], "*."+fn.Sel.Name)
 				}
 			case *ast.Ident:
@@ -288,8 +288,8 @@ func takesActor(fd *ast.FuncDecl) bool {
 	return false
 }
 
-// nodeProtocol 是节点接口的写方法 (领取, 续约, 回报, 失败, 交还): 发起人是通过鉴权的那个节点, 由协议定下. 按名字逐个列出, 不按参数名
-// 推断: 替操作员执行的反应 (如节点吊销后的 ReleaseNode) 同样收节点编号, 却要记下操作员.
+// nodeProtocol 是节点接口的写方法（领取，续约，回报，失败，交还）：发起人是通过鉴权的那个节点，由协议定下。按名字逐个列出，不按参数名
+// 推断：替操作员执行的反应（如节点吊销后的 ReleaseNode）同样收节点编号，却要记下操作员。
 var nodeProtocol = map[string]bool{
 	"internal/survey.Service.Claim":     true,
 	"internal/survey.Service.Renew":     true,
@@ -306,9 +306,9 @@ var nodeProtocol = map[string]bool{
 	"internal/node.Service.NoteVersion": true,
 }
 
-// unrecordedWrites 是有意不记流水, 也就不收发起人的写方法. 它们都在别人开的事务里执行, 发起人在那个事务自己的条目上: 观测时间的刷新
-// 不算变化 (MarkScannedTx, MarkProbedTx), 删除平面时彻底删掉早已软删的行 (PurgeDeletedTx), 平面归并时改节点所在的平面
-// (RebindNetworkTx, 节点行不逐行记).
+// unrecordedWrites 是有意不记流水，也就不收发起人的写方法。它们都在别人开的事务里执行，发起人在那个事务自己的条目上：观测时间的刷新
+// 不算变化（MarkScannedTx、MarkProbedTx），删除平面时彻底删掉早已软删的行（PurgeDeletedTx），平面归并时改节点所在的平面
+// （RebindNetworkTx，节点行不逐行记）。
 var unrecordedWrites = map[string]bool{
 	"internal/asset.Service.MarkScannedTx":  true,
 	"internal/asset.Service.MarkProbedTx":   true,
@@ -320,7 +320,7 @@ var sqlCalls = map[string]bool{"ExecContext": true, "QueryContext": true, "Query
 
 var dml = regexp.MustCompile(`(?i)\b(INSERT\s+INTO|UPDATE\s+\w+(\s+\w+)?\s+SET|DELETE\s+FROM)\b`)
 
-// writesSQL 报告调用的参数里有写库的 SQL 字面量 (含拼接的).
+// writesSQL 报告调用的参数里有写库的 SQL 字面量（含拼接的）。
 func writesSQL(args []ast.Expr) bool {
 	found := false
 	for _, a := range args {
@@ -334,7 +334,7 @@ func writesSQL(args []ast.Expr) bool {
 	return found
 }
 
-// loopOnly 报告方法是不是只收一个 context.Context 的后台循环.
+// loopOnly 报告方法是不是只收一个 context.Context 的后台循环。
 func loopOnly(fd *ast.FuncDecl) bool {
 	ps := fd.Type.Params.List
 	if len(ps) != 1 || len(ps[0].Names) > 1 {

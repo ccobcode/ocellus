@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 父会话问没问看这一轮的输入: 派生时的委派 (历史里第一条父会话的输入) 不算, 之后父会话来的输入 (第一轮进行中插进来的, 之后的轮) 都算.
+// 父会话问没问看这一轮的输入：派生时的委派（历史里第一条父会话的输入）不算，之后父会话来的输入（第一轮进行中插进来的，之后的轮）都算。
 func TestParentAskedReadsTheRoundsInputs(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	s := &session.Session{WorkspaceID: 1, Role: "worker"}
@@ -49,8 +49,8 @@ func TestParentAskedReadsTheRoundsInputs(t *testing.T) {
 	}
 }
 
-// Monitor 的输出: 知道的可送达位置记在行上; 按过门铃还没取时又有新行, 送达之后还剩没送达的就再按一次门铃.
-// 送达时读到了东西或 shell 还没结束才再按 (结束之后什么也读不到就不再按, 不空转).
+// Monitor 的输出：知道的可送达位置记在行上；按过门铃还没取时又有新行，送达之后还剩没送达的就再按一次门铃。
+// 送达时读到了东西或 shell 还没结束才再按（结束之后什么也读不到就不再按，不空转）。
 func TestMonitorRingsAgainForOutputPastTheDelivery(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	s := &session.Session{WorkspaceID: 1, Role: "worker"}
@@ -83,7 +83,7 @@ func TestMonitorRingsAgainForOutputPastTheDelivery(t *testing.T) {
 	if observe(20) {
 		t.Fatal("a pending ring is not rung twice")
 	}
-	// 取的时候只读到了 10 (新的行是之后写的): 送达之后还剩 10..20, 再按一次
+	// 取的时候只读到了 10（新的行是之后写的）：送达之后还剩 10..20，再按一次
 	if ok, err := st.AdvanceMonitor(ctx, sh.ID, 0, 10, 1, true, 100); err != nil || !ok || !pending() {
 		t.Fatalf("the rest rings again: %v %v pending=%v", ok, err, pending())
 	}
@@ -98,7 +98,7 @@ func TestMonitorRingsAgainForOutputPastTheDelivery(t *testing.T) {
 	}
 }
 
-// 会话之间发消息的频率按信箱里入队的消息数: 窗口之内发给同一个会话的条数, 重复窗口之内内容相同的条数; 别的会话发的, 发给别的会话的不算.
+// 会话之间发消息的频率按信箱里入队的消息数：窗口之内发给同一个会话的条数，重复窗口之内内容相同的条数；别的会话发的，发给别的会话的不算。
 func TestPeerSendsCountsQueuedMessagesInTheWindows(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	for i := 0; i < 4; i++ {

@@ -42,7 +42,7 @@ var FingerprintCategories = []string{
 	"middleware", "framework", "cms", "devops", "app", "other",
 }
 
-// FingerprintIntake 表示一条指纹规则录入; ReviewNote 为审批说明, DecisionNote 为终审说明, InstalledSHA256 绑定安装快照.
+// FingerprintIntake 表示一条指纹规则录入；ReviewNote 为审批说明，DecisionNote 为终审说明，InstalledSHA256 绑定安装快照。
 type FingerprintIntake struct {
 	ID                     int64     `json:"id"`
 	FingerprintKey         string    `json:"fingerprint_key"`
@@ -138,7 +138,7 @@ func NormalizeFingerprintKey(name string) string {
 	return k
 }
 
-// FindFingerprintConflict 查找同 key 或同 name (不区分大小写) 的已有指纹规则.
+// FindFingerprintConflict 查找同 key 或同 name（不区分大小写）的已有指纹规则。
 func (s *store) FindFingerprintConflict(ctx context.Context, key, name string) (*Fingerprint, error) {
 	key = strings.TrimSpace(key)
 	name = strings.TrimSpace(name)
@@ -199,7 +199,7 @@ func (s *store) OpenFingerprintIntakeCount(ctx context.Context) (int64, error) {
 	return n, err
 }
 
-// FingerprintIntakeFilter 是录入台账的检索条件: Status 为逗号分隔的状态 (空或 all 不限), Query 按关键词检索 (任一词命中, 命中词多的在前).
+// FingerprintIntakeFilter 是录入台账的检索条件：Status 为逗号分隔的状态（空或 all 不限），Query 按关键词检索（任一词命中，命中词多的在前）。
 type FingerprintIntakeFilter struct {
 	Status string
 	Query  string
@@ -207,14 +207,14 @@ type FingerprintIntakeFilter struct {
 	Offset int
 }
 
-// fingerprintIntakeSearch 是录入的关键词条件, 列表与各状态计数共用.
+// fingerprintIntakeSearch 是录入的关键词条件，列表与各状态计数共用。
 func fingerprintIntakeSearch(query string) pgdb.Filter {
 	var w pgdb.Filter
 	w.Keywords(`(name ILIKE $%[1]d OR fingerprint_key ILIKE $%[1]d OR category ILIKE $%[1]d OR rationale ILIKE $%[1]d OR dsl_hint ILIKE $%[1]d OR ('#' || id) ILIKE $%[1]d)`, query)
 	return w
 }
 
-// ListFingerprintIntakes 按状态与关键词分页列出录入 (默认 50 条, 上限 200); Total 为筛选后的总数.
+// ListFingerprintIntakes 按状态与关键词分页列出录入（默认 50 条、上限 200）；Total 为筛选后的总数。
 func (s *store) ListFingerprintIntakes(ctx context.Context, f FingerprintIntakeFilter) (httpx.Page[FingerprintIntake], error) {
 	set, bad := pgdb.StatusSet(f.Status, validFingerprintIntakeStatuses)
 	if bad != "" {
@@ -229,7 +229,7 @@ func (s *store) ListFingerprintIntakes(ctx context.Context, f FingerprintIntakeF
 		f.Limit, f.Offset, scanFingerprintIntake)
 }
 
-// FingerprintIntakeCounts 统计关键词命中的录入在各状态下的数量 (不受状态筛选影响), 无记录的状态为 0.
+// FingerprintIntakeCounts 统计关键词命中的录入在各状态下的数量（不受状态筛选影响），无记录的状态为 0。
 func (s *store) FingerprintIntakeCounts(ctx context.Context, query string) (map[string]int, error) {
 	counts, err := pgdb.CountBy(ctx, s.db, "fingerprint_intakes", "status", fingerprintIntakeSearch(query))
 	if err != nil {
@@ -243,7 +243,7 @@ func (s *store) FingerprintIntakeCounts(ctx context.Context, query string) (map[
 	return counts, nil
 }
 
-// ValidateFingerprintDraft 校验草稿语法, 冲突与静态告警; includeSamples 为假时跳过实库命中预览以防隔离工作空间跨租户泄露.
+// ValidateFingerprintDraft 校验草稿语法，冲突与静态告警；includeSamples 为假时跳过实库命中预览以防隔离工作空间跨租户泄露。
 func (s *store) ValidateFingerprintDraft(ctx context.Context, draft FingerprintDraft, includeSamples bool) (FingerprintDraftValidation, error) {
 	enabled := true
 	if draft.Enabled != nil {

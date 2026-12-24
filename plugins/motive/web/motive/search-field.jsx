@@ -2,7 +2,7 @@ import { Search, X } from "lucide-react";
 import { cn } from "@ocellus/design";
 import { t } from "./i18n";
 
-/** Graph, 目标与黑板共用搜索框 (高 32px, 空时显示 / 提示, 有值时显示清空键, children 渲染下拉结果). */
+/** Graph，目标与黑板共用搜索框（高 32px，空时显示 / 提示，有值时显示清空键，children 渲染下拉结果）。 */
 export function SearchField({
     value,
     onChange,

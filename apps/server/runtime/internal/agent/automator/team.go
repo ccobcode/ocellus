@@ -11,15 +11,15 @@ import (
 	"strings"
 )
 
-// 团队模板相关错误; 声明 Automator.Team 的插件提供模板清单, Skill 目录查询与模板编辑能力,
-// 工作空间团队实例由宿主按 (workspace_id, automator_id, template) 物化.
+// 团队模板相关错误；声明 Automator.Team 的插件提供模板清单，Skill 目录查询与模板编辑能力，
+// 工作空间团队实例由宿主按（workspace_id、automator_id、template）物化。
 var (
 	ErrNoTeam        = errors.New("this Automator has no team templates")
 	ErrTeamCall      = errors.New("the plugin could not answer the team call")
 	ErrTemplateInUse = errors.New("the team template is still used by workspaces")
 )
 
-// templateInUse 拒绝删除仍有工作空间团队在用的模板, 附模板名与工作空间编号供界面提示.
+// templateInUse 拒绝删除仍有工作空间团队在用的模板，附模板名与工作空间编号供界面提示。
 type templateInUse struct {
 	template   string
 	workspaces []int64
@@ -43,13 +43,13 @@ func (e *templateInUse) ids() string {
 	return strings.Join(ids, ", ")
 }
 
-// TeamTemplates 封装 Automator 的职能与模板列表 (保持插件返回顺序).
+// TeamTemplates 封装 Automator 的职能与模板列表（保持插件返回顺序）。
 type TeamTemplates struct {
 	Functions []TeamFunction `json:"functions"`
 	Templates []TeamTemplate `json:"templates"`
 }
 
-// TeamFunction 描述团队职能; Required 为 true 时每个模板至少包含一个对应 Role.
+// TeamFunction 描述团队职能；Required 为 true 时每个模板至少包含一个对应 Role。
 type TeamFunction struct {
 	ID       string `json:"id"`
 	Label    string `json:"label"`
@@ -57,7 +57,7 @@ type TeamFunction struct {
 	Required bool   `json:"required,omitempty"`
 }
 
-// TeamTemplate 描述团队模板及其 Role; UsedBy 由宿主按 agent_teams 汇总.
+// TeamTemplate 描述团队模板及其 Role；UsedBy 由宿主按 agent_teams 汇总。
 type TeamTemplate struct {
 	ID          string     `json:"id"`
 	Label       string     `json:"label"`
@@ -77,13 +77,13 @@ type TeamRole struct {
 	Prompt      string   `json:"prompt,omitempty"`
 }
 
-// TeamSkills 描述模板附带的 Skill 目录 (Dir 为绝对路径).
+// TeamSkills 描述模板附带的 Skill 目录（Dir 为绝对路径）。
 type TeamSkills struct {
 	Template string `json:"template"`
 	Dir      string `json:"dir"`
 }
 
-// TeamPort 是宿主经插件读取与编辑团队模板及 Skill 目录的端口.
+// TeamPort 是宿主经插件读取与编辑团队模板及 Skill 目录的端口。
 type TeamPort struct {
 	Templates func(ctx context.Context) (*TeamTemplates, error)
 	Skills    func(ctx context.Context, template string) (*TeamSkills, error) // 为 nil 时模板不带 Skill
@@ -158,7 +158,7 @@ func (e *Engine) anyCachedTemplates(automatorID string) *TeamTemplates {
 	return nil
 }
 
-// clone 深拷贝模板目录: 缓存与返回给调用方的副本互不共享切片 (调用方会改写 UsedBy 与 Role 提示词).
+// clone 深拷贝模板目录：缓存与返回给调用方的副本互不共享切片（调用方会改写 UsedBy 与 Role 提示词）。
 func (t *TeamTemplates) clone() *TeamTemplates {
 	out := &TeamTemplates{Functions: slices.Clone(t.Functions), Templates: slices.Clone(t.Templates)}
 	for i := range out.Templates {
@@ -199,7 +199,7 @@ func (e *Engine) clearCachedTemplates(automatorID string) {
 	e.tplMu.Unlock()
 }
 
-// catalogTemplates 优先返回按 (automatorID, locale) 缓存的模板目录, 未命中时向插件拉取.
+// catalogTemplates 优先返回按（automatorID、locale）缓存的模板目录，未命中时向插件拉取。
 func (e *Engine) catalogTemplates(ctx context.Context, automatorID string) (*TeamTemplates, error) {
 	if cached := e.cachedTemplates(ctx, automatorID); cached != nil {
 		return cached, nil
@@ -217,7 +217,7 @@ func (e *Engine) catalogTemplates(ctx context.Context, automatorID string) (*Tea
 	return out, nil
 }
 
-// TeamTemplates 拉取 Automator 模板目录, 刷新缓存并按 agent_teams 填充 UsedBy.
+// TeamTemplates 拉取 Automator 模板目录，刷新缓存并按 agent_teams 填充 UsedBy。
 func (e *Engine) TeamTemplates(ctx context.Context, automatorID string) (*TeamTemplates, error) {
 	port, err := e.teamPort(automatorID)
 	if err != nil {
@@ -243,7 +243,7 @@ func (e *Engine) TeamTemplates(ctx context.Context, automatorID string) (*TeamTe
 	return out, nil
 }
 
-// TeamSkills 查询指定模板的 Skill 目录 (校验绝对路径).
+// TeamSkills 查询指定模板的 Skill 目录（校验绝对路径）。
 func (e *Engine) TeamSkills(ctx context.Context, automatorID, template string) (*TeamSkills, error) {
 	port, err := e.teamPort(automatorID)
 	if err != nil {
@@ -263,7 +263,7 @@ func (e *Engine) TeamSkills(ctx context.Context, automatorID, template string) (
 	return out, nil
 }
 
-// TeamTemplateCall 调用插件 team.template.<op>, 写操作成功后清理模板缓存.
+// TeamTemplateCall 调用插件 team.template.<op>，写操作成功后清理模板缓存。
 func (e *Engine) TeamTemplateCall(ctx context.Context, automatorID, op string, params map[string]any) (json.RawMessage, error) {
 	port, err := e.teamPort(automatorID)
 	if err != nil {
@@ -272,7 +272,7 @@ func (e *Engine) TeamTemplateCall(ctx context.Context, automatorID, op string, p
 	if port.Edit == nil {
 		return nil, fmt.Errorf("%w: %s cannot edit templates", ErrNoTeam, automatorID)
 	}
-	// 团队实例归宿主 (agent_teams), 在用与否只有宿主知道, 删除前在此拒绝.
+	// 团队实例归宿主（agent_teams），在用与否只有宿主知道，删除前在此拒绝。
 	if name, _ := params["template"].(string); op == "delete" && name != "" && e.st != nil {
 		used, err := e.rs.TemplateWorkspaces(ctx, automatorID)
 		if err != nil {

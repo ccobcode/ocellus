@@ -26,10 +26,10 @@ import {
 import { touches, useFact } from "@/lib/changes";
 
 const COALESCE_MS = 4000;
-/** 会话刚停止后仍继续拉取发现的宽限期 (发现在执行交卷时登记, 此时会话常已停止). */
+/** 会话刚停止后仍继续拉取发现的宽限期（发现在执行交卷时登记，此时会话常已停止）。 */
 const ACTIVE_GRACE_MS = 5 * 60 * 1000;
 
-/** 订阅新发现并在前台弹轻提示或后台发系统通知; 首次拉取仅对齐本机水位不提醒. */
+/** 订阅新发现并在前台弹轻提示或后台发系统通知；首次拉取仅对齐本机水位不提醒。 */
 export function Notifier({ enabled }: { enabled: boolean }) {
     const t = useT();
     const router = useRouter();
@@ -58,7 +58,7 @@ export function Notifier({ enabled }: { enabled: boolean }) {
         on("finding") && Boolean(plugin) && activeIDs.length > 0,
     );
 
-    // 合并延迟期间上下文可能变化, 回调内读取最新 ref
+    // 合并延迟期间上下文可能变化，回调内读取最新 ref
     const latest = React.useRef({ t, router, prefs, plugin, kinds, names });
     latest.current = { t, router, prefs, plugin, kinds, names };
 
@@ -92,7 +92,7 @@ export function Notifier({ enabled }: { enabled: boolean }) {
         };
     }, []);
 
-    // 首次拉取对齐跨标签页共享水位, 后续仅上报新增项
+    // 首次拉取对齐跨标签页共享水位，后续仅上报新增项
     const ready = React.useRef(new Set<NotifyKind>());
     const observe = React.useCallback((kind: NotifyKind, items: NotifyItem[]) => {
         const stored = readMarker(kind);
@@ -106,7 +106,7 @@ export function Notifier({ enabled }: { enabled: boolean }) {
         if (fresh.length > 0) sink.current?.push(kind, fresh);
     }, []);
 
-    // 挂载即对齐 finding 水位, 避免后续分批拉取的工作空间历史发现被误报为新增
+    // 挂载即对齐 finding 水位，避免后续分批拉取的工作空间历史发现被误报为新增
     React.useEffect(() => {
         if (enabled) observe("finding", []);
     }, [enabled, observe]);

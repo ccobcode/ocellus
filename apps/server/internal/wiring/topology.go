@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// 统一网络与资产拓扑快照 (/api/v1/graph/topology): 经各领域只读 Service 组装平面, 网桥, 主机, 资源, 资产与漏洞.
+// 统一网络与资产拓扑快照（/api/v1/graph/topology）：经各领域只读 Service 组装平面，网桥，主机，资源，资产与漏洞。
 
 const (
 	topologyLeafHosts     = 8
@@ -30,7 +30,7 @@ const (
 	topologyPage          = 200
 )
 
-// TopologyView 是统一网络拓扑快照; UnlocatedResources 为未定位资源总数 (Resources 仅含前 topologyUnlocated 条).
+// TopologyView 是统一网络拓扑快照；UnlocatedResources 为未定位资源总数（Resources 仅含前 topologyUnlocated 条）。
 type TopologyView struct {
 	OrganizationID     int64              `json:"organization_id"`
 	Organization       *TopologyOrg       `json:"organization,omitempty"`
@@ -75,7 +75,7 @@ type TopologyBridge struct {
 	Reach            []int64      `json:"reach"`
 }
 
-// TopologyNetwork 中 Hosts 与 Resources 为该平面经 member 与 in_network 关联的总数.
+// TopologyNetwork 中 Hosts 与 Resources 为该平面经 member 与 in_network 关联的总数。
 type TopologyNetwork struct {
 	ID             int64       `json:"id"`
 	Key            string      `json:"key"`
@@ -101,7 +101,7 @@ type TopologyHost struct {
 	Assets             int64   `json:"assets"`
 }
 
-// TopologyResource 中 Foothold 表示资源有效且可作为跳板 (dialer.HopResourceKinds).
+// TopologyResource 中 Foothold 表示资源有效且可作为跳板（dialer.HopResourceKinds）。
 type TopologyResource struct {
 	ID               int64        `json:"id"`
 	OrganizationID   int64        `json:"organization_id"`
@@ -229,7 +229,7 @@ func chunks(ids []int64) [][]int64 {
 	return out
 }
 
-// Topology 组装指定组织 (0 为全局) 的拓扑快照; focus (<kind>:<id>) 确保目标实体包含在结果中.
+// Topology 组装指定组织（0 为全局）的拓扑快照；focus（<kind>:<id>）确保目标实体包含在结果中。
 func (s *Services) Topology(ctx context.Context, organizationID int64, focus string) (TopologyView, error) {
 	focusKind, focusID := parseFocus(focus)
 	out := TopologyView{
@@ -331,7 +331,7 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 		})
 	}
 
-	// 3. 资源集合 (平面首页, 跳板, 覆盖路由, 网桥引用, 聚焦与未定位样本)
+	// 3. 资源集合（平面首页，跳板，覆盖路由，网桥引用，聚焦与未定位样本）
 	for _, id := range netIDs {
 		wantRes.add(placed.Pages[id]...)
 	}
@@ -505,7 +505,7 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 		})
 	}
 
-	// 6. 开放漏洞 (含聚焦漏洞) 及关联资产
+	// 6. 开放漏洞（含聚焦漏洞）及关联资产
 	findPage, err := s.Findings.List(ctx, organizationID, finding.Filter{Limit: topologyMaxFindings})
 	if err != nil {
 		return TopologyView{}, err
@@ -559,7 +559,7 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 		}
 	}
 
-	// 7. 主机集合 (平面首页, 局部平面宿主, 多平面主机及被引用主机; 非成员引用主机以裸信息补齐)
+	// 7. 主机集合（平面首页、局部平面宿主、多平面主机及被引用主机；非成员引用主机以裸信息补齐）
 	var wantHosts idSet
 	for _, id := range netIDs {
 		wantHosts.add(members.Pages[id]...)

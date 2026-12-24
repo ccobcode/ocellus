@@ -87,7 +87,7 @@ func (st *store) Get(ctx context.Context, id int64) (Survey, error) {
 	return items[0], nil
 }
 
-// Latest 返回每台主机最近一条测绘作业 (organizationID > 0 时按组织过滤).
+// Latest 返回每台主机最近一条测绘作业（organizationID > 0 时按组织过滤）。
 func (st *store) Latest(ctx context.Context, organizationID int64, hostIDs []int64) (map[int64]Survey, error) {
 	if len(hostIDs) == 0 {
 		return map[int64]Survey{}, nil
@@ -169,7 +169,7 @@ func (st *store) activeSurveys(ctx context.Context, taskID int64) ([]Survey, err
 		AND EXISTS (SELECT 1 FROM survey_node_tasks l WHERE l.survey_id = s.id AND l.node_task_id = $1)`, taskID)
 }
 
-// unsettled 返回全部关联任务已结束但自身仍处于在途状态的作业 (供 Sweep 补结算).
+// unsettled 返回全部关联任务已结束但自身仍处于在途状态的作业（供 Sweep 补结算）。
 func (st *store) unsettled(ctx context.Context) ([]Survey, error) {
 	return st.querySurveys(ctx, `s.status IN ('queued', 'running')
 		AND c.total > 0 AND c.queued = 0 AND c.running = 0`)
@@ -217,7 +217,7 @@ func (st *store) Tasks(ctx context.Context, surveyID int64) ([]Task, error) {
 	return st.queryTasks(ctx, st.db, `EXISTS (SELECT 1 FROM survey_node_tasks l WHERE l.survey_id = $1 AND l.node_task_id = t.id) ORDER BY t.id`, surveyID)
 }
 
-// taskKey 生成单飞去重键; 非公网平面包含组织 ID 以隔离各组织的选路与跳板执行.
+// taskKey 生成单飞去重键；非公网平面包含组织 ID 以隔离各组织的选路与跳板执行。
 func taskKey(networkID, organizationID int64, kind string, p nodeapi.Payload) string {
 	var base string
 	if kind == nodeapi.KindDomain {
@@ -274,7 +274,7 @@ func (st *store) requeue(ctx context.Context, nodeID, taskID int64, errMsg strin
 	return nil
 }
 
-// RebindNetworkTx 在私网归并事务内将 fromNetID 的节点任务迁移至 toNetID 并改写键前缀; 同键在途任务合并关联并删除源任务.
+// RebindNetworkTx 在私网归并事务内将 fromNetID 的节点任务迁移至 toNetID 并改写键前缀；同键在途任务合并关联并删除源任务。
 func (st *store) RebindNetworkTx(ctx context.Context, tx *sql.Tx, fromNetID, toNetID int64) error {
 	if fromNetID <= 1 || toNetID <= 1 || fromNetID == toNetID {
 		return nil

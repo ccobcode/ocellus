@@ -9,7 +9,7 @@ export interface JobToCancel {
     label: string;
 }
 
-/** 取消排队或运行中测绘/探针作业的确认对话框. */
+/** 取消排队或运行中测绘/探针作业的确认对话框。 */
 export function CancelJobDialog({ job, onClose }: { job: JobToCancel | null; onClose: () => void }) {
     const t = useT();
     const survey = job?.kind === "survey";

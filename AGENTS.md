@@ -22,7 +22,7 @@ Ocellus 是私有化安全审计与持续验证平台: 管理目标组织的网�
 - `make test`: 运行完整验证 (`go vet`, `go test ./...` 含架构守卫, 前端单测, Motive 测试, 无头浏览器检查, `check-punct`, `check-docs`, `lint`).
 - `make db-stats`: 列出开发库累计耗时最多的 20 条 SQL (`pg_stat_statements`).
 - `make format` / `make format-check`: 对 `apps/server` 运行 `gofmt -s`, 对仓库运行 Prettier 格式化与校验.
-- `make check-punct` / `make fix-punct`: 校验并修复标点与界面文案中英文间距 (`README.zh-CN.md` 豁免全角标点).
+- `make check-punct` / `make fix-punct`: 校验并修复中文标点与中英文间距 (README 与设计文档不在此列; 顿号与逗号的取舍由作者判断).
 
 ## 架构与安全约束
 
@@ -35,5 +35,5 @@ Ocellus 是私有化安全审计与持续验证平台: 管理目标组织的网�
 - **领域工具, 流水与凭据脱敏**: `internal/plugin` 向会话暴露 `ocellus__*` 组织工具集; 写操作在事务内记流水 (`internal/journal`), 提交后由 `internal/hook` 投递至进程内变更流 (`/api/v1/changes`) 与 `motive` 待投递队列 (写工具返回前至多等待 2 秒入图). 资源列表, 检索与图节点桩省略明文 `password`, 仅经 `/api/v1/resources/{id}/value` 或 `ocellus__resource_get` 按需读取.
 - **查询性能**: 领域列表的分页一律经 `internal/pgdb` (`List`; 跨端点与站点两个分支的 `assets` 视图用 `ListBranches`), 不手写 `OFFSET` (`tables_test.go`). 列表的 SQL 条数与行数无关, 资产与主机的核心检索必须有可用的索引: 新增排序键或检索字段时同步加索引并补进 `internal/router/queries_test.go`. 可空排序列在 `pgdb.Order` 的键表里写 `NULLS LAST`, 非空列不写. 会话搜索走 `agent_messages.search_text` 的 trigram 索引, 不在 SQL 里逐条解析消息 JSON.
 - **共用 DSL, HTTP 与进程环境**: 资产检索与指纹规则共用 `internal/rule` 分对象布尔 DSL, 服务端与节点复用. HTTP JSON 响应一律经 `runtime/httpx` 输出 `{code, message, key, args, data}` 且 `code` 等于 HTTP 状态码 (`httpx_test.go`); 后端非测试日志一律使用 `log/slog` (`logging_test.go`); 第三方子进程仅继承 `runtime/procenv` 白名单环境变量.
-- **国际化与控制台守卫**: 前端界面文案统一维护在 `en` / `zh-CN` 词表中, 除 `zh-CN.ts` 外源码字符串禁止出现汉字 (`apps/web/src/i18n/no-han.test.mjs`), 词表中文与英文之间不留空格 (`scripts/copy-spacing.mjs`); 后端暴露给控制台的每个错误键须同时录入双语词表 (`errorkeys_test.go`); 控制台单选控件, 语义徽标与壳层导航遵守 `selectors_test.go`.
+- **国际化与控制台守卫**: 前端界面文案统一维护在 `en` / `zh-CN` 词表中, 除 `zh-CN.ts` 外源码字符串禁止出现汉字 (`apps/web/src/i18n/no-han.test.mjs`); 中文文案与代码注释按大厂规范使用全角句内标点, 汉字与英文/数字之间留一个半角空格 (`scripts/punctuation.mjs`, 见 `make check-punct`); 后端暴露给控制台的每个错误键须同时录入双语词表 (`errorkeys_test.go`); 控制台单选控件, 语义徽标与壳层导航遵守 `selectors_test.go`.
 - **配套设计文档**: 若并排检出独立文档仓库, 代码注释中的 `@docs/<路径>` 指向对应文档页 (入口 `@docs/README.md`, 架构 `@docs/architecture.md`).

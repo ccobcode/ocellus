@@ -17,14 +17,14 @@ import (
 )
 
 const (
-	// EndRestart 表示进程重启中断了执行中的轮次.
+	// EndRestart 表示进程重启中断了执行中的轮次。
 	EndRestart loop.EndReason = "restart"
-	// EndRetired 表示会话因定义失效而被停止并置为只读 (原因见 Session.ReadOnlyReason).
+	// EndRetired 表示会话因定义失效而被停止并置为只读（原因见 Session.ReadOnlyReason）。
 	EndRetired      loop.EndReason = "retired"
 	endInputBlocked loop.EndReason = "input_blocked"
 )
 
-// selfEnded 报告结束原因是否属于自主结束; 自主结束的轮按自身原因落库, 随后由 stop 流程再收尾.
+// selfEnded 报告结束原因是否属于自主结束；自主结束的轮按自身原因落库，随后由 stop 流程再收尾。
 func selfEnded(r loop.EndReason) bool {
 	switch r {
 	case loop.EndStop, EndRestart, EndRetired, loop.EndShutdown, loop.EndSuspended:
@@ -33,7 +33,7 @@ func selfEnded(r loop.EndReason) bool {
 	return true
 }
 
-// stopHookInput 构造 Stop / SubagentStop / StopFailure 的 hook 输入; background_tasks 由调用方补齐 (见 withBackground, withBackgroundNow).
+// stopHookInput 构造 Stop / SubagentStop / StopFailure 的 hook 输入；background_tasks 由调用方补齐（见 withBackground，withBackgroundNow）。
 func (h *Harness) stopHookInput(s *session.Session, reason loop.EndReason, err error) hook.Input {
 	if reason == loop.EndAPIError {
 		in := h.hookInput(s, hook.StopFailure)
@@ -47,11 +47,11 @@ func (h *Harness) stopHookInput(s *session.Session, reason loop.EndReason, err e
 	if s.ParentSessionID != nil {
 		in = h.childHookInput(s, hook.SubagentStop)
 	}
-	in.StopHookActive = new(bool) // 默认 false; 轮次结束前同步触发时由 unit.onEnd 覆写
+	in.StopHookActive = new(bool) // 默认 false；轮次结束前同步触发时由 unit.onEnd 覆写
 	return in
 }
 
-// errorType 将错误归类为 Claude Code StopFailure 错误类型.
+// errorType 将错误归类为 Claude Code StopFailure 错误类型。
 func errorType(err error) string {
 	if errors.Is(err, loop.ErrMaxOutputTokens) {
 		return hook.ErrorMaxOutputTokens
@@ -75,7 +75,7 @@ func errorType(err error) string {
 	return hook.ErrorUnknown
 }
 
-// withBackgroundNow 在事务外补齐 Stop / SubagentStop 的 background_tasks; 查询失败时返回错误以跳过本次同步触发.
+// withBackgroundNow 在事务外补齐 Stop / SubagentStop 的 background_tasks；查询失败时返回错误以跳过本次同步触发。
 func (h *Harness) withBackgroundNow(ctx context.Context, s *session.Session, in *hook.Input) error {
 	if in.HookEventName == hook.StopFailure {
 		return nil
@@ -92,32 +92,32 @@ type EndResult int
 
 const (
 	Ended EndResult = iota
-	// AlreadyEnded 表示目标轮已结束 (或 stop 已退出停止态).
+	// AlreadyEnded 表示目标轮已结束（或 stop 已退出停止态）。
 	AlreadyEnded
-	// StopOwns 表示该轮归 stop 流程收尾 (自主结束除外).
+	// StopOwns 表示该轮归 stop 流程收尾（自主结束除外）。
 	StopOwns
 )
 
-// End 描述一次轮次结束; 写库重试复用同一份 End 而不重新推断.
+// End 描述一次轮次结束；写库重试复用同一份 End 而不重新推断。
 type End struct {
-	// Round 为目标轮序号 (session.CurrentRound).
+	// Round 为目标轮序号（session.CurrentRound）。
 	Round  int
 	Reason loop.EndReason
-	// Err 为失败原因; api_error 写入历史, 失败结束原因 (store.FailedEnd) 记入会话错误.
+	// Err 为失败原因；api_error 写入历史，失败结束原因（store.FailedEnd）记入会话错误。
 	Err error
-	// Pre 在结束前于同事务内执行 (收拾挂起批次, 补齐悬空调用, 消费被阻止输入).
+	// Pre 在结束前于同事务内执行（收拾挂起批次，补齐悬空调用，消费被阻止输入）。
 	Pre func(tx *store.Tx) (written, error)
-	// In 为轮次结束前已同步触发的 Stop 类 hook 输入; 非空时仅写事件表, 为空时在提交后按 stop_hook_fired 触发.
+	// In 为轮次结束前已同步触发的 Stop 类 hook 输入；非空时仅写事件表，为空时在提交后按 stop_hook_fired 触发。
 	In *hook.Input
-	// stop 标识由 stop 流程收尾 (见 finishStop).
+	// stop 标识由 stop 流程收尾（见 finishStop）。
 	stop bool
-	// roundErr 在事务外预先解析 (模型解析需读连接池, 禁止在事务内执行).
+	// roundErr 在事务外预先解析（模型解析需读连接池，禁止在事务内执行）。
 	roundErr *roundError
-	// late 在锁住会话行后检查执行单元是否已被 stop 放弃 (返回 true 时结果为 StopOwns).
+	// late 在锁住会话行后检查执行单元是否已被 stop 放弃（返回 true 时结果为 StopOwns）。
 	late func() bool
 }
 
-// written 记录事务内补齐结果的调用, 提交后写入调用记录.
+// written 记录事务内补齐结果的调用，提交后写入调用记录。
 type written struct {
 	calls []loop.CallRecord
 }
@@ -132,7 +132,7 @@ type roundOutcome struct {
 	wakeParent bool
 }
 
-// endRound 在事务内完成轮次结束: 锁会话行并校验所有权, 执行 Pre, 写错误消息与轮结束状态, 清理已完成步骤, 记 Stop 类事件并向父会话投递.
+// endRound 在事务内完成轮次结束：锁会话行并校验所有权，执行 Pre，写错误消息与轮结束状态，清理已完成步骤，记 Stop 类事件并向父会话投递。
 func (h *Harness) endRound(tx *store.Tx, id int64, e End) (roundOutcome, error) {
 	locked, err := tx.Session(background(), id)
 	if err != nil {
@@ -179,13 +179,13 @@ func (h *Harness) endRound(tx *store.Tx, id int64, e End) (roundOutcome, error) 
 	if err != nil {
 		return roundOutcome{}, err // ErrSubtreeActive 时由 stopTree 重新扫描
 	}
-	// 仅已启动的轮结束时清理全员 completed 的步骤清单 (以结束前阶段为准).
+	// 仅已启动的轮结束时清理全员 completed 的步骤清单（以结束前阶段为准）。
 	if locked.InRound() {
 		if err := tx.ClearCompletedSteps(background(), id); err != nil {
 			return roundOutcome{}, err
 		}
 	}
-	// 压缩中 stop (非轮次) 与 restart (同 Claude Code 退出语义) 跳过 Stop 类事件.
+	// 压缩中 stop（非轮次）与 restart（同 Claude Code 退出语义）跳过 Stop 类事件。
 	if !(e.stop && locked.Phase == session.PhaseCompacting) && e.Reason != EndRestart {
 		in := h.stopHookInput(locked, e.Reason, e.Err)
 		if e.In != nil {
@@ -207,8 +207,8 @@ func (h *Harness) endRound(tx *store.Tx, id int64, e End) (roundOutcome, error) 
 	return out, nil
 }
 
-// finishRound 按策略 p 重试 endRound 事务并在提交后执行 afterEnd.
-// 重试遇 AlreadyEnded 且前一次事务已完成构造 (回包丢失) 时, 按前一次 outcome 执行对外动作.
+// finishRound 按策略 p 重试 endRound 事务并在提交后执行 afterEnd。
+// 重试遇 AlreadyEnded 且前一次事务已完成构造（回包丢失）时，按前一次 outcome 执行对外动作。
 func (h *Harness) finishRound(ctx context.Context, p backoff.Policy, s *session.Session, e End) (EndResult, error) {
 	if store.FailedEnd(string(e.Reason)) {
 		e.roundErr = h.roundErrorOf(s, loop.Result{End: e.Reason, Err: e.Err})
@@ -243,8 +243,8 @@ func (h *Harness) finishRound(ctx context.Context, p backoff.Policy, s *session.
 	return out.result, nil
 }
 
-// afterEnd 执行轮次结束提交后的对外动作: 写调用统计, 触发 Stop 类 hook, 取消截止定时器, 自然结束时刷新标题并唤醒排队会话与父会话.
-// AlreadyEnded 仅补唤醒父会话; StopOwns 跳过.
+// afterEnd 执行轮次结束提交后的对外动作：写调用统计，触发 Stop 类 hook，取消截止定时器，自然结束时刷新标题并唤醒排队会话与父会话。
+// AlreadyEnded 仅补唤醒父会话；StopOwns 跳过。
 func (h *Harness) afterEnd(out roundOutcome) {
 	switch out.result {
 	case StopOwns:
@@ -274,7 +274,7 @@ func (h *Harness) afterEnd(out roundOutcome) {
 
 type roundError struct{ message, model string }
 
-// roundErrorOf 解析失败轮的错误信息与模型名 (优先取 FailedRequest.Model).
+// roundErrorOf 解析失败轮的错误信息与模型名（优先取 FailedRequest.Model）。
 func (h *Harness) roundErrorOf(s *session.Session, res loop.Result) *roundError {
 	f := &roundError{message: "the round timed out"}
 	if res.End == loop.EndAPIError {
@@ -296,14 +296,14 @@ func (h *Harness) roundErrorOf(s *session.Session, res loop.Result) *roundError 
 	return f
 }
 
-// appendRoundError 将 API 错误记为 kindError 助手消息 (供展示与子会话回复读取, 构建模型上下文时由 toLoopMessages 过滤).
+// appendRoundError 将 API 错误记为 kindError 助手消息（供展示与子会话回复读取，构建模型上下文时由 toLoopMessages 过滤）。
 func (h *Harness) appendRoundError(tx *store.Tx, sessionID int64, cause error) (*session.Message, error) {
 	seq, err := tx.NextSeq(background(), sessionID)
 	if err != nil {
 		return nil, err
 	}
 	m := loop.Message{Role: "assistant", Kind: kindError, Parts: []loop.Part{{Type: "text", Text: store.CleanErrorText(cause.Error())}}}
-	// 失败的是接替上来的模型时, 记下它和被接替的模型, 控制台据此说明这一轮为什么用了另一个模型.
+	// 失败的是接替上来的模型时，记下它和被接替的模型，控制台据此说明这一轮为什么用了另一个模型。
 	var fr *loop.FailedRequest
 	if errors.As(cause, &fr) && fr.Replaced != nil {
 		m.Meta = &loop.MessageMeta{Model: fr.Model, Provider: fr.Provider, Replaced: fr.Replaced}
@@ -311,7 +311,7 @@ func (h *Harness) appendRoundError(tx *store.Tx, sessionID int64, cause error) (
 	return h.appendMessageOut(tx, sessionID, seq, m)
 }
 
-// withBackground 在结束事务内查询会话直属后台任务以保持与状态一致; 查库失败回滚事务, 避免误报空列表.
+// withBackground 在结束事务内查询会话直属后台任务以保持与状态一致；查库失败回滚事务，避免误报空列表。
 func withBackground(tx *store.Tx, in hook.Input, ss *session.Session) (hook.Input, error) {
 	if in.HookEventName == hook.StopFailure {
 		return in, nil
@@ -328,11 +328,11 @@ func withBackground(tx *store.Tx, in hook.Input, ss *session.Session) (hook.Inpu
 	return in, nil
 }
 
-// deliverTx 在事务内向父会话投递子会话结果, 返回是否唤醒父会话:
-//   - 父会话停止中: 清除等待标记 (TakeAwaited), 跳过投递.
-//   - 父会话挂起等待该子会话: 子会话已停止时清除等待标记, 提交后唤醒父会话合成调用结果.
-//   - 子会话未停止: 仅本轮存在父会话 SendMessage (ParentAsked) 时写入待投递通知.
-//   - 子会话已停止且被等待: 消费等待标记并写入待投递通知 (见 childNotifications).
+// deliverTx 在事务内向父会话投递子会话结果，返回是否唤醒父会话：
+//   - 父会话停止中：清除等待标记（TakeAwaited），跳过投递。
+//   - 父会话挂起等待该子会话：子会话已停止时清除等待标记，提交后唤醒父会话合成调用结果。
+//   - 子会话未停止：仅本轮存在父会话 SendMessage（ParentAsked）时写入待投递通知。
+//   - 子会话已停止且被等待：消费等待标记并写入待投递通知（见 childNotifications）。
 func (h *Harness) deliverTx(tx *store.Tx, child *session.Session) (bool, error) {
 	parent, err := tx.Session(background(), *child.ParentSessionID)
 	if err != nil {
@@ -380,7 +380,7 @@ func waitsOn(raw json.RawMessage, childID int64) bool {
 	return false
 }
 
-// childResult 构造同步 SessionSpawn 等待结果的回复文本; 非自然结束附加摘要, API 错误标为 IsError.
+// childResult 构造同步 SessionSpawn 等待结果的回复文本；非自然结束附加摘要，API 错误标为 IsError。
 func childResult(st *store.Store, child *session.Session) loop.ToolResult {
 	reply := cmp.Or(strings.TrimSpace(roundReply(st, child)), "(no output)")
 	if child.EndReason == string(loop.EndNatural) {
@@ -390,7 +390,7 @@ func childResult(st *store.Store, child *session.Session) loop.ToolResult {
 	return loop.ToolResult{Output: summary + "\n\n" + reply, IsError: status == "failed"}
 }
 
-// roundReply 读取本轮最后一条含文本的助手消息 (API 错误时为错误消息).
+// roundReply 读取本轮最后一条含文本的助手消息（API 错误时为错误消息）。
 func roundReply(st *store.Store, child *session.Session) string {
 	m, err := st.LastAssistantWithText(background(), child.ID, child.Round)
 	if err != nil || m == nil {

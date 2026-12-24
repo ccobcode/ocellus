@@ -5,9 +5,9 @@ import (
 	"testing"
 )
 
-// pluginAllowed 是插件宿主 (internal/plugin) 可以依赖的包 (见 @docs/architecture.md): 只有 Agent 给插件的门面 internal/agent/contrib
-// (贡献的类型, 目录与来源, 给插件的端口 Host, 装配要用的 Agent 类型), 第三方进程的环境与响应的写法 (httpx), 库的打开方式与迁移
-// (sqldb: 声明了迁移的插件在宿主的库里的 schema); 不深引 Agent 的别的包, 不认识 editor, Agent 模块的装配根, 入口层与运行时.
+// pluginAllowed 是插件宿主（internal/plugin）可以依赖的包（见 @docs/architecture.md）：只有 Agent 给插件的门面 internal/agent/contrib
+// （贡献的类型、目录与来源，给插件的端口 Host，装配要用的 Agent 类型），第三方进程的环境与响应的写法（httpx），库的打开方式与迁移
+// （sqldb：声明了迁移的插件在宿主的库里的 schema）；不深引 Agent 的别的包，不认识 editor、Agent 模块的装配根、入口层与运行时。
 var pluginAllowed = map[string]bool{
 	"internal/agent/contrib": true,
 	"procenv":                true,
@@ -15,7 +15,7 @@ var pluginAllowed = map[string]bool{
 	"internal/sqldb":         true,
 }
 
-// TestPluginLayering 守住插件宿主的依赖方向 (测试文件不算: 测试里可以用 Harness 与存储搭环境).
+// TestPluginLayering 守住插件宿主的依赖方向（测试文件不算：测试里可以用 Harness 与存储搭环境）。
 func TestPluginLayering(t *testing.T) {
 	mod := modulePath(t)
 	seen := false
@@ -33,7 +33,7 @@ func TestPluginLayering(t *testing.T) {
 	}
 }
 
-// pluginViolations 返回插件宿主的一个源文件对运行时 (门面与它的全部包) 的越界依赖 (空表示合规).
+// pluginViolations 返回插件宿主的一个源文件对运行时（门面与它的全部包）的越界依赖（空表示合规）。
 func pluginViolations(f fileDeps, mod string) []string {
 	var out []string
 	for _, dep := range sortedKeys(f.deps) {
@@ -47,7 +47,7 @@ func pluginViolations(f fileDeps, mod string) []string {
 	return out
 }
 
-// TestPluginGuardCatchesForbiddenDeps 守住 pluginViolations 本身: 运行时的入口, 叶子与 Agent 的深层包都被拦下, 登记过的不被误伤.
+// TestPluginGuardCatchesForbiddenDeps 守住 pluginViolations 本身：运行时的入口、叶子与 Agent 的深层包都被拦下，登记过的不被误伤。
 func TestPluginGuardCatchesForbiddenDeps(t *testing.T) {
 	const mod = "github.com/ccobcode/ocellus/runtime/"
 	for _, c := range []struct {

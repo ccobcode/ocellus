@@ -16,9 +16,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 引用标签 (@{<kind>:<key>}) 批量解析入口 (见 @docs/internals/console.md#引用标签): 覆盖 workspace 与插件种类, 会话与文件标签不经此处.
+// 引用标签（@{<kind>:<key>}）批量解析入口（见 @docs/internals/console.md#引用标签）：覆盖 workspace 与插件种类，会话与文件标签不经此处。
 
-// RefEntry 为解析后的引用展示项; Meta 透传插件返回的扩展数据.
+// RefEntry 为解析后的引用展示项；Meta 透传插件返回的扩展数据。
 type RefEntry struct {
 	Label string `json:"label"`
 	Hint  string `json:"hint,omitempty"`
@@ -27,13 +27,13 @@ type RefEntry struct {
 
 const (
 	maxRefs         = 100         // 单次解析引用数上限
-	pageRefsTimeout = time.Second // 单页消息随附引用解析超时, 超时项留待前端按需请求
+	pageRefsTimeout = time.Second // 单页消息随附引用解析超时，超时项留待前端按需请求
 )
 
-// refToken 匹配 @{<kind>:<key>} (同 harness/mentions.go).
+// refToken 匹配 @{<kind>:<key>}（同 harness/mentions.go）。
 var refToken = regexp.MustCompile(`@\{([a-z][a-z0-9-]*(?:/[a-z][a-z0-9-]*)?):([^{}\n]+)\}`)
 
-// splitRef 拆分并校验 "<kind>:<key>".
+// splitRef 拆分并校验 "<kind>:<key>"。
 func splitRef(ref string) (kind, key string, valid bool) {
 	m := refToken.FindStringSubmatch("@{" + ref + "}")
 	if m == nil || m[0] != "@{"+ref+"}" {
@@ -42,7 +42,7 @@ func splitRef(ref string) (kind, key string, valid bool) {
 	return m[1], m[2], true
 }
 
-// resolveRefs 并发按种类解析引用: 命中返回条目, 不存在或插件停用返回 nil, 超时或错误省略 (由前端按需重试); 插件种类要求 workspaceID 非零.
+// resolveRefs 并发按种类解析引用：命中返回条目，不存在或插件停用返回 nil，超时或错误省略（由前端按需重试）；插件种类要求 workspaceID 非零。
 func (h *Handler) resolveRefs(ctx context.Context, workspaceID int64, refs []string) map[string]*RefEntry {
 	if len(refs) == 0 {
 		return map[string]*RefEntry{}
@@ -111,7 +111,7 @@ func (h *Handler) resolveKind(ctx context.Context, workspaceID int64, kind strin
 	}
 }
 
-// resolveIDs 按正整数 id 解析宿主条目 (非正整数或未命中记 nil, 读取失败跳过).
+// resolveIDs 按正整数 id 解析宿主条目（非正整数或未命中记 nil，读取失败跳过）。
 func resolveIDs(ctx context.Context, keys []string, put func(key string, e *RefEntry), read func(id int64) (*RefEntry, error)) {
 	for _, key := range keys {
 		if ctx.Err() != nil {
@@ -130,7 +130,7 @@ func resolveIDs(ctx context.Context, keys []string, put func(key string, e *RefE
 	}
 }
 
-// refs 处理 GET /refs 批量引用解析; 省略 workspace 时跳过插件种类, 仅解析 workspace 种类.
+// refs 处理 GET /refs 批量引用解析；省略 workspace 时跳过插件种类，仅解析 workspace 种类。
 func (h *Handler) refs(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	workspaceID := q.Int("workspace", 0)
@@ -165,7 +165,7 @@ func (h *Handler) refs(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"refs": h.resolveRefs(ctx, int64(workspaceID), refs)})
 }
 
-// pageRefs 按出现顺序提取一页消息中的去重引用 (至多 maxRefs 条).
+// pageRefs 按出现顺序提取一页消息中的去重引用（至多 maxRefs 条）。
 func pageRefs(msgs []session.Message) []string {
 	var out []string
 	seen := map[string]bool{}

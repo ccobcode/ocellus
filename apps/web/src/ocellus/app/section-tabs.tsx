@@ -49,13 +49,13 @@ function mergedOf(section: string, organization: boolean) {
     return null;
 }
 
-/** 查询组织分区所属的合成导航项 (仅保留组织内存在的子页), 不在合成项内时返回 null. */
+/** 查询组织分区所属的合成导航项（仅保留组织内存在的子页），不在合成项内时返回 null。 */
 export function organizationMergedItem(section: OrganizationSection) {
     const merged = mergedOf(section, true);
     return merged ? { id: merged.item.id, item: merged.item, keys: merged.pages.map((s) => s.id) } : null;
 }
 
-/** 返回合成页页头所需的 SectionTabs; 非合成项或当前作用域不足两页时返回 null. */
+/** 返回合成页页头所需的 SectionTabs；非合成项或当前作用域不足两页时返回 null。 */
 export function useSectionTabs(current: string, organizationID = 0): React.ReactNode {
     const t = useT();
     const badges = React.useContext(NavBadgesContext);

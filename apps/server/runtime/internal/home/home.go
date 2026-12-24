@@ -1,4 +1,4 @@
-// Package home 管理运行时目录, 实例锁与持久化密钥 (secret.json).
+// Package home 管理运行时目录，实例锁与持久化密钥（secret.json）。
 package home
 
 import (
@@ -13,17 +13,17 @@ import (
 	"strings"
 )
 
-// Secrets 保存签名密钥与供应商 API Key 加密主密钥, 存于运行时目录 secret.json (0600).
+// Secrets 保存签名密钥与供应商 API Key 加密主密钥，存于运行时目录 secret.json（0600）。
 type Secrets struct {
 	AuthSecret string `json:"auth_secret"`
-	// AgentSecretKey 为显式配置的加密主密钥 (AGENT_SECRET_KEY), 为空时由 AuthSecret 派生.
+	// AgentSecretKey 为显式配置的加密主密钥（AGENT_SECRET_KEY），为空时由 AuthSecret 派生。
 	AgentSecretKey string `json:"agent_secret_key,omitempty"`
 }
 
 const secretFile = "secret.json"
 
-// LoadSecrets 读取 dir/secret.json; 不存在时以 seed 创建 (AuthSecret 缺省随机生成).
-// 内容不完整时直接报错, 防止轮换密钥导致已加密凭据无法解密.
+// LoadSecrets 读取 dir/secret.json；不存在时以 seed 创建（AuthSecret 缺省随机生成）。
+// 内容不完整时直接报错，防止轮换密钥导致已加密凭据无法解密。
 func LoadSecrets(dir string, seed Secrets) (Secrets, error) {
 	path := filepath.Join(dir, secretFile)
 	b, err := os.ReadFile(path)
@@ -40,7 +40,7 @@ func LoadSecrets(dir string, seed Secrets) (Secrets, error) {
 	return s, nil
 }
 
-// createSecrets 先写完整临时文件再以硬链接原子落位 secret.json, 并发竞争时回退读取先落位的文件.
+// createSecrets 先写完整临时文件再以硬链接原子落位 secret.json，并发竞争时回退读取先落位的文件。
 func createSecrets(dir string, s Secrets) (Secrets, error) {
 	if strings.TrimSpace(s.AuthSecret) == "" {
 		s.AuthSecret = randomHex(32)

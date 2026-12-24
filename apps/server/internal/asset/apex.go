@@ -14,7 +14,7 @@ import (
 
 const ApexNone = "none"
 
-// Apex 返回域名的可注册根域 (eTLD+1), 无法识别时返回原域名.
+// Apex 返回域名的可注册根域（eTLD+1），无法识别时返回原域名。
 func Apex(domain string) string {
 	if apex, err := publicsuffix.EffectiveTLDPlusOne(domain); err == nil {
 		return apex
@@ -22,7 +22,7 @@ func Apex(domain string) string {
 	return domain
 }
 
-// HostGroup 为按根域分组的主机统计 (无关联域名的 IP 归入 ApexNone); 关联多个根域的 IP 计入对应各组.
+// HostGroup 为按根域分组的主机统计（无关联域名的 IP 归入 ApexNone）；关联多个根域的 IP 计入对应各组。
 type HostGroup struct {
 	Key     string `json:"key"`
 	Hosts   int    `json:"hosts"`
@@ -31,7 +31,7 @@ type HostGroup struct {
 	Assets  int64  `json:"assets"`
 }
 
-// HostTotals 为分组前的去重汇总计数及前 facetTop 个 ASN/国家分布.
+// HostTotals 为分组前的去重汇总计数及前 facetTop 个 ASN/国家分布。
 type HostTotals struct {
 	Hosts      int         `json:"hosts"`
 	Domains    int         `json:"domains"`
@@ -147,7 +147,7 @@ func (s *store) hostBriefs(ctx context.Context, f HostFilter) ([]hostBrief, erro
 	return out, nil
 }
 
-// HostGroups 按根域聚合主机 (按资产数降序, ApexNone 置底) 并返回分组前汇总.
+// HostGroups 按根域聚合主机（按资产数降序，ApexNone 置底）并返回分组前汇总。
 func (s *store) HostGroups(ctx context.Context, f HostFilter) ([]HostGroup, HostTotals, error) {
 	briefs, err := s.hostBriefs(ctx, f)
 	if err != nil {

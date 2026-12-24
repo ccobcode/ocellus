@@ -5,7 +5,7 @@ import { formatTokens } from "@/agent/lib/meta";
 import type { AgentUsageReport, AgentUsageSummary } from "@/agent/lib/types";
 import { cn, formatPercent } from "@ocellus/design";
 
-/** 柱状图自下而上的堆叠序列与固定图表色序 (--chart-1..4). */
+/** 柱状图自下而上的堆叠序列与固定图表色序（--chart-1..4）。 */
 export const SERIES = [
     { key: "cache_read_tokens", label: "chart.series.cacheRead", color: "bg-chart-1" },
     { key: "input_tokens", label: "chart.series.input", color: "bg-chart-2" },
@@ -57,7 +57,7 @@ function bucket(t: Date, key: string, rows: Map<string, AgentUsageSummary & { bu
     };
 }
 
-/** 补齐时间桶: 服务端只返回有用量的桶, 图表需要连续的轴. */
+/** 补齐时间桶：服务端只返回有用量的桶，图表需要连续的轴。 */
 export function fillSeries(report: AgentUsageReport, hourly: boolean): Bucket[] {
     const to = new Date(report.to);
     const first = report.by_bucket?.[0]?.bucket;
@@ -111,7 +111,7 @@ export function niceMax(v: number) {
     return ([1, 2, 5, 10].find((m) => m * p >= v) ?? 10) * p;
 }
 
-/** 按时间桶绘制堆叠 token 柱状图, 展示峰值标注与悬停明细. */
+/** 按时间桶绘制堆叠 token 柱状图，展示峰值标注与悬停明细。 */
 export function TokenChart({ series, hourly }: { series: Bucket[]; hourly: boolean }) {
     const t = useT();
     const [hover, setHover] = React.useState<number | null>(null);
@@ -186,7 +186,7 @@ export function TokenChart({ series, hourly }: { series: Bucket[]; hourly: boole
                             aria-hidden
                             className="pointer-events-none absolute whitespace-nowrap text-2xs font-medium tabular-nums text-foreground"
                             style={{
-                                // 按位置比例左移自身宽度: 居中时对准柱心, 贴边时与绘图区对齐而不越界
+                                // 按位置比例左移自身宽度：居中时对准柱心，贴边时与绘图区对齐而不越界
                                 left: `${((peak + 0.5) / series.length) * 100}%`,
                                 translate: `${-((peak + 0.5) / series.length) * 100}% 0`,
                                 bottom: `min(calc(${(peakTotal / max) * 100}% + 4px), calc(100% - 14px))`,

@@ -5,7 +5,7 @@ export function SettingsHead({
     note,
     actions,
 }: {
-    /** 页内唯一分区与页头同名时省略. */
+    /** 页内唯一分区与页头同名时省略。 */
     title?: React.ReactNode;
     note?: React.ReactNode;
     actions?: React.ReactNode;

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Find: 相对路径里含有查询的文件, 文件名命中的在前, 同一档里最近改过的在前, 不分大小写; .git 与 node_modules 不进; 查询为空时是最近改过的.
+// Find：相对路径里含有查询的文件，文件名命中的在前，同一档里最近改过的在前，不分大小写；.git 与 node_modules 不进；查询为空时是最近改过的。
 func TestFindRanksNameMatchesThenRecency(t *testing.T) {
 	dir := t.TempDir()
 	write := func(rel string, age time.Duration) {
@@ -52,7 +52,7 @@ func TestFindRanksNameMatchesThenRecency(t *testing.T) {
 	}
 }
 
-// Find 同 VS Code 的 ⌘P: 文件名开头的在含有的前面, 再是文件名里依次含有各个字的 (挨得紧的在前, 空格不算), 再是路径里的.
+// Find 同 VS Code 的 ⌘P：文件名开头的在含有的前面，再是文件名里依次含有各个字的（挨得紧的在前，空格不算），再是路径里的。
 func TestFindMatchesCharactersInOrder(t *testing.T) {
 	dir := t.TempDir()
 	for _, rel := range []string{

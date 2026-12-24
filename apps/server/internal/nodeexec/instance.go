@@ -24,7 +24,7 @@ func StateDir() (string, error) {
 	return filepath.Join(dir, "ocellus-node"), nil
 }
 
-// InstanceID 读取或生成持久化于 dir 的 128 位随机实例标识, 供中心区分同主机名机器.
+// InstanceID 读取或生成持久化于 dir 的 128 位随机实例标识，供中心区分同主机名机器。
 func InstanceID(dir string) (string, error) {
 	path := filepath.Join(dir, instanceFile)
 	raw, err := os.ReadFile(path)

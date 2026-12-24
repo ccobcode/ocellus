@@ -1,4 +1,4 @@
-// @ 引用种类 (mention.search / mention.resolve, 工作空间取宿主派生的 workspace_id), 点击打开节点详情视图 (node).
+// @ 引用种类（mention.search / mention.resolve，工作空间取宿主派生的 workspace_id），点击打开节点详情视图（node）。
 import { toModel } from "./codes.js";
 import { nodeLabel } from "./content.js";
 import { searchRecords } from "./record-query.js";
@@ -16,7 +16,7 @@ const clipLabel = (value) => clipText(value.replace(/\s+/gu, " "), LABEL_CHARS);
 const kindName = (kind, locale) => (localeOf(locale) === EN ? KIND_EN[kind] : KIND_NAMES[kind]) ?? kind;
 const labelOf = (library) => clipLabel(library.claim);
 const libraryText = (library, locale) => statusText(library.status, locale);
-/** 联想的输入按空白分词, 每个词都须以子串命中 (越打越窄). */
+/** 联想的输入按空白分词，每个词都须以子串命中（越打越窄）。 */
 const termsOf = (query) =>
     String(query ?? "")
         .trim()
@@ -26,7 +26,7 @@ const termsOf = (query) =>
 const hitsAll = (terms, text) => terms.every((term) => text.toLowerCase().includes(term));
 const limitOf = (limit) => (Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_LIMIT);
 
-/** mention.resolve 批量解析包装 (未初始化或已删除工作空间返回空表). */
+/** mention.resolve 批量解析包装（未初始化或已删除工作空间返回空表）。 */
 const resolveKeys =
     (stores, entry) =>
     async (_ctx, { keys, workspace_id: workspaceID, locale }) => {
@@ -40,7 +40,7 @@ const resolveKeys =
         return { entries };
     };
 
-/** 知识库引用 (search 含冷记录; resolve 仅附陈述与状态). */
+/** 知识库引用（search 含冷记录；resolve 仅附陈述与状态）。 */
 export function libraryMention(stores) {
     return {
         async search(_ctx, { query, limit, workspace_id: workspaceID, locale }) {
@@ -73,12 +73,12 @@ export function libraryMention(stores) {
     };
 }
 
-/** 短编号引用 (ref): 依赖注入的 refNode/refNodes 按库版本懒缓存概要条目. */
+/** 短编号引用（ref）：依赖注入的 refNode/refNodes 按库版本懒缓存概要条目。 */
 export function refMention(stores, { refNode, refNodes }) {
     const label = (node) => clipLabel(`${node.short_id} ${node.title}`);
     const hint = (node, locale) =>
         node.state ? `${kindName(node.kind, locale)} · ${statusText(node.state, locale)}` : kindName(node.kind, locale);
-    // 按 store 版本缓存索引与已读概要, 避免按键检索重复扫库.
+    // 按 store 版本缓存索引与已读概要，避免按键检索重复扫库。
     const listed = new WeakMap();
     const entriesOf = async (store) => {
         const version = typeof store.version === "function" ? await store.version() : null;
@@ -129,7 +129,7 @@ export const RECORD_MENTIONS = ["goal", "finding", "hypothesis", "task", "log", 
 export const HOST = "host";
 export const ASSET = "asset";
 
-/** 通用记录引用 (目标, 漏洞, 假设, 任务, 日志, 资源; 资源桩仅含名称与摘要, 省略明文凭证). */
+/** 通用记录引用（目标，漏洞，假设，任务，日志，资源；资源桩仅含名称与摘要，省略明文凭证）。 */
 export function recordMention(stores, type, { searchRecords, recordBrief }) {
     const hint = (row, locale) =>
         [row.code, row.status ? statusText(row.status, locale) : ""].filter(Boolean).join(" · ");
@@ -177,7 +177,7 @@ function hostAssetDetail(type, node) {
         .join(" · ");
 }
 
-/** 主机与资产桩引用 (直接读取 graph_nodes 中的 Ocellus 投影桩). */
+/** 主机与资产桩引用（直接读取 graph_nodes 中的 Ocellus 投影桩）。 */
 export function hostAssetMention(stores, type) {
     const viewOf = async (store, node) => ({
         id: node.nodeID,

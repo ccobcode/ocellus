@@ -6,16 +6,16 @@ export interface ChainDeps {
     spawns: (tool: string) => boolean;
 }
 
-/** 按轮号切分的时间线段; 续接上轮工具链的轮合并为同一段 (见 joins). */
+/** 按轮号切分的时间线段；续接上轮工具链的轮合并为同一段（见 joins）。 */
 export interface Round {
     key: string;
-    /** 本段末轮轮号 (用于实时行与结尾行). */
+    /** 本段末轮轮号（用于实时行与结尾行）。 */
     round: number;
-    /** 本段首轮轮号 (多轮合并时小于 round, 用于起始时间). */
+    /** 本段首轮轮号（多轮合并时小于 round，用于起始时间）。 */
     since: number;
     items: FeedItem[];
     rows: Row[];
-    /** 本段落库消息的起止 seq (无落库消息时为 -1). */
+    /** 本段落库消息的起止 seq（无落库消息时为 -1）。 */
     firstSeq: number;
     lastSeq: number;
     at: ReadonlyMap<number, string>;
@@ -23,7 +23,7 @@ export interface Round {
     spawns: number;
 }
 
-/** 连续 step 收为工具链, 连续 status/reminder 收为组 (夹在 step 间时并入链), 其余切断; key 取首条以保持展开态. */
+/** 连续 step 收为工具链，连续 status/reminder 收为组（夹在 step 间时并入链），其余切断；key 取首条以保持展开态。 */
 export function chainRows(items: FeedItem[], deps: ChainDeps): Row[] {
     const out: Row[] = [];
     let chain: Chain | null = null;
@@ -62,7 +62,7 @@ export function chainRows(items: FeedItem[], deps: ChainDeps): Row[] {
     return out;
 }
 
-/** 前段以工具链结尾且后段首条非组行为工具链时合并为同一段. */
+/** 前段以工具链结尾且后段首条非组行为工具链时合并为同一段。 */
 function joins(prev: Row[], next: Row[]): boolean {
     return prev.at(-1)?.category === "chain" && next.find((r) => r.category !== "group")?.category === "chain";
 }
@@ -105,7 +105,7 @@ function roundOf(
 const joined = (prev: Round, next: Round, deps: ChainDeps): Round =>
     roundOf(next.round, prev.since, prev.key, [...prev.items, ...next.items], deps, new Map([...prev.at, ...next.at]));
 
-/** 按消息轮号分段并将续接工具链的相邻轮合并; 非消息条目归属前一条消息所在段. */
+/** 按消息轮号分段并将续接工具链的相邻轮合并；非消息条目归属前一条消息所在段。 */
 export function roundsOf(items: FeedItem[], messages: SessionMessage[], deps: ChainDeps): Round[] {
     const roundBySeq = new Map(messages.map((m) => [m.seq, m.round]));
     const createdAt = new Map(messages.map((m) => [m.seq, m.created_at]));
@@ -136,7 +136,7 @@ export function roundsOf(items: FeedItem[], messages: SessionMessage[], deps: Ch
     return spans.map((x) => roundOf(x.round, x.since, x.key, x.items, deps, createdAt));
 }
 
-/** 将流式条目拼接至末段 (或新建当前轮段), 仅重算末尾一两段以保留其余段引用稳定. */
+/** 将流式条目拼接至末段（或新建当前轮段），仅重算末尾一两段以保留其余段引用稳定。 */
 export function withLive(rounds: Round[], live: FeedItem[], liveRound: number | null, deps: ChainDeps): Round[] {
     if (live.length === 0) return rounds;
     const last = rounds.at(-1);

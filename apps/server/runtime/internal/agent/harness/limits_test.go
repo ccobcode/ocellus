@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// maxTurns 数的是一轮里的轮次, 挂起续跑不让它重新计数: 每次续跑都新建 loop, 轮次从历史里算 (这一轮的助手消息数), 续跑时接着数.
+// maxTurns 数的是一轮里的轮次，挂起续跑不让它重新计数：每次续跑都新建 loop，轮次从历史里算（这一轮的助手消息数），续跑时接着数。
 func TestMaxTurnsKeepsCountingAcrossSuspendedResumes(t *testing.T) {
 	for _, limit := range []int{1, 3} {
 		t.Run(fmt.Sprintf("MaxTurns=%d", limit), func(t *testing.T) {
@@ -41,7 +41,7 @@ func TestMaxTurnsKeepsCountingAcrossSuspendedResumes(t *testing.T) {
 	}
 }
 
-// 轮次从历史里算, 重启后续跑接着数, 而不是从头.
+// 轮次从历史里算，重启后续跑接着数，而不是从头。
 func TestMaxTurnsKeepsCountingAcrossARestart(t *testing.T) {
 	db := openDB(t)
 	st, err := store.Open(context.Background(), db)
@@ -125,7 +125,7 @@ func TestMaxTurnsMinusOneMeansUnlimited(t *testing.T) {
 	}
 }
 
-// 并发名额先来先得. 调大时排队的立刻补上; 调小时在跑的照常跑完, 新的等占用降到容量以下; 排队时取消就放弃排队.
+// 并发名额先来先得。调大时排队的立刻补上；调小时在跑的照常跑完，新的等占用降到容量以下；排队时取消就放弃排队。
 func TestConcurrencySlotsQueueInOrderAndResize(t *testing.T) {
 	ctx := context.Background()
 	s := newSlots(1)

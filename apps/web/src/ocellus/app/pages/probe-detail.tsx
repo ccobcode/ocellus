@@ -46,7 +46,7 @@ import {
 } from "@/ocellus/components/status";
 import { surveyActive, useProbe } from "@/ocellus/lib/client";
 
-/** 节点回报的结构化结果 (对应 nodeapi.ProbeResult). */
+/** 节点回报的结构化结果（对应 nodeapi.ProbeResult）。 */
 interface ProbeCollector {
     name: string;
     status: string;

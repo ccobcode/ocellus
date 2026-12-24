@@ -39,7 +39,7 @@ import { labels, t } from "./i18n";
 
 const ACTIVE_DISPATCH = new Set(["running", "failed"]);
 
-/** 各节点种类在详情区展示的 meta 字段映射 (资源省略明文凭证). */
+/** 各节点种类在详情区展示的 meta 字段映射（资源省略明文凭证）。 */
 const FIELDS = {
     goal: [
         ["remark", "detail.field.notes"],
@@ -109,7 +109,7 @@ function Section({ title, hint, children }) {
     );
 }
 
-/** 与详情共用分段尺寸, 只占位未知的文字. */
+/** 与详情共用分段尺寸，只占位未知的文字。 */
 export function NodeDetailSkeleton() {
     return (
         <div className="flex min-w-0 flex-col" aria-busy="true">
@@ -204,7 +204,7 @@ function SessionLink({ id, children }) {
     );
 }
 
-/** 解析 Ocellus 桩对应的控制台主界面路由, 缺少有效编号或主机名时返回 null. */
+/** 解析 Ocellus 桩对应的控制台主界面路由，缺少有效编号或主机名时返回 null。 */
 export function ocellusHref(node, workspaceID) {
     if (!node) return null;
     const meta = node.meta;
@@ -281,7 +281,7 @@ function RelSection({ m, off, title, hint, rows, onSelect, empty = t("detail.non
                         );
                         const open = () => onSelect(node.id);
                         return (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: 同一个节点可以经不同的关系出现几次, 位置区分它们
+                            // biome-ignore lint/suspicious/noArrayIndexKey: 同一个节点可以经不同的关系出现几次，位置区分它们
                             <DataRow key={`${node.id}-${i}`}>
                                 <TitleCell
                                     lead={<Shape node={shown} />}
@@ -308,7 +308,7 @@ function RelSection({ m, off, title, hint, rows, onSelect, empty = t("detail.non
     );
 }
 
-/** 依据树回溯关系优先级 (先结论/检验, 再依据, 产出与推翻/取代). */
+/** 依据树回溯关系优先级（先结论/检验，再依据，产出与推翻/取代）。 */
 const SOURCE_ORDER = {
     concludes: 0,
     verifies: 0,
@@ -329,7 +329,7 @@ function sourcesOf(m, id) {
     return rows.sort((a, b) => SOURCE_ORDER[a.r.kind] - SOURCE_ORDER[b.r.kind] || stale(a) - stale(b));
 }
 
-/** 依据树 (至多 3 层, 36 个节点, 环路去重). */
+/** 依据树（至多 3 层，36 个节点，环路去重）。 */
 function ProofTree({ m, off, node, onSelect }) {
     const seen = new Set([node.id]);
     let budget = 36;
@@ -433,7 +433,7 @@ function LogContent({ node }) {
     );
 }
 
-/** 节点详情内容 (含图桩与推理节点): 数据与关系在这里, 导航和滚动由承载它的页或侧栏负责. */
+/** 节点详情内容（含图桩与推理节点）：数据与关系在这里，导航和滚动由承载它的页或侧栏负责。 */
 export function NodeDetail({ workspaceID, id, onNavigate }) {
     const current = id;
     const go = onNavigate;
@@ -450,7 +450,7 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
     const m = React.useMemo(() => readGraph(data, { displayState: (raw) => nodeDisplayState(raw, off) }), [data, off]);
     const tracing = useGraphTrace();
     const nav = useWorkspaceNav();
-    // 超出 GRAPH_LIMIT 的节点回退为单节点接口读取 (含关联边).
+    // 超出 GRAPH_LIMIT 的节点回退为单节点接口读取（含关联边）。
     const inGraph = byID.get(current);
     const single = useNode(workspaceID, data && !inGraph ? current : null);
     const resolvedKind = (inGraph ?? single.data)?.kind ?? "";
@@ -808,7 +808,7 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
                 <Section title={t("detail.suggestions")}>
                     <ul className="flex flex-col gap-2.5">
                         {suggestions.map((item, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: 建议没有自己的键, 位置就是先后
+                            // biome-ignore lint/suspicious/noArrayIndexKey: 建议没有自己的键，位置就是先后
                             <li key={i} className="flex flex-col gap-0.5 text-sm">
                                 <span className="select-text">{item.action}</span>
                                 <span className="text-xs text-muted-foreground">{item.reason}</span>

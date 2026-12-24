@@ -7,8 +7,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 子会话这一轮结束的状态词只有 completed, failed, stopped, 原因写在 summary 里 (说法同 Claude Code): 结果不完整写成 partial result,
-// 还没停的子会话 (自己的后台工作还在跑) 写成在等它们, 读通知的人不会把它们当成正常做完了.
+// 子会话这一轮结束的状态词只有 completed，failed、stopped，原因写在 summary 里（说法同 Claude Code）：结果不完整写成 partial result，
+// 还没停的子会话（自己的后台工作还在跑）写成在等它们，读通知的人不会把它们当成正常做完了。
 func TestChildNotificationsSayHowTheRoundEnded(t *testing.T) {
 	for _, tc := range []struct {
 		reason        string

@@ -24,7 +24,7 @@ var (
 
 type ProxyRouteFunc func(ctx context.Context, username, password string) (DialFunc, error)
 
-// ProxyServer 在单端口按首字节区分 SOCKS5 (0x05) 与 HTTP 代理.
+// ProxyServer 在单端口按首字节区分 SOCKS5（0x05）与 HTTP 代理。
 type ProxyServer struct {
 	Route       ProxyRouteFunc
 	RequireAuth bool
@@ -91,7 +91,7 @@ func (s *ProxyServer) serveSOCKS5(ctx context.Context, conn net.Conn, br *bufio.
 	var user, pass string
 	switch {
 	case hasUserPass:
-		// 客户端支持用户名密码鉴权时优先协商 RFC 1929, 以接收路由用用户名.
+		// 客户端支持用户名密码鉴权时优先协商 RFC 1929，以接收路由用用户名。
 		if _, err := conn.Write([]byte{0x05, 0x02}); err != nil {
 			return
 		}
@@ -135,7 +135,7 @@ func (s *ProxyServer) serveSOCKS5(ctx context.Context, conn net.Conn, br *bufio.
 		}
 		dial, err := s.Route(ctx, "", "")
 		if err != nil {
-			// 读完请求头再回送 SOCKS5 错误应答.
+			// 读完请求头再回送 SOCKS5 错误应答。
 			_, _ = readSOCKS5Target(br)
 			writeSOCKS5Reply(conn, socks5ReplyCode(err))
 			return

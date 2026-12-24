@@ -20,7 +20,7 @@
     unicode-range: U+0000-245F, U+2500-2775, U+2794-3250, U+3260-32B0, U+32C0-10FFFF;
 }
 
-/* 页面过渡类由 window/page-motion 按导航关系选定. */
+/* 页面过渡类由 window/page-motion 按导航关系选定。 */
 ::view-transition {
     pointer-events: none;
 }

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// 自动派生测绘范围: off 仅登记不自动测绘, public 仅测绘公网目标, all 覆盖可达内网目标.
+// 自动派生测绘范围：off 仅登记不自动测绘，public 仅测绘公网目标，all 覆盖可达内网目标。
 const (
 	AutoScopeOff    = "off"
 	AutoScopePublic = "public"
@@ -18,7 +18,7 @@ const (
 
 var AutoScopes = []string{AutoScopeOff, AutoScopePublic, AutoScopeAll}
 
-// Settings 表示测绘自动派生策略 (organization_id=0 为全局默认); MaxDepth 为 0 时使用 MaxAutoDepth.
+// Settings 表示测绘自动派生策略（organization_id=0 为全局默认）；MaxDepth 为 0 时使用 MaxAutoDepth。
 type Settings struct {
 	OrganizationID int64     `json:"organization_id"`
 	AutoScope      string    `json:"auto_scope"`
@@ -153,7 +153,7 @@ func (s *store) GetOrganizationSettings(ctx context.Context, orgID int64) (Organ
 	}, nil
 }
 
-// effectiveSettings 经 q 读取组织生效配置 (无组织配置时继承全局, 全局缺省时取默认值).
+// effectiveSettings 经 q 读取组织生效配置（无组织配置时继承全局，全局缺省时取默认值）。
 func effectiveSettings(ctx context.Context, q rowQueryer, orgID int64) (Settings, error) {
 	if orgID > 0 {
 		if custom, err := settingsRow(ctx, q, orgID); err != nil {

@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 请求体走真实调用的适配器与 SDK, 截在传输层: 字段齐全 (含 SDK 自己加的 stream), 地址连不上也拿得到, 不发出去.
+// 请求体走真实调用的适配器与 SDK，截在传输层：字段齐全（含 SDK 自己加的 stream），地址连不上也拿得到，不发出去。
 func TestRequestBodyIsWhatTheSDKWouldSend(t *testing.T) {
 	req := loop.Request{
 		System:   []string{"sys"},

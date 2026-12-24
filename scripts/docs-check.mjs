@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 检查 README* 与 AGENTS.md: 相对链接指向存在的文件, 指向本仓库 .md 的锚点对上标题.
+// 检查 README* 与 AGENTS.md：相对链接指向存在的文件，指向本仓库 .md 的锚点对上标题。
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

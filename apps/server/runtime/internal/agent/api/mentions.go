@@ -25,7 +25,7 @@ type pluginMentionKind struct {
 	Pattern string `json:"pattern,omitempty"`
 }
 
-// listMentionKinds 返回插件登记的 @ 引用种类.
+// listMentionKinds 返回插件登记的 @ 引用种类。
 func (h *Handler) listMentionKinds(w http.ResponseWriter, r *http.Request) {
 	locale := contrib.RequestLocale(r)
 	out := []pluginMentionKind{}
@@ -35,7 +35,7 @@ func (h *Handler) listMentionKinds(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, out)
 }
 
-// searchMentions 代理调用插件搜索工作空间内可引用条目, 过滤非法引用键.
+// searchMentions 代理调用插件搜索工作空间内可引用条目，过滤非法引用键。
 func (h *Handler) searchMentions(w http.ResponseWriter, r *http.Request) {
 	workspaceID, good := h.workspaceID(w, r)
 	if !good {
@@ -66,7 +66,7 @@ func (h *Handler) searchMentions(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, out)
 }
 
-// mentionKind 按查询参数 kind 查找插件引用种类 (未注册返回 404).
+// mentionKind 按查询参数 kind 查找插件引用种类（未注册返回 404）。
 func (h *Handler) mentionKind(w http.ResponseWriter, r *http.Request) (contrib.MentionKind, bool) {
 	kind := r.URL.Query().Get("kind")
 	if k, found := h.Catalog.Mention(kind); found {
@@ -76,7 +76,7 @@ func (h *Handler) mentionKind(w http.ResponseWriter, r *http.Request) (contrib.M
 	return contrib.MentionKind{}, false
 }
 
-// validMentionKey 校验 key 可嵌入 @{kind:key} (非空且不含花括号与换行).
+// validMentionKey 校验 key 可嵌入 @{kind:key}（非空且不含花括号与换行）。
 func validMentionKey(key string) bool {
 	return strings.TrimSpace(key) != "" && !strings.ContainsAny(key, "{}\n")
 }

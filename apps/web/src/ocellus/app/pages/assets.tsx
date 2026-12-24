@@ -203,7 +203,7 @@ export function AssetsPage({
                             <span className="truncate">
                                 {t("surveys.activeBanner", {
                                     count: activeCount,
-                                    targets: activeSurveys.items.map((s) => s.host).join(", "),
+                                    targets: activeSurveys.items.map((s) => s.host).join(t("common.listSeparator")),
                                 })}
                             </span>
                         </div>
@@ -457,7 +457,7 @@ export function AssetsPage({
     );
 }
 
-/** 批量登记资产 (每行 IP, 域名, 主机:端口或 URL), 供全局台账, 组织资产与组织概览共用. */
+/** 批量登记资产（每行 IP，域名，主机：端口或 URL），供全局台账，组织资产与组织概览共用。 */
 export function AssetRegisterDialog({
     open,
     onOpenChange,

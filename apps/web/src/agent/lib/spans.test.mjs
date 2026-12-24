@@ -1,4 +1,4 @@
-// 时间线已取到的历史段 (spans.ts): node --test 直接跑 (Node 去掉类型).
+// 时间线已取到的历史段（spans.ts）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cover, covers, gapsOf, keepTail, splitAtGaps } from "./spans.ts";

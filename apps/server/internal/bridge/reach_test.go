@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestChainReachFollowsTheLastPoint: 网桥到得了的平面就是链尾的点站在的平面, 前面的跳只决定怎么到, 不决定到哪.
+// TestChainReachFollowsTheLastPoint：网桥到得了的平面就是链尾的点站在的平面，前面的跳只决定怎么到，不决定到哪。
 func TestChainReachFollowsTheLastPoint(t *testing.T) {
 	node := Hop{Kind: HopNode, NodeID: 1}
 	ssh := Hop{Kind: HopResource, ResourceID: 9}
@@ -39,9 +39,9 @@ func TestCovers(t *testing.T) {
 	}
 }
 
-// TestServiceReachReadsTheLastPointsFacts: Service.Reach 按链尾点的事实读出能到的平面: 节点是它登记的平面, 立足点是它主机站的全部
-// 平面, 代理是公网; 没有锚定主机时是资源的地址所在的平面; 节点已删, 资源的平面
-// 定不下来或资源已不在时到不了任何平面.
+// TestServiceReachReadsTheLastPointsFacts: Service.Reach 按链尾点的事实读出能到的平面：节点是它登记的平面，立足点是它主机站的全部
+// 平面，代理是公网；没有锚定主机时是资源的地址所在的平面；节点已删，资源的平面
+// 定不下来或资源已不在时到不了任何平面。
 func TestServiceReachReadsTheLastPointsFacts(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -85,7 +85,7 @@ func TestServiceReachReadsTheLastPointsFacts(t *testing.T) {
 	}
 }
 
-// TestRebindHopsCutsTheLoopAMergeMakes: 归并之后同一个登录在链上出现两次时剪掉中间绕回同一台主机的那一圈, 链仍合 ValidateHops.
+// TestRebindHopsCutsTheLoopAMergeMakes：归并之后同一个登录在链上出现两次时剪掉中间绕回同一台主机的那一圈，链仍合 ValidateHops。
 func TestRebindHopsCutsTheLoopAMergeMakes(t *testing.T) {
 	hops := []Hop{{Kind: HopNode, NodeID: 1}, {Kind: HopResource, ResourceID: 8}, {Kind: HopProxy, ProxyURL: "http://198.51.100.1:8080"},
 		{Kind: HopResource, ResourceID: 7}, {Kind: HopResource, ResourceID: 9}}

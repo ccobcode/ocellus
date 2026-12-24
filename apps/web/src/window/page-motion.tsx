@@ -4,7 +4,7 @@ import type { Relation } from "@/navigation";
 
 type Motion = { [type in Relation | "default"]?: string } & { default: string };
 
-/** 路由层级 ViewTransition 动画类名映射 (样式见 app/globals.css). */
+/** 路由层级 ViewTransition 动画类名映射（样式见 app/globals.css）。 */
 const enter: Motion = {
     "drill-in": "vt-page-child",
     "layer-open": "vt-page-child",
@@ -25,7 +25,7 @@ const update: Motion = {
     default: "none",
 };
 
-/** 外框级 ViewTransition (置于外框根节点外层以触发整块进出场动画). */
+/** 外框级 ViewTransition（置于外框根节点外层以触发整块进出场动画）。 */
 export function FrameMotion({ name, children }: { name: string; children: React.ReactElement }) {
     return (
         <React.ViewTransition

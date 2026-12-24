@@ -2,7 +2,7 @@ package workspace
 
 import "slices"
 
-// ExternalDirs 记录用户自选工作目录映射 (workspaceID -> 规范化绝对路径列表); 删除工作空间与启动矫正时保留用户目录.
+// ExternalDirs 记录用户自选工作目录映射（workspaceID -> 规范化绝对路径列表）；删除工作空间与启动矫正时保留用户目录。
 type ExternalDirs struct{ byWorkspace[[]string] }
 
 func (d *ExternalDirs) SetWorkspace(id int64, dir string, extra ...string) {

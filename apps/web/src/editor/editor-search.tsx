@@ -1,4 +1,4 @@
-// 文件查找替换栏 (包装 @codemirror/search) 与 Markdown 预览共用查找栏.
+// 文件查找替换栏（包装 @codemirror/search）与 Markdown 预览共用查找栏。
 import { matchesShortcut, type ShortcutId } from "@/keyboard";
 import {
     closeSearchPanel,
@@ -68,7 +68,7 @@ function IconButton({
             aria-label={label}
             aria-pressed={on}
             disabled={disabled}
-            // 避免抢走查找框焦点.
+            // 避免抢走查找框焦点。
             onMouseDown={(e) => e.preventDefault()}
             onClick={onClick}
             className={cn(
@@ -312,7 +312,7 @@ export function searchPanel(view: EditorView): Panel {
             )
                 render();
         },
-        // 延后卸载 React 根以避免在 CodeMirror 更新周期内重入.
+        // 延后卸载 React 根以避免在 CodeMirror 更新周期内重入。
         destroy: () => void setTimeout(() => root.unmount()),
     };
 }
@@ -328,7 +328,7 @@ function toRegExp(q: Query) {
     }
 }
 
-/** 页面里所有匹配的位置. ponytail: 逐个文本节点匹配, 跨了加粗, 链接这类标签的文字找不到; 要找时把文本节点拼起来再映射回去. */
+/** 页面里所有匹配的位置。ponytail：逐个文本节点匹配，跨了加粗，链接这类标签的文字找不到；要找时把文本节点拼起来再映射回去。 */
 function findRanges(root: HTMLElement, re: RegExp) {
     const ranges: Range[] = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -343,7 +343,7 @@ function findRanges(root: HTMLElement, re: RegExp) {
     return ranges;
 }
 
-// 使用 CSS Custom Highlight API 标出匹配, 避免修改预览 DOM 触发 MutationObserver.
+// 使用 CSS Custom Highlight API 标出匹配，避免修改预览 DOM 触发 MutationObserver。
 const ALL = "feed-find";
 const CURRENT = "feed-find-current";
 const paint = (name: string, ranges: Range[]) => {
@@ -372,7 +372,7 @@ export function PreviewFind({ root, onClose }: { root: React.RefObject<HTMLEleme
         mo.observe(el, { subtree: true, childList: true, characterData: true });
         return () => mo.disconnect();
     }, [root]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: source 是 re 的写法, version 是预览的内容
+    // biome-ignore lint/correctness/useExhaustiveDependencies: source 是 re 的写法，version 是预览的内容
     React.useEffect(() => {
         const found = re && root.current ? findRanges(root.current, re) : [];
         setRanges(found);

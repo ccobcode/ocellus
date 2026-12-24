@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// tree 在一个临时目录里按 路径 -> 内容 建文件, 返回它的 Root.
+// tree 在一个临时目录里按 路径 -> 内容 建文件，返回它的 Root。
 func tree(t *testing.T, files map[string]string) *Root {
 	t.Helper()
 	dir := t.TempDir()
@@ -30,7 +30,7 @@ func tree(t *testing.T, files map[string]string) *Root {
 	return root
 }
 
-// searched 跑 Glob, Grep 与 Find, 各自返回找到的路径 (排好序): Glob 用 pattern, Grep 搜 "needle", Find 列全部 (只在 rel 为空时).
+// searched 跑 Glob、Grep 与 Find，各自返回找到的路径（排好序）：Glob 用 pattern，Grep 搜 "needle"，Find 列全部（只在 rel 为空时）。
 func searched(t *testing.T, root *Root, pattern, rel string, gitignore bool) (globbed, grepped, found []string) {
 	t.Helper()
 	files, _, err := root.Glob(bg, pattern, rel, gitignore)
@@ -69,7 +69,7 @@ func sameList(t *testing.T, what string, got []string, want ...string) {
 	}
 }
 
-// Glob 与 Grep 的 glob 同 ripgrep 的 -g: 不含 / 按文件名在任何深度匹配, 含 / 按相对搜索起点的路径匹配; {a,b} 可用; 不合法的模式报错.
+// Glob 与 Grep 的 glob 同 ripgrep 的 -g：不含 / 按文件名在任何深度匹配，含 / 按相对搜索起点的路径匹配；{a,b} 可用；不合法的模式报错。
 func TestGlobPatternsFollowDoublestarSemantics(t *testing.T) {
 	root := tree(t, map[string]string{
 		"README.md":       "needle",
@@ -125,7 +125,7 @@ func TestGlobPatternsFollowDoublestarSemantics(t *testing.T) {
 	}
 }
 
-// Glob, Grep 与 Find 跳过 VS Code 缺省排除的名字 (任何深度); 显式指到被排除的目录里时照常搜它, 再往下的仍跳过.
+// Glob、Grep 与 Find 跳过 VS Code 缺省排除的名字（任何深度）；显式指到被排除的目录里时照常搜它，再往下的仍跳过。
 func TestSearchSkipsDefaultExcludesUnlessTheBaseIsInside(t *testing.T) {
 	root := tree(t, map[string]string{
 		"src/app.js":                           "needle",
@@ -140,7 +140,7 @@ func TestSearchSkipsDefaultExcludesUnlessTheBaseIsInside(t *testing.T) {
 		".DS_Store":                            "needle",
 		"Thumbs.db":                            "needle",
 	})
-	globbed, grepped, found := searched(t, root, "*", "", true) // 不在仓库里: 只有缺省的排除
+	globbed, grepped, found := searched(t, root, "*", "", true) // 不在仓库里：只有缺省的排除
 	sameList(t, "Glob", globbed, "src/app.js")
 	sameList(t, "Grep", grepped, "src/app.js")
 	sameList(t, "Find", found, "src/app.js")
@@ -149,7 +149,7 @@ func TestSearchSkipsDefaultExcludesUnlessTheBaseIsInside(t *testing.T) {
 	sameList(t, "Grep 显式指到 node_modules 里", grepped, "node_modules/pkg/index.js")
 }
 
-// 在 git 仓库里, Glob, Grep 与 Find 跳过被忽略的文件 (取 git 自己的判断, 跟踪着的不算被忽略); 显式指到被忽略的目录里时照常搜它.
+// 在 git 仓库里，Glob，Grep 与 Find 跳过被忽略的文件（取 git 自己的判断，跟踪着的不算被忽略）；显式指到被忽略的目录里时照常搜它。
 func TestSearchSkipsGitIgnoredPaths(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
@@ -184,7 +184,7 @@ func TestSearchSkipsGitIgnoredPaths(t *testing.T) {
 	sameList(t, "Grep 显式指到被忽略的目录更深处", grepped, "dist/sub/x.js")
 }
 
-// Grep 不搜二进制文件 (开头一段里有 NUL); 单独指到二进制文件时说明没有搜.
+// Grep 不搜二进制文件（开头一段里有 NUL）；单独指到二进制文件时说明没有搜。
 func TestGrepSkipsBinaryFiles(t *testing.T) {
 	root := tree(t, map[string]string{
 		"text.txt": "needle\n",
@@ -200,7 +200,7 @@ func TestGrepSkipsBinaryFiles(t *testing.T) {
 	}
 }
 
-// 一行很长 (超过 1MB) 也照常往后搜, 长行截断到 grepColumns 个字 (含截断标记).
+// 一行很长（超过 1MB）也照常往后搜，长行截断到 grepColumns 个字（含截断标记）。
 func TestGrepReadsPastAVeryLongLine(t *testing.T) {
 	long := "needle before\n" + strings.Repeat("a", 1<<20+10) + "needle\nneedle after\n"
 	root := tree(t, map[string]string{"sub/long.txt": long, "ok.txt": "needle\n"})
@@ -215,14 +215,14 @@ func TestGrepReadsPastAVeryLongLine(t *testing.T) {
 	sameList(t, "命中", got, "ok.txt:1:6", "sub/long.txt:1:13", fmt.Sprintf("sub/long.txt:2:%d", grepColumns), "sub/long.txt:3:12")
 }
 
-// grepCase 是 Grep 的一种选项与它在固定的一组文件上应有的结果.
+// grepCase 是 Grep 的一种选项与它在固定的一组文件上应有的结果。
 type grepCase struct {
 	name string
 	o    GrepOptions
-	want string // 每个文件一行: 路径, 命中行数, 再是收集到的行 (命中行写 行号:内容, 上下文行写 行号-内容)
+	want string // 每个文件一行：路径，命中行数，再是收集到的行（命中行写 行号：内容，上下文行写 行号-内容）
 }
 
-// Grep 的选项: 只数行数与收集命中行, 上下文行, 不分大小写, 跨行匹配, 只给命中的部分, glob.
+// Grep 的选项：只数行数与收集命中行，上下文行，不分大小写，跨行匹配，只给命中的部分，glob。
 func TestGrepOptions(t *testing.T) {
 	root := tree(t, map[string]string{
 		"a.go":       "package a\n\nfunc Alpha() {\n\treturn\n}\n\nfunc beta() {}\n",

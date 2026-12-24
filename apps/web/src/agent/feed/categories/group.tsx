@@ -14,7 +14,7 @@ function groupSummary(group: Group): { name: string; count: number }[] {
     );
 }
 
-/** 连续 status 与 reminder 合并成的折叠组, 含错误条目时在末尾显示红点. */
+/** 连续 status 与 reminder 合并成的折叠组，含错误条目时在末尾显示红点。 */
 export const GroupView = React.memo(function GroupView({ group }: { group: Group }) {
     const t = useT();
     const bad = group.items.filter((e) => e.category === "status" && e.status.kind === "error").length;

@@ -23,7 +23,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// SecretExtraKeys 为 Extra 中的敏感键, 在常规读取, 图节点桩与流水中一律脱敏.
+// SecretExtraKeys 为 Extra 中的敏感键，在常规读取，图节点桩与流水中一律脱敏。
 var SecretExtraKeys = []string{"passphrase", "session_token"}
 
 var ErrConflict = errors.New("resource conflict")
@@ -52,7 +52,7 @@ type Organizations interface {
 type Hosts interface {
 	IsMember(ctx context.Context, org, hostID int64) (bool, error)
 	MemberByAddressTx(ctx context.Context, tx *journal.Tx, org, networkID int64, address string) (int64, error)
-	// AdmitTx 在调用方事务内经入组织闸门解析主机引用; 被排除或平面不可入时返回 hostID=0 及跳过原因.
+	// AdmitTx 在调用方事务内经入组织闸门解析主机引用；被排除或平面不可入时返回 hostID=0 及跳过原因。
 	AdmitTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, org, networkID int64, ref, origin string) (int64, string, error)
 }
 
@@ -64,12 +64,12 @@ type NetworkQuery struct {
 	NetworkID, Current int64
 }
 
-// Networks 推导资源地址所属网络平面 (0 表示无法确定); 本机地址会确保宿主机局部平面存在.
+// Networks 推导资源地址所属网络平面（0 表示无法确定）；本机地址会确保宿主机局部平面存在。
 type Networks interface {
 	ResolveTx(ctx context.Context, tx *journal.Tx, by journal.Actor, q NetworkQuery) (int64, error)
 }
 
-// MergeParticipant 在资源归并删除 fromID 前于同一事务内改写跨领域引用至 toID.
+// MergeParticipant 在资源归并删除 fromID 前于同一事务内改写跨领域引用至 toID。
 type MergeParticipant interface {
 	MergingTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, fromID, toID int64) error
 }
@@ -94,14 +94,14 @@ func NewService(db *sql.DB, w *journal.Writer, deps Deps) *Service {
 	return &Service{store: newStore(db), w: w, deps: deps}
 }
 
-// Provenance 仅记录资源派生血缘, 独立于网络平面推导与选路.
+// Provenance 仅记录资源派生血缘，独立于网络平面推导与选路。
 type Provenance struct {
 	Method     string
 	HostID     int64
 	ResourceID int64
 }
 
-// NewInput 为各入口共用的资源创建参数; HostID 与 Host 互斥, RespectTombstone 为 true 时命中软删墓碑则跳过写入.
+// NewInput 为各入口共用的资源创建参数；HostID 与 Host 互斥，RespectTombstone 为 true 时命中软删墓碑则跳过写入。
 type NewInput struct {
 	OrganizationID   int64          `json:"organization_id"`
 	Kind             string         `json:"kind"`
@@ -149,7 +149,7 @@ func normStatus(status string) (string, error) {
 	return st, nil
 }
 
-// normExtra 将 Extra 规范化为 JSON 解码类型以便深度比较, 并校验密钥键为字符串 (patch 模式下允许 nil 删除).
+// normExtra 将 Extra 规范化为 JSON 解码类型以便深度比较，并校验密钥键为字符串（patch 模式下允许 nil 删除）。
 func normExtra(extra map[string]any, patch bool) (map[string]any, error) {
 	if extra == nil {
 		return nil, nil
@@ -174,7 +174,7 @@ func normExtra(extra map[string]any, patch bool) (map[string]any, error) {
 	return out, nil
 }
 
-// normalizeAddress 统一资源地址写法 (默认端口, 回环归并至 127.0.0.1, 标准 IP 与小写主机名) 供身份去重.
+// normalizeAddress 统一资源地址写法（默认端口，回环归并至 127.0.0.1，标准 IP 与小写主机名）供身份去重。
 func normalizeAddress(kind, raw string) string {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -297,7 +297,7 @@ func idOf(p *int64) int64 {
 	return *p
 }
 
-// lockOrganization 获取组织级事务咨询锁以串行化资源身份判重与变更, 须在所有资源行锁之前获取.
+// lockOrganization 获取组织级事务咨询锁以串行化资源身份判重与变更，须在所有资源行锁之前获取。
 func lockOrganization(ctx context.Context, tx *journal.Tx, org int64) error {
 	_, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(9973, $1::int)`, int32(org))
 	return err
@@ -361,7 +361,7 @@ func identityHolder(ctx context.Context, tx *journal.Tx, org int64, kind string,
 	return id, err
 }
 
-// twinHolder 匹配除平面外身份完全一致且一端平面为空的既有资源 (仅当无歧义匹配单条时返回; deleted 模式下命中任意墓碑即返回).
+// twinHolder 匹配除平面外身份完全一致且一端平面为空的既有资源（仅当无歧义匹配单条时返回；deleted 模式下命中任意墓碑即返回）。
 func twinHolder(ctx context.Context, tx *journal.Tx, org int64, kind string, networkID *int64, address, username, secretSHA string, deleted bool) (int64, error) {
 	cond, limit := "c.network_id IS NULL", 1
 	if networkID == nil {
@@ -394,8 +394,8 @@ func twinHolder(ctx context.Context, tx *journal.Tx, org int64, kind string, net
 	return ids[0], nil
 }
 
-// Upsert 在组织身份锁下按 (kind, network_id, address, username, secret_sha256) 去重创建资源.
-// 命中既有存活资源 (含单侧缺省平面的 twinHolder) 时单调补齐空缺字段; RespectTombstone 为 true 且命中软删墓碑时跳过写入.
+// Upsert 在组织身份锁下按（kind、network_id、address、username、secret_sha256）去重创建资源。
+// 命中既有存活资源（含单侧缺省平面的 twinHolder）时单调补齐空缺字段；RespectTombstone 为 true 且命中软删墓碑时跳过写入。
 func (s *Service) Upsert(ctx context.Context, actor journal.Actor, in NewInput) (Result, error) {
 	org := in.OrganizationID
 	if org <= 0 {
@@ -641,7 +641,7 @@ func cleanRefs(refs []string) []string {
 	return out
 }
 
-// Patch 按字段补丁更新资源; Extra 按键合并 (nil 值删除键, 缺省键保留原密钥); 地址变更且未给主机时自动重推锚定主机.
+// Patch 按字段补丁更新资源；Extra 按键合并（nil 值删除键，缺省键保留原密钥）；地址变更且未给主机时自动重推锚定主机。
 type Patch struct {
 	Kind      *string        `json:"kind"`
 	Title     *string        `json:"title"`
@@ -658,12 +658,12 @@ type Patch struct {
 	NetworkID *int64         `json:"network_id"`
 }
 
-// networkFields 变更后触发网络平面重新推导 (另有 extra.endpoint 变更亦触发).
+// networkFields 变更后触发网络平面重新推导（另有 extra.endpoint 变更亦触发）。
 var networkFields = []string{"kind", "address", "host_id"}
 
 var identityFields = []string{"kind", "network_id", "address", "username", "secret"}
 
-// Update 在组织身份锁下按补丁更新资源 (无变更时空操作, 身份冲突返回 409); 密钥类变更在流水中统一记作 secret.
+// Update 在组织身份锁下按补丁更新资源（无变更时空操作，身份冲突返回 409）；密钥类变更在流水中统一记作 secret。
 func (s *Service) Update(ctx context.Context, actor journal.Actor, scope, id int64, p Patch) (Resource, []Skip, error) {
 	var kind, status string
 	var err error
@@ -870,8 +870,8 @@ type Verification struct {
 	Fingerprint    string
 }
 
-// RecordVerification 校验资源存活且指纹与 v.Fingerprint 一致后写入探针验证结论 (失配返回 false).
-// 若锚定主机引起平面变化并与同组织其他资源身份冲突, 则跳过锚定.
+// RecordVerification 校验资源存活且指纹与 v.Fingerprint 一致后写入探针验证结论（失配返回 false）。
+// 若锚定主机引起平面变化并与同组织其他资源身份冲突，则跳过锚定。
 func (s *Service) RecordVerification(ctx context.Context, actor journal.Actor, id int64, v Verification) (bool, error) {
 	org, err := s.organizationOf(ctx, 0, id)
 	if errors.Is(err, ErrNotFound) {
@@ -966,7 +966,7 @@ func (s *Service) RecordVerification(ctx context.Context, actor journal.Actor, i
 	return current, nil
 }
 
-// Delete 软删资源并清空明文口令与敏感 Extra 键, 保留 secret_sha256 作为防重入墓碑.
+// Delete 软删资源并清空明文口令与敏感 Extra 键，保留 secret_sha256 作为防重入墓碑。
 func (s *Service) Delete(ctx context.Context, actor journal.Actor, scope, id int64) error {
 	return s.w.InTx(ctx, func(tx *journal.Tx) error {
 		cur, err := s.lockRow(ctx, tx, scope, id)
@@ -1001,7 +1001,7 @@ func scanSecret(row *sql.Row) (SecretValue, error) {
 	return v, nil
 }
 
-// Reveal 在单事务内读取明文口令与完整 Extra 并记录 value_read 审计流水 (via 为 rest 或 tool), 提交后返回明文.
+// Reveal 在单事务内读取明文口令与完整 Extra 并记录 value_read 审计流水（via 为 rest 或 tool），提交后返回明文。
 func (s *Service) Reveal(ctx context.Context, actor journal.Actor, scope, id int64, via string) (SecretValue, error) {
 	if via != "rest" && via != "tool" {
 		return SecretValue{}, invalidf("unsupported value read via %q", via)
@@ -1022,12 +1022,12 @@ func (s *Service) Reveal(ctx context.Context, actor journal.Actor, scope, id int
 	return v, nil
 }
 
-// Secret 仅供进程内探测与网桥拨号读取明文与指纹, 跳过审计流水.
+// Secret 仅供进程内探测与网桥拨号读取明文与指纹，跳过审计流水。
 func (s *Service) Secret(ctx context.Context, id int64) (SecretValue, error) {
 	return scanSecret(s.store.db.QueryRowContext(ctx, secretQuery, id, 0))
 }
 
-// AnchoredTx 在调用方事务内返回组织中锚定于 hostIDs 的全部资源编号 (含已删除行).
+// AnchoredTx 在调用方事务内返回组织中锚定于 hostIDs 的全部资源编号（含已删除行）。
 func (s *Service) AnchoredTx(ctx context.Context, tx *journal.Tx, org int64, hostIDs []int64) ([]int64, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM resources WHERE organization_id = $1 AND host_id = ANY($2) ORDER BY id`, org, hostIDs)
 	if err != nil {
@@ -1045,7 +1045,7 @@ func (s *Service) AnchoredTx(ctx context.Context, tx *journal.Tx, org int64, hos
 	return ids, rows.Err()
 }
 
-// LockLiveTx 以 FOR SHARE 锁住未删除资源以与 Delete 互斥, 并在同一事务内返回该行; 已删除或不存在返回 ErrNotFound.
+// LockLiveTx 以 FOR SHARE 锁住未删除资源以与 Delete 互斥，并在同一事务内返回该行；已删除或不存在返回 ErrNotFound。
 func (s *Service) LockLiveTx(ctx context.Context, tx *journal.Tx, id int64) (Resource, error) {
 	c, err := scanResource(tx.QueryRowContext(ctx, `SELECT `+selectCols+` FROM resources c WHERE c.id = $1 AND c.deleted_at IS NULL FOR SHARE`, id).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -1098,7 +1098,7 @@ func collectTouched(ctx context.Context, tx *journal.Tx, into map[int64]*touched
 	return rows.Err()
 }
 
-// RebindHostsTx 在主机归并事务内按组织升序加身份锁, 改写受影响资源的 host_id 与 source_host_id, 并重推存活资源平面与合并重复身份.
+// RebindHostsTx 在主机归并事务内按组织升序加身份锁，改写受影响资源的 host_id 与 source_host_id，并重推存活资源平面与合并重复身份。
 func (s *Service) RebindHostsTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, hosts map[int64]int64) error {
 	froms := slices.DeleteFunc(slices.Sorted(maps.Keys(hosts)), func(from int64) bool { return from <= 0 || hosts[from] <= 0 || hosts[from] == from })
 	if len(froms) == 0 {
@@ -1162,7 +1162,7 @@ func (s *Service) RebindHostsTx(ctx context.Context, tx *journal.Tx, actor journ
 	return nil
 }
 
-// moveNetworkTx 在已持有组织身份锁的事务内迁移资源平面, 若目标平面存在同身份存活资源则先归并至较小 ID.
+// moveNetworkTx 在已持有组织身份锁的事务内迁移资源平面，若目标平面存在同身份存活资源则先归并至较小 ID。
 func (s *Service) moveNetworkTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, cur lockedRow, toNetID *int64, extraDetail map[string]any) (int64, error) {
 	dup, err := identityHolder(ctx, tx, cur.OrganizationID, cur.Kind, idOf(toNetID), cur.Address, cur.Username, cur.secretSHA, false, cur.ID)
 	if err != nil {
@@ -1206,7 +1206,7 @@ func (s *Service) renetworkTx(ctx context.Context, tx *journal.Tx, actor journal
 	return s.moveNetworkTx(ctx, tx, actor, cur, networkID, nil)
 }
 
-// RebindNetworkTx 在平面归并事务内将 fromNetID 的资源迁移至 toNetID, 存活资源若触发身份冲突则归并至较小 ID.
+// RebindNetworkTx 在平面归并事务内将 fromNetID 的资源迁移至 toNetID，存活资源若触发身份冲突则归并至较小 ID。
 func (s *Service) RebindNetworkTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, fromNetID, toNetID int64) error {
 	if fromNetID <= 0 || toNetID <= 0 || fromNetID == toNetID {
 		return nil
@@ -1275,7 +1275,7 @@ func (s *Service) RebindNetworkTx(ctx context.Context, tx *journal.Tx, actor jou
 	return nil
 }
 
-// ReconcileNetworks 为 network_id 为空的存活资源重新推导网络平面 (冲突时自动归并).
+// ReconcileNetworks 为 network_id 为空的存活资源重新推导网络平面（冲突时自动归并）。
 func (s *Service) ReconcileNetworks(ctx context.Context, actor journal.Actor) (int, error) {
 	rows, err := s.store.db.QueryContext(ctx, `SELECT id, organization_id FROM resources WHERE deleted_at IS NULL AND network_id IS NULL ORDER BY id`)
 	if err != nil {
@@ -1334,7 +1334,7 @@ func (s *Service) ReconcileNetworks(ctx context.Context, actor journal.Actor) (i
 	return n, errors.Join(errs...)
 }
 
-// ReconcileAddresses 将非规范地址改写为 normalizeAddress 形式; 存活行冲突时归并, 墓碑行直接规范化以保持去重匹配.
+// ReconcileAddresses 将非规范地址改写为 normalizeAddress 形式；存活行冲突时归并，墓碑行直接规范化以保持去重匹配。
 func (s *Service) ReconcileAddresses(ctx context.Context, actor journal.Actor) (int, error) {
 	rows, err := s.store.db.QueryContext(ctx, `SELECT id, organization_id, kind, address FROM resources WHERE address <> '' ORDER BY id`)
 	if err != nil {
@@ -1425,7 +1425,7 @@ func (s *Service) ReconcileAddresses(ctx context.Context, actor journal.Actor) (
 	return n, errors.Join(errs...)
 }
 
-// collapseTx 在已持有组织身份锁的事务内将 dropID 并入 keepID, 改写子资源与跨领域引用后物理删除 dropID (不留墓碑).
+// collapseTx 在已持有组织身份锁的事务内将 dropID 并入 keepID，改写子资源与跨领域引用后物理删除 dropID（不留墓碑）。
 func (s *Service) collapseTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, keepID, dropID int64) error {
 	keep, err := s.lockRow(ctx, tx, 0, keepID)
 	if err != nil {
@@ -1510,7 +1510,7 @@ func orgDeletionCounts(ctx context.Context, q interface {
 	return map[string]int64{"resources": n}, err
 }
 
-// OrganizationDeletingTx 统计将随组织外键级联删除的存活资源数.
+// OrganizationDeletingTx 统计将随组织外键级联删除的存活资源数。
 func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, orgID int64, _ journal.Actor) (map[string]int64, error) {
 	return orgDeletionCounts(ctx, tx, orgID)
 }
@@ -1556,7 +1556,7 @@ func (s *Service) CountByHostIDs(ctx context.Context, hostIDs []int64) (int, err
 	return s.store.CountByHostIDs(ctx, hostIDs)
 }
 
-// Labels 批量返回资源展示名 (含已软删行).
+// Labels 批量返回资源展示名（含已软删行）。
 func (s *Service) Labels(ctx context.Context, ids []int64) (map[int64]string, error) {
 	out := map[int64]string{}
 	if len(ids) == 0 {
@@ -1597,7 +1597,7 @@ func (s *Service) ByIDs(ctx context.Context, ids []int64) (map[int64]Resource, e
 	return out, rows.Err()
 }
 
-// Logins 返回组织内全部有效 SSH 跳板资源 (不分页, 按编号升序, 已脱敏).
+// Logins 返回组织内全部有效 SSH 跳板资源（不分页，按编号升序，已脱敏）。
 func (s *Service) Logins(ctx context.Context, orgID int64) ([]Resource, error) {
 	rows, err := s.store.db.QueryContext(ctx, `SELECT `+selectCols+` FROM resources c
 		WHERE c.organization_id = $1 AND c.deleted_at IS NULL AND c.status = 'valid' AND c.kind = ANY($2) ORDER BY c.id`,

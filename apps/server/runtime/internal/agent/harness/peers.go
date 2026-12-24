@@ -17,7 +17,7 @@ import (
 const (
 	sessionListLimit = 50
 	briefTextLimit   = 80
-	// 跨会话消息限流窗口: 防护无人值守会话间循环互发消耗 token.
+	// 跨会话消息限流窗口：防护无人值守会话间循环互发消耗 token。
 	peerWindow       = 10 * time.Minute
 	peerBurst        = 20
 	peerRepeatWindow = time.Minute
@@ -87,10 +87,10 @@ func sessionBrief(b store.SessionBrief) string {
 	return strings.Join(parts, " · ")
 }
 
-// sees 判定会话可见: 内部会话只有内部会话看得到.
+// sees 判定会话可见：内部会话只有内部会话看得到。
 func (e *sessionEnv) sees(s *session.Session) bool { return e.s.Internal || !s.Internal }
 
-// peerLimit 按入队事务内 store.PeerSends 的持久化计数校验跨会话限流.
+// peerLimit 按入队事务内 store.PeerSends 的持久化计数校验跨会话限流。
 func peerLimit(to int64, n, repeats int) error {
 	if repeats > 0 {
 		return errors.New("the same message was just sent; this one was not sent")
@@ -101,7 +101,7 @@ func peerLimit(to int64, n, repeats int) error {
 	return nil
 }
 
-// sendTarget 解析 SendMessage 目标: 仅允许直接子会话 (peer=false) 或同工作空间其他顶层会话 (peer=true), 跨工作空间按不存在处理.
+// sendTarget 解析 SendMessage 目标：仅允许直接子会话（peer=false）或同工作空间其他顶层会话（peer=true），跨工作空间按不存在处理。
 func (e *sessionEnv) sendTarget(id int64) (target *session.Session, peer bool, res *tool.Result) {
 	fail := func(format string, args ...any) (*session.Session, bool, *tool.Result) {
 		r := tool.Errorf(format, args...)
@@ -121,12 +121,12 @@ func (e *sessionEnv) sendTarget(id int64) (target *session.Session, peer bool, r
 	return s, true, nil
 }
 
-// peerContext 为跨会话消息附加 <system-reminder> 来源说明; 正文由 inputPart 封装为 <cross-session-message>.
+// peerContext 为跨会话消息附加 <system-reminder> 来源说明；正文由 inputPart 封装为 <cross-session-message>。
 type peerContext struct{}
 
 func (c peerContext) register(l *lifecycle) { l.on(RoundInput, "peers", c.note) }
 
-// peerState 记录发送方顶层会话 ID, 供控制台展示来源.
+// peerState 记录发送方顶层会话 ID，供控制台展示来源。
 type peerState struct {
 	From int64 `json:"from"`
 }

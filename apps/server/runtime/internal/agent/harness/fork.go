@@ -14,13 +14,13 @@ import (
 var (
 	ErrBadForkPoint  = errors.New("only a point before one of the user's inputs can be forked from")
 	ErrWorkspaceBusy = errors.New("a session or a background shell is running in the workspace; restore the files after they stop")
-	// ErrNoCheckpoint 表示检查点不可用或目标提交不存在.
+	// ErrNoCheckpoint 表示检查点不可用或目标提交不存在。
 	ErrNoCheckpoint = errors.New("no such checkpoint")
 	ErrNotLastInput = errors.New("only the last of the user's inputs can be rewritten")
 )
 
-// Fork 从顶层会话分叉新会话, 复制模型配置, 内部标记, 历史与检查点记录 (不改文件, 不复制步骤/子会话/shell/用量, 跳过 SessionStart).
-// before 为 -1 时复制全部已结束轮次, 否则截断至指定用户输入 seq 前.
+// Fork 从顶层会话分叉新会话，复制模型配置，内部标记，历史与检查点记录（不改文件，不复制步骤/子会话/shell/用量，跳过 SessionStart）。
+// before 为 -1 时复制全部已结束轮次，否则截断至指定用户输入 seq 前。
 func (h *Harness) Fork(ctx context.Context, id int64, before int) (*session.Session, error) {
 	if h.isClosed() {
 		return nil, ErrClosed
@@ -78,7 +78,7 @@ type RewriteParams struct {
 	Screen string
 }
 
-// Rewrite 改写顶层会话最后一条用户输入: 在原会话空闲行锁内原子完成校验 (空闲且 Seq 为末条用户输入), 截断分叉, 沿用原附件入队新输入并归档原会话.
+// Rewrite 改写顶层会话最后一条用户输入：在原会话空闲行锁内原子完成校验（空闲且 Seq 为末条用户输入），截断分叉，沿用原附件入队新输入并归档原会话。
 func (h *Harness) Rewrite(ctx context.Context, id int64, p RewriteParams) (*session.Session, error) {
 	if h.isClosed() {
 		return nil, ErrClosed
@@ -164,7 +164,7 @@ func (h *Harness) Rewrite(ctx context.Context, id int64, p RewriteParams) (*sess
 	return ss, nil
 }
 
-// Checkpoints 列出会话各轮开始时记录的工作空间检查点.
+// Checkpoints 列出会话各轮开始时记录的工作空间检查点。
 func (h *Harness) Checkpoints(ctx context.Context, id int64) ([]Checkpoint, error) {
 	s, err := h.st.Session(ctx, id)
 	if err != nil {
@@ -176,7 +176,7 @@ func (h *Harness) Checkpoints(ctx context.Context, id int64) ([]Checkpoint, erro
 	return h.st.Checkpoints(ctx, id)
 }
 
-// RestoreFiles 仅将工作空间文件恢复至指定检查点 (不改对话), 恢复前先创建当前状态备份快照并返回; 工作空间忙碌时返回 ErrWorkspaceBusy.
+// RestoreFiles 仅将工作空间文件恢复至指定检查点（不改对话），恢复前先创建当前状态备份快照并返回；工作空间忙碌时返回 ErrWorkspaceBusy。
 func (h *Harness) RestoreFiles(ctx context.Context, id int64, commit string) (string, error) {
 	s, err := h.st.Session(ctx, id)
 	if err != nil {
@@ -199,7 +199,7 @@ func (h *Harness) RestoreFiles(ctx context.Context, id int64, commit string) (st
 	return backup, err
 }
 
-// FilesChangedSince 列出工作空间自 commit 起的变更文件 (每行 "状态<Tab>路径", 上限 limit).
+// FilesChangedSince 列出工作空间自 commit 起的变更文件（每行 "状态<Tab>路径"、上限 limit）。
 func (h *Harness) FilesChangedSince(ctx context.Context, id int64, commit string, limit int) ([]string, error) {
 	s, err := h.st.Session(ctx, id)
 	if err != nil {

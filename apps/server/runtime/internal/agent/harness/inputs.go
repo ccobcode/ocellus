@@ -15,9 +15,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 输入预处理与轮中取走: 经 UserPromptSubmit 并通过 RoundInput 挂载各领域片段 (输入正文置末), 事件类领域经 PreModelCall 排在输入前.
+// 输入预处理与轮中取走：经 UserPromptSubmit 并通过 RoundInput 挂载各领域片段（输入正文置末），事件类领域经 PreModelCall 排在输入前。
 
-// taken 表示单条已预处理输入: 被阻止时 msg 为 nil (原因记于 blocked), InputContinue 为无消息触发项 (trigger=true).
+// taken 表示单条已预处理输入：被阻止时 msg 为 nil（原因记于 blocked），InputContinue 为无消息触发项（trigger=true）。
 type taken struct {
 	in      *session.Input
 	msg     *loop.Message
@@ -25,8 +25,8 @@ type taken struct {
 	trigger bool
 }
 
-// prepareInputs 将待处理输入转为本轮消息并更新 ledger, 返回可触发执行条数.
-// 模型指令 (system/developer) 与触发类 (InputReplay/InputContinue) 跳过 UserPromptSubmit; 其余输入经 prompt 触发 hook 并挂载 RoundInput 上下文.
+// prepareInputs 将待处理输入转为本轮消息并更新 ledger，返回可触发执行条数。
+// 模型指令（system/developer）与触发类（InputReplay/InputContinue）跳过 UserPromptSubmit；其余输入经 prompt 触发 hook 并挂载 RoundInput 上下文。
 func (u *unit) prepareInputs(s *session.Session, r *role.Role, ins []*session.Input, ledger map[string]json.RawMessage) ([]taken, int) {
 	batch := make([]taken, 0, len(ins))
 	runnable := 0
@@ -42,7 +42,7 @@ func (u *unit) prepareInputs(s *session.Session, r *role.Role, ins []*session.In
 			runnable++
 			continue
 		case in.Kind == session.InputReplay:
-			// 仅落库重放标记, 不发给模型
+			// 仅落库重放标记，不发给模型
 			batch = append(batch, taken{in: in, msg: &loop.Message{Role: "user", Kind: kindRetry, Parts: text}})
 			runnable++
 			continue
@@ -56,7 +56,7 @@ func (u *unit) prepareInputs(s *session.Session, r *role.Role, ins []*session.In
 	return batch, runnable
 }
 
-// prompt 执行 UserPromptSubmit 并组装 RoundInput 上下文. 决定持久化在 Input.PromptHook 上, 轮启动失败或重启后直接复用, 确保每条输入仅触发一次.
+// prompt 执行 UserPromptSubmit 并组装 RoundInput 上下文。决定持久化在 Input.PromptHook 上，轮启动失败或重启后直接复用，确保每条输入仅触发一次。
 func (u *unit) prompt(s *session.Session, r *role.Role, in *session.Input, ledger map[string]json.RawMessage) taken {
 	h := u.h
 	ph := in.PromptHook
@@ -90,7 +90,7 @@ func (u *unit) prompt(s *session.Session, r *role.Role, in *session.Input, ledge
 	return t
 }
 
-// inputPart 格式化输入正文: 跨会话消息包装为 <cross-session-message>, Skill 调用转为命令标签 (正文由 skillContext 置前), 其余保留原文.
+// inputPart 格式化输入正文：跨会话消息包装为 <cross-session-message>，Skill 调用转为命令标签（正文由 skillContext 置前），其余保留原文。
 func (h *Harness) inputPart(s *session.Session, r *role.Role, in *session.Input) loop.Part {
 	text := in.Text
 	switch {
@@ -104,11 +104,11 @@ func (h *Harness) inputPart(s *session.Session, r *role.Role, in *session.Input)
 	return loop.Part{Type: "text", Text: text}
 }
 
-// roundStartTimeout 限制轮首上下文采集耗时, 超时跳过以避免阻塞开轮.
+// roundStartTimeout 限制轮首上下文采集耗时，超时跳过以避免阻塞开轮。
 const roundStartTimeout = 10 * time.Second
 
-// roundContext 在取得执行名额后采集 ContextStart (首轮, 各领域独立合成消息) 或 RoundStart (后续轮, 置入首条 user 输入前);
-// 纯 ledger 片段优先附着于首条任意非重放输入, 无可附着输入时独立输出合成消息.
+// roundContext 在取得执行名额后采集 ContextStart（首轮、各领域独立合成消息）或 RoundStart（后续轮，置入首条 user 输入前）；
+// 纯 ledger 片段优先附着于首条任意非重放输入，无可附着输入时独立输出合成消息。
 func (u *unit) roundContext(s *session.Session, r *role.Role, batch []taken, first bool, start string, ledger map[string]json.RawMessage) []Contribution {
 	h := u.h
 	ctx, cancel := context.WithTimeout(background(), roundStartTimeout)
@@ -140,8 +140,8 @@ func (u *unit) roundContext(s *session.Session, r *role.Role, batch []taken, fir
 	return append(starts, Contribution{Parts: parts})
 }
 
-// startContext 在首轮启动前触发 SessionStart (子会话为 SubagentStart) 并将附加文本落库复用, 保证单会话仅触发一次;
-// 对应生命周期事件已在建会话事务内写入.
+// startContext 在首轮启动前触发 SessionStart（子会话为 SubagentStart）并将附加文本落库复用，保证单会话仅触发一次；
+// 对应生命周期事件已在建会话事务内写入。
 func (u *unit) startContext(s *session.Session) (string, error) {
 	h := u.h
 	if text, fired, err := h.st.StartHook(background(), s.ID); err != nil || fired {
@@ -162,8 +162,8 @@ func (u *unit) startContext(s *session.Session) (string, error) {
 	return text, nil
 }
 
-// takeInputs 供 loop 在每次调模型前原子取走未送达事件 (置前) 与轮中插队输入 (跳过 NextRound, InputReplay 与 InputContinue),
-// 停止中或失去归属 (hold) 时放弃. fresh 为 true 表示首步跳过事件拉取 (已由 newRound 取走).
+// takeInputs 供 loop 在每次调模型前原子取走未送达事件（置前）与轮中插队输入（跳过 NextRound、InputReplay 与 InputContinue），
+// 停止中或失去归属（hold）时放弃。fresh 为 true 表示首步跳过事件拉取（已由 newRound 取走）。
 func (u *unit) takeInputs(s *session.Session, r *role.Role, fresh bool) func(seq int) []loop.Message {
 	h := u.h
 	return func(seq int) []loop.Message {

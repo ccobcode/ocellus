@@ -13,9 +13,9 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// TestResourceRouteIsAPinnedChainE2E: 资源的可达路由保存在网桥领域的 resource_routes 表: 经 PUT /api/v1/resources/{id}/route
-// 复制自一条网桥 (之后网桥删了, 路由不变), 探针选路直接走它而不是现算; 不合规的链是 400 bridge.hopsInvalid (带原因), 经过资源自己是 bridge.routeThroughItself;
-// 代理口令不进响应; DELETE 清空之后路线按此刻的拓扑现算.
+// TestResourceRouteIsAPinnedChainE2E：资源的可达路由保存在网桥领域的 resource_routes 表：经 PUT /api/v1/resources/{id}/route
+// 复制自一条网桥（之后网桥删了，路由不变），探针选路直接走它而不是现算；不合规的链是 400 bridge.hopsInvalid（带原因），经过资源自己是 bridge.routeThroughItself；
+// 代理口令不进响应；DELETE 清空之后路线按此刻的拓扑现算。
 func TestResourceRouteIsAPinnedChainE2E(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -49,7 +49,7 @@ func TestResourceRouteIsAPinnedChainE2E(t *testing.T) {
 		t.Fatalf("create the bridge = %d %s", code, body)
 	}
 
-	// 新建资源后再经 PUT /api/v1/resources/{id}/route 复制网桥此刻的点链; 响应里的跳带着显示名.
+	// 新建资源后再经 PUT /api/v1/resources/{id}/route 复制网桥此刻的点链；响应里的跳带着显示名。
 	var pg wiring.ResourceView
 	if code, body := e.doRaw(t, "POST", "/api/v1/resources", map[string]any{
 		"organization_id": org.ID, "host_id": target.ID, "kind": "postgresql", "address": "10.88.0.9:5432", "username": "app", "password": "pw",
@@ -78,7 +78,7 @@ func TestResourceRouteIsAPinnedChainE2E(t *testing.T) {
 		t.Fatalf("a pinned route is followed as it is, got %+v", plan)
 	}
 
-	// 复制的是副本: 网桥删了, 路由与选路都不变.
+	// 复制的是副本：网桥删了，路由与选路都不变。
 	if code := e.do(t, "DELETE", fmt.Sprintf("/api/v1/bridges/%d", via.ID), nil, nil); code != http.StatusOK {
 		t.Fatalf("delete the bridge = %d", code)
 	}
@@ -91,7 +91,7 @@ func TestResourceRouteIsAPinnedChainE2E(t *testing.T) {
 		t.Fatalf("the route still routes after the bridge is gone, got %+v", plan)
 	}
 
-	// 校验错误直接透传网桥领域的错误码与词表键.
+	// 校验错误直接透传网桥领域的错误码与词表键。
 	if code, raw := e.doRaw(t, "PUT", fmt.Sprintf("/api/v1/resources/%d/route", pg.ID), map[string]any{"via_bridge_id": via.ID}, nil); code != http.StatusNotFound {
 		t.Fatalf("deleted bridge = %d %s, want 404", code, raw)
 	}
@@ -117,14 +117,14 @@ func TestResourceRouteIsAPinnedChainE2E(t *testing.T) {
 		t.Fatalf("empty PUT route = %d %s, want 400 bridge.routeEmpty", code, raw)
 	}
 
-	// 代理口令不进响应.
+	// 代理口令不进响应。
 	if code, raw := e.doRaw(t, "PUT", fmt.Sprintf("/api/v1/resources/%d/route", pg.ID), map[string]any{
 		"route": []map[string]any{{"kind": "proxy", "proxy_url": "http://u:hunter2@198.51.100.20:8080"}},
 	}, nil); code != http.StatusOK || strings.Contains(raw, "hunter2") || !strings.Contains(raw, "198.51.100.20") {
 		t.Fatalf("pin a proxy hop = %d %s, want the password masked", code, raw)
 	}
 
-	// DELETE 清空: 路线按此刻的拓扑现算 (经站在 lan 上的登录).
+	// DELETE 清空：路线按此刻的拓扑现算（经站在 lan 上的登录）。
 	if code, raw := e.doRaw(t, "DELETE", fmt.Sprintf("/api/v1/resources/%d/route", pg.ID), nil, nil); code != http.StatusOK {
 		t.Fatalf("clear the route = %d %s", code, raw)
 	}

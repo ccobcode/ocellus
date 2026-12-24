@@ -170,7 +170,7 @@ export function ExpkitDetailPage({ ruleID }: { ruleID: string }) {
                 rule={confirmDelete && d ? { id: d.id, name: d.name } : null}
                 onClose={() => setConfirmDelete(false)}
                 onDeleted={(restored) => {
-                    // 删除覆盖型规则后恢复内置版本则原位重载, 否则返回目录
+                    // 删除覆盖型规则后恢复内置版本则原位重载，否则返回目录
                     if (restored) reloadAll();
                     else router.replace("/expkit");
                 }}

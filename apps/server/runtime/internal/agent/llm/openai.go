@@ -20,7 +20,7 @@ type openaiProvider struct {
 	client openai.Client
 }
 
-// newOpenAI 构造 OpenAI 适配器并关闭 SDK 内置重试, 统一由外层 guarded 控制重试.
+// newOpenAI 构造 OpenAI 适配器并关闭 SDK 内置重试，统一由外层 guarded 控制重试。
 func newOpenAI(baseURL, apiKey string, hc *http.Client) adapter {
 	opts := append(openAIOptions(baseURL, apiKey), option.WithMaxRetries(0))
 	if hc != nil {
@@ -29,7 +29,7 @@ func newOpenAI(baseURL, apiKey string, hc *http.Client) adapter {
 	return &openaiProvider{client: openai.NewClient(opts...)}
 }
 
-// openAIOptions 显式设置 baseURL, 防止进程环境变量 OPENAI_BASE_URL 覆盖路由.
+// openAIOptions 显式设置 baseURL，防止进程环境变量 OPENAI_BASE_URL 覆盖路由。
 func openAIOptions(baseURL, apiKey string) []option.RequestOption {
 	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	if base == "" {
@@ -60,7 +60,7 @@ func (p *openaiProvider) stream(ctx context.Context, req loop.Request, onEvent f
 	defer stream.Close()
 
 	var acc openai.ChatCompletionAccumulator
-	tools := map[int64]string{} // 工具调用序号 -> 工具名 (名称仅出现在首个分片)
+	tools := map[int64]string{} // 工具调用序号 -> 工具名（名称仅出现在首个分片）
 	for stream.Next() {
 		chunk := stream.Current()
 		acc.AddChunk(chunk)
@@ -117,7 +117,7 @@ func (p *openaiProvider) stream(ctx context.Context, req loop.Request, onEvent f
 	return reply, nil
 }
 
-// openAIError 将响应体中的服务端错误详情拼入 SDK 错误.
+// openAIError 将响应体中的服务端错误详情拼入 SDK 错误。
 func openAIError(err error) error {
 	var apiErr *openai.Error
 	if !errors.As(err, &apiErr) {
@@ -216,7 +216,7 @@ func openAIMessages(system []string, msgs []loop.Message) []openai.ChatCompletio
 				texts = append(texts, loop.CompactionText(p))
 			case "tool_result":
 				tools = append(tools, openai.ToolMessage(openAIToolOutput(p), p.ToolUseID))
-				// OpenAI tool 消息仅支持文本, 附带媒体顺延至随后的 user 消息.
+				// OpenAI tool 消息仅支持文本，附带媒体顺延至随后的 user 消息。
 				if len(p.Media) > 0 {
 					texts = append(texts, "Images and PDFs attached to the result of call "+p.ToolUseID+":")
 					addMedia(p.Media)
@@ -225,7 +225,7 @@ func openAIMessages(system []string, msgs []loop.Message) []openai.ChatCompletio
 				addMedia(p.Media)
 			}
 		}
-		// OpenAI 要求带 tool_calls 的 assistant 消息紧跟对应 tool 消息, 因此 tool 结果排在附加文本与媒体之前.
+		// OpenAI 要求带 tool_calls 的 assistant 消息紧跟对应 tool 消息，因此 tool 结果排在附加文本与媒体之前。
 		out = append(out, tools...)
 		switch {
 		case len(media) > 0:
@@ -241,7 +241,7 @@ func openAIMessages(system []string, msgs []loop.Message) []openai.ChatCompletio
 	return out
 }
 
-// openAIToolOutput 格式化工具结果文本; OpenAI tool 消息无错误字段, 错误结果按 Claude Code 约定包裹 <tool_use_error>.
+// openAIToolOutput 格式化工具结果文本；OpenAI tool 消息无错误字段，错误结果按 Claude Code 约定包裹 <tool_use_error>。
 func openAIToolOutput(p loop.Part) string {
 	if p.IsError {
 		return "<tool_use_error>" + p.Output + "</tool_use_error>"

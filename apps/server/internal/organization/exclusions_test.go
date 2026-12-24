@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// TestCachedExclusionSetDropsExpiredRule: 缓存的匹配器在规则到期后重编, 到期的规则不再命中.
+// TestCachedExclusionSetDropsExpiredRule：缓存的匹配器在规则到期后重编，到期的规则不再命中。
 func TestCachedExclusionSetDropsExpiredRule(t *testing.T) {
 	ctx := context.Background()
 	svc, _, _ := newService(t, nil)
@@ -35,7 +35,7 @@ func TestCachedExclusionSetDropsExpiredRule(t *testing.T) {
 	}
 }
 
-// TestExcludedErrorIsTheOneRefusal: 命中排除规则的拒绝在每个闸门都是同一个键, 插值点名目标与规则, 403.
+// TestExcludedErrorIsTheOneRefusal：命中排除规则的拒绝在每个闸门都是同一个键，插值点名目标与规则，403。
 func TestExcludedErrorIsTheOneRefusal(t *testing.T) {
 	err := Excluded("203.0.113.5", rule.Exclusion{Kind: "cidr", Pattern: "203.0.113.0/24", Reason: "out of scope"})
 	var refused ExcludedError
@@ -52,7 +52,7 @@ func TestExcludedErrorIsTheOneRefusal(t *testing.T) {
 	}
 }
 
-// TestExclusionActionGatesOnlyItsAction: 规则挡的动作随新建, 补丁与导入落库, 克隆带着它; 匹配只算挡这个动作的规则, 不认得的动作是 400.
+// TestExclusionActionGatesOnlyItsAction：规则挡的动作随新建，补丁与导入落库，克隆带着它；匹配只算挡这个动作的规则，不认得的动作是 400。
 func TestExclusionActionGatesOnlyItsAction(t *testing.T) {
 	svc, _, _ := newService(t, nil)
 	ctx := context.Background()
@@ -107,8 +107,8 @@ func TestExclusionActionGatesOnlyItsAction(t *testing.T) {
 	}
 }
 
-// TestBuiltInInfrastructureExclusionsStopSurveysOnly: 内置的公共设施规则 (全局模板, 新建组织克隆一份) 都已规整, 只挡测绘: 云厂商
-// 的端点, 国内外厂商的遥测网关与公共 DNS 不测绘, 对它们的探针与登记照常.
+// TestBuiltInInfrastructureExclusionsStopSurveysOnly：内置的公共设施规则（全局模板、新建组织克隆一份）都已规整，只挡测绘：云厂商
+// 的端点，国内外厂商的遥测网关与公共 DNS 不测绘，对它们的探针与登记照常。
 func TestBuiltInInfrastructureExclusionsStopSurveysOnly(t *testing.T) {
 	svc, _, _ := newService(t, nil)
 	ctx := context.Background()

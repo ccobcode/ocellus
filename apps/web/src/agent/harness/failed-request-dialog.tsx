@@ -32,7 +32,7 @@ export function failureCause(t: T, cause: string): { label: string; hint: string
     return keys ? { label: t(keys[0]), hint: t(keys[1]) } : undefined;
 }
 
-/** 失败模型请求详情弹窗; inSession 为 true 时隐藏跳转会话链接. */
+/** 失败模型请求详情弹窗；inSession 为 true 时隐藏跳转会话链接。 */
 export function FailedRequestDialog({
     id,
     inSession = false,
@@ -245,7 +245,7 @@ function requestShape(body: string): RequestShape | null {
     }
 }
 
-/** 从 JSON 错误体或末条 SSE data 事件中提取供应商错误信息. */
+/** 从 JSON 错误体或末条 SSE data 事件中提取供应商错误信息。 */
 function providerSaid(body: string): string {
     const from = (text: string) => {
         try {

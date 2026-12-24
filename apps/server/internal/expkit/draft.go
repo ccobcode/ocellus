@@ -32,7 +32,7 @@ type DraftFile struct {
 	Executable bool   `json:"executable,omitempty" jsonschema:"Set true if the file needs executable permission (+x)"`
 }
 
-// ExpkitDraft 是经 FormAdd 提交与终审入库的不可变规则快照.
+// ExpkitDraft 是经 FormAdd 提交与终审入库的不可变规则快照。
 type ExpkitDraft struct {
 	ID          string      `json:"id" jsonschema:"Rule ID matching profile.yaml id (lowercase alphanumeric hyphen-separated, max 64 chars)"`
 	ProfileYAML string      `json:"profile_yaml" jsonschema:"Full UTF-8 content of profile.yaml (version: 2)"`
@@ -164,7 +164,7 @@ func (s *engine) compileDraft(draft ExpkitDraft) (*compiledProfile, []DraftFile,
 	if !seen[relScript] {
 		return nil, nil, "", fmt.Errorf("%w: entrypoint script %q is missing from files", ErrInvalid, relScript)
 	}
-	// 单元素入口自动补齐可执行位.
+	// 单元素入口自动补齐可执行位。
 	if len(cp.profile.Entrypoint) == 1 {
 		for i := range cleanFiles {
 			if cleanFiles[i].Path == relScript {
@@ -177,7 +177,7 @@ func (s *engine) compileDraft(draft ExpkitDraft) (*compiledProfile, []DraftFile,
 	return cp, cleanFiles, digest, nil
 }
 
-// ReadSource 读取已安装规则的 profile.yaml 与文本源码.
+// ReadSource 读取已安装规则的 profile.yaml 与文本源码。
 func (s *engine) ReadSource(ctx context.Context, id string) (ExistingRuleSource, error) {
 	cp, err := s.lookup(strings.TrimSpace(id))
 	if err != nil {
@@ -240,7 +240,7 @@ func (s *engine) ReadSource(ctx context.Context, id string) (ExistingRuleSource,
 	}, nil
 }
 
-// ValidateDraft 对草稿执行 Schema, 指纹 DSL, 入口脚本与密钥特征静态检查.
+// ValidateDraft 对草稿执行 Schema，指纹 DSL，入口脚本与密钥特征静态检查。
 func (s *engine) ValidateDraft(ctx context.Context, draft ExpkitDraft) (DraftValidation, error) {
 	cp, cleanFiles, digest, err := s.compileDraft(draft)
 	if err != nil {
@@ -340,7 +340,7 @@ func (s *engine) dryRun(ctx context.Context, draft ExpkitDraft, req RunRequest, 
 	return s.runCompiled(ctx, cp, req, rt, onOutput)
 }
 
-// installDraft 校验草稿并通过暂存, 备份与重命名原子写入规则目录.
+// installDraft 校验草稿并通过暂存，备份与重命名原子写入规则目录。
 func (s *engine) installDraft(ctx context.Context, draft ExpkitDraft, allowOverride bool) (InstallResult, error) {
 	s.installMu.Lock()
 	defer s.installMu.Unlock()
@@ -406,7 +406,7 @@ func (s *engine) installDraft(ctx context.Context, draft ExpkitDraft, allowOverr
 	}, nil
 }
 
-// deleteRule 删除用户规则; restored 表示同名内置规则恢复生效.
+// deleteRule 删除用户规则；restored 表示同名内置规则恢复生效。
 func (s *engine) deleteRule(id string) (restored bool, err error) {
 	if err := ValidateRuleID(id); err != nil {
 		return false, err

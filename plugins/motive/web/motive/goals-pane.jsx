@@ -34,7 +34,7 @@ import { KIND_ICON, Shape, StatusCell } from "./node-mark";
 import { PAGE_SIZE } from "./workbench-model";
 import { t } from "./i18n";
 
-/** 新建目标页头主操作与弹框 (目标台账与组织概览共用); 传入 open/onOpenChange 时由调用方控制弹框 (如空态按钮). */
+/** 新建目标页头主操作与弹框（目标台账与组织概览共用）；传入 open/onOpenChange 时由调用方控制弹框（如空态按钮）。 */
 export function NewGoalAction({ workspaceID, onCreated, open: shown, onOpenChange }) {
     const [own, setOwn] = React.useState(false);
     const open = shown ?? own;
@@ -54,7 +54,7 @@ const TYPE_ICON = { full: ScanSearch, server: Server, admin: UserCog, data: Data
 
 const oneLine = (value) => value.trim().split(/\s+/).filter(Boolean).join(" ");
 
-/** 新建目标弹框: 支持预设与自定义目标 (切到自定义时预填当前预设原文) 及归属团队/上级目标配置. */
+/** 新建目标弹框：支持预设与自定义目标（切到自定义时预填当前预设原文）及归属团队/上级目标配置。 */
 function NewGoalDialog({ workspaceID, open, onOpenChange, onCreated }) {
     const id = React.useId();
     const { teams } = useTeamState(workspaceID);
@@ -76,7 +76,7 @@ function NewGoalDialog({ workspaceID, open, onOpenChange, onCreated }) {
     const effectiveTeam = Number(teamID) || teams[0]?.id || 0;
     const teamOptions = useTeamOptions(open ? workspaceID : 0, effectiveTeam);
     const parentOptions = useGoalOptions(open ? workspaceID : 0, "open", parentID === "none" ? "" : parentID);
-    // 存在进行中目标后固定显示上级目标选择器, 避免搜索无结果时闪隐.
+    // 存在进行中目标后固定显示上级目标选择器，避免搜索无结果时闪隐。
     if (!hasOpenGoals && parentOptions.options.length > 0) setHasOpenGoals(true);
 
     const presetText = (value) => t(`goals.type.${value}.goal`);
@@ -301,7 +301,7 @@ export function GoalAbandonDialog({ workspaceID, goal, open, onOpenChange, onSav
     );
 }
 
-/** 目标一级分区: 展示与管理当前工作空间 Motive 目标. */
+/** 目标一级分区：展示与管理当前工作空间 Motive 目标。 */
 export function GoalsPane({ workspaceID, openTab }) {
     const resource = useMotiveGoals(workspaceID);
     const { teams } = useTeamState(workspaceID);
@@ -336,7 +336,7 @@ export function GoalsPane({ workspaceID, openTab }) {
         const inScope = all.filter(
             (item) => (statusTab === "all" || item.status === statusTab) && (teamID <= 0 || item.team_id === teamID),
         );
-        // 检索同宿主台账与会话工具: 分词, 命中任一词, 命中多的在前
+        // 检索同宿主台账与会话工具：分词，命中任一词，命中多的在前
         return searchKeywords(inScope, query, (item) => [
             item.title,
             item.code,
@@ -378,7 +378,7 @@ export function GoalsPane({ workspaceID, openTab }) {
     ];
 
     return (
-        // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键 (如 / 聚焦搜索) 从里面的控件冒泡上来处理, 这一块本身不可聚焦
+        // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键（如 / 聚焦搜索）从里面的控件冒泡上来处理，这一块本身不可聚焦
         <div className="flex min-h-0 min-w-0 flex-1 flex-col outline-none" onKeyDown={onKeyDown}>
             <LedgerLayout
                 title={t("goals.title")}

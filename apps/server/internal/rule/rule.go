@@ -1,4 +1,4 @@
-// Package rule 提供中心与节点复用的规则解析与内存匹配: 资产/指纹布尔 DSL, 排除规则与探针规则.
+// Package rule 提供中心与节点复用的规则解析与内存匹配：资产/指纹布尔 DSL，排除规则与探针规则。
 package rule
 
 import (
@@ -30,7 +30,7 @@ const (
 	KindSite     = "site"
 )
 
-// categories 将指纹类别映射至匹配阶段 (1: 协议/服务层, 2: 中间件/框架/应用层).
+// categories 将指纹类别映射至匹配阶段（1：协议/服务层，2：中间件/框架/应用层）。
 var categories = map[string]int{
 	"protocol":   1,
 	"service":    1,
@@ -61,7 +61,7 @@ type Rule struct {
 	DSL      string `json:"rule_dsl"`
 }
 
-// Revision 计算指纹规则集的确定性摘要, 供心跳比对增量下发.
+// Revision 计算指纹规则集的确定性摘要，供心跳比对增量下发。
 func Revision(rules []Rule) string {
 	sorted := slices.Clone(rules)
 	slices.SortFunc(sorted, func(a, b Rule) int {
@@ -87,10 +87,10 @@ func invalidf(format string, args ...any) error {
 	return InvalidError{Msg: fmt.Sprintf(format, args...)}
 }
 
-// ScrubNUL 将文本中的 U+0000 替换为 U+FFFD, 防止 PostgreSQL text 列报错.
+// ScrubNUL 将文本中的 U+0000 替换为 U+FFFD，防止 PostgreSQL text 列报错。
 func ScrubNUL(s string) string { return strings.ReplaceAll(s, "\x00", "\uFFFD") }
 
-// ExtractHTMLTitle 从 HTML 响应体提取首个 <title> 文本 (解开字符实体并折叠空白); 注释与脚本内的 <title> 忽略.
+// ExtractHTMLTitle 从 HTML 响应体提取首个 <title> 文本（解开字符实体并折叠空白）；注释与脚本内的 <title> 忽略。
 func ExtractHTMLTitle(raw string) string {
 	z := html.NewTokenizer(strings.NewReader(raw))
 	for {
@@ -113,7 +113,7 @@ func ExtractHTMLTitle(raw string) string {
 	}
 }
 
-// IconMMH3 按标准 76 列 MIME Base64 (每行以 \n 结尾) 计算 Shodan/FOFA 兼容的 32 位有符号 MurmurHash3 图标哈希.
+// IconMMH3 按标准 76 列 MIME Base64（每行以 \n 结尾）计算 Shodan/FOFA 兼容的 32 位有符号 MurmurHash3 图标哈希。
 func IconMMH3(raw []byte) int64 {
 	enc := base64.StdEncoding.EncodeToString(raw)
 	var b strings.Builder
@@ -235,7 +235,7 @@ type PredExpr struct {
 
 func (*PredExpr) isExpr() {}
 
-// TextFields, ExactFields, IntFields 定义 DSL 字段到数据库列名的白名单映射 (供 SQL 编译与核对).
+// TextFields，ExactFields，IntFields 定义 DSL 字段到数据库列名的白名单映射（供 SQL 编译与核对）。
 var TextFields = map[string]string{
 	"host.hostname":     "hostname",
 	"host.network":      "network_key",
@@ -468,7 +468,7 @@ func (p *parser) next() token {
 	return t
 }
 
-// Parse 将布尔 DSL 编译为校验后的语法树; 空白串返回 (nil, nil).
+// Parse 将布尔 DSL 编译为校验后的语法树；空白串返回（nil、nil）。
 func Parse(query string) (Expr, error) {
 	q := strings.TrimSpace(query)
 	if q == "" {

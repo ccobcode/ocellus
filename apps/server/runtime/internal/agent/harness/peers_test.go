@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// toolOutput 取会话历史里最后一条工具结果的文本.
+// toolOutput 取会话历史里最后一条工具结果的文本。
 func toolOutput(t *testing.T, e *env, id int64) string {
 	t.Helper()
 	msgs, err := e.h.History(context.Background(), id, -1, 200)
@@ -36,7 +36,7 @@ func toolOutput(t *testing.T, e *env, id int64) string {
 	return out
 }
 
-// 会话把一次工具调用打完就结束: 第一步调工具, 之后回一句话.
+// 会话把一次工具调用打完就结束：第一步调工具，之后回一句话。
 func callOnce(name string, input func() string) *scriptModel {
 	return &scriptModel{handler: func(role string, _ loop.Request, step int) (loop.Reply, error) {
 		if role == "sender" && step == 0 {
@@ -46,7 +46,7 @@ func callOnce(name string, input func() string) *scriptModel {
 	}}
 }
 
-// 没有派生能力的 Role 也能给同一工作空间的顶层会话发消息: 对方开一轮, 消息标明来源, 不算用户说的话, 照常过 UserPromptSubmit.
+// 没有派生能力的 Role 也能给同一工作空间的顶层会话发消息：对方开一轮，消息标明来源，不算用户说的话，照常过 UserPromptSubmit。
 func TestSendMessageReachesATopLevelSessionInTheSameWorkspace(t *testing.T) {
 	db := openDB(t)
 	var target atomic.Int64
@@ -85,7 +85,7 @@ func TestSendMessageReachesATopLevelSessionInTheSameWorkspace(t *testing.T) {
 	}
 }
 
-// 子会话以顶层会话的名义发消息: 子会话不接收别人的输入, 回复要有地方去; 工具结果写明回复回到顶层会话.
+// 子会话以顶层会话的名义发消息：子会话不接收别人的输入，回复要有地方去；工具结果写明回复回到顶层会话。
 func TestAMessageFromAChildGoesOutUnderItsTopLevelSession(t *testing.T) {
 	db := openDB(t)
 	var target atomic.Int64
@@ -114,7 +114,7 @@ func TestAMessageFromAChildGoesOutUnderItsTopLevelSession(t *testing.T) {
 	}
 }
 
-// SendMessage 只有 to, summary, message (同 Claude Code): 别的参数 (如 request_reply) 被校验拒绝, 消息不送出, 也不计入频率.
+// SendMessage 只有 to，summary、message（同 Claude Code）：别的参数（如 request_reply）被校验拒绝，消息不送出，也不计入频率。
 func TestSendMessageTakesClaudeCodesParameters(t *testing.T) {
 	var schema struct {
 		Required   []string            `json:"required"`
@@ -148,7 +148,7 @@ func TestSendMessageTakesClaudeCodesParameters(t *testing.T) {
 	}
 }
 
-// 目标只能是自己的子会话, 或同一工作空间里别的顶层会话: 别的工作空间按不存在处理, 别人的子会话不收, 不能发给自己.
+// 目标只能是自己的子会话，或同一工作空间里别的顶层会话：别的工作空间按不存在处理，别人的子会话不收，不能发给自己。
 func TestSendMessageStaysInsideTheWorkspace(t *testing.T) {
 	cases := []struct {
 		name string
@@ -198,7 +198,7 @@ func TestSendMessageStaysInsideTheWorkspace(t *testing.T) {
 	}
 }
 
-// 相同内容短时间内不重发, 同一对会话窗口内有条数上限: 两个会话互相回复不会一直跑下去. 数的是信箱里已经入队的消息 (见 store.PeerSends).
+// 相同内容短时间内不重发，同一对会话窗口内有条数上限：两个会话互相回复不会一直跑下去。数的是信箱里已经入队的消息（见 store.PeerSends）。
 func TestPeerLimitStopsRepeatsAndLoops(t *testing.T) {
 	if err := peerLimit(2, peerBurst-1, 0); err != nil {
 		t.Fatalf("under the burst: %v", err)
@@ -211,7 +211,7 @@ func TestPeerLimitStopsRepeatsAndLoops(t *testing.T) {
 	}
 }
 
-// SessionList 列出同一工作空间的会话和概要, 不含别的工作空间和自己; 归档只影响控制台的列表, 这里照常列出. 概要由进行中的步骤和最近的回复组成, 没有回复时是最后调用的工具.
+// SessionList 列出同一工作空间的会话和概要，不含别的工作空间和自己；归档只影响控制台的列表，这里照常列出。概要由进行中的步骤和最近的回复组成，没有回复时是最后调用的工具。
 func TestSessionListShowsTheWorkspaceWithABrief(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(role string, _ loop.Request, step int) (loop.Reply, error) {
@@ -255,7 +255,7 @@ func TestSessionListShowsTheWorkspaceWithABrief(t *testing.T) {
 	}
 }
 
-// 内部会话占满最近的列表条数时, 非内部会话仍列得出更早的公开会话.
+// 内部会话占满最近的列表条数时，非内部会话仍列得出更早的公开会话。
 func TestInternalSessionsDoNotCrowdOutTheSessionList(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(_ string, _ loop.Request, step int) (loop.Reply, error) {
@@ -279,7 +279,7 @@ func TestInternalSessionsDoNotCrowdOutTheSessionList(t *testing.T) {
 	}
 }
 
-// 工作空间里只有当前会话时, SessionList 不应因空 id 列表报错.
+// 工作空间里只有当前会话时，SessionList 不应因空 id 列表报错。
 func TestSessionListAloneInWorkspace(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(_ string, _ loop.Request, step int) (loop.Reply, error) {
@@ -296,7 +296,7 @@ func TestSessionListAloneInWorkspace(t *testing.T) {
 	}
 }
 
-// 内部会话: 非内部会话列不出, 读不到, 也发不了消息给它 (答复同不存在); 内部会话看得到全部会话. 子会话随顶层会话, 改标记连子会话一起改.
+// 内部会话：非内部会话列不出，读不到，也发不了消息给它（答复同不存在）；内部会话看得到全部会话。子会话随顶层会话，改标记连子会话一起改。
 func TestAnInternalSessionIsHiddenFromTheOthersAndSeesThemAll(t *testing.T) {
 	db := openDB(t)
 	var hidden atomic.Int64

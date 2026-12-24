@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 控制台的其余接口: 单会话换模型, 会话透视与用量, 用量汇总.
+// 控制台的其余接口：单会话换模型，会话透视与用量，用量汇总。
 
 type consoleHarness struct {
 	harnessAPI
@@ -151,7 +151,7 @@ func TestPatchSessionChangesTheModel(t *testing.T) {
 	}
 }
 
-// PATCH 给了哪个字段就改哪个: title (顶层会话, 去空白由 Harness 做, 空的 400), archived (顶层会话); 子会话 400, 会话不存在 404; 都没给 400.
+// PATCH 给了哪个字段就改哪个：title（顶层会话，去空白由 Harness 做，空的 400），archived（顶层会话）；子会话 400，会话不存在 404；都没给 400。
 func TestPatchSessionRenamesAndArchives(t *testing.T) {
 	c := &consoleHarness{}
 	h := c.handler(t)
@@ -195,7 +195,7 @@ func TestPatchSessionRenamesAndArchives(t *testing.T) {
 	}
 }
 
-// 团队会话不进回收站 (Automator 见不到它已删), 只能彻底删除, 由 Automator 接替.
+// 团队会话不进回收站（Automator 见不到它已删），只能彻底删除，由 Automator 接替。
 func TestATeamSessionIsDeletedForGoodNotTrashed(t *testing.T) {
 	c := &consoleHarness{}
 	h := newHandler(t, Deps{Harness: c, Engine: ownedAutomators{}, LookupWorkspace: workspaces(1), Developer: true})
@@ -228,8 +228,8 @@ func TestPatchSessionRefusesArchivingTeamSessions(t *testing.T) {
 	}
 }
 
-// 读历史: 没给 after 取最近 limit 条 (长会话打开时要看到最新的), before 往前翻页; 给了 rounds 按轮取 (字节缺省 256KB), 只与
-// before 同用; 给了 after 从它之后往后读; after 与 before 一起给 400. 回答是一页: 消息, 会话的工作空间与引用.
+// 读历史：没给 after 取最近 limit 条（长会话打开时要看到最新的），before 往前翻页；给了 rounds 按轮取（字节缺省 256KB），只与
+// before 同用；给了 after 从它之后往后读；after 与 before 一起给 400。回答是一页：消息，会话的工作空间与引用。
 func TestMessagesDefaultToTheNewestPageAndPageBackwards(t *testing.T) {
 	c := &consoleHarness{}
 	h := c.handler(t)
@@ -328,7 +328,7 @@ func TestUsageEndpointPassesTheQueryAndFillsTitles(t *testing.T) {
 			t.Errorf("total 缺 %s", k)
 		}
 	}
-	// 缺省: 全部时间 (from 是 null), 按天, UTC.
+	// 缺省：全部时间（from 是 null），按天，UTC。
 	w = do(h, "GET", "/usage", "")
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"from":null`) || c.query.Bucket != "" || c.query.TimeZone != "UTC" || !c.query.From.Equal(time.Unix(0, 0)) {
 		t.Fatalf("缺省参数: %d %s %+v", w.Code, w.Body.String(), c.query)

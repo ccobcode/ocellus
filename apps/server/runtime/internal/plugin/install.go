@@ -23,17 +23,17 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 )
 
-// pluginPkg 是上传的单 .js 插件包解析结果.
+// pluginPkg 是上传的单 .js 插件包解析结果。
 type pluginPkg struct {
 	id, name, version string
 	description       contrib.Text
-	protocol          int               // 插件声明的协议版本 (加载时校验)
-	skills            string            // 插件声明的 Skill 目录 (相对路径), 附带文件含该目录时登记进 plugin.json
+	protocol          int               // 插件声明的协议版本（加载时校验）
+	skills            string            // 插件声明的 Skill 目录（相对路径），附带文件含该目录时登记进 plugin.json
 	entry             []byte            // 剥离标记行后的后端入口代码
-	files             map[string][]byte // 相对路径 -> 运行时附带文件 (web/dist/*, prompts/*, skills/* 等)
+	files             map[string][]byte // 相对路径 -> 运行时附带文件（web/dist/*、prompts/*、skills/* 等）
 }
 
-// parsePluginJS 按行解析单 .js 中的 //@ocellus:meta 与 //@ocellus:file 标记, 剥离标记行生成后端入口.
+// parsePluginJS 按行解析单 .js 中的 //@ocellus:meta 与 //@ocellus:file 标记，剥离标记行生成后端入口。
 func parsePluginJS(src []byte) (pluginPkg, error) {
 	pkg := pluginPkg{files: map[string][]byte{}}
 	var body [][]byte
@@ -83,7 +83,7 @@ func cutMarker(line []byte, name string) ([]byte, bool) {
 	return nil, false
 }
 
-// writePluginDir 将 pluginPkg 还原为标准插件目录 (plugin.json, package.json, entry.js 及附带文件), 并按需声明 skills 与 migrations.
+// writePluginDir 将 pluginPkg 还原为标准插件目录（plugin.json、package.json、entry.js 及附带文件），并按需声明 skills 与 migrations。
 func writePluginDir(dest string, pkg pluginPkg) error {
 	skills := pkg.skills
 	if skills == "" {
@@ -91,7 +91,7 @@ func writePluginDir(dest string, pkg pluginPkg) error {
 	}
 	hasSkills, hasMigrations := false, false
 	for rel, content := range pkg.files {
-		// 附带文件只能是插件目录内的相对路径, 越界 (绝对路径, "..") 直接拒收而非改写
+		// 附带文件只能是插件目录内的相对路径，越界（绝对路径，".."）直接拒收而非改写
 		if !filepath.IsLocal(rel) || rel != filepath.ToSlash(filepath.Clean(rel)) {
 			return fmt.Errorf("invalid file path: %s", rel)
 		}
@@ -123,21 +123,21 @@ func writePluginDir(dest string, pkg pluginPkg) error {
 	if err := os.WriteFile(filepath.Join(dest, "plugin.json"), raw, 0o644); err != nil {
 		return err
 	}
-	// 就近 package.json 隔断上级目录的 "type" 声明 (如开发态仓库根的 module), 入口格式由 Node 按语法判定
+	// 就近 package.json 隔断上级目录的 "type" 声明（如开发态仓库根的 module），入口格式由 Node 按语法判定
 	if err := os.WriteFile(filepath.Join(dest, "package.json"), []byte(`{}`), 0o644); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dest, "entry.js"), pkg.entry, 0o644)
 }
 
-// install 接收上传的单 .js 插件包, 暂存还原并加载后原地重装配; 任一步失败时回滚目录并保留既有子进程.
+// install 接收上传的单 .js 插件包，暂存还原并加载后原地重装配；任一步失败时回滚目录并保留既有子进程。
 func (h *Manager) install(w http.ResponseWriter, r *http.Request) {
 	root := h.cfg.InstallRoot
 	if root == "" {
 		httpx.Fail(w, http.StatusServiceUnavailable, "plugin.noInstallDir", "there is no writable install directory; uploads are not supported", nil)
 		return
 	}
-	// 包上限 64 MB, 放宽读超时至 5 分钟并在读完后加 reloadMu, 避免慢上传阻塞其他插件操作.
+	// 包上限 64 MB，放宽读超时至 5 分钟并在读完后加 reloadMu，避免慢上传阻塞其他插件操作。
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(5 * time.Minute))
 	src, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<20))
 	if err != nil {
@@ -192,14 +192,14 @@ func (h *Manager) install(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"id": pkg.id})
 }
 
-// 点开头目录用于安装与卸载的原子切换 (.tmp-/.old-/.trash-), 扫描跳过并由启动期 cleanInstallRoot 清理.
+// 点开头目录用于安装与卸载的原子切换（.tmp-/.old-/.trash-），扫描跳过并由启动期 cleanInstallRoot 清理。
 const (
 	stagingPrefix = ".tmp-"
 	oldPrefix     = ".old-"
 	trashPrefix   = ".trash-"
 )
 
-// stagePluginDir 将 pkg 写入 .tmp-* 后原子切换至 dest (既有目录暂存 .old-*); keep 清理旧版, undo 回滚.
+// stagePluginDir 将 pkg 写入 .tmp-* 后原子切换至 dest（既有目录暂存 .old-*）；keep 清理旧版，undo 回滚。
 func stagePluginDir(root, dest string, pkg pluginPkg) (keep, undo func(), err error) {
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return nil, nil, err
@@ -246,7 +246,7 @@ func stagePluginDir(root, dest string, pkg pluginPkg) (keep, undo func(), err er
 	return keep, undo, nil
 }
 
-// cleanInstallRoot 启动时清理未完成的安装与卸载残留: 删除 .tmp-*/.trash-*, 目标缺失时恢复 .old-*.
+// cleanInstallRoot 启动时清理未完成的安装与卸载残留：删除 .tmp-*/.trash-*，目标缺失时恢复 .old-*.
 func cleanInstallRoot(root string) {
 	if root == "" {
 		return
@@ -284,7 +284,7 @@ func cleanInstallRoot(root string) {
 	}
 }
 
-// uninstall 卸载上传安装的插件: 移入 .trash-* 后原地重装配 (退役相关会话), 成功后删除目录; 挂载插件仅支持停用.
+// uninstall 卸载上传安装的插件：移入 .trash-* 后原地重装配（退役相关会话），成功后删除目录；挂载插件仅支持停用。
 func (h *Manager) uninstall(w http.ResponseWriter, id string) {
 	h.reloadMu.Lock()
 	defer h.reloadMu.Unlock()
@@ -325,7 +325,7 @@ func (h *Manager) uninstall(w http.ResponseWriter, id string) {
 	httpx.OK(w, map[string]any{"id": id})
 }
 
-// fingerprint 计算插件目录内容摘要, 跳过 node_modules, .git 与 dist (前端产物由控制台轮询刷新).
+// fingerprint 计算插件目录内容摘要，跳过 node_modules，.git 与 dist（前端产物由控制台轮询刷新）。
 func fingerprint(dir string) string {
 	sum := sha256.New()
 	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {

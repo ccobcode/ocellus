@@ -2,7 +2,7 @@ import * as React from "react";
 import { useLiveSessions, useSession, useSessionFeed } from "./client";
 import type { AgentSession } from "./types";
 
-/** 汇总会话流 (useSessionFeed) 与会话树 (useLiveSessions), 无轮询. */
+/** 汇总会话流（useSessionFeed）与会话树（useLiveSessions），无轮询。 */
 export function useSessionView(id: number) {
     const fetched = useSession(id).data;
     const feed = useSessionFeed(id);

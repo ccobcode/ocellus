@@ -13,7 +13,7 @@ export interface TablePaginationProps {
     onPageSizeChange?: (pageSize: number) => void;
     pageSizeOptions?: number[];
     compact?: boolean;
-    /** 首次加载还没有总数: 总数处显示占位, 不写 "共 0 条". */
+    /** 首次加载还没有总数：总数处显示占位，不写 "共 0 条"。 */
     loading?: boolean;
     className?: string;
 }

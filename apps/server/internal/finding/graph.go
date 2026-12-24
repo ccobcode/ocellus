@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
-// 资产 Graph 中漏洞包的边 (上级 -> 子级).
+// 资产 Graph 中漏洞包的边（上级 -> 子级）。
 const (
 	GraphAsset        = "asset_findings"
 	GraphOrganization = "organization_findings"
@@ -26,7 +26,7 @@ func (s *store) GraphLinks(ctx context.Context, edge string, q pgdb.LinkQuery) (
 	var sql string
 	switch edge {
 	case GraphAsset:
-		// 锚点在内层先筛 (资产一端走 asset_ids 的 GIN 索引)
+		// 锚点在内层先筛（资产一端走 asset_ids 的 GIN 索引）
 		pre := "f.id = ANY($1)"
 		if q.Out {
 			pre = "f.asset_ids && $1::bigint[]"

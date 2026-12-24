@@ -14,23 +14,23 @@ import (
 
 type NetworkQuery struct {
 	OrganizationID int64
-	// Address 为不含端口的主机部分 (IP, 域名或 unix:// 套接字).
+	// Address 为不含端口的主机部分（IP、域名或 unix:// 套接字）。
 	Address string
 	HostID  int64
-	// Public 为真时经服务商接口直达 (见 dialer.ViaProviderAPI), 固定解析为公网.
+	// Public 为真时经服务商接口直达（见 dialer.ViaProviderAPI），固定解析为公网。
 	Public bool
-	// NetworkID 为显式指定的平面, 须对组织可见且与绑定主机兼容.
+	// NetworkID 为显式指定的平面，须对组织可见且与绑定主机兼容。
 	NetworkID int64
-	// Current 为资源当前平面, 满足 NetworkID 约束时沿用, 否则重新推导.
+	// Current 为资源当前平面，满足 NetworkID 约束时沿用，否则重新推导。
 	Current int64
 }
 
-// ResolveNetworkTx 按优先级推导资源地址所在网络平面, 无法确定时返回 0:
-//   - 显式 NetworkID 校验通过后直接使用; Current 满足约束时沿用;
-//   - Public 为真时返回公网;
-//   - 主机内作用域地址 (回环, unix 套接字, 链路本地等) 使用绑定主机的局部平面 (按需创建), 未绑定成员主机时返回 0;
-//   - 绑定主机时使用该主机所在平面;
-//   - 其余情况: 公网存在同址主机或非私网 IP 返回公网; 私网 IP 在组织私网内恰匹配单台主机时返回该私网, 否则返回 0.
+// ResolveNetworkTx 按优先级推导资源地址所在网络平面，无法确定时返回 0:
+//   - 显式 NetworkID 校验通过后直接使用；Current 满足约束时沿用；
+//   - Public 为真时返回公网；
+//   - 主机内作用域地址（回环，unix 套接字，链路本地等）使用绑定主机的局部平面（按需创建），未绑定成员主机时返回 0；
+//   - 绑定主机时使用该主机所在平面；
+//   - 其余情况：公网存在同址主机或非私网 IP 返回公网；私网 IP 在组织私网内恰匹配单台主机时返回该私网，否则返回 0。
 func (s *Service) ResolveNetworkTx(ctx context.Context, tx *journal.Tx, by journal.Actor, q NetworkQuery) (int64, error) {
 	if q.NetworkID > 0 {
 		return s.checkNetworkTx(ctx, tx, q.NetworkID, q)

@@ -1,4 +1,4 @@
-// 通知的判定与合并 (notify-core): node --test 直接跑 (Node 去掉 notify-core.ts 里的类型).
+// 通知的判定与合并（notify-core）：node --test 直接跑（Node 去掉 notify-core.ts 里的类型）。
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { advance, baseline, coalescer, summarize } from "./notify-core.ts";
@@ -24,7 +24,7 @@ test("after that only items past the position are new, earliest first", () => {
         ["8", "9"],
     );
     assert.deepEqual(finding.next, { at: ms(14) });
-    // 位置挪过去之后 (这个标签页或别的标签页挪的), 同一件不重复提醒
+    // 位置挪过去之后（这个标签页或别的标签页挪的），同一件不重复提醒
     assert.deepEqual(advance(finding.next, [{ id: "9", title: "最新", at: at(14) }]).fresh, []);
     const later = advance({ at: ms(30) }, [{ id: "1/5", title: "发现", at: at(40) }]);
     assert.equal(later.fresh.length, 1);

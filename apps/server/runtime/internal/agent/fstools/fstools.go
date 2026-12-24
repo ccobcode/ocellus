@@ -1,4 +1,4 @@
-// Package fstools 提供工作空间文件工具 (Read, Glob, Grep, Write, Edit), 经 workspace.Reach 与 tool.Env.LastSeen 访问工作空间.
+// Package fstools 提供工作空间文件工具（Read、Glob、Grep、Write、Edit），经 workspace.Reach 与 tool.Env.LastSeen 访问工作空间。
 package fstools
 
 import (
@@ -229,10 +229,10 @@ func editFile() tool.Def {
 	})
 }
 
-// outputReserve 为 Glob/Grep 结果首尾说明预留的字符预算.
+// outputReserve 为 Glob/Grep 结果首尾说明预留的字符预算。
 const outputReserve = 400
 
-// fit 按字符预算截取 rows 前缀, 至少保留首行.
+// fit 按字符预算截取 rows 前缀，至少保留首行。
 func fit(rows []string, budget int) []string {
 	used := 0
 	for i, r := range rows {

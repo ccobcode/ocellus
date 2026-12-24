@@ -26,7 +26,7 @@ func (c stdioConn) Close() error {
 	return c.w.Close()
 }
 
-// bridgeRelay 监听容器回环端口, 绑定后向 stdout 写入魔数 "OBR1", 再经 stdin/stdout 的 yamux 流转发至宿主机网桥.
+// bridgeRelay 监听容器回环端口，绑定后向 stdout 写入魔数 "OBR1"，再经 stdin/stdout 的 yamux 流转发至宿主机网桥。
 func bridgeRelay(args []string) error {
 	addr := "127.0.0.1:1080"
 	if len(args) > 0 && args[0] != "" {

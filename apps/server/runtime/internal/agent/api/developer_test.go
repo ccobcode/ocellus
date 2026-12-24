@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// 开发者模式关着时, 专门看或改提示词的接口回 403: 会话透视 (连同它的上下文与账本), Role 的提示词分层, 模板的读, 存与复制, 以及开发者指令.
-// 删模板不带出提示词, 照常转给插件. 开着时这些接口照常 (各自的行为见对应接口的测试).
+// 开发者模式关着时，专门看或改提示词的接口回 403：会话透视（连同它的上下文与账本），Role 的提示词分层，模板的读，存与复制，以及开发者指令。
+// 删模板不带出提示词，照常转给插件。开着时这些接口照常（各自的行为见对应接口的测试）。
 func TestPromptEndpointsNeedDeveloperMode(t *testing.T) {
 	cat, _, err := plugin.AssembleWith(plugin.Options{}, builtinRegistry(t), layeredPlugin{})
 	if err != nil {
@@ -52,7 +52,7 @@ func TestPromptEndpointsNeedDeveloperMode(t *testing.T) {
 	}
 }
 
-// promptTeam 是专家带着叠加提示词的团队端口.
+// promptTeam 是专家带着叠加提示词的团队端口。
 func promptTeam() *automator.TeamPort {
 	roster := func() automator.TeamTemplates {
 		return automator.TeamTemplates{
@@ -70,15 +70,15 @@ func promptTeam() *automator.TeamPort {
 	}
 }
 
-// failedRequestHarness 给出一条带请求原文 (里面有系统提示词) 的失败请求.
+// failedRequestHarness 给出一条带请求原文（里面有系统提示词）的失败请求。
 type failedRequestHarness struct{ harnessAPI }
 
 func (failedRequestHarness) FailedRequest(context.Context, int64) (*harness.FailedRequest, error) {
 	return &harness.FailedRequest{ID: 1, RequestBody: `{"system":"SECRET-SYSTEM-PROMPT"}`, ResponseBody: `{"error":"overloaded"}`}, nil
 }
 
-// 顺带返回提示词的接口照常回答, 开发者模式关着时去掉提示词原文: Role 列表的 prompt, 模板与工作空间团队里专家的叠加提示词,
-// 失败请求的请求原文; 开着时照原样给.
+// 顺带返回提示词的接口照常回答，开发者模式关着时去掉提示词原文：Role 列表的 prompt、模板与工作空间团队里专家的叠加提示词，
+// 失败请求的请求原文；开着时照原样给。
 func TestSharedEndpointsDropPromptsOutsideDeveloperMode(t *testing.T) {
 	cat, _, err := plugin.AssembleWith(plugin.Options{}, builtinRegistry(t), skillPlugin{})
 	if err != nil {

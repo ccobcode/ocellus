@@ -43,7 +43,7 @@ type store struct {
 	rulesMu  sync.Mutex
 	rulesSet *rule.Set
 	rulesRaw []rule.Rule
-	rulesGen uint64 // 每次作废递增, 避免读库期间被作废的规则写入缓存
+	rulesGen uint64 // 每次作废递增，避免读库期间被作废的规则写入缓存
 }
 
 func newStore(db *sql.DB) *store { return &store{db: db, CDN: CheckCDN} }
@@ -102,7 +102,7 @@ func normalizeDomain(raw string) (string, error) {
 	return h, nil
 }
 
-// SplitHostKey 拆分可能带平面前缀 (<netKey>/<addr>) 的主机键; public 前缀规整为空 netKey.
+// SplitHostKey 拆分可能带平面前缀（<netKey>/<addr>）的主机键；public 前缀规整为空 netKey。
 func SplitHostKey(raw string) (netKey string, addr string, isIP bool, err error) {
 	s := strings.TrimSpace(raw)
 	if s == "" {
@@ -295,7 +295,7 @@ func normalizeObservation(o *Observation) error {
 	return nil
 }
 
-// cleanStrings 去空白并去重; 恒返回非 nil 切片, 避免写入 NOT NULL TEXT[] 时变为 NULL.
+// cleanStrings 去空白并去重；恒返回非 nil 切片，避免写入 NOT NULL TEXT[] 时变为 NULL。
 func cleanStrings(items []string) []string {
 	clean := []string{}
 	for _, s := range items {
@@ -306,10 +306,10 @@ func cleanStrings(items []string) []string {
 	return clean
 }
 
-// textArray 扫描 TEXT[] 列; pgtype.Map 非并发安全, 每次调用独立创建.
+// textArray 扫描 TEXT[] 列；pgtype.Map 非并发安全，每次调用独立创建。
 func textArray(dst *[]string) sql.Scanner { return pgtype.NewMap().SQLScanner(dst) }
 
-// autoTagAssetTx 用缓存规则集匹配资产, 仅产生新标签时执行单行 UPDATE.
+// autoTagAssetTx 用缓存规则集匹配资产，仅产生新标签时执行单行 UPDATE。
 func (s *store) autoTagAssetTx(ctx context.Context, tx dbtx, table string, row *Asset, httpBody string) error {
 	set, _, err := s.loadRules(ctx, tx)
 	if err != nil || set.Len() == 0 {
@@ -366,7 +366,7 @@ func (s *store) autoTagAssetTx(ctx context.Context, tx dbtx, table string, row *
 	return nil
 }
 
-// observedCols 为端点与站点共用的观测列; nullIfEmpty 中的列遇空串写 NULL.
+// observedCols 为端点与站点共用的观测列；nullIfEmpty 中的列遇空串写 NULL。
 var (
 	observedCols = []string{
 		"protocol", "security", "status", "raw_banner", "http_status_code", "http_title", "http_headers", "http_body",
@@ -378,7 +378,7 @@ var (
 	}
 )
 
-// observedSQL 生成观测列的 VALUES 与 ON CONFLICT SET 片段; 占位符从 start 起依次为观测列及 security/status 是否显式传入两个布尔值.
+// observedSQL 生成观测列的 VALUES 与 ON CONFLICT SET 片段；占位符从 start 起依次为观测列及 security/status 是否显式传入两个布尔值。
 func observedSQL(start int) (cols, values, set string) {
 	n := len(observedCols)
 	secArg, statusArg := start+n, start+n+1
@@ -578,7 +578,7 @@ func (s *store) SearchAssets(ctx context.Context, f AssetFilter) (httpx.Page[Ass
 			return httpx.Page[Asset]{}, err
 		}
 		if f.OrganizationID > 0 && dslUsesField(f.Query, "asset.organization_id") {
-			// 组织作用域已限定归属, 再按他组织筛选只会探知主机的跨组织归属.
+			// 组织作用域已限定归属，再按他组织筛选只会探知主机的跨组织归属。
 			return httpx.Page[Asset]{}, invalidf("asset.organization_id is fixed by the organization scope")
 		}
 		if clause != nil && clause.SQL != "" {
@@ -728,7 +728,7 @@ func (k *relatedKeys) add(cert *string, icon *int64) {
 
 func (s *store) loadRelated(ctx context.Context, dst *Related, keys relatedKeys, excludeIP string, excludeSites []int64, excludeEndpoint int64) error {
 	if excludeSites == nil {
-		excludeSites = []int64{} // NULL 会让 NOT (id = ANY($3)) 恒为 NULL, 滤掉全部站点
+		excludeSites = []int64{} // NULL 会让 NOT（id = ANY($3)）恒为 NULL，滤掉全部站点
 	}
 	run := func(col string, n int, vals any, target *[]RelatedItem) error {
 		if n == 0 {

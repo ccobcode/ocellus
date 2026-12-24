@@ -79,7 +79,7 @@ interface VisitedWorkspace {
     query: string;
 }
 
-/** 组织工作空间全屏宿主 (/organizations/<id>...): 承载组织左栏, 顶栏, 会话子页与各分区, 并通过 React.Activity 与 WorkspaceTerminals 保活已访问组织. */
+/** 组织工作空间全屏宿主（/organizations/<id>...）：承载组织左栏，顶栏，会话子页与各分区，并通过 React.Activity 与 WorkspaceTerminals 保活已访问组织。 */
 export function OrganizationWorkspaceHost({
     activeOrganizationID,
     organizations,
@@ -126,7 +126,7 @@ export function OrganizationWorkspaceHost({
 
     const shown = mergeVisited(visited);
 
-    // 记录各组织最近停留的一级页面, 供 OpenAsTab 打开子页标签后回退视图
+    // 记录各组织最近停留的一级页面，供 OpenAsTab 打开子页标签后回退视图
     const viewPaths = React.useRef(new Map<number, string>());
     React.useEffect(() => {
         for (const site of shown) {
@@ -217,7 +217,7 @@ export function OrganizationWorkspaceHost({
         const route = organizationRouteOf(site.pathname);
         if (!route) return null;
         if (route.kind === "section") {
-            // 业务分区自行渲染页头, 关闭工作空间默认顶栏
+            // 业务分区自行渲染页头，关闭工作空间默认顶栏
             return {
                 navKey: route.tab,
                 title: organizationSectionLabel(t, route.tab),
@@ -366,7 +366,7 @@ export function OrganizationWorkspaceHost({
 
 const SESSIONS_BATCH = 50;
 
-/** 平台独立会话宿主 (/sessions 与 /sessions/<id>): 管理非组织归属的顶层会话与草稿; 组织会话自动跳转至所属组织会话子页. */
+/** 平台独立会话宿主（/sessions 与 /sessions/<id>）：管理非组织归属的顶层会话与草稿；组织会话自动跳转至所属组织会话子页。 */
 export function SessionsHost({ sessionID, organizations }: { sessionID: number; organizations: Organization[] }) {
     const t = useT();
     const router = useRouter();

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// 没标脏时给缓存, 标脏之后重算; 只标这个工作空间的仓库; 同时来的读者合用一次计算; 算的期间又标脏了, 那次的结果不算新.
+// 没标脏时给缓存，标脏之后重算；只标这个工作空间的仓库；同时来的读者合用一次计算；算的期间又标脏了，那次的结果不算新。
 func TestStatusCacheRecomputesOnlyWhenDirty(t *testing.T) {
 	ctx := context.Background()
 	var c StatusCache
@@ -52,7 +52,7 @@ func TestStatusCacheRecomputesOnlyWhenDirty(t *testing.T) {
 	c.Dirty(1) // 算的期间又变了
 	close(release)
 	wg.Wait()
-	// 第一个读者算的期间标了脏: 排在后面的一个重算, 其余的用它的结果
+	// 第一个读者算的期间标了脏：排在后面的一个重算，其余的用它的结果
 	if n := calls.Load(); n != 2 {
 		t.Fatalf("four readers with a change mid-way should compute twice: %d", n)
 	}

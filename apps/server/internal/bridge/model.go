@@ -304,7 +304,7 @@ type HostInfo struct {
 	Domain     string
 }
 
-// SSHResourceInfo 携带拨号 SSH 跳所需的明文凭据; HostKey 为锚定主机地址, 资源未填 Address 时回退使用.
+// SSHResourceInfo 携带拨号 SSH 跳所需的明文凭据；HostKey 为锚定主机地址，资源未填 Address 时回退使用。
 type SSHResourceInfo struct {
 	ID             int64
 	OrganizationID int64

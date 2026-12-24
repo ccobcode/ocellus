@@ -36,7 +36,7 @@ type SourceFilter = "all" | "builtin" | "user";
 
 const SEVERITY_ORDER = ["critical", "high", "medium", "low"] as const;
 
-/** 删除已安装 Expkit 规则的确认对话框; 删除覆盖内置的规则时通过 onDeleted(true) 通知内置版本恢复生效. */
+/** 删除已安装 Expkit 规则的确认对话框；删除覆盖内置的规则时通过 onDeleted(true) 通知内置版本恢复生效。 */
 export function ExpkitDeleteDialog({
     rule,
     onClose,

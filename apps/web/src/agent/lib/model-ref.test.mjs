@@ -1,4 +1,4 @@
-// 模型引用 (model-ref.ts): 同一模型 id 配在两个供应商下时, 引用带上供应商, 选哪家就是哪家; node --test 直接跑 (Node 去掉类型).
+// 模型引用（model-ref.ts）：同一模型 id 配在两个供应商下时，引用带上供应商，选哪家就是哪家；node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultModel, findModel, modelRef, orderModels } from "./model-ref.ts";

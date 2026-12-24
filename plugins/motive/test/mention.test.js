@@ -9,7 +9,7 @@ import { NODE_TYPES } from "../src/graph-contract.js";
 const USER = { kind: "user", id: "user" };
 const LONG = `${"很长的说法".repeat(10)}结尾`;
 
-/** 工作空间 7 里三条知识库 (按写入先后): 有效已核对, 无效 (带一条日志), 有效未核对 (说法很长); 在插件读它之前写好. */
+/** 工作空间 7 里三条知识库（按写入先后）：有效已核对，无效（带一条日志），有效未核对（说法很长）；在插件读它之前写好。 */
 async function seed(file) {
     const store = await open(file, 7);
     try {

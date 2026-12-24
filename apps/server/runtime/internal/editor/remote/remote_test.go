@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// inProcess 是在本进程里执行的 Call: 请求与回答照样过一遍 JSON 与 Serve, 同容器里的小程序收发的是同样的字节.
+// inProcess 是在本进程里执行的 Call：请求与回答照样过一遍 JSON 与 Serve，同容器里的小程序收发的是同样的字节。
 func inProcess(ctx context.Context, req Request) (Response, error) {
 	in, err := json.Marshal(req)
 	if err != nil {
@@ -44,7 +44,7 @@ func newDir(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// 经 remote 的每种操作与直接用 fsx 的结果一样: 定位, 读, 写, 改写, 列目录, 找文件, 搜内容, 建, 移, 删.
+// 经 remote 的每种操作与直接用 fsx 的结果一样：定位，读，写，改写，列目录，找文件，搜内容，建，移，删。
 func TestOperationsMatchTheLocalFileSystem(t *testing.T) {
 	ctx := context.Background()
 	dir := newDir(t, map[string]string{"a.txt": "one\ntwo\n", "src/b.go": "package b\n"})
@@ -114,7 +114,7 @@ func TestOperationsMatchTheLocalFileSystem(t *testing.T) {
 	}
 }
 
-// 错误跨过去之后仍认得出类别 (errors.Is), 文案是原话.
+// 错误跨过去之后仍认得出类别（errors.Is），文案是原话。
 func TestErrorsKeepTheirKind(t *testing.T) {
 	dir := newDir(t, map[string]string{"a.txt": "a"})
 	root := New(inProcess, dir)
@@ -129,7 +129,7 @@ func TestErrorsKeepTheirKind(t *testing.T) {
 	}
 }
 
-// 改写的两步之间文件被别处改了: 不写, 报 ErrChanged.
+// 改写的两步之间文件被别处改了：不写，报 ErrChanged。
 func TestRewriteRefusesAFileChangedInBetween(t *testing.T) {
 	dir := newDir(t, map[string]string{"a.txt": "a"})
 	root := New(inProcess, dir)

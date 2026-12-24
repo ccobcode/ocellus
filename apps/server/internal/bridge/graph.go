@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
-// 资产 Graph 中网桥包的节点种类与边 (上级 -> 子级).
+// 资产 Graph 中网桥包的节点种类与边（上级 -> 子级）。
 const (
 	GraphKind           = "bridge"
 	GraphOrganization   = "has_bridge"

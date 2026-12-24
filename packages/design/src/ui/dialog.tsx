@@ -16,7 +16,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
         <DialogPrimitive.Overlay
             data-slot="dialog-overlay"
             className={cn(
-                // 退场动画期间不再拦截点击, 关闭后的下一次点击直达页面
+                // 退场动画期间不再拦截点击，关闭后的下一次点击直达页面
                 "fixed inset-0 z-50 bg-black/35 data-[state=open]:animate-in data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
                 className,
             )}
@@ -45,12 +45,12 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
     size?: keyof typeof widths;
     showCloseButton?: boolean;
-    /** 打开即固定最大高度 (至多 840px), 用于异步或不定长内容. */
+    /** 打开即固定最大高度（至多 840px），用于异步或不定长内容。 */
     tall?: boolean;
 }) {
     const { t, onDialogKeyDown } = useDesign();
     const focus = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
-    // 首次交互时锁定当前高度, 避免后续表单展开或报错撑动弹窗外框
+    // 首次交互时锁定当前高度，避免后续表单展开或报错撑动弹窗外框
     const [height, setHeight] = React.useState<number>();
     const settle = tall
         ? undefined
@@ -148,7 +148,7 @@ function DialogBody({
         <div
             data-slot="dialog-body"
             className={cn(
-                // 保留滚动条槽宽防止内容超出时挤压表单 (样式见 base.css)
+                // 保留滚动条槽宽防止内容超出时挤压表单（样式见 base.css）
                 "flex min-h-0 flex-1 flex-col gap-5 scroll-y py-5 pr-4 pl-6",
                 className,
             )}
@@ -162,7 +162,7 @@ function DialogBody({
     );
 }
 
-/** 提交快捷键只对弹窗里的表单生效 (见 submitOnModEnter), 页脚不在表单里 (只读弹窗) 时不显示. */
+/** 提交快捷键只对弹窗里的表单生效（见 submitOnModEnter），页脚不在表单里（只读弹窗）时不显示。 */
 function ShortcutHint() {
     const { t, submitShortcutLabel } = useDesign();
     return <span className="hidden [form_&]:inline">{t("dialog.hint", { key: submitShortcutLabel })}</span>;
@@ -191,7 +191,7 @@ function DialogFooter({
     );
 }
 
-/** 弹窗内定高滚动区 (经 className 设 h-*), 避免动态结果推动下方字段. */
+/** 弹窗内定高滚动区（经 className 设 h-*），避免动态结果推动下方字段。 */
 function DialogPane({
     placeholder,
     className,

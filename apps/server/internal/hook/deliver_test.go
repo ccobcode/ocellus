@@ -33,13 +33,13 @@ func openDB(t *testing.T) *sql.DB {
 	return db
 }
 
-// testOrg 是测试独占的组织编号 (流水不建组织外键).
+// testOrg 是测试独占的组织编号（流水不建组织外键）。
 func testOrg() int64 { return 1<<40 + rand.Int64N(1<<40) }
 
-// uniq 是测试独占的订阅者名片段: 共用测试库里别的测试的行不会被这里的投递领走.
+// uniq 是测试独占的订阅者名片段：共用测试库里别的测试的行不会被这里的投递领走。
 func uniq() string { return fmt.Sprintf("t%d", rand.Int64N(1<<40)) }
 
-// harness 是一套测试用的投递: 独占的 Motive 订阅者名与反应, 退避与扫描调短.
+// harness 是一套测试用的投递：独占的 Motive 订阅者名与反应，退避与扫描调短。
 type harness struct {
 	db     *sql.DB
 	d      *Deliverer
@@ -107,14 +107,14 @@ func eventually(t *testing.T, what string, cond func() bool) {
 	}
 }
 
-// unique 是测试独占的实体编号: 共用测试库里别的包按 (种类, 编号) 读流水的测试读不到这里的条目.
+// unique 是测试独占的实体编号：共用测试库里别的包按（种类、编号）读流水的测试读不到这里的条目。
 func unique() string { return journal.ID(testOrg()) }
 
 func hostEntry(org int64, id string) journal.Entry {
 	return journal.Entry{OrganizationID: org, Kind: journal.KindHost, EntityID: id, Op: journal.OpUpdated, Actor: journal.User("admin")}
 }
 
-// seen 记下反应或 Motive 收到的条目.
+// seen 记下反应或 Motive 收到的条目。
 type seen struct {
 	mu  sync.Mutex
 	ids []int64
@@ -147,7 +147,7 @@ func reaction(name string, run func(journal.Committed) error) Reaction {
 	}}
 }
 
-// 至少一次: 反应失败两次之后成功, 同一条目投了三次, 行在成功之后删除.
+// 至少一次：反应失败两次之后成功，同一条目投了三次，行在成功之后删除。
 func TestReactionRedeliversUntilItSucceeds(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -168,7 +168,7 @@ func TestReactionRedeliversUntilItSucceeds(t *testing.T) {
 	}
 }
 
-// 一个反应一直失败, 同一条目的另一个反应照常投完; 失败的那行留着, 记下尝试次数与原因.
+// 一个反应一直失败，同一条目的另一个反应照常投完；失败的那行留着，记下尝试次数与原因。
 func TestFailingReactionDoesNotBlockAnother(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -191,7 +191,7 @@ func TestFailingReactionDoesNotBlockAnother(t *testing.T) {
 	}
 }
 
-// 别的进程 (另一个连接, 没有进程内的总线) 写下的条目由兜底扫描拿到.
+// 别的进程（另一个连接，没有进程内的总线）写下的条目由兜底扫描拿到。
 func TestScanPicksUpEntriesWrittenByAnotherProcess(t *testing.T) {
 	db := openDB(t)
 	other := openDB(t)
@@ -212,7 +212,7 @@ func TestScanPicksUpEntriesWrittenByAnotherProcess(t *testing.T) {
 	eventually(t, "the scan to deliver the other process's entry", func() bool { return reflect.DeepEqual(got.entities(), []string{"cli"}) })
 }
 
-// 上次进程提交了而没投完的行在启动时立即投, 不等叫醒与扫描.
+// 上次进程提交了而没投完的行在启动时立即投，不等叫醒与扫描。
 func TestStartupDeliversRowsLeftByTheLastRun(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -225,7 +225,7 @@ func TestStartupDeliversRowsLeftByTheLastRun(t *testing.T) {
 	eventually(t, "the startup pass", func() bool { return reflect.DeepEqual(got.entities(), []string{"left"}) })
 }
 
-// 编号小的事务后提交 (T1 先取到编号, 提交被挡住; T2 后取编号先提交并投完): 两条都投到, 不靠编号游标.
+// 编号小的事务后提交（T1 先取到编号，提交被挡住；T2 后取编号先提交并投完）：两条都投到，不靠编号游标。
 func TestCommitsOutOfIDOrderAreAllDelivered(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -290,7 +290,7 @@ func TestCommitsOutOfIDOrderAreAllDelivered(t *testing.T) {
 	}
 }
 
-// fakeMotive 是测试用的 MotiveSync: fn 决定每一批的结果, 收到的批次 (与它的组织) 记下来.
+// fakeMotive 是测试用的 MotiveSync: fn 决定每一批的结果，收到的批次（与它的组织）记下来。
 type fakeMotive struct {
 	mu      sync.Mutex
 	batches []MotiveBatch
@@ -307,7 +307,7 @@ func (m *fakeMotive) Sync(_ context.Context, org int64, b MotiveBatch) error {
 	return fn(b)
 }
 
-// Ping 照 fn 对一个空批次的结果回答, 不记批次.
+// Ping 照 fn 对一个空批次的结果回答，不记批次。
 func (m *fakeMotive) Ping(context.Context, int64) error {
 	m.mu.Lock()
 	fn := m.fn
@@ -327,7 +327,7 @@ func (m *fakeMotive) got() []MotiveBatch {
 	return append([]MotiveBatch(nil), m.batches...)
 }
 
-// Motive 不在: 组织的行并成一条重同步行, 等待者立即返回; Motive 回来后重同步行到期投递, 批次带 Resync.
+// Motive 不在：组织的行并成一条重同步行，等待者立即返回；Motive 回来后重同步行到期投递，批次带 Resync。
 func TestMotiveAbsentCollapsesToOneResyncRow(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -356,7 +356,7 @@ func TestMotiveAbsentCollapsesToOneResyncRow(t *testing.T) {
 	}
 }
 
-// Motive 不在: 组织此刻的全部普通行并进重同步行, 不只是这一轮领到的 (领取有上限), 积压不随停用的时长增长.
+// Motive 不在：组织此刻的全部普通行并进重同步行，不只是这一轮领到的（领取有上限），积压不随停用的时长增长。
 func TestMotiveAbsentFoldsEveryRowOfTheOrganization(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -372,7 +372,7 @@ func TestMotiveAbsentFoldsEveryRowOfTheOrganization(t *testing.T) {
 	}
 }
 
-// Motive 回来时 (不在期间每轮扫描至多探一次), 在等的重同步行立即到期, 不等它的退避; 之后会话工具照常等投递.
+// Motive 回来时（不在期间每轮扫描至多探一次），在等的重同步行立即到期，不等它的退避；之后会话工具照常等投递。
 func TestMotiveReturningHastensTheResync(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -389,7 +389,7 @@ func TestMotiveReturningHastensTheResync(t *testing.T) {
 	}
 }
 
-// 组织已删: 它的 Motive 行全部删掉, 不重试.
+// 组织已删：它的 Motive 行全部删掉，不重试。
 func TestMotiveOrganizationGoneDropsItsRows(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -403,7 +403,7 @@ func TestMotiveOrganizationGoneDropsItsRows(t *testing.T) {
 	}
 }
 
-// 暂时失败时组织整体退避, 连续 motiveMaxAttempts 次之后并成重同步, 重同步投完后行全部删掉.
+// 暂时失败时组织整体退避，连续 motiveMaxAttempts 次之后并成重同步，重同步投完后行全部删掉。
 func TestRepeatedMotiveFailureBecomesResync(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -432,8 +432,8 @@ func TestRepeatedMotiveFailureBecomesResync(t *testing.T) {
 	}
 }
 
-// 连续失败转重同步时只并掉纯投影的行: 信号 (事件, 不能从状态重算) 与主机归并 (把 Motive 自己的关系搬到留下的桩) 的行留着,
-// 随重同步一起投.
+// 连续失败转重同步时只并掉纯投影的行：信号（事件，不能从状态重算）与主机归并（把 Motive 自己的关系搬到留下的桩）的行留着，
+// 随重同步一起投。
 func TestRepeatedMotiveFailureKeepsSignalsAndMerges(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -468,7 +468,7 @@ func TestRepeatedMotiveFailureKeepsSignalsAndMerges(t *testing.T) {
 	}
 }
 
-// AwaitMotive 在这个组织此刻的行投完时返回, 投不完时到时返回; 没有在跑的 Motive 投递时立即返回.
+// AwaitMotive 在这个组织此刻的行投完时返回，投不完时到时返回；没有在跑的 Motive 投递时立即返回。
 func TestAwaitMotiveReturnsOnDeliveryOrTimeout(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -512,7 +512,7 @@ func TestAwaitMotiveReturnsOnDeliveryOrTimeout(t *testing.T) {
 	}
 }
 
-// 控制台事实: 提交的事务每个组织一条, 带改动的实体种类 (动作不算, 接管浏览器会话这样的业务动词算); 回滚的事务什么也不发.
+// 控制台事实：提交的事务每个组织一条，带改动的实体种类（动作不算，接管浏览器会话这样的业务动词算）；回滚的事务什么也不发。
 func TestConsoleFactsCarryTheCommittedKinds(t *testing.T) {
 	db := openDB(t)
 	hub := rt.NewChangesHub()
@@ -557,7 +557,7 @@ func TestConsoleFactsCarryTheCommittedKinds(t *testing.T) {
 		t.Fatalf("a rolled-back transaction published %+v", f)
 	case <-time.After(3 * changesWindow):
 	}
-	// 网桥就绪 (节点隧道连断) 不是库写入, 它的事实同样带种类: 种类为空在控制台是 "全部重取", 只留给 reset.
+	// 网桥就绪（节点隧道连断）不是库写入，它的事实同样带种类：种类为空在控制台是 "全部重取"，只留给 reset。
 	h.d.BridgesChanged(a)
 	select {
 	case f := <-frames:
@@ -569,7 +569,7 @@ func TestConsoleFactsCarryTheCommittedKinds(t *testing.T) {
 	}
 }
 
-// 指纹改名或删除时同一事务改了资产上的标签 (retagged > 0): 事实另带 asset, 控制台重取资产; 没改到资产时只是 fingerprint.
+// 指纹改名或删除时同一事务改了资产上的标签（retagged > 0）：事实另带 asset，控制台重取资产；没改到资产时只是 fingerprint。
 func TestFingerprintRetagFactNamesAssets(t *testing.T) {
 	db := openDB(t)
 	hub := rt.NewChangesHub()
@@ -594,7 +594,7 @@ func TestFingerprintRetagFactNamesAssets(t *testing.T) {
 	}
 }
 
-// changesWindow 是变更流的合并窗口.
+// changesWindow 是变更流的合并窗口。
 const changesWindow = 200 * time.Millisecond
 
 func TestMotiveRouteSkipsUnprojectedChanges(t *testing.T) {
@@ -645,7 +645,7 @@ func TestActorConversions(t *testing.T) {
 	}
 }
 
-// fixedAudience 是测试用的 MotiveAudience: 主机的成员组织是给定的.
+// fixedAudience 是测试用的 MotiveAudience：主机的成员组织是给定的。
 type fixedAudience map[int64][]int64
 
 func (a fixedAudience) HostOrganizationsTx(_ context.Context, _ *journal.Tx, hostIDs []int64) (map[int64][]int64, error) {
@@ -656,7 +656,7 @@ func (a fixedAudience) HostOrganizationsTx(_ context.Context, _ *journal.Tx, hos
 	return out, nil
 }
 
-// 主机与资产的全局条目投给主机的每个成员组织 (各自一批); 会话写完后等它的组织 (AwaitMotive) 等的就是这次写入给它的那一行.
+// 主机与资产的全局条目投给主机的每个成员组织（各自一批）；会话写完后等它的组织（AwaitMotive）等的就是这次写入给它的那一行。
 func TestWorldFactsReachEveryMemberOrganization(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -710,7 +710,7 @@ func TestWorldFactsReachEveryMemberOrganization(t *testing.T) {
 	}
 }
 
-// Motive 一直拒收的信号不永久卡住组织: 随重同步再失败到 motiveDeadAttempts 次后丢掉, 重同步单独投完.
+// Motive 一直拒收的信号不永久卡住组织：随重同步再失败到 motiveDeadAttempts 次后丢掉，重同步单独投完。
 func TestRejectedMotiveSignalIsDroppedAfterTheDeadLimit(t *testing.T) {
 	db := openDB(t)
 	org := testOrg()
@@ -729,7 +729,7 @@ func TestRejectedMotiveSignalIsDroppedAfterTheDeadLimit(t *testing.T) {
 	if last := b[len(b)-1]; !last.Resync || len(last.Entries) != 0 {
 		t.Fatalf("last batch = %+v, want the resync alone", last)
 	}
-	// 第 motiveMaxAttempts 次失败并成重同步 (信号行保留原次数), 之后随重同步再试到第 motiveDeadAttempts 次, 最后单投重同步.
+	// 第 motiveMaxAttempts 次失败并成重同步（信号行保留原次数），之后随重同步再试到第 motiveDeadAttempts 次，最后单投重同步。
 	if want := motiveDeadAttempts + 2; len(b) != want {
 		t.Fatalf("motive saw %d batches, want %d", len(b), want)
 	}

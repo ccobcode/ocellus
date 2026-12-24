@@ -1,9 +1,9 @@
-// SQL 占位符编译: 将 $ws (工作空间隔离), :name 与 ? 转为 PostgreSQL $n, 保留字面量, 引号标识符与 :: 类型转换.
+// SQL 占位符编译：将 $ws（工作空间隔离），:name 与 ? 转为 PostgreSQL $n，保留字面量、引号标识符与 :: 类型转换。
 
 const IDENT_START = /[A-Za-z_]/;
 const IDENT = /\w/;
 
-/** 编译 SQL 为 {text, scoped, bind}; $ws 带 ::bigint, 同名参数复用同一 $n. */
+/** 编译 SQL 为 {text, scoped, bind}；$ws 带 ::bigint，同名参数复用同一 $n。 */
 export function compileSQL(sql) {
     const slots = []; // {ws} | {name} | {index}
     const named = new Map();

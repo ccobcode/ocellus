@@ -3,7 +3,7 @@ import * as React from "react";
 import type { PluginTools } from "@/agent/feed/registries/tools";
 import type { PluginMentionEntry } from "@/agent/lib/plugin-mentions";
 
-/** agent 侧插件宿主接口 (见 @docs/architecture.md): 启动时经 providePluginHost 注入, 按项订阅避免全量重渲. */
+/** agent 侧插件宿主接口（见 @docs/architecture.md）：启动时经 providePluginHost 注入，按项订阅避免全量重渲。 */
 
 export interface PluginPaneRef {
     plugin: string;
@@ -11,7 +11,7 @@ export interface PluginPaneRef {
     label: string;
 }
 
-/** 插件视图标签实例引用; shared 标记所有实例复用同一标签页 (对应清单 views[].sharedTab). */
+/** 插件视图标签实例引用；shared 标记所有实例复用同一标签页（对应清单 views[].sharedTab）。 */
 export interface PluginTabRef {
     plugin: string;
     view: string;
@@ -20,18 +20,18 @@ export interface PluginTabRef {
     shared?: boolean;
 }
 
-/** 插件为 @ 引用提供的渲染器; Mark 必须纯渲染 (无副作用与点击交互). */
+/** 插件为 @ 引用提供的渲染器；Mark 必须纯渲染（无副作用与点击交互）。 */
 export interface MentionRenderer {
     icon?: LucideIcon;
     Mark?: React.ComponentType<{ entryKey: string; entry: PluginMentionEntry | null }>;
 }
 
-/** 插件宿主适配器: 提供注册表订阅与按项读取接口 (未加载时返回 undefined). */
+/** 插件宿主适配器：提供注册表订阅与按项读取接口（未加载时返回 undefined）。 */
 export interface PluginHost {
     subscribe: (onChange: () => void) => () => void;
     useEnsure: (ids: readonly string[] | undefined) => void;
     entryIcon: (plugin: string, key: string) => LucideIcon | undefined;
-    /** 分区是否铺满纸面; 插件未加载时为 undefined. */
+    /** 分区是否铺满纸面；插件未加载时为 undefined。 */
     entryFlush: (plugin: string, key: string) => boolean | undefined;
     icon: (plugin: string, name: string) => LucideIcon | undefined;
     mentionRenderer: (kind: string) => MentionRenderer | undefined;
@@ -56,7 +56,7 @@ const none: PluginHost = {
 
 let host = none;
 
-/** 注入插件宿主实现并返回撤销函数. */
+/** 注入插件宿主实现并返回撤销函数。 */
 export function providePluginHost(next: PluginHost): () => void {
     host = next;
     return () => {
@@ -82,7 +82,7 @@ export const usePaneFlush = (pane: PluginPaneRef | undefined) =>
     useHostItem(() => (pane ? host.entryFlush(pane.plugin, pane.key) : undefined));
 export const usePluginTools = (plugin: string) => useHostItem(() => (plugin ? host.tools(plugin) : undefined));
 
-/** 返回按键缓存的自订阅图标组件, 插件加载后仅该图标局部重渲. */
+/** 返回按键缓存的自订阅图标组件，插件加载后仅该图标局部重渲。 */
 function subscribedIcon(key: string, cache: Map<string, LucideIcon>, use: () => LucideIcon): LucideIcon {
     let Icon = cache.get(key);
     if (!Icon) {
@@ -112,7 +112,7 @@ export function PluginTab(props: { tab: PluginTabRef; workspaceID: number }) {
     return React.createElement(host.ViewTab, props);
 }
 
-/** 插件组件错误边界, 出错时渲染 fallback 并支持函数形式的 retry 重置. */
+/** 插件组件错误边界，出错时渲染 fallback 并支持函数形式的 retry 重置。 */
 export class PluginBoundary extends React.Component<
     {
         fallback: React.ReactNode | ((error: Error, retry: () => void) => React.ReactNode);

@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// memoryContext 贡献顶层会话的文件记忆快照 (领域 memory): 索引变更输出行级 Delta, 作用域收缩触发 Retract, 扩大触发 Overwrite.
+// memoryContext 贡献顶层会话的文件记忆快照（领域 memory）：索引变更输出行级 Delta，作用域收缩触发 Retract，扩大触发 Overwrite。
 type memoryContext struct{ memories *memory.Store }
 
 func (c memoryContext) register(l *lifecycle) { l.onSnapshot("memory", c) }
@@ -62,7 +62,7 @@ func (memoryContext) Diff(known json.RawMessage, now any) Contribution {
 	return Contribution{Parts: []loop.Part{reminderPart("The auto-memory index changed since it was shown earlier. Changes, with line numbers:\n" + strings.Join(changes, "\n"))}, Op: Delta}
 }
 
-// withhold 在作用域收缩时即时屏蔽包含失效作用域的历史记忆片段.
+// withhold 在作用域收缩时即时屏蔽包含失效作用域的历史记忆片段。
 func (c memoryContext) withhold(s *session.Session, state json.RawMessage) bool {
 	var was memoryState
 	if c.memories == nil || json.Unmarshal(state, &was) != nil {
@@ -77,7 +77,7 @@ func (c memoryContext) withhold(s *session.Session, state json.RawMessage) bool 
 	return false
 }
 
-// lineChanges 计算 was 到 cur 的行级差异 (1-based 行号, 删除按 was 计, 新增按 cur 计).
+// lineChanges 计算 was 到 cur 的行级差异（1-based 行号，删除按 was 计，新增按 cur 计）。
 func lineChanges(was, cur []string) []string {
 	// LCS 复杂度受 memory.MaxIndexLines 上限约束
 	n, m := len(was), len(cur)
@@ -111,10 +111,10 @@ func lineChanges(was, cur []string) []string {
 	return out
 }
 
-// 文件工具记忆守卫 (经 loopHooks 在外部 hook 之后调用): 调用前按改写后的入参校验记忆作用域 (含禁止越权读写或递归搜索包含全局记忆的上级目录, 见 memory.Store.CheckAccess),
-// 写入成功后整理记忆文件.
+// 文件工具记忆守卫（经 loopHooks 在外部 hook 之后调用）：调用前按改写后的入参校验记忆作用域（含禁止越权读写或递归搜索包含全局记忆的上级目录，见 memory.Store.CheckAccess），
+// 写入成功后整理记忆文件。
 
-// memoryTarget 解析文件工具涉及的宿主机路径 (Glob/Grep 置 recursive=true); 非文件工具或无法解析时返回空.
+// memoryTarget 解析文件工具涉及的宿主机路径（Glob/Grep 置 recursive=true）；非文件工具或无法解析时返回空。
 func memoryTarget(env *sessionEnv, name string, raw json.RawMessage) (target string, recursive bool) {
 	switch name {
 	case "Read", "Write", "Edit":
@@ -145,7 +145,7 @@ func memoryTarget(env *sessionEnv, name string, raw json.RawMessage) (target str
 	return filepath.Join(at.Dir, filepath.FromSlash(at.Rel)), recursive
 }
 
-// memoryBeforeTool 在文件工具执行前校验记忆作用域, 返回错误则拒绝调用.
+// memoryBeforeTool 在文件工具执行前校验记忆作用域，返回错误则拒绝调用。
 func (h *Harness) memoryBeforeTool(env *sessionEnv, name string, raw json.RawMessage) error {
 	if h.memories == nil || env == nil {
 		return nil
@@ -157,8 +157,8 @@ func (h *Harness) memoryBeforeTool(env *sessionEnv, name string, raw json.RawMes
 	return h.memories.CheckAccess(env.s.WorkspaceID, target, recursive)
 }
 
-// memoryAfterTool 在 Write/Edit 成功后调用 memory.Store.AfterWrite 整理记忆;
-// 顶层会话修改索引时附带最新 memory 账本 Origin, 避免下轮重复注入自身修改.
+// memoryAfterTool 在 Write/Edit 成功后调用 memory.Store.AfterWrite 整理记忆；
+// 顶层会话修改索引时附带最新 memory 账本 Origin，避免下轮重复注入自身修改。
 func (h *Harness) memoryAfterTool(env *sessionEnv, name string, raw json.RawMessage) (string, *loop.Origin) {
 	if h.memories == nil || env == nil {
 		return "", nil

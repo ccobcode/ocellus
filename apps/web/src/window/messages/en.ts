@@ -1,4 +1,4 @@
-/** window 领域 (外壳, 左侧菜单, 命令面板, 快捷键说明, 外观) 的英文词条 (见 i18n/en.ts): 组装根 (app/messages.ts) 合进整张词表. */
+/** window 领域（外壳，左侧菜单，命令面板，快捷键说明，外观）的英文词条（见 i18n/en.ts）：组装根（app/messages.ts）合进整张词表。 */
 export const windowEn = {
     "console.renderFailed": "The console could not be displayed. Reload to try again.",
     "console.reload": "Reload",

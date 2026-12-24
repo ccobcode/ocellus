@@ -21,7 +21,7 @@ import { eventsBlock } from "../src/messages.js";
 import { findSerial } from "../src/serial.js";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-/** 给模型看的编号是短编号 (D8, 如 h12); 图与宿主那一侧是 UUID 或 Ocellus 桩 id. */
+/** 给模型看的编号是短编号（D8，如 h12）；图与宿主那一侧是 UUID 或 Ocellus 桩 id。 */
 const CODE = "[a-z][1-9]\\d*";
 const ID = `(?:${UUID}|ocellus:[a-z_]+:[A-Za-z0-9_.-]+|${CODE})`;
 const idOf = (text, kind) => text.match(new RegExp(`@\\{${kind}:(${ID})\\}`))?.[1];
@@ -31,18 +31,18 @@ const ofKind = (graph, kind) => graph.nodes.filter((node) => node.kind === kind)
 const dispatchesOf = (graph) => ofKind(graph, "task").flatMap((task) => task.meta.dispatches ?? []);
 const edges = (graph, rel) => graph.edges.filter((edge) => edge.rel === rel);
 const plannerSession = (host) => host.session("planner");
-/** 会话看到过的全部输入: 已开始的轮的历史 + 还在排队的输入. */
+/** 会话看到过的全部输入：已开始的轮的历史 + 还在排队的输入。 */
 const seen = (session) => [session.history, ...session.inbox].join("\n");
-/** 用户在宿主的工作空间概览里建目标. */
+/** 用户在宿主的工作空间概览里建目标。 */
 const addGoal = async (host, title, fields = {}) => await host.user.createGoal({ title, ...fields });
 const count = (text, pattern) => text.match(new RegExp(pattern, "g"))?.length ?? 0;
-/** 文字 (会话的历史或一次输入) 里某一种的事件 (见 fixtures 的 eventsIn); 不给种类时全部. */
+/** 文字（会话的历史或一次输入）里某一种的事件（见 fixtures 的 eventsIn）；不给种类时全部。 */
 const eventsOf = (text, kind) => eventsIn(text).filter((event) => !kind || event.event === kind);
-/** 事件里 @{种类:编号} 的编号. */
+/** 事件里 @{种类:编号} 的编号。 */
 const codeIn = (annotation) => /^@\{[\w-]+:([^}]+)\}$/.exec(annotation ?? "")?.[1];
 /**
- * 文字里的事件: 推来的事件本身 (带序号), 连同事件游标 (planner.events) 指着的那一段事件 (同 planner 用 motive__event_list 读到的),
- * 写成事件块: 用来看还在收件箱里, planner 还没读的通知送的是哪些事件.
+ * 文字里的事件：推来的事件本身（带序号），连同事件游标（planner.events）指着的那一段事件（同 planner 用 motive__event_list 读到的），
+ * 写成事件块：用来看还在收件箱里，planner 还没读的通知送的是哪些事件。
  */
 const readIn = async (host, text) => {
     const events = [];
@@ -56,13 +56,13 @@ const readIn = async (host, text) => {
     }
     return events.length ? eventsBlock(events) : "";
 };
-/** planner 读到的第一个新目标 (goal.created 事件): 目标的引用 (goal) 与用户写的原文 (content). */
+/** planner 读到的第一个新目标（goal.created 事件）：目标的引用（goal）与用户写的原文（content）。 */
 const firstOpenGoal = (text) => eventsOf(text, "goal.created")[0];
-/** 任务完成的事件 (执行者的回执) 里有这个标题的. */
+/** 任务完成的事件（执行者的回执）里有这个标题的。 */
 const completed = (text, title) => eventsOf(text, "task.completed").some((event) => event.title === title);
-/** 派发失败的事件里原因是 reason 的. */
+/** 派发失败的事件里原因是 reason 的。 */
 const failedWith = (text, reason) => eventsOf(text, "dispatch.failed").some((event) => event.reason === reason);
-/** 任务放弃的事件里标题与原因是这两个的条数. */
+/** 任务放弃的事件里标题与原因是这两个的条数。 */
 const abandonedTimes = (text, title, reason) =>
     eventsOf(text, "task.abandoned").filter((event) => event.title === title && event.reason === reason).length;
 const hostTasks = async (host) => await host.tasks();
@@ -73,7 +73,7 @@ const work = (subject, extra = {}) => ({
     ...extra,
 });
 
-/** 插件库里 planner 的登记 (接续退避: 失败的轮, 重试次数, 用尽的时间). */
+/** 插件库里 planner 的登记（接续退避：失败的轮，重试次数，用尽的时间）。 */
 async function plannerRetries(host) {
     return (
         await query(
@@ -82,7 +82,7 @@ async function plannerRetries(host) {
         )
     ).map((row) => ({ ...row }));
 }
-/** planner 的工具: task_create 不带 goal_id 时取会话看到的第一个目标. */
+/** planner 的工具：task_create 不带 goal_id 时取会话看到的第一个目标。 */
 const planning = (agent) => async (ctx) => {
     const tool = (name, args) =>
         name === "task_create" && !args.goal_id
@@ -90,7 +90,7 @@ const planning = (agent) => async (ctx) => {
             : ctx.tool(name, args);
     return agent({ ...ctx, tool });
 };
-/** 拉起插件与假宿主; planner 经 planning 包一层. */
+/** 拉起插件与假宿主；planner 经 planning 包一层。 */
 const hostWith = async (t, agents = {}) =>
     await fakeHost(await startPlugin(t), {
         agents: {
@@ -98,7 +98,7 @@ const hostWith = async (t, agents = {}) =>
             ...(agents.planner ? { planner: planning(agents.planner) } : {}),
         },
     });
-/** planner 申报做完: 事件里有任务做完 (task.completed) 时, 为会话看到的第一个目标申报做完一次. */
+/** planner 申报做完：事件里有任务做完（task.completed）时，为会话看到的第一个目标申报做完一次。 */
 const finishOnDone = async ({ session, input, tool }) => {
     const done = eventsIn(input).some((event) => event.event === "task.completed" && event.task);
     if (!done || session.finished) return;
@@ -109,7 +109,7 @@ const finishOnDone = async ({ session, input, tool }) => {
     });
 };
 
-/** planner: 首轮提出假设并派一个验证任务, 之后任务做完就申报做完. */
+/** planner：首轮提出假设并派一个验证任务，之后任务做完就申报做完。 */
 const planner = async (ctx) => {
     const { session, tool } = ctx;
     if (session.rounds !== 1) return await finishOnDone(ctx);
@@ -126,7 +126,7 @@ const planner = async (ctx) => {
         hypothesis_id: hypothesis,
     });
 };
-/** assignee: 跑命令 (宿主记下这次调用) → 记知识库, 照抄输出里的原文 (程序把原文存成日志) → 交回执. */
+/** assignee：跑命令（宿主记下这次调用）→ 记知识库，照抄输出里的原文（程序把原文存成日志）→ 交回执。 */
 const assignee = async ({ tool, run }) => {
     await run("Bash", { command: "check x" }, "X=true\n");
     await tool("library_create", { claim: "X 为真", quote: "X=true" });
@@ -134,7 +134,7 @@ const assignee = async ({ tool, run }) => {
     assert.equal(receipt.persisted, true);
 };
 const idle = async () => {};
-/** planner 只派一个不调查假设的任务. */
+/** planner 只派一个不调查假设的任务。 */
 const dispatchOnce = async ({ session, tool }) => {
     if (session.rounds === 1) await tool("task_create", work("做点事"));
 };
@@ -148,7 +148,7 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
     for (const name of ["task_create", "task_retry", "task_withdraw", "task_finish"])
         assert.equal(tools.get(name).readOnly, false, name);
     assert.ok(!tools.has("update_goal"), "planner 不直接改目标状态");
-    // 角色引用的插件工具都已声明 (宿主装配时同样校验), 其余是显式声明的宿主与 Ocellus 工具
+    // 角色引用的插件工具都已声明（宿主装配时同样校验），其余是显式声明的宿主与 Ocellus 工具
     const host = new Set([
         "Read",
         "Glob",
@@ -162,7 +162,7 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
         "SessionTrace",
         "Skill",
     ]);
-    // 目标审查由 reviewer 职能写, 只读黑板
+    // 目标审查由 reviewer 职能写，只读黑板
     assert.deepEqual(
         manifest.agent.roles
             .find((role) => role.name === "cp-reviewer")
@@ -182,7 +182,7 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
                 `${role.name} -> ${ref}`,
             );
     }
-    // role 用原名: 不设显示名, 控制台显示 role 名; 所有内置与用户模板的角色都登记进清单
+    // role 用原名：不设显示名，控制台显示 role 名；所有内置与用户模板的角色都登记进清单
     const expectedRoles = [
         "cp-planner",
         "cp-recon",
@@ -202,14 +202,14 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
         expectedRoles.map((name) => [name, undefined]),
         "role 不设显示名",
     );
-    // 清单里的 Role 显式声明 tools, 不再带 toolsDrop: res-reader 只读 (含 Read/Glob/Grep, 不含 Write/Edit/AskUserQuestion)
+    // 清单里的 Role 显式声明 tools，不再带 toolsDrop: res-reader 只读（含 Read/Glob/Grep，不含 Write/Edit/AskUserQuestion）
     for (const role of manifest.agent.roles) assert.equal("toolsDrop" in role, false, role.name);
     const readerTools = manifest.agent.roles.find((role) => role.name === "res-reader").tools;
     assert.ok(readerTools.includes("Read") && readerTools.includes("Glob") && readerTools.includes("Grep"));
     assert.ok(
         !readerTools.includes("Write") && !readerTools.includes("Edit") && !readerTools.includes("AskUserQuestion"),
     );
-    // 图标按职能给, 同一职能的所有专家共用; 键是插件前端 icons 表里的名字, 宿主只原样转交
+    // 图标按职能给，同一职能的所有专家共用；键是插件前端 icons 表里的名字，宿主只原样转交
     const iconOf = Object.fromEntries(manifest.agent.roles.map((role) => [role.name, role.icon]));
     assert.deepEqual(
         [iconOf["cp-planner"], iconOf["cp-recon"], iconOf["cp-assignee"], iconOf["cp-reviewer"]],
@@ -242,9 +242,9 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
     assert.deepEqual(automator.name, { en: "Blackboard Team", "zh-CN": "黑板协作团队" });
     assert.deepEqual(automator.description, {
         en: "Coordinates multi-role planning, execution, review, and shared blackboard knowledge for workspace goals and tasks",
-        "zh-CN": "围绕工作空间的目标与任务分工规划, 执行, 审查并沉淀共享黑板知识",
+        "zh-CN": "围绕工作空间的目标与任务分工规划、执行、审查并沉淀共享黑板知识",
     });
-    // 设置里可为任意模板的任意角色预设模型, 所以列出全部角色
+    // 设置里可为任意模板的任意角色预设模型，所以列出全部角色
     assert.deepEqual(
         automator.roles,
         expectedRoles.map((name) => `motive:${name}`),
@@ -278,7 +278,7 @@ test("planner can discover sessions and communicate with them", async (t) => {
     for (const name of ["SendMessage", "SessionList", "SessionTrace"]) assert.ok(planner.tools.includes(name), name);
     for (const name of ["task_hands", "task_withdraw", "task_create"])
         assert.ok(planner.tools.includes(`motive__${name}`), name);
-    // planner 只带按需展开的读取与它自己的决定; 读文件, 读日志是执行角色的活, 审查结论随事件送达
+    // planner 只带按需展开的读取与它自己的决定；读文件，读日志是执行角色的活，审查结论随事件送达
     assert.deepEqual(
         planner.tools.filter((name) => name.startsWith("motive__")).sort(),
         withDetails([
@@ -302,13 +302,13 @@ test("planner can discover sessions and communicate with them", async (t) => {
 
 test("tool descriptions state caller intent; role prompts explain usable inputs and results without backend narration", async (t) => {
     const { manifest } = await fakeHost(await startPlugin(t));
-    /** 各层字段的说明: [位置, 说明]. */
+    /** 各层字段的说明：[位置，说明]。 */
     const described = (schema, at) =>
         Object.entries(schema?.properties ?? {}).flatMap(([key, prop]) => [
             [`${at}.${key}`, prop.description],
             ...described(prop.type === "array" ? prop.items : prop, `${at}.${key}`),
         ]);
-    // 契约的用语: 谁来办 (Automator, 宿主), 怎么办 (幂等), 别的工具怎么配合 (motive__)
+    // 契约的用语：谁来办（Automator、宿主），怎么办（幂等），别的工具怎么配合（motive__）
     const CONTRACT = /Automator|宿主|幂等|motive__/;
     for (const tool of manifest.agent.tools)
         for (const [at, text] of [[tool.name, tool.description], ...described(tool.schema, tool.name)]) {
@@ -371,11 +371,11 @@ test("planner assigns execution work while review remains a separate role", asyn
 });
 
 test("scenario m: retrying a task under an already met goal — the refusal names that goal's and task's titles, not just codes (D18)", async (t) => {
-    // assignee 一直不交回执: 催满几次后这次派发失败, 任务仍在进行中, 等 planner 重试或撤回
+    // assignee 一直不交回执：催满几次后这次派发失败，任务仍在进行中，等 planner 重试或撤回
     const host = await hostWith(t, { planner: idle, assignee: idle });
     await addGoal(host, "目标二: 核对 README 点名的组件");
     const third = await addGoal(host, "目标三: 核对 CHANGELOG 的验收项");
-    // 图给的是内部 id, 给模型看的写短编号 (D8)
+    // 图给的是内部 id，给模型看的写短编号（D8）
     const goal = await host.codeOf(
         ofKind(await graphOf(host), "goal").find((node) => node.title === "目标三: 核对 CHANGELOG 的验收项").id,
     );
@@ -471,7 +471,7 @@ test("assignee works from the task input first and expands the link chain only w
 });
 
 test("research template: after switching, res-planner fills the planner slot; only res-assignee/res-scout/res-reader can be dispatched (not assignee), defaulting to res-assignee, and the goal closes end to end", async (t) => {
-    /** res-planner: 受理目标后提假设, 不写 role 派一个任务验证, 做完后收尾. */
+    /** res-planner：受理目标后提假设，不写 role 派一个任务验证，做完后收尾。 */
     const resPlanner = async (ctx) => {
         const { session, input, tool } = ctx;
         const goal = idOf(session.history, "goal");
@@ -489,7 +489,7 @@ test("research template: after switching, res-planner fills the planner slot; on
                     library_refs: [],
                 }),
             );
-            // 不写 role: 默认取工作空间模板的第一个 executor (res-assignee)
+            // 不写 role：默认取工作空间模板的第一个 executor（res-assignee）
             await tool("task_create", {
                 ...work("核对 X", { goal_id: goal }),
                 hypothesis_id: hypothesis,
@@ -555,7 +555,7 @@ test("codes shown to the model (D8): relation summaries and events use short cod
         assert.match(code, new RegExp(`^${CODE}$`), node.kind);
         outputs[`${tool} ${code}`] = await read(tool, { [field]: code });
     }
-    // 目标达成后它名下的任务是冷的, 检索要带 include_cold
+    // 目标达成后它名下的任务是冷的，检索要带 include_cold
     assert.equal((await read("task_search", {})).total, 0);
     outputs.task_search = await read("task_search", { include_cold: true });
     for (const role of ["cp-planner", "cp-assignee"])
@@ -572,7 +572,7 @@ test("codes shown to the model (D8): relation summaries and events use short cod
         }
         assert.doesNotMatch(checked, uuid, name);
     }
-    // 任务输入与事件批里的标注是 @{种类:编号}, 编号是短编号
+    // 任务输入与事件批里的标注是 @{种类:编号}，编号是短编号
     assert.match(outputs["cp-assignee 的输入"], /@\{task:t1\}[\s\S]*@\{hypothesis:h1\}[\s\S]*@\{goal:g1\}/);
     assert.ok(
         eventsOf(outputs["cp-planner 的输入"], "task.completed").some((event) =>
@@ -585,7 +585,7 @@ test("codes shown to the model (D8): relation summaries and events use short cod
         /\uff08verified\uff09|\uff08declared\uff09|日志:/,
         "事件里的知识库只带陈述",
     );
-    // 库侧保留内部 id: 派发标签与任务 id
+    // 库侧保留内部 id：派发标签与任务 id
     const task = (await hostTasks(host)).find((item) => item.role === "cp-assignee");
     assert.deepEqual([task.key, task.task_id], [`task:${await host.refOf("t1")}:1`, await host.refOf("t1")]);
     assert.deepEqual(host.errors, []);
@@ -613,7 +613,7 @@ test("goal status follows the host: the planner's only status tool is goal_finis
     await addGoal(host, "确认 X 是否成立");
     await host.run();
     assert.equal(ofKind(await graphOf(host), "goal")[0].state, "met");
-    // 目标达成之后用户在 planner 会话里说话, 它才再跑一轮
+    // 目标达成之后用户在 planner 会话里说话，它才再跑一轮
     assert.equal(errors.length, 0);
     await host.userSay(plannerSession(host), "再确认一下");
     await host.run();
@@ -624,7 +624,7 @@ test("goal status follows the host: the planner's only status tool is goal_finis
         errors[3],
         /^task_create: goal "确认 X 是否成立" \(\S+\) has been met\. No further tasks may be created for this goal\.$/,
     );
-    // 认不出的编号 (没有 v 这一种, 也没有 n99 这个知识库) 不存在: 跳过并写明原因, 不让整次读图失败
+    // 认不出的编号（没有 v 这一种，也没有 n99 这个知识库）不存在：跳过并写明原因，不让整次读图失败
     assert.deepEqual(chain.skipped, [
         { id: "v1", reason: "does not exist" },
         { id: "n99", reason: "does not exist" },
@@ -641,7 +641,7 @@ test("task: blocked_by starts serially; when a dependency fails (no receipt) the
             tasks.b = (await tool("task_create", { ...work("在环境上验证"), blocked_by: [tasks.a] })).task_id;
             tasks.c = (await tool("task_create", { ...work("依赖受阻的后续"), blocked_by: [tasks.b] })).task_id;
         },
-        // 准备环境交回执; 在环境上验证一直不交, 催满几次后失败
+        // 准备环境交回执；在环境上验证一直不交，催满几次后失败
         assignee: async ({ session, tool, run }) => {
             if (session.title !== "准备环境") return;
             await run("Bash", { command: "show l" }, "env ready");
@@ -651,7 +651,7 @@ test("task: blocked_by starts serially; when a dependency fails (no receipt) the
     };
     const host = await hostWith(t, agents);
     await addGoal(host, "分步完成的目标");
-    await host.step(); // planner 派三个任务; 宿主都建成 ready, 只有无依赖的开工
+    await host.step(); // planner 派三个任务；宿主都建成 ready，只有无依赖的开工
     assert.deepEqual(
         [...host.sessions.values()].map((s) => s.title),
         ["Planner", "准备环境"],
@@ -704,7 +704,7 @@ test("parallel and prerequisite: branches dispatched in the same reply start tog
             await tool("task_create", { ...work("在 A 上验证"), blocked_by: [a.task_id] });
         },
         assignee: async ({ session, tool, run }) => {
-            if (session.title === "查 B") return; // 一直不交回执: 催满几次后失败
+            if (session.title === "查 B") return; // 一直不交回执：催满几次后失败
             await run("Bash", { command: "show l" }, `${session.title}: ok`);
             await tool("library_create", { claim: `${session.title} 已查清`, quote: `${session.title}: ok` });
             await tool("task_finish", { summary: session.title });
@@ -723,7 +723,7 @@ test("parallel and prerequisite: branches dispatched in the same reply start tog
     const planner = plannerSession(host);
     const rounds = planner.rounds;
     const mark = host.invocations.length;
-    await host.step(); // 查 A 做完; planner 还没跑下一轮
+    await host.step(); // 查 A 做完；planner 还没跑下一轮
     assert.deepEqual(
         (await hostTasks(host)).map((task) => [task.title, task.status]),
         [
@@ -766,7 +766,7 @@ test("dispatch starts work: a task the planner dispatches mid-round starts witho
             if (session.rounds !== 1) return;
             const receipt = await tool("task_create", work("查 A"));
             assert.ok(receipt.task_id);
-            // 这一轮还没结束: 派出的任务已经开工
+            // 这一轮还没结束：派出的任务已经开工
             midRound = { starts: startsOf(), tasks: (await hostTasks(host)).map((task) => [task.title, task.status]) };
             await tool("task_create", work("查 B"));
         },
@@ -799,7 +799,7 @@ test("task: independent tasks start together; sessions (including subsessions) i
     };
     const host = await hostWith(t, agents);
     await addGoal(host, "并行的目标");
-    await host.step(); // planner 派两个任务: 每次派发请宿主唤醒, 这一轮里两路都开工, 各开一次
+    await host.step(); // planner 派两个任务：每次派发请宿主唤醒，这一轮里两路都开工，各开一次
     const starts = host.invocations
         .flatMap((call) => call.actions)
         .filter((action) => action.type === "start_session" && action.label?.startsWith("task:"));
@@ -883,7 +883,7 @@ test("hypothesis: one per statement (creating again returns the existing one); a
 test("planner first round fails (e.g. model API 404): resumes automatically and immediately without user action; when the resumed round fails again it resumes after the backoff expires, then starts dispatching", async (t) => {
     let failures = 2;
     const host = await hostWith(t, {
-        // 首轮与立即接续的一轮, 模型请求都失败 (这一轮按上游错误结束); 之后正常
+        // 首轮与立即接续的一轮，模型请求都失败（这一轮按上游错误结束）；之后正常
         planner: async ({ tool }) => {
             if (failures-- > 0) return "fail";
             if (!(await hostTasks(host)).length) await tool("task_create", work("做点事"));
@@ -943,7 +943,7 @@ test("task: first StopFailure retries immediately; from the second in a row with
     assert.deepEqual([session.status, session.rounds], ["stopped", 2], "第一次失败后立即重试, 重试的一轮又失败");
     const retries = () => eventsOf(seen(session), "task.retried").map((item) => item.error);
     assert.deepEqual(retries(), ["上游 API 超时"]);
-    await host.watchdog(); // 连续第二次失败: 退避未到期, 不催, 也不按"停了没提交"催办
+    await host.watchdog(); // 连续第二次失败：退避未到期，不催，也不按"停了没提交"催办
     assert.equal(count(seen(session), "An upstream error interrupted|task receipt is pending"), 1);
     assert.equal((await hostTasks(host))[0].status, "running");
     await host.expireRetries();
@@ -957,7 +957,7 @@ test("task: first StopFailure retries immediately; from the second in a row with
 test("task: on the 5th StopFailure this dispatch is recorded failed and handed to the planner", async (t) => {
     const host = await hostWith(t, { planner: dispatchOnce, assignee: async () => "fail" });
     await addGoal(host, "目标");
-    await host.settle(); // 首轮失败, 立即重试的一轮又失败
+    await host.settle(); // 首轮失败，立即重试的一轮又失败
     const session = host.session("task:");
     for (let attempt = 1; attempt <= 3; attempt++) {
         await host.expireRetries();
@@ -980,7 +980,7 @@ test("task: on the 5th StopFailure this dispatch is recorded failed and handed t
     );
 });
 
-/** 插件库里派发的催办次数. */
+/** 插件库里派发的催办次数。 */
 async function dispatchNudges(host) {
     return (await query(host.db, "SELECT nudges FROM dispatch_retries WHERE workspace_id=1")).map((row) => row.nudges);
 }
@@ -992,9 +992,9 @@ test("stops from a host restart do not count as nudges: only a session stopping 
         assignee: async (ctx) => (working ? await succeed(ctx) : undefined),
     });
     await addGoal(host, "目标");
-    await host.step(); // planner 派工, 执行会话带着任务输入建出
+    await host.step(); // planner 派工，执行会话带着任务输入建出
     const session = host.session("task:");
-    // 宿主重启 4 次: 被打断的轮接着做, 不计入
+    // 宿主重启 4 次：被打断的轮接着做，不计入
     for (let n = 1; n <= 4; n++) {
         host.restart();
         await host.watchdog();
@@ -1002,7 +1002,7 @@ test("stops from a host restart do not count as nudges: only a session stopping 
     }
     assert.equal((await hostTasks(host))[0].status, "running", "任务没有因为被打断而失败");
     assert.deepEqual(await dispatchNudges(host), [0], "被打断的都不计入催办");
-    // 会话自己停下却没提交: 计入催办
+    // 会话自己停下却没提交：计入催办
     await host.step();
     assert.deepEqual([session.status, session.endReason], ["running", "natural"], "自己停下没提交: 催办");
     assert.deepEqual(await dispatchNudges(host), [1]);
@@ -1020,7 +1020,7 @@ test("host restart: interrupted rounds deliver no Stop, Automator acts on end_re
     const interrupted = async (args) => (first ? void (first = false) : await assignee(args));
     const host = await hostWith(t, { planner, assignee: interrupted });
     await addGoal(host, "确认 X 是否成立");
-    await host.step(); // planner 派工, 执行会话在跑
+    await host.step(); // planner 派工，执行会话在跑
     host.restart();
     const execution = host.session("task:");
     assert.deepEqual([execution.status, execution.endReason], ["stopped", "restart"]);
@@ -1028,7 +1028,7 @@ test("host restart: interrupted rounds deliver no Stop, Automator acts on end_re
     await host.watchdog();
     assert.equal(host.invocations.length, calls + 1, "重启补发的 Stop 不投递, 只有定时");
     assert.match(execution.inbox.join(""), /task receipt is pending/, "watchdog 按快照催办被打断的任务");
-    await host.step(); // 任务这一轮没做完 (agent 返回空), 停下
+    await host.step(); // 任务这一轮没做完（agent 返回空），停下
 
     await host.settle();
     const planning = plannerSession(host);
@@ -1037,7 +1037,7 @@ test("host restart: interrupted rounds deliver no Stop, Automator acts on end_re
     await host.watchdog();
     assert.equal(
         eventIn(planning.inbox.join("\n"), "planner.retried").body_markdown,
-        "上一轮没有正常结束\n\n核对哪些动作已生效, 定位错误对应的环境状态和执行环节, 接续现有利用链或调整绕过, 验证方法; 记录具体故障和未覆盖范围.",
+        "上一轮没有正常结束\n\n核对哪些动作已生效，定位错误对应的环境状态和执行环节，接续现有利用链或调整绕过、验证方法；记录具体故障和未覆盖范围。",
         "第一次没正常结束: 立即接续",
     );
     await host.run();
@@ -1050,7 +1050,7 @@ test("a failed dispatch is retried at once by planner: before Motive sees the ho
     for (let i = 0; i < 30 && (await hostTasks(host))[0]?.status !== "failed"; i++) await host.step();
     const execution = host.session("task:");
     assert.equal((await hostTasks(host))[0].status, "failed", "宿主任务已转失败");
-    // planner 在被叫醒的这一轮里马上重试: Motive 这边记的宿主任务还是 running
+    // planner 在被叫醒的这一轮里马上重试：Motive 这边记的宿主任务还是 running
     const taskID = ofKind(await graphOf(host), "task")[0].id;
     const retried = await host.toolOf(plannerSession(host))("task_retry", { task_id: taskID, reason: "接着查" });
     assert.equal(retried.action, "retry");
@@ -1066,7 +1066,7 @@ test("a failed dispatch is retried at once by planner: before Motive sees the ho
 test("user stops an execution session: session.interrupted pauses the dispatch and sets attention=paused, Automator stays silent without failing or waking planner; user can continue (clearing attention) or cancel, and deleting planner recreates it under a new pinned label", async (t) => {
     const host = await hostWith(t, { planner: dispatchOnce, assignee: succeed });
     await addGoal(host, "目标");
-    await host.step(); // planner 派工, 任务开工
+    await host.step(); // planner 派工，任务开工
     const execution = host.session("task:");
     const [task] = await hostTasks(host);
     assert.equal(plannerSession(host).pinned, true);
@@ -1084,7 +1084,7 @@ test("user stops an execution session: session.interrupted pauses the dispatch a
         "不打扰 planner",
     );
 
-    // 用户选择接续: Motive 把 paused 恢复为 ready -> running, 清掉 attention, 同一执行会话恢复并顺利交回执
+    // 用户选择接续：Motive 把 paused 恢复为 ready -> running，清掉 attention，同一执行会话恢复并顺利交回执
     await host.user.continueTask(task.task_id);
     assert.equal((await hostTasks(host))[0].status, "running", "接续后派发恢复 running");
     assert.equal(execution.attention, "", "恢复后清掉 attention");
@@ -1103,8 +1103,8 @@ test("user stops an execution session: session.interrupted pauses the dispatch a
 test("user stops an idle execution session (its round already ended on its own, a background shell still running): session.interrupted pauses the dispatch with attention=paused, end_reason stays natural, and the task stays paused until user cancels", async (t) => {
     const host = await hostWith(t, { planner: dispatchOnce, assignee: async () => "background" });
     await addGoal(host, "目标");
-    await host.step(); // planner 派工, 任务开工
-    await host.step(); // 执行会话这一轮自己结束, 后台 shell 还在跑
+    await host.step(); // planner 派工，任务开工
+    await host.step(); // 执行会话这一轮自己结束，后台 shell 还在跑
     const execution = host.session("task:");
     assert.deepEqual(
         [execution.status, execution.phase, execution.round, execution.endReason, execution.stopReason],
@@ -1126,7 +1126,7 @@ test("user stops an idle execution session (its round already ended on its own, 
     assert.deepEqual([execution.status, execution.inbox], ["stopped", []], "没有催办");
     assert.equal((await hostTasks(host))[0].status, "paused", "派发转一等 paused 态");
 
-    // 用户明确取消该暂停中的任务: 任务转 abandoned 并清 attention, 通知 planner
+    // 用户明确取消该暂停中的任务：任务转 abandoned 并清 attention，通知 planner
     const [task] = await hostTasks(host);
     await host.user.cancelTask(task.task_id, "不再需要此检查");
     await host.watchdog();
@@ -1159,7 +1159,7 @@ test("console chat: what the user says in the planner session stays in that sess
     assert.deepEqual(drop.event.payload, { workspace_id: 1 });
     assert.equal(await rowsOf(host.db, 1), 0, "这个工作空间的行都删了");
     assert.equal(await rowsOf(host.db, 2), kept, "别的工作空间的行不动");
-    // 删除之后还开着的面板读图: 回 404, 不写回行; 再删一次, 删没用过 Motive 的工作空间都不报错
+    // 删除之后还开着的面板读图：回 404，不写回行；再删一次，删没用过 Motive 的工作空间都不报错
     const graph = await host.http("graph");
     assert.deepEqual([graph.status, graph.body.message], [404, "Workspace 1 has been deleted"]);
     await host.domain("workspace.deleted", { workspace_id: 1 });
@@ -1172,7 +1172,7 @@ test("console chat: what the user says in the planner session stays in that sess
 test("new goals come only from goals created in the host (goal.created); what the user says in executing and planner sessions stays in that session and does not become an event", async (t) => {
     const host = await hostWith(t, {
         planner: dispatchOnce,
-        // 执行中用户在控制台插了一句; 下一轮看到这句话后做完
+        // 执行中用户在控制台插了一句；下一轮看到这句话后做完
         assignee: async ({ session, input, tool }) => {
             if (session.rounds === 1) return void (await host.userSay(session, "顺便看一下 B 模块"));
             if (input.includes("顺便看一下 B 模块"))
@@ -1334,7 +1334,7 @@ test("user abandons a goal: Motive cascades cancellation to its tasks, stops run
     const agents = { planner: dispatchOnce, assignee: idle };
     const host = await hostWith(t, agents);
     const goal = await addGoal(host, "可能不需要的目标");
-    await host.step(); // planner 派工, 任务开工
+    await host.step(); // planner 派工，任务开工
     const session = host.session("task:");
     assert.equal(session.status, "running");
     await host.user.patchGoal(goal.id, { status: "abandoned", reason: "不需要了" });
@@ -1408,7 +1408,7 @@ test("a failed task sets attention=failed: user retries → same session continu
             facts.a = (await tool("task_create", work("升级依赖"))).task_id;
             facts.b = (await tool("task_create", work("改用私有配置"))).task_id;
         },
-        // 用户重试之后接续时才做完; 之前一直不交回执, 催满几次后失败
+        // 用户重试之后接续时才做完；之前一直不交回执，催满几次后失败
         assignee: async (ctx) => (ctx.input.includes("The task can resume") ? await succeed(ctx) : undefined),
     };
     const host = await hostWith(t, agents);
@@ -1450,7 +1450,7 @@ test("a failed task sets attention=failed: user retries → same session continu
     assert.deepEqual(host.errors, []);
 });
 
-/** 全部 planner 会话 (会话被删后换新标签) 看到过的输入; times 数一段原文出现了几次. */
+/** 全部 planner 会话（会话被删后换新标签）看到过的输入；times 数一段原文出现了几次。 */
 const plannersSeen = (host) =>
     [...host.sessions.values()]
         .filter((session) => session.label.startsWith("planner"))
@@ -1478,7 +1478,7 @@ test("user chat input in a paused or failed task session emits session.input, re
     const [b] = await host.tasksOf(facts.b);
     const sessionA = host.session(a.key);
     const sessionB = host.session(b.key);
-    // 暂停 A, 让 B 催满失败
+    // 暂停 A，让 B 催满失败
     await host.userStop(sessionA);
     for (let i = 0; i < 60 && (await host.task(b.key)).status !== "failed"; i++) await host.step();
     await host.watchdog();
@@ -1497,7 +1497,7 @@ test("user chat input in a paused or failed task session emits session.input, re
 });
 
 test("manual continue (W4g): executing session sits in an upstream-error backoff, user requests continue → clears backoff and resumes immediately without waiting; refuses while running without backoff or after task ends", async (t) => {
-    // 第一次失败立即重试, 重试的一轮又失败, 执行会话停在退避里
+    // 第一次失败立即重试，重试的一轮又失败，执行会话停在退避里
     let failures = 2;
     const flaky = async (ctx) => (failures-- > 0 ? "fail" : await succeed(ctx));
     const host = await hostWith(t, { planner: dispatchOnce, assignee: flaky });
@@ -1596,7 +1596,7 @@ test("scenario j: planner has nothing to decide in a round and ends with zero ca
     await addGoal(host, "两件事");
     const planner = plannerSession(host);
     await host.step(); // planner 派出两个任务
-    await host.step(); // 快任务做完; 慢任务还在跑, 完成事件攒着
+    await host.step(); // 快任务做完；慢任务还在跑，完成事件攒着
     assert.deepEqual(
         (await hostTasks(host)).map((task) => [task.title, task.status]),
         [
@@ -1610,7 +1610,7 @@ test("scenario j: planner has nothing to decide in a round and ends with zero ca
     assert.doesNotMatch(planner.inbox.join(""), /If there is nothing you need to decide, end this round directly\./);
     assert.doesNotMatch(planner.inbox.join(""), /形成实际的图与任务决策|不要只复述结果/);
     const before = planner.calls;
-    await host.step(); // planner 读完这批, 一个工具也不调就结束
+    await host.step(); // planner 读完这批，一个工具也不调就结束
     assert.equal(planner.calls - before, 1, "这一轮只有收尾的那次模型调用, 没有工具调用");
     assert.deepEqual([planner.status, planner.endReason], ["stopped", "natural"]);
 
@@ -1629,7 +1629,7 @@ test("scenario j: planner has nothing to decide in a round and ends with zero ca
         "不计入失败重试",
     );
 
-    await host.run(); // 慢任务做完: 新的一批照常送达, planner 照样零调用结束
+    await host.run(); // 慢任务做完：新的一批照常送达，planner 照样零调用结束
     assert.equal((await hostTasks(host))[1].status, "succeeded");
     assert.ok(completed(`${rounds.at(-1).input}\n${rounds.at(-2).input}`, "慢任务"));
     assert.doesNotMatch(
@@ -1644,7 +1644,7 @@ test("scenario j: planner has nothing to decide in a round and ends with zero ca
 });
 
 test("scenario k: planner still retries slowly after consecutive failures hit the limit — every 30 minutes, with new events queued meanwhile; batches resume after recovery (D14)", async (t) => {
-    let failures = 6; // 首轮, 立即接续的一轮, 按退避接续的三轮, 第一次慢速重试
+    let failures = 6; // 首轮，立即接续的一轮，按退避接续的三轮，第一次慢速重试
     const inputs = [];
     const host = await hostWith(t, {
         planner: async ({ input, tool }) => {
@@ -1662,7 +1662,7 @@ test("scenario k: planner still retries slowly after consecutive failures hit th
             )
         ).map((row) => row.trigger_kind);
     await addGoal(host, "第一个目标");
-    await host.settle(); // 首轮失败, 立即接续的一轮又失败
+    await host.settle(); // 首轮失败，立即接续的一轮又失败
     for (const seconds of [60, 300, 900]) {
         await host.age(seconds);
         await host.watchdog();
@@ -1683,7 +1683,7 @@ test("scenario k: planner still retries slowly after consecutive failures hit th
     await host.age(10);
     await host.watchdog();
     assert.ok(eventIn(planner.inbox.join("\n"), "planner.continued"), "30 分钟到了: 慢速重试");
-    await host.settle(); // 慢速重试的这一轮又失败: 再等 30 分钟
+    await host.settle(); // 慢速重试的这一轮又失败：再等 30 分钟
     const [slow] = await plannerRetries(host);
     assert.deepEqual([slow.retries, slow.exhausted_at], [6, exhausted.exhausted_at]);
     await host.age(1790);
@@ -1691,7 +1691,7 @@ test("scenario k: planner still retries slowly after consecutive failures hit th
     assert.equal(planner.inbox.length, 0);
 
     await host.age(10);
-    await host.run(); // 这一轮正常结束: 归零, 攒着的事件接着送, 照常派工
+    await host.run(); // 这一轮正常结束：归零，攒着的事件接着送，照常派工
     assert.deepEqual(
         inputs.slice(1, 7).map((input) => eventsIn(input).map((item) => item.event)),
         Array.from({ length: 6 }, () => ["planner.continued"]),
@@ -1714,9 +1714,9 @@ test("scenario k: planner still retries slowly after consecutive failures hit th
 
 test("scenario l: user messages the session of a finished task — that session answers by itself, nothing is registered, no reasoning queue, no new planner round (D16)", async (t) => {
     const agents = {
-        // 首轮派一个任务, 之后不动作: 目标保持进行中, planner 还在
+        // 首轮派一个任务，之后不动作：目标保持进行中，planner 还在
         planner: async (ctx) => (ctx.session.rounds === 1 ? await planner(ctx) : undefined),
-        // 第一轮做完任务; 任务结束后用户问的话由它自己答, 不调工具
+        // 第一轮做完任务；任务结束后用户问的话由它自己答，不调工具
         assignee: async (ctx) => (ctx.session.rounds === 1 ? await assignee(ctx) : undefined),
     };
     const host = await hostWith(t, agents);
@@ -1740,7 +1740,7 @@ test("scenario l: user messages the session of a finished task — that session 
     assert.deepEqual(host.errors, []);
 });
 
-/** 没写完成标准的目标用的 planner: 首轮派一个任务; 收到新知识库后照 after 处理. */
+/** 没写完成标准的目标用的 planner：首轮派一个任务；收到新知识库后照 after 处理。 */
 const closingPlanner = (facts, after) => async (ctx) => {
     const { session, input, tool } = ctx;
     facts.inputs = [...(facts.inputs ?? []), input];
@@ -1751,7 +1751,7 @@ const closingPlanner = (facts, after) => async (ctx) => {
     }
     await after?.(ctx);
 };
-/** 查 X 的 assignee: 一次观察, 一条知识库; 目标没有验收项, 不用给验收项下结论. */
+/** 查 X 的 assignee：一次观察，一条知识库；目标没有验收项，不用给验收项下结论。 */
 const lookAtX = async ({ tool, run }) => {
     await run("Bash", { command: "show x" }, "X=true\n");
     await tool("library_create", { claim: "X 为真", quote: "X=true\n" });
@@ -1816,12 +1816,12 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
         planner: async ({ session, input, tool }) => {
             if (session.rounds === 1) {
                 facts.goal = idOf(session.history, "goal");
-                // 用户建的目标直接派发; library_refs 可省略
+                // 用户建的目标直接派发；library_refs 可省略
                 const { library_refs: _refs, ...plain } = work("摸底");
                 await tool("task_create", plain);
                 return;
             }
-            // 回执里写的还剩什么: 查 Y 值得做就派, 查 W 不派
+            // 回执里写的还剩什么：查 Y 值得做就派，查 W 不派
             if (eventsOf(input, "task.completed").some((event) => event.remaining) && !facts.dispatched) {
                 facts.x = idOf(input, "library");
                 facts.dispatched = await tool("task_create", {
@@ -1850,7 +1850,7 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
                     remaining: ["查 Y: 摸底时没看到 Y", "查 W"],
                     extra_field: "多写的字段不看",
                 });
-                // 回执之后再记一条: 作为补充记下, 同一条论断归到已有的那条上
+                // 回执之后再记一条：作为补充记下，同一条论断归到已有的那条上
                 facts.again = await tool("library_create", { claim: "X 为 1.", quote: "X = 1 in settings.yaml" });
                 return;
             }
@@ -1882,7 +1882,7 @@ test("lenient submission, receipt, and direct goal close: excerpts are saved dir
         "查 W",
     ]);
     assert.equal(facts.dispatched.title, "查 Y");
-    // 派发时写明的依据进任务输入; 程序记的来由 (这一轮收到的事件里的知识库) 不进
+    // 派发时写明的依据进任务输入；程序记的来由（这一轮收到的事件里的知识库）不进
     const basisItems = eventIn(facts.input, "task.assigned").basis;
     assert.equal(basisItems.length, 1);
     assert.match(basisItems[0].library, /^@\{library:n\d+\}$/);
@@ -1923,7 +1923,7 @@ test("library entries with short or no excerpts are saved directly without deriv
                 stance: "maybe",
                 hypothesis_updates: [{ status: "maybe" }],
             });
-            // 漏洞单独记, 立足于刚记下的两条知识库
+            // 漏洞单独记，立足于刚记下的两条知识库
             await tool("ocellus__finding_create", {
                 title: "A 与 B 不一致",
                 library_refs: [...first.ids.library, ...facts.receipt.ids.library],

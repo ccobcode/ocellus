@@ -1,4 +1,4 @@
-// 黑板只读层 (Store 混入): 图身份, 种类化详情, 关系与连线, 节点标题与错误文案.
+// 黑板只读层（Store 混入）：图身份、种类化详情、关系与连线，节点标题与错误文案。
 import { OCELLUS_ID, REFERENCE_DIRECTIONS, UUID } from "./graph-contract.js";
 import { camel, clipText, replaceAsync, titled } from "./model.js";
 import { nodeLabel } from "./content.js";
@@ -12,21 +12,21 @@ const NODE_TABLES = Object.fromEntries(
         .map(([type, [table]]) => [type, table]),
 );
 const UUID_PATTERN = new RegExp(`${OCELLUS_ID}|${UUID}`, "gi");
-/** 文本中的内部 id 匹配: @{kind:id}, Ocellus 桩 id 或裸 UUID. */
+/** 文本中的内部 id 匹配：@{kind:id}，Ocellus 桩 id 或裸 UUID。 */
 const ID_PATTERN = new RegExp(`@\\{[a-z_]+:([^}]*)\\}|${OCELLUS_ID}|${UUID}`, "gi");
 const oneLine = (value) => str(value).split(/\s+/).filter(Boolean).join(" ");
 const TITLE_CHARS = 40;
-/** 将详情行转为 camelCase, 带 nodeID 时补充 id 别名, goals 补充 text 别名. */
+/** 将详情行转为 camelCase，带 nodeID 时补充 id 别名，goals 补充 text 别名。 */
 export function record(table, row) {
     const value = camel(row);
     if (value?.nodeID) value.id = value.nodeID;
     if (table === "goals" && value) value.text = value.title;
     return value;
 }
-/** 依赖方向约定: source 为依赖端 (dependsOn), target 为被依赖端 (dependedBy). */
+/** 依赖方向约定：source 为依赖端（dependsOn），target 为被依赖端（dependedBy）。 */
 export const dependentEnd = (connection) => connection.sourceNodeID;
 export const dependedEnd = (connection) => connection.targetNodeID;
-/** 按 source/target 分组缓存连线列表以加速批量详情装配. */
+/** 按 source/target 分组缓存连线列表以加速批量详情装配。 */
 const CONNECTION_GROUPS = new WeakMap();
 function connectionGroups(connections) {
     let groups = CONNECTION_GROUPS.get(connections);
@@ -71,7 +71,7 @@ export const readMethods = {
     async nodeByID(id) {
         return record("graph_nodes", (await this._graphNodeRows([id]))[0]);
     },
-    /** 图节点, 业务行与关系均保留原始列名, 编号和 JSON 值. */
+    /** 图节点，业务行与关系均保留原始列名，编号和 JSON 值。 */
     async nodeRecord(id) {
         const node = (await this._graphNodeRows([id]))[0];
         if (!node) return null;
@@ -117,7 +117,7 @@ export const readMethods = {
         const node = await this.nodeByID(id);
         return node ? titled(node.nodeType, await this.nodeTitle(id), id) : str(id);
     },
-    /** 将面向用户的文本中的内部 id 与 @{kind:id} 替换为截断后的节点标题, 无法解析的移除. */
+    /** 将面向用户的文本中的内部 id 与 @{kind:id} 替换为截断后的节点标题，无法解析的移除。 */
     async withTitles(text) {
         const title = async (id) => {
             const value = oneLine(
@@ -219,7 +219,7 @@ export const readMethods = {
         for (const row of rows) stubs.push(await this._stubFromNode(type, record("graph_nodes", row)));
         return stubs.filter(Boolean);
     },
-    /** 单查询批量读取同种节点 (详情表别名 d, 图表别名 n); tail 中额外关联表需自行限定 $ws. */
+    /** 单查询批量读取同种节点（详情表别名 d，图表别名 n）；tail 中额外关联表需自行限定 $ws。 */
     async _typedNodes(type, tail, ...args) {
         const table = NODE_TABLES[type];
         if (!table) throw new Error(`Unknown node type ${type}`);
@@ -234,7 +234,7 @@ export const readMethods = {
     async _endKind(id) {
         return (await this.nodeByID(id))?.nodeType ?? null;
     },
-    /** planner 写入关系时关联当前开启的推理批次, 其余建立者返回 null. */
+    /** planner 写入关系时关联当前开启的推理批次，其余建立者返回 null。 */
     async _batchOf(createdBy) {
         return createdBy?.kind === "session" && slotOf(createdBy.role) === "planner"
             ? ((await this.openReasoning())?.batchID ?? null)
@@ -264,7 +264,7 @@ export const readMethods = {
             .sort((a, b) => a.position - b.position)
             .map((relation) => relation.targetNodeID);
     },
-    /** 仅返回持久化关系; 来源与结构边在写入事务同步落库. */
+    /** 仅返回持久化关系；来源与结构边在写入事务同步落库。 */
     async connections() {
         return (await this.relations()).map((row) => ({ ...row, id: row.relationID, derived: false }));
     },
@@ -280,7 +280,7 @@ export const readMethods = {
             ).map((row) => [row.kind, row.count]),
         );
     },
-    /** 装配单节点详情 (含入出边, 引用方向与目标审查); connections 可复用预读结果. */
+    /** 装配单节点详情（含入出边，引用方向与目标审查）；connections 可复用预读结果。 */
     async nodeDetails(id, connections = null) {
         const node = await this.nodeByID(id);
         if (!node) return null;
@@ -310,7 +310,7 @@ export const readMethods = {
         }
         return detail;
     },
-    /** 按创建先后批量装配节点详情 (每张详情表按批查询, 结果等价于逐个 nodeDetails). */
+    /** 按创建先后批量装配节点详情（每张详情表按批查询，结果等价于逐个 nodeDetails）。 */
     async nodes(ids = null, connections = null) {
         if (ids && !ids.length) return [];
         const rows = await this._graphNodeRows(ids);
@@ -321,7 +321,7 @@ export const readMethods = {
             ids ? null : "all",
         );
     },
-    /** 按表批量装配节点详情 (种类化字段, 连线与目标审查); scope="all" 读整表, 否则每 500 个 id 分段 IN 查询. */
+    /** 按表批量装配节点详情（种类化字段，连线与目标审查）；scope="all" 读整表，否则每 500 个 id 分段 IN 查询。 */
     async _detailsOf(identities, connections, scope = null) {
         const byType = new Map();
         for (const node of identities) {
@@ -382,7 +382,7 @@ export const readMethods = {
         }
         return details;
     },
-    /** 返回全部节点的创建顺序与 createdAt (优先种类表 created_at, 供图分页截取). */
+    /** 返回全部节点的创建顺序与 createdAt（优先种类表 created_at，供图分页截取）。 */
     async nodeOrder() {
         const typed = {};
         for (const [type, table] of Object.entries(NODE_TABLES))
@@ -404,7 +404,7 @@ export const readMethods = {
             };
         });
     },
-    /** 说明非图节点编号的原因 (派发或执行提交, 否则不存在); code 将内部 id 转为短编号. */
+    /** 说明非图节点编号的原因（派发或执行提交，否则不存在）；code 将内部 id 转为短编号。 */
     async notNodeReason(id, code = async (ref) => (await this.codeOf(ref)) ?? str(ref)) {
         const text = str(id);
         const dispatch = await this._get("SELECT task_id FROM dispatches WHERE workspace_id=$ws AND node_id=?", text);

@@ -65,7 +65,7 @@ export function EmptyState({
     );
 }
 
-/** 段内单行空状态 (行高 40px); loading 时在原位渲染骨架线. */
+/** 段内单行空状态（行高 40px）；loading 时在原位渲染骨架线。 */
 export function BandEmpty({
     glyph,
     action,

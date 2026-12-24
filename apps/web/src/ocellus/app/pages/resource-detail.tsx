@@ -377,7 +377,7 @@ function RouteChain({ hops }: { hops: readonly BridgeHop[] }) {
     return (
         <span className="flex min-w-0 flex-wrap items-center gap-1">
             {hops.map((hop, idx) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: 点链的次序就是身份, 同一条链里没有别的键
+                // biome-ignore lint/suspicious/noArrayIndexKey: 点链的次序就是身份，同一条链里没有别的键
                 <React.Fragment key={idx}>
                     {idx > 0 ? <ArrowRight className="size-3 text-muted-foreground" aria-hidden /> : null}
                     <BridgeHopBadge hop={hop} />
@@ -387,7 +387,7 @@ function RouteChain({ hops }: { hops: readonly BridgeHop[] }) {
     );
 }
 
-/** 资源可达路由配置: 展示钉定路由 (复制网桥快照, 之后独立演进) 或动态计算路由. */
+/** 资源可达路由配置：展示钉定路由（复制网桥快照，之后独立演进）或动态计算路由。 */
 function RouteRow({ resource: c, onChanged }: { resource: Resource; onChanged: () => void }) {
     const t = useT();
     const [viaID, setViaID] = React.useState("0");

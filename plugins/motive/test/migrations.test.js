@@ -1,4 +1,4 @@
-// 数据迁移对已有数据的效果: 迁移文件的 Up 段直接在有旧数据的库上执行.
+// 数据迁移对已有数据的效果：迁移文件的 Up 段直接在有旧数据的库上执行。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

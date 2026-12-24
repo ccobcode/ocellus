@@ -11,7 +11,7 @@ import (
 
 	"github.com/praetorian-inc/nerva/pkg/plugins"
 
-	// 仅引入 Nerva TCP/TLS 插件; 排除 http/fingerprinters (避免 GPL-3.0 wappalyzergo), ssh (避免主动口令登录) 及 UDP/SCTP 插件.
+	// 仅引入 Nerva TCP/TLS 插件；排除 http/fingerprinters（避免 GPL-3.0 wappalyzergo），ssh（避免主动口令登录）及 UDP/SCTP 插件。
 	_ "github.com/praetorian-inc/nerva/pkg/plugins/services/activemq"
 	_ "github.com/praetorian-inc/nerva/pkg/plugins/services/ajp"
 	_ "github.com/praetorian-inc/nerva/pkg/plugins/services/amqp"
@@ -138,7 +138,7 @@ const (
 
 var pluginAliases = map[string]string{"postgresql": "postgres"}
 
-// identify 按 Banner 协议名与端口优先级试探 Nerva 插件 (至多 maxPlugins 个), 首个命中写入 o.Protocol.
+// identify 按 Banner 协议名与端口优先级试探 Nerva 插件（至多 maxPlugins 个），首个命中写入 o.Protocol。
 func identify(ctx context.Context, o *Observation, dial dialFunc) {
 	overTLS := o.Security == "tls"
 	kind := plugins.TCP
@@ -205,7 +205,7 @@ func runPlugin(ctx context.Context, p plugins.Plugin, o *Observation, overTLS bo
 	return svc
 }
 
-// pluginTLS 启用 TLS 1.0 及全量套件且跳过证书校验, 以识别自签名或低版本 TLS 服务.
+// pluginTLS 启用 TLS 1.0 及全量套件且跳过证书校验，以识别自签名或低版本 TLS 服务。
 func pluginTLS(hostname string) *tls.Config {
 	suites := []uint16{}
 	for _, s := range tls.CipherSuites() {
@@ -225,7 +225,7 @@ func pluginTLS(hostname string) *tls.Config {
 	return cfg
 }
 
-// apply 仅写入协议名; 产品与版本由指纹规则 (Observation.ApplyRules) 识别.
+// apply 仅写入协议名；产品与版本由指纹规则（Observation.ApplyRules）识别。
 func apply(o *Observation, s *plugins.Service) {
 	if p := strings.ToLower(strings.TrimSpace(s.Protocol)); p != "" {
 		o.Protocol = p

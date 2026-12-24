@@ -11,16 +11,16 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// listedWorkspaces 是宿主的工作空间 7, 8, 9.
+// listedWorkspaces 是宿主的工作空间 7，8、9。
 func listedWorkspaces(context.Context) ([]int64, error) { return []int64{7, 8, 9}, nil }
 
-// 首页概况接在模块上: 工作空间数只数宿主列出的工作空间; 在跑只看会话 (有会话在跑, 或者空闲而子会话, 后台 shell 还在跑), 有团队
-// 而没有会话在跑的不算; 失败的会话只数顶层会话.
+// 首页概况接在模块上：工作空间数只数宿主列出的工作空间；在跑只看会话（有会话在跑，或者空闲而子会话，后台 shell 还在跑），有团队
+// 而没有会话在跑的不算；失败的会话只数顶层会话。
 func TestTheOverviewCountsWorkspacesAndFailedSessions(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 	cfg := &config.Config{SecretKey: make([]byte, 32), Home: t.TempDir()}
-	// 7, 8, 9 都在: 启动时对照工作空间的清理不会删掉它们的会话.
+	// 7，8，9 都在：启动时对照工作空间的清理不会删掉它们的会话。
 	lookup := func(_ context.Context, id int64) (WorkspaceInfo, error) {
 		return WorkspaceInfo{Exists: id == 7 || id == 8 || id == 9}, nil
 	}
@@ -35,7 +35,7 @@ func TestTheOverviewCountsWorkspacesAndFailedSessions(t *testing.T) {
 			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	// 7 有团队但没有会话在跑: 不算在跑.
+	// 7 有团队但没有会话在跑：不算在跑。
 	exec(`INSERT INTO agent_teams (id, workspace_id, name, automator_id) VALUES (700, 7, 'Review', 'acme:review'), (800, 8, 'Review', 'acme:review'), (900, 9, 'Old', 'gone:old')`)
 	mk := func(ws int64, parent *int64, status session.Status, endReason string) int64 {
 		t.Helper()
@@ -50,7 +50,7 @@ func TestTheOverviewCountsWorkspacesAndFailedSessions(t *testing.T) {
 		return s.ID
 	}
 	mk(8, nil, session.Running, "")                 // 8 有会话在跑
-	mk(9, nil, session.Idle, "natural")             // 9 的会话空闲, 但子会话或后台 shell 还在跑
+	mk(9, nil, session.Idle, "natural")             // 9 的会话空闲，但子会话或后台 shell 还在跑
 	top := mk(9, nil, session.Stopped, "api_error") // 9 的会话失败了
 	mk(9, &top, session.Stopped, "api_error")       // 子会话不算
 	mk(8, nil, session.Stopped, "api_error")        // 8 也有一个失败的

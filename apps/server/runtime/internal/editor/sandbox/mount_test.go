@@ -48,8 +48,8 @@ func TestAbsoluteDirectoriesDocker(t *testing.T) {
 	}
 }
 
-// 工作空间目录 (运行时目录下的, 或新建时选的本机目录) 按绝对路径原位挂载到容器, 工作目录是第一个目录;
-// 已有容器的工作目录或挂载对不上时不复用 (重建).
+// 工作空间目录（运行时目录下的，或新建时选的本机目录）按绝对路径原位挂载到容器，工作目录是第一个目录；
+// 已有容器的工作目录或挂载对不上时不复用（重建）。
 func TestDockerMountsWorkspaceDirectoriesAtTheirAbsolutePaths(t *testing.T) {
 	cfg := Config{Dir: "/host/site", ExtraDirs: []string{"/host/site/shared", "/host/other:project"}}
 	config, host := createBody(cfg)
@@ -88,9 +88,9 @@ func TestDockerMountsWorkspaceDirectoriesAtTheirAbsolutePaths(t *testing.T) {
 	}
 }
 
-// Docker 不肯挂载某个目录时, 报错换成能照着做的一句话, 写的是原文里挂不上的那个路径: 没共享的写去哪里加共享, Docker 说挂载源不存在
-// 而宿主机上有的 (Docker Desktop 看不到没共享的路径, 如 /Applications 下的) 也是没共享, 宿主机上也没有的写目录不在了;
-// 别的错误原样, 原错误仍在 Unwrap 里. 报错原文录自 Docker Desktop for Mac 与 Docker Engine 的回答.
+// Docker 不肯挂载某个目录时，报错换成能照着做的一句话，写的是原文里挂不上的那个路径：没共享的写去哪里加共享，Docker 说挂载源不存在
+// 而宿主机上有的（Docker Desktop 看不到没共享的路径，如 /Applications 下的）也是没共享，宿主机上也没有的写目录不在了；
+// 别的错误原样，原错误仍在 Unwrap 里。报错原文录自 Docker Desktop for Mac 与 Docker Engine 的回答。
 func TestDockerMountRefusalsSayWhatToDo(t *testing.T) {
 	const notShared = "Docker does not share the directory %s; add it under Settings → Resources → File sharing in Docker Desktop"
 	denied := errors.New("Error response from daemon: Mounts denied: \nThe path /Volumes/work/site is not shared from the host and is not known to Docker.\nYou can configure shared paths from Docker -> Preferences... -> Resources -> File Sharing.\nSee https://docs.docker.com/desktop/mac for more info.")
@@ -124,8 +124,8 @@ func TestDockerMountRefusalsSayWhatToDo(t *testing.T) {
 	}
 }
 
-// 工作空间目录挂在同一路径与容器的 ~/.ocellus, 其中的检查点在两处都只读; 落在工作空间目录里的工作目录 (files/) 随它挂进来, 不另挂;
-// 宿主机上工作空间目录本来就在容器的 ~/.ocellus 之下时 (以 root 运行的 Linux) 只挂同一路径.
+// 工作空间目录挂在同一路径与容器的 ~/.ocellus，其中的检查点在两处都只读；落在工作空间目录里的工作目录（files/）随它挂进来，不另挂；
+// 宿主机上工作空间目录本来就在容器的 ~/.ocellus 之下时（以 root 运行的 Linux）只挂同一路径。
 func TestTheWorkspaceDirectoryIsMountedAtItsPathAndAtTheContainersOcellusDirectory(t *testing.T) {
 	type m struct {
 		source, target string

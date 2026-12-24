@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { cn, selectedIn } from "../utils.js";
 
-/** 刻线表格原语: 各列随表格整体横向滚动 (不吸附首列), 行底色经 --row-bg 由单元格绘制. */
+/** 刻线表格原语：各列随表格整体横向滚动（不吸附首列），行底色经 --row-bg 由单元格绘制。 */
 function Table({ className, ...props }: React.ComponentProps<"table">) {
     return (
         <table
@@ -24,7 +24,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
     return <tbody data-slot="table-body" className={className} {...props} />;
 }
 
-/** 展开态禁用单元格颜色过渡, 避免表头行与详情行换色不同步闪烁. */
+/** 展开态禁用单元格颜色过渡，避免表头行与详情行换色不同步闪烁。 */
 function TableRow({
     className,
     expanded,

@@ -7,9 +7,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 后台任务的通知同 Claude Code 的 <task-notification>: 包在 <system-reminder> 里, 子元素的先后 (task-id, tool-use-id, task-type,
-// output-file, status, summary, 再是 result 或 event) 与 summary 的说法照它; shell 的 task id 带 b; <result> 只有回复或输出原文.
-// 按标准 XML 编码, 带引号等字符的文字写成 CDATA.
+// 后台任务的通知同 Claude Code 的 <task-notification>：包在 <system-reminder> 里，子元素的先后（task-id、tool-use-id、task-type，
+// output-file，status、summary，再是 result 或 event）与 summary 的说法照它；shell 的 task id 带 b；<result> 只有回复或输出原文。
+// 按标准 XML 编码，带引号等字符的文字写成 CDATA。
 func TestTaskNotificationsFollowClaudeCode(t *testing.T) {
 	const (
 		lead = "<system-reminder><![CDATA[[SYSTEM NOTIFICATION - NOT USER INPUT]\nThis is an automated background-task event, not a message from the user.]]>\n  <task-notification>\n"
@@ -36,7 +36,7 @@ func TestTaskNotificationsFollowClaudeCode(t *testing.T) {
 	}
 }
 
-// task id 的写法只有一处: 子会话是会话 id, 后台 shell 带 b; 别的写法认不出.
+// task id 的写法只有一处：子会话是会话 id，后台 shell 带 b；别的写法认不出。
 func TestTaskRefRoundTrips(t *testing.T) {
 	for _, ref := range []taskRef{childTask(42), shellTask(17)} {
 		if got, ok := parseTaskRef(ref.String()); !ok || got != ref {

@@ -48,7 +48,7 @@ export function RightRegion({ children, notices }: { children: React.ReactNode; 
     );
 }
 
-/** 经 portal 挂载至右侧区域容器; 切换他视图时隐藏保留状态. */
+/** 经 portal 挂载至右侧区域容器；切换他视图时隐藏保留状态。 */
 export function RightAside({
     open,
     className,

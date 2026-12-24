@@ -1,4 +1,4 @@
-// Package dialer 提供多跳拨号链 (节点隧道, SSH, HTTP/SOCKS5 代理), 直连 SSRF 防护, 单口 HTTP/SOCKS5 代理服务与反向隧道.
+// Package dialer 提供多跳拨号链（节点隧道、SSH、HTTP/SOCKS5 代理），直连 SSRF 防护，单口 HTTP/SOCKS5 代理服务与反向隧道。
 package dialer
 
 import (
@@ -34,7 +34,7 @@ const (
 	HopProxy = "proxy"
 )
 
-// HopResourceKinds 为跳板类型到可用资源种类的唯一映射, 供选路与网桥校验读取 (proxy 跳由 URL 配置).
+// HopResourceKinds 为跳板类型到可用资源种类的唯一映射，供选路与网桥校验读取（proxy 跳由 URL 配置）。
 var HopResourceKinds = map[string][]string{
 	HopSSH:   {"ssh"},
 	HopProxy: nil,
@@ -44,7 +44,7 @@ func ResourceServesHop(hopKind, resourceKind string) bool {
 	return slices.Contains(HopResourceKinds[hopKind], strings.ToLower(strings.TrimSpace(resourceKind)))
 }
 
-// providerAPIKinds 为公网直达服务商接口且不锚定主机的资源种类.
+// providerAPIKinds 为公网直达服务商接口且不锚定主机的资源种类。
 var providerAPIKinds = map[string]bool{
 	"aws":           true,
 	"alibaba-cloud": true,
@@ -57,7 +57,7 @@ func ProviderAPIKind(kind string) bool {
 	return providerAPIKinds[strings.ToLower(strings.TrimSpace(kind))]
 }
 
-// ViaProviderAPI 报告资源是否直达公网服务商接口 (含未指定接入点的 s3 密钥).
+// ViaProviderAPI 报告资源是否直达公网服务商接口（含未指定接入点的 s3 密钥）。
 func ViaProviderAPI(kind, address, endpoint string) bool {
 	if ProviderAPIKind(kind) {
 		return true
@@ -70,7 +70,7 @@ type DialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
 type NodeDialFunc func(ctx context.Context, nodeID int64, network, addr string) (net.Conn, error)
 
-// AuthRejectedError 区分目标明确拒绝凭据与网络传输错误.
+// AuthRejectedError 区分目标明确拒绝凭据与网络传输错误。
 type AuthRejectedError struct{ Reason string }
 
 func (e AuthRejectedError) Error() string { return e.Reason }
@@ -96,7 +96,7 @@ type OpenOptions struct {
 	NodeDial NodeDialFunc
 }
 
-// Chain 为 0..N 跳拨号链; 零跳时直连.
+// Chain 为 0..N 跳拨号链；零跳时直连。
 type Chain struct {
 	dial    DialFunc
 	closers []io.Closer
@@ -104,7 +104,7 @@ type Chain struct {
 	closed  bool
 }
 
-// OpenChain 依次建立各跳; 任一跳失败时关闭已建立的中间跳.
+// OpenChain 依次建立各跳；任一跳失败时关闭已建立的中间跳。
 func OpenChain(ctx context.Context, hops []Hop, opts OpenOptions) (*Chain, error) {
 	c := &Chain{dial: (&net.Dialer{Timeout: DefaultConnectTimeout, KeepAlive: 30 * time.Second}).DialContext}
 
@@ -212,7 +212,7 @@ func (c *Chain) Close() error {
 	return firstErr
 }
 
-// DialContext 经链拨号, 支持 "unix://<path>" 地址与 network=="unix".
+// DialContext 经链拨号，支持 "unix://<path>" 地址与 network=="unix"。
 func (c *Chain) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
 	if strings.HasPrefix(strings.ToLower(address), "unix://") {
 		network = "unix"
@@ -307,7 +307,7 @@ func ConnectSSHOverDialer(ctx context.Context, dial DialFunc, addr string, resou
 	return ssh.NewClient(cc, chans, reqs), nil
 }
 
-// streamLocalChannelOpen 对应 OpenSSH direct-streamlocal@openssh.com 载荷.
+// streamLocalChannelOpen 对应 OpenSSH direct-streamlocal@openssh.com 载荷。
 type streamLocalChannelOpen struct {
 	SocketPath string
 	Reserved0  string
@@ -334,7 +334,7 @@ func DialSSHUnixSocket(ctx context.Context, cli *ssh.Client, sockPath string) (n
 	}()
 	select {
 	case <-ctx.Done():
-		// 超时后仍可能开通成功, 由后台收尾关闭, 防止通道泄漏.
+		// 超时后仍可能开通成功，由后台收尾关闭，防止通道泄漏。
 		go func() {
 			if r := <-done; r.err == nil {
 				_ = r.ch.Close()
@@ -387,7 +387,7 @@ func ValidateProxyURL(raw string) (*url.URL, error) {
 	return u, nil
 }
 
-// RedactProxyURL 掩码代理 URL 中的密码, 无效 URL 返回空串.
+// RedactProxyURL 掩码代理 URL 中的密码，无效 URL 返回空串。
 func RedactProxyURL(raw string) string {
 	u, err := ValidateProxyURL(raw)
 	if err != nil {
@@ -402,7 +402,7 @@ func RedactProxyURL(raw string) string {
 	return u.String()
 }
 
-// WrapProxyDialer 在 baseDial 上叠加 HTTP CONNECT 或 SOCKS5 代理跳, 域名原样交由出口代理侧解析.
+// WrapProxyDialer 在 baseDial 上叠加 HTTP CONNECT 或 SOCKS5 代理跳，域名原样交由出口代理侧解析。
 func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 	u, err := ValidateProxyURL(rawURL)
 	if err != nil {
@@ -529,7 +529,7 @@ func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 	return nil, fmt.Errorf("unsupported proxy scheme %q", u.Scheme)
 }
 
-// ValidTargetAddr 校验代理目标为 host:port 且主机名不含控制字符与空白, 防止经 CONNECT 请求行注入报文.
+// ValidTargetAddr 校验代理目标为 host:port 且主机名不含控制字符与空白，防止经 CONNECT 请求行注入报文。
 func ValidTargetAddr(addr string) error {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
@@ -623,7 +623,7 @@ func socks5ClientHandshake(conn net.Conn, host string, port uint16, user, pass s
 	if hdr[1] != 0x00 {
 		return fmt.Errorf("socks5 connect rejected (code 0x%02x)", hdr[1])
 	}
-	// 丢弃应答中的绑定地址与端口.
+	// 丢弃应答中的绑定地址与端口。
 	var discardLen int
 	switch hdr[3] {
 	case 0x01:
@@ -645,7 +645,7 @@ func socks5ClientHandshake(conn net.Conn, host string, port uint16, user, pass s
 	return nil
 }
 
-// bufferedConn 保留握手阶段已读入 bufio.Reader 的剩余字节.
+// bufferedConn 保留握手阶段已读入 bufio.Reader 的剩余字节。
 type bufferedConn struct {
 	net.Conn
 	r *bufio.Reader

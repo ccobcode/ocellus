@@ -16,7 +16,7 @@ const PLUGIN = "motive";
 export const pluginPath = (workspaceID, path) => hostPluginPath(PLUGIN, workspaceID, path);
 
 export const AUTOMATOR = `${PLUGIN}:automator`;
-/** 读取本工作空间内 Motive 团队运行态 (存在任一可用团队时 enabled=true). */
+/** 读取本工作空间内 Motive 团队运行态（存在任一可用团队时 enabled=true）。 */
 export function useTeamState(workspaceID) {
     const res = useWorkspaceTeams(workspaceID);
     const teams = React.useMemo(() => (res.data ?? []).filter((tm) => tm.automator_id === AUTOMATOR), [res.data]);
@@ -37,7 +37,7 @@ export function useGoalOptions(workspaceID, status, value) {
     return { ...search, valueLabel: useOptionLabel(pick, (goal) => goal.title) };
 }
 
-/** 按路径缓存版本化读路由结果 (携带 ?v= 在数据未变时复用缓存, 保留最近 VERSIONS_KEPT 条). */
+/** 按路径缓存版本化读路由结果（携带 ?v= 在数据未变时复用缓存，保留最近 VERSIONS_KEPT 条）。 */
 const versions = new Map();
 const VERSIONS_KEPT = 32;
 function useVersioned(path) {
@@ -109,7 +109,7 @@ const enterVisit = (key) => {
     const record = key ? readVisit(key) : null;
     return { key, base: baselineOf(record, Date.now()), left: Number.isFinite(record?.at) ? record.at : null };
 };
-/** 仅保存于浏览器 localStorage 的来访基准 (卸载或页面隐藏满 AWAY_MS 后开启新周期). */
+/** 仅保存于浏览器 localStorage 的来访基准（卸载或页面隐藏满 AWAY_MS 后开启新周期）。 */
 export function useSinceLast(view, workspaceID) {
     const key = workspaceID > 0 ? `motive.visit.${view}.${workspaceID}` : null;
     const [visit, setVisit] = React.useState(() => enterVisit(key));
@@ -145,7 +145,7 @@ export const send = (workspaceID, path, method, body, opts) =>
 export const post = (workspaceID, path, body, opts) => send(workspaceID, path, "POST", body, opts);
 export const put = (workspaceID, path, body, opts) => send(workspaceID, path, "PUT", body, opts);
 
-/** Graph 分区与节点详情共享的回溯协调槽 (分区未挂载时快照为 null). */
+/** Graph 分区与节点详情共享的回溯协调槽（分区未挂载时快照为 null）。 */
 const trace = { handler: null, id: "", listeners: new Set() };
 const emitTrace = () => {
     for (const listener of trace.listeners) listener();
@@ -173,7 +173,7 @@ const subscribeTrace = (listener) => {
 const traceSnapshot = () => (trace.handler ? trace.id : null);
 export const useGraphTrace = () => React.useSyncExternalStore(subscribeTrace, traceSnapshot, traceSnapshot);
 
-/** Graph 跨分区定位槽: 分区已挂载时立即定位, 否则暂存 pending 待挂载并载入后消费. */
+/** Graph 跨分区定位槽：分区已挂载时立即定位，否则暂存 pending 待挂载并载入后消费。 */
 const locate = { handler: null, pending: "" };
 export function provideGraphLocate(handler) {
     locate.handler = handler;
@@ -195,7 +195,7 @@ export function requestGraphLocate(id) {
     locate.pending = id;
     return false;
 }
-/** 节点详情跳转联动: Graph 已打开时同步高亮但不切换当前视图模式. */
+/** 节点详情跳转联动：Graph 已打开时同步高亮但不切换当前视图模式。 */
 export const requestGraphGo = (id) => Boolean(locate.handler?.(id, { switchView: false }));
 
 export function openNode(openTab, node) {

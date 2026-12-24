@@ -2,7 +2,7 @@ const PAGE = 200;
 const MAX_PAGES = 25;
 const str = (value) => String(value ?? "");
 const inputOf = (call) => (call?.input && typeof call.input === "object" ? call.input : {});
-/** 仅统计 Write/Edit 成功修改的 file_path (Bash 等命令改动不可观测, 省略). */
+/** 仅统计 Write/Edit 成功修改的 file_path（Bash 等命令改动不可观测，省略）。 */
 const FILE_TOOLS = new Set(["Write", "Edit"]);
 export function changedFiles(calls) {
     const files = [];
@@ -14,7 +14,7 @@ export function changedFiles(calls) {
     return files;
 }
 
-/** 分页读取执行会话及其子会话的工具调用记录并按时间排序. */
+/** 分页读取执行会话及其子会话的工具调用记录并按时间排序。 */
 export async function sessionCalls(ctx, sessionIDs) {
     const records = new Map();
     for (const id of [...new Set(sessionIDs.map(Number).filter((value) => value > 0))]) {

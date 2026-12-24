@@ -15,10 +15,10 @@ type Records struct {
 	CNAME []string
 }
 
-// cnameTimeout 限制 CNAME 查询耗时, 避免 /etc/hosts 条目在 DNS 中缺失时阻塞解析.
+// cnameTimeout 限制 CNAME 查询耗时，避免 /etc/hosts 条目在 DNS 中缺失时阻塞解析。
 const cnameTimeout = 3 * time.Second
 
-// Resolve 经系统解析器并发查 A/AAAA 与 CNAME; 域名不存在 (IsNotFound) 返回空结果, 解析器故障返回错误.
+// Resolve 经系统解析器并发查 A/AAAA 与 CNAME；域名不存在（IsNotFound）返回空结果，解析器故障返回错误。
 func Resolve(ctx context.Context, domain string) (Records, error) {
 	r := Records{A: []string{}, AAAA: []string{}, CNAME: []string{}}
 	cctx, cancel := context.WithTimeout(ctx, cnameTimeout)

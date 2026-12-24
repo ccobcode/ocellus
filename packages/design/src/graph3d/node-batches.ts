@@ -26,7 +26,7 @@ interface Batch {
     outline?: BufferAttribute;
 }
 
-/** 按几何体与 lit 状态合批绘制节点 (InstancedMesh 面 + LineSegments 描边). */
+/** 按几何体与 lit 状态合批绘制节点（InstancedMesh 面 + LineSegments 描边）。 */
 export class NodeBatches {
     private batches = new Map<string, Batch>();
 

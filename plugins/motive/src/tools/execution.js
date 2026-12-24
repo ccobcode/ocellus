@@ -1,4 +1,4 @@
-// 执行角色 (recon / executor) 与审查角色 (reviewer) 的工具集.
+// 执行角色（recon / executor）与审查角色（reviewer）的工具集。
 import { resolveInput } from "../codes.js";
 import { executionSubmissionHash, submissionSchema } from "../submission.js";
 import { changedFiles, sessionCalls } from "../tool-records.js";
@@ -16,7 +16,7 @@ export async function writerFor(stores, env, slots, givenDispatchID) {
     return await identityFor(stores, env, slots);
 }
 
-/** 校验提交携带的 dispatch_id: 常驻会话必填且须匹配当前派发, 一次性会话可选但提供时须匹配. */
+/** 校验提交携带的 dispatch_id：常驻会话必填且须匹配当前派发，一次性会话可选但提供时须匹配。 */
 export async function checkDispatchID(scope, given) {
     const id = String(given ?? "").trim();
     const ref = async (value) => (await scope.store.codeOf(value)) ?? value;
@@ -38,14 +38,14 @@ async function callsOf(ctx, store, identity, dispatch) {
     if (typeof ctx.call !== "function") return null;
     try {
         const calls = await sessionCalls(ctx, await executionSessions(store, identity.dispatchID, identity.sessionID));
-        // 常驻专家会话串行承接多项派发, 只取本次派发开始之后的调用.
+        // 常驻专家会话串行承接多项派发，只取本次派发开始之后的调用。
         const since = dispatch?.residentSessionID && dispatch.startedAt ? dispatch.startedAt * 1000 : 0;
         return since ? calls.filter((call) => (Date.parse(call.at) || 0) >= since) : calls;
     } catch {
         return null;
     }
 }
-/** 经宿主 session.usage 查询本次派发起止窗口的 token 用量, 不可用时返回 null. */
+/** 经宿主 session.usage 查询本次派发起止窗口的 token 用量，不可用时返回 null。 */
 async function usageOf(ctx, store, dispatch, identity) {
     if (typeof ctx.call !== "function") return null;
     const sid = store.sessionOfDispatch(dispatch) || identity.sessionID;
@@ -60,7 +60,7 @@ async function usageOf(ctx, store, dispatch, identity) {
     }
 }
 
-/** 整笔归并一次提交 (日志正文完整存于日志节点); 重复提交返回原回执. */
+/** 整笔归并一次提交（日志正文完整存于日志节点）；重复提交返回原回执。 */
 export async function commit(store, identity, input, { notes = [], usage = null } = {}) {
     const submission = { ...input, submission_id: "pending" };
     submission.submission_id = `${identity.dispatchID}:${executionSubmissionHash(identity, submission)}`;
@@ -88,7 +88,7 @@ const STANCE_WORDS = {
 const remainingText = (item) =>
     typeof item === "string" ? text(item) : text(objectOf(item).subject) || text(objectOf(item).text);
 
-/** task_finish 仅收摘要与剩余项, 误填的过程产物在此映射提示对应写回工具. */
+/** task_finish 仅收摘要与剩余项，误填的过程产物在此映射提示对应写回工具。 */
 const RECORD_TOOLS = {
     library: "library_create",
     resources: "ocellus__resource_upsert",
@@ -118,7 +118,7 @@ export function normalizeFinish(input, { domain = true } = {}) {
     return { submission, notes };
 }
 
-/** 将写回工具入参转为提交通道格式: 摘录 (quote) 去重转为同批日志并关联资产. */
+/** 将写回工具入参转为提交通道格式：摘录（quote）去重转为同批日志并关联资产。 */
 export function normalizeRecords(input) {
     const source = objectOf(input);
     const notes = [];

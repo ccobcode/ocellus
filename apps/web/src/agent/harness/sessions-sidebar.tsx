@@ -69,7 +69,7 @@ function SidebarSectionHead({
     );
 }
 
-/** 会话左栏 (/sessions 与组织会话子页共用): 展示活跃团队组与用户会话组, 多组时支持按工作空间折叠并保留当前选中行. */
+/** 会话左栏（/sessions 与组织会话子页共用）：展示活跃团队组与用户会话组，多组时支持按工作空间折叠并保留当前选中行。 */
 export function SessionsSidebar({
     workspaceID = 0,
     items,
@@ -92,11 +92,11 @@ export function SessionsSidebar({
     total?: number;
     onMore?: () => void;
     teamSessions?: readonly AgentSession[];
-    /** 当前查看的历史团队会话超出活跃花名册时临时附于所属团队组末. */
+    /** 当前查看的历史团队会话超出活跃花名册时临时附于所属团队组末。 */
     activeSession?: AgentSession | null;
     showWorkspace?: boolean;
     activeRootSessionID: number;
-    /** 主体被独立标签遮盖时取消行高亮. */
+    /** 主体被独立标签遮盖时取消行高亮。 */
     covered?: boolean;
     drafting: boolean;
     onSelect: (session: AgentSession) => void;
@@ -127,7 +127,7 @@ export function SessionsSidebar({
     const current = (s: AgentSession) => !covered && !drafting && s.id === activeRootSessionID;
     const sessionsOpen = isOpen("sessions");
 
-    // 末尾骨架进入视口前 200px 时触发翻页, 每次加载后重新观察以适配高屏
+    // 末尾骨架进入视口前 200px 时触发翻页，每次加载后重新观察以适配高屏
     const end = React.useRef<HTMLDivElement>(null);
     const loaded = items?.length ?? 0;
     React.useEffect(() => {

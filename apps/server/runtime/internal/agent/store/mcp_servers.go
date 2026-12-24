@@ -10,10 +10,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/sqldb"
 )
 
-// ErrMCPServerExists 表示 MCP 服务器重名 (名称作为工具前缀 mcp__<name>__<tool> 须唯一).
+// ErrMCPServerExists 表示 MCP 服务器重名（名称作为工具前缀 mcp__<name>__<tool> 须唯一）。
 var ErrMCPServerExists = errors.New("an MCP server with this name already exists")
 
-// MCPServer 为外部 MCP 服务器配置; EnvEnc 与 HeadersEnc 仅存密文且不经 JSON 序列化输出.
+// MCPServer 为外部 MCP 服务器配置；EnvEnc 与 HeadersEnc 仅存密文且不经 JSON 序列化输出。
 type MCPServer struct {
 	ID         int64     `json:"id"`
 	Name       string    `json:"name"`
@@ -52,7 +52,7 @@ func (s *Store) MCPServer(ctx context.Context, id int64) (*MCPServer, error) {
 	return scanMCPServer(s.q.QueryRowContext(ctx, `SELECT `+mcpServerCols+` FROM agent_mcp_servers WHERE id=$1`, id))
 }
 
-// SaveMCPServer 新增 (ID==0) 或更新 MCP 服务器; 更新时 setEnv/setHeaders 为 false 的密文列保留现有值.
+// SaveMCPServer 新增（ID==0）或更新 MCP 服务器；更新时 setEnv/setHeaders 为 false 的密文列保留现有值。
 func (s *Store) SaveMCPServer(ctx context.Context, v *MCPServer, setEnv, setHeaders bool) (*MCPServer, error) {
 	if v.Args == nil {
 		v.Args = []string{}

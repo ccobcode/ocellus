@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 后台任务标识 (沿用 Claude Code 契约): 子会话写作 "<id>", 后台 shell 与 Monitor 写作 "b<id>"; 解析与格式化集中于 taskRef.
+// 后台任务标识（沿用 Claude Code 契约）：子会话写作 "<id>"，后台 shell 与 Monitor 写作 "b<id>"；解析与格式化集中于 taskRef。
 type taskRef struct {
 	Shell bool
 	ID    int64
@@ -29,7 +29,7 @@ func (t taskRef) String() string {
 	return strconv.FormatInt(t.ID, 10)
 }
 
-// Type 返回 <task-type> 取值: local_agent 或 local_bash.
+// Type 返回 <task-type> 取值：local_agent 或 local_bash。
 func (t taskRef) Type() string {
 	if t.Shell {
 		return "local_bash"
@@ -37,7 +37,7 @@ func (t taskRef) Type() string {
 	return "local_agent"
 }
 
-// Kind 返回 hook background_tasks.type 取值.
+// Kind 返回 hook background_tasks.type 取值。
 func (t taskRef) Kind() string {
 	if t.Shell {
 		return "shell"
@@ -67,7 +67,7 @@ func taskStopDef() tool.Def {
 			"- The stopped task's notification (status stopped) is delivered before your next step\n" +
 			"- Returns a success or failure status\n" +
 			"- Use this tool when you need to terminate a long-running task",
-		// 停止子树或回收进程均含等待宽限期, 使用更长超时.
+		// 停止子树或回收进程均含等待宽限期，使用更长超时。
 		Timeout: 10 * time.Minute,
 	}, func(ctx context.Context, env tool.Env, in input) tool.Result {
 		e := env.(*sessionEnv)

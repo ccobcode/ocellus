@@ -60,7 +60,7 @@ func TestFileMemoryContextPersistsAndReloadsAfterCompaction(t *testing.T) {
 	if _, err := memories.Save(0, memory.Index, "remember-second\n", index.Revision); err != nil {
 		t.Fatal(err)
 	}
-	// 重启后的 Harness 以历史里的账本为准: 基线还在, 索引改了的那一行作为增量给出.
+	// 重启后的 Harness 以历史里的账本为准：基线还在，索引改了的那一行作为增量给出。
 	e.h.Close(ctx)
 	h, err := newSubscribed(Deps{Store: e.st, Tools: builtinRegistry(), Catalog: cat, Model: model, Workspaces: testWorkspaces{}, Memories: memories})
 	if err != nil {
@@ -216,7 +216,7 @@ func TestSandboxMemoryDropsGlobalSnapshotsOnResume(t *testing.T) {
 	if err := (&unit{h: h, id: ss.ID}).persistMessage(seq, loop.Message{Role: "user", Kind: loop.KindSynthetic, Parts: []loop.Part{scoped}}); err != nil {
 		t.Fatal(err)
 	}
-	// SessionTrace 与交给模型的历史用同一个视图: 作用域在现在之内的记忆照给, 作用域收缩之前的不给 (模型自己的历史里也不给)
+	// SessionTrace 与交给模型的历史用同一个视图：作用域在现在之内的记忆照给，作用域收缩之前的不给（模型自己的历史里也不给）
 	sandboxed = false
 	localTrace := sessionTraceCall(ctx, &sessionEnv{h: h, s: ss}, sessionTraceInput{Limit: 100})
 	if localTrace.IsError || !strings.Contains(localTrace.Output, "WORKSPACE_TRACE_SENTINEL") || !strings.Contains(localTrace.Output, "GLOBAL_ONLY_SENTINEL") {
@@ -263,7 +263,7 @@ func TestSandboxFileToolsRespectMemoryScope(t *testing.T) {
 	}
 }
 
-// 写成功之后整理记忆文件: MEMORY.md 超过上限时文件照常写下, 工具结果不算出错, 附一段提醒.
+// 写成功之后整理记忆文件：MEMORY.md 超过上限时文件照常写下，工具结果不算出错，附一段提醒。
 func TestAnOversizedMemoryIndexIsARemindedSuccess(t *testing.T) {
 	ctx := context.Background()
 	home := t.TempDir()
@@ -287,7 +287,7 @@ func TestAnOversizedMemoryIndexIsARemindedSuccess(t *testing.T) {
 		tools[def.Name] = def.Call
 	}
 	env.Workspace()                          // 打开工作空间时备好记忆目录与索引
-	if err := os.Remove(index); err != nil { // 新建索引: 不用先读 (先读后写看的是会话的记录, 这个 Harness 没有库)
+	if err := os.Remove(index); err != nil { // 新建索引：不用先读（先读后写看的是会话的记录，这个 Harness 没有库）
 		t.Fatal(err)
 	}
 	if res := tools["Write"](ctx, raw); res.IsError {
@@ -302,7 +302,7 @@ func TestAnOversizedMemoryIndexIsARemindedSuccess(t *testing.T) {
 	}
 }
 
-// 交给模型的视图: 撤回之前的同一来源的片段不交, 同一条消息里别的来源 (计划, Skill) 照常交给模型; 历史记录不动.
+// 交给模型的视图：撤回之前的同一来源的片段不交，同一条消息里别的来源（计划、Skill）照常交给模型；历史记录不动。
 func TestARetractWithholdsEarlierFragmentsOfItsSourceOnly(t *testing.T) {
 	part := func(text, source string, op Op) loop.Part {
 		p := reminderPart(text)
@@ -325,8 +325,8 @@ func TestARetractWithholdsEarlierFragmentsOfItsSourceOnly(t *testing.T) {
 	}
 }
 
-// 记忆的基线, 增量与撤回: 账本为空建基线; 索引改了按行写增量 (引用原文, 带行号); 作用域缩小撤回再建基线, 扩大全量覆盖, 没变不说.
-// 基线加上增量写出的改动, 等价于直接给一份新的全量.
+// 记忆的基线、增量与撤回：账本为空建基线；索引改了按行写增量（引用原文，带行号）；作用域缩小撤回再建基线，扩大全量覆盖，没变不说。
+// 基线加上增量写出的改动，等价于直接给一份新的全量。
 func TestMemoryDiffIsBaselineDeltaOrRetract(t *testing.T) {
 	d := memoryContext{}
 	state := func(scopes []int64, lines ...string) memoryState {
@@ -355,7 +355,7 @@ func TestMemoryDiffIsBaselineDeltaOrRetract(t *testing.T) {
 	}
 }
 
-// applyLineChanges 照 lineChanges 写出的改动改 was (删掉的按原来的行号, 加上的按现在的行号), 用来验证增量可回放.
+// applyLineChanges 照 lineChanges 写出的改动改 was（删掉的按原来的行号，加上的按现在的行号），用来验证增量可回放。
 func applyLineChanges(was, changes []string) []string {
 	deleted := map[int]bool{}
 	added := map[int]string{}
@@ -389,7 +389,7 @@ func applyLineChanges(was, changes []string) []string {
 	return out
 }
 
-// 会话自己用文件工具写了记忆索引: 账本记在那次工具结果上, 下一轮开跑时不再把这次改动当增量重说.
+// 会话自己用文件工具写了记忆索引：账本记在那次工具结果上，下一轮开跑时不再把这次改动当增量重说。
 func TestTheSessionsOwnIndexWriteIsNotRepeated(t *testing.T) {
 	ctx := context.Background()
 	home := t.TempDir()
@@ -434,7 +434,7 @@ func TestTheSessionsOwnIndexWriteIsNotRepeated(t *testing.T) {
 	}
 }
 
-// 运行时附上的总在前: 第一轮的记忆索引排在这一轮的输入之前, 这一轮从输入算起.
+// 运行时附上的总在前：第一轮的记忆索引排在这一轮的输入之前，这一轮从输入算起。
 func TestMemoryIndexComesBeforeTheFirstInput(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()

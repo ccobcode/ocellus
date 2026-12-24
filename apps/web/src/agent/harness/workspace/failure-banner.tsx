@@ -16,7 +16,7 @@ export function sinceFailure(t: T, at: string, now: number): string {
 }
 
 export interface FailureState {
-    /** true 表示尚有自动重试计划, 隐藏手动重试按钮. */
+    /** true 表示尚有自动重试计划，隐藏手动重试按钮。 */
     pending: boolean;
     retry: string;
     reason: string;
@@ -52,7 +52,7 @@ export function failureOf(t: T, locale: Locale, session: AgentSession, now: numb
     };
 }
 
-/** 重试当前轮次 (经 session.input 事件触发所属团队 Automator 同步恢复). */
+/** 重试当前轮次（经 session.input 事件触发所属团队 Automator 同步恢复）。 */
 export function useRetrySession(session: AgentSession, onRetried?: () => void) {
     const t = useT();
     const [busy, setBusy] = React.useState(false);
@@ -95,7 +95,7 @@ export function NoticeRow({
     );
 }
 
-/** 会话失败提示条; 传入 label 时渲染为概览页单行紧凑条 (自动重试等待中隐藏). */
+/** 会话失败提示条；传入 label 时渲染为概览页单行紧凑条（自动重试等待中隐藏）。 */
 export function FailureBanner({
     session,
     onRetried,

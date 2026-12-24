@@ -1,4 +1,4 @@
-// Package config 解析启动配置 (进程环境优先于安装根 .env), 读取后立即擦除全部配置环境变量.
+// Package config 解析启动配置（进程环境优先于安装根 .env），读取后立即擦除全部配置环境变量。
 package config
 
 import (
@@ -37,11 +37,11 @@ type Config struct {
 	ExpkitExportHost   string
 	ExpkitExportDomain string
 	Browser            Browser
-	// NodesDir 存放各平台节点程序 (node.Releases).
+	// NodesDir 存放各平台节点程序（node.Releases）。
 	NodesDir string
 }
 
-// Browser 定义组织浏览器容器配置 (Idle 为无活跃会话时的容器回收超时).
+// Browser 定义组织浏览器容器配置（Idle 为无活跃会话时的容器回收超时）。
 type Browser struct {
 	Dir           string
 	MaxContainers int
@@ -52,7 +52,7 @@ type Browser struct {
 	ShmBytes      int64
 }
 
-// vars 为后端读取的全部环境变量白名单, FromEnv 读取后立即 Unsetenv 擦除.
+// vars 为后端读取的全部环境变量白名单，FromEnv 读取后立即 Unsetenv 擦除。
 var vars = []string{
 	"OCELLUS_HOME",
 	"DATABASE_URL",
@@ -82,7 +82,7 @@ var vars = []string{
 	"BROWSER_SHM_MB",
 }
 
-// FromEnv 从进程环境与安装根 .env 读取配置 (进程环境优先), 随后擦除这些环境变量.
+// FromEnv 从进程环境与安装根 .env 读取配置（进程环境优先），随后擦除这些环境变量。
 func FromEnv() (Config, error) {
 	root, err := installRoot()
 	if err != nil {

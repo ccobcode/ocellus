@@ -26,7 +26,7 @@ import {
 } from "@/plugins/runtime";
 import { cn } from "@ocellus/design";
 
-/** 插件分区与视图挂载层: 运行时按需加载插件前端产物并提供故障边界. */
+/** 插件分区与视图挂载层：运行时按需加载插件前端产物并提供故障边界。 */
 
 export type OpenTab = (tab: PluginTabRef) => void;
 
@@ -38,7 +38,7 @@ export type PaneComponent = React.ComponentType<{
 
 export interface PaneEntry {
     component: PaneComponent;
-    /** 插件内部 Suspense 回退骨架. */
+    /** 插件内部 Suspense 回退骨架。 */
     loading?: PaneComponent;
     icon?: LucideIcon;
     flush?: boolean;
@@ -50,7 +50,7 @@ export type MentionModule = Record<string, MentionRenderer>;
 
 export type IconModule = Record<string, LucideIcon>;
 
-/** 工具渲染规格映射 (键为无前缀工具短名). */
+/** 工具渲染规格映射（键为无前缀工具短名）。 */
 export type ToolModule = PluginTools;
 
 export type ActionComponent = React.ComponentType<{ workspaceID: number }>;
@@ -129,7 +129,7 @@ export const PluginPaneFrame = React.memo(function PluginPaneFrame({
     pane: PluginPaneRef;
     workspaceID: number;
 }) {
-    // 产物就绪前跳过边距猜测.
+    // 产物就绪前跳过边距猜测。
     const entry = usePaneEntry(pane.plugin, pane.key);
     const flush = entry ? Boolean(entry.flush) : undefined;
     return (
@@ -159,7 +159,7 @@ function usePluginStates(): ReadonlyMap<string, PluginState> | null {
     return React.useMemo(() => (installed ? new Map(installed.map((p) => [p.id, p.state])) : null), [installed]);
 }
 
-/** 按需加载运行中插件的前端产物 (状态未就绪时乐观加载). */
+/** 按需加载运行中插件的前端产物（状态未就绪时乐观加载）。 */
 function useEnsureRunningPlugins(ids: readonly string[] | undefined): void {
     const states = usePluginStates();
     const key = ids?.length
@@ -173,7 +173,7 @@ function useEnsureRunningPlugins(ids: readonly string[] | undefined): void {
     }, [key]);
 }
 
-/** 插件页头操作槽: 仅在插件运行且产物就绪时渲染, 故障静默降级. */
+/** 插件页头操作槽：仅在插件运行且产物就绪时渲染，故障静默降级。 */
 function PluginActionSlot({ plugin, name, workspaceID }: { plugin: string; name: string; workspaceID: number }) {
     const running = usePluginStates()?.get(plugin) === "running";
     React.useEffect(() => {

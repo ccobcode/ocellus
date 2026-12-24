@@ -9,7 +9,7 @@ export interface OrganizationWork {
     lastActivity?: string;
 }
 
-/** 汇总各组织工作状态 (存在运行中顶层会话或运行中测绘/探针作业视为工作中) 与最近活动时间. */
+/** 汇总各组织工作状态（存在运行中顶层会话或运行中测绘/探针作业视为工作中）与最近活动时间。 */
 export function useOrganizationWork() {
     const running = useSessions({ top_level: true, status: ["running"], limit: 500 });
     const activity = useOrganizationActivity();

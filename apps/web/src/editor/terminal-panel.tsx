@@ -8,7 +8,7 @@ import { cn } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { terminalURL } from "./api";
 
-/** 工作空间底部交互终端: 每个标签维持独立 WebSocket shell, 收起或切换工作空间保持连接. */
+/** 工作空间底部交互终端：每个标签维持独立 WebSocket shell，收起或切换工作空间保持连接。 */
 export function TerminalPanel({
     workspaceID,
     open,
@@ -42,11 +42,11 @@ export function TerminalPanel({
     React.useEffect(() => {
         if (open) setTabs((current) => (current.length ? current : [{ id: 1, gen: 0 }]));
     }, [open]);
-    // 首帧按收起渲染, 下一帧切换至 open 以触发高度过渡.
+    // 首帧按收起渲染，下一帧切换至 open 以触发高度过渡。
     const [shown, setShown] = React.useState(false);
     const panel = React.useRef<HTMLElement>(null);
     React.useEffect(() => {
-        // 收起时主动失焦, 避免按键继续落入隐藏终端.
+        // 收起时主动失焦，避免按键继续落入隐藏终端。
         const focused = document.activeElement;
         if (!open && focused instanceof HTMLElement && panel.current?.contains(focused)) focused.blur();
         const raf = requestAnimationFrame(() => setShown(open));
@@ -144,7 +144,7 @@ export function TerminalPanel({
 
 const ANSI = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
 
-/** 读取 --term-* CSS 变量并经 1x1 canvas 转为 xterm 可识别的 hex 颜色 (底色需不透明以正确计算对比度). */
+/** 读取 --term-* CSS 变量并经 1x1 canvas 转为 xterm 可识别的 hex 颜色（底色需不透明以正确计算对比度）。 */
 function themeColors() {
     const css = getComputedStyle(document.documentElement);
     const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -215,7 +215,7 @@ function XtermView({
                 scrollback: 5000,
                 theme: themeColors(),
             });
-            // 转发全局/工作空间快捷键; 终端独占快捷键 (上下与 ⌘K 清屏) 本地消费.
+            // 转发全局/工作空间快捷键；终端独占快捷键（上下与 ⌘K 清屏）本地消费。
             term.attachCustomKeyEventHandler((e) => {
                 if (forwardsShortcut(e)) return false;
                 const up = matchesShortcut(e, "terminal.up");
@@ -263,7 +263,7 @@ function XtermView({
             };
             focusRef.current = () => term.focus();
             setReady(true);
-            // 防抖面板展开动画期间的高频尺寸变化, 避免连续向 shell 发送 resize.
+            // 防抖面板展开动画期间的高频尺寸变化，避免连续向 shell 发送 resize。
             let settle = 0;
             const ro = new ResizeObserver(() => {
                 clearTimeout(settle);

@@ -28,7 +28,7 @@ export function Split({ children, editor }: { children: React.ReactNode; editor?
     React.useLayoutEffect(() => {
         if (was.current === open) return;
         was.current = open;
-        // 收起动画期间主动失焦, 防止按键继续输入隐藏副栏.
+        // 收起动画期间主动失焦，防止按键继续输入隐藏副栏。
         const focused = document.activeElement;
         if (!open && focused instanceof HTMLElement && pane.current?.contains(focused)) focused.blur();
         const w = box.current?.clientWidth ?? 0;
@@ -38,7 +38,7 @@ export function Split({ children, editor }: { children: React.ReactNode; editor?
     }, [open]);
 
     const moving = frozen > 0;
-    // 收起首帧沿用末次内容以配合过渡动画, 避免先卸载再重挂.
+    // 收起首帧沿用末次内容以配合过渡动画，避免先卸载再重挂。
     const content = editor ?? (moving || was.current ? last.current : null);
 
     return (

@@ -22,7 +22,7 @@ const (
 	detailRelationLimit = 200
 )
 
-// publicAddress 拒绝公网平面上的本机作用域地址 (回环, 链路本地, 云元数据, localhost), 要求登记至宿主机局部平面.
+// publicAddress 拒绝公网平面上的本机作用域地址（回环，链路本地，云元数据，localhost），要求登记至宿主机局部平面。
 func publicAddress(addr string, isIP bool) error {
 	if !isIP {
 		if dialer.HostScopedName(addr) {
@@ -259,7 +259,7 @@ func (s *store) HostAssets(ctx context.Context, hostID int64, limit int) ([]Asse
 	return rows, n, err
 }
 
-// sitesInOrganization 返回 ids 中所在主机对组织可见的站点.
+// sitesInOrganization 返回 ids 中所在主机对组织可见的站点。
 func (s *store) sitesInOrganization(ctx context.Context, orgID int64, ids []int64) (map[int64]bool, error) {
 	out := map[int64]bool{}
 	if len(ids) == 0 {
@@ -338,7 +338,7 @@ func (s *store) hostRows(ctx context.Context, cond string, args []any, organizat
 	return out, s.decorate(ctx, out, organizationID, rowRelationLimit)
 }
 
-// loadRelations 批量加载主机关系 (每台至多 limit 条, 按最近看到倒序); OrganizationID > 0 时对端限组织视野内主机.
+// loadRelations 批量加载主机关系（每台至多 limit 条，按最近看到倒序）；OrganizationID > 0 时对端限组织视野内主机。
 func (s *store) loadRelations(ctx context.Context, items []HostRow, limit int, organizationID int64) ([]int64, map[int64]int, error) {
 	ids := make([]int64, len(items))
 	index := make(map[int64]int, len(items))
@@ -417,7 +417,7 @@ func (s *store) decorate(ctx context.Context, items []HostRow, organizationID in
 	if organizationID <= 0 {
 		return nil
 	}
-	// registered 排在 derived 前 ('registered' > 'derived'), 首条决定登记方与创建时间.
+	// registered 排在 derived 前（'registered' > 'derived'），首条决定登记方与创建时间。
 	ohRows, err := s.db.QueryContext(ctx, `
 		SELECT oh.host_id, oh.source, COALESCE(src.id, 0), COALESCE(src.key, ''), oh.created_by_kind, oh.created_by_id, oh.remark, oh.created_at
 		FROM organization_hosts oh LEFT JOIN hosts src ON src.id = oh.source_host_id

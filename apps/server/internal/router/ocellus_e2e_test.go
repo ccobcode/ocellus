@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// hasLink 报告投影条目里有没有这条关系.
+// hasLink 报告投影条目里有没有这条关系。
 func hasLink(items []motiveItem, kind, source, target string) bool {
 	for _, it := range items {
 		for _, l := range it.Links {
@@ -111,7 +111,7 @@ func TestOcellusEndToEndPostgreSQLAndGraphSync(t *testing.T) {
 		len(hosts.Items) != 1 || hosts.Items[0].Key != "sso.acme.test" || hosts.Items[0].Membership.Source != asset.SourceRegistered || hosts.Items[0].Survey != nil {
 		t.Fatalf("hosts = %+v, want sso.acme.test registered without a survey", hosts.Items)
 	}
-	// 组织, 平面, 主机与路径没有状态: 它们只有一个取值, 只有一个取值的不是状态.
+	// 组织、平面、主机与路径没有状态：它们只有一个取值，只有一个取值的不是状态。
 	for _, list := range []string{"/api/v1/organizations", fmt.Sprintf("/api/v1/networks?organization_id=%d", org.ID),
 		fmt.Sprintf("/api/v1/hosts?organization_id=%d", org.ID), fmt.Sprintf("/api/v1/paths?organization_id=%d", org.ID)} {
 		var raw json.RawMessage
@@ -134,7 +134,7 @@ func TestOcellusEndToEndPostgreSQLAndGraphSync(t *testing.T) {
 		}
 	}
 
-	// 5. 每次写入在流水里留下条目 (发起人是操作员), 投递把它们投给 Motive: 规范的节点编号, 主机-资产与资产-漏洞的关系, 两条信号, 不带密钥.
+	// 5. 每次写入在流水里留下条目（发起人是操作员），投递把它们投给 Motive：规范的节点编号，主机-资产与资产-漏洞的关系，两条信号，不带密钥。
 	e.settle(t)
 	for _, c := range []struct {
 		kind journal.Kind
@@ -166,8 +166,8 @@ func TestOcellusEndToEndPostgreSQLAndGraphSync(t *testing.T) {
 	}
 }
 
-// TestFindingAcceptsBareHostAssetRefs: asset_refs 同时接受带端口资产与裸主机 (域名, IP, ocellus:host:<id>),
-// findings.asset_ids 仅保留资产编号, 图同步 Links.AssetNodeIDs 按序去重包含资产与主机节点, 非法单段词回 400.
+// TestFindingAcceptsBareHostAssetRefs: asset_refs 同时接受带端口资产与裸主机（域名、IP、ocellus:host:<id>），
+// findings.asset_ids 仅保留资产编号，图同步 Links.AssetNodeIDs 按序去重包含资产与主机节点，非法单段词回 400。
 func TestFindingAcceptsBareHostAssetRefs(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "bare-host-refs")
@@ -200,11 +200,11 @@ func TestFindingAcceptsBareHostAssetRefs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ip host not stored: %v", err)
 	}
-	// 漏洞记下受影响的资产与裸主机 (host_ids), 投影里漏洞的资产引用关系连着它们.
+	// 漏洞记下受影响的资产与裸主机（host_ids），投影里漏洞的资产引用关系连着它们。
 	if !slices.Equal(f.HostIDs, []int64{bare.ID, ip.ID}) {
 		t.Fatalf("finding host_ids = %v, want [%d %d]", f.HostIDs, bare.ID, ip.ID)
 	}
-	// 视图给只引用的主机配上名字 (主机键), 控制台的编辑原样回填它们.
+	// 视图给只引用的主机配上名字（主机键），控制台的编辑原样回填它们。
 	if len(f.Hosts) != 2 || f.Hosts[0].ID != bare.ID || f.Hosts[0].Key != bareHost || f.Hosts[1].Key != ipHost {
 		t.Fatalf("finding hosts = %+v, want %s and %s", f.Hosts, bareHost, ipHost)
 	}
@@ -216,7 +216,7 @@ func TestFindingAcceptsBareHostAssetRefs(t *testing.T) {
 		}
 	}
 
-	// ocellus:host:<id> 同样放行, 未知单段短编号 (如 "s1") 拒绝为 400 且不写脏主机.
+	// ocellus:host:<id> 同样放行，未知单段短编号（如 "s1"）拒绝为 400 且不写脏主机。
 	var f2 wiring.FindingView
 	if code := e.do(t, "POST", "/api/v1/findings", map[string]any{
 		"organization_id": org.ID,
@@ -238,8 +238,8 @@ func TestFindingAcceptsBareHostAssetRefs(t *testing.T) {
 	}
 }
 
-// TestFindingGroupsAndSummary: 漏洞的状态筛选认 open 与 closed 两组, host 认 none; 分组按严重度或主机
-// (一项漏洞落在几台主机上就进几组, 没有归属的一组垫底), 汇总给出待处理的计数与涉及的主机和资产; 不认得的取值是 400.
+// TestFindingGroupsAndSummary：漏洞的状态筛选认 open 与 closed 两组，host 认 none；分组按严重度或主机
+// （一项漏洞落在几台主机上就进几组，没有归属的一组垫底），汇总给出待处理的计数与涉及的主机和资产；不认得的取值是 400。
 func TestFindingGroupsAndSummary(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "finding-groups")
@@ -360,8 +360,8 @@ func TestFindingGroupsAndSummary(t *testing.T) {
 	}
 }
 
-// TestWorkbenchGroups: 组织的工作台读数与分组由接口给出. 主机按根域分组, IP 跟着指向它的域名, 没有域名指向的 IP 一组垫底;
-// 按组列出时域名在前, 资产多的在前; 资产可按主机筛选; 资源按类型或有效性分组.
+// TestWorkbenchGroups：组织的工作台读数与分组由接口给出。主机按根域分组，IP 跟着指向它的域名，没有域名指向的 IP 一组垫底；
+// 按组列出时域名在前，资产多的在前；资产可按主机筛选；资源按类型或有效性分组。
 func TestWorkbenchGroups(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -507,7 +507,7 @@ func TestWorkbenchGroups(t *testing.T) {
 	}
 }
 
-// TestAssetWriteLeavesFingerprintsToRules: 写资产的接口不收指纹标签 (只由指纹规则打), 也不再有产品, 版本与备注 (资产没有存备注的地方).
+// TestAssetWriteLeavesFingerprintsToRules：写资产的接口不收指纹标签（只由指纹规则打），也不再有产品，版本与备注（资产没有存备注的地方）。
 func TestAssetWriteLeavesFingerprintsToRules(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "asset-fingerprints")

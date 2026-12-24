@@ -1,4 +1,4 @@
-// 力仿真 Worker: 接收配置与图数据, 每步按节点顺序回传位置缓冲.
+// 力仿真 Worker：接收配置与图数据，每步按节点顺序回传位置缓冲。
 import { GraphPhysics, type PhysicsConfig, type PhysicsLink, type PhysicsNode } from "./physics.js";
 
 export type PhysicsMessage = { revision: number } & (
@@ -9,7 +9,7 @@ export type PhysicsMessage = { revision: number } & (
     | { type: "pause"; paused: boolean }
 );
 
-/** DOM tsconfig 下无 WorkerGlobalScope, 手动声明 Worker 全局端口. */
+/** DOM tsconfig 下无 WorkerGlobalScope，手动声明 Worker 全局端口。 */
 const scope = globalThis as unknown as {
     postMessage(message: unknown, transfer: Transferable[]): void;
     onmessage: ((event: MessageEvent<PhysicsMessage>) => void) | null;

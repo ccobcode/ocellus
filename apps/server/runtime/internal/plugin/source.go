@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 )
 
-// Source 将插件集合适配为 contrib.Source; 设置 drop 时启动装配失败会逐个剔除故障插件.
+// Source 将插件集合适配为 contrib.Source；设置 drop 时启动装配失败会逐个剔除故障插件。
 type Source struct {
 	plugins []Plugin
 	refresh func(ctx context.Context, plugin string) error

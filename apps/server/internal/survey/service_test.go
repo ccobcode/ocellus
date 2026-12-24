@@ -21,12 +21,12 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// 这里的测试在 TEST_DATABASE_URL 的服务器上独占一个新建的库 (测试结束删掉): 别的包的测试会清空或领取共用库里全部排队的任务.
+// 这里的测试在 TEST_DATABASE_URL 的服务器上独占一个新建的库（测试结束删掉）：别的包的测试会清空或领取共用库里全部排队的任务。
 var testDB *sql.DB
 
 func TestMain(m *testing.M) { os.Exit(pgdbtest.Main(m, "survey", &testDB)) }
 
-// ---- 端口的测试实现: 直接在调用方的事务里读写资产领域的表 (只在测试里) ----
+// ---- 端口的测试实现：直接在调用方的事务里读写资产领域的表（只在测试里）----
 
 type refusal struct{ key string }
 
@@ -34,7 +34,7 @@ func (r refusal) Error() string                      { return r.key }
 func (refusal) HTTPStatus() int                      { return 400 }
 func (r refusal) ErrorKey() (string, map[string]any) { return r.key, nil }
 
-// fakeExclusions 是组织的排除规则: 目标到它挡的动作.
+// fakeExclusions 是组织的排除规则：目标到它挡的动作。
 type fakeExclusions struct {
 	mu    sync.Mutex
 	rules map[int64]map[string]string
@@ -75,7 +75,7 @@ func (f *fakeExclusions) ActiveExclusions(context.Context, int64) ([]rule.Exclus
 type fakeRoutes struct {
 	mu sync.Mutex
 	m  map[int64]Route
-	// byOrg 是按 {组织, 平面} 给的路线, 先于 m.
+	// byOrg 是按 {组织, 平面} 给的路线，先于 m。
 	byOrg map[[2]int64]Route
 }
 
@@ -115,7 +115,7 @@ type fakeAssets struct {
 	excl      *fakeExclusions
 	mu        sync.Mutex
 	ownerless map[int64]bool
-	seen      map[string]bool // 写过的观测 (平面/地址:端口): 再写一次没有变化
+	seen      map[string]bool // 写过的观测（平面/地址：端口）：再写一次没有变化
 }
 
 const fakeHostSelect = `SELECT h.id, h.network_id, h.key, COALESCE(host(h.ip), h.domain), h.ip IS NOT NULL, h.cdn IS NOT NULL,
@@ -261,7 +261,7 @@ func (a *fakeAssets) RelateTx(ctx context.Context, tx *journal.Tx, _ journal.Act
 	return err
 }
 
-// RecordObservationTx 第一次写一个端点时新建它 (记一条资产流水), 再写同一个端点没有变化.
+// RecordObservationTx 第一次写一个端点时新建它（记一条资产流水），再写同一个端点没有变化。
 func (a *fakeAssets) RecordObservationTx(_ context.Context, tx *journal.Tx, by journal.Actor, networkID int64, raw json.RawMessage) (Recorded, error) {
 	var o struct {
 		IP       string `json:"ip"`
@@ -482,7 +482,7 @@ func (e *env) member(org, hostID int64) bool {
 	return ok
 }
 
-// lockTo 把任务锁定给节点 (节点在别的平面上时只领得到锁定给它的任务).
+// lockTo 把任务锁定给节点（节点在别的平面上时只领得到锁定给它的任务）。
 func (e *env) lockTo(taskID, nodeID int64) {
 	e.exec(`UPDATE node_tasks SET assigned_node_id = $2 WHERE id = $1`, taskID, nodeID)
 }
@@ -562,7 +562,7 @@ func TestCreateAdmitsTheHostAndQueuesItsTaskInOneTransaction(t *testing.T) {
 		t.Fatalf("stored creator = %+v", s.CreatedBy)
 	}
 
-	// 强制重扫: 新作业加入同一个在途任务, 主机已是成员不再加入
+	// 强制重扫：新作业加入同一个在途任务，主机已是成员不再加入
 	again := e.create(journal.Session(5, 2, "task:4:1"), org, net, target)
 	if again.Survey.ID == reg.Survey.ID || e.onlyTask(again.Survey.ID).ID != task.ID {
 		t.Fatalf("the second survey %+v does not share task %d", again.Survey, task.ID)
@@ -571,7 +571,7 @@ func TestCreateAdmitsTheHostAndQueuesItsTaskInOneTransaction(t *testing.T) {
 		t.Fatalf("session creator lost its team and label: %+v", s.CreatedBy)
 	}
 
-	// 无主平面: 整笔拒绝, 主机也不留下
+	// 无主平面：整笔拒绝，主机也不留下
 	ownerless := e.network(org)
 	e.assets.ownerless[ownerless] = true
 	orphan := ip("10.2")
@@ -583,7 +583,7 @@ func TestCreateAdmitsTheHostAndQueuesItsTaskInOneTransaction(t *testing.T) {
 		t.Fatalf("hosts left on the ownerless network = %d, %v", n, err)
 	}
 
-	// 独立测绘只许公网; 排除规则在动作闸门挡住
+	// 独立测绘只许公网；排除规则在动作闸门挡住
 	if _, err := e.svc.Create(e.ctx, alice, RegisterInput{NetworkID: net, RegisterItem: RegisterItem{Target: ip("10.3")}}); errKey(err) != "survey.standalonePublicOnly" {
 		t.Fatalf("standalone survey on a private network = %v", err)
 	}
@@ -635,7 +635,7 @@ func TestRegisterJoinsOnceAndFinishesAReusedSurveyAtOnce(t *testing.T) {
 		t.Fatalf("surveys of the host = %d, %v", n, err)
 	}
 
-	// 别处测绘过的主机登记进新组织: 复用结果, 当场结束, 只记一条 survey.finished
+	// 别处测绘过的主机登记进新组织：复用结果，当场结束，只记一条 survey.finished
 	scanned := ip("198.18")
 	e.exec(`INSERT INTO hosts (network_id, ip, scanned_at) VALUES (1, $1, now())`, scanned)
 	other := e.org()
@@ -681,7 +681,7 @@ func TestDeriveAdmitsWhereNotExcludedAndTheChildInheritsTheCreator(t *testing.T)
 			t.Fatal(err)
 		}
 	}
-	// 派生主机只加入了组织 B: 只有 B 的作业记 survey.reported (列出这台主机与为它建的子作业), 重发的一批不记.
+	// 派生主机只加入了组织 B：只有 B 的作业记 survey.reported（列出这台主机与为它建的子作业），重发的一批不记。
 	reportedOf := func(surveyID int64) []journal.Committed {
 		var out []journal.Committed
 		for _, c := range e.entries(journal.KindSurvey, surveyID) {
@@ -731,7 +731,7 @@ func TestDeriveAdmitsWhereNotExcludedAndTheChildInheritsTheCreator(t *testing.T)
 	}
 }
 
-// 只挡测绘的规则: 登记照常加入组织, 只是不建作业 (结果里说明); 强制测绘被拒; 派生主机照常加入组织, 不为它建子作业.
+// 只挡测绘的规则：登记照常加入组织，只是不建作业（结果里说明）；强制测绘被拒；派生主机照常加入组织，不为它建子作业。
 func TestSurveyOnlyExclusionsAdmitWithoutSurveying(t *testing.T) {
 	e := newEnv(t)
 	org := e.org()
@@ -789,7 +789,7 @@ func TestSurveyOnlyExclusionsAdmitWithoutSurveying(t *testing.T) {
 	if len(reported) != 1 || reported[0].Entry.Detail["depth"] != float64(0) {
 		t.Fatalf("survey.reported of the root survey = %+v, want one at depth 0", reported)
 	}
-	// 作业结束: 摘要与结束消息列出作业期间由它派生加入组织的主机 (派生作业不定时回报, planner 从这里知道它们)
+	// 作业结束：摘要与结束消息列出作业期间由它派生加入组织的主机（派生作业不定时回报，planner 从这里知道它们）
 	if err := e.svc.Complete(e.ctx, node, task.ID, nodeapi.Result{}); err != nil {
 		t.Fatal(err)
 	}
@@ -847,7 +847,7 @@ func TestClaimReroutesAStaleRouteWithoutCountingTheAttempt(t *testing.T) {
 		t.Fatalf("routed task = %+v", task)
 	}
 
-	// 网桥改了 (代次 2, 入口换成 n2): n1 领到后不下发, 退回不计尝试, 换上新路线
+	// 网桥改了（代次 2、入口换成 n2）：n1 领到后不下发，退回不计尝试，换上新路线
 	e.routes.set(plane, Route{Reachable: true, EntryNodeID: n2, BridgeID: &b, BridgeGeneration: 2})
 	if got := e.claim(n1, entryNet); len(got) != 0 {
 		t.Fatalf("n1 got the stale task: %+v", got)
@@ -861,7 +861,7 @@ func TestClaimReroutesAStaleRouteWithoutCountingTheAttempt(t *testing.T) {
 		t.Fatalf("n2 claimed %+v", got)
 	}
 
-	// 只是代次变了, 入口还是领取方: 换上新路线照常下发
+	// 只是代次变了，入口还是领取方：换上新路线照常下发
 	e.routes.set(plane, Route{Reachable: true, EntryNodeID: n2, BridgeID: &b, BridgeGeneration: 3})
 	if err := e.svc.Release(e.ctx, n2, task.ID); err != nil {
 		t.Fatal(err)
@@ -897,7 +897,7 @@ func TestClaimRechecksExclusionsPerOrganization(t *testing.T) {
 		t.Fatalf("entries of A = %+v", got)
 	}
 
-	// 两个组织都排除时任务结束, 不下发
+	// 两个组织都排除时任务结束，不下发
 	if err := e.svc.Release(e.ctx, node, task.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -959,7 +959,7 @@ func TestIngestRecordsAsTheNodeAndRollsTheBatchBack(t *testing.T) {
 	if cur := e.task(task.ID); string(cur.Result) != `{"observations": 1}` {
 		t.Fatalf("task result = %s", cur.Result)
 	}
-	// 写了新端点的一批为作业的组织记 survey.reported (实体是作业, actor 是发起人); 节点重发同一批什么也不改, 不记.
+	// 写了新端点的一批为作业的组织记 survey.reported（实体是作业，actor 是发起人）；节点重发同一批什么也不改，不记。
 	reported := func() []journal.Committed {
 		var out []journal.Committed
 		for _, c := range e.entries(journal.KindSurvey, reg.Survey.ID) {
@@ -986,7 +986,7 @@ func TestIngestRecordsAsTheNodeAndRollsTheBatchBack(t *testing.T) {
 		t.Fatalf("a resent batch recorded %d survey.reported entries, want still 1", n)
 	}
 
-	// 一条观测不在任务目标上: 整批回滚, 同批的派生主机也不留下
+	// 一条观测不在任务目标上：整批回滚，同批的派生主机也不留下
 	derived := domain()
 	bad := nodeapi.Batch{
 		Hosts:        []nodeapi.DerivedHost{{Target: derived, Relation: "cert"}},
@@ -1103,7 +1103,7 @@ func TestCancelEndsTheWorkTheAuthorizationNoLongerCovers(t *testing.T) {
 	rb := e.register(bob, orgB, 0, d)
 	shared := e.onlyTask(ra.Survey.ID)
 
-	// 预览与删除同一组谓词: 组织的在途作业与组织平面上的在途任务关联的作业
+	// 预览与删除同一组谓词：组织的在途作业与组织平面上的在途任务关联的作业
 	preview, _, err := e.svc.OrganizationDeletionPreview(e.ctx, orgA)
 	if err != nil || preview["surveys_cancelled"] != 2 {
 		t.Fatalf("deletion preview = %v, %v; want 2 surveys cancelled", preview, err)
@@ -1143,7 +1143,7 @@ func TestCancelEndsTheWorkTheAuthorizationNoLongerCovers(t *testing.T) {
 		t.Fatal("a repeated cancel recorded again")
 	}
 
-	// 主机移出组织: B 针对它的作业取消, 不再有在途作业的共用任务结束
+	// 主机移出组织：B 针对它的作业取消，不再有在途作业的共用任务结束
 	if err := e.w.InTx(e.ctx, func(tx *journal.Tx) error {
 		return e.svc.HostsLeavingTx(e.ctx, tx, orgB, []int64{rb.Host.ID}, bob)
 	}); err != nil {
@@ -1153,7 +1153,7 @@ func TestCancelEndsTheWorkTheAuthorizationNoLongerCovers(t *testing.T) {
 		t.Fatalf("after the host left: survey %s %q, task %s", s.Status, s.Error, cur.Status)
 	}
 
-	// 操作员取消: 在途的失败并记 cancelled, 已结束的不变
+	// 操作员取消：在途的失败并记 cancelled，已结束的不变
 	op := e.create(alice, orgB, 0, ip("198.18"))
 	if s, err := e.svc.Cancel(e.ctx, admin, op.Survey.ID); err != nil || s.Status != StatusFailed {
 		t.Fatalf("cancel = %+v, %v", s, err)
@@ -1212,7 +1212,7 @@ func TestSweepExpiresLeasesAndSettlesWithoutClaims(t *testing.T) {
 	}
 }
 
-// TestReleaseNodeReturnsAllItsWork: 节点吊销, 删除或换平面时它持有的任务全部退回, 不按领取时刻切分, 不计尝试.
+// TestReleaseNodeReturnsAllItsWork：节点吊销、删除或换平面时它持有的任务全部退回，不按领取时刻切分，不计尝试。
 func TestReleaseNodeReturnsAllItsWork(t *testing.T) {
 	e := newEnv(t)
 	org := e.org()
@@ -1223,7 +1223,7 @@ func TestReleaseNodeReturnsAllItsWork(t *testing.T) {
 	fresh := e.create(journal.User("alice"), org, plane, ip("10.19"))
 	e.claim(node, plane)
 
-	bob := journal.User("bob") // 吊销或移动节点的操作员, 反应替他执行
+	bob := journal.User("bob") // 吊销或移动节点的操作员，反应替他执行
 	n, err := e.svc.ReleaseNode(e.ctx, bob, node, "41")
 	if err != nil || n != 2 {
 		t.Fatalf("released %d, %v; want both", n, err)
@@ -1240,8 +1240,8 @@ func TestReleaseNodeReturnsAllItsWork(t *testing.T) {
 	}
 }
 
-// TestNonPublicTasksArePerOrganizationAndRoutedForIt: 非公网平面 (如没有单一主人的 local 平面) 上两个组织测同一个地址各有一个任务,
-// 各按自己组织的路线锁定, 不在一个组织的立足点上替另一个组织扫描.
+// TestNonPublicTasksArePerOrganizationAndRoutedForIt：非公网平面（如没有单一主人的 local 平面）上两个组织测同一个地址各有一个任务，
+// 各按自己组织的路线锁定，不在一个组织的立足点上替另一个组织扫描。
 func TestNonPublicTasksArePerOrganizationAndRoutedForIt(t *testing.T) {
 	e := newEnv(t)
 	a, b := e.org(), e.org()

@@ -17,7 +17,7 @@ import type { ToolUse } from "../types";
 const detailText = "font-mono text-code break-all whitespace-pre-wrap text-muted-foreground select-text";
 export const detailPre = cn(detailText, "max-h-[30rem] overflow-y-auto");
 
-/** 拆出 Bash 输出首行 "exit=N" 中的退出码. */
+/** 拆出 Bash 输出首行 "exit=N" 中的退出码。 */
 export function splitExit(text: string): { code: number | null; body: string } {
     const m = text.match(/^exit=(-?\d+)\n?/);
     return m ? { code: Number(m[1]), body: text.slice(m[0].length) } : { code: null, body: text };
@@ -65,7 +65,7 @@ export function MessageDetail({ tool: e }: { tool: ToolUse }) {
     );
 }
 
-/** 通用工具详情: 含嵌套入参时在结果上方附完整 JSON, 末尾附结果媒体. */
+/** 通用工具详情：含嵌套入参时在结果上方附完整 JSON，末尾附结果媒体。 */
 export function GenericDetail({ tool: e, body }: { tool: ToolUse; body?: React.ReactNode }) {
     const t = useT();
     const live = React.useContext(LiveOutputs)[e.use.id] ?? "";
@@ -91,7 +91,7 @@ export function GenericDetail({ tool: e, body }: { tool: ToolUse; body?: React.R
     );
 }
 
-/** 解析 Read 输出的 "行号\t内容" 格式 (兼容末行截断说明), 不匹配返回 null. */
+/** 解析 Read 输出的 "行号\t内容" 格式（兼容末行截断说明），不匹配返回 null。 */
 function numberedLines(text: string) {
     const rows = text.replace(/\n$/, "").split("\n");
     const note = rows.length && !/^\d+\t/.test(rows.at(-1) ?? "") ? rows.pop() : undefined;
@@ -138,14 +138,14 @@ export function ReadDetail({ tool: e }: { tool: ToolUse }) {
     );
 }
 
-/** SessionSpawn 子会话卡片, 按 tool_use_id 匹配子会话状态. */
+/** SessionSpawn 子会话卡片，按 tool_use_id 匹配子会话状态。 */
 export function SpawnCard({ entry: e }: { entry: ToolUse }) {
     const t = useT();
     const { childByCall, onOpenSession } = useFeedEnv();
     const i = e.use.input;
     const child = childByCall.get(e.use.id);
     const childID = child?.id ?? 0;
-    // 同步等待 (run_in_background=false) 返回子会话结果, 后台派生仅返回已启动提示
+    // 同步等待（run_in_background=false）返回子会话结果，后台派生仅返回已启动提示
     const waited = i.run_in_background === false && e.status === "done";
     const result = waited ? (e.result?.text ?? "") : "";
     const task = str(i.prompt);

@@ -19,9 +19,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// 会话的删除 (移进回收站), 恢复, 彻底删除与列表 (经 HTTP 接口), 回收站的到期清理, 工作空间删除时的清理.
+// 会话的删除（移进回收站），恢复，彻底删除与列表（经 HTTP 接口），回收站的到期清理，工作空间删除时的清理。
 
-// trashedView 是会话接口回答里这些测试看的字段.
+// trashedView 是会话接口回答里这些测试看的字段。
 type trashedView struct {
 	ID              int64      `json:"id"`
 	ParentSessionID *int64     `json:"parent_session_id"`
@@ -31,7 +31,7 @@ type trashedView struct {
 	AutomatorID     *string    `json:"automator_id"`
 }
 
-// trashClient 发请求, 返回状态码, 信封里的 data 与 message; list 列会话, 给出 id (按接口的顺序).
+// trashClient 发请求，返回状态码，信封里的 data 与 message；list 列会话，给出 id（按接口的顺序）。
 type trashClient struct {
 	t *testing.T
 	h http.Handler
@@ -85,7 +85,7 @@ func (c trashClient) list(query string) []int64 {
 	return out
 }
 
-// addChild 在顶层会话下面放一个子会话 (直接写库, 不经模型).
+// addChild 在顶层会话下面放一个子会话（直接写库，不经模型）。
 func addChild(t *testing.T, m *Module, parent int64) int64 {
 	t.Helper()
 	s := &session.Session{WorkspaceID: 7, ParentSessionID: &parent, Depth: 1, Role: "agent", Status: session.Stopped}
@@ -100,9 +100,9 @@ func sorted(ids ...int64) []int64 {
 	return ids
 }
 
-// 删除会话 (DELETE /sessions/{id}) 是移进回收站: 回答带 deleted_at 与 expires_at (7 天后). 回收站里的会话连同子会话不出现在各个列表里
-// (工作空间的会话栏, 跨工作空间的列表, 树), deleted=true 跨工作空间列得出 (新删的在前, 子会话随顶层会话); 按 id 照常可读, 不接收输入 (409),
-// 数据都在. 恢复 (POST /sessions/{id}/restore) 回到原来的列表; 彻底删除 (purge=true) 删掉数据, 在不在回收站里都一样. 子会话不能单独删除或恢复.
+// 删除会话（DELETE /sessions/{id}）是移进回收站：回答带 deleted_at 与 expires_at（7 天后）。回收站里的会话连同子会话不出现在各个列表里
+// （工作空间的会话栏，跨工作空间的列表，树），deleted=true 跨工作空间列得出（新删的在前，子会话随顶层会话）；按 id 照常可读，不接收输入（409），
+// 数据都在。恢复（POST /sessions/{id}/restore）回到原来的列表；彻底删除（purge=true）删掉数据，在不在回收站里都一样。子会话不能单独删除或恢复。
 func TestDeletingASessionMovesItToTheTrash(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -170,7 +170,7 @@ func TestDeletingASessionMovesItToTheTrash(t *testing.T) {
 	if code, _, _ := c.call("DELETE", fmt.Sprintf("/sessions/%d?purge=yes", other), nil); code != http.StatusBadRequest {
 		t.Fatalf("purge 只认 true: %d", code)
 	}
-	for _, id := range []int64{root, other} { // root 不在回收站里, other 在
+	for _, id := range []int64{root, other} { // root 不在回收站里，other 在
 		if code, data, msg := c.call("DELETE", fmt.Sprintf("/sessions/%d?purge=true", id), nil); code != http.StatusOK || len(data) != 0 {
 			t.Fatalf("彻底删除 %d: %d %s %s", id, code, msg, data)
 		}
@@ -188,7 +188,7 @@ func TestDeletingASessionMovesItToTheTrash(t *testing.T) {
 	}
 }
 
-// 归档了的会话跨工作空间列得出 (archived=true, 新归档的在前), 回收站里的不列; 取消归档 (PATCH archived=false) 之后不再列.
+// 归档了的会话跨工作空间列得出（archived=true，新归档的在前），回收站里的不列；取消归档（PATCH archived=false）之后不再列。
 func TestArchivedSessionsAreListedAcrossWorkspaces(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -222,8 +222,8 @@ func TestArchivedSessionsAreListedAcrossWorkspaces(t *testing.T) {
 	}
 }
 
-// 团队名下的会话 (连同子会话) 不能人工归档, 删除或改写重发 (均回 409 并什么也不改); 停止, 取消归档与恢复照常,
-// 并且 GET /sessions?origin=user 只列用户会话, origin=team 只列团队会话. 工作空间删除时的清理经 Harness.Delete 照常彻底删除.
+// 团队名下的会话（连同子会话）不能人工归档，删除或改写重发（均回 409 并什么也不改）；停止，取消归档与恢复照常，
+// 并且 GET /sessions?origin=user 只列用户会话，origin=team 只列团队会话。工作空间删除时的清理经 Harness.Delete 照常彻底删除。
 func TestTeamSessionsCannotBeArchivedTrashedOrRewritten(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -311,7 +311,7 @@ func TestTeamSessionsCannotBeArchivedTrashedOrRewritten(t *testing.T) {
 	})
 }
 
-// 回收站的到期清理 (时钟由调用方给): 删除满 7 天的顶层会话连同子树彻底删除; 不满的留在回收站里, 不在回收站里的不动.
+// 回收站的到期清理（时钟由调用方给）：删除满 7 天的顶层会话连同子树彻底删除；不满的留在回收站里，不在回收站里的不动。
 func TestTheTrashIsPurgedAfterSevenDays(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -319,7 +319,7 @@ func TestTheTrashIsPurgedAfterSevenDays(t *testing.T) {
 	ctx := context.Background()
 	old, fresh, live := addSession(t, m, 7), addSession(t, m, 8), addSession(t, m, 7)
 	oldKid := addChild(t, m, old)
-	t0 := time.Now().Truncate(time.Second) // 后台按真实时间清的那一次 (启动时) 碰不到它们
+	t0 := time.Now().Truncate(time.Second) // 后台按真实时间清的那一次（启动时）碰不到它们
 	for id, at := range map[int64]time.Time{old: t0, fresh: t0.Add(time.Hour)} {
 		if err := m.Harness.Trash(ctx, id); err != nil {
 			t.Fatal(err)
@@ -354,7 +354,7 @@ func TestTheTrashIsPurgedAfterSevenDays(t *testing.T) {
 	}
 }
 
-// purgeWatch 声明一个 Automator (pw:flow), 把投给它的 session.purged 交给 got.
+// purgeWatch 声明一个 Automator（pw:flow），把投给它的 session.purged 交给 got。
 type purgeWatch struct{ got chan<- SessionPurged }
 
 func (purgeWatch) ID() string { return "pw" }
@@ -372,8 +372,8 @@ func (p purgeWatch) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 彻底删除会话 (控制台的 purge=true, 回收站的到期清理) 之后, 顶层会话与它子树里的会话各发一条 session.purged {workspace_id, session_id},
-// 投给工作空间里订阅它的开关; 移进回收站不发.
+// 彻底删除会话（控制台的 purge=true，回收站的到期清理）之后，顶层会话与它子树里的会话各发一条 session.purged {workspace_id, session_id}，
+// 投给工作空间里订阅它的开关；移进回收站不发。
 func TestPurgingASessionPublishesSessionPurged(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -418,7 +418,7 @@ func TestPurgingASessionPublishesSessionPurged(t *testing.T) {
 	}
 }
 
-// 启动时清一次回收站: 上次运行时删除, 到启动时已经满 7 天的会话彻底删除, 不满的留着.
+// 启动时清一次回收站：上次运行时删除，到启动时已经满 7 天的会话彻底删除，不满的留着。
 func TestStartupPurgesTheExpiredTrash(t *testing.T) {
 	db := openTestDB(t)
 	home := t.TempDir()
@@ -433,7 +433,7 @@ func TestStartupPurgesTheExpiredTrash(t *testing.T) {
 	if err := m1.Close(ctx); err != nil {
 		t.Fatal(err)
 	}
-	// 关掉之后再拨删除时间: 只有下一次启动的那一次清理看得到它到期了.
+	// 关掉之后再拨删除时间：只有下一次启动的那一次清理看得到它到期了。
 	if _, err := db.ExecContext(ctx, `UPDATE agent_sessions SET deleted_at = now() - $2 * interval '1 microsecond' WHERE id=$1`, expired, (8 * 24 * time.Hour).Microseconds()); err != nil {
 		t.Fatal(err)
 	}
@@ -448,7 +448,7 @@ func TestStartupPurgesTheExpiredTrash(t *testing.T) {
 	}
 }
 
-// 工作空间删除时照常彻底删除它的会话: 回收站里的 (连同子会话) 也一起删掉, 不留在回收站里; 别的工作空间的不动.
+// 工作空间删除时照常彻底删除它的会话：回收站里的（连同子会话）也一起删掉，不留在回收站里；别的工作空间的不动。
 func TestAWorkspaceDeletedPurgesItsTrashToo(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)

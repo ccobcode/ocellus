@@ -25,7 +25,7 @@ func envelope(t *testing.T, w *httptest.ResponseRecorder) Envelope {
 	return env
 }
 
-// 请求体超过上限是 413, 不是合法的 JSON 是 400, 上限之内的合法 JSON 照常解出.
+// 请求体超过上限是 413，不是合法的 JSON 是 400，上限之内的合法 JSON 照常解出。
 func TestDecodeLimitStatus(t *testing.T) {
 	for _, c := range []struct {
 		body   string
@@ -50,7 +50,7 @@ func TestDecodeLimitStatus(t *testing.T) {
 	}
 }
 
-// 成功的信封 code 等于状态 (201 的 code 是 201), message 是 success.
+// 成功的信封 code 等于状态（201 的 code 是 201），message 是 success。
 func TestTheEnvelopeCodeIsTheHTTPStatus(t *testing.T) {
 	w := httptest.NewRecorder()
 	Status(w, http.StatusCreated, map[string]int{"id": 1})
@@ -69,8 +69,8 @@ type withStatus struct{ code int }
 func (e withStatus) Error() string   { return "plugin said no" }
 func (e withStatus) HTTPStatus() int { return e.code }
 
-// 错误表: 行给状态码与 key (Detail 的行把跟在错误之后的说明作插值 error), 错误自带的 key 优先, 自带状态码的照它;
-// 认不出的是 500, 只给 key internal, 原文不出去.
+// 错误表：行给状态码与 key（Detail 的行把跟在错误之后的说明作插值 error），错误自带的 key 优先，自带状态码的照它；
+// 认不出的是 500，只给 key internal，原文不出去。
 func TestErrorsTable(t *testing.T) {
 	errMissing, errBusy, errBad := errors.New("missing"), errors.New("busy"), errors.New("bad thing")
 	table := Errors{
@@ -103,7 +103,7 @@ func TestErrorsTable(t *testing.T) {
 	}
 }
 
-// 内部错误照常回 500; 上下文被取消 (请求方断开) 时不记错误日志, 其余内部错误记一条.
+// 内部错误照常回 500；上下文被取消（请求方断开）时不记错误日志，其余内部错误记一条。
 func TestInternalSkipsTheLogForCanceledRequests(t *testing.T) {
 	var logged bytes.Buffer
 	prev := slog.Default()
@@ -130,7 +130,7 @@ func TestInternalSkipsTheLogForCanceledRequests(t *testing.T) {
 	}
 }
 
-// 查询参数: 给了就必须合法, 第一条问题写成 400 (key request.badParam, 带参数名与原值); limit 超过上限也是 400.
+// 查询参数：给了就必须合法，第一条问题写成 400（key request.badParam、带参数名与原值）；limit 超过上限也是 400。
 func TestQueryParams(t *testing.T) {
 	q := Query(httptest.NewRequest(http.MethodGet, "/?limit=20&offset=40&workspace_id=3&archived=true", nil))
 	limit, offset := q.Page(50, 100)
@@ -163,7 +163,7 @@ func TestQueryParams(t *testing.T) {
 	}
 }
 
-// 路径里的 id 是正整数, 不合法时写好 400.
+// 路径里的 id 是正整数，不合法时写好 400。
 func TestPathID(t *testing.T) {
 	for raw, valid := range map[string]bool{"42": true, "0": false, "-1": false, "x": false} {
 		r := httptest.NewRequest(http.MethodGet, "/", nil)

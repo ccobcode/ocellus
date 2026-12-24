@@ -17,8 +17,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/organization"
 )
 
-// 会话读到的略过原因只有一份 (keptOut): 提示词, 结果里的说明与 Motive 的执行约定都是这一句, 包里别处不另写一份; graph_node_id 的等待
-// 上限照 hook.MotiveWait 说.
+// 会话读到的略过原因只有一份（keptOut）：提示词、结果里的说明与 Motive 的执行约定都是这一句，包里别处不另写一份；graph_node_id 的等待
+// 上限照 hook.MotiveWait 说。
 func TestSessionFacingTextNamesTheSkipReasonsOnce(t *testing.T) {
 	contract, err := os.ReadFile("../../../../plugins/motive/prompts/execution-contract.md")
 	if err != nil {
@@ -57,7 +57,7 @@ func TestSessionFacingTextNamesTheSkipReasonsOnce(t *testing.T) {
 	}
 }
 
-// decode 解一个成功的工具结果.
+// decode 解一个成功的工具结果。
 func decode(t *testing.T, name, output string, isError bool, out any) {
 	t.Helper()
 	if isError {
@@ -68,7 +68,7 @@ func decode(t *testing.T, name, output string, isError bool, out any) {
 	}
 }
 
-// 工具输出里的图节点编号 (ocellus:<kind>:<id>) 叫 graph_node_id; node_id 留给扫描节点的整数编号, 输出里不再出现.
+// 工具输出里的图节点编号（ocellus:<kind>:<id>）叫 graph_node_id；node_id 留给扫描节点的整数编号，输出里不再出现。
 func graphNodeNamed(t *testing.T, name, output string) {
 	t.Helper()
 	if !strings.Contains(output, `"graph_node_id"`) || strings.Contains(output, `"node_id"`) {
@@ -76,7 +76,7 @@ func graphNodeNamed(t *testing.T, name, output string) {
 	}
 }
 
-// lastEntry 是一种实体在组织里最近的一条流水.
+// lastEntry 是一种实体在组织里最近的一条流水。
 func (h *harness) lastEntry(t *testing.T, org int64, kind journal.Kind, id int64) journal.Entry {
 	t.Helper()
 	got := h.entries(t, org, kind, id)
@@ -86,8 +86,8 @@ func (h *harness) lastEntry(t *testing.T, org int64, kind journal.Kind, id int64
 	return got[len(got)-1].Entry
 }
 
-// 会话工具经 Service 写入: 发起人是会话, 写工具等到本组织的 Motive 投递 (Motive 回答得慢也是) 再返回确定的 graph_node_id, 被闸门略过的引用
-// 写在结果里, 会话不能把漏洞推过 draft 之外, 读取限定在会话的组织.
+// 会话工具经 Service 写入：发起人是会话，写工具等到本组织的 Motive 投递（Motive 回答得慢也是）再返回确定的 graph_node_id，被闸门略过的引用
+// 写在结果里，会话不能把漏洞推过 draft 之外，读取限定在会话的组织。
 func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	h := newHarness(t, harnessOptions{deliver: true, motiveDelay: 150 * time.Millisecond})
 	ctx := context.Background()

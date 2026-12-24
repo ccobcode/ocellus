@@ -18,11 +18,11 @@ import * as React from "react";
 import { useT } from "@/i18n";
 import { type Finding, useFindingSummary, useFindingsList } from "@/ocellus/lib/client";
 
-/** 风险刻线最多展示的待处理条数; 汇总计数始终取全量. */
+/** 风险刻线最多展示的待处理条数；汇总计数始终取全量。 */
 const TICKS = 200;
 const LATEST = 5;
 
-/** 待处理风险概览带; organizationID 为 0 时汇总全部组织, 传入 organizationName 时标注所属组织. */
+/** 待处理风险概览带；organizationID 为 0 时汇总全部组织，传入 organizationName 时标注所属组织。 */
 export function RiskBand({
     organizationID = 0,
     organizationName,

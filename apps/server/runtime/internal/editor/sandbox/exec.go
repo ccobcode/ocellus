@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Cmd 描述直接执行的程序 (不经 shell); Dir 为空时使用工作空间默认目录.
+// Cmd 描述直接执行的程序（不经 shell）；Dir 为空时使用工作空间默认目录。
 type Cmd struct {
 	Args  []string
 	Dir   string
@@ -26,7 +26,7 @@ type Output struct {
 
 var ErrNoProgram = errors.New("program not found")
 
-// Exec 在执行环境内直接运行程序 (非零退出记入 ExitCode, 缺失程序返回 ErrNoProgram).
+// Exec 在执行环境内直接运行程序（非零退出记入 ExitCode，缺失程序返回 ErrNoProgram）。
 func (b *Box) Exec(ctx context.Context, c Cmd) (Output, error) {
 	if b == nil {
 		return Output{ExitCode: -1}, errors.New("the current workspace has no execution environment")
@@ -62,7 +62,7 @@ func (b *Box) Exec(ctx context.Context, c Cmd) (Output, error) {
 	return Host(ctx, Cmd{Args: c.Args, Dir: dir, Env: env, Stdin: c.Stdin})
 }
 
-// Host 在宿主机直接运行程序并继承当前进程环境.
+// Host 在宿主机直接运行程序并继承当前进程环境。
 func Host(ctx context.Context, c Cmd) (Output, error) {
 	if len(c.Args) == 0 {
 		return Output{ExitCode: -1}, errors.New("no program to run")
@@ -90,12 +90,12 @@ func Host(ctx context.Context, c Cmd) (Output, error) {
 	return out, err
 }
 
-// Workdir 返回默认工作目录在执行环境内的挂载路径.
+// Workdir 返回默认工作目录在执行环境内的挂载路径。
 func (b *Box) Workdir() string { return WorkspaceMountPath(b.cfg.Dir) }
 
 func (b *Box) Docker() bool { return b != nil && b.cfg.Mode == ModeDocker }
 
-// Helper 在 Docker 沙箱内经辅助程序 (cmd/ocellus-workspace) 处理请求; 首次调用或容器缺失时自动安装.
+// Helper 在 Docker 沙箱内经辅助程序（cmd/ocellus-workspace）处理请求；首次调用或容器缺失时自动安装。
 func (b *Box) Helper(ctx context.Context, in []byte) ([]byte, error) {
 	if !b.Docker() {
 		return nil, errors.New("the workspace helper runs only in a docker sandbox")
@@ -124,7 +124,7 @@ func (b *Box) helper(ctx context.Context, in []byte) (Output, error) {
 	return b.Exec(ctx, Cmd{Args: []string{helperPath}, Stdin: bytes.NewReader(in)})
 }
 
-// installHelper 向当前运行实例的容器写入辅助程序 (每次启动重写); 容器内辅助程序仅以容器自身权限运行 (文件 RPC 与网桥中继).
+// installHelper 向当前运行实例的容器写入辅助程序（每次启动重写）；容器内辅助程序仅以容器自身权限运行（文件 RPC 与网桥中继）。
 func (b *Box) installHelper(ctx context.Context) error {
 	run := b.run.Load()
 	if b.helperRun.Load() == run {

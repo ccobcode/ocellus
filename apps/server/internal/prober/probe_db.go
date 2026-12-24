@@ -27,7 +27,7 @@ import (
 
 const (
 	dbProbeTimeout = 25 * time.Second
-	// dbCloseTimeout 限定断开握手, 远端无响应时不阻塞探针收尾.
+	// dbCloseTimeout 限定断开握手，远端无响应时不阻塞探针收尾。
 	dbCloseTimeout = 5 * time.Second
 )
 
@@ -139,7 +139,7 @@ func probeMySQL(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask
 		Summary:    fmt.Sprintf("user=%s, version=%s, grants=%d", curUser, version, len(grants)),
 	})
 
-	// 表名与列名复用同一 LIKE 规则下推, 检视受预算上限约束并上报截断.
+	// 表名与列名复用同一 LIKE 规则下推，检视受预算上限约束并上报截断。
 	sbegan := time.Now()
 	srep := nodeapi.CollectorReport{Name: "schema"}
 	maxKeys := budgetOf(task)
@@ -378,7 +378,7 @@ func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.Prob
 	likes := ps.DBTableLikes()
 	tablesByKey := map[string]*rule.DBTableHit{}
 	var tableOrder []string
-	// likes 为空时不下推筛选 (同 MySQL), 列举受 maxKeys 约束.
+	// likes 为空时不下推筛选（同 MySQL），列举受 maxKeys 约束。
 	likeCond := func(col string, args []any) (string, []any) {
 		if len(likes) == 0 {
 			return "", args
@@ -568,7 +568,7 @@ func probeRedis(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask
 		Summary:    fmt.Sprintf("version=%s, acl=%v", firstNonEmpty(redisVersion, "unknown"), res.Identity["acl_whoami"]),
 	})
 
-	// 按规则 glob 执行 SCAN MATCH (仅采键名前缀, 禁止 GET 键值), 受预算上限约束.
+	// 按规则 glob 执行 SCAN MATCH（仅采键名前缀，禁止 GET 键值），受预算上限约束。
 	sbegan := time.Now()
 	srep := nodeapi.CollectorReport{Name: "schema", Status: "ok"}
 	maxKeys := budgetOf(task)
@@ -739,7 +739,7 @@ func probeMongoDB(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTa
 	dbs, derr := cli.ListDatabaseNames(pctx, bson.D{})
 	if derr != nil {
 		if isMongoAuthError(derr) && task.Resource.Username == "" && task.Resource.Password == "" {
-			// 未授权连接可读 buildInfo 但 listDatabases 被拒时判定为需鉴权 (无效资源).
+			// 未授权连接可读 buildInfo 但 listDatabases 被拒时判定为需鉴权（无效资源）。
 			return nodeapi.ProbeResult{
 				Valid:        false,
 				InvalidError: derr.Error(),

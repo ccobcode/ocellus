@@ -1,4 +1,4 @@
-// Markdown 的 frontmatter (frontmatter.ts): node --test 直接跑 (Node 去掉类型).
+// Markdown 的 frontmatter（frontmatter.ts）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simplePairs, splitFrontmatter } from "./frontmatter.ts";

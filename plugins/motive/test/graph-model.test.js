@@ -70,7 +70,7 @@ test("selectGraph: by default only trunk kinds and trunk edges with both ends vi
 });
 
 test("highlightByFlow: sources / both / uses each walk depth levels along the drawn direction; tests is library entry → hypothesis; basis materials count as sources", () => {
-    // t 产出 i, i 支持 g, i 检验 h (i → h), r 审查 g; 线 l → i 标作依据
+    // t 产出 i，i 支持 g，i 检验 h（i → h），r 审查 g；线 l → i 标作依据
     const links = [
         { id: "1", source: "t", target: "i", rel: "produces" },
         { id: "2", source: "i", target: "g", rel: "supports_goal" },
@@ -80,21 +80,21 @@ test("highlightByFlow: sources / both / uses each walk depth levels along the dr
     ];
     const keys = ["t", "i", "g", "h", "r", "l"];
     const lit = (dir, depth, root = "i") => highlightByFlow(keys, links, root, { dir, depth });
-    // 知识库的来源: 执行它的任务与它引用的日志; 用途: 它支持的目标与它检验的假设
+    // 知识库的来源：执行它的任务与它引用的日志；用途：它支持的目标与它检验的假设
     assert.deepEqual([...lit("up", "1").up].sort(), ["l", "t"]);
     assert.deepEqual([...lit("up", "1").links].sort(), ["1", "5"]);
     assert.deepEqual([...lit("down", "1").down].sort(), ["g", "h"]);
     assert.deepEqual([...lit("down", "1").links].sort(), ["2", "3"]);
     assert.deepEqual([...lit("both", "1").nodes].sort(), ["g", "h", "i", "l", "t"]);
-    // 目标的来源: 一层是支持它的知识库与审查, 全部层再到执行知识库的任务与知识库引用的日志
+    // 目标的来源：一层是支持它的知识库与审查，全部层再到执行知识库的任务与知识库引用的日志
     assert.deepEqual([...lit("up", "1", "g").up].sort(), ["i", "r"]);
     assert.deepEqual([...lit("up", "all", "g").up].sort(), ["i", "l", "r", "t"]);
-    // 两边不混着走: 目标没有用途, 从目标往下什么都不点亮
+    // 两边不混着走：目标没有用途，从目标往下什么都不点亮
     assert.equal(lit("down", "all", "g").down.size, 0);
-    // 两层: 从任务往下到知识库, 再到知识库的用途
+    // 两层：从任务往下到知识库，再到知识库的用途
     assert.deepEqual([...lit("down", "2", "t").down].sort(), ["g", "h", "i"]);
     assert.equal(highlightByFlow(keys, links, "missing").nodes.size, 0);
-    // 任务调查的假设在它的下游: 任务 → 假设
+    // 任务调查的假设在它的下游：任务 → 假设
     const more = [...links, { id: "6", source: "t", target: "h", rel: "targets" }];
     assert.deepEqual([...highlightByFlow(keys, more, "t", { dir: "down", depth: "1" }).down].sort(), ["h", "i"]);
     assert.deepEqual([...highlightByFlow(keys, more, "h", { dir: "up", depth: "1" }).up].sort(), ["i", "t"]);
@@ -181,12 +181,12 @@ test("graphChanges / mergeChanges / changeText: nodes and status changes that ap
     const labels = { library: "知识库", log: "日志", hypothesis: "假设" };
     assert.equal(
         changeText(pill, (kind) => labels[kind]),
-        "新增4个 · 知识库2, 假设1, 日志1; 2处状态变化",
+        "新增 4 个 · 知识库 2、假设 1、日志 1；2 处状态变化",
     );
     assert.equal(mergeChanges(pill, { added: [], changed: 0 }), pill, "没有变化时原样返回");
     assert.equal(
         changeText({ counts: new Map(), changed: 3 }, () => ""),
-        "3处状态变化",
+        "3 处状态变化",
     );
 });
 

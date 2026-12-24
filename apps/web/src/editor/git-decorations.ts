@@ -18,7 +18,7 @@ function decorate(status: string, conflict: boolean): GitDecoration {
 
 const NO_REPOS: GitRepo[] = [];
 
-/** 汇总工作空间内各 Git 仓库状态, 返回按绝对路径索引的文件/目录装饰与忽略判断. */
+/** 汇总工作空间内各 Git 仓库状态，返回按绝对路径索引的文件/目录装饰与忽略判断。 */
 export function useGitDecorations(workspaceID: number, enabled: boolean) {
     const repos = useGitRepos(enabled ? workspaceID : 0).data ?? NO_REPOS;
     const statuses = useFetchMany<GitStatus>(repos.map((r) => gitStatusURL(workspaceID, r.root)));

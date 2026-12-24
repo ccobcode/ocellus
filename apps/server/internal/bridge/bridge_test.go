@@ -313,8 +313,8 @@ func TestPooledChainUses(t *testing.T) {
 	}
 }
 
-// TestCloseOrganizationPoolClosesItsChainsAndThoseOfGoneResources: 组织删除之后关掉它的链, 与跳板资源已不存在的链 (借用它的资源作跳的
-// 全局网桥); 资源都在的别的链留着.
+// TestCloseOrganizationPoolClosesItsChainsAndThoseOfGoneResources：组织删除之后关掉它的链，与跳板资源已不存在的链（借用它的资源作跳的
+// 全局网桥）；资源都在的别的链留着。
 func TestCloseOrganizationPoolClosesItsChainsAndThoseOfGoneResources(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	svc := h.svc

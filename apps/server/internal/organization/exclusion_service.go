@@ -18,7 +18,7 @@ import (
 
 const maxImportLines = 500
 
-// OptionalTime 表示 JSON 补丁中的可空时间: 未传则 Set=false, 传 null 则 Set=true 且 Time=nil.
+// OptionalTime 表示 JSON 补丁中的可空时间：未传则 Set=false，传 null 则 Set=true 且 Time=nil。
 type OptionalTime struct {
 	Set  bool
 	Time *time.Time
@@ -39,7 +39,7 @@ func (o *OptionalTime) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// ExclusionPatch 为排除规则补丁 (未传字段保留; 作用域不可变更; kind/pattern 仅传其一时与现值合并规整).
+// ExclusionPatch 为排除规则补丁（未传字段保留；作用域不可变更；kind/pattern 仅传其一时与现值合并规整）。
 type ExclusionPatch struct {
 	Kind      *string      `json:"kind,omitempty"`
 	Pattern   *string      `json:"pattern,omitempty"`
@@ -50,7 +50,7 @@ type ExclusionPatch struct {
 	ExpiresAt OptionalTime `json:"expires_at"`
 }
 
-// ExclusionImport 是一次排除规则导入: 每行 "pattern" 或 "pattern # reason", 空行与 # 开头的注释行忽略; 没写原因的行用 Reason.
+// ExclusionImport 是一次排除规则导入：每行 "pattern" 或 "pattern # reason"，空行与 # 开头的注释行忽略；没写原因的行用 Reason。
 type ExclusionImport struct {
 	OrganizationID int64
 	Lines          string
@@ -68,7 +68,7 @@ func duplicateExclusion(kind, pattern string) error {
 	return ConflictError{Msg: fmt.Sprintf("exclusion %s (%s) already exists", pattern, kind), Key: "exclusion.duplicate"}
 }
 
-// lockScope 校验作用域并加 FOR KEY SHARE 锁, 防止事务期间组织被并发删除 (orgID=0 为全局模板).
+// lockScope 校验作用域并加 FOR KEY SHARE 锁，防止事务期间组织被并发删除（orgID=0 为全局模板）。
 func lockScope(ctx context.Context, tx *journal.Tx, orgID int64) error {
 	if orgID < 0 {
 		return invalidf("organization_id cannot be negative")
@@ -133,7 +133,7 @@ func utcPtr(t *time.Time) *time.Time {
 	return &u
 }
 
-// UpsertExclusion 按 (作用域, 类型, 模式) 合并排除规则: 同作用域已存在同类同模式规则时返回既有行与 created=false, 否则新建.
+// UpsertExclusion 按（作用域，类型，模式）合并排除规则：同作用域已存在同类同模式规则时返回既有行与 created=false，否则新建。
 func (s *Service) UpsertExclusion(ctx context.Context, by journal.Actor, in ExclusionInput) (Exclusion, bool, error) {
 	kind, pattern, err := rule.NormalizeExclusion(in.Kind, in.Pattern)
 	if err != nil {
@@ -174,7 +174,7 @@ func (s *Service) UpsertExclusion(ctx context.Context, by journal.Actor, in Excl
 	return e, created, nil
 }
 
-// UpdateExclusion 按补丁更新规则 (无实质变更不写库不记流水; 同作用域模式冲突返回 409).
+// UpdateExclusion 按补丁更新规则（无实质变更不写库不记流水；同作用域模式冲突返回 409）。
 func (s *Service) UpdateExclusion(ctx context.Context, by journal.Actor, id int64, p ExclusionPatch) (Exclusion, error) {
 	var out Exclusion
 	changed := false
@@ -292,7 +292,7 @@ func (s *Service) DeleteExclusion(ctx context.Context, by journal.Actor, id int6
 	return e, nil
 }
 
-// ImportExclusions 同事务批量导入规则 (上限 500 行): 无效行逐项记录 Error 不中断, 既有规则返回 Created=false.
+// ImportExclusions 同事务批量导入规则（上限 500 行）：无效行逐项记录 Error 不中断，既有规则返回 Created=false。
 func (s *Service) ImportExclusions(ctx context.Context, by journal.Actor, in ExclusionImport) ([]ExclusionBatchItem, error) {
 	cat, err := normalizeCategory(in.Category)
 	if err != nil {
@@ -364,7 +364,7 @@ func (s *Service) ImportExclusions(ctx context.Context, by journal.Actor, in Exc
 	return items, nil
 }
 
-// CloneGlobalExclusions 将全局模板缺失的规则补齐到指定组织 (既有规则保持组织副本不变).
+// CloneGlobalExclusions 将全局模板缺失的规则补齐到指定组织（既有规则保持组织副本不变）。
 func (s *Service) CloneGlobalExclusions(ctx context.Context, by journal.Actor, orgID int64) (int64, error) {
 	if orgID <= 0 {
 		return 0, invalidf("organization_id must be positive")
@@ -423,17 +423,17 @@ func (s *Service) TestExclusion(ctx context.Context, orgID int64, target string)
 	return s.store.TestExclusion(ctx, orgID, target)
 }
 
-// MatchExclusion 校验目标是否命中指定作用域当前生效且拦截 action 的排除规则 (读缓存).
+// MatchExclusion 校验目标是否命中指定作用域当前生效且拦截 action 的排除规则（读缓存）。
 func (s *Service) MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error) {
 	return s.store.MatchExclusion(ctx, orgID, action, target)
 }
 
-// MatchExclusionTx 同 MatchExclusion, 缓存未命中时在调用方事务内读库.
+// MatchExclusionTx 同 MatchExclusion，缓存未命中时在调用方事务内读库。
 func (s *Service) MatchExclusionTx(ctx context.Context, tx *journal.Tx, orgID int64, action, target string) (*rule.Exclusion, error) {
 	return s.store.matchExclusion(ctx, tx, orgID, action, target)
 }
 
-// ActiveExclusions 返回指定作用域全部启用规则 (含已过期项, 读缓存).
+// ActiveExclusions 返回指定作用域全部启用规则（含已过期项，读缓存）。
 func (s *Service) ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclusion, error) {
 	return s.store.ActiveExclusions(ctx, orgID)
 }

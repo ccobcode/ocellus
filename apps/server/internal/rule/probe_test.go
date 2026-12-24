@@ -96,7 +96,7 @@ spring:
 	if _, ok := ps.MatchDBTable("information_schema", "user_privileges", 10, nil); ok {
 		t.Fatal("system schema information_schema must be ignored")
 	}
-	// 列名匹配: 表名无辜但列名有料
+	// 列名匹配：表名无辜但列名有料
 	if hit, ok := ps.MatchDBTable("app", "t_ord", 5, []string{"id", "id_card_no"}); !ok || len(hit.MatchedColumns) == 0 {
 		t.Fatalf("expected id_card_no column to match, got %+v (%v)", hit, ok)
 	}

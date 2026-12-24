@@ -59,7 +59,7 @@ export default function SkillsPage() {
     const current = list.find((s) => s.name === selected) ?? shown[0] ?? null;
     const paged = useLocalList(shown, `${filter}:${q}`);
     const { pageSize, setPage } = paged;
-    // 深链 (?name=) 或新建项跨页时对齐页码
+    // 深链（?name=）或新建项跨页时对齐页码
     // biome-ignore lint/correctness/useExhaustiveDependencies: 只在选中项或数据变化时对齐
     React.useEffect(() => {
         const i = shown.findIndex((s) => s.name === selected);
@@ -259,7 +259,7 @@ function SkillDetail({
         file.reload();
         if (path === SKILL_MD) onChanged();
     };
-    // 仅外部 Skill 可编辑; 无改动时也拦截保存快捷键
+    // 仅外部 Skill 可编辑；无改动时也拦截保存快捷键
     useShortcut("save", () => (isExternal(s) ? void save() : false));
 
     const roles = s.error

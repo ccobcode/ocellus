@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// usageModel 同 fakeModel, 回复带用量.
+// usageModel 同 fakeModel，回复带用量。
 type usageModel struct{ fakeModel }
 
 func (usageModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event) error) (loop.Reply, error) {
@@ -23,8 +23,8 @@ func (usageModel) Stream(_ context.Context, req loop.Request, _ func(loop.Event)
 	return loop.Reply{Stop: "end", Parts: []loop.Part{{Type: "text", Text: "ok"}}, Usage: loop.Usage{Input: 1200, CacheRead: 800, Output: 30}}, nil
 }
 
-// Scope 只读: 开关名下的会话 (快照: 标签, 角色, 状态, 轮次, 结束原因; 删了的是 deleted), 按 id 读会话的历史 ——
-// 与直接问 Harness 读到的一致; 只读得到开关所在工作空间的会话.
+// Scope 只读：开关名下的会话（快照：标签，角色，状态，轮次，结束原因；删了的是 deleted），按 id 读会话的历史 ——
+// 与直接问 Harness 读到的一致；只读得到开关所在工作空间的会话。
 func TestScopeReadsTheSwitchsSessionsAndTheirHistory(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	type read struct {

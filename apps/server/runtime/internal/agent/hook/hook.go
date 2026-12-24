@@ -1,5 +1,5 @@
-// Package hook 定义沿用 Claude Code 语义的 hook 契约与多处理器结果合并规则.
-// 同一事件上匹配的 Go 处理器以同一份原始输入并行调用, 输出按注册顺序合并.
+// Package hook 定义沿用 Claude Code 语义的 hook 契约与多处理器结果合并规则。
+// 同一事件上匹配的 Go 处理器以同一份原始输入并行调用，输出按注册顺序合并。
 package hook
 
 import (
@@ -28,7 +28,7 @@ const (
 	PostCompact        Event = "PostCompact"
 )
 
-// Events 列出支持挂接 hook 处理器的全部事件类型.
+// Events 列出支持挂接 hook 处理器的全部事件类型。
 var Events = []Event{
 	SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PostToolBatch,
 	SubagentStart, SubagentStop, Stop, StopFailure,
@@ -37,7 +37,7 @@ var Events = []Event{
 
 func (e Event) Valid() bool { return slices.Contains(Events, e) }
 
-// BackgroundTask 表示 Stop / SubagentStop 时尚未结束的直接子会话 ("subagent") 或后台 shell ("shell").
+// BackgroundTask 表示 Stop / SubagentStop 时尚未结束的直接子会话（"subagent"）或后台 shell（"shell"）。
 type BackgroundTask struct {
 	ID          string `json:"id"`
 	Type        string `json:"type"`
@@ -47,8 +47,8 @@ type BackgroundTask struct {
 	AgentType   string `json:"agent_type,omitempty"`
 }
 
-// Input 为 hook 载荷, 仅填充与 HookEventName 相关的字段.
-// SubagentStart / SubagentStop 在父会话触发 (SessionID 为父会话, AgentID 与 AgentType 为子会话); 其余事件均为所在会话自身.
+// Input 为 hook 载荷，仅填充与 HookEventName 相关的字段。
+// SubagentStart / SubagentStop 在父会话触发（SessionID 为父会话，AgentID 与 AgentType 为子会话）；其余事件均为所在会话自身。
 type Input struct {
 	SessionID     int64  `json:"session_id"`
 	Cwd           string `json:"cwd,omitempty"`
@@ -64,24 +64,24 @@ type Input struct {
 	ToolInput    json.RawMessage `json:"tool_input,omitempty"`
 	ToolUseID    string          `json:"tool_use_id,omitempty"`
 	ToolResponse string          `json:"tool_response,omitempty"`
-	// Error 在 PostToolUseFailure 中为失败文本, 在 StopFailure 中为错误类型常量.
+	// Error 在 PostToolUseFailure 中为失败文本，在 StopFailure 中为错误类型常量。
 	Error        string      `json:"error,omitempty"`
 	ErrorDetails string      `json:"error_details,omitempty"`
 	ToolCalls    []BatchCall `json:"tool_calls,omitempty"`
 
-	// BackgroundTasks 仅包含直接子会话与后台 shell, 为空不代表整个子树均已停止.
+	// BackgroundTasks 仅包含直接子会话与后台 shell，为空不代表整个子树均已停止。
 	BackgroundTasks []BackgroundTask `json:"background_tasks,omitempty"`
-	// StopHookActive 标记本次 Stop / SubagentStop 是否紧接在前次被阻止之后触发.
+	// StopHookActive 标记本次 Stop / SubagentStop 是否紧接在前次被阻止之后触发。
 	StopHookActive *bool `json:"stop_hook_active,omitempty"`
 
-	// SessionStart 取值 "startup"; PreCompact / PostCompact 取值 "auto" 或 "manual".
+	// SessionStart 取值 "startup"；PreCompact / PostCompact 取值 "auto" 或 "manual"。
 	Source             string `json:"source,omitempty"`
 	Trigger            string `json:"trigger,omitempty"`
 	CustomInstructions string `json:"custom_instructions,omitempty"`
 	CompactSummary     string `json:"compact_summary,omitempty"`
 }
 
-// StopFailure 错误类型常量.
+// StopFailure 错误类型常量。
 const (
 	ErrorAuthentication  = "authentication_failed"
 	ErrorBilling         = "billing_error"
@@ -103,12 +103,12 @@ type Permission string
 
 const Deny Permission = "deny"
 
-// Output 为 hook 决策输出, 与 Claude Code JSON 输出结构一致.
+// Output 为 hook 决策输出，与 Claude Code JSON 输出结构一致。
 type Output struct {
-	// Continue 为 false 时以 hook_stop 终止当前轮 (仅限轮内工具事件).
+	// Continue 为 false 时以 hook_stop 终止当前轮（仅限轮内工具事件）。
 	Continue   *bool  `json:"continue,omitempty"`
 	StopReason string `json:"stopReason,omitempty"`
-	// Decision 为 "block" 时阻止对应动作 (仅限 UserPromptSubmit, Stop, SubagentStop, PreCompact).
+	// Decision 为 "block" 时阻止对应动作（仅限 UserPromptSubmit，Stop、SubagentStop、PreCompact）。
 	Decision string `json:"decision,omitempty"`
 	Reason   string `json:"reason,omitempty"`
 
@@ -121,7 +121,7 @@ type Specific struct {
 	PermissionDecisionReason string          `json:"permissionDecisionReason,omitempty"`
 	UpdatedInput             json.RawMessage `json:"updatedInput,omitempty"`
 	UpdatedToolOutput        *string         `json:"updatedToolOutput,omitempty"`
-	// AdditionalContext 追加给模型的上下文; 在 Stop / SubagentStop 上会带着反馈继续本轮.
+	// AdditionalContext 追加给模型的上下文；在 Stop / SubagentStop 上会带着反馈继续本轮。
 	AdditionalContext string `json:"additionalContext,omitempty"`
 }
 
@@ -144,10 +144,10 @@ func (e Event) allowed() allowed {
 	case PreCompact:
 		return allowed{block: true}
 	}
-	return allowed{} // StopFailure, PostCompact 仅通知
+	return allowed{} // StopFailure，PostCompact 仅通知
 }
 
-// Sanitize 过滤掉当前事件不允许的决策字段, 并在 dropped 中列出被丢弃项.
+// Sanitize 过滤掉当前事件不允许的决策字段，并在 dropped 中列出被丢弃项。
 func (e Event) Sanitize(out Output) (clean Output, dropped []string) {
 	a := e.allowed()
 	switch {
@@ -201,7 +201,7 @@ func (o Output) Blocked() bool { return o.Decision == "block" }
 
 func (o Output) Stopped() bool { return o.Continue != nil && !*o.Continue }
 
-// Merge 按注册顺序合并已过滤的处理器输出: 任一阻止/拒绝/停止即生效, 理由与 additionalContext 顺序拼接, updatedInput 与 updatedToolOutput 后写覆盖.
+// Merge 按注册顺序合并已过滤的处理器输出：任一阻止/拒绝/停止即生效，理由与 additionalContext 顺序拼接，updatedInput 与 updatedToolOutput 后写覆盖。
 func Merge(e Event, outs []Output) Output {
 	var acc Output
 	var sp Specific
@@ -243,17 +243,17 @@ func Merge(e Event, outs []Output) Output {
 	return acc
 }
 
-// Handler 执行单个 hook; 错误, panic 与超时均按放行处理.
+// Handler 执行单个 hook；错误、panic 与超时均按放行处理。
 type Handler func(ctx context.Context, in Input) (Output, error)
 
 type Hook struct {
 	Name  string
 	Event Event
-	// Matcher 为空或 "*" 匹配全部; 仅含字母/数字/_/| 时按精确名列表匹配, 其余作为非锚定正则编译.
+	// Matcher 为空或 "*" 匹配全部；仅含字母/数字/_/| 时按精确名列表匹配，其余作为非锚定正则编译。
 	Matcher string
-	// Timeout 为 0 使用 harness 默认值, 受全局上限约束; 超时按放行处理.
+	// Timeout 为 0 使用 harness 默认值，受全局上限约束；超时按放行处理。
 	Timeout time.Duration
-	// Applies 可选过滤目标会话, 为 nil 时匹配全部会话.
+	// Applies 可选过滤目标会话，为 nil 时匹配全部会话。
 	Applies func(ctx context.Context, in Input) bool
 	Handle  Handler
 
@@ -280,7 +280,7 @@ func (h *Hook) Compile() error {
 	return nil
 }
 
-// MatchTarget 返回各事件对应的匹配目标字段 (工具名, 子会话 Role, source, trigger 或错误类型).
+// MatchTarget 返回各事件对应的匹配目标字段（工具名，子会话 Role、source、trigger 或错误类型）。
 func MatchTarget(in Input) string {
 	switch in.HookEventName {
 	case PreToolUse, PostToolUse, PostToolUseFailure:
@@ -305,7 +305,7 @@ func (e Event) UsesMatcher() bool {
 	return true
 }
 
-// Matches 报告 hook 是否匹配输入; 不支持匹配器的事件忽略 Matcher.
+// Matches 报告 hook 是否匹配输入；不支持匹配器的事件忽略 Matcher。
 func (h *Hook) Matches(in Input) bool {
 	if h.Event != in.HookEventName {
 		return false

@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/survey"
 )
 
-// testLog 把节点的日志写进测试输出.
+// testLog 把节点的日志写进测试输出。
 type testLog struct{ t *testing.T }
 
 func (w testLog) Write(p []byte) (int, error) {
@@ -26,7 +26,7 @@ func (w testLog) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// listenPort 在 127.0.0.1 上开一个端口, 返回监听与端口号.
+// listenPort 在 127.0.0.1 上开一个端口，返回监听与端口号。
 func listenPort(t *testing.T) (net.Listener, int) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -36,9 +36,9 @@ func listenPort(t *testing.T) (net.Listener, int) {
 	return ln, ln.Addr().(*net.TCPAddr).Port
 }
 
-// TestRealNodeSurveysLocalServices 以真实的节点执行端 (internal/node) 经 HTTP 测绘本机:
-// 启动心跳同步指纹规则库, 领取 localhost 域名任务完成解析与按名访问打标, 中心记录 127.0.0.1 派生溯源并自动创建 IP 测绘作业,
-// 节点继续执行 127.0.0.1 扫描识别 FTP Banner 与 HTTP 端点并完成指纹打标.
+// TestRealNodeSurveysLocalServices 以真实的节点执行端（internal/node）经 HTTP 测绘本机：
+// 启动心跳同步指纹规则库，领取 localhost 域名任务完成解析与按名访问打标，中心记录 127.0.0.1 派生溯源并自动创建 IP 测绘作业，
+// 节点继续执行 127.0.0.1 扫描识别 FTP Banner 与 HTTP 端点并完成指纹打标。
 func TestRealNodeSurveysLocalServices(t *testing.T) {
 	e := newE2E(t)
 	clearNodeQueue(t, e)
@@ -94,7 +94,7 @@ func TestRealNodeSurveysLocalServices(t *testing.T) {
 	t.Cleanup(center.Close)
 	org := e.org(t, "RealNode")
 	// The node runs on this machine: its loopback is the local plane of the host standing for the machine, and the node is bound to it.
-	// 198.18/15 (基准测试段): 别的测绘测试的主机不在这一段 (UnixNano 在 macOS 上是微秒精度, 取模时先去掉末三位)
+	// 198.18/15（基准测试段）：别的测绘测试的主机不在这一段（UnixNano 在 macOS 上是微秒精度，取模时先去掉末三位）
 	us := time.Now().UnixNano() / 1000
 	machine := e.member(t, org.ID, 0, fmt.Sprintf("198.18.%d.%d", us%250, 1+us/250%250))
 	plane, err := e.svc.Assets.EnsureLocalPlane(ctx, admin, org.ID, machine.ID)

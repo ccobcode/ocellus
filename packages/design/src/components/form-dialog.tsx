@@ -14,7 +14,7 @@ import {
 import { type DialogResult, useDialogAction } from "../use-dialog-action.js";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.js";
 
-/** 表单分页配置; 各页通过 forceMount 叠放同一网格以固定弹窗高度. */
+/** 表单分页配置；各页通过 forceMount 叠放同一网格以固定弹窗高度。 */
 export interface FormDialogTabs {
     value: string;
     onChange: (value: string) => void;
@@ -47,7 +47,7 @@ export function FormDialog({
     tabs?: FormDialogTabs;
     bodyClassName?: string;
     onSubmit: () => Promise<DialogResult>;
-    /** 无 tabs 时的表单正文. */
+    /** 无 tabs 时的表单正文。 */
     children?: React.ReactNode;
 }) {
     const t = useDesignT();

@@ -5,7 +5,7 @@ import { locale } from "./i18n";
 import { KIND_SHAPE, lookOf } from "./look";
 import { PAUSED } from "./workbench-model";
 
-/** 统一使用描线图标的节点种类 (黑板, Graph 列表/搜索/图例, 发现, 主机, 资产, 节点详情与 @ 引用共用). */
+/** 统一使用描线图标的节点种类（黑板，Graph 列表/搜索/图例，发现，主机，资产，节点详情与 @ 引用共用）。 */
 export const KIND_ICON = {
     goal: Target,
     library: BookOpen,
@@ -17,7 +17,7 @@ export const KIND_ICON = {
     asset: Globe,
 };
 
-// ---------- 几何形状与状态色: 颜色给状态, 几何形状另以实心表示已有结论 ----------
+// ---------- 几何形状与状态色：颜色给状态，几何形状另以实心表示已有结论 ----------
 const SHAPE_PATH = {
     circle: <circle cx="8" cy="8" r="5.6" />,
     triangle: <path d="M8 2 14.4 13.4H1.6Z" />,
@@ -44,7 +44,7 @@ const TONE_LABEL_TEXT = {
 };
 export const toneText = (node) => TONE_LABEL_TEXT[lookOf(node).tone];
 
-/** 节点图标或几何形状标记 (sm 11px, 默认 14px, lg 16px), 按状态着色. */
+/** 节点图标或几何形状标记（sm 11px，默认 14px，lg 16px），按状态着色。 */
 export function Shape({ node, kind = node?.kind, state = node?.state, size, className }) {
     const look = lookOf({ ...node, kind, state });
     const box = size === "sm" ? "size-[11px]" : size === "lg" ? "size-4" : "size-3.5";
@@ -85,7 +85,7 @@ export function nodeStatus(node) {
     return statusText(node.state, locale());
 }
 
-/** 节点状态色调对应的设计系统状态 (同色调与状态图形). */
+/** 节点状态色调对应的设计系统状态（同色调与状态图形）。 */
 const TONE_STATUS = {
     ink: "idle",
     muted: "idle",
@@ -95,7 +95,7 @@ const TONE_STATUS = {
     success: "done",
 };
 
-/** 表格状态列: 与 Ocellus 一致用状态标签块 (色调同节点形状). */
+/** 表格状态列：与 Ocellus 一致用状态标签块（色调同节点形状）。 */
 export function StatusCell({ node }) {
     const text = nodeStatus(node);
     return (

@@ -28,9 +28,9 @@ import (
 	"github.com/openai/openai-go/v3"
 )
 
-// 模型请求的期限与重试. 一个挂住的假服务端 (不返回, 或流到一半停住) 要在配置的期限内报错, 不拖到本轮的运行超时.
+// 模型请求的期限与重试。一个挂住的假服务端（不返回，或流到一半停住）要在配置的期限内报错，不拖到本轮的运行超时。
 
-// fastRetry 把重试退避缩短 (测试用).
+// fastRetry 把重试退避缩短（测试用）。
 func fastRetry(t *testing.T) {
 	t.Helper()
 	old := retryPolicy
@@ -40,7 +40,7 @@ func fastRetry(t *testing.T) {
 
 var formats = []string{"anthropic", "openai"}
 
-// firstFrame 是一个标准流的开头 (还没有任何文本).
+// firstFrame 是一个标准流的开头（还没有任何文本）。
 func firstFrame(format string) string {
 	if format == "openai" {
 		return `data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"role":"assistant"}}]}` + "\n\n"
@@ -48,7 +48,7 @@ func firstFrame(format string) string {
 	return "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"m1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"m\",\"content\":[],\"stop_reason\":null,\"usage\":{\"input_tokens\":1,\"output_tokens\":1}}}\n\n"
 }
 
-// textFrames 是带一段文本并正常结束的流的其余部分.
+// textFrames 是带一段文本并正常结束的流的其余部分。
 func textFrames(format string) string {
 	if format == "openai" {
 		return `data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"content":"hi"}}]}` + "\n\n" +
@@ -62,7 +62,7 @@ func textFrames(format string) string {
 		"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
 }
 
-// textPrefix 是 textFrames 截到第一段文本为止的部分: 发完它, 调用方已经收到了文本.
+// textPrefix 是 textFrames 截到第一段文本为止的部分：发完它，调用方已经收到了文本。
 func textPrefix(format string) string {
 	frames := textFrames(format)
 	if format == "openai" {
@@ -71,7 +71,7 @@ func textPrefix(format string) string {
 	return frames[:strings.Index(frames, "event: content_block_stop")]
 }
 
-// hangingServer 收到请求后一直不返回, 直到客户端断开或测试结束; hits 是收到的请求数.
+// hangingServer 收到请求后一直不返回，直到客户端断开或测试结束；hits 是收到的请求数。
 func hangingServer(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	t.Helper()
 	hits := new(atomic.Int32)
@@ -88,8 +88,8 @@ func hangingServer(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	return srv, hits
 }
 
-// startHTTP2 以 TLS 启动 srv 并开 HTTP/2, 让 http.DefaultTransport (适配器的传输) 信任它的证书, 走 HTTP/2; 测试结束时关掉 srv, 还原传输.
-// 要在 provider 之前调用: 适配器构造时取 http.DefaultTransport.
+// startHTTP2 以 TLS 启动 srv 并开 HTTP/2，让 http.DefaultTransport（适配器的传输）信任它的证书，走 HTTP/2；测试结束时关掉 srv，还原传输。
+// 要在 provider 之前调用：适配器构造时取 http.DefaultTransport。
 func startHTTP2(t *testing.T, srv *httptest.Server) {
 	t.Helper()
 	srv.EnableHTTP2 = true
@@ -120,7 +120,7 @@ func stream(p loop.Provider, ctx context.Context, got *[]string) (loop.Reply, er
 	})
 }
 
-// 服务端收到请求之后一直不返回: 空闲超时到了就报错 (可重试, 用尽后带着已重试的次数), 远早于调用方的 ctx 期限 (本轮的运行超时).
+// 服务端收到请求之后一直不返回：空闲超时到了就报错（可重试，用尽后带着已重试的次数），远早于调用方的 ctx 期限（本轮的运行超时）。
 func TestAHungServerFailsWithinTheIdleTimeoutAndIsRetriedAFixedNumberOfTimes(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -143,7 +143,7 @@ func TestAHungServerFailsWithinTheIdleTimeoutAndIsRetriedAFixedNumberOfTimes(t *
 	}
 }
 
-// 流到一半停住: 无论是否交出过内容, 空闲超时都按配置重试, 用尽后报错.
+// 流到一半停住：无论是否交出过内容，空闲超时都按配置重试，用尽后报错。
 func TestAStalledStreamRetriesEvenAfterContentWasDelivered(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -156,7 +156,7 @@ func TestAStalledStreamRetriesEvenAfterContentWasDelivered(t *testing.T) {
 					w.Header().Set("Content-Type", "text/event-stream")
 					_, _ = io.WriteString(w, firstFrame(format))
 					if delivered {
-						_, _ = io.WriteString(w, textPrefix(format)) // 只发到第一段文本为止, 之后停住
+						_, _ = io.WriteString(w, textPrefix(format)) // 只发到第一段文本为止，之后停住
 					}
 					w.(http.Flusher).Flush()
 					select {
@@ -189,7 +189,7 @@ func TestAStalledStreamRetriesEvenAfterContentWasDelivered(t *testing.T) {
 	}
 }
 
-// 超时后第二次成功: 重试事件沿用现有预算, 最终回复只包含成功尝试的内容.
+// 超时后第二次成功：重试事件沿用现有预算，最终回复只包含成功尝试的内容。
 func TestATimedOutStreamCanRecoverAfterDeliveringText(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -226,7 +226,7 @@ func TestATimedOutStreamCanRecoverAfterDeliveringText(t *testing.T) {
 	}
 }
 
-// toolArgsPrefix 是一个工具调用开了头, 参数只流出一段就停住的流 (接在 firstFrame 之后).
+// toolArgsPrefix 是一个工具调用开了头，参数只流出一段就停住的流（接在 firstFrame 之后）。
 func toolArgsPrefix(format string) string {
 	if format == "openai" {
 		return `data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"t1","type":"function","function":{"name":"Write","arguments":"{\"path\""}}]}}]}` + "\n\n"
@@ -235,8 +235,8 @@ func toolArgsPrefix(format string) string {
 		"event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"path\\\"\"}}\n\n"
 }
 
-// 工具调用的参数流到一半停住: 参数增量带着工具名交给调用方 (显示进度用), 但不算交出了内容, 照常重试; 每次等着重试时交给调用方一个 retry 事件
-// (第几次, 至多几次, 何时再试, 刚才失败的原因).
+// 工具调用的参数流到一半停住：参数增量带着工具名交给调用方（显示进度用），但不算交出了内容，照常重试；每次等着重试时交给调用方一个 retry 事件
+// （第几次，至多几次，何时再试，刚才失败的原因）。
 func TestAStreamStalledInToolArgumentsIsStillRetried(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -283,7 +283,7 @@ func TestAStreamStalledInToolArgumentsIsStillRetried(t *testing.T) {
 	}
 }
 
-// 暂时性的失败 (500, 429) 重试到成功; 参数错误 (400) 不重试.
+// 暂时性的失败（500、429）重试到成功；参数错误（400）不重试。
 func TestTransientFailuresAreRetriedButClientErrorsAreNot(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -321,7 +321,7 @@ func TestTransientFailuresAreRetriedButClientErrorsAreNot(t *testing.T) {
 	}
 }
 
-// 同两家 SDK: 409 重试; 错误响应带的 x-should-retry 优先于状态码 (false 让 500 不再重试, true 让 400 重试).
+// 同两家 SDK: 409 重试；错误响应带的 x-should-retry 优先于状态码（false 让 500 不再重试，true 让 400 重试）。
 func TestConflictsAreRetriedAndXShouldRetryWins(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -354,7 +354,7 @@ func TestConflictsAreRetriedAndXShouldRetryWins(t *testing.T) {
 	}
 }
 
-// 归因: 每种错误类型一个归因, timeout_error 归因为 timeout; 类型认不得时看状态码.
+// 归因：每种错误类型一个归因，timeout_error 归因为 timeout；类型认不得时看状态码。
 func TestClassifyCauses(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -377,7 +377,7 @@ func TestClassifyCauses(t *testing.T) {
 	}
 }
 
-// 请求超出上下文窗口: Anthropic 说 "prompt is too long" 的 400 归为 context_window, 不重试 (loop 据此压缩之后接着跑).
+// 请求超出上下文窗口：Anthropic 说 "prompt is too long" 的 400 归为 context_window，不重试（loop 据此压缩之后接着跑）。
 func TestAPromptTooLongIsAContextWindowFailure(t *testing.T) {
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -394,7 +394,7 @@ func TestAPromptTooLongIsAContextWindowFailure(t *testing.T) {
 	}
 }
 
-// 中转站以 403 报余额不足且不带 billing 类型: 归为 billing (冷却几分钟), 不当作密钥失效 (冷却一天).
+// 中转站以 403 报余额不足且不带 billing 类型：归为 billing（冷却几分钟），不当作密钥失效（冷却一天）。
 func TestABalanceErrorBehindA403IsABillingFailure(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -409,7 +409,7 @@ func TestABalanceErrorBehindA403IsABillingFailure(t *testing.T) {
 	}
 }
 
-// 单次调用的总期限: 即使已交出内容且持续有心跳, 超时也按配置重试, 用尽后报错.
+// 单次调用的总期限：即使已交出内容且持续有心跳，超时也按配置重试，用尽后报错。
 func TestTheRequestTimeoutBoundsASlowDrippingStream(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -443,7 +443,7 @@ func TestTheRequestTimeoutBoundsASlowDrippingStream(t *testing.T) {
 	}
 }
 
-// 调用方不要了 (本轮取消 / 运行超时): 原样返回 ctx 的错误, 不重试.
+// 调用方不要了（本轮取消 / 运行超时）：原样返回 ctx 的错误，不重试。
 func TestACancelledCallerIsNotRetried(t *testing.T) {
 	fastRetry(t)
 	srv, hits := hangingServer(t)
@@ -455,7 +455,7 @@ func TestACancelledCallerIsNotRetried(t *testing.T) {
 	}
 }
 
-// 默认值与硬上限: 0 用默认值, 超过上限按上限算, 不允许不限时; 重试次数 0 是默认值, 负数是不重试.
+// 默认值与硬上限：0 用默认值，超过上限按上限算，不允许不限时；重试次数 0 是默认值，负数是不重试。
 func TestConfigDefaultsAndHardCaps(t *testing.T) {
 	d := Config{}.normalized()
 	if d.RequestTimeout != DefaultRequestTimeout || d.IdleTimeout != DefaultIdleTimeout || d.MaxRetries != DefaultMaxRetries {
@@ -470,7 +470,7 @@ func TestConfigDefaultsAndHardCaps(t *testing.T) {
 	}
 }
 
-// 收到数据会重置空闲计时: 心跳间隔 (50ms) 小于空闲超时 (200ms), 总时长 (700ms) 大于空闲超时 —— 不报错, 正常结束.
+// 收到数据会重置空闲计时：心跳间隔（50ms）小于空闲超时（200ms），总时长（700ms）大于空闲超时 —— 不报错，正常结束。
 func TestDataArrivingResetsTheIdleTimer(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -503,7 +503,7 @@ func TestDataArrivingResetsTheIdleTimer(t *testing.T) {
 	}
 }
 
-// 流里服务端发来的错误 (SDK 把 StatusCode 记成 200): 按错误类型判断是否暂时性 —— 过载 / 服务端出错 / 限流重试 (还没交出内容的话), 参数错误 / 余额不足不重试.
+// 流里服务端发来的错误（SDK 把 StatusCode 记成 200）：按错误类型判断是否暂时性 —— 过载 / 服务端出错 / 限流重试（还没交出内容的话），参数错误 / 余额不足不重试。
 func TestErrorsInsideTheStreamAreClassifiedByTheirType(t *testing.T) {
 	fastRetry(t)
 	anth := func(typ string) string {
@@ -535,7 +535,7 @@ func TestErrorsInsideTheStreamAreClassifiedByTheirType(t *testing.T) {
 				n := hits.Add(1)
 				w.Header().Set("Content-Type", "text/event-stream")
 				if n == 1 {
-					_, _ = io.WriteString(w, firstFrame(c.format)+c.frame) // 第一次: 还没交出内容就出错
+					_, _ = io.WriteString(w, firstFrame(c.format)+c.frame) // 第一次：还没交出内容就出错
 					return
 				}
 				_, _ = io.WriteString(w, firstFrame(c.format)+textFrames(c.format))
@@ -550,7 +550,7 @@ func TestErrorsInsideTheStreamAreClassifiedByTheirType(t *testing.T) {
 			}
 		})
 	}
-	// 交出内容之后的流内错误: 不重试 (重试会让调用方收到重复的内容).
+	// 交出内容之后的流内错误：不重试（重试会让调用方收到重复的内容）。
 	for _, format := range formats {
 		var hits atomic.Int32
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -571,8 +571,8 @@ func TestErrorsInsideTheStreamAreClassifiedByTheirType(t *testing.T) {
 	}
 }
 
-// 不会自己好的网络错误不重试: 证书不被信任, 域名不存在, URL 写错 (不支持的协议); 连接被拒绝这类才重试.
-// (用耗时区分: 重试一次至少要等 retryPolicy.Initial 的四分之三; 不重试的立刻返回.)
+// 不会自己好的网络错误不重试：证书不被信任，域名不存在，URL 写错（不支持的协议）；连接被拒绝这类才重试。
+// （用耗时区分：重试一次至少要等 retryPolicy.Initial 的四分之三；不重试的立刻返回。）
 func TestNetworkErrorsThatWillNotFixThemselvesAreNotRetried(t *testing.T) {
 	old := retryPolicy
 	retryPolicy.Initial = 800 * time.Millisecond
@@ -582,11 +582,11 @@ func TestNetworkErrorsThatWillNotFixThemselvesAreNotRetried(t *testing.T) {
 	defer tlsSrv.Close()
 	closed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	closedURL := closed.URL
-	closed.Close() // 端口关了: 连接被拒绝
+	closed.Close() // 端口关了：连接被拒绝
 	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	defer plain.Close()
-	httpsToPlain := "https://" + strings.TrimPrefix(plain.URL, "http://") // base URL 的协议写错: https 连到明文端口
-	// (对端发来 TLS 告警的分类见 TestTLSAlertsFromThePeer: 服务端写真实的字节, 按连接数判断重试与否, 不靠计时.)
+	httpsToPlain := "https://" + strings.TrimPrefix(plain.URL, "http://") // base URL 的协议写错：https 连到明文端口
+	// （对端发来 TLS 告警的分类见 TestTLSAlertsFromThePeer：服务端写真实的字节，按连接数判断重试与否，不靠计时。）
 
 	for _, format := range formats {
 		for _, c := range []struct {
@@ -618,7 +618,7 @@ func TestNetworkErrorsThatWillNotFixThemselvesAreNotRetried(t *testing.T) {
 	}
 }
 
-// classify 对各种错误是否重试的判断 (表驱动, 补上端到端测不到的).
+// classify 对各种错误是否重试的判断（表驱动，补上端到端测不到的）。
 func TestClassifyDecidesRetry(t *testing.T) {
 	cases := []struct {
 		name string
@@ -636,22 +636,22 @@ func TestClassifyDecidesRetry(t *testing.T) {
 		{"DNS 暂时失败", &url.Error{Op: "Post", URL: "http://x", Err: &net.DNSError{Err: "server misbehaving", Name: "x", IsTemporary: true}}, true},
 		{"不支持的协议", &url.Error{Op: "Post", URL: "ftp://x", Err: errors.New(`unsupported protocol scheme "ftp"`)}, false},
 		{"普通错误", errors.New("boom"), false},
-		// 传输层的错误默认可重试 (HTTP/2 的错误类型没导出, 不是 net.Error), 只排除已知不会自己好的.
+		// 传输层的错误默认可重试（HTTP/2 的错误类型没导出，不是 net.Error），只排除已知不会自己好的。
 		{"HTTP/2 流被重置 (请求时)", &url.Error{Op: "Post", URL: "https://x", Err: errors.New("stream error: stream ID 1; INTERNAL_ERROR; received from peer")}, true},
 		{"HTTP/2 流被重置 (读响应体时, 没有 url.Error 包装)", fmt.Errorf("读流失败: %w", errors.New("stream error: stream ID 3; INTERNAL_ERROR; received from peer")), true},
 		{"HTTP/2 GOAWAY", &url.Error{Op: "Post", URL: "https://x", Err: errors.New("http2: server sent GOAWAY and closed the connection; LastStreamID=1, ErrCode=NO_ERROR, debug=\"\"")}, true},
 		{"HTTP/2 GOAWAY (读响应体时)", errors.New("http2: server sent GOAWAY and closed the connection; LastStreamID=5, ErrCode=ENHANCE_YOUR_CALM, debug=\"\""), true},
 		{"HTTP/2 连接丢了", errors.New("http2: client connection lost"), true},
-		// 响应体阶段的连接级错误 (http2.ConnectionError 的文字, 类型没导出).
+		// 响应体阶段的连接级错误（http2.ConnectionError 的文字、类型没导出）。
 		{"HTTP/2 连接级错误 (PROTOCOL_ERROR)", fmt.Errorf("读流失败: %w", errors.New("connection error: PROTOCOL_ERROR")), true},
 		{"HTTP/2 连接级错误 (FRAME_SIZE_ERROR)", errors.New("connection error: FRAME_SIZE_ERROR"), true},
-		// 握手已经过了之后记录层出错 (crypto/tls 在这种路径上给的 RecordHeaderError 不带 Conn): 不是 "对端不说 TLS", 照常重试.
-		// 对端不说 TLS 的 (带 Conn) 见 TestTLSAlertsFromThePeer, 那里用真实的字节.
+		// 握手已经过了之后记录层出错（crypto/tls 在这种路径上给的 RecordHeaderError 不带 Conn）：不是 "对端不说 TLS"，照常重试。
+		// 对端不说 TLS 的（带 Conn）见 TestTLSAlertsFromThePeer，那里用真实的字节。
 		{"RecordHeaderError 不带 Conn", &url.Error{Op: "Post", URL: "https://x", Err: tls.RecordHeaderError{Msg: "tls: record header version mismatch"}}, true},
 		{"url.Error 包着没见过的传输错误", &url.Error{Op: "Post", URL: "https://x", Err: errors.New("some new transport failure")}, true},
 		{"非法请求头", &url.Error{Op: "Post", URL: "https://x", Err: errors.New(`net/http: invalid header field value for "Authorization"`)}, false},
 		{"重定向太多", &url.Error{Op: "Post", URL: "https://x", Err: errors.New("stopped after 10 redirects")}, false},
-		// 先看错误类型再看状态码.
+		// 先看错误类型再看状态码。
 		{"429 限流", &openai.Error{StatusCode: 429, Type: "requests", Code: "rate_limit_exceeded"}, true},
 		{"429 余额不足 (OpenAI)", &openai.Error{StatusCode: 429, Type: "insufficient_quota", Code: "insufficient_quota"}, false},
 		{"429 余额不足 (只有 code)", &openai.Error{StatusCode: 429, Code: "insufficient_quota"}, false},
@@ -666,8 +666,8 @@ func TestClassifyDecidesRetry(t *testing.T) {
 	}
 }
 
-// HTTP/2 的流重置 (和 GOAWAY) 的类型没导出, 也不是 net.Error: 只按 "认得的暂时性错误" 放行会漏掉它们, 一次服务端重置就让整轮失败.
-// 用一个会中断 handler 的 HTTP/2 TLS 服务端: 前两次请求被中断 (响应头之前, 或响应体读到一半), 第三次成功; 要重试到成功.
+// HTTP/2 的流重置（和 GOAWAY）的类型没导出，也不是 net.Error：只按 "认得的暂时性错误" 放行会漏掉它们，一次服务端重置就让整轮失败。
+// 用一个会中断 handler 的 HTTP/2 TLS 服务端：前两次请求被中断（响应头之前，或响应体读到一半），第三次成功；要重试到成功。
 func TestAnHTTP2StreamResetIsRetried(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -686,7 +686,7 @@ func TestAnHTTP2StreamResetIsRetried(t *testing.T) {
 							w.(http.Flusher).Flush()
 							time.Sleep(20 * time.Millisecond)
 						}
-						panic(http.ErrAbortHandler) // HTTP/2: 服务端对这条流发 RST_STREAM(INTERNAL_ERROR)
+						panic(http.ErrAbortHandler) // HTTP/2：服务端对这条流发 RST_STREAM(INTERNAL_ERROR)
 					}
 					w.Header().Set("Content-Type", "text/event-stream")
 					_, _ = io.WriteString(w, firstFrame(format)+textFrames(format))
@@ -706,7 +706,7 @@ func TestAnHTTP2StreamResetIsRetried(t *testing.T) {
 	}
 }
 
-// TestAnHTTP2StreamResetIsRetried 的反面: 一直被重置的话重试用尽, 报错带着已重试的次数 (不会无限重试).
+// TestAnHTTP2StreamResetIsRetried 的反面：一直被重置的话重试用尽，报错带着已重试的次数（不会无限重试）。
 func TestAnHTTP2ServerThatKeepsResettingGivesUpAfterTheRetries(t *testing.T) {
 	fastRetry(t)
 	var hits atomic.Int32
@@ -721,7 +721,7 @@ func TestAnHTTP2ServerThatKeepsResettingGivesUpAfterTheRetries(t *testing.T) {
 	}
 }
 
-// OpenAI 余额不足用的是 429 (和限流同一个状态码): 先看错误类型, 不重试; 限流 (429 + rate_limit_exceeded) 照常重试.
+// OpenAI 余额不足用的是 429（和限流同一个状态码）：先看错误类型，不重试；限流（429 + rate_limit_exceeded）照常重试。
 func TestAnExhaustedQuotaIsNotRetriedEvenThoughItIs429(t *testing.T) {
 	fastRetry(t)
 	var quota atomic.Int32
@@ -751,8 +751,8 @@ func TestAnExhaustedQuotaIsNotRetriedEvenThoughItIs429(t *testing.T) {
 	}
 }
 
-// rawTLSPeer 是一个只会写原始字节的 "TLS 服务端": 收到连接先读一点客户端发来的 (ClientHello), 回一段固定的字节, 关掉. 连接数 (hits) 就是尝试的次数 ——
-// 不靠计时判断重试与否. 用的是真实的字节, 不是伪造的错误值: 客户端 (crypto/tls) 自己解析它们, 得到的就是生产里会遇到的错误.
+// rawTLSPeer 是一个只会写原始字节的 "TLS 服务端"：收到连接先读一点客户端发来的（ClientHello），回一段固定的字节，关掉。连接数（hits）就是尝试的次数 ——
+// 不靠计时判断重试与否。用的是真实的字节，不是伪造的错误值：客户端（crypto/tls）自己解析它们，得到的就是生产里会遇到的错误。
 func rawTLSPeer(t *testing.T, reply []byte) (url string, hits *atomic.Int32) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -780,12 +780,12 @@ func rawTLSPeer(t *testing.T, reply []byte) (url string, hits *atomic.Int32) {
 	return "https://" + ln.Addr().String(), hits
 }
 
-// tlsAlert 是一条致命告警的 TLS 记录: 内容类型 21 (alert), 版本 3.3, 长度 2, 级别 2 (fatal), 告警号.
+// tlsAlert 是一条致命告警的 TLS 记录：内容类型 21（alert），版本 3.3，长度 2，级别 2（fatal），告警号。
 func tlsAlert(code byte) []byte { return []byte{21, 3, 3, 0, 2, 2, code} }
 
-// 对端发来的 TLS 告警: 握手与证书类的 (握手失败, 证书不被接受, 要求客户端证书, 没有共同的协议版本 ...) 重试不会变, 不重试;
-// 记录层的 (bad record MAC, record overflow, unexpected message, error decrypting message ...) 与 internal error 可能是暂时的, 照常重试.
-// 所以不能凡是 "remote error: tls:" 都判为不重试.
+// 对端发来的 TLS 告警：握手与证书类的（握手失败，证书不被接受，要求客户端证书，没有共同的协议版本 ...）重试不会变，不重试；
+// 记录层的（bad record MAC、record overflow、unexpected message、error decrypting message ...）与 internal error 可能是暂时的，照常重试。
+// 所以不能凡是 "remote error: tls:" 都判为不重试。
 func TestTLSAlertsFromThePeer(t *testing.T) {
 	fastRetry(t)
 	cases := []struct {
@@ -816,7 +816,7 @@ func TestTLSAlertsFromThePeer(t *testing.T) {
 		{"insufficient security level", tlsAlert(71), false},
 		{"certificate required", tlsAlert(116), false},
 		{"no application protocol", tlsAlert(120), false},
-		// 对端不说 TLS: 回的是别的东西 (base URL 的协议写错). 回的是 HTTP (明文端口): net/http 报 http.ErrSchemeMismatch; 回的是别的字节: tls.RecordHeaderError.
+		// 对端不说 TLS：回的是别的东西（base URL 的协议写错）。回的是 HTTP（明文端口）：net/http 报 http.ErrSchemeMismatch；回的是别的字节：tls.RecordHeaderError。
 		{"明文端口回了 HTTP", []byte("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n"), false},
 		{"回了不是 TLS 的字节", []byte("this is not tls at all, sorry...\r\n"), false},
 	}
@@ -840,8 +840,8 @@ func TestTLSAlertsFromThePeer(t *testing.T) {
 	}
 }
 
-// 上游把工具调用切坏 (invalid_response_error / malformed_tool_call): 这一轮本来就要重开, 已流出的半截文本不算数,
-// 所以即使已经交出内容也照常重试.
+// 上游把工具调用切坏（invalid_response_error / malformed_tool_call）：这一轮本来就要重开，已流出的半截文本不算数，
+// 所以即使已经交出内容也照常重试。
 func TestAMalformedToolCallIsRetriedEvenAfterTextWasDelivered(t *testing.T) {
 	fastRetry(t)
 	anth := func(typ string) string {
@@ -883,10 +883,10 @@ func TestAMalformedToolCallIsRetriedEvenAfterTextWasDelivered(t *testing.T) {
 	}
 }
 
-// 已经交出内容之后的普通暂时性错误仍然不重试 (重试会重复正文); 只有本来就作废的一轮 (verdict.Voided) 例外: 请求超时, 响应残缺, 或模型陷入重复输出.
-// 输出超过上限的不算 (它可能是一个很长的正常回复).
+// 已经交出内容之后的普通暂时性错误仍然不重试（重试会重复正文）；只有本来就作废的一轮（verdict.Voided）例外：请求超时，响应残缺，或模型陷入重复输出。
+// 输出超过上限的不算（它可能是一个很长的正常回复）。
 func TestOnlyVoidedAttemptsOverrideTheEmittedRule(t *testing.T) {
-	// Error() 要读 Request / Response, 单测里补上最小的占位.
+	// Error() 要读 Request / Response，单测里补上最小的占位。
 	apiErr := func(typ string) *anthropic.Error {
 		e := &anthropic.Error{Request: httptest.NewRequest("POST", "http://x/v1/messages", nil),
 			Response: &http.Response{StatusCode: 200, Header: http.Header{}}}
@@ -914,8 +914,8 @@ func TestOnlyVoidedAttemptsOverrideTheEmittedRule(t *testing.T) {
 	}
 }
 
-// 请求被拒 (4xx) 时, 错误文本里说 malformed 讲的是请求本身, 不是上游响应残缺: 照 4xx 归 invalid_request, 不作废也不重试
-// (归成 malformed 会让该模型被接替并冷却); 流内错误与没有响应的传输错误里的同样文本仍算残缺.
+// 请求被拒（4xx）时，错误文本里说 malformed 讲的是请求本身，不是上游响应残缺：照 4xx 归 invalid_request，不作废也不重试
+// （归成 malformed 会让该模型被接替并冷却）；流内错误与没有响应的传输错误里的同样文本仍算残缺。
 func TestAClientErrorMentioningMalformedIsNotAMalformedResponse(t *testing.T) {
 	anthropicErr := func(status int, typ, msg string) *anthropic.Error {
 		e := &anthropic.Error{StatusCode: status, Request: httptest.NewRequest("POST", "http://x/v1/messages", nil),
@@ -949,7 +949,7 @@ func TestAClientErrorMentioningMalformedIsNotAMalformedResponse(t *testing.T) {
 	}
 }
 
-// 退避同 Claude Code: 从 500ms 起每次翻倍, 封顶 32 秒, 随机少等至多四分之一.
+// 退避同 Claude Code：从 500ms 起每次翻倍，封顶 32 秒，随机少等至多四分之一。
 func TestBackoffDoublesUpToACapWithJitter(t *testing.T) {
 	for attempt := 0; attempt <= MaxRetriesCap; attempt++ {
 		want := min(500*time.Millisecond<<attempt, 32*time.Second)
@@ -961,7 +961,7 @@ func TestBackoffDoublesUpToACapWithJitter(t *testing.T) {
 	}
 }
 
-// 服务端用 retry-after-ms / Retry-After 说了要等多久: 等够再试; 要等的超过一分钟就不重试.
+// 服务端用 retry-after-ms / Retry-After 说了要等多久：等够再试；要等的超过一分钟就不重试。
 func TestRetryAfterFromTheServerIsHonoured(t *testing.T) {
 	fastRetry(t)
 	for _, format := range formats {
@@ -1006,7 +1006,7 @@ func TestRetryAfterFromTheServerIsHonoured(t *testing.T) {
 	}
 }
 
-// 归类写出的每个 Cause 字面量 (Cause: "x" 与 .Cause = "x") 都在 loop.FailureCauses 里: 新增归因必须同步登记, 库的约束才跟着放行.
+// 归类写出的每个 Cause 字面量（Cause："x" 与 .Cause = "x"）都在 loop.FailureCauses 里：新增归因必须同步登记，库的约束才跟着放行。
 func TestEveryClassifiedCauseIsListed(t *testing.T) {
 	files, err := os.ReadDir(".")
 	if err != nil {

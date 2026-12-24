@@ -9,7 +9,7 @@ export interface CodeFrameFile {
     note?: React.ReactNode;
 }
 
-/** 多文件代码框 (顶栏标签 + 工具栏 + 正文); flush 模式铺满容器并省去外框. */
+/** 多文件代码框（顶栏标签 + 工具栏 + 正文）；flush 模式铺满容器并省去外框。 */
 export function CodeFrame({
     files,
     value,

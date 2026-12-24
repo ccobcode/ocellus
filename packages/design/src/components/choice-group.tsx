@@ -9,12 +9,12 @@ export interface ChoiceOption<T extends string> {
     label: React.ReactNode;
     description?: React.ReactNode;
     icon?: LucideIcon;
-    /** 磁贴顶部预览区. */
+    /** 磁贴顶部预览区。 */
     preview?: React.ReactNode;
     note?: string;
-    /** list 模式增加顶距分组, tiles 模式独占整行. */
+    /** list 模式增加顶距分组，tiles 模式独占整行。 */
     separated?: boolean;
-    /** 选中时在按钮外展开的附加交互区. */
+    /** 选中时在按钮外展开的附加交互区。 */
     detail?: React.ReactNode;
 }
 
@@ -66,7 +66,7 @@ interface FaceIDs {
     description: string;
 }
 
-/** 读屏仅以 label 与 note 命名按钮, description 经 aria-describedby 关联. */
+/** 读屏仅以 label 与 note 命名按钮，description 经 aria-describedby 关联。 */
 function useFaceIDs<T extends string>(option: ChoiceOption<T>) {
     const id = React.useId();
     const ids: FaceIDs = { label: `${id}-label`, note: `${id}-note`, description: `${id}-description` };
@@ -159,7 +159,7 @@ const itemClass = (layout: Layout, previews: boolean, compact: boolean) =>
               : cn("flex-col items-stretch gap-1 rounded-lg", compact ? "px-3 py-2" : "p-3"),
     );
 
-/** 卡片式单选组 (Radix RadioGroup), 支持 list 与 tiles 两种排布. */
+/** 卡片式单选组（Radix RadioGroup），支持 list 与 tiles 两种排布。 */
 export function ChoiceGroup<T extends string>({
     value,
     options,
@@ -239,7 +239,7 @@ function RadioCard<T extends string>({
     );
 }
 
-/** 卡片式多选组 (Radix Checkbox), 支持 list 与 tiles 两种排布. */
+/** 卡片式多选组（Radix Checkbox），支持 list 与 tiles 两种排布。 */
 export function CheckGroup<T extends string>({
     value,
     options,
@@ -262,7 +262,7 @@ export function CheckGroup<T extends string>({
     const previews = options.some((o) => o.preview);
     const compact = !options.some((o) => o.description);
     return (
-        // biome-ignore lint/a11y/useSemanticElements: 勾选框组的读屏名字在 group 上; fieldset 的 legend 会画出来
+        // biome-ignore lint/a11y/useSemanticElements: 勾选框组的读屏名字在 group 上；fieldset 的 legend 会画出来
         <div
             role="group"
             aria-label={ariaLabel}

@@ -14,7 +14,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// 每个会话独立维护步骤清单, 状态独立于会话生命周期; 单轮结束时全员 completed 的清单整份删除.
+// 每个会话独立维护步骤清单，状态独立于会话生命周期；单轮结束时全员 completed 的清单整份删除。
 
 func stepCreateDef() tool.Def {
 	type input struct {

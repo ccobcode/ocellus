@@ -13,7 +13,7 @@ export function hostPort(host: string, port: number): string {
     return `${bracketed(host)}:${port}`;
 }
 
-/** 组装 Web URL, 自动包裹 IPv6 并省略协议默认端口. */
+/** 组装 Web URL，自动包裹 IPv6 并省略协议默认端口。 */
 export function webURL(scheme: "http" | "https", host: string, port: number, path = "/"): string {
     const authority = port > 0 && port !== (scheme === "https" ? 443 : 80) ? hostPort(host, port) : bracketed(host);
     return `${scheme}://${authority}${path.startsWith("/") ? path : `/${path}`}`;
@@ -80,7 +80,7 @@ export function KeyValueGrid({ items, className }: { items: KV[]; className?: st
     );
 }
 
-/** 可复制值 (带 href 时为链接); asTitle 决定链接样式, facts 拼入悬停提示. */
+/** 可复制值（带 href 时为链接）；asTitle 决定链接样式，facts 拼入悬停提示。 */
 export function CopyValue({
     value,
     short,
@@ -164,7 +164,7 @@ export function KindIcon({ kind, className }: { kind: AssetKind; className?: str
 
 const asIs = (href: string) => href;
 
-/** 资产技术标签列表; at 将全局路径映射至当前外框 (如组织内). */
+/** 资产技术标签列表；at 将全局路径映射至当前外框（如组织内）。 */
 export function TechList({
     items,
     max = 2,
@@ -269,7 +269,7 @@ export function BannerBlock({ o }: { o: AssetDetail }) {
     return <CodeBlock lang="banner" title={title} value={o.raw_banner} />;
 }
 
-/** 协议版本取值 tls1.2 / ssl3.0 显示为 TLS 1.2 / SSL 3.0. */
+/** 协议版本取值 tls1.2 / ssl3.0 显示为 TLS 1.2 / SSL 3.0。 */
 const tlsVersionText = (v?: string | null) =>
     v?.replace(/^(tls|ssl)\s*v?/i, (_, p: string) => `${p.toUpperCase()} `) ?? v;
 

@@ -1,4 +1,4 @@
-// Package sandbox 管理工作空间执行环境: docker 模式维护独立常驻容器 (目录原位挂载, 闲置自动停止), local 模式在宿主机执行.
+// Package sandbox 管理工作空间执行环境：docker 模式维护独立常驻容器（目录原位挂载、闲置自动停止），local 模式在宿主机执行。
 package sandbox
 
 import (
@@ -35,8 +35,8 @@ type Config struct {
 	Mode         Mode
 	Dir          string   // 默认工作目录
 	ExtraDirs    []string // 附加工作目录
-	OcellusDir   string   // 工作空间数据目录, 原位及 /root/.ocellus 挂载, 检查点只读
-	ReadOnlyDirs []string // 只读原位挂载的宿主机目录 (如 Skill 目录), 缺失项跳过
+	OcellusDir   string   // 工作空间数据目录，原位及 /root/.ocellus 挂载，检查点只读
+	ReadOnlyDirs []string // 只读原位挂载的宿主机目录（如 Skill 目录），缺失项跳过
 	Name         string   // 容器名
 	WorkspaceID  int64
 	Instance     string // 区分共享 Docker 的多实例标签
@@ -44,8 +44,8 @@ type Config struct {
 	Network      bool
 	DockerSocket string
 	Env          func() []string // 每条命令执行前动态求值的附加环境变量
-	Bridge       *BridgeHooks    // 可选宿主统一网桥中继 (127.0.0.1:1080); strict 模式强制 --network=none
-	Changed      func()          // 命令结束或输出静默 Quiet 后触发文件变更通知 (Exec 不触发)
+	Bridge       *BridgeHooks    // 可选宿主统一网桥中继（127.0.0.1:1080）；strict 模式强制 --network=none
+	Changed      func()          // 命令结束或输出静默 Quiet 后触发文件变更通知（Exec 不触发）
 }
 
 const dockerShell = "bash"
@@ -54,13 +54,13 @@ const Quiet = time.Second
 
 type Exec struct {
 	Command string
-	// Marks 注入进程环境的回收标记 (子孙进程继承), 首个标记用于取消回收.
+	// Marks 注入进程环境的回收标记（子孙进程继承），首个标记用于取消回收。
 	Marks []string
-	// Out 接收合流的 stdout 与 stderr, 不可为 nil.
+	// Out 接收合流的 stdout 与 stderr，不可为 nil。
 	Out io.Writer
 }
 
-// Result 为命令结果; 未取得退出码时 ExitCode 为 -1 且 Err 非空.
+// Result 为命令结果；未取得退出码时 ExitCode 为 -1 且 Err 非空。
 type Result struct {
 	ExitCode int
 	Err      error
@@ -70,15 +70,15 @@ type Box struct {
 	cfg    Config
 	api    *dockerAPI
 	settle settle
-	// 命令与终端持读锁, StopWhenIdle 抢写锁确保无活动再停容器
+	// 命令与终端持读锁，StopWhenIdle 抢写锁确保无活动再停容器
 	gate sync.RWMutex
 	last atomic.Int64
-	// run 为当前容器运行实例 (ID@StartedAt); helperRun 与 blockedRun 记录已装入辅助程序与已隔离宿主路由的运行实例 (容器重启后均须重做); install 串行化初始化
+	// run 为当前容器运行实例（ID@StartedAt）；helperRun 与 blockedRun 记录已装入辅助程序与已隔离宿主路由的运行实例（容器重启后均须重做）；install 串行化初始化
 	run        atomic.Value
 	helperRun  atomic.Value
 	blockedRun atomic.Value
 	install    sync.Mutex
-	// relayMu 覆盖中继检查到启动的全过程, 容器回环 1080 只容一个中继
+	// relayMu 覆盖中继检查到启动的全过程，容器回环 1080 只容一个中继
 	relayMu sync.Mutex
 	relay   *activeRelay
 }
@@ -91,7 +91,7 @@ func (b *Box) Remove(ctx context.Context) error {
 	return b.api.remove(ctx, b.cfg.Name)
 }
 
-// New 按 cfg 构造执行环境 (Mode 为 docker 或 local, 空串返回 nil).
+// New 按 cfg 构造执行环境（Mode 为 docker 或 local，空串返回 nil）。
 func New(cfg Config) (*Box, error) {
 	switch cfg.Mode {
 	case "":
@@ -119,7 +119,7 @@ func New(cfg Config) (*Box, error) {
 	return b, nil
 }
 
-// Ensure 确保沙箱容器运行: 联网非 strict 容器首次进入前强制阻断宿主机路由 (失败则拒绝执行), 按需启动 bridge-relay.
+// Ensure 确保沙箱容器运行：联网非 strict 容器首次进入前强制阻断宿主机路由（失败则拒绝执行），按需启动 bridge-relay。
 func (b *Box) Ensure(ctx context.Context) error {
 	if b == nil || b.cfg.Mode != ModeDocker {
 		return nil
@@ -147,7 +147,7 @@ func (b *Box) Ensure(ctx context.Context) error {
 	return nil
 }
 
-// ensureContainer 确保容器配置匹配并运行, 返回本次运行标识 (ID@StartedAt).
+// ensureContainer 确保容器配置匹配并运行，返回本次运行标识（ID@StartedAt）。
 func (b *Box) ensureContainer(ctx context.Context, strict bool) (run string, err error) {
 	cfg := b.cfg
 	if strict {
@@ -201,7 +201,7 @@ func runOf(info *container.InspectResponse) string {
 	return info.ID + "@" + info.State.StartedAt
 }
 
-// Run 流式执行命令至结束; 取消时 docker 模式按首标记回收容器进程, local 模式先 TERM 后 KILL 整个进程组.
+// Run 流式执行命令至结束；取消时 docker 模式按首标记回收容器进程，local 模式先 TERM 后 KILL 整个进程组。
 func (b *Box) Run(ctx context.Context, e Exec) Result {
 	if b == nil {
 		return Result{ExitCode: -1, Err: errors.New("the current workspace has no execution environment")}
@@ -218,7 +218,7 @@ func (b *Box) Run(ctx context.Context, e Exec) Result {
 		if err := b.Ensure(ctx); err != nil {
 			return Result{ExitCode: -1, Err: err}
 		}
-		// 伪终端退出会发送 HUP, 提前忽略 HUP 并关闭 onlcr; 残留进程由 Reap 按标记回收
+		// 伪终端退出会发送 HUP，提前忽略 HUP 并关闭 onlcr；残留进程由 Reap 按标记回收
 		code, err := b.api.exec(ctx, b.cfg.Name, []string{dockerShell, "-lc", "trap '' HUP\nstty -onlcr 2>/dev/null\n" + e.Command}, append(b.env(), e.Marks...), e.Out)
 		if err != nil {
 			if ctx.Err() != nil && len(e.Marks) > 0 {
@@ -239,7 +239,7 @@ func (b *Box) Run(ctx context.Context, e Exec) Result {
 	cmd.Stdout = e.Out
 	cmd.Stderr = e.Out
 	cmd.WaitDelay = killGrace // 防止子孙进程持有输出管道导致 Wait 无限阻塞
-	// 独立进程组, 取消时连同派生进程整组回收
+	// 独立进程组，取消时连同派生进程整组回收
 	cmd.SysProcAttr = procenv.GroupAttr()
 	if err := cmd.Start(); err != nil {
 		return Result{ExitCode: -1, Err: err}
@@ -284,7 +284,7 @@ func (b *Box) env() []string {
 	return out
 }
 
-// StopWhenIdle 在无活跃命令与终端, 闲置超过 idle 且容器内仅有常驻进程时停止容器 (保留容器与文件系统).
+// StopWhenIdle 在无活跃命令与终端，闲置超过 idle 且容器内仅有常驻进程时停止容器（保留容器与文件系统）。
 func (b *Box) StopWhenIdle(ctx context.Context, idle time.Duration) (bool, error) {
 	if b == nil || b.cfg.Mode != ModeDocker {
 		return false, nil
@@ -315,7 +315,7 @@ func (b *Box) StopWhenIdle(ctx context.Context, idle time.Duration) (bool, error
 	return true, nil
 }
 
-// resident 判断容器内进程是否为固有常驻进程: init, sleep infinity 或网桥中继.
+// resident 判断容器内进程是否为固有常驻进程：init、sleep infinity 或网桥中继。
 func resident(cmd string) bool {
 	cmd = strings.TrimSpace(cmd)
 	return cmd == "sleep infinity" ||
@@ -333,10 +333,10 @@ func RunningWorkspaces(ctx context.Context, socket, instance string) ([]int64, e
 	return api.runningWorkspaces(ctx, instance)
 }
 
-// killGrace 为回收进程时 TERM 到 KILL 的宽限期 (测试可覆写).
+// killGrace 为回收进程时 TERM 到 KILL 的宽限期（测试可覆写）。
 var killGrace = 2 * time.Second
 
-// Reap 在 docker 模式下扫描容器 /proc/*/environ, 对携带 mark 的全部进程先 TERM 后 KILL (覆盖 setsid/nohup 子孙).
+// Reap 在 docker 模式下扫描容器 /proc/*/environ，对携带 mark 的全部进程先 TERM 后 KILL（覆盖 setsid/nohup 子孙）。
 func (b *Box) Reap(ctx context.Context, mark string) error {
 	if b == nil || b.cfg.Mode != ModeDocker {
 		return nil
@@ -353,7 +353,7 @@ func reapScript(mark string, grace time.Duration) string {
 		shellQuote(mark), max(1, int(grace/(200*time.Millisecond))))
 }
 
-// reapCancelled 使用独立超时上下文回收被取消的容器命令, 避免复用已取消 ctx.
+// reapCancelled 使用独立超时上下文回收被取消的容器命令，避免复用已取消 ctx。
 func (b *Box) reapCancelled(ctx context.Context, mark string) {
 	kctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), killGrace+10*time.Second)
 	defer cancel()
@@ -362,7 +362,7 @@ func (b *Box) reapCancelled(ctx context.Context, mark string) {
 	}
 }
 
-// WorkspaceMountPath 保留目录绝对路径; Windows 盘符在 Linux 容器中作为顶层目录.
+// WorkspaceMountPath 保留目录绝对路径；Windows 盘符在 Linux 容器中作为顶层目录。
 func WorkspaceMountPath(dir string) string {
 	target := filepath.ToSlash(dir)
 	if len(target) > 1 && target[1] == ':' {
@@ -371,7 +371,7 @@ func WorkspaceMountPath(dir string) string {
 	return target
 }
 
-// containerMatches 检查既有容器的镜像 ID, 工作目录, 挂载, 网络模式, CapDrop 与 no-new-privileges 是否与配置一致.
+// containerMatches 检查既有容器的镜像 ID，工作目录，挂载，网络模式，CapDrop 与 no-new-privileges 是否与配置一致。
 func containerMatches(info *container.InspectResponse, cfg Config, imageID string) bool {
 	if info == nil || info.Config == nil || info.HostConfig == nil || info.Image != imageID || info.Config.WorkingDir != WorkspaceMountPath(cfg.Dir) ||
 		info.HostConfig.NetworkMode != cfg.networkMode() || !dropsAll(info.HostConfig.CapDrop) || !slices.ContainsFunc(info.HostConfig.SecurityOpt, isNoNewPrivileges) {
@@ -399,7 +399,7 @@ func containerMatches(info *container.InspectResponse, cfg Config, imageID strin
 	return true
 }
 
-// binds 组装容器绑定挂载: 工作目录与数据目录原位可写 (数据目录另挂 /root/.ocellus, 检查点只读), 存在的 ReadOnlyDirs 只读挂载.
+// binds 组装容器绑定挂载：工作目录与数据目录原位可写（数据目录另挂 /root/.ocellus，检查点只读），存在的 ReadOnlyDirs 只读挂载。
 func (cfg Config) binds() []mount.Mount {
 	var out []mount.Mount
 	for _, dir := range append([]string{cfg.Dir}, cfg.ExtraDirs...) {
@@ -431,7 +431,7 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// isNoNewPrivileges 识别 Docker 接受的 no-new-privileges 写法 (含 :true 与 =true).
+// isNoNewPrivileges 识别 Docker 接受的 no-new-privileges 写法（含 :true 与 =true）。
 func isNoNewPrivileges(opt string) bool {
 	opt = strings.ReplaceAll(opt, "=", ":")
 	return opt == noNewPrivileges || opt == noNewPrivileges+":true"
@@ -450,7 +450,7 @@ func dropsAll(dropped []string) bool {
 	return true
 }
 
-// Within 按词法判断 dir 是否等于或位于 parent 之下 (不解引用符号链接).
+// Within 按词法判断 dir 是否等于或位于 parent 之下（不解引用符号链接）。
 func Within(dir, parent string) bool {
 	rel, err := filepath.Rel(parent, dir)
 	return err == nil && filepath.IsLocal(rel)

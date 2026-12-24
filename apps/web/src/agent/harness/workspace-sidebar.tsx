@@ -11,9 +11,9 @@ export interface WorkspaceNavItem {
     label: string;
     icon: LucideIcon;
     href: string;
-    /** 合并在同一入口下的额外视图键. */
+    /** 合并在同一入口下的额外视图键。 */
     keys?: readonly string[];
-    /** 下钻替换整个左栏 (如进入会话子页). */
+    /** 下钻替换整个左栏（如进入会话子页）。 */
     drill?: boolean;
 }
 
@@ -29,7 +29,7 @@ const NO_PANES: PluginPaneRef[] = [];
 const NO_BADGES: Readonly<Record<string, NavBadge | undefined>> = {};
 const noop = () => {};
 
-/** 工作空间导航左栏: 概览 + 顶层项 + 宿主业务分组 + 按插件分组的插件分区. */
+/** 工作空间导航左栏：概览 + 顶层项 + 宿主业务分组 + 按插件分组的插件分区。 */
 export function WorkspaceSidebar({
     workspaceID = 0,
     activeKey = "overview",
@@ -43,7 +43,7 @@ export function WorkspaceSidebar({
 }: {
     workspaceID?: number;
     activeKey?: string;
-    /** 主体被独立标签遮盖时取消行高亮. */
+    /** 主体被独立标签遮盖时取消行高亮。 */
     covered?: boolean;
     topItems?: WorkspaceNavItem[];
     hostGroups?: WorkspaceNavGroup[];

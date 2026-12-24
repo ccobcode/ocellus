@@ -1,5 +1,5 @@
-// Package plugin 是插件宿主: 经常驻 Node.js 子进程 (Sidecar) 装配插件声明的 Role, 工具, Skill, Automator, 引用与路由.
-// Role 命名为 <plugin>:<name>, 工具命名为 <plugin>__<tool>; 工作团队管理, 事件投递, 会话权限与宿主能力归宿主.
+// Package plugin 是插件宿主：经常驻 Node.js 子进程（Sidecar）装配插件声明的 Role，工具，Skill、Automator，引用与路由。
+// Role 命名为 <plugin>:<name>，工具命名为 <plugin>__<tool>；工作团队管理，事件投递，会话权限与宿主能力归宿主。
 package plugin
 
 import (
@@ -20,7 +20,7 @@ import (
 )
 
 type Plugin interface {
-	// ID 返回符合 ValidID 规则的插件标识.
+	// ID 返回符合 ValidID 规则的插件标识。
 	ID() string
 	Register(r *Registrar) error
 }
@@ -38,7 +38,7 @@ type Registrar struct {
 	panes      []contrib.Pane
 	views      []contrib.ViewInfo
 	mentions   []contrib.MentionKind
-	// 清单按语言声明的 Role 显示名与 Automator 文案 (边车登记)
+	// 清单按语言声明的 Role 显示名与 Automator 文案（边车登记）
 	roleNames      map[string]contrib.Text
 	automatorNames map[string]AutomatorNames
 	layers         RoleLayers
@@ -49,7 +49,7 @@ func (r *Registrar) ToolName(short string) string { return contrib.PluginToolNam
 
 func (r *Registrar) RoleName(short string) string { return r.plugin + ":" + short }
 
-// SetPrompt 声明所有会话共享的插件说明.
+// SetPrompt 声明所有会话共享的插件说明。
 func (r *Registrar) SetPrompt(text string) { r.prompt = strings.TrimSpace(text) }
 
 func (r *Registrar) AddTool(short string, d contrib.ToolDef) {
@@ -57,7 +57,7 @@ func (r *Registrar) AddTool(short string, d contrib.ToolDef) {
 	r.tools = append(r.tools, d)
 }
 
-// MarkBase 将已注册的写工具加入 BaseRole; 只读工具默认全部加入.
+// MarkBase 将已注册的写工具加入 BaseRole；只读工具默认全部加入。
 func (r *Registrar) MarkBase(short string) {
 	if r.base == nil {
 		r.base = map[string]bool{}
@@ -70,12 +70,12 @@ func (r *Registrar) AddRole(s contrib.Role) {
 	r.roles = append(r.roles, &s)
 }
 
-// AddSkills 注册 fsys 下的 skills/<name>/SKILL.md (命名 <plugin>:<name>), 仅对列出它们的 Role 可见.
+// AddSkills 注册 fsys 下的 skills/<name>/SKILL.md（命名 <plugin>:<name>），仅对列出它们的 Role 可见。
 func (r *Registrar) AddSkills(fsys fs.FS) { r.skills = append(r.skills, fsys) }
 
 func (r *Registrar) AutomatorID(short string) string { return r.plugin + ":" + short }
 
-// AddAutomator 声明 Automator: w.ID 写短名 (必填), w.Roles 须为本插件声明的 Role 完整名.
+// AddAutomator 声明 Automator: w.ID 写短名（必填），w.Roles 须为本插件声明的 Role 完整名。
 func (r *Registrar) AddAutomator(w contrib.Automator) {
 	if w.ID != "" {
 		w.ID = r.AutomatorID(w.ID)
@@ -90,7 +90,7 @@ func (r *Registrar) DataChanged(workspaceID int64) {
 	r.opts.Host.DataChanged(r.plugin, workspaceID)
 }
 
-// Wake 为指定工作空间的本插件 Automator 排入 wake 事件, 投给 OnWake 规则.
+// Wake 为指定工作空间的本插件 Automator 排入 wake 事件，投给 OnWake 规则。
 func (r *Registrar) Wake(ctx context.Context, automatorShortID string, workspaceID, teamID int64) error {
 	id := r.AutomatorID(automatorShortID)
 	if !slices.ContainsFunc(r.automators, func(a contrib.Automator) bool { return a.ID == id }) {
@@ -123,7 +123,7 @@ func (r *Registrar) Scope(workspaceID, teamID int64, automatorShortID string) (*
 	return r.opts.Host.Scope(workspaceID, teamID, id)
 }
 
-// HandlePlugin 在 /plugins/<plugin>/ 命名空间下注册 HTTP 路由; 含 workspaces/{id} 段时派生工作空间作用域.
+// HandlePlugin 在 /plugins/<plugin>/ 命名空间下注册 HTTP 路由；含 workspaces/{id} 段时派生工作空间作用域。
 func (r *Registrar) HandlePlugin(method, sub string, h http.HandlerFunc) {
 	r.routes = append(r.routes, pluginRoute{pattern: routePattern(r.plugin, method, sub), handler: h})
 }
@@ -134,14 +134,14 @@ func routePattern(plugin, method, sub string) string {
 
 func (r *Registrar) MentionKindName(short string) string { return r.plugin + "/" + short }
 
-// AddMention 登记 @ 引用种类; m.Kind 写短名, 装配时加 <plugin>/ 前缀.
+// AddMention 登记 @ 引用种类；m.Kind 写短名，装配时加 <plugin>/ 前缀。
 func (r *Registrar) AddMention(m contrib.MentionKind) {
 	m.Plugin = r.plugin
 	m.Kind = r.MentionKindName(m.Kind)
 	r.mentions = append(r.mentions, m)
 }
 
-// mentionPattern 校验非空引用键正则必须以 ^ 开头, $ 结尾并可编译.
+// mentionPattern 校验非空引用键正则必须以 ^ 开头，$ 结尾并可编译。
 func mentionPattern(pattern string) error {
 	if pattern == "" {
 		return nil
@@ -155,10 +155,10 @@ func mentionPattern(pattern string) error {
 	return nil
 }
 
-// pluginLayerKeys 规定插件提示词分层的允许顺序, 每层至多一次.
+// pluginLayerKeys 规定插件提示词分层的允许顺序，每层至多一次。
 var pluginLayerKeys = []string{"function", "expert"}
 
-// RoleLayers 读取插件为指定 Role 提供的系统提示词分层 (经 role.layers 回调).
+// RoleLayers 读取插件为指定 Role 提供的系统提示词分层（经 role.layers 回调）。
 type RoleLayers func(ctx context.Context, workspaceID int64, template, role string) ([]contrib.PromptLayer, error)
 
 func (r *Registrar) SetRoleLayers(f RoleLayers) { r.layers = f }
@@ -168,7 +168,7 @@ type pluginRoute struct {
 	handler http.HandlerFunc
 }
 
-// Catalog 为只读插件贡献目录 (满足 harness.Catalog), 装卸插件时整体重建替换.
+// Catalog 为只读插件贡献目录（满足 harness.Catalog），装卸插件时整体重建替换。
 type Catalog struct {
 	roles          map[string]*contrib.Role
 	skills         map[string]contrib.Skill
@@ -211,7 +211,7 @@ func (c *Catalog) Mention(kind string) (contrib.MentionKind, bool) {
 	return contrib.MentionKind{}, false
 }
 
-// RoleLayers 向 Role 所属插件查询系统提示词分层; 非插件 Role 或未登记时返回 nil.
+// RoleLayers 向 Role 所属插件查询系统提示词分层；非插件 Role 或未登记时返回 nil。
 func (c *Catalog) RoleLayers(ctx context.Context, workspaceID int64, template, role string) ([]contrib.PromptLayer, error) {
 	plugin, _, ok := strings.Cut(role, ":")
 	if !ok {
@@ -224,7 +224,7 @@ func (c *Catalog) RoleLayers(ctx context.Context, workspaceID int64, template, r
 	return f(ctx, workspaceID, template, role)
 }
 
-// ServeHTTP 伺服管理接口之外的 /plugins/ 插件路由.
+// ServeHTTP 伺服管理接口之外的 /plugins/ 插件路由。
 func (c *Catalog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.mux == nil {
 		http.NotFound(w, r)
@@ -246,7 +246,7 @@ type AutomatorNames struct {
 	Description contrib.Text
 }
 
-// RoleDisplayName 返回 Role 在指定语言下的显示名, 未按语言声明时 ok 为 false.
+// RoleDisplayName 返回 Role 在指定语言下的显示名，未按语言声明时 ok 为 false。
 func (c *Catalog) RoleDisplayName(name, locale string) (string, bool) {
 	t, ok := c.roleNames[name]
 	if !ok || t.IsZero() {
@@ -255,7 +255,7 @@ func (c *Catalog) RoleDisplayName(name, locale string) (string, bool) {
 	return t.In(locale), true
 }
 
-// AutomatorText 返回 Automator 在指定语言下的名称与说明, 未按语言声明时 ok 为 false.
+// AutomatorText 返回 Automator 在指定语言下的名称与说明，未按语言声明时 ok 为 false。
 func (c *Catalog) AutomatorText(id, locale string) (name, description string, ok bool) {
 	n, ok := c.automatorNames[id]
 	if !ok {
@@ -273,7 +273,7 @@ func (c *Catalog) Roles() []*contrib.Role {
 	return slices.SortedFunc(maps.Values(c.roles), func(a, b *contrib.Role) int { return strings.Compare(a.Name, b.Name) })
 }
 
-// externalSkills 读取全局外部 Skill. ponytail: 每次调用直接读盘以使改动下一轮生效, 数量增长后再按修改时间缓存.
+// externalSkills 读取全局外部 Skill。ponytail：每次调用直接读盘以使改动下一轮生效，数量增长后再按修改时间缓存。
 func (c *Catalog) externalSkills() []contrib.Skill {
 	if c.external == nil {
 		return nil
@@ -285,7 +285,7 @@ func (c *Catalog) externalSkills() []contrib.Skill {
 	return skills
 }
 
-// ProjectSkills 实时读取工作空间目录下的项目 Skill, 对该工作空间内全部 Role 可见.
+// ProjectSkills 实时读取工作空间目录下的项目 Skill，对该工作空间内全部 Role 可见。
 func (c *Catalog) ProjectSkills(workspaceID int64) []contrib.Skill {
 	if c.project == nil || workspaceID <= 0 {
 		return nil
@@ -301,7 +301,7 @@ func (c *Catalog) ProjectSkills(workspaceID int64) []contrib.Skill {
 	return skills
 }
 
-// warnOnce 对重复出现的不合规文件仅记一次日志.
+// warnOnce 对重复出现的不合规文件仅记一次日志。
 func (c *Catalog) warnOnce(msg string, err error, args ...any) {
 	key := fmt.Sprint(msg, err, args)
 	c.warnMu.Lock()
@@ -312,7 +312,7 @@ func (c *Catalog) warnOnce(msg string, err error, args ...any) {
 	}
 }
 
-// Skills 返回全部插件 Skill 与全局外部 Skill (按名排序, 不含工作空间项目 Skill).
+// Skills 返回全部插件 Skill 与全局外部 Skill（按名排序，不含工作空间项目 Skill）。
 func (c *Catalog) Skills() []contrib.Skill {
 	out := slices.AppendSeq(c.externalSkills(), maps.Values(c.skills))
 	slices.SortFunc(out, bySkillName)
@@ -328,7 +328,7 @@ func (c *Catalog) Skill(name string) (contrib.Skill, bool) {
 	return contrib.Skill{}, false
 }
 
-// SkillsFor 返回 r 在工作空间内可见的 Skill (按名排序): 项目 Skill 同名优先, 其次全局 Skill 与 r 声明的插件 Skill.
+// SkillsFor 返回 r 在工作空间内可见的 Skill（按名排序）：项目 Skill 同名优先，其次全局 Skill 与 r 声明的插件 Skill。
 func (c *Catalog) SkillsFor(r *contrib.Role, workspaceID int64) []contrib.Skill {
 	out := c.ProjectSkills(workspaceID)
 	local := map[string]bool{}
@@ -348,19 +348,19 @@ func bySkillName(a, b contrib.Skill) int { return strings.Compare(a.Name, b.Name
 
 var pluginNameRE = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
-// ValidID 校验插件 id 或 Role 短名 (小写字母开头, 仅含小写字母, 数字与连字符).
+// ValidID 校验插件 id 或 Role 短名（小写字母开头，仅含小写字母，数字与连字符）。
 func ValidID(id string) bool { return pluginNameRE.MatchString(id) }
 
 type Options struct {
 	Host           contrib.Host
 	ExternalSkills fs.FS
-	// ProjectSkills 返回工作空间目录的受限 fs.FS (符号链接不可越界, 见 fsx.DirFS).
+	// ProjectSkills 返回工作空间目录的受限 fs.FS（符号链接不可越界，见 fsx.DirFS）。
 	ProjectSkills func(workspaceID int64) fs.FS
-	// Refresh 在边车返回 manifest_changed: true 时触发重读清单并重装配 (不重启边车).
+	// Refresh 在边车返回 manifest_changed: true 时触发重读清单并重装配（不重启边车）。
 	Refresh func(ctx context.Context, plugin string) error
 }
 
-// AssembleWith 装配插件并将工具注册进 tools (须已含内置工具); 内置 BaseRole 始终存在.
+// AssembleWith 装配插件并将工具注册进 tools（须已含内置工具）；内置 BaseRole 始终存在。
 func AssembleWith(opts Options, tools *contrib.ToolRegistry, plugins ...Plugin) (*Catalog, []contrib.Automator, error) {
 	base := contrib.BaseRole
 	cat := &Catalog{roles: map[string]*contrib.Role{contrib.BaseRoleName: base}, skills: map[string]contrib.Skill{}, layers: map[string]RoleLayers{},
@@ -399,7 +399,7 @@ func AssembleWith(opts Options, tools *contrib.ToolRegistry, plugins ...Plugin) 
 			cat.views = append(cat.views, vw)
 		}
 		for _, m := range reg.mentions {
-			// 短名嵌入 @{<plugin>/<short>:key}, 约束与插件 id 相同
+			// 短名嵌入 @{<plugin>/<short>:key}、约束与插件 id 相同
 			short := strings.TrimPrefix(m.Kind, p.ID()+"/")
 			if !pluginNameRE.MatchString(short) {
 				return nil, nil, fmt.Errorf("plugin %s mention kind %q is invalid (lowercase letters, digits, hyphens)", p.ID(), short)
@@ -535,7 +535,7 @@ func (c *Catalog) validate(tools *contrib.ToolRegistry) error {
 	return nil
 }
 
-// checkForm 校验表单 Role 的项 schema: 必须为合法 JSON Schema 对象且 Key 为必填属性.
+// checkForm 校验表单 Role 的项 schema：必须为合法 JSON Schema 对象且 Key 为必填属性。
 func checkForm(f *contrib.Form) error {
 	if _, err := contrib.CompileToolSchema(f.Item); err != nil || len(f.Item) == 0 {
 		return fmt.Errorf("the item schema does not compile: %v", err)

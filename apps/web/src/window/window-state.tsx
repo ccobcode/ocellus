@@ -4,7 +4,7 @@ import { HOME_HREF } from "@/lib/console";
 import { recall, remember } from "./lib/local-memory";
 import { inSettings } from "./settings-layer";
 
-/** 持久化的窗口状态 (记录进入设置层前的返回地址). */
+/** 持久化的窗口状态（记录进入设置层前的返回地址）。 */
 const KEY = "window";
 
 interface Stored {

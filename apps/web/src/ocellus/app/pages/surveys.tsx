@@ -41,7 +41,7 @@ type SurveyStage = "all" | "queued" | "running" | "succeeded" | "failed";
 
 const EMPTY_SURVEY_FORM = { organization_id: "0", target: "", origin_of: "", remark: "" };
 
-/** 生成测绘目标主机链接: 组织内留在组织前缀下, 全局台账附加 ?organization_id= 携带归属来历. */
+/** 生成测绘目标主机链接：组织内留在组织前缀下，全局台账附加 ?organization_id= 携带归属来历。 */
 export const surveyHostHref = (host: string, organizationID: number, within: boolean) =>
     within
         ? withinOrganization(organizationID, hostHref(host))

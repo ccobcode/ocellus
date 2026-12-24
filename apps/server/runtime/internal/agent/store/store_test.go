@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Collect 不吞错误: 查询失败, 某一行读不出来, 遍历到一半失败都报出来, 之后连接照常可用 (rows 已关闭); 没有结果时返回调用方给的初值.
+// Collect 不吞错误：查询失败，某一行读不出来，遍历到一半失败都报出来，之后连接照常可用（rows 已关闭）；没有结果时返回调用方给的初值。
 func TestCollectReportsEveryFailureAndClosesRows(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
@@ -19,7 +19,7 @@ func TestCollectReportsEveryFailureAndClosesRows(t *testing.T) {
 		if err != nil || len(got) != 3 || got[2] != 3 {
 			t.Fatalf("三行都读出来: %v, %v", got, err)
 		}
-		// 第一行就读不出来: 这里还有两行没读, rows 没关的话同一个事务里的下一条语句会失败.
+		// 第一行就读不出来：这里还有两行没读，rows 没关的话同一个事务里的下一条语句会失败。
 		if got, err := query(tx.Store, series(3, `'x'`)); err == nil || got != nil {
 			t.Fatalf("读不出来的行要报错: %v, %v", got, err)
 		}
@@ -47,7 +47,7 @@ func TestCollectReportsEveryFailureAndClosesRows(t *testing.T) {
 	}
 }
 
-// series 是 1 到 n 的每个 g 读一列 col 的查询.
+// series 是 1 到 n 的每个 g 读一列 col 的查询。
 func series(n int, col string) string {
 	return fmt.Sprintf(`WITH RECURSIVE s(g) AS (SELECT 1 UNION ALL SELECT g + 1 FROM s WHERE g < %d) SELECT %s FROM s`, n, col)
 }

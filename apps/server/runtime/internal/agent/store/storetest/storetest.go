@@ -1,4 +1,4 @@
-// Package storetest 为测试创建隔离的 PostgreSQL schema 或独立数据库 (基于 TEST_DATABASE_URL), 测试结束自动清理.
+// Package storetest 为测试创建隔离的 PostgreSQL schema 或独立数据库（基于 TEST_DATABASE_URL），测试结束自动清理。
 package storetest
 
 import (
@@ -27,7 +27,7 @@ func URL(t testing.TB) string {
 	return dsn
 }
 
-// Schema 在 TEST_DATABASE_URL 中创建测试独占空 schema 并在清理阶段删除.
+// Schema 在 TEST_DATABASE_URL 中创建测试独占空 schema 并在清理阶段删除。
 func Schema(t testing.TB) string {
 	t.Helper()
 	dsn := URL(t)
@@ -45,7 +45,7 @@ func Schema(t testing.TB) string {
 	return schema
 }
 
-// Database 创建测试独占空库 (供全运行时多 schema 装配测试使用) 并在清理阶段删除.
+// Database 创建测试独占空库（供全运行时多 schema 装配测试使用）并在清理阶段删除。
 func Database(t testing.TB) string {
 	t.Helper()
 	dsn := URL(t)
@@ -79,7 +79,7 @@ func Database(t testing.TB) string {
 	return u.String()
 }
 
-// Open 在独占 schema 上打开单连接池 (MaxOpenConns=1), 用于在测试期暴露事务内二次借连接导致的写锁死锁.
+// Open 在独占 schema 上打开单连接池（MaxOpenConns=1），用于在测试期暴露事务内二次借连接导致的写锁死锁。
 func Open(t testing.TB) *sql.DB {
 	t.Helper()
 	db := OpenPool(t)
@@ -87,13 +87,13 @@ func Open(t testing.TB) *sql.DB {
 	return db
 }
 
-// OpenPool 在独占 schema 上按默认连接池配置打开数据库.
+// OpenPool 在独占 schema 上按默认连接池配置打开数据库。
 func OpenPool(t testing.TB) *sql.DB {
 	t.Helper()
 	return OpenSchema(t, Schema(t))
 }
 
-// OpenSchema 打开指定 schema (供同一测试重开复用), 清理阶段关闭.
+// OpenSchema 打开指定 schema（供同一测试重开复用），清理阶段关闭。
 func OpenSchema(t testing.TB, schema string) *sql.DB {
 	t.Helper()
 	db, err := sqldb.Open(context.Background(), URL(t), schema)

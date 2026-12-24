@@ -10,7 +10,7 @@ import { filterSerial } from "../src/serial.js";
 const PLANNER = { kind: "session", id: 10, role: "planner" };
 const CURATOR = { kind: "session", id: 5, role: "curator" };
 
-/** 目标 goalID 下一件任务 (调查 hypothesisID) 的一次派发, 交了这些端口各一条支持它的知识库, 各带一条日志. 返回 {dispatchID, library}. */
+/** 目标 goalID 下一件任务（调查 hypothesisID）的一次派发，交了这些端口各一条支持它的知识库，各带一条日志。返回 {dispatchID, library}。 */
 async function work(store, goalID, hypothesisID, ports, sessionID = 21) {
     const { dispatchID } = await store.createTaskWithDispatch({
         goalID,
@@ -40,7 +40,7 @@ async function work(store, goalID, hypothesisID, ports, sessionID = 21) {
     return { dispatchID, library: await store.dispatchLibraryIDs(dispatchID) };
 }
 
-/** 目标 1 下一件任务, 交了 count 条支持假设"主机开放常见端口"的知识库. */
+/** 目标 1 下一件任务，交了 count 条支持假设"主机开放常见端口"的知识库。 */
 async function seeded(t, count = 2) {
     const store = await freshStore();
     t.after(async () => await store.close());
@@ -209,7 +209,7 @@ test("consolidation is user-initiated, can be requested any time, one at a time;
     const running = [{ label: session.label, session_id: 31, status: "running", phase: "running", round: 1 }];
     assert.deepEqual(starts(await decide(store, snapshot(running))), []);
 
-    // 合并是普通工具: 谁能用由角色的工具清单定, 执行会话调也照做
+    // 合并是普通工具：谁能用由角色的工具清单定，执行会话调也照做
     const [merge] = consolidationTools({ for: () => store });
     const env = {
         workspace_id: 1,

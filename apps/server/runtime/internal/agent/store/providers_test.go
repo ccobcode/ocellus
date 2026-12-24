@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 缺省 models 的供应商 (新增与更新) 落库为空数组而不是 JSON null, 读回来是空列表.
+// 缺省 models 的供应商（新增与更新）落库为空数组而不是 JSON null，读回来是空列表。
 func TestSaveProviderWithoutModelsStoresAnEmptyArray(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	stored := func(id int64) string {
@@ -36,7 +36,7 @@ func TestSaveProviderWithoutModelsStoresAnEmptyArray(t *testing.T) {
 	}
 }
 
-// 旧版缺省 models 时存成 JSON null 的行 (升级时没有再改写过的) 读出来也是空列表, 不是 null.
+// 旧版缺省 models 时存成 JSON null 的行（升级时没有再改写过的）读出来也是空列表，不是 null。
 func TestAProviderRowWithNullModelsReadsAsAnEmptyList(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	var id int64

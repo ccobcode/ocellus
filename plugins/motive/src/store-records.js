@@ -1,4 +1,4 @@
-// 记录, 以 Store 的方法混入: 引用 (依据与前置), 主机与资产桩关联, 日志, 知识库 (取代与整合), 假设, 以及漏洞与资源桩读取.
+// 记录，以 Store 的方法混入：引用（依据与前置），主机与资产桩关联，日志，知识库（取代与整合），假设，以及漏洞与资源桩读取。
 import {
     GRAPH_ACTOR,
     LIBRARY_STATES,
@@ -16,7 +16,7 @@ import { slotOf } from "./templates.js";
 const str = (value) => String(value ?? "");
 const unique = (values) => [...new Set(values)];
 const DEFAULT_PORTS = { "http:": 80, "https:": 443 };
-/** 解析主机/资产标识为 {assetID} | {host, port} | {host} (小写去尾点与 IPv6 方括号), 无法识别返回 null. */
+/** 解析主机/资产标识为 {assetID} | {host, port} | {host}（小写去尾点与 IPv6 方括号），无法识别返回 null。 */
 export function parseAssetTarget(raw) {
     const value = str(raw).trim();
     const id = /^(?:#|ocellus:asset:)?(\d+)$/i.exec(value);
@@ -43,7 +43,7 @@ export function parseAssetTarget(raw) {
 }
 
 export const recordMethods = {
-    /** 校验主机与资产桩节点引用 (严格模式: 不是主机或资产节点的报错). */
+    /** 校验主机与资产桩节点引用（严格模式：不是主机或资产节点的报错）。 */
     async validateAssetRefs(assetIDs = []) {
         const ids = unique(assetIDs.map((id) => str(id).trim()).filter(Boolean));
         for (const id of ids) {
@@ -53,7 +53,7 @@ export const recordMethods = {
         }
         return ids;
     },
-    /** 主机与资产桩引用宽进: 经 assetNodeOf 解析短编号, 节点 ID, 资产标识与裸主机, 认不出的记进 notes. */
+    /** 主机与资产桩引用宽进：经 assetNodeOf 解析短编号，节点 ID，资产标识与裸主机，认不出的记进 notes。 */
     async knownAssetRefs(refs = [], label = "asset_refs", { by = GRAPH_ACTOR } = {}) {
         if (refs === undefined || refs === null) return { ids: [], notes: [] };
         if (!Array.isArray(refs) || refs.some((id) => typeof id !== "string" || !id.trim())) {
@@ -71,7 +71,7 @@ export const recordMethods = {
         }
         return { ids, notes };
     },
-    /** 目标触达主机或其上的资产时, 幂等补连 goal -has_host-> host. */
+    /** 目标触达主机或其上的资产时，幂等补连 goal -has_host-> host。 */
     async _linkGoalHosts(goalID, targetNodeIDs = []) {
         if (!goalID || !targetNodeIDs.length) return;
         const goal = await this.nodeByID(goalID);
@@ -100,7 +100,7 @@ export const recordMethods = {
             }
         }
     },
-    /** 建立主机或资产桩 -> 调查记录的 asset_ref 关系; 若记录归属目标则顺带幂等补连 goal -has_host-> host. */
+    /** 建立主机或资产桩 -> 调查记录的 asset_ref 关系；若记录归属目标则顺带幂等补连 goal -has_host-> host。 */
     async linkAssets(
         nodeID,
         assetIDs = [],
@@ -138,8 +138,8 @@ export const recordMethods = {
         if (ownerGoal) await this._linkGoalHosts(ownerGoal, linked);
     },
     /**
-     * 解析目标为主机或资产桩节点 ID (依次按节点 ID/短编号, 资产 ID, URL/host:port, 裸主机匹配);
-     * 命中主机资产列表但尚未成节点时按 Ocellus 投影口径即时创建资产桩并连 has_asset.
+     * 解析目标为主机或资产桩节点 ID（依次按节点 ID/短编号，资产 ID，URL/host:port，裸主机匹配）；
+     * 命中主机资产列表但尚未成节点时按 Ocellus 投影口径即时创建资产桩并连 has_asset。
      */
     async assetNodeOf(target, { by = GRAPH_ACTOR } = {}) {
         const raw = str(target).trim();
@@ -203,7 +203,7 @@ export const recordMethods = {
                     },
                 );
             }
-            // 与 Ocellus 投影保持同一拥有权口径, 供后续 refresh 覆盖内容.
+            // 与 Ocellus 投影保持同一拥有权口径，供后续 refresh 覆盖内容。
             await this.put(
                 "ocellus_links",
                 { owner_node_id: assetID, kind: "has_asset", source_node_id: host.node_id, target_node_id: assetID },
@@ -218,7 +218,7 @@ export const recordMethods = {
             return assetID;
         });
     },
-    /** 写入依据/上下文/前置关系 (basis / context / blocked_by); createdBy 省略时取 owner 自身建立者. */
+    /** 写入依据/上下文/前置关系（basis / context / blocked_by）；createdBy 省略时取 owner 自身建立者。 */
     async addReferences(ownerID, refs = [], { createdBy = null, sourceSubmissionID = null } = {}) {
         return await this._transaction(async () => {
             const owner = await this.nodeByID(ownerID);
@@ -284,7 +284,7 @@ export const recordMethods = {
             )?.task_id ?? null
         );
     },
-    /** 创建知识库条目; 来源提交归属任务时连 task -produces-> library 并携带 sourceReason. */
+    /** 创建知识库条目；来源提交归属任务时连 task -produces-> library 并携带 sourceReason。 */
     async createLibrary({
         claim,
         status = "valid",
@@ -331,7 +331,7 @@ export const recordMethods = {
             return id;
         });
     },
-    /** 在归并事务内接上知识库版本链 (取代关系 新 -> 旧); 新条目记修订号, 旧条目只改状态. */
+    /** 在归并事务内接上知识库版本链（取代关系 新 -> 旧）；新条目记修订号，旧条目只改状态。 */
     async _supersedeLibrary({ newID, oldID, reason, by }) {
         const old = await this.libraryByID(oldID);
         const newRevision = Number(old.revision) + 1;
@@ -347,7 +347,7 @@ export const recordMethods = {
         });
         return newRevision;
     },
-    /** 单事务合并多条有效知识库 (拒绝同假设正反冲突): 新条目承接日志与入出关系, 删除源条目并发出 library.merged. */
+    /** 单事务合并多条有效知识库（拒绝同假设正反冲突）：新条目承接日志与入出关系，删除源条目并发出 library.merged。 */
     async mergeLibrary({ libraryIDs, claim, reason = "", createdBy }) {
         return await this._transaction(async () => {
             const notes = [];
@@ -449,7 +449,7 @@ export const recordMethods = {
             return { libraryID: id, merged: heads, notes, unchanged: false };
         });
     },
-    /** 用户登记知识库 (带正文时附建 user 日志), 并写入 library.created (携带可选 goal_id). */
+    /** 用户登记知识库（带正文时附建 user 日志），并写入 library.created（携带可选 goal_id）。 */
     async recordUserLibrary({ claim, summary, logIDs = [], withLog = false, body = "", goalID = null }) {
         return await this._transaction(async () => {
             const createdBy = USER_ACTOR;
@@ -485,7 +485,7 @@ export const recordMethods = {
             async (row) => await this.libraryByID(row.node_id),
         );
     },
-    /** 返回单次派发产出的知识库/漏洞/资源 (常驻专家按派发起止时间窗口截取, 单次串行执行不重叠). */
+    /** 返回单次派发产出的知识库/漏洞/资源（常驻专家按派发起止时间窗口截取，单次串行执行不重叠）。 */
     async productsOfDispatch(dispatch) {
         if (!dispatch) return [];
         if (dispatch.sessionID || !dispatch.residentSessionID) return await this.productsBySession(dispatch.sessionID);
@@ -504,7 +504,7 @@ export const recordMethods = {
             )
         ).filter(Boolean);
     },
-    /** 返回单会话产出的知识库/漏洞/资源 (资源桩不含明文 password). */
+    /** 返回单会话产出的知识库/漏洞/资源（资源桩不含明文 password）。 */
     async productsBySession(sessionID) {
         if (!sessionID) return [];
         return (
@@ -550,7 +550,7 @@ export const recordMethods = {
     async logs() {
         return await this._typedNodes("log", "ORDER BY d.created_at,d.rowid");
     },
-    /** 创建假设 (仅 planner 可调); 相同 claimKey 幂等复用已有假设并补连资产. */
+    /** 创建假设（仅 planner 可调）；相同 claimKey 幂等复用已有假设并补连资产。 */
     async createHypothesis({ claim, reason = "", refuteIf, basisLibraryIDs = [], assetIDs = [], createdBy }) {
         return await this._transaction(async () => {
             if (!this._mayPlan(createdBy)) throw new Error("Only the planner can propose a hypothesis");
@@ -599,7 +599,7 @@ export const recordMethods = {
     async hypothesisByClaim(claim) {
         return (await this.hypothesesOfClaim(claim)).at(-1) ?? null;
     },
-    /** 返回与假设当前状态一致的有效检验知识库 ID (undetermined 返回空数组). */
+    /** 返回与假设当前状态一致的有效检验知识库 ID（undetermined 返回空数组）。 */
     async hypothesisBasis(hypothesisID) {
         const hypothesis = await this.hypothesisByID(hypothesisID);
         const want = Object.keys(STANCE_STATE).find((stance) => STANCE_STATE[stance] === hypothesis?.status);
@@ -614,7 +614,7 @@ export const recordMethods = {
     async _setHypothesis(hypothesisID, status, at = null) {
         await this.update(hypothesisID, { status, updated_at: at ?? now() });
     },
-    /** 写入知识库 -> 假设的 verifies 边; stance 为 supports/refutes 时同步更新假设状态并发出事件. */
+    /** 写入知识库 -> 假设的 verifies 边；stance 为 supports/refutes 时同步更新假设状态并发出事件。 */
     async _applyStance({ libraryID, hypothesisID, stance = null, by, reason = "", at = now() }) {
         const relation = (await this.relations({ source: libraryID, target: hypothesisID, kind: "verifies" }))[0];
         if (!relation)
@@ -637,7 +637,7 @@ export const recordMethods = {
     async _hypothesisChanged(hypothesisID, status, basis) {
         await this.emit("hypothesis.changed", hypothesisID, null, { status, basis });
     },
-    /** 知识库失效后, 将其检验过且失去全部有效依据的假设回退为 undetermined. */
+    /** 知识库失效后，将其检验过且失去全部有效依据的假设回退为 undetermined。 */
     async _settleHypothesesOf(libraryID, at = now()) {
         const changed = [];
         for (const id of await this._list(
@@ -671,8 +671,8 @@ export const recordMethods = {
         return await this.relatedIDs(findingID, "basis", "library");
     },
     /**
-     * 归属本团队的草稿态漏洞: 有明确团队 (自身 team_id 或所属目标) 的归该团队; 无归属的由首个来对账的团队
-     * 认领 (写入桩 payload.team_id, 后续 Ocellus 刷新沿用), 在工作空间写锁内执行, 不会被多个团队重复认领.
+     * 归属本团队的草稿态漏洞：有明确团队（自身 team_id 或所属目标）的归该团队；无归属的由首个来对账的团队
+     * 认领（写入桩 payload.team_id，后续 Ocellus 刷新沿用），在工作空间写锁内执行，不会被多个团队重复认领。
      */
     async claimDraftFindings() {
         return await this._transaction(async () => {

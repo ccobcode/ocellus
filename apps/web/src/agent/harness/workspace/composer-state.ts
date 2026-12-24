@@ -35,7 +35,7 @@ export function updateComposer(key: string, update: (state: ComposerState) => Co
     for (const listener of listeners.get(key) ?? []) listener();
 }
 
-/** 预填指定会话输入框正文与附件 (供分叉会话续改). */
+/** 预填指定会话输入框正文与附件（供分叉会话续改）。 */
 export function prefillComposer(
     s: Pick<AgentSession, "workspace_id" | "id" | "role">,
     text: string,

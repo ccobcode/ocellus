@@ -1,6 +1,6 @@
 import * as React from "react";
 
-/** 会话页默认选区协调: 优先地址指定的 requested, 否则进入草稿或自动经 openSession 锁定列表首项. */
+/** 会话页默认选区协调：优先地址指定的 requested，否则进入草稿或自动经 openSession 锁定列表首项。 */
 export function useSessionsFrame({
     active = true,
     requested,

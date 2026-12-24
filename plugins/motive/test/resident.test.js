@@ -1,5 +1,5 @@
-// 常驻专家: 模板里标了常驻的执行者一位一个会话 (标签 resident:<专家名>), 先后办派给它的任务, 一次办一件. 测试用的团队声明在
-// 运行时目录里 (同用户在 OCELLUS_HOME 里声明的), 只有 crew-dev 常驻.
+// 常驻专家：模板里标了常驻的执行者一位一个会话（标签 resident:<专家名>），先后办派给它的任务，一次办一件。测试用的团队声明在
+// 运行时目录里（同用户在 OCELLUS_HOME 里声明的），只有 crew-dev 常驻。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -56,7 +56,7 @@ const planner = {
     end_reason: "natural",
     stop_reason: "",
 };
-/** 常驻会话的快照: 在跑 (running) 时第 round 轮在执行, 其余时候它已经结束 (patch 改结束与停止的原因). */
+/** 常驻会话的快照：在跑（running）时第 round 轮在执行，其余时候它已经结束（patch 改结束与停止的原因）。 */
 const resident = (status, round = 1, patch = {}) => ({
     label: LABEL,
     session_id: RESIDENT,
@@ -69,10 +69,10 @@ const resident = (status, round = 1, patch = {}) => ({
     stop_reason: "",
     ...patch,
 });
-/** 这一轮被停止打断. */
+/** 这一轮被停止打断。 */
 const cut = { end_reason: "stop", stop_reason: "stop" };
 
-/** 一个用常驻测试团队的工作空间: planner 已建, 派给 crew-dev 两件互不依赖的任务 (均为 ready). */
+/** 一个用常驻测试团队的工作空间：planner 已建，派给 crew-dev 两件互不依赖的任务（均为 ready）。 */
 async function workspace(t) {
     const store = await freshStore();
     t.after(async () => await store.close());

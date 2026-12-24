@@ -1,4 +1,4 @@
-/** Ocellus 界面 (组织, 资产, 漏洞, 探针等页面与外壳) 的英文词条 (见 i18n/en.ts): app/messages.ts 合进整张词表. */
+/** Ocellus 界面（组织，资产，漏洞，探针等页面与外壳）的英文词条（见 i18n/en.ts）：app/messages.ts 合进整张词表。 */
 export const ocellusEn = {
     "app.brand": "Ocellus",
     "common.all": "All",
@@ -149,7 +149,7 @@ export const ocellusEn = {
     "organization.concurrency.saved": "Task concurrency saved",
     "organization.delete.title": "Delete Organization",
     "organization.delete.desc":
-        "{name}'s paths, resources, findings, surveys, probes, bridges and host memberships are deleted, with its workspace's sessions, goals and files, and its running surveys and probes stop. Its networks stay without an owner, and global hosts and assets stay. This can't be undone.",
+        "All of {name}'s data is deleted, including its survey and probe history and its workspace's sessions, goals and files. This can't be undone.",
     "organization.recon.note": "Note",
     "organization.recon.noteOptional": "optional",
     "organization.recon.notePlaceholder": "e.g. focus on payment subdomains",
@@ -1311,7 +1311,8 @@ export const ocellusEn = {
     "organization.delete.bridges": "Bridges",
     "organization.delete.probeSettings": "Probe config",
     "organization.delete.surveyDerivation": "Survey derivation config",
-    "organization.delete.stays": "Stays",
+    "organization.delete.stays": "Kept",
+    "organization.delete.globalStays": "Global hosts and assets are not affected.",
     "organization.delete.ownerlessNetworks": "Ownerless networks",
     "organization.delete.networkHosts.one": "1 host",
     "organization.delete.networkHosts.other": "{count} hosts",

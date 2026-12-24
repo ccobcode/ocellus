@@ -10,7 +10,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// askInput 沿用 Claude Code AskUserQuestion 的字段说明与条数约束.
+// askInput 沿用 Claude Code AskUserQuestion 的字段说明与条数约束。
 type askInput question.Input
 
 func (askInput) RefineSchema(s *jsonschema.Schema) {
@@ -43,7 +43,7 @@ func askUserQuestionDef() tool.Def {
 	})
 }
 
-// AnswerUserQuestion 记录提问答复并唤醒会话; 非待答状态返回 question.ErrConflict.
+// AnswerUserQuestion 记录提问答复并唤醒会话；非待答状态返回 question.ErrConflict。
 func (h *Harness) AnswerUserQuestion(ctx context.Context, id int64, answers question.Answers, by string) (*question.Request, error) {
 	q, err := h.st.AnswerUserQuestion(ctx, id, answers, by)
 	if err != nil {

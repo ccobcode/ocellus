@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// SessionsByID 一次取几个会话 (同 Session, 回收站里的也取); 不存在的不在结果里.
+// SessionsByID 一次取几个会话（同 Session，回收站里的也取）；不存在的不在结果里。
 func TestSessionsByIDReadsSeveralSessionsAtOnce(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	var ids []int64

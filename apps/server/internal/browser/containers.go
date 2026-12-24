@@ -24,13 +24,13 @@ import (
 
 const (
 	Image            = "ocellus-sandbox:latest"
-	containerNetwork = "ocellus-sandbox" // enable_icc=false bridge, 隔离同网段容器互访
+	containerNetwork = "ocellus-sandbox" // enable_icc=false bridge，隔离同网段容器互访
 
 	labelRole     = "ocellus.role"
 	labelInstance = "ocellus.instance"
 	labelOrg      = "ocellus.organization_id"
-	labelCode     = "ocellus.browser_code"   // 浏览器服务代码摘要, 仅接管摘要匹配的既有容器
-	labelStrict   = "ocellus.browser_strict" // 建容器时的 strict 网桥策略 (true 为 --network=none), 仅接管与现行策略一致的既有容器
+	labelCode     = "ocellus.browser_code"   // 浏览器服务代码摘要，仅接管摘要匹配的既有容器
+	labelStrict   = "ocellus.browser_strict" // 建容器时的 strict 网桥策略（true 为 --network=none），仅接管与现行策略一致的既有容器
 	containerRole = "browser"
 
 	serviceMount    = "/opt/ocellus-browser"
@@ -76,7 +76,7 @@ type orgContainer struct {
 	stopRelay func()
 	gone      atomic.Bool
 
-	// 以下字段受 pool.mu 保护.
+	// 以下字段受 pool.mu 保护。
 	since      time.Time
 	users      int
 	lastUsed   time.Time
@@ -88,7 +88,7 @@ type startCall struct {
 	err  error
 }
 
-// pool 管理单实例的组织浏览器容器池, 按组织串行启动.
+// pool 管理单实例的组织浏览器容器池，按组织串行启动。
 type pool struct {
 	engine   Engine
 	cfg      Config
@@ -113,7 +113,7 @@ func (p *pool) name(orgID int64) string {
 	return fmt.Sprintf("ocellus-%s-browser-%d", p.instance, orgID)
 }
 
-// acquire 获取并递增组织容器使用计数 (调用方须配对 release); start 为 true 时按需启动, 超限时返回 ErrBusy.
+// acquire 获取并递增组织容器使用计数（调用方须配对 release）；start 为 true 时按需启动，超限时返回 ErrBusy。
 func (p *pool) acquire(ctx context.Context, orgID int64, start bool) (*orgContainer, error) {
 	p.mu.Lock()
 	for {
@@ -151,7 +151,7 @@ func (p *pool) acquire(ctx context.Context, orgID int64, start bool) (*orgContai
 		p.starting[orgID] = call
 		p.mu.Unlock()
 
-		// 启动过程脱离调用方 ctx, 避免中途取消残留孤儿容器.
+		// 启动过程脱离调用方 ctx，避免中途取消残留孤儿容器。
 		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), startTimeout)
 		c, err := p.start(sctx, orgID)
 		cancel()
@@ -177,7 +177,7 @@ func (p *pool) release(c *orgContainer) {
 	p.mu.Unlock()
 }
 
-// dropLocked 需持有 p.mu; 从池中摘除容器并停用中继与空闲连接.
+// dropLocked 需持有 p.mu；从池中摘除容器并停用中继与空闲连接。
 func (p *pool) dropLocked(c *orgContainer) {
 	if p.running[c.orgID] == c {
 		delete(p.running, c.orgID)
@@ -201,7 +201,7 @@ func (p *pool) count() int {
 	return len(p.running)
 }
 
-// start 创建组织浏览器容器, 在非 strict 模式下先以特权执行 block 封禁宿主机与元数据网段, 再挂载网桥中继并等待就绪.
+// start 创建组织浏览器容器，在非 strict 模式下先以特权执行 block 封禁宿主机与元数据网段，再挂载网桥中继并等待就绪。
 func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 	code, err := p.codeDigest()
 	if err != nil {
@@ -321,7 +321,7 @@ func (p *pool) connect(orgID int64, id, token string) *orgContainer {
 	return c
 }
 
-// recheck 在 ErrUnavailable 时清空空闲连接并重拨一次以确认容器是否已退出 (避免复用失效空闲连接仅读到 EOF).
+// recheck 在 ErrUnavailable 时清空空闲连接并重拨一次以确认容器是否已退出（避免复用失效空闲连接仅读到 EOF）。
 func (c *orgContainer) recheck(ctx context.Context, err error) {
 	if !errors.Is(err, ErrUnavailable) || c.gone.Load() {
 		return
@@ -355,7 +355,7 @@ func (p *pool) codeDigest() (string, error) {
 	return hex.EncodeToString(h.Sum(nil))[:16], nil
 }
 
-// sweep 对账容器状态并列出各组织热态会话, 清理持续空载达到 IdleStop 的容器.
+// sweep 对账容器状态并列出各组织热态会话，清理持续空载达到 IdleStop 的容器。
 func (p *pool) sweep(ctx context.Context) (loaded map[int64][]string, unknown map[int64]bool) {
 	p.reconcileDocker(ctx)
 	p.mu.Lock()
@@ -405,7 +405,7 @@ func (p *pool) sweep(ctx context.Context) (loaded map[int64][]string, unknown ma
 	return loaded, unknown
 }
 
-// reconcileDocker 对照本实例容器: 接管代码摘要一致的运行中遗留容器, 删除代码过时或已停止容器.
+// reconcileDocker 对照本实例容器：接管代码摘要一致的运行中遗留容器，删除代码过时或已停止容器。
 func (p *pool) reconcileDocker(ctx context.Context) {
 	listedAt := time.Now()
 	list, err := p.engine.ListContainers(ctx, p.labels())
@@ -452,7 +452,7 @@ func (p *pool) reconcileDocker(ctx context.Context) {
 	}
 }
 
-// adopt 从既有运行中容器的环境变量读取令牌并校验连通后纳入池中管理; 网络模式与组织现行 strict 策略不符的不接管.
+// adopt 从既有运行中容器的环境变量读取令牌并校验连通后纳入池中管理；网络模式与组织现行 strict 策略不符的不接管。
 func (p *pool) adopt(ctx context.Context, ctr docker.ServiceContainer) bool {
 	orgID, _ := strconv.ParseInt(ctr.Labels[labelOrg], 10, 64)
 	if ctr.Labels[labelStrict] != strconv.FormatBool(p.strict(ctx, orgID)) {
@@ -491,7 +491,7 @@ func (p *pool) adopt(ctx context.Context, ctr docker.ServiceContainer) bool {
 	return true
 }
 
-// remove 删除组织容器; 正在启动的先等它启动完, 免得组织删除或网桥策略变更之后它照旧入池.
+// remove 删除组织容器；正在启动的先等它启动完，免得组织删除或网桥策略变更之后它照旧入池。
 func (p *pool) remove(ctx context.Context, orgID int64) {
 	p.mu.Lock()
 	for call := p.starting[orgID]; call != nil; call = p.starting[orgID] {

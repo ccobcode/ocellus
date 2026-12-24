@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/config"
 )
 
-// 运行设置与个人偏好各只有一行: 设置第一次读时写入缺省值, 再读与保存都落在这一行上; 偏好只改给了的列.
+// 运行设置与个人偏好各只有一行：设置第一次读时写入缺省值，再读与保存都落在这一行上；偏好只改给了的列。
 func TestSettingsAndPreferencesKeepOneRow(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	for range 2 {

@@ -14,7 +14,7 @@ import { patchRuntimeSettings, useRuntimeSettings } from "@/agent/lib/client";
 import { cn } from "@ocellus/design";
 import { SettingsHead } from "./settings-head";
 
-/** 一节设置的值表; 时长字段为 Go duration 字符串 (如 30s, 15m). */
+/** 一节设置的值表；时长字段为 Go duration 字符串（如 30s，15m）。 */
 type Values = Record<string, string | number>;
 type Settings = Record<SectionId, Values>;
 interface SettingsView {
@@ -24,7 +24,7 @@ interface SettingsView {
 
 type SectionId = "assistant" | "model" | "session" | "tool" | "shell" | "sandbox";
 
-/** 单行定义; 双键形式为 [默认值, 上限] 一对. */
+/** 单行定义；双键形式为 [默认值，上限] 一对。 */
 interface RowDef {
     label: MessageKey;
     hint: MessageKey;
@@ -32,20 +32,20 @@ interface RowDef {
     unit?: MessageKey;
     textarea?: MessageKey; // 占位提示键
     select?: Record<string, MessageKey>; // 取值 -> 界面名
-    duration?: true; // Go duration 字符串, 默认值按本地时长显示
+    duration?: true; // Go duration 字符串，默认值按本地时长显示
     off?: { value: string; label: MessageKey }; // 表示 "不限" 一类特殊值的取值与界面名
 }
 
 const GO_UNITS: Record<string, number> = { ns: 1e-6, us: 1e-3, µs: 1e-3, ms: 1, s: 1000, m: 60_000, h: 3_600_000 };
 
-/** Go duration 字符串 (如 1h30m, 500ms) 换算为毫秒; 不合法时返回 null. */
+/** Go duration 字符串（如 1h30m，500ms）换算为毫秒；不合法时返回 null。 */
 function goDurationMs(value: string): number | null {
     const parts = [...value.trim().matchAll(/(\d+(?:\.\d+)?)(ns|us|µs|ms|s|m|h)/g)];
     if (!parts.length || parts.map((p) => p[0]).join("") !== value.trim()) return null;
     return parts.reduce((ms, [, n, unit]) => ms + Number(n) * GO_UNITS[unit], 0);
 }
 
-/** 设置值的界面写法: 特殊值显示其名称, 时长按本地单位, 选项显示界面名, 数量带单位. */
+/** 设置值的界面写法：特殊值显示其名称，时长按本地单位，选项显示界面名，数量带单位。 */
 function shownValue(t: T, row: RowDef, value: string): string {
     if (row.off && value === row.off.value) return t(row.off.label);
     if (row.select?.[value]) return t(row.select[value]);

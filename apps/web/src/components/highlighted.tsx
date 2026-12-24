@@ -6,7 +6,7 @@ export function TokenLine({ tokens }: { tokens: CodeHighlightToken[] }) {
     return (
         <>
             {tokens.map((t, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: token 序列固定, 位置即身份
+                // biome-ignore lint/suspicious/noArrayIndexKey: token 序列固定，位置即身份
                 <span key={i} className={t.className} style={t.style}>
                     {t.content}
                 </span>

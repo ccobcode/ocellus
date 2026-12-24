@@ -34,7 +34,7 @@ const edge = (src, rel, dst, at = 200) => ({
     connected_by: { kind: "session", id: "9" },
 });
 
-/** 两个目标: g1 进行中 (任务 t1 执行出知识库 i1, i1 被 i2 推翻, 假设 h 由 i1 检验), g2 已达成 (知识库 i3 由会话 20 的派发登记). */
+/** 两个目标：g1 进行中（任务 t1 执行出知识库 i1，i1 被 i2 推翻，假设 h 由 i1 检验），g2 已达成（知识库 i3 由会话 20 的派发登记）。 */
 const data = {
     nodes: [
         node("goal", "g1", { state: "open", at: 10, by: { kind: "user", id: "user" } }),
@@ -124,7 +124,7 @@ test("readGraph: produces reads as task → library entry, tests is library entr
 test("readGraph: a node's owning goal — the one recorded on a task; a library entry follows the task whose execution produced it or the dispatch of the session that registered it; a hypothesis follows the library entries that test it", () => {
     assert.equal(m.lane.get("t1"), "g1");
     assert.equal(m.lane.get("i1"), "g1");
-    assert.equal(m.lane.get("i3"), "g2"); // 没有执行边: 登记它的会话 20 的派发 k3 属于任务 t3
+    assert.equal(m.lane.get("i3"), "g2"); // 没有执行边：登记它的会话 20 的派发 k3 属于任务 t3
     assert.equal(m.lane.get("h"), "g1");
     const orphan = readGraph({ nodes: [node("library", "x")], edges: [] });
     assert.equal(orphan.lane.get("x"), NONE);
@@ -143,7 +143,7 @@ test("finding: belongs to goals via the library entries it is based on; the desc
     });
     assert.equal(g.lane.get("f"), "g");
     assert.equal(g.nodes.get("f").summary, "摘要");
-    assert.equal(noteOf(g, g.nodes.get("f")), "依据1条知识库");
+    assert.equal(noteOf(g, g.nodes.get("f")), "依据 1 条知识库");
     assert.ok(lensCards(g, "known").has("f"));
     assert.ok(lensCards(g, "tried").has("old"));
     const findings = CATS.known.find((cat) => cat.id === "findings");
@@ -162,9 +162,9 @@ test("whoShort: the user is written as 'you', Automator as Motive, sessions by r
 });
 
 test("duration: seconds, minutes and seconds, hours and minutes", () => {
-    assert.equal(duration(42), "42秒");
-    assert.equal(duration(185), "3分钟 5秒");
-    assert.equal(duration(7440), "2小时 4分钟");
+    assert.equal(duration(42), "42 秒");
+    assert.equal(duration(185), "3 分钟 5 秒");
+    assert.equal(duration(7440), "2 小时 4 分钟");
 });
 
 test("perspective: now holds in-progress goals and hypotheses and tasks yet to start; excluded holds refuted library entries; settled holds met goals", () => {

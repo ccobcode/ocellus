@@ -10,14 +10,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 汇总首页概况数据: 工作空间数, 运行中工作空间 (含 running 或 idle 会话) 及失败顶层会话数.
+// 汇总首页概况数据：工作空间数，运行中工作空间（含 running 或 idle 会话）及失败顶层会话数。
 
-// overviewFigures 读取首页概况; engine 与 harness 在装配完成后注入.
+// overviewFigures 读取首页概况；engine 与 harness 在装配完成后注入。
 type overviewFigures struct {
 	workspaceIDs func(ctx context.Context) ([]int64, error)
 	engine       *automator.Engine
 	harness      *harness.Harness
-	// hidden 返回不计入统计的 Role (非开发者模式下排除表单 Role).
+	// hidden 返回不计入统计的 Role（非开发者模式下排除表单 Role）。
 	hidden func() []string
 }
 

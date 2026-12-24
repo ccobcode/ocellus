@@ -61,7 +61,7 @@ export function DirectoryPicker({
     React.useEffect(() => {
         if (!open) setView(null);
     }, [open]);
-    // 初始目录不可读时回退至用户主目录.
+    // 初始目录不可读时回退至用户主目录。
     React.useEffect(() => {
         if (listing.error && asked === initial.current && asked !== HOME) setText(HOME);
     }, [listing.error, asked]);

@@ -10,24 +10,24 @@ import (
 	"github.com/ccobcode/ocellus/internal/journal"
 )
 
-// MotiveSync 将单个组织的流水批次投递给 Motive; 连续失败 motiveMaxAttempts 次后纯投影行折为整体重同步,
-// 不可折叠的信号与归并行随重同步再失败至 motiveDeadAttempts 次后丢弃 (流水仍保留), 不再阻塞该组织的投影.
+// MotiveSync 将单个组织的流水批次投递给 Motive；连续失败 motiveMaxAttempts 次后纯投影行折为整体重同步，
+// 不可折叠的信号与归并行随重同步再失败至 motiveDeadAttempts 次后丢弃（流水仍保留），不再阻塞该组织的投影。
 type MotiveSync interface {
 	Sync(ctx context.Context, organizationID int64, batch MotiveBatch) error
-	// Ping 发送空批次探测 Motive 是否恢复.
+	// Ping 发送空批次探测 Motive 是否恢复。
 	Ping(ctx context.Context, organizationID int64) error
 }
 
-// MotiveBatch 是单组织的投递批次; Resync 为真时按当前状态全量重建投影.
+// MotiveBatch 是单组织的投递批次；Resync 为真时按当前状态全量重建投影。
 type MotiveBatch struct {
 	Resync  bool
 	Entries []journal.Committed
 }
 
 var (
-	// ErrMotiveAbsent 表示 Motive 未运行; 该组织待投行折叠为延迟重同步, 探测恢复后提前触发.
+	// ErrMotiveAbsent 表示 Motive 未运行；该组织待投行折叠为延迟重同步，探测恢复后提前触发。
 	ErrMotiveAbsent = errors.New("the motive plugin is not running")
-	// ErrOrganizationGone 表示组织已删除, 丢弃该组织的全部待投行.
+	// ErrOrganizationGone 表示组织已删除，丢弃该组织的全部待投行。
 	ErrOrganizationGone = errors.New("the organization no longer exists")
 )
 
@@ -35,11 +35,11 @@ const (
 	motiveBatch        = 500
 	motiveMaxAttempts  = 8
 	motiveDeadAttempts = 16
-	// MotiveWait 是会话写工具返回前等待 Motive 投递的超时上限.
+	// MotiveWait 是会话写工具返回前等待 Motive 投递的超时上限。
 	MotiveWait = 2 * time.Second
 )
 
-// unprojected 列出不进入 Motive 投影的字段; 仅改动这些字段的 updated 不入队.
+// unprojected 列出不进入 Motive 投影的字段；仅改动这些字段的 updated 不入队。
 var unprojected = map[journal.Kind]map[string]bool{
 	journal.KindResource: {"route": true, "summary": true, "remark": true, "extra": true},
 	journal.KindFinding:  {"body_md": true, "boundaries": true, "remark": true},
@@ -59,7 +59,7 @@ func motiveRoute(e journal.Entry) bool {
 	return false
 }
 
-// MotiveAudience 在写入事务内查询主机所属成员组织, 用于将全局主机/资产流水扇出给各成员组织.
+// MotiveAudience 在写入事务内查询主机所属成员组织，用于将全局主机/资产流水扇出给各成员组织。
 type MotiveAudience interface {
 	HostOrganizationsTx(ctx context.Context, tx *journal.Tx, hostIDs []int64) (map[int64][]int64, error)
 }
@@ -120,7 +120,7 @@ func detailID(d map[string]any, key string) int64 {
 	return 0
 }
 
-// projected 报告 updated 条目是否改动了投影字段; 缺失 fields 时按已改动处理.
+// projected 报告 updated 条目是否改动了投影字段；缺失 fields 时按已改动处理。
 func projected(e journal.Entry) bool {
 	fields, _ := e.Detail["fields"].([]any)
 	if len(fields) == 0 {
@@ -134,7 +134,7 @@ func projected(e journal.Entry) bool {
 	return false
 }
 
-// motivePass 领取未退避组织的到期行并按组织串行投递 (边车单并发), 满批返回真.
+// motivePass 领取未退避组织的到期行并按组织串行投递（边车单并发），满批返回真。
 func (d *Deliverer) motivePass(ctx context.Context, m MotiveSync) bool {
 	d.motiveBack(ctx, m)
 	rows, err := d.queue.DueOrganizations(ctx, d.motive, d.batch)
@@ -157,7 +157,7 @@ func (d *Deliverer) motivePass(ctx context.Context, m MotiveSync) bool {
 	return len(rows) == d.batch
 }
 
-// motiveBack 在 Motive 不可用期间按 scan 节流探测恢复, 恢复后将延迟重同步提前到期.
+// motiveBack 在 Motive 不可用期间按 scan 节流探测恢复，恢复后将延迟重同步提前到期。
 func (d *Deliverer) motiveBack(ctx context.Context, m MotiveSync) {
 	if !d.absent.Load() || time.Since(d.pinged) < d.scan {
 		return
@@ -187,7 +187,7 @@ func (d *Deliverer) motiveBack(ctx context.Context, m MotiveSync) {
 	d.absent.Store(false)
 }
 
-// motiveDeliver 投递单组织批次并按结果确认, 折叠重同步或退避; 停机或队列写入失败返回假.
+// motiveDeliver 投递单组织批次并按结果确认，折叠重同步或退避；停机或队列写入失败返回假。
 func (d *Deliverer) motiveDeliver(ctx context.Context, m MotiveSync, org int64, rows []journal.Delivery) bool {
 	ids := make([]int64, len(rows))
 	var batch MotiveBatch
@@ -206,7 +206,7 @@ func (d *Deliverer) motiveDeliver(ctx context.Context, m MotiveSync, org int64, 
 	err := m.Sync(callCtx, org, batch)
 	cancel()
 	if ctx.Err() != nil {
-		return false // 停机: 保留待投行供下次启动重投
+		return false // 停机：保留待投行供下次启动重投
 	}
 	var qerr error
 	switch {
@@ -270,12 +270,12 @@ func (d *Deliverer) motiveDeliver(ctx context.Context, m MotiveSync, org int64, 
 	return true
 }
 
-// folds 报告条目能否由重同步代替: 事件信号与主机归并 (需迁移 Motive 侧关系) 保留不折叠.
+// folds 报告条目能否由重同步代替：事件信号与主机归并（需迁移 Motive 侧关系）保留不折叠。
 func folds(e journal.Entry) bool {
 	return signalKind(e) == "" && !(e.Kind == journal.KindHost && e.Op == journal.OpMerged)
 }
 
-// waiter 跟踪一次 AwaitMotive 等待; pending 读取前完成的投递先记入 early.
+// waiter 跟踪一次 AwaitMotive 等待；pending 读取前完成的投递先记入 early。
 type waiter struct {
 	org     int64
 	pending map[int64]bool
@@ -284,7 +284,7 @@ type waiter struct {
 	closed  bool
 }
 
-// AwaitMotive 等待组织当前全部待投 Motive 行完成 (至多 within), 由投递协程事件唤醒; Motive 未运行或不可用时立即返回.
+// AwaitMotive 等待组织当前全部待投 Motive 行完成（至多 within），由投递协程事件唤醒；Motive 未运行或不可用时立即返回。
 func (d *Deliverer) AwaitMotive(ctx context.Context, organizationID int64, within time.Duration) {
 	if !d.running.Load() || d.absent.Load() {
 		return
@@ -355,7 +355,7 @@ func (w *waiter) close() {
 	}
 }
 
-// motiveActor 映射发起人到 Motive 词表 (user, session, automator).
+// motiveActor 映射发起人到 Motive 词表（user、session、automator）。
 type motiveActor struct {
 	Kind      string `json:"kind"`
 	ID        string `json:"id"`

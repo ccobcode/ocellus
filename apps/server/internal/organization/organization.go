@@ -1,4 +1,4 @@
-// Package organization 管理目标组织与排除规则; Organization.ID 与运行时 WorkspaceID 一致.
+// Package organization 管理目标组织与排除规则；Organization.ID 与运行时 WorkspaceID 一致。
 package organization
 
 import (
@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-// AuthorWorkspaceID 为平台内置规则编写工作空间 (Rule Lab) 编号, 独立于任何组织.
+// AuthorWorkspaceID 为平台内置规则编写工作空间（Rule Lab）编号，独立于任何组织。
 const AuthorWorkspaceID int64 = 2147483647
 
-// AuthorWorkspaceName 为规则编写工作空间的显示名 (专名, 不随界面语言翻译).
+// AuthorWorkspaceName 为规则编写工作空间的显示名（专名，不随界面语言翻译）。
 const AuthorWorkspaceName = "Rule Lab"
 
 var (
@@ -79,7 +79,7 @@ func (s *store) Get(ctx context.Context, id int64) (Organization, error) {
 	return item, err
 }
 
-// Issued 判断 id 是否已由组织序列发放 (组织删除后其编号仍视为已发放).
+// Issued 判断 id 是否已由组织序列发放（组织删除后其编号仍视为已发放）。
 func (s *store) Issued(ctx context.Context, id int64) (bool, error) {
 	var last int64
 	var called bool

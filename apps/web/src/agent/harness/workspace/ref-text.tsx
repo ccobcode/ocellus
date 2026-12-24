@@ -18,7 +18,7 @@ export interface RefMatcher {
     re: RegExp;
 }
 
-/** 返回声明了 pattern 的插件引用种类及其编译正则. */
+/** 返回声明了 pattern 的插件引用种类及其编译正则。 */
 export function useRefMatchers(): RefMatcher[] {
     const kinds = usePluginMentionKinds();
     return React.useMemo(
@@ -31,7 +31,7 @@ export function useRefMatchers(): RefMatcher[] {
     );
 }
 
-/** 将匹配到的短词解析为插件引用标签, 未查到条目时按原文本回退显示. */
+/** 将匹配到的短词解析为插件引用标签，未查到条目时按原文本回退显示。 */
 export function RefWord({ kind, word, fallback }: { kind: PluginMentionKind; word: string; fallback?: string }) {
     const workspaceID = React.useContext(FeedWorkspace);
     const { entry, missing } = useRefEntry(workspaceID, kind, word);

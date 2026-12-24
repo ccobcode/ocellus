@@ -28,7 +28,7 @@ func TestServeAsset(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dist, "index.js"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// dist 外的敏感文件: 验证目录穿越取不到
+	// dist 外的敏感文件：验证目录穿越取不到
 	if err := os.WriteFile(filepath.Join(dir, "secret.txt"), []byte("TOPSECRET"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -48,12 +48,12 @@ func TestServeAsset(t *testing.T) {
 	if ct := get("demo", "index.js").Header().Get("Content-Type"); !strings.Contains(ct, "javascript") {
 		t.Errorf("index.js Content-Type=%q, 期望含 javascript", ct)
 	}
-	// 产物设 no-cache: 刷新时校验到 reload 后的新码, 不吃启发式缓存
+	// 产物设 no-cache：刷新时校验到 reload 后的新码，不吃启发式缓存
 	if cc := get("demo", "index.js").Header().Get("Cache-Control"); cc != "no-cache" {
 		t.Errorf("index.js Cache-Control=%q, 期望 no-cache", cc)
 	}
-	// HEAD 也走产物 (开发态的控制台靠它轮询修改时间, 见 runtime.ts): 200, 带 Last-Modified, 没有正文.
-	// 处理器关着: 只有走产物路由的请求才回 200.
+	// HEAD 也走产物（开发态的控制台靠它轮询修改时间，见 runtime.ts）：200，带 Last-Modified，没有正文。
+	// 处理器关着：只有走产物路由的请求才回 200。
 	head := httptest.NewRecorder()
 	closed := NewManager(ManagerConfig{})
 	closed.units, closed.closed = h.units, true
@@ -65,11 +65,11 @@ func TestServeAsset(t *testing.T) {
 	if w := get("nope", "index.js"); w.Code != http.StatusNotFound {
 		t.Errorf("未知插件: code=%d, 期望 404", w.Code)
 	}
-	// 空的文件名 -> 404, 不列出 web/dist 目录
+	// 空的文件名 -> 404，不列出 web/dist 目录
 	if w := get("demo", ""); w.Code != http.StatusNotFound {
 		t.Errorf("空文件名: code=%d, 期望 404", w.Code)
 	}
-	// 目录穿越 (含 dist 内指向 dist 外的符号链接) -> 取不到 dist 外文件
+	// 目录穿越（含 dist 内指向 dist 外的符号链接）-> 取不到 dist 外文件
 	if err := os.Symlink("../../secret.txt", filepath.Join(dist, "link.txt")); err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestParsePluginJS(t *testing.T) {
 	if pkg.id != "demo" || pkg.name != "Demo" || pkg.version != "1.2.3" || pkg.protocol != 8 {
 		t.Errorf("meta 不对: %+v", pkg)
 	}
-	// 描述随包装上: 还原的 plugin.json 带着它, 两种语言各一份
+	// 描述随包装上：还原的 plugin.json 带着它，两种语言各一份
 	dest := t.TempDir()
 	if err := writePluginDir(dest, pkg); err != nil {
 		t.Fatal(err)
@@ -111,7 +111,7 @@ func TestParsePluginJS(t *testing.T) {
 	if _, err := parsePluginJS([]byte("console.log(1)")); err == nil {
 		t.Error("没有 //@ocellus:meta 标记应报错")
 	}
-	// 附带文件越出插件目录 (.., 绝对路径) 整包拒收, 不改写成目录内路径
+	// 附带文件越出插件目录（.., 绝对路径）整包拒收，不改写成目录内路径
 	for _, rel := range []string{"../escape.js", "/etc/x", "web/../../x"} {
 		if err := writePluginDir(t.TempDir(), pluginPkg{id: "demo", entry: []byte("//"), files: map[string][]byte{rel: []byte("x")}}); err == nil {
 			t.Errorf("越界附带文件 %q 应拒收", rel)
@@ -119,7 +119,7 @@ func TestParsePluginJS(t *testing.T) {
 	}
 }
 
-// plugin.json 声明的路径 (entry, promptFile, skills, migrations) 只能落在插件目录内, 符号链接也不能带出去.
+// plugin.json 声明的路径（entry、promptFile、skills、migrations）只能落在插件目录内，符号链接也不能带出去。
 func TestPluginPathStaysInsideThePluginDirectory(t *testing.T) {
 	dir := t.TempDir()
 	outside := filepath.Join(t.TempDir(), "host.md")
@@ -147,7 +147,7 @@ func TestPluginPathStaysInsideThePluginDirectory(t *testing.T) {
 	}
 }
 
-// 上传安装按装配的规则 (ValidID) 校验插件 id: 装配会拒绝的 (下划线, 数字开头, 大写) 直接 400, 不写进安装目录.
+// 上传安装按装配的规则（ValidID）校验插件 id：装配会拒绝的（下划线，数字开头，大写）直接 400，不写进安装目录。
 func TestInstallRejectsIDsTheAssemblyRefuses(t *testing.T) {
 	root := t.TempDir()
 	h := &Manager{cfg: ManagerConfig{InstallRoot: root}}
@@ -164,7 +164,7 @@ func TestInstallRejectsIDsTheAssemblyRefuses(t *testing.T) {
 	}
 }
 
-// 上传的包传得比服务器的读超时慢也能读完: 读到了包, 才会按 id 拒绝 (超时的话是读请求体的错误).
+// 上传的包传得比服务器的读超时慢也能读完：读到了包，才会按 id 拒绝（超时的话是读请求体的错误）。
 func TestInstallOutlastsTheServerReadTimeout(t *testing.T) {
 	h := &Manager{cfg: ManagerConfig{InstallRoot: t.TempDir()}}
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(h.install))
@@ -202,11 +202,11 @@ func TestUnderDir(t *testing.T) {
 	}
 }
 
-// 控制台 (apps/web/src) 对插件管理接口的调用都要落在这里的路由表 (Manager.Handler) 上, 连同方法. 它们在
-// /api/v1/plugins/ 下 (插件宿主的入口, 路径相对于 /api/v1).
-// 调用里的 {} 是插件 id; 单插件操作 (client.ts 的 pluginAction) 的第二段是动作, 三个动作都要有路由;
-// 产物的地址 (runtime.ts 的 assetBase) 是前缀, 拼上文件名再查. 插件自己的路由 (/plugins/<id>/<sub>..., <sub> 不止一段且不是 assets)
-// 由插件伺服, 不归管理接口, 这里不核对.
+// 控制台（apps/web/src）对插件管理接口的调用都要落在这里的路由表（Manager.Handler）上，连同方法。它们在
+// /api/v1/plugins/ 下（插件宿主的入口，路径相对于 /api/v1）。
+// 调用里的 {} 是插件 id；单插件操作（client.ts 的 pluginAction）的第二段是动作，三个动作都要有路由；
+// 产物的地址（runtime.ts 的 assetBase）是前缀，拼上文件名再查。插件自己的路由（/plugins/<id>/<sub>...，<sub> 不止一段且不是 assets）
+// 由插件伺服，不归管理接口，这里不核对。
 func TestClientCallsResolveToPluginManagementRoutes(t *testing.T) {
 	calls, err := clientscan.Scan(filepath.Join("..", "..", "..", "..", "web", "src"))
 	if err != nil {
@@ -246,8 +246,8 @@ func TestClientCallsResolveToPluginManagementRoutes(t *testing.T) {
 	}
 }
 
-// 管理接口只认 /plugins/ 下的精确路径, 插件自己的路由 (/plugins/<id>/<path>, 哪怕末段叫 enable) 不归它 (交给现行的目录, 这里没有目录).
-// 管理器关着时管理接口回 "Ocellus is shutting down" (上传安装先查安装目录), 不归它的回 404, 借此看请求落到了哪里.
+// 管理接口只认 /plugins/ 下的精确路径，插件自己的路由（/plugins/<id>/<path>、哪怕末段叫 enable）不归它（交给现行的目录，这里没有目录）。
+// 管理器关着时管理接口回 "Ocellus is shutting down"（上传安装先查安装目录），不归它的回 404，借此看请求落到了哪里。
 func TestManagementRoutesMatchExactPaths(t *testing.T) {
 	h := NewManager(ManagerConfig{})
 	h.closed = true
@@ -279,7 +279,7 @@ func TestManagementRoutesMatchExactPaths(t *testing.T) {
 	}
 }
 
-// 包里带了 migrations/ 下的文件, 还原出的 plugin.json 声明迁移目录; 没带就不声明.
+// 包里带了 migrations/ 下的文件，还原出的 plugin.json 声明迁移目录；没带就不声明。
 func TestWritePluginDirDeclaresCarriedMigrations(t *testing.T) {
 	read := func(files map[string][]byte) Config {
 		t.Helper()
@@ -301,7 +301,7 @@ func TestWritePluginDirDeclaresCarriedMigrations(t *testing.T) {
 	}
 }
 
-// 关闭有界: 先记下已关 (之后的装卸立刻被拒), 在途的装卸等到 ctx 的期限就不等, 各插件的子进程并行关掉.
+// 关闭有界：先记下已关（之后的装卸立刻被拒），在途的装卸等到 ctx 的期限就不等，各插件的子进程并行关掉。
 func TestCloseIsBoundedByItsContext(t *testing.T) {
 	t.Cleanup(setDrainWait(time.Second))
 	a, b := slowPlugin(t, 0, 0), slowPlugin(t, 0, 0)

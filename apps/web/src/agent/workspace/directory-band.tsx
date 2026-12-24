@@ -10,7 +10,7 @@ import { Button } from "@ocellus/design";
 import { chooseWorkspaceDirs, DirectoryPicker, useWorkspaceDirectory } from "@/editor";
 import { useT } from "@/i18n";
 
-/** 工作空间目录管理段: 首项为默认工作目录, 支持排序, 复制与增删. */
+/** 工作空间目录管理段：首项为默认工作目录，支持排序，复制与增删。 */
 export function DirectoryBand({ workspaceID }: { workspaceID: number }) {
     const t = useT();
     const dir = useWorkspaceDirectory(workspaceID);

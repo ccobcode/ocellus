@@ -1,6 +1,6 @@
-// 选项取自别的表的选择 (组织, 网络平面, 节点, 资源, 主机, 网桥, 团队 ...) 一律是按输入现查的搜索下拉 (见 @docs/internals/console.md 视觉):
-// 表单里是 @ocellus/design 的 SearchSelect, 工具栏是 FilterSearchSelect. 一次列出整张表的普通下拉会随记录增多失控; 这里守住最常见的退化写法:
-// 普通的 Select 或 FilterSelect 的选项值是记录的数字编号 (String(x.id)). 浏览器检查 (scripts/console-browser/checks/pickers.mjs) 逐个打开现有的搜索下拉.
+// 选项取自别的表的选择（组织、网络平面、节点、资源、主机、网桥、团队 ...）一律是按输入现查的搜索下拉（见 @docs/internals/console.md 视觉）：
+// 表单里是 @ocellus/design 的 SearchSelect，工具栏是 FilterSearchSelect。一次列出整张表的普通下拉会随记录增多失控；这里守住最常见的退化写法：
+// 普通的 Select 或 FilterSelect 的选项值是记录的数字编号（String(x.id)）。浏览器检查（scripts/console-browser/checks/pickers.mjs）逐个打开现有的搜索下拉。
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -18,10 +18,10 @@ function walk(dir) {
     });
 }
 
-/** 一个记录的数字编号当作选项值: String(org.id), String(net.id) ... */
+/** 一个记录的数字编号当作选项值：String(org.id)，String(net.id) ... */
 const RECORD_ID = /String\(\s*[\w.]+\.id\s*\)/;
 
-/** 违例: 普通下拉的一项 (SelectItem) 或工具栏的 FilterSelect 以记录编号为值, 写作 "文件:行". */
+/** 违例：普通下拉的一项（SelectItem）或工具栏的 FilterSelect 以记录编号为值，写作 "文件：行"。 */
 export function plainRecordPickers(source) {
     const out = [];
     const line = (at) => source.slice(0, at).split("\n").length;

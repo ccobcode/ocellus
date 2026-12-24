@@ -206,7 +206,7 @@ function DerivationCard({
     );
 }
 
-/** 选中节点的补充血缘虚线 (非主干来源与去向). */
+/** 选中节点的补充血缘虚线（非主干来源与去向）。 */
 function refsOf(forest: DerivationForest, scene: DerivationScene, key: string | null) {
     const node = key ? forest.nodes.get(key) : undefined;
     if (!node) return [];
@@ -217,7 +217,7 @@ function refsOf(forest: DerivationForest, scene: DerivationScene, key: string | 
     ];
 }
 
-/** 主机派生树视图: 单击高亮来路与分支, 双击进详情, 点击圆环原地展开; query 高亮并展开匹配节点. */
+/** 主机派生树视图：单击高亮来路与分支，双击进详情，点击圆环原地展开；query 高亮并展开匹配节点。 */
 export function HostDerivation({
     data,
     organizations,
@@ -272,7 +272,7 @@ export function HostDerivation({
         return { focus: null, lit: null, edges: null, refs: [] };
     }, [forest, scene, picked, matches]);
 
-    // 换图锚点优先级: 刚展开的圆环宿主 -> 选中节点及其来路 -> 根
+    // 换图锚点优先级：刚展开的圆环宿主 -> 选中节点及其来路 -> 根
     const anchor = React.useRef<string | null>(null);
     const anchors = () => [
         ...(anchor.current ? [anchor.current] : []),
@@ -326,7 +326,7 @@ export function HostDerivation({
     );
 }
 
-/** 静态布局画布: 首次渲染按 readableBox 取景, 换图时平移新布局使锚点保持原位. */
+/** 静态布局画布：首次渲染按 readableBox 取景，换图时平移新布局使锚点保持原位。 */
 function DerivationCanvas({
     scene,
     view,

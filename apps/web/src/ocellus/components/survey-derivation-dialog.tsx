@@ -30,7 +30,7 @@ function toForm(s?: SurveyDerivation | null): SurveyDerivationInput {
     return { auto_scope: s.auto_scope, max_depth: s.max_depth ?? 0 };
 }
 
-/** 测绘派生配置对话框; organizationID 为 0 时编辑全局默认, 否则在沿用全局与组织自定义间切换. */
+/** 测绘派生配置对话框；organizationID 为 0 时编辑全局默认，否则在沿用全局与组织自定义间切换。 */
 export function SurveyDerivationDialog({
     open,
     onOpenChange,

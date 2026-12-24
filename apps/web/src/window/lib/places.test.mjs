@@ -1,4 +1,4 @@
-// 去过的地方 (places.ts): node --test 直接跑 (Node 去掉类型); 地址读 window.location, 这里给一个假的.
+// 去过的地方（places.ts）：node --test 直接跑（Node 去掉类型）；地址读 window.location，这里给一个假的。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -9,7 +9,7 @@ const at = (href) => {
 at("/overview");
 const { forgetTabs, goBack, notePlace, takeWantedTab } = await import("./places.ts");
 
-/** 照用户的走法: 到一个地址 (路由先记, 有标签的页再补上标签). */
+/** 照用户的走法：到一个地址（路由先记，有标签的页再补上标签）。 */
 const visit = (href, workspaceID = 0, tab = null) => {
     at(href);
     notePlace({ href, workspaceID: 0, tab: null });
@@ -28,13 +28,13 @@ test("back walks addresses and tabs, merging the route's note with the tab's, sk
         went.push(href);
         at(href);
     };
-    // 换了地址: 跳过去, 那个工作空间的标签切到当时在看的
+    // 换了地址：跳过去，那个工作空间的标签切到当时在看的
     assert.ok(goBack(go));
     assert.deepEqual(went, ["/organizations/9/sessions/1"]);
     assert.equal(takeWantedTab(9), "file:a");
     notePlace({ href: "/organizations/9/sessions/1", workspaceID: 9, tab: "file:a" });
 
-    // 关掉的标签不再回去; 地址相同时不跳, 由标签原地切
+    // 关掉的标签不再回去；地址相同时不跳，由标签原地切
     forgetTabs(9, new Set(["plugin:3"]));
     assert.ok(goBack(go));
     assert.equal(went.length, 1);

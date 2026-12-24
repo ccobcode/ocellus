@@ -17,14 +17,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clip"
 )
 
-// 工具调用统计落库于 agent_tool_calls (独立于会话留存), 供控制台聚合调用次数, 结局与耗时并对照当前 Role 配置.
+// 工具调用统计落库于 agent_tool_calls（独立于会话留存），供控制台聚合调用次数，结局与耗时并对照当前 Role 配置。
 
 const (
 	failuresPerName = 5
 	errorHeadRunes  = 200
 )
 
-// recordToolCalls 落库工具调用统计 (写库失败仅告警); Skill 调用同时记录当时可见 Skill 的作用领域.
+// recordToolCalls 落库工具调用统计（写库失败仅告警）；Skill 调用同时记录当时可见 Skill 的作用领域。
 func (h *Harness) recordToolCalls(s *session.Session, calls []loop.CallRecord) {
 	rows := make([]store.ToolCall, len(calls))
 	var visible map[string]skill.Skill
@@ -76,7 +76,7 @@ type CallStats struct {
 	Timeouts    int `json:"timeouts"`
 	Interrupted int `json:"interrupted"`
 	Unknown     int `json:"unknown"`
-	// AvgMs, P95Ms 仅统计实际执行的调用.
+	// AvgMs，P95Ms 仅统计实际执行的调用。
 	AvgMs    int64         `json:"avg_ms"`
 	P95Ms    int64         `json:"p95_ms"`
 	LastAt   *time.Time    `json:"last_at"`
@@ -87,25 +87,25 @@ type ToolUsage struct {
 	Name   string `json:"name"`
 	Plugin string `json:"plugin"`
 	MCP    bool   `json:"mcp"`
-	// Registered 为 false 表示工具当前未在注册表或已连 MCP 服务器中.
+	// Registered 为 false 表示工具当前未在注册表或已连 MCP 服务器中。
 	Registered bool     `json:"registered"`
 	Roles      []string `json:"roles"`
-	// Offered 为范围内提供该工具的 Role 所运行会话总数.
+	// Offered 为范围内提供该工具的 Role 所运行会话总数。
 	Offered int `json:"offered"`
-	// PromptTokens 为工具定义单次请求的估算 token 数.
+	// PromptTokens 为工具定义单次请求的估算 token 数。
 	PromptTokens int `json:"prompt_tokens"`
 	CallStats
 }
 
-// SkillUsage 汇总 Skill 使用情况; 项目级 Skill 按工作空间分列, 其余按名称聚合.
+// SkillUsage 汇总 Skill 使用情况；项目级 Skill 按工作空间分列，其余按名称聚合。
 type SkillUsage struct {
 	Name string `json:"name"`
-	// Scope 为 plugin, global 或 project; WorkspaceID 仅项目级 Skill 非零.
+	// Scope 为 plugin、global 或 project；WorkspaceID 仅项目级 Skill 非零。
 	Scope       string `json:"scope"`
 	WorkspaceID int64  `json:"workspace_id,omitempty"`
 	Plugin      string `json:"plugin"`
 	Registered  bool   `json:"registered"`
-	// Roles 为引用该 Skill 的 Role (项目级 Skill 对全部 Role 可见); Offered 为对应生效工作空间内会话数.
+	// Roles 为引用该 Skill 的 Role（项目级 Skill 对全部 Role 可见）；Offered 为对应生效工作空间内会话数。
 	Roles        []string `json:"roles"`
 	Offered      int      `json:"offered"`
 	PromptTokens int      `json:"prompt_tokens"`
@@ -119,7 +119,7 @@ type ToolCallReport struct {
 
 func tokensOf(bytes int) int { return (bytes + bytesPerToken - 1) / bytesPerToken }
 
-// ToolCallReport 聚合范围内工具与 Skill 调用并对照当前 Role 配置; 无过滤条件 (whole) 时包含全部已注册工具, MCP 工具及全部插件/全局 Skill.
+// ToolCallReport 聚合范围内工具与 Skill 调用并对照当前 Role 配置；无过滤条件（whole）时包含全部已注册工具，MCP 工具及全部插件/全局 Skill。
 func (h *Harness) ToolCallReport(ctx context.Context, q ToolCallQuery) (*ToolCallReport, error) {
 	tools, err := h.st.ToolCallAggregates(ctx, q)
 	if err != nil {
@@ -227,7 +227,7 @@ func (h *Harness) ToolCallReport(ctx context.Context, q ToolCallQuery) (*ToolCal
 	return report, nil
 }
 
-// skillRow 为 Skill 统计分组键 (项目级按工作空间区分, 其余 workspace 为 0), 与 store.SkillCallAggregates 对齐.
+// skillRow 为 Skill 统计分组键（项目级按工作空间区分，其余 workspace 为 0），与 store.SkillCallAggregates 对齐。
 type skillRow struct {
 	name, scope string
 	workspace   int64
@@ -239,7 +239,7 @@ type skillOffer struct {
 	offered int
 }
 
-// skillUsage 汇总 Skill 统计; 同名项目级 Skill 覆盖全局级且不计入被覆盖工作空间的全局 Offered; whole 时列出全部插件与全局 Skill.
+// skillUsage 汇总 Skill 统计；同名项目级 Skill 覆盖全局级且不计入被覆盖工作空间的全局 Offered；whole 时列出全部插件与全局 Skill。
 func (h *Harness) skillUsage(aggs []store.CallAggregate, fails []CallFailure, sessions map[string]map[int64]int, workspaceID int64, whole bool) []SkillUsage {
 	project := map[int64]map[string]skill.Skill{}
 	read := func(ws int64) {

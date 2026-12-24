@@ -2,7 +2,7 @@ package survey
 
 import "testing"
 
-// host.surveyed 随流水报给图谱的一句话是英文 (提示词, 事件与工具结果保持英文).
+// host.surveyed 随流水报给图谱的一句话是英文（提示词、事件与工具结果保持英文）。
 func TestSurveyTextIsEnglish(t *testing.T) {
 	ips, cdn := 3, 1
 	for name, c := range map[string]struct {

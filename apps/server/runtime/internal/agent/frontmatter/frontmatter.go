@@ -1,4 +1,4 @@
-// Package frontmatter 解析 Markdown 文件开头的 YAML frontmatter (以 --- 围栏界定), 供 Skill 与记忆主题文件共用.
+// Package frontmatter 解析 Markdown 文件开头的 YAML frontmatter（以 --- 围栏界定），供 Skill 与记忆主题文件共用。
 package frontmatter
 
 import (
@@ -14,7 +14,7 @@ var (
 	ErrUnclosed = errors.New("the frontmatter has no closing ---")
 )
 
-// Split 拆分 YAML frontmatter 与正文; 允许前导 UTF-8 BOM, \r\n 换行与 --- 行尾空白.
+// Split 拆分 YAML frontmatter 与正文；允许前导 UTF-8 BOM、\r\n 换行与 --- 行尾空白。
 func Split(content string) (header, body string, err error) {
 	first, rest, _ := strings.Cut(strings.TrimPrefix(content, "\ufeff"), "\n")
 	if !fence(first) {
@@ -34,7 +34,7 @@ func Split(content string) (header, body string, err error) {
 
 func fence(line string) bool { return strings.TrimRight(line, " \t\r") == "---" }
 
-// Parse 拆分并将 YAML frontmatter 解码至 out, 返回正文.
+// Parse 拆分并将 YAML frontmatter 解码至 out，返回正文。
 func Parse(content string, out any) (body string, err error) {
 	header, body, err := Split(content)
 	if err != nil {

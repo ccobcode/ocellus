@@ -12,7 +12,7 @@ export const BAND_ROW = cn(
     "@max-5xl:[&>*+*]:border-t @max-5xl:[&>*+*]:border-border @max-5xl:[&>*+*]:pt-6",
 );
 
-/** 页面分区容器: ruled(顶部分隔线), cards(卡片), plain(留白分隔); 尺寸见 styles/base.css 的 Bands 节. */
+/** 页面分区容器：ruled（顶部分隔线），cards（卡片），plain（留白分隔）；尺寸见 styles/base.css 的 Bands 节。 */
 export function Bands({
     variant = "ruled",
     className,
@@ -29,7 +29,7 @@ export function Bands({
     );
 }
 
-/** 并排多栏容器: 宽屏 cols 栏, 窄屏折为 narrow 栏 (样式见 styles/base.css). */
+/** 并排多栏容器：宽屏 cols 栏，窄屏折为 narrow 栏（样式见 styles/base.css）。 */
 export function BandColumns({
     cols,
     narrow = 1,
@@ -100,7 +100,7 @@ export function BandAside({ children, className }: { children: React.ReactNode; 
     return <span className={cn("text-xs font-normal tabular-nums text-muted-foreground", className)}>{children}</span>;
 }
 
-/** 指标读数块; sub 放不下时折行而不截断 (事实用 ListLineFacts wrap), empty 置淡墨并保留 sub 占位行高, loading 渲染等高骨架线. */
+/** 指标读数块；sub 放不下时折行而不截断（事实用 ListLineFacts wrap），empty 置淡墨并保留 sub 占位行高，loading 渲染等高骨架线。 */
 export function Readout({
     label,
     icon: Icon,

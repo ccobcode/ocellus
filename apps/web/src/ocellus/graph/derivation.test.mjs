@@ -1,4 +1,4 @@
-// 主机派生图的视图模型 (derivation.ts): node --test 直接跑 (Node 去掉类型).
+// 主机派生图的视图模型（derivation.ts）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -57,7 +57,7 @@ test("a derived host hangs under its earliest source; its other sources are dash
     );
     const scene = derivationScene(forest, new Set(), ring);
     const at = new Map(scene.nodes.map((n) => [n.key, n]));
-    // 种子在第二列, 派生出的在第三列; 有派生的种子在前, 没有派生的两台收进圆环
+    // 种子在第二列，派生出的在第三列；有派生的种子在前，没有派生的两台收进圆环
     assert.ok(at.get(h(3)).x > at.get(h(1)).x && at.get(h(1)).x > at.get("o:7").x);
     assert.deepEqual(scene.childrenOf.get("o:7"), [h(1), ringKey("o:7")]);
     assert.equal(scene.rings.get(ringKey("o:7")), 2);

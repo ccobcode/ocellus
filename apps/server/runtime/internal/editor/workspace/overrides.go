@@ -5,7 +5,7 @@ import (
 	"sync"
 )
 
-// byWorkspace 为并发安全的按工作空间键值表, 零值可用.
+// byWorkspace 为并发安全的按工作空间键值表，零值可用。
 type byWorkspace[T any] struct {
 	mu sync.Mutex
 	m  map[int64]T
@@ -33,7 +33,7 @@ func (b *byWorkspace[T]) get(id int64) (T, bool) {
 	return v, ok
 }
 
-// EnvironmentOverrides 维护工作空间级执行环境覆盖 (nil 项跟随全局, 变更于下次建容器或下一轮生效).
+// EnvironmentOverrides 维护工作空间级执行环境覆盖（nil 项跟随全局、变更于下次建容器或下一轮生效）。
 type EnvironmentOverrides struct {
 	byWorkspace[EnvironmentOverride]
 }

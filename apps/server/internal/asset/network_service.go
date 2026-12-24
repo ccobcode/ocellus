@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// OwnerOwnerless 筛选无主私网平面.
+// OwnerOwnerless 筛选无主私网平面。
 const OwnerOwnerless = "ownerless"
 
 func networkOrg(n Network) int64 {
@@ -47,7 +47,7 @@ func keyTaken(n Network) error {
 		Key: "network.keyTaken", Args: map[string]any{"network": n.Key, "organization_id": *n.OrganizationID}}
 }
 
-// UpsertNetwork 按键为组织写入私网平面 private:<slug>: 已是本组织的平面时返回既有行与 created=false, 同键归属其余组织或无主时返回 409.
+// UpsertNetwork 按键为组织写入私网平面 private:<slug>：已是本组织的平面时返回既有行与 created=false，同键归属其余组织或无主时返回 409。
 func (s *Service) UpsertNetwork(ctx context.Context, by journal.Actor, in NetworkUpsertInput) (Network, bool, error) {
 	if in.OrganizationID <= 0 {
 		return Network{}, false, invalidf("organization_id is required for a private network")
@@ -110,7 +110,7 @@ type AssignResult struct {
 	Refused  int     `json:"refused"`
 }
 
-// AssignNetwork 将无主私网平面划归组织 (同组织幂等, 已有其余归属返回 409); admitHosts 为真时逐台过闸门登记主机.
+// AssignNetwork 将无主私网平面划归组织（同组织幂等，已有其余归属返回 409）；admitHosts 为真时逐台过闸门登记主机。
 func (s *Service) AssignNetwork(ctx context.Context, by journal.Actor, id, orgID int64, admitHosts bool) (AssignResult, error) {
 	if orgID <= 0 {
 		return AssignResult{}, invalidf("organization_id is required")
@@ -190,7 +190,7 @@ func (s *Service) EnsureLocalPlane(ctx context.Context, by journal.Actor, orgID,
 	return n, err
 }
 
-// EnsureLocalPlaneTx 幂等创建宿主机局部平面 local:host:<H> (要求宿主机为本组织成员, 局部平面无组织归属).
+// EnsureLocalPlaneTx 幂等创建宿主机局部平面 local:host:<H>（要求宿主机为本组织成员，局部平面无组织归属）。
 func (s *Service) EnsureLocalPlaneTx(ctx context.Context, tx *journal.Tx, by journal.Actor, orgID, hostID int64) (Network, error) {
 	if orgID <= 0 {
 		return Network{}, invalidf("a local plane is used on behalf of an organization")
@@ -236,7 +236,7 @@ func (s *Service) EnsurePrivatePlane(ctx context.Context, by journal.Actor, orgI
 	return res, err
 }
 
-// EnsurePrivatePlaneTx 幂等创建或补齐本组织私网平面; 归属其余组织或无主时返回 RefusedError.
+// EnsurePrivatePlaneTx 幂等创建或补齐本组织私网平面；归属其余组织或无主时返回 RefusedError。
 func (s *Service) EnsurePrivatePlaneTx(ctx context.Context, tx *journal.Tx, by journal.Actor, orgID int64, key, name, cidr string) (PlaneResult, error) {
 	if orgID <= 0 {
 		return PlaneResult{}, invalidf("a private plane is reported on behalf of an organization")
@@ -314,7 +314,7 @@ func (s *Service) AttachHostNetwork(ctx context.Context, by journal.Actor, orgID
 	})
 }
 
-// AttachHostNetworkTx 记录成员主机跨接的平面与接口 IP (平面须对组织可用), 新增或 IP 变更时记录流水.
+// AttachHostNetworkTx 记录成员主机跨接的平面与接口 IP（平面须对组织可用），新增或 IP 变更时记录流水。
 func (s *Service) AttachHostNetworkTx(ctx context.Context, tx *journal.Tx, by journal.Actor, orgID, hostID, networkID int64, localIP string) error {
 	if orgID <= 0 || hostID <= 0 || networkID <= 0 {
 		return invalidf("organization_id, host_id and network_id are required")
@@ -365,7 +365,7 @@ func (s *Service) AttachHostNetworkTx(ctx context.Context, tx *journal.Tx, by jo
 	return nil
 }
 
-// DeleteNetwork 硬删空平面 (公网不可删, 仍有主机或存活节点返回 409), 同事务清理解绑记录与软删节点.
+// DeleteNetwork 硬删空平面（公网不可删，仍有主机或存活节点返回 409），同事务清理解绑记录与软删节点。
 func (s *Service) DeleteNetwork(ctx context.Context, by journal.Actor, id int64) error {
 	if id <= PublicNetworkID {
 		return InvalidError{Msg: "the public network cannot be deleted", Key: "network.public"}
@@ -404,11 +404,11 @@ func (s *Service) DeleteNetwork(ctx context.Context, by journal.Actor, id int64)
 	})
 }
 
-// visibleToOrganization 定义组织可用平面谓词: 公网, 本组织平面与成员主机的局部平面 (组织 0 仅公网).
+// visibleToOrganization 定义组织可用平面谓词：公网、本组织平面与成员主机的局部平面（组织 0 仅公网）。
 const visibleToOrganization = `(n.kind = 'public' OR n.organization_id = $%[1]d OR (n.kind = 'local' AND EXISTS (
 	SELECT 1 FROM organization_hosts oh WHERE oh.organization_id = $%[1]d AND oh.host_id = n.owner_host_id)))`
 
-// hostInOrganization 定义组织可见主机谓词: 本组织成员, 或位于组织可用非公网平面上的主机.
+// hostInOrganization 定义组织可见主机谓词：本组织成员，或位于组织可用非公网平面上的主机。
 func hostInOrganization(col string, arg int) string {
 	return fmt.Sprintf(`(EXISTS (SELECT 1 FROM organization_hosts oh WHERE oh.organization_id = $%[2]d AND oh.host_id = %[1]s)
 		OR EXISTS (SELECT 1 FROM hosts vh JOIN networks n ON n.id = vh.network_id
@@ -455,7 +455,7 @@ func (s *Service) UsableNetworks(ctx context.Context, orgID int64, ids []int64) 
 	return out, rows.Err()
 }
 
-// ListNetworks 分页列出平面 (排序: public, private, local, 同类按 id 倒序); Owner=ownerless 仅列无主私网平面.
+// ListNetworks 分页列出平面（排序：public、private、local，同类按 id 倒序）；Owner=ownerless 仅列无主私网平面。
 func (s *Service) ListNetworks(ctx context.Context, f NetworkFilter) (httpx.Page[Network], error) {
 	var w pgdb.Filter
 	if f.OrganizationID > 0 {
@@ -510,7 +510,7 @@ func orgDeletionCounts(ctx context.Context, q dbtx, orgID int64) (map[string]int
 	return map[string]int64{"memberships": memberships, "paths": paths}, err
 }
 
-// OrganizationDeletingTx 在组织删除事务内将组织平面置为无主 (保留主机与资产), 返回随外键清理计数与释放平面数.
+// OrganizationDeletingTx 在组织删除事务内将组织平面置为无主（保留主机与资产），返回随外键清理计数与释放平面数。
 func (s *Service) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, orgID int64, by journal.Actor) (map[string]int64, error) {
 	counts, err := orgDeletionCounts(ctx, tx, orgID)
 	if err != nil {

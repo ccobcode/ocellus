@@ -1,4 +1,4 @@
-// POST /workspaces/{id}/ocellus-batch: Ocellus 的投影 (upsert, refresh, delete, merge 与桩拥有的声明关系) 与信号 (按键去重).
+// POST /workspaces/{id}/ocellus-batch: Ocellus 的投影（upsert、refresh、delete、merge 与桩拥有的声明关系）与信号（按键去重）。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { routeHandlers } from "../src/api.js";
@@ -156,7 +156,7 @@ test("ocellus-batch: a changed declaration drops the old projected edge but keep
     const { store, batch, edges, nodes } = await harness(t);
     await batch({ items: [host(5), asset(40, 5), asset(41, 5, "upsert", 80), finding(7, { assetIDs: [40, 41] })] });
     const log = await store.createLog({ kind: "note", summary: "probe", createdBy: SESSION });
-    // 会话自己把资产 41 连到漏洞与日志 (Motive 自己的关系)
+    // 会话自己把资产 41 连到漏洞与日志（Motive 自己的关系）
     await store.relate({ sourceNodeID: "ocellus:asset:41", kind: "asset_ref", targetNodeID: log, createdBy: SESSION });
     await batch({ items: [finding(7, { assetIDs: [41] })] });
     assert.deepEqual(await edges(), [
@@ -177,7 +177,7 @@ test("ocellus-batch: a changed declaration drops the old projected edge but keep
         "the deleted finding's declarations are gone",
     );
 
-    // 主机移出组织又回来: 别的拥有者 (资源) 指向它的声明留着, 边跟着回来
+    // 主机移出组织又回来：别的拥有者（资源）指向它的声明留着，边跟着回来
     await batch({ items: [resource(12, { hostID: 5 })] });
     await batch({ items: [{ op: "delete", node_id: "ocellus:host:5" }] });
     assert.ok(!(await nodes()).includes("ocellus:host:5"));
@@ -197,7 +197,7 @@ test("ocellus-batch: merge moves every relation to the surviving stub, session-m
     await store.relate({ sourceNodeID: "ocellus:host:31", kind: "asset_ref", targetNodeID: log, createdBy: SESSION });
     const assetCode = await store.codeOf("ocellus:asset:50");
 
-    // Ocellus 把 31 并进 30, 资产 50 改名 60 (30 上还没有 60 的桩); 资源随之改绑 30
+    // Ocellus 把 31 并进 30，资产 50 改名 60（30 上还没有 60 的桩）；资源随之改绑 30
     await batch({
         items: [
             { op: "merge", node_id: "ocellus:host:31", into: "ocellus:host:30" },
@@ -347,7 +347,7 @@ test("ocellus-batch: origin counts only when it creates the stub; an existing st
     );
     assert.equal(stub.payload.team_id ?? null, null);
 
-    // 幂等重登记补齐 basis_refs: 已有资源桩仅追加 basis 边, 建桩者与 produces/has_host 仍不动.
+    // 幂等重登记补齐 basis_refs：已有资源桩仅追加 basis 边，建桩者与 produces/has_host 仍不动。
     const log = await store.createLog({ kind: "note", summary: "DB_PASS=secret", createdBy: SESSION });
     const logCode = await store.codeOf(log);
     await batch({
@@ -464,7 +464,7 @@ test("ocellus-batch: a survey report (survey.batch) and a probe outcome (probe.f
     const ip = host(31, { links: [{ kind: "resolves", source: "ocellus:host:30", target: "ocellus:host:31" }] });
     await batch({ items: [domain, ip], signals: [] });
 
-    // 一次回报: 新建的资产 (超过上限的与 Ocellus 略去的只记条数) 与改动了的已有资产分开, 新加入组织的派生主机带测绘作业, 进度写成一行
+    // 一次回报：新建的资产（超过上限的与 Ocellus 略去的只记条数）与改动了的已有资产分开，新加入组织的派生主机带测绘作业，进度写成一行
     const created = Array.from({ length: 23 }, (_, i) => ({
         label: `example.com:${8000 + i}`,
         kind: "site",
@@ -511,7 +511,7 @@ test("ocellus-batch: a survey report (survey.batch) and a probe outcome (probe.f
     assert.equal(wakes.length, 1);
     assert.equal((await store.events({ kinds: ["survey.batch"] })).length, 1);
 
-    // 探针的结局: 新抽取的资源带名称; 失败的只带原因
+    // 探针的结局：新抽取的资源带名称；失败的只带原因
     const sshResource = { ...resource(19, { hostID: 10 }), summary: "root@10.0.0.10:22" };
     const pgResource = {
         ...resource(77),
@@ -583,7 +583,7 @@ test("ocellus-batch: a survey report (survey.batch) and a probe outcome (probe.f
         reason: "probe #42 failed on all 3 attempts: timeout",
     });
 
-    // 推给 planner 的正文里, 节点写成短编号
+    // 推给 planner 的正文里，节点写成短编号
     const text = await toModel(store, await batchText(store, { fromSeq: 0, toSeq: await store.eventHead() }));
     for (const code of ["@{host:s1}", "@{host:s2}", "@{resource:c1}", "@{resource:c2}"])
         assert.ok(text.includes(code), code);

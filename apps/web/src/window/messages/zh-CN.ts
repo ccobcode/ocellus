@@ -1,9 +1,9 @@
 import type { ZhMessages } from "@/i18n/translate";
 import type { windowEn } from "./en";
 
-/** window 领域 (外壳, 左侧菜单, 命令面板, 快捷键说明, 外观) 的简体中文词条 (见 en.ts): 缺键与多键 tsc 都报错. */
+/** window 领域（外壳、左侧菜单、命令面板、快捷键说明、外观）的简体中文词条（见 en.ts）：缺键与多键 tsc 都报错。 */
 export const windowZhCN: ZhMessages<typeof windowEn> = {
-    "console.renderFailed": "控制台暂时无法显示, 请重新载入后重试.",
+    "console.renderFailed": "控制台暂时无法显示，请重新载入后重试。",
     "console.reload": "重新载入",
 
     "nav.label": "页面导航",
@@ -18,7 +18,7 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "settings.providers": "模型供应商",
     "settings.runtime": "运行参数",
     "settings.sandbox": "沙箱",
-    "settings.mcpServers": "MCP服务器",
+    "settings.mcpServers": "MCP 服务器",
     "settings.plugins": "插件",
     "settings.automators": "Automator",
     "settings.automators.nouns": "Automator",
@@ -31,22 +31,22 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "settings.bugReports": "反馈",
 
     "notify.kinds": "通知类型",
-    "notify.kinds.note": "通知显示在控制台顶部, 授权后也能在后台发送系统通知",
+    "notify.kinds.note": "通知显示在控制台顶部，授权后也能在后台发送系统通知",
     "notify.kind.finding": "新漏洞",
     "notify.kind.finding.note": "各工作空间新登记的漏洞",
     "notify.system": "系统通知",
-    "notify.system.granted": "已允许: 这个标签页在后台时发系统通知",
-    "notify.system.default": "未授权: 仅在控制台内提醒",
-    "notify.system.denied": "浏览器已阻止: 到浏览器的网站设置里允许这个网站发通知",
+    "notify.system.granted": "已允许：这个标签页在后台时发系统通知",
+    "notify.system.default": "未授权：仅在控制台内提醒",
+    "notify.system.denied": "浏览器已阻止：到浏览器的网站设置里允许这个网站发通知",
     "notify.system.unsupported": "此浏览器不支持系统通知",
     "notify.system.allow": "允许",
-    "notify.finding.title.other": "{count}条新漏洞",
-    "notify.more.other": "还有{count}件",
+    "notify.finding.title.other": "{count} 条新漏洞",
+    "notify.more.other": "还有 {count} 件",
     "notify.open": "查看",
 
     "split.resize": "调整主体副栏宽度",
 
-    "tabs.closeDirty": "关闭{name} (有未保存的改动)",
+    "tabs.closeDirty": "关闭 {name}（有未保存的改动）",
     "tabs.new": "新标签页",
     "tabs.menu.close": "关闭",
     "tabs.menu.closeOthers": "关闭其他",
@@ -56,11 +56,11 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "tabs.menu.toOwn": "拆成独立标签",
 
     "window.paneTabs": "副栏标签",
-    "window.tab.close": "关闭{name}",
+    "window.tab.close": "关闭 {name}",
 
     "common.search": "搜索",
     "palette.title": "命令面板",
-    "palette.description": "搜索工作空间, 目标, 会话与指令",
+    "palette.description": "搜索工作空间、目标、会话与指令",
     "palette.group.workspaces": "工作空间",
     "palette.group.pages": "页面导航",
     "palette.group.settings": "设置",

@@ -19,7 +19,7 @@ function ImageLink({ src, alt }: { src?: unknown; alt?: string }) {
     return <WebLink href={typeof src === "string" && src ? src : undefined}>{alt || t("chat.image")}</WebLink>;
 }
 
-/** 将 remarkMentions 产出的 data-* 属性映射为引用或指令标签. */
+/** 将 remarkMentions 产出的 data-* 属性映射为引用或指令标签。 */
 function mentionTag(attrs: Record<string, unknown>): ReactNode | null {
     const file = attrs["data-file"];
     if (typeof file === "string") return <FileTag path={file} />;
@@ -58,13 +58,13 @@ function useEventText() {
     return useCallback(
         (raw: string) =>
             ansiTokens(raw).map(({ content, style }, at) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: 同一段文字拆出来的片段, 次序即身份
+                // biome-ignore lint/suspicious/noArrayIndexKey: 同一段文字拆出来的片段，次序即身份
                 <span key={at} style={style}>
                     {mentionParts(content, { commands: NO_COMMANDS, aliases, refs }).map((part, i) =>
                         part.type === "text" ? (
                             part.value
                         ) : (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: 同一段文字拆出来的片段, 次序即身份
+                            // biome-ignore lint/suspicious/noArrayIndexKey: 同一段文字拆出来的片段，次序即身份
                             <Fragment key={i}>
                                 {mentionTag(dataAttrs(part.data?.hProperties)) ?? part.children?.[0]?.value}
                             </Fragment>
@@ -86,7 +86,7 @@ function EventsBlock({ value, bare = false }: { value: string; bare?: boolean })
 }
 
 const components: Components = {
-    // .not-md 隔离标签样式, 避免继承正文排版规则
+    // .not-md 隔离标签样式，避免继承正文排版规则
     span: ({ node: _node, ...props }) => {
         const tag = mentionTag(props as Record<string, unknown>);
         return tag ? <span className="not-md">{tag}</span> : <span {...props} />;
@@ -127,7 +127,7 @@ const CARET_CLASS = [
     "bg-live",
 ];
 
-/** 在最末非 pre 元素末尾注入流式输出光标. */
+/** 在最末非 pre 元素末尾注入流式输出光标。 */
 function rehypeCaret() {
     return (tree: HastNode) => {
         let node = tree;
@@ -150,7 +150,7 @@ function rehypeCaret() {
 }
 const CARET = [rehypeCaret];
 
-/** 聊天消息 Markdown: 渲染引用与 /指令标签, 支持流式光标与 events 结构化块. */
+/** 聊天消息 Markdown：渲染引用与 /指令标签，支持流式光标与 events 结构化块。 */
 export const ChatMarkdown = memo(function ChatMarkdown({
     text,
     variant,
@@ -188,7 +188,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
     );
 });
 
-/** 按指定 workspaceID 解析引用与裸词标签的正文 Markdown (供详情页与插件 SPI 复用). */
+/** 按指定 workspaceID 解析引用与裸词标签的正文 Markdown（供详情页与插件 SPI 复用）。 */
 export function ArticleMarkdown({
     text,
     workspaceID,

@@ -121,7 +121,7 @@ func (s *store) invalidateRules() {
 	s.rulesMu.Unlock()
 }
 
-// loadRules 加载并缓存启用的探针规则编译集, 规则写入时通过 rulesGen 失效缓存.
+// loadRules 加载并缓存启用的探针规则编译集，规则写入时通过 rulesGen 失效缓存。
 func (s *store) loadRules(ctx context.Context) (*rule.ProbeSet, []rule.ProbeRule, error) {
 	s.rulesMu.Lock()
 	if s.rulesSet != nil {
@@ -165,7 +165,7 @@ func (s *store) loadRules(ctx context.Context) (*rule.ProbeSet, []rule.ProbeRule
 	return set, list, nil
 }
 
-// EnabledRules 返回启用规则集及其版本摘要, 供节点心跳按版本增量拉取.
+// EnabledRules 返回启用规则集及其版本摘要，供节点心跳按版本增量拉取。
 func (s *store) EnabledRules(ctx context.Context) (string, []rule.ProbeRule, error) {
 	set, list, err := s.loadRules(ctx)
 	if err != nil {

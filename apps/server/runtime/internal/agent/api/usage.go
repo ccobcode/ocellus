@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/usage"
 )
 
-// usageReport 汇总模型用量 (支持 days, tz, bucket=hour 及 scope 参数).
+// usageReport 汇总模型用量（支持 days，tz，bucket=hour 及 scope 参数）。
 func (h *Handler) usageReport(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	sc := scopeOf(q)
@@ -32,7 +32,7 @@ func (h *Handler) usageReport(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, report)
 }
 
-// scope 封装统计接口共用的时间与对象范围.
+// scope 封装统计接口共用的时间与对象范围。
 type scope struct {
 	from, to               time.Time
 	fromPtr                *time.Time // 不限时间时为 nil

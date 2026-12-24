@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/nodeapi"
 )
 
-// reverseTunnel 维持到中心的出站 WebSocket+yamux 反向隧道供网桥拨入; 致命拒绝交由 refused, 其余退避重连.
+// reverseTunnel 维持到中心的出站 WebSocket+yamux 反向隧道供网桥拨入；致命拒绝交由 refused，其余退避重连。
 func (a *agent) reverseTunnel(ctx context.Context, stop context.CancelCauseFunc) {
 	wsURL, err := tunnelWSURL(a.cfg.Gateway)
 	if err != nil {

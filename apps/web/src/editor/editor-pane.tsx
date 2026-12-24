@@ -85,7 +85,7 @@ export function FileEditor({
         onDirtyRef.current(false);
     };
 
-    // 仅当前可见编辑器响应保存, 始终拦截按键以避免触发浏览器 "保存网页".
+    // 仅当前可见编辑器响应保存，始终拦截按键以避免触发浏览器 "保存网页"。
     const root = React.useRef<HTMLDivElement>(null);
     useShortcut("save", () => {
         if (root.current?.offsetParent == null) return false;

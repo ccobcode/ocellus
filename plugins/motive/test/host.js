@@ -17,7 +17,7 @@ const noCaps = async (name) => {
 };
 
 /**
- * 拉起真实的插件边车, 按 Ocellus 宿主协议说话.
+ * 拉起真实的插件边车，按 Ocellus 宿主协议说话。
  */
 export async function startPlugin(t, { setup } = {}) {
     const dataDir = mkdtempSync(path.join(tmpdir(), "motive-test-"));
@@ -133,8 +133,8 @@ class PermanentError extends Error {}
 const VALID_ATTENTIONS = new Set(["", "paused", "failed"]);
 
 /**
- * Ocellus 宿主仿真 (运行时与 Ocellus 领域领域): 承载工作空间, 团队, 会话, Automator 动作与宿主侧领域实体 (goal / host / asset / path / resource / finding),
- * 领域写入之后经 POST /workspaces/{id}/ocellus-batch 投影到 Motive 图并入队信号.
+ * Ocellus 宿主仿真（运行时与 Ocellus 领域领域）：承载工作空间，团队，会话，Automator 动作与宿主侧领域实体（goal / host / asset / path / resource / finding），
+ * 领域写入之后经 POST /workspaces/{id}/ocellus-batch 投影到 Motive 图并入队信号。
  */
 export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled = true, secondsPerRound = 0 } = {}) {
     const manifest = assembleManifest(await plugin.request("plugin.manifest"));
@@ -641,7 +641,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         return response;
     }
 
-    /** 辅助读取 Motive 库里的当前状态 (供测试断言). */
+    /** 辅助读取 Motive 库里的当前状态（供测试断言）。 */
     const withStore = async (fn, workspaceID = workspaceId) => {
         const st = await openStore(plugin.db, workspaceID);
         try {
@@ -650,7 +650,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
             await st.close();
         }
     };
-    /** 直接在插件的库上执行一条 SQL (测试断言与改时间用), 返回行. */
+    /** 直接在插件的库上执行一条 SQL（测试断言与改时间用），返回行。 */
     const sql = async (text, values = []) => {
         const client = new pg.Client({ connectionString: plugin.db, types });
         await client.connect();
@@ -671,7 +671,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
     const codeOf = async (ref, workspaceID = workspaceId) =>
         (await shortIDs(workspaceID)).find((row) => row.ref === ref)?.code ?? ref;
 
-    /** 宿主侧 Ocellus 写入之后的投影: 一个桩连同它的信号经 ocellus-batch 交给 Motive (同 internal/hook 的 Motive 投递). */
+    /** 宿主侧 Ocellus 写入之后的投影：一个桩连同它的信号经 ocellus-batch 交给 Motive（同 internal/hook 的 Motive 投递）。 */
     const batch = async (wsID, item, signal = null) => {
         const res = await http("ocellus-batch", {
             method: "POST",
@@ -681,7 +681,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         if (res.status !== 200 || res.body.data.rejected.length)
             throw new Error(`ocellus-batch rejected: ${JSON.stringify(res.body)}`);
     };
-    /** 记录的 asset_refs 里认得出的主机与资产桩, 作为它拥有的 asset_ref 声明. */
+    /** 记录的 asset_refs 里认得出的主机与资产桩，作为它拥有的 asset_ref 声明。 */
     const stubLinks = async (refs, nodeID, wsID) => {
         const links = [];
         for (const raw of refs ?? []) {
@@ -1013,7 +1013,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         return true;
     }
 
-    /** 建一个非团队的普通用户会话 (供测试 notify_session 回传). */
+    /** 建一个非团队的普通用户会话（供测试 notify_session 回传）。 */
     function addUserSession(wsID = workspaceId) {
         const s = {
             id: nextSession++,
@@ -1138,7 +1138,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         switchOf,
         refOf,
         codeOf,
-        /** 读取 Motive 派发记录 (按 label 或 taskID/code). */
+        /** 读取 Motive 派发记录（按 label 或 taskID/code）。 */
         task: async (labelOrID, wsID = workspaceId) =>
             await withStore(async (st) => {
                 const byLabelID = await st.dispatchOfLabel(String(labelOrID));
@@ -1208,7 +1208,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
         restart() {
             for (const s of sessions.values()) if (!s.deleted && s.phase !== "queued") halt(s, "restart");
         },
-        /** 用户在控制台给团队会话发话: 送达输入并同事务发出 session.input 领域事件 (同真实宿主). */
+        /** 用户在控制台给团队会话发话：送达输入并同事务发出 session.input 领域事件（同真实宿主）。 */
         async userSay(session, text) {
             deliver(session, text);
             if (session.teamID) {
@@ -1220,7 +1220,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                 });
             }
         },
-        /** 用户在控制台停止团队会话: 先发出 session.interrupted (早于 Stop), 再停下并投递 Stop (同真实宿主). */
+        /** 用户在控制台停止团队会话：先发出 session.interrupted（早于 Stop），再停下并投递 Stop（同真实宿主）。 */
         async userStop(session, reason = "stop") {
             if (session.teamID) {
                 await domain("session.interrupted", {

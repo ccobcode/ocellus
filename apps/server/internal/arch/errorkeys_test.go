@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// errorKeyLiterals 是后端写错误键的几种写法: 错误表与错误类型的 Key 字段, keyed* 构造函数, httpx.Fail 的键参数, ErrorKey 方法直接
-// 返回的字面量.
+// errorKeyLiterals 是后端写错误键的几种写法：错误表与错误类型的 Key 字段，keyed* 构造函数，httpx.Fail 的键参数，ErrorKey 方法直接
+// 返回的字面量。
 var errorKeyLiterals = []*regexp.Regexp{
 	regexp.MustCompile(`\bKey:\s*"([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)"`),
 	regexp.MustCompile(`\bkeyed[A-Za-z]*\(\s*"([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)"`),
@@ -19,13 +19,13 @@ var errorKeyLiterals = []*regexp.Regexp{
 	regexp.MustCompile(`ErrorKey\(\) \(string, map\[string\]any\) \{\s*return "([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)"`),
 }
 
-// nodeOnlyKeys 是只回答给节点程序的错误键 (节点读状态与键, 不查词表).
+// nodeOnlyKeys 是只回答给节点程序的错误键（节点读状态与键，不查词表）。
 var nodeOnlyKeys = map[string]bool{
 	"node.upgradeRequired": true,
 }
 
-// 后端 (Ocellus 领域与运行时) 交给控制台的每个错误键在英文与中文词表里都有 errors.<键> 一条: 少一条, 控制台就只能显示英文原文.
-// 运行时会话流的反馈键 (feed.*) 直接作词表键.
+// 后端（Ocellus 领域与运行时）交给控制台的每个错误键在英文与中文词表里都有 errors.<键> 一条：少一条，控制台就只能显示英文原文。
+// 运行时会话流的反馈键（feed.*）直接作词表键。
 func TestServerErrorKeysAreInBothDictionaries(t *testing.T) {
 	root := filepath.Join("..", "..")
 	keys := map[string]string{}
@@ -74,7 +74,7 @@ func TestServerErrorKeysAreInBothDictionaries(t *testing.T) {
 
 var dictionaryKey = regexp.MustCompile(`(?m)^\s*"([^"]+)":`)
 
-// dictionaryKeys 是控制台全部词表 (apps/web/src 下每个名为 name 的文件) 里的键.
+// dictionaryKeys 是控制台全部词表（apps/web/src 下每个名为 name 的文件）里的键。
 func dictionaryKeys(t *testing.T, name string) map[string]bool {
 	t.Helper()
 	src := filepath.Join("..", "..", "..", "web", "src")

@@ -2,7 +2,7 @@ import * as React from "react";
 import { apiJSON, ok } from "@/lib/api";
 import type { AgentSkill } from "./types";
 
-/** 作为消息发送的内置指令 (时间线渲染为标签; /bug 仅弹框). */
+/** 作为消息发送的内置指令（时间线渲染为标签；/bug 仅弹框）。 */
 const SENT_BUILTINS = ["compact", "loop"];
 
 let names: ReadonlySet<string> = new Set(SENT_BUILTINS);
@@ -34,7 +34,7 @@ function subscribe(onChange: () => void) {
     };
 }
 
-/** 共享的已知指令名集合 (内置指令与有效 Skill), 供时间线识别 /name 标签. */
+/** 共享的已知指令名集合（内置指令与有效 Skill），供时间线识别 /name 标签。 */
 export function useCommandNames(): ReadonlySet<string> {
     return React.useSyncExternalStore(
         subscribe,

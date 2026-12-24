@@ -1,5 +1,5 @@
-// 读路径 (批量读, 按目标走索引, 只为列出来的生成事件, 库的版本, 没变的镜像不重写, 规范化缓存) 与逐个读的参照读法得到同样的结果:
-// 参照读法写在这里作对照.
+// 读路径（批量读，按目标走索引，只为列出来的生成事件，库的版本，没变的镜像不重写，规范化缓存）与逐个读的参照读法得到同样的结果：
+// 参照读法写在这里作对照。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { REFERENCE_DIRECTIONS } from "../src/graph-contract.js";
@@ -14,8 +14,8 @@ import { freshStore, freshStores, writeMark } from "./pg.js";
 const PLANNER = { kind: "session", id: 10, role: "planner" };
 
 /**
- * 一个有点规模的工作空间: 三个目标, 六个假设, tasks 个任务各派发一次并交一笔 (知识库与日志, 一部分检验假设, 每五个同步一条漏洞桩,
- * 每七个同步一条资源桩, 每四个写一项还剩什么). 一半知识库与假设的时间改成同一刻, 让先后只能靠建立先后分.
+ * 一个有点规模的工作空间：三个目标，六个假设，tasks 个任务各派发一次并交一笔（知识库与日志，一部分检验假设，每五个同步一条漏洞桩，
+ * 每七个同步一条资源桩，每四个写一项还剩什么）。一半知识库与假设的时间改成同一刻，让先后只能靠建立先后分。
  */
 async function populate(t, tasks = 70) {
     const store = await freshStore();
@@ -111,7 +111,7 @@ async function populate(t, tasks = 70) {
     return { store, goalIDs, hypotheses };
 }
 
-/** 节点详情里的一条连线 (同 store-read.js 的 dependency). */
+/** 节点详情里的一条连线（同 store-read.js 的 dependency）。 */
 function dependency(connection, reverse) {
     const otherIsSrc = reverse;
     return {
@@ -128,7 +128,7 @@ function dependency(connection, reverse) {
         createdAt: connection.createdAt,
     };
 }
-/** 参照读法的节点详情: 逐个读, 连线逐条过滤. */
+/** 参照读法的节点详情：逐个读，连线逐条过滤。 */
 async function oldNodeDetails(store, id, connections) {
     const node = await store.nodeByID(id);
     if (!node) return null;
@@ -315,14 +315,14 @@ test("panel read routes carry the database version: sending back the same versio
     assert.equal(node.status, 200);
     assert.ok((await ask("node", { v: [node.body.data.version] }, { node_id: goalIDs[0] })).body.data.unchanged);
     assert.equal((await ask("node", {}, { node_id: "没有这个节点" })).status, 404);
-    // 目标全部达成后, 黑板 (workbench) 不折叠冷记录, 任务与日志等原件继续全部展示
+    // 目标全部达成后，黑板（workbench）不折叠冷记录，任务与日志等原件继续全部展示
     for (const id of goalIDs) await updateGoal(store, id, { status: "met" });
     const closed = (await ask("workbench")).body.data;
     assert.equal(closed.graph.nodes.filter((item) => item.kind === "task").length, 10);
     assert.equal(closed.graph.nodes.filter((item) => item.kind === "digest").length, 0);
 });
 
-/** 一个有点规模的工作空间之上再补三种提交结局: 无提交的待启动派发, 只交了产出的进行中派发, 交卷后又补交的材料. */
+/** 一个有点规模的工作空间之上再补三种提交结局：无提交的待启动派发，只交了产出的进行中派发，交卷后又补交的材料。 */
 async function addSubmissionOutcomes(store, goalID) {
     const dispatches = await store.dispatches();
     const finished = dispatches[0];
@@ -355,7 +355,7 @@ async function addSubmissionOutcomes(store, goalID) {
     return finished.nodeID;
 }
 
-/** 数库里实际执行了几条语句. */
+/** 数库里实际执行了几条语句。 */
 async function queriesOf(store, run) {
     let count = 0;
     const call = store._call;
@@ -519,7 +519,7 @@ test("one projection per kind: the store's node title, the graph and @ reference
                     ((await store.nodeTitle(item.node_id)).length > 300 ? "…" : ""),
             );
 
-    // 知识库只有一条检索: 会话的 library_search 与 @ 引用列出同样的条目
+    // 知识库只有一条检索：会话的 library_search 与 @ 引用列出同样的条目
     const query = "组件 细节";
     const session = JSON.parse(
         await readTools({ for: () => store })

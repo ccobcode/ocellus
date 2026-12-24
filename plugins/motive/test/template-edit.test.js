@@ -8,7 +8,7 @@ import { registry, reloadTemplates } from "../src/templates.js";
 import { roles } from "../src/roles.js";
 import { AUTOMATOR } from "../src/automator.js";
 
-/** 每个测试一个临时的插件数据目录 (不碰真实的运行时目录), 结束时还原环境与注册表. */
+/** 每个测试一个临时的插件数据目录（不碰真实的运行时目录），结束时还原环境与注册表。 */
 async function dataDir(t) {
     const dir = mkdtempSync(path.join(tmpdir(), "motive-teams-"));
     const before = process.env.OCELLUS_PLUGIN_DATA_DIR;
@@ -22,7 +22,7 @@ async function dataDir(t) {
     });
     return dir;
 }
-/** 黑板库里的一个工作空间, 选用模板 template. */
+/** 黑板库里的一个工作空间，选用模板 template。 */
 const shortNames = (view) => view.roles.map((role) => role.name.replace(/^motive:/, ""));
 
 test("copy team: bundled ones are read-only and copy into a new user team (id derived from the original, name suffixed with 'copy'), expert names prefixed with the new id; written to the runtime directory, manifest roles and dispatchable roles update accordingly", async (t) => {
@@ -62,7 +62,7 @@ test("copy team: bundled ones are read-only and copy into a new user team (id de
     assert.ok(declared.includes("cyber-proactive-copy-assignee"), "清单的角色带上新团的专家");
     assert.ok(AUTOMATOR.roles.includes("motive:cyber-proactive-copy-assignee"), "Automator 的角色现算");
     assert.ok(registry().allExecutingRoles().includes("cyber-proactive-copy-recon"), "派发可选的角色现算");
-    // 再复制一次, id 加序号
+    // 再复制一次，id 加序号
     assert.equal((await copyTemplate({ from: "cyber-proactive" })).template.id, "cyber-proactive-copy-2");
 });
 
@@ -90,7 +90,7 @@ test("save and copy team: overwrite is written to template.yaml and the role vie
 test("save team: rename, add and remove experts, change functions and bodies; settings go to template.yaml, bodies to <name>.md, both read back as is; removed experts' md files move to the trash directory; bundled ones are read-only; invalid ones are not written and the reason is given", async (t) => {
     const dir = await dataDir(t);
     const copied = (await copyTemplate({ from: "cyber-proactive", id: "docs" })).template;
-    // 先给 docs-recon 写一段正文 (有了 docs-recon.md), 下面删掉这位专家
+    // 先给 docs-recon 写一段正文（有了 docs-recon.md），下面删掉这位专家
     const { template } = await saveTemplate({
         template: {
             ...copied,
@@ -138,7 +138,7 @@ test("save team: rename, add and remove experts, change functions and bodies; se
         readFileSync(path.join(dir, "trash", trashed[0], "templates", "docs", "docs-recon.md"), "utf8"),
         "侦察的叠加\n",
     );
-    // 设置在 template.yaml 的 roles 里 (名单的先后同页面交来的), 正文在 <名字>.md, 没有正文的专家没有 md
+    // 设置在 template.yaml 的 roles 里（名单的先后同页面交来的），正文在 <名字>.md，没有正文的专家没有 md
     const yaml = readFileSync(path.join(home, "template.yaml"), "utf8");
     assert.match(
         yaml,
@@ -152,7 +152,7 @@ test("save team: rename, add and remove experts, change functions and bodies; se
         readFileSync(path.join(home, "docs-checker.md"), "utf8"),
         "你核对文档里的每一条说法, 只读, 不改文件.\n",
     );
-    // 复制内置团队时, 各专家的角色正文与引用的 Skill 随之复制, 可以在新团队里改
+    // 复制内置团队时，各专家的角色正文与引用的 Skill 随之复制，可以在新团队里改
     assert.deepEqual(readdirSync(home).sort(), [
         "docs-assignee.md",
         "docs-auditor.md",
@@ -168,7 +168,7 @@ test("save team: rename, add and remove experts, change functions and bodies; se
         /\n {4}- name: docs-assignee\n(?: {6}.*\n)*? {6}skills:\n {10}- ocellus:browser\n {10}- ocellus:fingerprint\n {10}- ocellus:expkit\n {10}- motive:contract\n/,
     );
 
-    // 新建: 不给 id 时由团名生成 (中文团名用 team)
+    // 新建：不给 id 时由团名生成（中文团名用 team）
     const fresh = await saveTemplate({
         create: true,
         template: {
@@ -182,7 +182,7 @@ test("save team: rename, add and remove experts, change functions and bodies; se
     assert.equal(fresh.template.id, "team");
 
     const reject = async (input, pattern) => await assert.rejects(async () => await saveTemplate(input), pattern);
-    await reject({ template: { ...saved.template, label: "改自带的", id: "cyber-proactive" } }, /随插件发布, 只读/);
+    await reject({ template: { ...saved.template, label: "改自带的", id: "cyber-proactive" } }, /随插件发布，只读/);
     await reject(
         { template: { ...saved.template, roles: saved.template.roles.filter((r) => r.function !== "planner") } },
         /has no planner/,
@@ -203,7 +203,7 @@ test("save team: rename, add and remove experts, change functions and bodies; se
     );
     await reject({ create: true, template: { ...saved.template } }, /工作团队 docs 已经有了/);
     await reject({ template: { ...saved.template, id: "nope" } }, /没有名为 nope 的工作团队/);
-    // 不合规的不写: 文件仍是上一次保存的
+    // 不合规的不写：文件仍是上一次保存的
     assert.equal(readFileSync(path.join(home, "template.yaml"), "utf8"), yaml);
 });
 
@@ -216,7 +216,7 @@ test("delete team: a user team moves to the trash directory and its experts leav
     assert.ok(!existsSync(path.join(dir, "templates", "temp")));
     assert.ok(!registry().has("temp"));
     assert.ok(!roles().some((role) => role.name.startsWith("temp-")));
-    await assert.rejects(async () => await deleteTemplate({ template: "cyber-proactive" }), /随插件发布, 不能删除/);
+    await assert.rejects(async () => await deleteTemplate({ template: "cyber-proactive" }), /随插件发布，不能删除/);
     await assert.rejects(async () => await deleteTemplate({ template: "temp" }), /没有名为 temp 的工作团队/);
 });
 
@@ -284,7 +284,7 @@ test("keys the page omits on save keep their original values, and saving string 
         .templates.get("keep")
         .roles.find((r) => r.name === "keep-assignee").toolContracts;
     assert.ok(beforeContracts.task_finish?.params?.summary, "复制模板时无损保留内联契约");
-    // 控制台修改 tools 字符串列表 (例如去掉 Write/Edit, 保留 task_finish 等) 与 description 后保存
+    // 控制台修改 tools 字符串列表（例如去掉 Write/Edit，保留 task_finish 等）与 description 后保存
     const editedTools = executor.tools.filter((t) => t !== "Write" && t !== "Edit");
     await saveTemplate({
         template: {
@@ -294,7 +294,7 @@ test("keys the page omits on save keep their original values, and saving string 
             ),
         },
     });
-    // 读回检查: Write/Edit 已移除, 而 task_finish 与 library_create 的契约对象在 template.yaml 中被无损保留
+    // 读回检查：Write/Edit 已移除，而 task_finish 与 library_create 的契约对象在 template.yaml 中被无损保留
     const afterAssignee = registry()
         .templates.get("keep")
         .roles.find((r) => r.name === "keep-assignee");

@@ -58,7 +58,7 @@ func (wsProvider) OcellusRoot(context.Context, int64, bool) (*fsx.Root, error) {
 func (wsProvider) OcellusPath(int64, string) string                            { return "" }
 func (wsProvider) Reap(context.Context, int64, string) error                   { return nil }
 
-// 最简 Plugin: 两个 Role; 开关打开时建 a, "a 的会话自然结束之后建 b".
+// 最简 Plugin：两个 Role；开关打开时建 a，"a 的会话自然结束之后建 b"。
 type twoRoles struct{}
 
 func (twoRoles) ID() string { return "demo" }
@@ -86,7 +86,7 @@ func (twoRoles) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// setup 在这个测试的库 (dbSchema) 上开 Agent 的 store: 只给一条连接 (同 storetest.Open), 事务里从连接池另取连接会卡住, 测试能发现.
+// setup 在这个测试的库（dbSchema）上开 Agent 的 store：只给一条连接（同 storetest.Open），事务里从连接池另取连接会卡住，测试能发现。
 func setup(t *testing.T) *store.Store {
 	t.Helper()
 	db, err := sqldb.Open(context.Background(), storetest.URL(t), dbSchema(t))
@@ -106,7 +106,7 @@ func newStack(t *testing.T, st *store.Store) (*harness.Harness, *automator.Engin
 	return newStackWith(t, st, fakeModel{}, twoRoles{})
 }
 
-// builtinRegistry 是登记了内置工具, 文件工具与 WebFetch 的工具表.
+// builtinRegistry 是登记了内置工具，文件工具与 WebFetch 的工具表。
 func builtinRegistry(t *testing.T) *tool.Registry {
 	t.Helper()
 	reg := tool.NewRegistry()
@@ -159,13 +159,13 @@ func countRole(h *harness.Harness, roleName string) (n int, id int64) {
 	return
 }
 
-// 重启前后流转接得上: a 跑完时引擎没在跑 (Stop 事件与开关打开的事件都已持久化, 进程就结束了), 重启后据事件表续上, 建 b;
-// 开关打开的事件里 a 已经建过 (按标签只建一次); 再重启不重复建 b, 开关一直开着.
+// 重启前后流转接得上：a 跑完时引擎没在跑（Stop 事件与开关打开的事件都已持久化，进程就结束了），重启后据事件表续上，建 b；
+// 开关打开的事件里 a 已经建过（按标签只建一次）；再重启不重复建 b，开关一直开着。
 func TestChainSurvivesRestart(t *testing.T) {
 	st := setup(t)
 	ctx := context.Background()
 
-	// 进程 1: 开关打开 (switch 事件留在表里), a 由开关建出 (摆出现场, 不经引擎), 跑完时引擎没在跑.
+	// 进程 1：开关打开（switch 事件留在表里），a 由开关建出（摆出现场，不经引擎），跑完时引擎没在跑。
 	h1, eng1 := newStack(t, st)
 	if err := eng1.Register(); err != nil {
 		t.Fatal(err)
@@ -175,7 +175,7 @@ func TestChainSurvivesRestart(t *testing.T) {
 	waitFor(t, "a 跑完", func() bool { s, _ := h1.Session(ctx, a); return roundsDone(s) == 1 })
 	h1.Close(ctx)
 
-	// 进程 2: 重启后据持久化的事件表续上: 开关打开的规则要建的 a 已经建过, 跳过; a 的 Stop 建 b.
+	// 进程 2：重启后据持久化的事件表续上：开关打开的规则要建的 a 已经建过，跳过；a 的 Stop 建 b。
 	h2, eng2 := newStack(t, st)
 	if err := eng2.Register(); err != nil {
 		t.Fatal(err)
@@ -192,7 +192,7 @@ func TestChainSurvivesRestart(t *testing.T) {
 	eng2.Shutdown(ctx)
 	h2.Close(ctx)
 
-	// 进程 3: 再次重启, 处理过的事件已经删掉, 不会重复调度; 开关保持原状 (开着).
+	// 进程 3：再次重启，处理过的事件已经删掉，不会重复调度；开关保持原状（开着）。
 	h3, eng3 := newStack(t, st)
 	if err := eng3.Register(); err != nil {
 		t.Fatal(err)

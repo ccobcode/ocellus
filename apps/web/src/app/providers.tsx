@@ -8,8 +8,8 @@ const INPUT = ["pointerdown", "click", "keydown"] as const;
 
 /*
  * 包装 Document.prototype.startViewTransition:
- * - 页面隐藏时直接抛出 InvalidStateError, 避免后台标签触发 React 过渡中止报错;
- * - 提交至浏览器截帧期间拦截点击与按键, 先在捕获阶段执行更新回调, 浏览器回调时复用结果.
+ * - 页面隐藏时直接抛出 InvalidStateError，避免后台标签触发 React 过渡中止报错；
+ * - 提交至浏览器截帧期间拦截点击与按键，先在捕获阶段执行更新回调，浏览器回调时复用结果。
  */
 if ("startViewTransition" in Document.prototype) {
     const start = Document.prototype.startViewTransition;

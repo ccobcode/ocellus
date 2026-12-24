@@ -1,4 +1,4 @@
-// Package router 挂载 Ocellus 的 REST 路由, 运行时端点与前端控制台.
+// Package router 挂载 Ocellus 的 REST 路由，运行时端点与前端控制台。
 package router
 
 import (
@@ -33,20 +33,20 @@ type Deps struct {
 	*wiring.Services
 	Config config.Config
 	PingDB func(context.Context) error
-	// NodeReleases 提供各平台节点更新包; 为 nil 时关闭自动更新.
+	// NodeReleases 提供各平台节点更新包；为 nil 时关闭自动更新。
 	NodeReleases *node.Releases
 	Docker       *docker.Client
 	Agent        http.Handler
-	// Completer 为组织说明草稿调用模型; 为 nil 时该接口回答模型未配置.
+	// Completer 为组织说明草稿调用模型；为 nil 时该接口回答模型未配置。
 	Completer Completer
 	Editor    http.Handler
 	Plugins   http.Handler
 	Changes   http.Handler
-	// Closing 在中心停机时关闭, 用于立即结束长轮询与 SSE 流.
+	// Closing 在中心停机时关闭，用于立即结束长轮询与 SSE 流。
 	Closing <-chan struct{}
 }
 
-// 领域哨兵错误到 HTTP 状态的映射; 自带 HTTPStatus/ErrorKey 的错误使用空表 ownStatus.
+// 领域哨兵错误到 HTTP 状态的映射；自带 HTTPStatus/ErrorKey 的错误使用空表 ownStatus。
 var (
 	ownStatus          httpx.Errors
 	organizationErrors = httpx.Errors{
@@ -75,7 +75,7 @@ var (
 	}
 )
 
-// upserted 写出幂等 POST 的结果: 新建返回 201, 命中既有记录返回 200.
+// upserted 写出幂等 POST 的结果：新建返回 201，命中既有记录返回 200。
 func upserted(w http.ResponseWriter, created bool, data any) {
 	if created {
 		httpx.Created(w, data)
@@ -105,7 +105,7 @@ func New(d Deps) (http.Handler, error) {
 	// ---- 运行时子模块与 SSE 变更流 ----
 	mux.HandleFunc("GET /api/v1/runtime/info", func(w http.ResponseWriter, r *http.Request) {
 		c, _ := auth.ClaimsFromContext(r.Context())
-		// platform_workspace_id/name 为规则编写工作空间的编号与显示名 (它不在组织列表里).
+		// platform_workspace_id/name 为规则编写工作空间的编号与显示名（它不在组织列表里）。
 		httpx.OK(w, map[string]any{
 			"username":                c.Username,
 			"developer":               d.Config.Developer,
@@ -187,7 +187,7 @@ func New(d Deps) (http.Handler, error) {
 		})
 	})
 
-	// ---- 组织与工作空间 (1:1 同源映射: Organization.ID == WorkspaceID) ----
+	// ---- 组织与工作空间（1:1 同源映射：Organization.ID == WorkspaceID）----
 
 	mux.HandleFunc("GET /api/v1/organizations", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
@@ -283,7 +283,7 @@ func New(d Deps) (http.Handler, error) {
 		httpx.OK(w, map[string]string{"status": "deleted"})
 	})
 
-	// ---- 资产, 路径, 测绘, 主机与站点 ----
+	// ---- 资产、路径、测绘、主机与站点 ----
 
 	mux.HandleFunc("GET /api/v1/paths", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
@@ -358,7 +358,7 @@ func New(d Deps) (http.Handler, error) {
 	// ---- 指纹规则 ----
 	mountFingerprints(mux, d)
 
-	// ---- 资源 (Resources, 列表与详情不含 password) ----
+	// ---- 资源（Resources、列表与详情不含 password）----
 
 	mux.HandleFunc("GET /api/v1/resources", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
@@ -500,7 +500,7 @@ func New(d Deps) (http.Handler, error) {
 		httpx.OK(w, map[string]string{"status": "cleared"})
 	})
 
-	// ---- 漏洞 (Findings) ----
+	// ---- 漏洞（Findings）----
 
 	mux.HandleFunc("GET /api/v1/findings", func(w http.ResponseWriter, r *http.Request) {
 		q := httpx.Query(r)
@@ -645,7 +645,7 @@ func consoleHandler(consoleURL, webDir string) (http.Handler, error) {
 			return nil, err
 		}
 		proxy := httputil.NewSingleHostReverseProxy(target)
-		// 忽略浏览器中止请求导致的 context.Canceled, 其余代理失败返回 502.
+		// 忽略浏览器中止请求导致的 context.Canceled，其余代理失败返回 502。
 		proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 			if errors.Is(err, context.Canceled) {
 				return

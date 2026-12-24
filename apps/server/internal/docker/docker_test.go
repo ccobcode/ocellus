@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// apiVersionPrefix 是客户端协商版本后加在路径前面的 /v1.NN.
+// apiVersionPrefix 是客户端协商版本后加在路径前面的 /v1.NN。
 var apiVersionPrefix = regexp.MustCompile(`^/v[0-9.]+`)
 
 func TestSnapshotPullAndRemoveOverUnixSocket(t *testing.T) {

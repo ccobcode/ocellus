@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// FS 统一宿主机 (*Root) 与沙箱容器 (remote.Root) 的文件系统操作接口.
+// FS 统一宿主机（*Root）与沙箱容器（remote.Root）的文件系统操作接口。
 type FS interface {
 	Reach(in string) (Spot, error)
 	ReachLink(in string) (Spot, error)
@@ -30,7 +30,7 @@ type FS interface {
 	Find(ctx context.Context, query string, limit int, gitignore bool) ([]Entry, error)
 }
 
-// Spot 表示路径解析落点: Root 为所属根 (远程返回时为 nil), Dir 为解引用后的根路径, Label 为展示路径.
+// Spot 表示路径解析落点：Root 为所属根（远程返回时为 nil），Dir 为解引用后的根路径，Label 为展示路径。
 type Spot struct {
 	Root   FS     `json:"-"`
 	Dir    string `json:"dir"`
@@ -41,10 +41,10 @@ type Spot struct {
 
 func (s Spot) Show(rel string) string { return s.Prefix + rel }
 
-// Path 返回解引用后的斜杠绝对路径.
+// Path 返回解引用后的斜杠绝对路径。
 func (s Spot) Path() string { return path.Join(filepath.ToSlash(s.Dir), s.Rel) }
 
-// Reach 先解引用符号链接再定位所属根: 落入默认工作目录的返回根相对路径, 其余按系统根返回绝对路径 (~ 展开为主目录).
+// Reach 先解引用符号链接再定位所属根：落入默认工作目录的返回根相对路径，其余按系统根返回绝对路径（~ 展开为主目录）。
 func (r *Root) Reach(in string) (Spot, error) {
 	abs, err := r.locate(in)
 	if err != nil {
@@ -105,7 +105,7 @@ func relIn(dir, abs string) (string, bool) {
 	return "", false
 }
 
-// ReachLink 同 Reach 但保留末段符号链接本身, 供删除与移动使用.
+// ReachLink 同 Reach 但保留末段符号链接本身，供删除与移动使用。
 func (r *Root) ReachLink(in string) (Spot, error) {
 	dir, base := path.Split(filepath.ToSlash(strings.TrimSpace(in)))
 	if base == "" || base == "." || base == ".." {
@@ -122,7 +122,7 @@ func (r *Root) ReachLink(in string) (Spot, error) {
 	return Spot{Root: at.Root, Dir: at.Dir, Rel: rel, Label: at.Show(rel), Prefix: at.Prefix}, nil
 }
 
-// realPath 解引用路径中已存在的最长前缀并拼接剩余尾段 (兼容待创建路径).
+// realPath 解引用路径中已存在的最长前缀并拼接剩余尾段（兼容待创建路径）。
 func realPath(p string) string {
 	native := filepath.FromSlash(p)
 	tail := ""

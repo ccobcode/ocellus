@@ -15,7 +15,7 @@ import (
 
 // ---- 全局与工作空间的团队 ----
 
-// listCatalogTeams 返回全局可用团队目录.
+// listCatalogTeams 返回全局可用团队目录。
 func (h *Handler) listCatalogTeams(w http.ResponseWriter, r *http.Request) {
 	list := h.Engine.Catalog(r.Context())
 	for i, t := range list {
@@ -26,7 +26,7 @@ func (h *Handler) listCatalogTeams(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, list)
 }
 
-// listWorkspaceTeams 返回工作空间内全部团队 (支持 q, limit, automator 与 ids 筛选).
+// listWorkspaceTeams 返回工作空间内全部团队（支持 q、limit、automator 与 ids 筛选）。
 func (h *Handler) listWorkspaceTeams(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -59,7 +59,7 @@ func (h *Handler) listWorkspaceTeams(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, filterOptions(list, f, func(t automator.TeamView) []string { return []string{t.Name, t.Key} }))
 }
 
-// updateWorkspaceTeam 全量替换团队各 Role 的模型与推理预设 (校验模型存在性, 仅作用于后续新建的顶层会话).
+// updateWorkspaceTeam 全量替换团队各 Role 的模型与推理预设（校验模型存在性，仅作用于后续新建的顶层会话）。
 func (h *Handler) updateWorkspaceTeam(w http.ResponseWriter, r *http.Request) {
 	id, valid := httpx.PathID(w, r, "id")
 	if !valid {
@@ -99,7 +99,7 @@ func (h *Handler) updateWorkspaceTeam(w http.ResponseWriter, r *http.Request) {
 
 // ---- 会话的团队归属 ----
 
-// sessionView 附加会话的团队归属, 搜索命中摘录与列表工作空间名称 (非团队会话归属字段为 null).
+// sessionView 附加会话的团队归属，搜索命中摘录与列表工作空间名称（非团队会话归属字段为 null）。
 type sessionView struct {
 	*session.Session
 	TeamID        *int64               `json:"team_id"`

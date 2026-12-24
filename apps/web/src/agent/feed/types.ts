@@ -3,10 +3,10 @@ import type { FileChange, ReplacedModel } from "@/agent/lib/types";
 import type { TKey } from "@/i18n";
 import type { ContextBlock } from "./blocks";
 
-/** 时间线七类条目 (@docs/internals/console.md#时间线). */
+/** 时间线七类条目（@docs/internals/console.md#时间线）。 */
 export type Category = "user" | "developer" | "reply" | "step" | "tool" | "status" | "reminder";
 
-/** 成组方式: step 归工具链, group 合并连续状态/提示 (夹在 step 间并入链), breaks 独立成行. */
+/** 成组方式：step 归工具链，group 合并连续状态/提示（夹在 step 间并入链），breaks 独立成行。 */
 export type Placement = "step" | "group" | "breaks";
 
 export type ToolStatus = "run" | "done" | "fail" | "stop";

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// 跑的命令可能改了文件: 结束时报一次; 在跑的期间有了输出又静下来 Quiet, 不等它结束先报一次.
+// 跑的命令可能改了文件：结束时报一次；在跑的期间有了输出又静下来 Quiet，不等它结束先报一次。
 func TestRunReportsChangesWhenItEndsAndWhenItGoesQuiet(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("local commands need a POSIX shell")

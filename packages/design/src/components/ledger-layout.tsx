@@ -7,11 +7,11 @@ import { page, pageScroll } from "./bits.js";
 import type { MaybeAction } from "./data-table.js";
 import { HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps } from "./page-header.js";
 
-/** 台账工具栏 data-ledger-slot 名称, 供浏览器布局测试校验控件顺序. */
+/** 台账工具栏 data-ledger-slot 名称，供浏览器布局测试校验控件顺序。 */
 export type LedgerSlot =
     "tabs" | "search" | "graph" | "refresh" | "actions" | "menu" | "create" | "organization" | "filters" | "selection";
 
-/** display: contents 包装器, 仅标出 data-ledger-slot 而不影响布局. */
+/** display: contents 包装器，仅标出 data-ledger-slot 而不影响布局。 */
 function Slot({ name, children }: { name: LedgerSlot; children: React.ReactNode }) {
     if (children == null || children === false) return null;
     return (
@@ -22,9 +22,9 @@ function Slot({ name, children }: { name: LedgerSlot; children: React.ReactNode 
 }
 
 /**
- * 筛选行: 宽屏左右分布 (start 放切换, end 放下拉筛选, 选择条 selection 跟在 end 之后); 窄屏下切换与选择条常显各占一整行,
- * 只有下拉筛选 (end) 收起为一个整行的筛选键, 默认不展开, 展开后每项各占一整行; 没有下拉筛选就不出筛选键.
- * 有下拉筛选生效 (data-filter-active) 时键上亮一个点, 收起时也看得出列表已被筛过.
+ * 筛选行：宽屏左右分布（start 放切换，end 放下拉筛选，选择条 selection 跟在 end 之后）；窄屏下切换与选择条常显各占一整行，
+ * 只有下拉筛选（end）收起为一个整行的筛选键，默认不展开，展开后每项各占一整行；没有下拉筛选就不出筛选键。
+ * 有下拉筛选生效（data-filter-active）时键上亮一个点，收起时也看得出列表已被筛过。
  */
 export function FilterRow({
     start,
@@ -96,28 +96,28 @@ export interface LedgerLayoutProps extends Omit<React.ComponentProps<"div">, "ti
     backLabel?: React.ReactNode;
     search?: React.ReactNode;
     graph?: React.ReactNode;
-    /** 页头多页标签 (SectionTabs), 传入时原 title 转为 sr-only. */
+    /** 页头多页标签（SectionTabs），传入时原 title 转为 sr-only。 */
     sections?: React.ReactNode;
     refresh?: { loading: boolean; reload: () => void };
-    /** 外露的单个次要操作; 其余次要操作放入 menu. */
+    /** 外露的单个次要操作；其余次要操作放入 menu。 */
     actions?: React.ReactNode;
-    /** 页头更多菜单项 (位于 actions 之后, create 之前). */
+    /** 页头更多菜单项（位于 actions 之后，create 之前）。 */
     menu?: MaybeAction[];
-    /** 唯一实心主操作, 排在最末. */
+    /** 唯一实心主操作，排在最末。 */
     create?: React.ReactNode;
-    /** 左侧视图与分段切换. */
+    /** 左侧视图与分段切换。 */
     tabs?: React.ReactNode;
-    /** 组织筛选, 排在下拉筛选首位. */
+    /** 组织筛选，排在下拉筛选首位。 */
     organizationFilter?: React.ReactNode;
     filters?: React.ReactNode;
     selection?: React.ReactNode;
     notice?: React.ReactNode;
-    /** 启用整页滚动 (用于读数与分区页). */
+    /** 启用整页滚动（用于读数与分区页）。 */
     scroll?: boolean;
     children: React.ReactNode;
 }
 
-/** 按固定槽位次序组装页头右侧控件, LedgerLayout 与 GraphHeadRow 共用. */
+/** 按固定槽位次序组装页头右侧控件，LedgerLayout 与 GraphHeadRow 共用。 */
 export function ledgerHeadActions({
     search,
     graph,
@@ -171,7 +171,7 @@ export function LedgerFilterRow({
     );
 }
 
-/** 统一台账页版式: 页头 (固定槽位顺序) + 提示条 + 筛选行 + 列表正文. */
+/** 统一台账页版式：页头（固定槽位顺序）+ 提示条 + 筛选行 + 列表正文。 */
 export function LedgerLayout({
     title,
     description,

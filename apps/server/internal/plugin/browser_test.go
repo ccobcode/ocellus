@@ -155,7 +155,7 @@ func TestBrowserPluginToolsEndToEnd(t *testing.T) {
 	}
 }
 
-// 浏览器工具是这 6 个, 会话入参是 browser_session_id.
+// 浏览器工具是这 6 个，会话入参是 browser_session_id。
 func TestBrowserToolsTakeBrowserSessionID(t *testing.T) {
 	tools := New(Deps{}).browserTools()
 	want := []string{"browser_close", "browser_eval", "browser_export", "browser_hibernate", "browser_list", "browser_open"}
@@ -189,7 +189,7 @@ func TestBrowserToolsTakeBrowserSessionID(t *testing.T) {
 	}
 }
 
-// fakeBrowserEngine 是假的 Docker: 每个组织的浏览器容器都连到 addr 上的那个假浏览器服务. imageErr 不为空时镜像不在本地.
+// fakeBrowserEngine 是假的 Docker：每个组织的浏览器容器都连到 addr 上的那个假浏览器服务。imageErr 不为空时镜像不在本地。
 type fakeBrowserEngine struct {
 	addr     string
 	imageErr error
@@ -216,7 +216,7 @@ func (e *fakeBrowserEngine) Block(context.Context, string, string, []byte, []str
 	return nil
 }
 
-// DialExec 连到假的浏览器服务; 容器里的出网中继 (bridge-relay) 只回答就绪握手, 之后不转发任何连接.
+// DialExec 连到假的浏览器服务；容器里的出网中继（bridge-relay）只回答就绪握手，之后不转发任何连接。
 func (e *fakeBrowserEngine) DialExec(ctx context.Context, _ string, cmd ...string) (net.Conn, error) {
 	if slices.Contains(cmd, "bridge-relay") {
 		host, container := net.Pipe()
@@ -242,7 +242,7 @@ func (e *fakeBrowserEngine) RemoveContainer(_ context.Context, id string) error 
 	return nil
 }
 
-// fakeBrowserConfig 是测试用的组织浏览器容器配置 (浏览器服务代码在一个临时目录里).
+// fakeBrowserConfig 是测试用的组织浏览器容器配置（浏览器服务代码在一个临时目录里）。
 func fakeBrowserConfig(t *testing.T) browser.Config {
 	t.Helper()
 	dir := t.TempDir()

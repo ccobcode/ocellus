@@ -109,8 +109,8 @@ for await (const line of rl) {
 	}
 }
 
-// 清单里的引用种类进目录 (完整名带插件名): 检索与按键读取走 mention.search / mention.resolve, 带着短名, 查询, 条数与工作空间;
-// 按键读是一次读一组 (读不到的键不在结果里); 字符串内容原样附给模型, 对象留作 JSON, meta 原样; 插件报的错原样返回; 插件关掉后不再调用它.
+// 清单里的引用种类进目录（完整名带插件名）：检索与按键读取走 mention.search / mention.resolve，带着短名，查询，条数与工作空间；
+// 按键读是一次读一组（读不到的键不在结果里）；字符串内容原样附给模型，对象留作 JSON，meta 原样；插件报的错原样返回；插件关掉后不再调用它。
 func TestPluginMentionsCallTheSidecar(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"kit","entry":"index.js","protocol":8}`), 0o600); err != nil {
@@ -178,7 +178,7 @@ for await (const line of rl) {
 	}
 }
 
-// 插件路由声明里的每个路径参数 ({名字} 段) 都经 http.handle 的 path_values 交给插件, 不只工作空间的 id.
+// 插件路由声明里的每个路径参数（{名字} 段）都经 http.handle 的 path_values 交给插件，不只工作空间的 id。
 func TestRouteParamsAllReachThePlugin(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"demo","entry":"index.js","protocol":8}`), 0o600); err != nil {
@@ -220,7 +220,7 @@ for await (const line of rl) {
 	}
 }
 
-// 插件回了 HTTP 不认的状态码时插件路由回 502 (plugin.badStatus) 而不是让宿主 panic; 请求体不是 JSON 时回 400, 不交给插件.
+// 插件回了 HTTP 不认的状态码时插件路由回 502（plugin.badStatus）而不是让宿主 panic；请求体不是 JSON 时回 400，不交给插件。
 func TestPluginRoutesRefuseBadStatusAndNonJSONBodies(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"demo","entry":"index.js","protocol":8}`), 0o600); err != nil {
@@ -260,7 +260,7 @@ for await (const line of rl) {
 	}
 }
 
-// 插件那边没能回答 (调用超时, 中途退出, 已经不在运行) 时, 插件路由一律回 502 与 key plugin.noAnswer, 控制台按它显示.
+// 插件那边没能回答（调用超时，中途退出，已经不在运行）时，插件路由一律回 502 与 key plugin.noAnswer，控制台按它显示。
 func TestPluginRoutesAnswer502WhenThePluginCannotAnswer(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"demo","entry":"index.js","protocol":8}`), 0o600); err != nil {
@@ -309,7 +309,7 @@ for await (const line of rl) {
 	get("slow", 5*time.Second)  // 已经不在运行
 }
 
-// someWorkspaces 是只有给定工作空间的插件端口.
+// someWorkspaces 是只有给定工作空间的插件端口。
 type someWorkspaces struct {
 	contrib.Host
 	ids []int64
@@ -319,8 +319,8 @@ func (h someWorkspaces) WorkspaceExists(_ context.Context, id int64) (bool, erro
 	return slices.Contains(h.ids, id), nil
 }
 
-// 工作空间只由紧跟 workspaces/ 的 {id} 派生: 别处名为 id 的路径参数加载失败; workspaces/{id} 指向不在的工作空间 (或不是数字) 时回 404,
-// 不调插件.
+// 工作空间只由紧跟 workspaces/ 的 {id} 派生：别处名为 id 的路径参数加载失败；workspaces/{id} 指向不在的工作空间（或不是数字）时回 404，
+// 不调插件。
 func TestWorkspaceRoutesNameAnExistingWorkspace(t *testing.T) {
 	ctx := context.Background()
 	for _, path := range []string{"items/{id}", "{id}", "workspaces/x/{id}", "files/{id...}"} {
@@ -351,7 +351,7 @@ func TestWorkspaceRoutesNameAnExistingWorkspace(t *testing.T) {
 	}
 }
 
-// 工具的参数 schema 在加载时校验: 不是 object, 或写坏了的插件加载失败, 指出工具; 不写的照常.
+// 工具的参数 schema 在加载时校验：不是 object，或写坏了的插件加载失败，指出工具；不写的照常。
 func TestToolSchemasAreCheckedAtLoad(t *testing.T) {
 	ctx := context.Background()
 	for name, manifest := range map[string]string{
@@ -369,12 +369,12 @@ func TestToolSchemasAreCheckedAtLoad(t *testing.T) {
 	p.Close()
 }
 
-// writePlugin 写一个插件目录: 清单里只有给定的 routes (JS 字面量).
+// writePlugin 写一个插件目录：清单里只有给定的 routes（JS 字面量）。
 func writePlugin(t *testing.T, id, routes string) string {
 	return writeManifest(t, id, Protocol, `{window:{routes:`+routes+`}}`)
 }
 
-// writeManifest 写一个声明协议 protocol 的插件目录, 清单是 manifest (JS 字面量).
+// writeManifest 写一个声明协议 protocol 的插件目录，清单是 manifest（JS 字面量）。
 func writeManifest(t *testing.T, id string, protocol int, manifest string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -396,8 +396,8 @@ for await (const line of rl) {
 	return dir
 }
 
-// 路由写坏 ({id 没闭合) 或同一插件的两条路由撞模式 (含不写方法当 GET 的) 时, http.ServeMux 注册会 panic.
-// 加载时先试注册, 变成加载错误 (报错里没有宿主的源码位置); 启动与热重载走的都是这里, 不会等到装配目录时 panic 把宿主带崩.
+// 路由写坏（{id 没闭合）或同一插件的两条路由撞模式（含不写方法当 GET 的）时，http.ServeMux 注册会 panic。
+// 加载时先试注册，变成加载错误（报错里没有宿主的源码位置）；启动与热重载走的都是这里，不会等到装配目录时 panic 把宿主带崩。
 func TestUnregistrableRoutesFailTheLoad(t *testing.T) {
 	ctx := context.Background()
 	for name, c := range map[string]struct{ routes, want string }{
@@ -420,9 +420,9 @@ func TestUnregistrableRoutesFailTheLoad(t *testing.T) {
 	p.Close()
 }
 
-// 宿主的插件管理接口与插件路由同在 /plugins/ 下: id 是 install, installed 的插件不启动就加载失败;
-// 路由的第一段是 enable, disable, reload, assets 的插件拿到清单后加载失败 (子进程关掉), 报错指出名字与占用它的接口;
-// 别的段里出现这些词不受限.
+// 宿主的插件管理接口与插件路由同在 /plugins/ 下：id 是 install，installed 的插件不启动就加载失败；
+// 路由的第一段是 enable，disable、reload，assets 的插件拿到清单后加载失败（子进程关掉），报错指出名字与占用它的接口；
+// 别的段里出现这些词不受限。
 func TestReservedNamesFailTheLoad(t *testing.T) {
 	ctx := context.Background()
 	h := NewManager(ManagerConfig{})
@@ -449,8 +449,8 @@ func TestReservedNamesFailTheLoad(t *testing.T) {
 	p.Close()
 }
 
-// 工具结果带 wake (本插件一个 Automator 的短 id): 工具调用返回之后宿主为调用所在的工作空间排唤醒 (开关关着由引擎忽略, 见
-// automator 的 TestWakeQueuesAnEventForAnEnabledSwitchOnly); 不带就不排; 没有这个 Automator 只记日志, 工具结果照旧.
+// 工具结果带 wake（本插件一个 Automator 的短 id）：工具调用返回之后宿主为调用所在的工作空间排唤醒（开关关着由引擎忽略，见
+// automator 的 TestWakeQueuesAnEventForAnEnabledSwitchOnly）；不带就不排；没有这个 Automator 只记日志，工具结果照旧。
 func TestToolResultWakeQueuesTheCallersWorkspace(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"wk","entry":"index.js","protocol":8}`), 0o600); err != nil {
@@ -507,7 +507,7 @@ for await (const line of rl) {
 	}
 }
 
-// 清单按领域分组写 (agent, window): 分组里的路由与分区装进目录; 顶层写了别的键 (平铺的 routes 之类) 的加载失败, 报错指出那个键.
+// 清单按领域分组写（agent、window）：分组里的路由与分区装进目录；顶层写了别的键（平铺的 routes 之类）的加载失败，报错指出那个键。
 func TestManifestIsGroupedByDomain(t *testing.T) {
 	ctx := context.Background()
 	if _, err := Load(ctx, writeManifest(t, "demo", Protocol, `{routes:[{name:'g',path:'workspaces/{id}/graph'}]}`), nil); err == nil || !strings.Contains(err.Error(), `"routes"`) {
@@ -530,7 +530,7 @@ func TestManifestIsGroupedByDomain(t *testing.T) {
 	}
 }
 
-// writeSilentPlugin 写一个插件目录: 进程起来, 但从不回答任何调用.
+// writeSilentPlugin 写一个插件目录：进程起来，但从不回答任何调用。
 func writeSilentPlugin(t *testing.T, id string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -545,7 +545,7 @@ func writeSilentPlugin(t *testing.T, id string) string {
 	return dir
 }
 
-// 入口永远不回答清单的插件在 manifestWait 内加载失败, 子进程随即被杀掉, 不等收口.
+// 入口永远不回答清单的插件在 manifestWait 内加载失败，子进程随即被杀掉，不等收口。
 func TestAPluginThatNeverAnswersTheManifestFailsToLoad(t *testing.T) {
 	old := manifestWait
 	manifestWait = 300 * time.Millisecond
@@ -560,8 +560,8 @@ func TestAPluginThatNeverAnswersTheManifestFailsToLoad(t *testing.T) {
 	}
 }
 
-// Role 的 toolContracts 只许改本插件工具的说明: 指向别的插件的工具, 宿主工具 (Bash), 不在这个 Role 的工具集里的, 或参数路径不在 schema 里的
-// 加载失败; 合成的 schema 只有写到的参数的说明变了 (数组先进 items), 没写参数时不换 schema.
+// Role 的 toolContracts 只许改本插件工具的说明：指向别的插件的工具，宿主工具（Bash），不在这个 Role 的工具集里的，或参数路径不在 schema 里的
+// 加载失败；合成的 schema 只有写到的参数的说明变了（数组先进 items），没写参数时不换 schema。
 func TestToolContractsRewriteOnlyOwnToolDescriptions(t *testing.T) {
 	ctx := context.Background()
 	const tools = `tools:[{name:'finish',description:'原说明',schema:{type:'object',properties:{summary:{type:'string',description:'原 summary'},
@@ -604,8 +604,8 @@ func TestToolContractsRewriteOnlyOwnToolDescriptions(t *testing.T) {
 	}
 }
 
-// Automator 的规则与 hook 在加载清单时校验: 规则只能订生命周期事件 (同 Claude Code 的名字, 如 SubagentStart, Stop), 介入类事件与不认的名字,
-// 以及不认的 hook 事件名加载失败.
+// Automator 的规则与 hook 在加载清单时校验：规则只能订生命周期事件（同 Claude Code 的名字，如 SubagentStart，Stop），介入类事件与不认的名字，
+// 以及不认的 hook 事件名加载失败。
 func TestAutomatorSubscriptionsAreCheckedAtLoad(t *testing.T) {
 	ctx := context.Background()
 	automator := func(rules, hooks string) string {

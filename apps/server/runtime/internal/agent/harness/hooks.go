@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clip"
 )
 
-// hookRegistry 按注册顺序保存 hook (决定合并顺序), 受 mu 保护.
+// hookRegistry 按注册顺序保存 hook（决定合并顺序），受 mu 保护。
 type hookRegistry struct {
 	mu    sync.RWMutex
 	hooks []*hook.Hook
@@ -38,7 +38,7 @@ func compileHook(hk hook.Hook) (*hook.Hook, error) {
 	return &hk, nil
 }
 
-// RegisterHook 注册 hook; 作用范围由 Applies 自行判定.
+// RegisterHook 注册 hook；作用范围由 Applies 自行判定。
 func (h *Harness) RegisterHook(hk hook.Hook) error {
 	compiled, err := compileHook(hk)
 	if err != nil {
@@ -50,7 +50,7 @@ func (h *Harness) RegisterHook(hk hook.Hook) error {
 	return nil
 }
 
-// PrepareHooks 预校验整份 hook 清单并返回原子替换闭包; 校验失败保持原清单不变.
+// PrepareHooks 预校验整份 hook 清单并返回原子替换闭包；校验失败保持原清单不变。
 func (h *Harness) PrepareHooks(hooks []hook.Hook) (func(), error) {
 	compiled := make([]*hook.Hook, 0, len(hooks))
 	for _, hk := range hooks {
@@ -69,7 +69,7 @@ func (r *hookRegistry) replace(hooks []*hook.Hook) {
 	r.hooks = hooks
 }
 
-// ReplaceTools 原子替换工具注册表内容, 失败时保持原注册表不变.
+// ReplaceTools 原子替换工具注册表内容，失败时保持原注册表不变。
 func (h *Harness) ReplaceTools(defs []tool.Def) error {
 	return h.tools.Replace(defs)
 }
@@ -86,8 +86,8 @@ func (r *hookRegistry) matching(in hook.Input) []*hook.Hook {
 	return out
 }
 
-// fire 并行调用匹配的 hook (共享同一输入, 各自受超时约束), 按事件过滤非法决策后按注册顺序合并 (hook.Merge).
-// 任意 hook 失败, panic 或超时均按放行处理, 超时后的迟到返回丢弃并告警.
+// fire 并行调用匹配的 hook（共享同一输入，各自受超时约束），按事件过滤非法决策后按注册顺序合并（hook.Merge）。
+// 任意 hook 失败，panic 或超时均按放行处理，超时后的迟到返回丢弃并告警。
 func (h *Harness) fire(ctx context.Context, in hook.Input) hook.Output {
 	hooks := h.hooks.matching(in)
 	if len(hooks) == 0 {
@@ -112,7 +112,7 @@ func (h *Harness) fire(ctx context.Context, in hook.Input) hook.Output {
 	return hook.Merge(in.HookEventName, outs)
 }
 
-// applies 安全调用 hk.Applies, panic 视为不生效以防止跨会话越权.
+// applies 安全调用 hk.Applies，panic 视为不生效以防止跨会话越权。
 func (h *Harness) applies(ctx context.Context, hk *hook.Hook, in hook.Input) (ok bool) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -123,7 +123,7 @@ func (h *Harness) applies(ctx context.Context, hk *hook.Hook, in hook.Input) (ok
 	return hk.Applies(ctx, in)
 }
 
-// call 在单次超时窗口内依次执行 Applies 与 Handle (经 deadline.Run); 失败, panic 或超时返回 ok=false.
+// call 在单次超时窗口内依次执行 Applies 与 Handle（经 deadline.Run）；失败，panic 或超时返回 ok=false。
 func (h *Harness) call(ctx context.Context, hk *hook.Hook, in hook.Input) (hook.Output, bool) {
 	timeout := hk.Timeout
 	if timeout <= 0 {
@@ -158,13 +158,13 @@ func (h *Harness) hookInput(s *session.Session, ev hook.Event) hook.Input {
 	return hook.Input{SessionID: s.ID, AgentType: s.Role, HookEventName: ev, Cwd: h.workspaces.Dir(s.WorkspaceID)}
 }
 
-// childHookInput 构造父会话上触发的 SubagentStart/SubagentStop 输入 (AgentID 与 AgentType 为子会话).
+// childHookInput 构造父会话上触发的 SubagentStart/SubagentStop 输入（AgentID 与 AgentType 为子会话）。
 func (h *Harness) childHookInput(child *session.Session, ev hook.Event) hook.Input {
 	return hook.Input{SessionID: *child.ParentSessionID, AgentID: child.ID, AgentType: child.Role, HookEventName: ev, Cwd: h.workspaces.Dir(child.WorkspaceID)}
 }
 
-// backgroundTasks 查询活跃直接子会话 (按 untilDone 重试, 响应 ctx 与关闭) 与运行中后台 shell.
-// 查询失败时返回错误以跳过本次 hook 触发, 避免传入不完整的空列表.
+// backgroundTasks 查询活跃直接子会话（按 untilDone 重试，响应 ctx 与关闭）与运行中后台 shell。
+// 查询失败时返回错误以跳过本次 hook 触发，避免传入不完整的空列表。
 func (h *Harness) backgroundTasks(ctx context.Context, s *session.Session) ([]hook.BackgroundTask, error) {
 	var children []store.ChildInfo
 	err := backoff.Do(ctx, untilDone, func(int) error {
@@ -197,13 +197,13 @@ func taskList(children []store.ChildInfo, shells []*session.Shell) []hook.Backgr
 	return out
 }
 
-// loopHooks 将 hook 端口适配给 loop; 宿主记忆作用域校验与写后整理排在外部 hook 之后执行.
+// loopHooks 将 hook 端口适配给 loop；宿主记忆作用域校验与写后整理排在外部 hook 之后执行。
 type loopHooks struct {
 	h *Harness
 	s *session.Session
-	// env 为当前轮工具上下文, /compact 场景为 nil.
+	// env 为当前轮工具上下文，/compact 场景为 nil。
 	env *sessionEnv
-	// manual 区分手动 /compact (trigger=manual) 与自动压缩.
+	// manual 区分手动 /compact（trigger=manual）与自动压缩。
 	manual       bool
 	instructions string
 }
@@ -299,7 +299,7 @@ func (l loopHooks) PostToolBatch(ctx context.Context, batch []loop.BatchCall) lo
 	return o
 }
 
-// PreCompact 与 PostCompact 仅执行同步 hook 回调; 对应生命周期事件随摘要在 persistCompaction 同事务落库.
+// PreCompact 与 PostCompact 仅执行同步 hook 回调；对应生命周期事件随摘要在 persistCompaction 同事务落库。
 func (l loopHooks) PreCompact(ctx context.Context) string {
 	in := l.h.hookInput(l.s, hook.PreCompact)
 	in.Trigger, in.CustomInstructions = l.trigger(), l.instructions
@@ -316,12 +316,12 @@ func (l loopHooks) PostCompact(ctx context.Context, summary string) {
 	l.h.fire(ctx, in)
 }
 
-// hookContext 将 SessionStart/SubagentStart (ContextStart) 与 UserPromptSubmit (RoundInput) 的附加文本包装为 <system-reminder>.
+// hookContext 将 SessionStart/SubagentStart（ContextStart）与 UserPromptSubmit（RoundInput）的附加文本包装为 <system-reminder>。
 type hookContext struct{}
 
 const hooksSource = "hooks"
 
-// stopEvents 为可阻止轮结束的 hook 事件名 (记于续跑反馈的 origin.state, 见 unit.onEnd).
+// stopEvents 为可阻止轮结束的 hook 事件名（记于续跑反馈的 origin.state，见 unit.onEnd）。
 var stopEvents = []string{string(hook.Stop), string(hook.SubagentStop)}
 
 func (c hookContext) register(l *lifecycle) {

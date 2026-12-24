@@ -20,7 +20,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/backoff"
 )
 
-// ---- Role 不存在: 不死循环 ----
+// ---- Role 不存在：不死循环 ----
 
 func TestRoleGoneInputRejectedWithoutLooping(t *testing.T) {
 	db := openDB(t)
@@ -33,7 +33,7 @@ func TestRoleGoneInputRejectedWithoutLooping(t *testing.T) {
 	if err := e.h.Send(context.Background(), s.ID, SendParams{Text: "x"}); !errors.Is(err, ErrRoleGone) {
 		t.Fatalf("Role 已不存在的会话应拒绝新输入, err = %v", err)
 	}
-	// 绕过 API 排一条输入 (模拟升级前就排着的输入): 它必须被消费掉, 而不是每一圈都读到同一条.
+	// 绕过 API 排一条输入（模拟升级前就排着的输入）：它必须被消费掉，而不是每一圈都读到同一条。
 	in := &session.Input{SessionID: s.ID, Kind: session.InputUser, Text: "queued"}
 	if err := e.st.EnqueueInput(context.Background(), in); err != nil {
 		t.Fatal(err)
@@ -63,7 +63,7 @@ func TestRoleGoneInputRejectedWithoutLooping(t *testing.T) {
 	}
 }
 
-// 子会话的第一条输入被 UserPromptSubmit 阻止: 这一轮算结束 (输入被阻止), 父会话照常收到结果, 不会空等.
+// 子会话的第一条输入被 UserPromptSubmit 阻止：这一轮算结束（输入被阻止），父会话照常收到结果，不会空等。
 func TestBlockedFirstInputOfChildStillDeliversToParent(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("wait")}, Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -88,8 +88,8 @@ func TestBlockedFirstInputOfChildStillDeliversToParent(t *testing.T) {
 	}
 }
 
-// 子会话已建好,第一条输入已排队,还没被叫醒 (如 [SessionSpawn(wait), Bash] 的批次里父会话被 stop): stop 要作废它的输入并让它停下,
-// 否则下次重启 Recover 会叫醒有排队输入的会话, 整棵已经停掉的树就复活了.
+// 子会话已建好，第一条输入已排队，还没被叫醒（如 [SessionSpawn(wait)，Bash] 的批次里父会话被 stop）：stop 要作废它的输入并让它停下，
+// 否则下次重启 Recover 会叫醒有排队输入的会话，整棵已经停掉的树就复活了。
 func TestStopDiscardsQueuedChildAndItDoesNotResurrect(t *testing.T) {
 	db := openDB(t)
 	e, cat := newEnvFull(t, db, okModel("child ran"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -113,7 +113,7 @@ func TestStopDiscardsQueuedChildAndItDoesNotResurrect(t *testing.T) {
 		t.Fatalf("还没停的会话 (含排队的) 都要触发一次 Stop: %v", k)
 	}
 
-	// 重启: 子会话不会开跑.
+	// 重启：子会话不会开跑。
 	h2, _ := newSubscribed(Deps{Store: e.st, Tools: builtinRegistry(), Catalog: cat, Model: okModel("child ran"), Workspaces: testWorkspaces{}})
 	defer h2.Close(ctx)
 	if err := h2.Recover(ctx, nil); err != nil {
@@ -121,7 +121,7 @@ func TestStopDiscardsQueuedChildAndItDoesNotResurrect(t *testing.T) {
 	}
 	time.Sleep(400 * time.Millisecond)
 	cur, _ := h2.Session(ctx, child.ID)
-	// 排队的轮被 stop 打断也算一轮 (没开跑, 没调模型): rounds_started / rounds_done 各加一, 结束原因是 stop; 重启后它不会开跑.
+	// 排队的轮被 stop 打断也算一轮（没开跑、没调模型）：rounds_started / rounds_done 各加一，结束原因是 stop；重启后它不会开跑。
 	if cur.Status != session.Stopped || cur.EndReason != "stop" || cur.Round != 1 || roundsDone(cur) != 1 {
 		t.Fatalf("停掉的树不该复活: %+v", cur)
 	}
@@ -130,7 +130,7 @@ func TestStopDiscardsQueuedChildAndItDoesNotResurrect(t *testing.T) {
 	}
 }
 
-// 有排队输入的会话 (排队的轮也是运行中) 不能直接删; stop 作废这条输入之后才能删.
+// 有排队输入的会话（排队的轮也是运行中）不能直接删；stop 作废这条输入之后才能删。
 func TestDeleteIfIdleRefusesQueuedWork(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -142,7 +142,7 @@ func TestDeleteIfIdleRefusesQueuedWork(t *testing.T) {
 	if _, err := e.st.DeleteIfIdle(ctx, s.ID, nil); !errors.Is(err, store.ErrBusy) {
 		t.Fatalf("有排队输入的会话不能直接删: %v", err)
 	}
-	if err := e.h.Stop(ctx, s.ID); err != nil { // 排队的轮也是运行中: 先 stop 作废它
+	if err := e.h.Stop(ctx, s.ID); err != nil { // 排队的轮也是运行中：先 stop 作废它
 		t.Fatal(err)
 	}
 	if _, err := e.st.DeleteIfIdle(ctx, s.ID, nil); err != nil {
@@ -155,8 +155,8 @@ func TestDeleteIfIdleRefusesQueuedWork(t *testing.T) {
 
 // ---- 入队即运行中 ----
 
-// 输入落库的同一个事务里会话进入运行中, 不等执行名额: API / SSE 看到的就是运行中, 按"运行中"筛选不会漏掉它;
-// 父会话因此是空闲, background_tasks 里是运行中.
+// 输入落库的同一个事务里会话进入运行中，不等执行名额：API / SSE 看到的就是运行中，按"运行中"筛选不会漏掉它；
+// 父会话因此是空闲，background_tasks 里是运行中。
 func TestQueuedSessionIsRunningFromTheMomentItsInputIsStored(t *testing.T) {
 	db := openDB(t)
 	started, gate := make(chan struct{}), make(chan struct{})
@@ -166,7 +166,7 @@ func TestQueuedSessionIsRunningFromTheMomentItsInputIsStored(t *testing.T) {
 	e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "blocker", Input: "go"})
 	<-started // 名额被占满
 
-	c, err := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"}) // 刚创建,没有输入: 已停止
+	c, err := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"}) // 刚创建，没有输入：已停止
 	if err != nil || c.Status != session.Stopped {
 		t.Fatalf("没有输入的会话是已停止: %+v, %v", c, err)
 	}
@@ -203,7 +203,7 @@ func TestQueuedSessionIsRunningFromTheMomentItsInputIsStored(t *testing.T) {
 	e.waitRoundsDone(t, c.ID, 1)
 }
 
-// stop 一个排队 / 空闲的子会话, 交回父会话的是"已停止"的结果; 排队的轮被打断也算一轮.
+// stop 一个排队 / 空闲的子会话，交回父会话的是"已停止"的结果；排队的轮被打断也算一轮。
 func TestStopOnAQueuedChildDeliversAStoppedResult(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -229,8 +229,8 @@ func TestStopOnAQueuedChildDeliversAStoppedResult(t *testing.T) {
 	}
 }
 
-// SessionStart hook 在第一轮开跑之前触发 (不是创建会话的时候): 没有输入的会话不触发; 第一条输入到了, 单元先触发它再开跑,
-// 它补的上下文是上下文开头的一条消息, 由开跑事务排在输入之前 (没有创建中的标记, 也不另开事务写).
+// SessionStart hook 在第一轮开跑之前触发（不是创建会话的时候）：没有输入的会话不触发；第一条输入到了，单元先触发它再开跑，
+// 它补的上下文是上下文开头的一条消息，由开跑事务排在输入之前（没有创建中的标记，也不另开事务写）。
 func TestInputDuringCreationQueuesAndRunsAfterTheContextMessage(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("chat"))
@@ -268,8 +268,8 @@ func TestInputDuringCreationQueuesAndRunsAfterTheContextMessage(t *testing.T) {
 	}
 }
 
-// 拿到名额之后,开跑事务提交之前到的关闭: 排队的轮不能被开出来 (开出来的轮重启后按"重启"终止), 保持排队 ——
-// 重启后照常开跑 (会话生命周期 1.4).
+// 拿到名额之后，开跑事务提交之前到的关闭：排队的轮不能被开出来（开出来的轮重启后按"重启"终止），保持排队 ——
+// 重启后照常开跑（会话生命周期 1.4）。
 func TestCloseBeforeBeginRoundKeepsTheQueuedRoundQueued(t *testing.T) {
 	db := openDB(t)
 	var calls atomic.Int32
@@ -311,8 +311,8 @@ func TestCloseBeforeBeginRoundKeepsTheQueuedRoundQueued(t *testing.T) {
 
 // ---- 一轮的结束按轮序号幂等 ----
 
-// 结束一轮的事务提交成功但回包丢了, 重试: 会话仍是运行中 (信箱里排着下一条输入) 的话, 不能把排着的下一轮当成它再结束一遍 ——
-// 结果投两次, 下一轮没调模型就"结束"了.
+// 结束一轮的事务提交成功但回包丢了，重试：会话仍是运行中（信箱里排着下一条输入）的话，不能把排着的下一轮当成它再结束一遍 ——
+// 结果投两次，下一轮没调模型就"结束"了。
 func TestFinishRoundIsIdempotentWhenTheCommitReplyIsLostAndANextRoundIsQueued(t *testing.T) {
 	db, faults := openFaultDB(t)
 	gate := make(chan struct{})
@@ -333,7 +333,7 @@ func TestFinishRoundIsIdempotentWhenTheCommitReplyIsLostAndANextRoundIsQueued(t 
 	e, _ := newEnvFull(t, db, m, Config{}, nil, mkRole("chat"))
 	defer closeOnce(gate)
 	ctx := context.Background()
-	// 第二条输入在第一轮的 Stop hook 里到达: 这一轮已经过了取插话的最后一次检查, 它排在后面开下一轮.
+	// 第二条输入在第一轮的 Stop hook 里到达：这一轮已经过了取插话的最后一次检查，它排在后面开下一轮。
 	var sent atomic.Bool
 	e.h.RegisterHook(hook.Hook{Name: "send-two", Event: hook.Stop, Handle: func(_ context.Context, in hook.Input) (hook.Output, error) {
 		if sent.CompareAndSwap(false, true) {
@@ -361,8 +361,8 @@ func TestFinishRoundIsIdempotentWhenTheCommitReplyIsLostAndANextRoundIsQueued(t 
 	}
 }
 
-// 结束这一轮的写库一直失败: 执行单元把决定了的结束留在内存里, 按退避原样重试, 不从库里重新推断, 也不退出 (stop 等它);
-// 库恢复之后照原来的结束原因记下 —— 自然结束不会被改写成 api_error, Stop hook 只触发一次.
+// 结束这一轮的写库一直失败：执行单元把决定了的结束留在内存里，按退避原样重试，不从库里重新推断，也不退出（stop 等它）；
+// 库恢复之后照原来的结束原因记下 —— 自然结束不会被改写成 api_error，Stop hook 只触发一次。
 func TestARoundEndThatCouldNotBeWrittenKeepsItsReasonWhenRetried(t *testing.T) {
 	defer func(old backoff.Policy) { untilDone = old }(untilDone)
 	untilDone = backoff.Policy{Initial: 5 * time.Millisecond, Max: 20 * time.Millisecond}
@@ -399,7 +399,7 @@ func TestARoundEndThatCouldNotBeWrittenKeepsItsReasonWhenRetried(t *testing.T) {
 	}
 }
 
-// 没开跑的轮 (被 stop, 输入被阻止) 没有回复: 子会话交回父会话的结果不能带上一轮的回复.
+// 没开跑的轮（被 stop，输入被阻止）没有回复：子会话交回父会话的结果不能带上一轮的回复。
 func TestARoundThatNeverStartedDoesNotHandBackThePreviousRoundsReply(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -424,7 +424,7 @@ func TestARoundThatNeverStartedDoesNotHandBackThePreviousRoundsReply(t *testing.
 			if err := e.st.CreateSession(ctx, child); err != nil {
 				t.Fatal(err)
 			}
-			// 子会话已经跑过一轮, 最后一条回复是 "old reply".
+			// 子会话已经跑过一轮，最后一条回复是 "old reply"。
 			for seq, m := range []struct{ role, text string }{{"user", "first"}, {"assistant", "old reply"}} {
 				parts, _ := json.Marshal([]loop.Part{{Type: "text", Text: m.text}})
 				if err := e.st.AppendMessage(ctx, &session.Message{SessionID: child.ID, Seq: seq, Role: m.role, Parts: parts}); err != nil {
@@ -432,7 +432,7 @@ func TestARoundThatNeverStartedDoesNotHandBackThePreviousRoundsReply(t *testing.
 				}
 			}
 			pastRound(t, db, child.ID, 1, 0, 1, "natural")
-			// 排队一条输入, 不叫醒执行单元.
+			// 排队一条输入，不叫醒执行单元。
 			if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: child.ID, Kind: session.InputParent, Text: "more"}); err != nil {
 				t.Fatal(err)
 			}
@@ -455,7 +455,7 @@ func TestARoundThatNeverStartedDoesNotHandBackThePreviousRoundsReply(t *testing.
 
 // ---- 一轮取走排着的全部输入 ----
 
-// queueInputs 只落库不叫醒, 让几条输入确定地同时排在队里; 最后一条经 Send 投递并叫醒执行单元.
+// queueInputs 只落库不叫醒，让几条输入确定地同时排在队里；最后一条经 Send 投递并叫醒执行单元。
 func queueInputs(t *testing.T, e *env, id int64, ins []*session.Input, last string) {
 	t.Helper()
 	ctx := context.Background()
@@ -470,8 +470,8 @@ func queueInputs(t *testing.T, e *env, id int64, ins []*session.Input, last stri
 	}
 }
 
-// userTexts 是请求里用户消息的文字, 按顺序.
-// inputText 是请求里第一条 user 消息的输入文字 (最后一段, 运行时附上的在它前面).
+// userTexts 是请求里用户消息的文字，按顺序。
+// inputText 是请求里第一条 user 消息的输入文字（最后一段，运行时附上的在它前面）。
 func inputText(req loop.Request) string {
 	for _, m := range req.Messages {
 		if m.Role == "user" && len(m.Parts) > 0 && !contextOnly(m) {
@@ -481,7 +481,7 @@ func inputText(req loop.Request) string {
 	return ""
 }
 
-// contextOnly 报告这条消息是不是只有运行时附上的上下文 (上下文开头的一段, 事件): 每一段都带来源.
+// contextOnly 报告这条消息是不是只有运行时附上的上下文（上下文开头的一段、事件）：每一段都带来源。
 func contextOnly(m loop.Message) bool {
 	for _, p := range m.Parts {
 		if p.Origin == nil {
@@ -491,7 +491,7 @@ func contextOnly(m loop.Message) bool {
 	return len(m.Parts) > 0
 }
 
-// userTexts 是请求里用户消息的各段文字, 不含只有上下文的消息 (见 contextOnly).
+// userTexts 是请求里用户消息的各段文字，不含只有上下文的消息（见 contextOnly）。
 func userTexts(req loop.Request) []string {
 	var out []string
 	for _, m := range req.Messages {
@@ -506,7 +506,7 @@ func userTexts(req loop.Request) []string {
 	return out
 }
 
-// contextTexts 是请求里只有上下文的消息的文字 (见 contextOnly), 接成一串.
+// contextTexts 是请求里只有上下文的消息的文字（见 contextOnly），接成一串。
 func contextTexts(req loop.Request) string {
 	var out []string
 	for _, m := range req.Messages {
@@ -519,7 +519,7 @@ func contextTexts(req loop.Request) string {
 	return strings.Join(out, "\n")
 }
 
-// 排着的几条输入 (用户, Automator, 别的会话发来的) 一起开一轮: 每条一条消息, 按到达顺序, 只调一次模型.
+// 排着的几条输入（用户，Automator，别的会话发来的）一起开一轮：每条一条消息，按到达顺序，只调一次模型。
 func TestQueuedInputsStartOneRoundTogether(t *testing.T) {
 	db := openDB(t)
 	var reqs []loop.Request
@@ -558,7 +558,7 @@ func TestQueuedInputsStartOneRoundTogether(t *testing.T) {
 	}
 }
 
-// 一轮取走的输入逐条过 UserPromptSubmit: 被阻止的只作废那一条, 其余照常开跑.
+// 一轮取走的输入逐条过 UserPromptSubmit：被阻止的只作废那一条，其余照常开跑。
 func TestABlockedInputDropsOnlyItselfFromTheRound(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("chat"))
@@ -587,13 +587,13 @@ func TestABlockedInputDropsOnlyItselfFromTheRound(t *testing.T) {
 	}
 }
 
-// 取消发送: 作废队列里一条还没交给模型的输入, 只掉这一条 (幂等, 限本会话); 其余照常开跑, 被取消的不进历史.
+// 取消发送：作废队列里一条还没交给模型的输入，只掉这一条（幂等，限本会话）；其余照常开跑，被取消的不进历史。
 func TestCancelQueuedInputDropsOnlyThatOne(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("chat"))
 	ctx := context.Background()
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"})
-	for _, txt := range []string{"keep", "drop"} { // 两条排着, 不叫醒
+	for _, txt := range []string{"keep", "drop"} { // 两条排着，不叫醒
 		if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: s.ID, Kind: session.InputUser, Text: txt}); err != nil {
 			t.Fatal(err)
 		}
@@ -617,14 +617,14 @@ func TestCancelQueuedInputDropsOnlyThatOne(t *testing.T) {
 		t.Fatal("跨会话不能取消 (session_id 作用域)")
 	}
 
-	e.h.wake(s.ID) // 剩下的 keep 照常开跑, drop 不进历史
+	e.h.wake(s.ID) // 剩下的 keep 照常开跑，drop 不进历史
 	got := e.waitRoundsDone(t, s.ID, 1)
 	if h := e.historyText(t, s.ID); got.EndReason != "natural" || !strings.Contains(h, "[user] keep") || strings.Contains(h, "drop") {
 		t.Fatalf("取消的那条不发, 其余照常: %+v\n%s", got, h)
 	}
 }
 
-// 一轮进行中发来的输入不等这一轮结束: 当前这批工具跑完, 下一次调模型之前作为一条用户消息交给模型, 仍在同一轮里.
+// 一轮进行中发来的输入不等这一轮结束：当前这批工具跑完，下一次调模型之前作为一条用户消息交给模型，仍在同一轮里。
 func TestAnInputSentMidRoundReachesTheModelBeforeItsNextCall(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -674,7 +674,7 @@ func TestAnInputSentMidRoundReachesTheModelBeforeItsNextCall(t *testing.T) {
 	}
 }
 
-// 回车排队的输入 (NextRound) 等这一轮结束再开下一轮; 排在它后面到的插队输入照样在下一次调模型之前交给模型, 仍在这一轮里.
+// 回车排队的输入（NextRound）等这一轮结束再开下一轮；排在它后面到的插队输入照样在下一次调模型之前交给模型，仍在这一轮里。
 func TestANextRoundInputWaitsForTheRoundToEnd(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -730,8 +730,8 @@ func TestANextRoundInputWaitsForTheRoundToEnd(t *testing.T) {
 	}
 }
 
-// 排队的输入 (NextRound) 手动改成插队: 这一轮下一次调模型之前就交给模型, 仍在这一轮里, 不另开一轮;
-// 已经是插队, 已被取走, 或别的会话的都改不了.
+// 排队的输入（NextRound）手动改成插队：这一轮下一次调模型之前就交给模型，仍在这一轮里，不另开一轮；
+// 已经是插队，已被取走，或别的会话的都改不了。
 func TestCuttingInAQueuedInputHandsItToTheModelThisRound(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -803,14 +803,14 @@ func TestCuttingInAQueuedInputHandsItToTheModelThisRound(t *testing.T) {
 	}
 }
 
-// 模型想结束时有新到的输入: 这一轮不结束, 接着处理它; Stop 只在真的结束时触发一次.
+// 模型想结束时有新到的输入：这一轮不结束，接着处理它；Stop 只在真的结束时触发一次。
 func TestAnInputArrivingAsTheModelEndsKeepsTheRoundGoing(t *testing.T) {
 	db := openDB(t)
 	var e *env
 	var calls atomic.Int32
 	m := &scriptModel{handler: func(_ string, req loop.Request, _ int) (loop.Reply, error) {
 		if calls.Add(1) == 1 {
-			// 模型回复的同时用户发来下一条: 这次调用返回时它已经在队列里.
+			// 模型回复的同时用户发来下一条：这次调用返回时它已经在队列里。
 			if err := e.h.Send(context.Background(), 1, SendParams{Text: "more"}); err != nil {
 				t.Error(err)
 			}
@@ -836,7 +836,7 @@ func TestAnInputArrivingAsTheModelEndsKeepsTheRoundGoing(t *testing.T) {
 	}
 }
 
-// 用户在控制台停止 (Interrupt): 这一轮停下, 用户发的输入 (排队的与插队还没被取走的) 留着, 停完接着开下一轮; Automator 的输入照旧作废.
+// 用户在控制台停止（Interrupt）：这一轮停下，用户发的输入（排队的与插队还没被取走的）留着，停完接着开下一轮；Automator 的输入照旧作废。
 func TestInterruptKeepsTheUsersQueuedInputsForTheNextRound(t *testing.T) {
 	db := openDB(t)
 	inTool := make(chan struct{}, 1)

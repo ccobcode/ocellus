@@ -3,7 +3,7 @@ import { cn } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { commandIcon } from "./command-icons";
 
-/** 斜杠指令定义: send 作为消息发送, action 触发前端动作. */
+/** 斜杠指令定义：send 作为消息发送，action 触发前端动作。 */
 export interface SlashCommand {
     name: string;
     hint: string;

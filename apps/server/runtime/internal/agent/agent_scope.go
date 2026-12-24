@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// agentScope 为 BaseRole 在运行时追加当前工作空间的 TeamList 工具.
+// agentScope 为 BaseRole 在运行时追加当前工作空间的 TeamList 工具。
 
 type agentScope struct {
 	lookup  func(ctx context.Context, workspaceID int64) (WorkspaceInfo, error)

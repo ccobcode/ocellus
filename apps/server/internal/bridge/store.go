@@ -36,7 +36,7 @@ func (s *store) routedResources(ctx context.Context, organizationID int64) ([]in
 	return out, rows.Err()
 }
 
-// resourceRoutesRaw 返回含原始代理口令的覆盖点链, 对外输出前须经 RedactHops 脱敏.
+// resourceRoutesRaw 返回含原始代理口令的覆盖点链，对外输出前须经 RedactHops 脱敏。
 func (s *store) resourceRoutesRaw(ctx context.Context, ids []int64) (map[int64][]Hop, error) {
 	out := map[int64][]Hop{}
 	if len(ids) == 0 {
@@ -124,7 +124,7 @@ func (s *store) GetByNameRaw(ctx context.Context, orgID int64, name string) (Bri
 	return b, err
 }
 
-// ListEnabled 返回启用的网桥 (orgID > 0 时限该组织与全局).
+// ListEnabled 返回启用的网桥（orgID > 0 时限该组织与全局）。
 func (s *store) ListEnabled(ctx context.Context, orgID int64) ([]Bridge, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT `+bridgeCols+`

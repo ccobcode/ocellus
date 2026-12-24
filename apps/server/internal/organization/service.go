@@ -13,17 +13,17 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// DeletionParticipant 为组织删除参与方: OrganizationDeletingTx 在组织行删除前同事务完成本领域清理并返回计数字典;
-// OrganizationDeletionPreview 只读返回同键计数及受影响的保留实体 (如置为无主的平面与节点).
+// DeletionParticipant 为组织删除参与方：OrganizationDeletingTx 在组织行删除前同事务完成本领域清理并返回计数字典；
+// OrganizationDeletionPreview 只读返回同键计数及受影响的保留实体（如置为无主的平面与节点）。
 type DeletionParticipant interface {
 	OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, orgID int64, by journal.Actor) (map[string]int64, error)
 	OrganizationDeletionPreview(ctx context.Context, orgID int64) (counts map[string]int64, items map[string]any, err error)
 }
 
-// 删除与预览共用的组织排除规则谓词.
+// 删除与预览共用的组织排除规则谓词。
 const orgExclusions = `organization_id = $1`
 
-// Service 为组织与排除规则读写入口, 写操作同事务记流水并在提交后作废排除规则缓存.
+// Service 为组织与排除规则读写入口，写操作同事务记流水并在提交后作废排除规则缓存。
 type Service struct {
 	store        *store
 	journal      *journal.Writer
@@ -49,14 +49,14 @@ func orgEntry(id int64, op journal.Op, by journal.Actor, detail map[string]any) 
 	return journal.Entry{OrganizationID: id, Kind: journal.KindOrganization, EntityID: journal.ID(id), Op: op, Actor: by, Detail: detail}
 }
 
-// nameConflict 返回 409 并附已有组织 ID, 供幂等重试方直接定位.
+// nameConflict 返回 409 并附已有组织 ID，供幂等重试方直接定位。
 func (s *Service) nameConflict(ctx context.Context, key string) error {
 	var id int64
 	_ = s.store.db.QueryRowContext(ctx, `SELECT id FROM organizations WHERE key = $1`, key).Scan(&id)
 	return ConflictError{Msg: ErrNameConflict.Error(), Key: "organization.nameConflict", Args: map[string]any{"id": id}}
 }
 
-// Create 新建组织并同事务克隆全局排除规则 (仅记 organization.created, 不为克隆规则逐条记流水).
+// Create 新建组织并同事务克隆全局排除规则（仅记 organization.created，不为克隆规则逐条记流水）。
 func (s *Service) Create(ctx context.Context, by journal.Actor, name, description string) (Organization, error) {
 	name = strings.TrimSpace(name)
 	key := normalizeKey(name)
@@ -85,7 +85,7 @@ func (s *Service) Create(ctx context.Context, by journal.Actor, name, descriptio
 	return item, err
 }
 
-// Update 按补丁更新组织 (无实质变更不写库不记流水).
+// Update 按补丁更新组织（无实质变更不写库不记流水）。
 func (s *Service) Update(ctx context.Context, by journal.Actor, id int64, p OrganizationPatch) (Organization, error) {
 	var key string
 	if p.Name != nil {
@@ -140,7 +140,7 @@ func (s *Service) Update(ctx context.Context, by journal.Actor, id int64, p Orga
 	return item, err
 }
 
-// Delete 同事务执行参与方清理与组织删除 (保留全局主机/资产事实), 提交后作废缓存, 运行时与容器清理由领域反应完成.
+// Delete 同事务执行参与方清理与组织删除（保留全局主机/资产事实），提交后作废缓存，运行时与容器清理由领域反应完成。
 func (s *Service) Delete(ctx context.Context, by journal.Actor, id int64) error {
 	if id <= 0 || id == AuthorWorkspaceID {
 		return ErrNotFound
@@ -247,7 +247,7 @@ func (s *Service) WorkspaceIDs(ctx context.Context) ([]int64, error) {
 	return s.store.WorkspaceIDs(ctx)
 }
 
-// Issued 判断编号是否由本库序列分配过, 供运行时区分已删工作空间与外部工作空间.
+// Issued 判断编号是否由本库序列分配过，供运行时区分已删工作空间与外部工作空间。
 func (s *Service) Issued(ctx context.Context, id int64) (bool, error) { return s.store.Issued(ctx, id) }
 
 func (s *Service) GraphLinks(ctx context.Context, edge string, q pgdb.LinkQuery) (pgdb.Links, error) {

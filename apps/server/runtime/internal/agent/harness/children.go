@@ -15,8 +15,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clip"
 )
 
-// 子会话为带父会话引用的普通 Session, 由 SessionSpawn 派生: 默认后台运行并在轮末通知父会话 (见 childNotifications);
-// run_in_background=false 时通过工具挂起等待点 (Pending) 暂停父轮.
+// 子会话为带父会话引用的普通 Session，由 SessionSpawn 派生：默认后台运行并在轮末通知父会话（见 childNotifications）；
+// run_in_background=false 时通过工具挂起等待点（Pending）暂停父轮。
 
 type spawnInput struct {
 	Description     string `json:"description" jsonschema:"A short (3-5 word) description of the task (used as the child session's title)"`
@@ -36,7 +36,7 @@ func spawnDef() tool.Def {
 			"With run_in_background=false the call returns only when the child stops, with its final reply as the result.",
 		// 允许同批多个 SessionSpawn 并行执行
 		Concurrent: true,
-		// 不受单工具超时限制, 同步等待由父轮超时兜底
+		// 不受单工具超时限制，同步等待由父轮超时兜底
 		NoTimeout: true,
 	}, spawnCall)
 }
@@ -69,7 +69,7 @@ func spawnCall(ctx context.Context, env tool.Env, in spawnInput) tool.Result {
 	if err != nil {
 		return tool.Errorf("Could not spawn the child session: %v", err)
 	}
-	// 无论是否等待均立即唤醒子会话; 若子会话先于等待点落库结束, 结果在 resolveWaits 合成时一并消费.
+	// 无论是否等待均立即唤醒子会话；若子会话先于等待点落库结束，结果在 resolveWaits 合成时一并消费。
 	h.wake(child.ID)
 	if !in.wait() {
 		return tool.Text(fmt.Sprintf("Child session started in the background with task ID: %s (Role %s). You will be notified when it finishes.", childTask(child.ID), cr.Name))
@@ -78,8 +78,8 @@ func spawnCall(ctx context.Context, env tool.Env, in spawnInput) tool.Result {
 	return tool.Result{Pending: &tool.Wait{Kind: waitSessions, IDs: []int64{child.ID}}}
 }
 
-// spawn 在单事务内校验父轮仍开放 (roundOpen), 创建子会话, 写入父会话的 SubagentStart 事件并投递首条 prompt (由调用方负责唤醒).
-// Role 未声明的模型/思考/强度继承父会话当前轮实际值 (见 requestSpec).
+// spawn 在单事务内校验父轮仍开放（roundOpen），创建子会话，写入父会话的 SubagentStart 事件并投递首条 prompt（由调用方负责唤醒）。
+// Role 未声明的模型/思考/强度继承父会话当前轮实际值（见 requestSpec）。
 func (h *Harness) spawn(e *sessionEnv, cr *role.Role, toolUseID string, in spawnInput) (*session.Session, error) {
 	parent := e.s
 	ss := &session.Session{
@@ -112,7 +112,7 @@ func (h *Harness) spawn(e *sessionEnv, cr *role.Role, toolUseID string, in spawn
 	return ss, nil
 }
 
-// undeclared 在 Role 未声明项时继承父会话值, 已声明时留空以跟随 Role.
+// undeclared 在 Role 未声明项时继承父会话值，已声明时留空以跟随 Role。
 func undeclared(declared, inherited string) string {
 	if declared != "" {
 		return ""
@@ -120,12 +120,12 @@ func undeclared(declared, inherited string) string {
 	return inherited
 }
 
-// roundOpen 校验已加锁会话行仍在第 round 轮且未进入 stop, 阻止迟到工具调用写入副作用 (派生子会话, 后台 shell).
+// roundOpen 校验已加锁会话行仍在第 round 轮且未进入 stop，阻止迟到工具调用写入副作用（派生子会话，后台 shell）。
 func roundOpen(locked *session.Session, round int) bool {
 	return !locked.Stopping() && locked.InRound() && locked.Round == round
 }
 
-// titleOf 取描述或输入的首行作标题, 并将引用转为纯文本 (文件写 @路径, 插件条目写 @键).
+// titleOf 取描述或输入的首行作标题，并将引用转为纯文本（文件写 @路径，插件条目写 @键）。
 func titleOf(description, prompt string) string {
 	t := strings.TrimSpace(description)
 	if t == "" {
@@ -199,7 +199,7 @@ func sendMessageDef() tool.Def {
 	})
 }
 
-// ownChild 校验并返回调用方的直接子会话 (含已停止状态).
+// ownChild 校验并返回调用方的直接子会话（含已停止状态）。
 func (e *sessionEnv) ownChild(id int64) (*session.Session, *tool.Result) {
 	child, err := e.h.st.Session(background(), id)
 	if err != nil || child.ParentSessionID == nil || *child.ParentSessionID != e.s.ID {

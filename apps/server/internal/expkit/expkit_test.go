@@ -71,7 +71,7 @@ func writeRule(t *testing.T, runtimeDir, id, profileYAML string) {
 	}
 }
 
-// run 执行一条已安装的规则 (不经闸门, 不出网).
+// run 执行一条已安装的规则（不经闸门，不出网）。
 func (s *engine) run(ctx context.Context, req RunRequest, onOutput func(tail string)) (RunResult, error) {
 	if s.runner == nil {
 		return RunResult{}, ErrNoRunner
@@ -157,7 +157,7 @@ target:
 		t.Fatalf("unexpected image_ready flags: %+v", byID)
 	}
 
-	// 资产指纹匹配 (HTTP 标题命中 OnlyOffice)
+	// 资产指纹匹配（HTTP 标题命中 OnlyOffice）
 	sub := &rule.Subject{HTTPTitle: "ONLYOFFICE Document Server", Port: 443, Protocol: "https"}
 	hits := svc.MatchSubject(sub)
 	if len(hits) != 1 || hits[0] != "onlyoffice-rce" {
@@ -237,7 +237,7 @@ ports: []
 
 	strPtr := func(s string) *string { return &s }
 
-	// 1. rce-pattern: 无 payload 或非空字符串均合法; 空字符串被 minLength 拒绝
+	// 1. rce-pattern：无 payload 或非空字符串均合法；空字符串被 minLength 拒绝
 	if _, err := svc.run(context.Background(), RunRequest{RuleID: "rce-pattern", Target: "https://example.com"}, nil); err != nil {
 		t.Fatalf("rce no payload: err=%v", err)
 	}
@@ -248,7 +248,7 @@ ports: []
 		t.Fatalf("rce empty payload err = %v, want ErrInvalid", err)
 	}
 
-	// 2. json-actions: 缺必填 payload 拒收; 合法 enum 通过; 非法 action 拒收
+	// 2. json-actions：缺必填 payload 拒收；合法 enum 通过；非法 action 拒收
 	if _, err := svc.run(context.Background(), RunRequest{RuleID: "json-actions", Target: "https://example.com"}, nil); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("missing required payload err = %v, want ErrInvalid", err)
 	}
@@ -259,7 +259,7 @@ ports: []
 		t.Fatalf("invalid json payload err = %v, want ErrInvalid", err)
 	}
 
-	// 3. read-file: 合法内联路径与暂存文件载荷通过, 非法路径拒绝
+	// 3. read-file：合法内联路径与暂存文件载荷通过，非法路径拒绝
 	if _, err := svc.run(context.Background(), RunRequest{RuleID: "read-file", Target: "https://example.com", Payload: strPtr("/etc/hostname")}, nil); err != nil {
 		t.Fatalf("read-file payload: err=%v", err)
 	}
@@ -324,7 +324,7 @@ ports: []
 	}
 	svc := newEngine(runtimeDir, "", "127.0.0.1", "", runner)
 
-	// 启动 maxConcurrent (8) 个竞争同一固定端口的调用: 1 个执行, 其余 7 个在固定端口锁上排队且不占全局并发槽位.
+	// 启动 maxConcurrent（8）个竞争同一固定端口的调用：1 个执行，其余 7 个在固定端口锁上排队且不占全局并发槽位。
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	var wg sync.WaitGroup
@@ -339,7 +339,7 @@ ports: []
 	// 让其余固定端口协程进入排队
 	time.Sleep(40 * time.Millisecond)
 
-	// 无关规则必须立即拿到空闲全局槽位并完成, 不被固定端口排队饿死.
+	// 无关规则必须立即拿到空闲全局槽位并完成，不被固定端口排队饿死。
 	fastDone := make(chan error, 1)
 	go func() {
 		_, err := svc.run(ctx, RunRequest{RuleID: "fast-check", Target: "https://target.test"}, nil)
@@ -396,16 +396,16 @@ timeout: 30
 	}
 
 	svc := newEngine(runtimeDir, "", "10.0.0.1", "oob.test", runner)
-	// 缺少必填 env 返回 ErrInvalid, 不会误判为 not_vulnerable
+	// 缺少必填 env 返回 ErrInvalid，不会误判为 not_vulnerable
 	if _, err := svc.run(context.Background(), RunRequest{RuleID: "demo-check", Target: "https://target.test"}, nil); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("missing env err = %v, want ErrInvalid", err)
 	}
-	// 未知规则返回 ErrNotFound, 不会误判为 not_vulnerable
+	// 未知规则返回 ErrNotFound，不会误判为 not_vulnerable
 	if _, err := svc.run(context.Background(), RunRequest{RuleID: "nonexistent", Target: "https://target.test"}, nil); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown rule err = %v, want ErrNotFound", err)
 	}
 
-	// 容器退出码 2 正确映射为 not_vulnerable, 且流式回调收到输出
+	// 容器退出码 2 正确映射为 not_vulnerable，且流式回调收到输出
 	res, err := svc.run(context.Background(), RunRequest{
 		RuleID: "demo-check",
 		Target: "https://target.test",
@@ -431,7 +431,7 @@ timeout: 30
 		t.Fatal("expected at least one streamed output frame")
 	}
 
-	// 核对环境变量注入 (EXPKIT_EXPORT_*, API_TOKEN, MODE 默认值, EXPKIT_EXPORT_PORT_callback)
+	// 核对环境变量注入（EXPKIT_EXPORT_*、API_TOKEN、MODE 默认值、EXPKIT_EXPORT_PORT_callback）
 	envMap := map[string]string{}
 	for _, kv := range runner.lastSpec.Env {
 		if k, v, ok := strings.Cut(kv, "="); ok {
@@ -445,7 +445,7 @@ timeout: 30
 		t.Fatalf("Network = %q, want %q", runner.lastSpec.Network, IsolatedNetwork)
 	}
 
-	// 清理孤儿容器走统一标签, 并一并清扫 expkit/tmp 残留暂存文件
+	// 清理孤儿容器走统一标签，并一并清扫 expkit/tmp 残留暂存文件
 	staleFile, err := svc.StagePayloadFile([]byte("stale"))
 	if err != nil {
 		t.Fatalf("StagePayloadFile: %v", err)
@@ -532,7 +532,7 @@ ports: []
 		t.Fatalf("shared-rule name = %q, want Builtin Shared", byID["shared-rule"].Name)
 	}
 
-	// 同 ID 用户规则覆盖内置规则, 并且挂载的是用户目录
+	// 同 ID 用户规则覆盖内置规则，并且挂载的是用户目录
 	writeRuleInDir(t, RulesDir(runtimeDir), "shared-rule", `
 version: 2
 id: shared-rule
@@ -560,7 +560,7 @@ ports: []
 		t.Fatalf("Run bind source = %+v, want %q", runner.lastSpec.Binds, wantDir)
 	}
 
-	// 损坏的用户覆盖规则显式进入 broken, 不静默回退到旧内置规则
+	// 损坏的用户覆盖规则显式进入 broken，不静默回退到旧内置规则
 	writeRuleInDir(t, RulesDir(runtimeDir), "shared-rule", `version: 2
 id: wrong-id
 name: Broken Override
@@ -645,7 +645,7 @@ ports: []
 	}
 }
 
-// 容器里的 EXPKIT_ 前缀留给 Ocellus 注入的变量 (EXPKIT_EXPORT_*): 规则自己声明的 env 不能占用.
+// 容器里的 EXPKIT_ 前缀留给 Ocellus 注入的变量（EXPKIT_EXPORT_*）：规则自己声明的 env 不能占用。
 func TestRuleEnvRejectsTheReservedPrefix(t *testing.T) {
 	runtimeDir := t.TempDir()
 	writeRule(t, runtimeDir, "reserved-env", `

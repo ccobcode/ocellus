@@ -1,4 +1,4 @@
-// Package secret 使用 AES-256-GCM 加密落库凭据, 输出 iv.tag.ciphertext 三段 base64; 主密钥由 config.Load 提供且不落库.
+// Package secret 使用 AES-256-GCM 加密落库凭据，输出 iv.tag.ciphertext 三段 base64；主密钥由 config.Load 提供且不落库。
 package secret
 
 import (

@@ -23,7 +23,7 @@ var (
 	ErrMainFile    = errors.New("SKILL.md cannot be deleted on its own; delete the whole skill")
 )
 
-// External 管理全局外部 Skill 目录 (经 fsx 限定在 Dir 内), 写 SKILL.md 前经 Check 校验.
+// External 管理全局外部 Skill 目录（经 fsx 限定在 Dir 内），写 SKILL.md 前经 Check 校验。
 type External struct {
 	Dir string
 }
@@ -61,7 +61,7 @@ func (x External) existing(name string) (*fsx.Root, error) {
 	return root, nil
 }
 
-// Broken 列出目录中未进入 seen 清单且校验失败的外部 Skill.
+// Broken 列出目录中未进入 seen 清单且校验失败的外部 Skill。
 func (x External) Broken(seen map[string]bool) []Broken {
 	root, err := x.root(false)
 	if err != nil {
@@ -88,7 +88,7 @@ func (x External) Broken(seen map[string]bool) []Broken {
 				if err := Check(e.Name, raw); err != nil {
 					problem = err.Error()
 				} else {
-					continue // 已修复合规, 留待下次清单加载
+					continue // 已修复合规，留待下次清单加载
 				}
 			}
 		}
@@ -124,7 +124,7 @@ func (x External) Delete(name string) error {
 	return root.Delete(name)
 }
 
-// Files 列出外部 Skill 目录内按路径排序的文件, 最多遍历 4 层且上限 fsx.MaxList 个.
+// Files 列出外部 Skill 目录内按路径排序的文件，最多遍历 4 层且上限 fsx.MaxList 个。
 func (x External) Files(name string) ([]string, error) {
 	root, err := x.existing(name)
 	if err != nil {
@@ -168,7 +168,7 @@ func (x External) Read(name, rel string) (string, error) {
 	return text, err
 }
 
-// Write 覆写外部 Skill 内的文本文件 (上限 fsx.MaxPreview); 写 SKILL.md 前经 Check 校验.
+// Write 覆写外部 Skill 内的文本文件（上限 fsx.MaxPreview）；写 SKILL.md 前经 Check 校验。
 func (x External) Write(name, rel, content string) error {
 	root, err := x.existing(name)
 	if err != nil {
@@ -185,7 +185,7 @@ func (x External) Write(name, rel, content string) error {
 	return root.Write(path.Join(name, rel), content)
 }
 
-// DeleteFile 删除外部 Skill 内的单个文件; 禁止单独删除 SKILL.md.
+// DeleteFile 删除外部 Skill 内的单个文件；禁止单独删除 SKILL.md。
 func (x External) DeleteFile(name, rel string) error {
 	root, err := x.existing(name)
 	if err != nil {
@@ -197,7 +197,7 @@ func (x External) DeleteFile(name, rel string) error {
 	return root.Delete(path.Join(name, rel))
 }
 
-// CleanPath 规整 Skill 内相对路径 (空串默认 SKILL.md), 越界路径返回 ErrBadPath.
+// CleanPath 规整 Skill 内相对路径（空串默认 SKILL.md），越界路径返回 ErrBadPath。
 func CleanPath(p string) (string, error) {
 	p = strings.TrimSpace(p)
 	if p == "" {

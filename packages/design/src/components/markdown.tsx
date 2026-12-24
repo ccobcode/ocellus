@@ -21,7 +21,7 @@ export function codeOf(children: React.ReactNode) {
 function MdTable({ children, ...props }: React.ComponentProps<"table">) {
     const t = useDesignT();
     return (
-        // 可横向滚动区域可获焦, 保证键盘用户能滚动宽表
+        // 可横向滚动区域可获焦，保证键盘用户能滚动宽表
         <section className="md-table overflow-x-auto" aria-label={props["aria-label"] || t("markdown.table")}>
             <table {...props}>{children}</table>
         </section>

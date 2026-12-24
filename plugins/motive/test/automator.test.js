@@ -9,7 +9,7 @@ import { toModel } from "../src/codes.js";
 import { freshStore } from "./pg.js";
 import { filterSerial } from "../src/serial.js";
 
-/** 文字里的事件: 推来的事件本身, 连同游标指着的那段事件 (同 planner 用 motive__event_list 读到的), 写成事件块. */
+/** 文字里的事件：推来的事件本身，连同游标指着的那段事件（同 planner 用 motive__event_list 读到的），写成事件块。 */
 const readText = async (store, text) =>
     eventsBlock(
         (
@@ -22,7 +22,7 @@ const readText = async (store, text) =>
             )
         ).flat(),
     );
-/** planner 照游标用 motive__event_list 读完新事件 (它的游标随之前移). */
+/** planner 照游标用 motive__event_list 读完新事件（它的游标随之前移）。 */
 const plannerReads = async (store) =>
     await eventPage(store, { after: await store.eventCursor(), limit: 100 }, { planner: true });
 
@@ -43,13 +43,13 @@ const keys = (actions) =>
     actions.map((action) =>
         `${action.type} ${action.label ?? action.key ?? action.session_id} ${action.label ? (action.key ?? "") : ""}`.trim(),
     );
-/** 重试计划 (set_retry) 与左栏元数据 (set_session) 各有专门测试, 这里默认过滤掉. */
+/** 重试计划（set_retry）与左栏元数据（set_session）各有专门测试，这里默认过滤掉。 */
 const decide = async (store, request) =>
     (await decideWith(store, request)).filter((action) => action.type !== "set_retry" && action.type !== "set_session");
 
 /**
- * 一个工作空间: 一个进行中的目标, planner 已建且已登记. 它首轮照游标读完了事件, 没派工 (还没派过活的目标不提醒), 这一轮已结束
- * (round 1), 游标在最新的事件.
+ * 一个工作空间：一个进行中的目标，planner 已建且已登记。它首轮照游标读完了事件，没派工（还没派过活的目标不提醒），这一轮已结束
+ * （round 1），游标在最新的事件。
  */
 async function workspace(t) {
     const store = await freshStore();
@@ -68,7 +68,7 @@ async function workspace(t) {
 }
 
 let decisionSeq = 0;
-/** 用户在第一个目标上做决定: 经 goal.decided 叫醒 planner. */
+/** 用户在第一个目标上做决定：经 goal.decided 叫醒 planner。 */
 const userDecision = async (store, content) =>
     await store.emit("goal.decided", (await store.goals())[0].nodeID, `goal.decided:test:${++decisionSeq}`, {
         content,
@@ -127,7 +127,7 @@ test("reasoning batch: between sending and completion, every decision resends it
     );
 });
 
-/** 把 planner 的接续退避提前到现在 (假装已经等够). */
+/** 把 planner 的接续退避提前到现在（假装已经等够）。 */
 const expire = async (store) => {
     await store.db.query("UPDATE planners SET next_retry_at=NULL");
 };
@@ -143,10 +143,10 @@ test("reasoning batch: the planner's round did not end normally — the first ti
         payload: { error: "unknown", error_details: "超时" },
     };
     const failed = (round) => planner({ round, end_reason: "error" });
-    // 退避的长度从记下失败之前取的时刻量起 (记下失败时取的时刻不早于它), 与判定跑多久无关
+    // 退避的长度从记下失败之前取的时刻量起（记下失败时取的时刻不早于它），与判定跑多久无关
     const delaySince = async (at) => (await store.currentPlanner()).nextRetryAt - at;
     const clock = () => Math.floor(Date.now() / 1000);
-    // 批次没完成时每次判定都按原 key 再发这一批 (宿主去重), 下面只看接续
+    // 批次没完成时每次判定都按原 key 再发这一批（宿主去重），下面只看接续
     const resent = `send planner ${sent.key}`;
     const actions = await decide(store, { event: failure, sessions: [failed(3)] });
     assert.deepEqual(keys(actions), [resent, `send planner ${sent.key}:3`]);
@@ -154,11 +154,11 @@ test("reasoning batch: the planner's round did not end normally — the first ti
     assert.equal(resume.key, `${sent.key}:3`, "失败当下就接续");
     assert.equal(
         eventIn(resume.text, "planner.continued").body_markdown,
-        "接续当前批次, 核对已完成动作, 运行中的任务, 未决目标结果与可用原语, 处理尚未完成的派工, 接续突破口与下游控制链.",
+        "接续当前批次，核对已完成动作、运行中的任务、未决目标结果与可用原语，处理尚未完成的派工，接续突破口与下游控制链。",
     );
     assert.equal((await store.currentPlanner()).retries, 1);
     assert.ok(await store.openReasoning(), "批次还没完成");
-    // 接续的那一轮又失败: 连续第二次, 等 1 分钟
+    // 接续的那一轮又失败：连续第二次，等 1 分钟
     const second = clock();
     assert.deepEqual(keys(await decide(store, { event: failure, sessions: [failed(4)] })), [resent], "失败当下不催");
     assert.deepEqual(
@@ -173,7 +173,7 @@ test("reasoning batch: the planner's round did not end normally — the first ti
         resent,
         `send planner ${sent.key}:4`,
     ]);
-    // 连续第三次, 等 5 分钟
+    // 连续第三次，等 5 分钟
     const third = clock();
     await decide(store, { event: { source: "timer" }, sessions: [failed(5)] });
     assert.equal((await store.currentPlanner()).retries, 3);
@@ -211,7 +211,7 @@ test("planner failure: a round without a batch (a message the user sent directly
         await expire(store);
         assert.deepEqual(keys(await decide(store, timer(round))), [`send planner retry:planner:${round}`]);
     }
-    // 连续第 5 次: 用尽, 之后每 30 分钟慢速重试; 不提请用户 (重试计划之外没有动作), 新事件照常入队但不送
+    // 连续第 5 次：用尽，之后每 30 分钟慢速重试；不提请用户（重试计划之外没有动作），新事件照常入队但不送
     await userDecision(store, "补一句");
     const stopped = await decide(store, failure(7));
     assert.deepEqual(stopped, []);
@@ -225,12 +225,12 @@ test("planner failure: a round without a batch (a message the user sent directly
     );
     await expire(store);
     assert.deepEqual(keys(await decide(store, timer(7))), ["send planner retry:planner:7"], "到期后照常接续");
-    // 慢速重试的那一轮又失败: 用尽的时间不变, 再等 30 分钟
+    // 慢速重试的那一轮又失败：用尽的时间不变，再等 30 分钟
     await decide(store, failure(8));
     const again = await store.currentPlanner();
     assert.deepEqual([again.retries, again.exhaustedAt], [6, planned.exhaustedAt]);
     assert.ok(again.nextRetryAt - Math.floor(Date.now() / 1000) >= 1799);
-    // 接续成功一轮: 归零, 攒着的事件照常送达同一个 planner 会话
+    // 接续成功一轮：归零，攒着的事件照常送达同一个 planner 会话
     const resumed = await decide(store, { event: { source: "timer" }, sessions: [planner({ round: 9 })] });
     assert.match(
         await readText(store, resumed.map((action) => action.text ?? action.input ?? "").join("\n")),
@@ -272,7 +272,7 @@ test("the planner's retry plan is reported to the host via set_retry: attempt nu
         payload: { error: "unknown", error_details: "404 Not Found" },
     };
     const failed = (round, plan = null) => planner({ round, end_reason: "error", retry_plan: plan });
-    // 时间以判定开始的时刻为准 (库里记的是取整的秒): 断言不受判定本身耗时的影响
+    // 时间以判定开始的时刻为准（库里记的是取整的秒）：断言不受判定本身耗时的影响
     let startedAt = Date.now();
     const [first] = await retries([failed(3)], failure);
     const { nextRetryAt } = await store.currentPlanner();
@@ -287,10 +287,10 @@ test("the planner's retry plan is reported to the host via set_retry: attempt nu
         Date.parse(first.next_at) > startedAt - 1000 && Date.parse(first.next_at) <= Date.now(),
         "第一次重试就是现在",
     );
-    // 宿主按自己的格式记下时间 (不带毫秒): 同一个计划不再发
+    // 宿主按自己的格式记下时间（不带毫秒）：同一个计划不再发
     const recorded = { attempt: 1, max: 4, next_at: first.next_at.replace(".000Z", "Z") };
     assert.deepEqual(await retries([failed(3, recorded)]), []);
-    // 重启打断的一轮同样算没正常结束; 连续第二次起按退避, 第 5 次起 attempt 超过 max, 下一次在 30 分钟后
+    // 重启打断的一轮同样算没正常结束；连续第二次起按退避，第 5 次起 attempt 超过 max，下一次在 30 分钟后
     startedAt = Date.now();
     const [second] = await retries([planner({ round: 4, end_reason: "restart", retry_plan: recorded })]);
     assert.deepEqual([second.attempt, second.max], [2, 4]);
@@ -300,7 +300,7 @@ test("the planner's retry plan is reported to the host via set_retry: attempt nu
     const [exhausted] = await retries([planner({ round: 7, end_reason: "restart", retry_plan: recorded })]);
     assert.deepEqual([exhausted.attempt, exhausted.max], [5, 4]);
     assert.ok(Date.parse(exhausted.next_at) - startedAt >= 1799 * 1000);
-    // 正常结束一轮: 清掉 (只带标签); 别的标签上残留的计划也清掉
+    // 正常结束一轮：清掉（只带标签）；别的标签上残留的计划也清掉
     const other = {
         label: "task:x:1",
         session_id: 9,
@@ -337,7 +337,7 @@ test("dispatch: createTaskWithDispatch creates ready dispatch with label task:<t
     assert.equal(started[0].role, "motive:cp-assignee");
     assert.equal(eventIn(started[0].input, "task.assigned").body_markdown, "做乙");
     assert.equal((await store.dispatchByID(b.dispatchID)).run, 1, "开了第一轮");
-    // 动作没执行成 (会话快照还没出现): 派发已经 running 且 session 未出现, 不重复递增 run
+    // 动作没执行成（会话快照还没出现）：派发已经 running 且 session 未出现，不重复递增 run
     assert.deepEqual(await decide(store, { event: { id: 9, source: "timer" }, sessions: [planner()] }), []);
     assert.equal((await store.dispatchByID(b.dispatchID)).run, 1, "同一轮不重复计");
 });
@@ -519,7 +519,7 @@ test("pinning: the planner's start_session carries pinned (also when switching t
     assert.ok(!("pinned" in start), "任务会话不置顶");
 });
 
-/** 把上一批送出的时间往前挪 (假装过了这么多秒). */
+/** 把上一批送出的时间往前挪（假装过了这么多秒）。 */
 const batches = (actions) => actions.filter((action) => action.type === "send" && /^batch:/.test(action.key));
 
 test("a running task writing a library entry notifies the planner immediately; in-run increments use their own delivery key", async (t) => {
@@ -554,7 +554,7 @@ test("wake scope: tasks the planner dispatched wake it when they end, system-ini
     const store = await workspace(t);
     const trigger = (triggerKind, triggerNodeID = null, payload = {}) => ({ triggerKind, triggerNodeID, payload });
     const mine = await plan(store, "甲");
-    // 结局事件记下了任务的产生者: planner 派的叫醒它, 系统登记的 (验收审查, 综合) 不叫醒
+    // 结局事件记下了任务的产生者：planner 派的叫醒它，系统登记的（验收审查、综合）不叫醒
     const done = (taskID, by) => trigger("task.completed", taskID, { task_id: taskID, task_by: by });
     assert.equal(await wakesPlanner(store, done(mine.taskID, "session")), true);
     assert.equal(await wakesPlanner(store, done(mine.taskID, "automator")), false);
@@ -571,7 +571,7 @@ test("wake scope: tasks the planner dispatched wake it when they end, system-ini
         "probe.finished",
     ])
         assert.equal(await wakesPlanner(store, trigger(kind)), true, kind);
-    // 用户与执行者写回的知识库都立即投递.
+    // 用户与执行者写回的知识库都立即投递。
     const { libraryID } = await store.recordUserLibrary({ claim: "A 成立" });
     assert.equal(await wakesPlanner(store, trigger("library.created", libraryID)), true);
     await store._run(
@@ -690,19 +690,19 @@ test("when sent actions were not executed (host recalls the same event, host res
     const store = await workspace(t);
     const busy = planner({ status: "running", phase: "running", round: 3 });
     const sentKeys = (actions) => batches(actions).map((action) => action.key);
-    // planner 在跑 (用户在和它聊), 没有开着的批次: 新开一批插进这一轮
+    // planner 在跑（用户在和它聊），没有开着的批次：新开一批插进这一轮
     await store.emit("task.completed", null, "task.completed:y");
     const event = { id: 6, source: "harness", kind: "Stop", session_id: 42 };
     const [opened] = sentKeys(await decide(store, { event, sessions: [busy] }));
     assert.match(opened, /^batch:[0-9a-f-]+$/);
     assert.deepEqual(sentKeys(await decide(store, { event, sessions: [busy] })), [opened], "同一事件重调: 原 key 再发");
-    // 这一轮还在跑时一次派发失败: 插进这一轮, 用自己的 key; 重调时两次都再发
+    // 这一轮还在跑时一次派发失败：插进这一轮，用自己的 key；重调时两次都再发
     await store.emit("dispatch.failed", null, "dispatch.failed:x");
     const failed = { id: 7, source: "harness", kind: "Stop", session_id: 41 };
     const [, appended] = sentKeys(await decide(store, { event: failed, sessions: [busy] }));
     assert.match(appended, new RegExp(`^${opened}:`));
     assert.deepEqual(sentKeys(await decide(store, { event: failed, sessions: [busy] })), [opened, appended]);
-    // 这一轮结束: 再发一次 (宿主去重, 没送到的这时送到), 批次完成, 触发项不再待处理
+    // 这一轮结束：再发一次（宿主去重，没送到的这时送到），批次完成，触发项不再待处理
     const done = { id: 8, source: "harness", kind: "Stop", session_id: PLANNER };
     assert.deepEqual(sentKeys(await decide(store, { event: done, sessions: [planner({ round: 3 })] })), [
         opened,
@@ -725,7 +725,7 @@ test("one decision is one transaction: on a mid-way throw everything it wrote ro
         sessions: [planner()],
     };
     const realSessions = request.sessions;
-    // 这一批送出 (deliverReasoning) 之后, 判定的收尾几步 (逐个读会话快照) 抛错
+    // 这一批送出（deliverReasoning）之后，判定的收尾几步（逐个读会话快照）抛错
     const deliver = Store.prototype.deliverReasoning;
     let delivered = false;
     Store.prototype.deliverReasoning = async function (...args) {
@@ -783,7 +783,7 @@ test("continuation after a retry: until the session finishes a new round every d
     const mine = resumed.filter((action) => action.label === label);
     assert.deepEqual(keys(mine), [`send ${label} ${resumeKey}`]);
     const text = mine[0].text;
-    // send 没送达时, 之后的巡检都按原 key 原文再发
+    // send 没送达时，之后的巡检都按原 key 原文再发
     for (const event of [
         { id: 8, source: "timer" },
         { id: 9, source: "timer" },
@@ -794,7 +794,7 @@ test("continuation after a retry: until the session finishes a new round every d
         assert.deepEqual(keys(actions), [`send ${label} ${resumeKey}`]);
         assert.equal(actions[0].text, text);
     }
-    // 会话跑起来了 (接续生效): 不再发接续
+    // 会话跑起来了（接续生效）：不再发接续
     const ran = exec({ status: "running", phase: "running", round: 2 });
     assert.deepEqual(
         (await decide(store, { event: { id: 11, source: "timer" }, sessions: [planner(), ran] })).filter(

@@ -89,7 +89,7 @@ export function NavMain({ groups: all, onNavigate }: { groups: NavGroup[]; onNav
     const pathname = usePathname();
     const t = useT();
     const groups = all.filter((group) => group.items.length > 0);
-    // 前缀重叠时仅高亮匹配最长的导航项.
+    // 前缀重叠时仅高亮匹配最长的导航项。
     let activeID: string | null = null;
     let activeLen = -1;
     for (const group of groups) {

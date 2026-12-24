@@ -1,7 +1,7 @@
-// Package sqldb 封装单 PostgreSQL schema 的 pgx 连接池, 迁移与写串行化.
-// 连接固定 search_path 与 UTC 时区: 时间使用 TIMESTAMPTZ (事务内 now() 一致), JSON 按原文存储以保持模型历史逐字节稳定.
-// 同 schema 的事务与事务外写操作均持会话级 advisory lock 串行执行, 读操作无锁; 等锁超过 LockTimeout 返回 IsBusy.
-// 事务内读写必须经当前事务连接执行, 严禁再从连接池取连接写库以免自锁.
+// Package sqldb 封装单 PostgreSQL schema 的 pgx 连接池，迁移与写串行化。
+// 连接固定 search_path 与 UTC 时区：时间使用 TIMESTAMPTZ（事务内 now() 一致），JSON 按原文存储以保持模型历史逐字节稳定。
+// 同 schema 的事务与事务外写操作均持会话级 advisory lock 串行执行，读操作无锁；等锁超过 LockTimeout 返回 IsBusy。
+// 事务内读写必须经当前事务连接执行，严禁再从连接池取连接写库以免自锁。
 package sqldb
 
 import (
@@ -25,13 +25,13 @@ import (
 	"github.com/pressly/goose/v3/lock"
 )
 
-// RuntimeSchema 是运行时数据表所在的 schema.
+// RuntimeSchema 是运行时数据表所在的 schema。
 const RuntimeSchema = "runtime"
 
-// LockTimeout 是写锁与行锁的等待上限.
+// LockTimeout 是写锁与行锁的等待上限。
 const LockTimeout = 30 * time.Second
 
-// Open 确保 schema 存在并返回固定 search_path 的连接池.
+// Open 确保 schema 存在并返回固定 search_path 的连接池。
 func Open(ctx context.Context, dsn, schema string) (*sql.DB, error) {
 	k, err := Connector(dsn, schema)
 	if err != nil {
@@ -53,7 +53,7 @@ func Open(ctx context.Context, dsn, schema string) (*sql.DB, error) {
 	return db, nil
 }
 
-// Connector 返回固定 search_path, UTC 时区与 schema 写锁的连接器, 需调用方确保 schema 存在.
+// Connector 返回固定 search_path，UTC 时区与 schema 写锁的连接器，需调用方确保 schema 存在。
 func Connector(dsn, schema string) (driver.Connector, error) {
 	if !validSchema(schema) {
 		return nil, fmt.Errorf("invalid schema name %q", schema)
@@ -72,7 +72,7 @@ func Connector(dsn, schema string) (driver.Connector, error) {
 	return &connector{inner: inner, key: lockKey(schema)}, nil
 }
 
-// WithSchema 返回经 options 参数固定 search_path 的 postgres:// 连接串 (保留原有 options), 供插件边车使用.
+// WithSchema 返回经 options 参数固定 search_path 的 postgres:// 连接串（保留原有 options），供插件边车使用。
 func WithSchema(dsn, schema string) (string, error) {
 	if !validSchema(schema) {
 		return "", fmt.Errorf("invalid schema name %q", schema)
@@ -83,11 +83,11 @@ func WithSchema(dsn, schema string) (string, error) {
 	}
 	q := u.Query()
 	q.Set("options", strings.TrimSpace(q.Get("options")+" -c search_path="+schema))
-	u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20") // 空格写成 %20: 有的客户端不把 + 当空格
+	u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20") // 空格写成 %20：有的客户端不把 + 当空格
 	return u.String(), nil
 }
 
-// Migrate 经按 schema 隔离的会话锁将 db 迁移至 fsys 最新版本; 库版本高于内置迁移时拒绝启动.
+// Migrate 经按 schema 隔离的会话锁将 db 迁移至 fsys 最新版本；库版本高于内置迁移时拒绝启动。
 func Migrate(ctx context.Context, db *sql.DB, fsys fs.FS, table string) error {
 	var schema string
 	if err := db.QueryRowContext(ctx, `SELECT current_schema()`).Scan(&schema); err != nil {
@@ -114,7 +114,7 @@ func Migrate(ctx context.Context, db *sql.DB, fsys fs.FS, table string) error {
 	return nil
 }
 
-// DropSchema 级联删除 schema (测试清理用).
+// DropSchema 级联删除 schema（测试清理用）。
 func DropSchema(ctx context.Context, dsn, schema string) error {
 	if !validSchema(schema) {
 		return fmt.Errorf("invalid schema name %q", schema)
@@ -178,13 +178,13 @@ func (k *connector) Connect(ctx context.Context) (driver.Conn, error) {
 
 func (k *connector) Driver() driver.Driver { return k.inner.Driver() }
 
-// conn 为 pgx 连接附加 schema 级写锁: 事务全程持锁, 事务外写操作在执行及读取返回行期间持锁.
+// conn 为 pgx 连接附加 schema 级写锁：事务全程持锁，事务外写操作在执行及读取返回行期间持锁。
 type conn struct {
 	*stdlib.Conn
 	key    int64
 	inTx   bool
 	locked bool
-	bad    bool // 解锁失败时标记连接废弃, 关闭连接自动释锁
+	bad    bool // 解锁失败时标记连接废弃，关闭连接自动释锁
 }
 
 func (c *conn) lock(ctx context.Context) error {
@@ -223,7 +223,7 @@ func (c *conn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, e
 	return &txn{Tx: tx, c: c}, nil
 }
 
-// writeStmt 匹配写语句 (含 CTE 中的写), 误判仅多持一次写锁.
+// writeStmt 匹配写语句（含 CTE 中的写），误判仅多持一次写锁。
 var writeStmt = regexp.MustCompile(`(?i)\b(INSERT|UPDATE|DELETE|MERGE|TRUNCATE)\b`)
 
 func (c *conn) ExecContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Result, error) {
@@ -283,7 +283,7 @@ func (t *txn) Rollback() error {
 	return err
 }
 
-// lockedRows 在事务外写查询返回行关闭时释放写锁.
+// lockedRows 在事务外写查询返回行关闭时释放写锁。
 type lockedRows struct {
 	*stdlib.Rows
 	c *conn
@@ -295,13 +295,13 @@ func (r *lockedRows) Close() error {
 	return err
 }
 
-// IsUnique 判断 err 是否为唯一键 (或主键) 冲突.
+// IsUnique 判断 err 是否为唯一键（或主键）冲突。
 func IsUnique(err error) bool {
 	var e *pgconn.PgError
 	return errors.As(err, &e) && e.Code == "23505"
 }
 
-// IsBusy 判断 err 是否为等锁超时 (lock_timeout 耗尽), 供调用方触发重试.
+// IsBusy 判断 err 是否为等锁超时（lock_timeout 耗尽），供调用方触发重试。
 func IsBusy(err error) bool {
 	var e *pgconn.PgError
 	return errors.As(err, &e) && e.Code == "55P03"

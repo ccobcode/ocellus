@@ -12,10 +12,10 @@ import { pathRows, resourceRows, sortsAsked } from "../fixtures/ocellus.mjs";
 import { alignment, rows } from "../alignment.mjs";
 
 export default async function ({ sessionId, evaluate, wait, open }) {
-    // One value per column (@docs/internals/console.md#视觉): rows that differ in what a merged cell would put in front of a
-    // value (an HTTP method, a status code or none, a transport after ports and targets of other widths, a scope or relation
-    // badge, a username, an ASN, a severity seal or a host kind in a list) still start each value on one line, and each split
-    // value has its own header (on its line when nothing is drawn in front of it). Misses are reported together.
+    // One value per column（@docs/internals/console.md#视觉）：rows that differ in what a merged cell would put in front of a
+    // value（an HTTP method，a status code or none，a transport after ports and targets of other widths，a scope or relation
+    // badge，a username，an ASN，a severity seal or a host kind in a list）still start each value on one line，and each split
+    // value has its own header（on its line when nothing is drawn in front of it）。Misses are reported together。
     const misses = [];
     const expect = (ok, message) => ok || misses.push(message);
     const { column, show } = alignment({ evaluate, wait }, expect);

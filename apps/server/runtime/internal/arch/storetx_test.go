@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// store 只在事务里有意义的写法 (会话的阶段迁移, 状态重算, 入队标记, 后台 shell 的状态) 只在事务句柄 store.Tx 上, 由 InTx 交出:
-// store 之外的包 (含测试) 不得自己拼一个 Tx 把连接池上的 Store 包进去, 否则这些写法又能在事务之外调用.
+// store 只在事务里有意义的写法（会话的阶段迁移，状态重算，入队标记，后台 shell 的状态）只在事务句柄 store.Tx 上，由 InTx 交出：
+// store 之外的包（含测试）不得自己拼一个 Tx 把连接池上的 Store 包进去，否则这些写法又能在事务之外调用。
 var txLiteral = regexp.MustCompile(`\bstore\.Tx\s*\{`)
 
 func TestOnlyInTxHandsOutAStoreTransaction(t *testing.T) {

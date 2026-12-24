@@ -3,7 +3,7 @@ import * as React from "react";
 import { PATH_DRAG } from "@/editor";
 import { useT } from "@/i18n";
 
-/** 拖入聊天区的文件 (待上传) 或文件栏工作空间路径 (直接引用). */
+/** 拖入聊天区的文件（待上传）或文件栏工作空间路径（直接引用）。 */
 export interface ChatDrop {
     files: File[];
     paths: string[];
@@ -15,7 +15,7 @@ const Target = React.createContext<React.RefObject<AddDrop | null> | null>(null)
 const carries = (e: React.DragEvent) =>
     e.dataTransfer.types.includes("Files") || e.dataTransfer.types.includes(PATH_DRAG);
 
-/** 注册当前输入框为聊天区拖放接收目标 (accept 为 false 时注销). */
+/** 注册当前输入框为聊天区拖放接收目标（accept 为 false 时注销）。 */
 export function useChatDropTarget(add: AddDrop, accept: boolean) {
     const target = React.useContext(Target);
     const latest = React.useRef(add);
@@ -30,7 +30,7 @@ export function useChatDropTarget(add: AddDrop, accept: boolean) {
     }, [target, accept]);
 }
 
-/** 聊天区整块拖放监听, 已由输入框拦截的事件 (defaultPrevented) 跳过. */
+/** 聊天区整块拖放监听，已由输入框拦截的事件（defaultPrevented）跳过。 */
 export function useChatDrop() {
     const target = React.useRef<AddDrop | null>(null);
     const [over, setOver] = React.useState(false);

@@ -10,35 +10,35 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/changes"
 )
 
-// Aspect 位掩码表示一次提交变更的会话维度.
+// Aspect 位掩码表示一次提交变更的会话维度。
 type Aspect uint8
 
 const (
-	// AspectRow: 会话行字段变更 (含新建与彻底删除).
+	// AspectRow：会话行字段变更（含新建与彻底删除）。
 	AspectRow Aspect = 1 << iota
-	// AspectRound: 轮次开始或结束.
+	// AspectRound：轮次开始或结束。
 	AspectRound
-	// AspectQueue: 输入队列变更.
+	// AspectQueue：输入队列变更。
 	AspectQueue
-	// AspectQuestions: 用户提问变更.
+	// AspectQuestions：用户提问变更。
 	AspectQuestions
-	// AspectShells: 后台 shell 变更.
+	// AspectShells：后台 shell 变更。
 	AspectShells
-	// AspectSchedules: 定时任务变更.
+	// AspectSchedules：定时任务变更。
 	AspectSchedules
-	// AspectSteps: 已完成步骤清单清空.
+	// AspectSteps：已完成步骤清单清空。
 	AspectSteps
 )
 
-// Commit 汇总一次提交 (事务或单条写入) 的变更, 提交后投递给观察者.
+// Commit 汇总一次提交（事务或单条写入）的变更，提交后投递给观察者。
 type Commit struct {
 	Messages []*session.Message
 	Changed  map[int64]Aspect
-	// Deleted 记录彻底删除的会话 id -> workspace_id (行已删除, 供广播路由).
+	// Deleted 记录彻底删除的会话 id -> workspace_id（行已删除，供广播路由）。
 	Deleted map[int64]int64
-	// Events 标记本次提交写入了事件表, 触发 WatchEvents 观察者.
+	// Events 标记本次提交写入了事件表，触发 WatchEvents 观察者。
 	Events bool
-	// Facts 为 runstore 写入登记表产生的变更事实 (见 ReportTables).
+	// Facts 为 runstore 写入登记表产生的变更事实（见 ReportTables）。
 	Facts []changes.Fact
 }
 
@@ -53,7 +53,7 @@ func (c *Commit) empty() bool {
 	return len(c.Messages) == 0 && len(c.Changed) == 0 && len(c.Deleted) == 0 && len(c.Facts) == 0
 }
 
-// note 按 (Topic, Workspace, ID) 合并变更事实, What 取并集.
+// note 按（Topic、Workspace、ID）合并变更事实，What 取并集。
 func (c *Commit) note(f changes.Fact) {
 	for i, have := range c.Facts {
 		if have.Topic == f.Topic && have.Workspace == f.Workspace && have.ID == f.ID {
@@ -72,7 +72,7 @@ var writeTarget = regexp.MustCompile(`(?i)\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FRO
 
 var tableFacts sync.Map // table -> changes.Fact
 
-// ReportTables 在包初始化时登记表名与变更事实的映射, 供 runstore 写路径自动上报.
+// ReportTables 在包初始化时登记表名与变更事实的映射，供 runstore 写路径自动上报。
 func ReportTables(facts map[string]changes.Fact) {
 	for table, f := range facts {
 		tableFacts.Store(table, f)
@@ -116,21 +116,21 @@ func (o *observer) deliver(c Commit) {
 	}
 }
 
-// Observe 注册提交观察者 (替换当前回调), 在提交 goroutine 内同步调用; 提交结果不确定时仅传入变更方面与事实.
+// Observe 注册提交观察者（替换当前回调），在提交 goroutine 内同步调用；提交结果不确定时仅传入变更方面与事实。
 func (s *Store) Observe(fn func(Commit)) {
 	s.obs.mu.Lock()
 	defer s.obs.mu.Unlock()
 	s.obs.fn = fn
 }
 
-// WatchEvents 注册事件表写入通知 (nil 退订), 在提交 goroutine 内同步调用, 回调须立即返回.
+// WatchEvents 注册事件表写入通知（nil 退订），在提交 goroutine 内同步调用，回调须立即返回。
 func (s *Store) WatchEvents(fn func()) {
 	s.obs.mu.Lock()
 	defer s.obs.mu.Unlock()
 	s.obs.events = fn
 }
 
-// changed 在事务内缓存在 Commit 中于提交后投递; 连接池单条写入立即投递.
+// changed 在事务内缓存在 Commit 中于提交后投递；连接池单条写入立即投递。
 func (s *Store) changed(f func(c *Commit)) {
 	if s.log != nil {
 		f(s.log)

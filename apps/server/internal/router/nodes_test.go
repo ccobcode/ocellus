@@ -24,7 +24,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// clearNodeQueue 让本包测试库 (见 TestMain) 里还在排队或执行的任务与探针失败: 它们是先跑的测试留下的, 留着会被这里的节点领走.
+// clearNodeQueue 让本包测试库（见 TestMain）里还在排队或执行的任务与探针失败：它们是先跑的测试留下的，留着会被这里的节点领走。
 func clearNodeQueue(t *testing.T, e *e2e) {
 	t.Helper()
 	if _, err := e.db.ExecContext(context.Background(), `
@@ -41,13 +41,13 @@ func clearNodeQueue(t *testing.T, e *e2e) {
 	}
 }
 
-// createNode 经控制台接口建一个公网平面上的节点, 返回它与令牌; 测试结束时删掉.
+// createNode 经控制台接口建一个公网平面上的节点，返回它与令牌；测试结束时删掉。
 func createNode(t *testing.T, e *e2e, name string) (node.Node, string) {
 	t.Helper()
 	return createNodeIn(t, e, name, 0)
 }
 
-// createNodeIn 同 createNode, 节点归属网络平面 networkID (0 是公网).
+// createNodeIn 同 createNode，节点归属网络平面 networkID（0 是公网）。
 func createNodeIn(t *testing.T, e *e2e, name string, networkID int64) (node.Node, string) {
 	t.Helper()
 	var out struct {
@@ -67,7 +67,7 @@ func createNodeIn(t *testing.T, e *e2e, name string, networkID int64) (node.Node
 	return out.Node, out.Token
 }
 
-// onlinePublicNode 建一个公网节点并让它发一次心跳上线: 只有节点执行探针, 要触发探针的测试先要有它.
+// onlinePublicNode 建一个公网节点并让它发一次心跳上线：只有节点执行探针，要触发探针的测试先要有它。
 func onlinePublicNode(t *testing.T, e *e2e) node.Node {
 	t.Helper()
 	n, token := createNode(t, e, fmt.Sprintf("exec-%d", time.Now().UnixNano()))
@@ -77,7 +77,7 @@ func onlinePublicNode(t *testing.T, e *e2e) node.Node {
 	return n
 }
 
-// nodeCall 以节点令牌调用节点接口.
+// nodeCall 以节点令牌调用节点接口。
 type nodeCall struct {
 	t        *testing.T
 	h        http.Handler
@@ -91,7 +91,7 @@ func newNodeCall(t *testing.T, e *e2e, token string) *nodeCall {
 		hello: nodeapi.Hello{Name: "scanner-host", InstanceID: "0123456789abcdef0123456789abcdef", Capacity: 2}}
 }
 
-// post 发一个节点请求, 返回状态码与信封的 key; 2xx 时把 data 解到 out.
+// post 发一个节点请求，返回状态码与信封的 key；2xx 时把 data 解到 out。
 func (c *nodeCall) post(path string, body, out any) (int, string) {
 	c.t.Helper()
 	raw, err := json.Marshal(body)
@@ -164,8 +164,8 @@ func (e *e2e) task(t *testing.T, id int64) (status string, attempts int, nodeID 
 	return status, attempts, nodeID
 }
 
-// TestNodeAPI 走一遍节点接口: 控制台建节点与令牌, 鉴权, 协议版本拒绝, 领取 (长轮询被新任务叫醒), 心跳续约, 回报, 完成, 失败, 交还,
-// 租约丢失回 409, 一个令牌一个实例, 吊销.
+// TestNodeAPI 走一遍节点接口：控制台建节点与令牌，鉴权，协议版本拒绝，领取（长轮询被新任务叫醒），心跳续约，回报，完成，失败，交还，
+// 租约丢失回 409，一个令牌一个实例，吊销。
 func TestNodeAPI(t *testing.T) {
 	e := newE2E(t)
 	clearNodeQueue(t, e)
@@ -381,7 +381,7 @@ func TestNodeAPI(t *testing.T) {
 	}
 }
 
-// TestDeleteNode: 在用的节点先吊销才能删; 删了的节点不在列表里. 吊销了还没删的节点挡住平面删除, 删掉之后平面可删.
+// TestDeleteNode：在用的节点先吊销才能删；删了的节点不在列表里。吊销了还没删的节点挡住平面删除，删掉之后平面可删。
 func TestDeleteNode(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, "Node deletion")
@@ -427,7 +427,7 @@ func TestDeleteNode(t *testing.T) {
 	}
 }
 
-// 领到任务之后回答装配失败 (读不出指纹规则) 时, 领到的任务交还队列, 这次领取不计入尝试次数.
+// 领到任务之后回答装配失败（读不出指纹规则）时，领到的任务交还队列，这次领取不计入尝试次数。
 func TestClaimReleasesTasksItCannotHandOver(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -456,7 +456,7 @@ func TestClaimReleasesTasksItCannotHandOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = closed.Close()
-	// 同一套 Service, 只有读指纹规则的资产库连着一个关掉的库
+	// 同一套 Service，只有读指纹规则的资产库连着一个关掉的库
 	broken := *e.svc
 	broken.Assets = asset.NewService(closed, e.svc.Journal, asset.Ports{})
 	h, err := New(Deps{
@@ -477,7 +477,7 @@ func TestClaimReleasesTasksItCannotHandOver(t *testing.T) {
 	}
 }
 
-// 中心停机 (Deps.Closing 关闭) 时, 等着任务的领取立刻回答空的领取, 不等满长轮询.
+// 中心停机（Deps.Closing 关闭）时，等着任务的领取立刻回答空的领取，不等满长轮询。
 func TestClaimLongPollEndsOnShutdown(t *testing.T) {
 	closing := make(chan struct{})
 	e := newE2EWith(t, e2eOptions{deps: func(d *Deps) { d.Closing = closing }})

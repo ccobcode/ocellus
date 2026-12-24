@@ -1,8 +1,8 @@
-// 记录检索: Motive 自有五类记录 (goal / library / log / hypothesis / task) 走详情表检索;
-// 漏洞与资源作为 graph_nodes 桩节点仅供 @ 引用检索, 资源密码永不存储于本库.
+// 记录检索：Motive 自有五类记录（goal / library / log / hypothesis / task）走详情表检索；
+// 漏洞与资源作为 graph_nodes 桩节点仅供 @ 引用检索，资源密码永不存储于本库。
 import { nodeLabel, nodeSummary } from "./content.js";
 
-/** 桩节点 payload 里全部字符串与数字值拼成的文本; 键名 (title, summary, address 等) 不参与检索. */
+/** 桩节点 payload 里全部字符串与数字值拼成的文本；键名（title，summary，address 等）不参与检索。 */
 const PAYLOAD_VALUES =
     "(SELECT string_agg(v #>> '{}',chr(10)) FROM jsonb_path_query(n.payload,'strict $.**') v WHERE jsonb_typeof(v) IN ('string','number'))";
 
@@ -32,7 +32,7 @@ const RECORDS = {
     },
 };
 
-/** Motive 自身向会话暴露 <type>_search / <type>_get 的记录类型 (漏洞与资源归 Ocellus). */
+/** Motive 自身向会话暴露 <type>_search / <type>_get 的记录类型（漏洞与资源归 Ocellus）。 */
 export const RECORD_TYPES = ["goal", "library", "log", "hypothesis", "task"];
 
 export const SEARCH_SCHEMA = {
@@ -60,9 +60,9 @@ export const SEARCH_SCHEMA = {
 };
 
 /**
- * 关键词检索, 同常见搜索引擎: 按空白分词, 命中任一词即入选; rank 为命中词数 (多词时用于排序, 绑定参数同 args).
- * all 时改为每个词都须以子串命中 (输入联想越打越窄), 此时不排序.
- * 列名由调用方固定, 关键词只作为绑定参数; 大小写折叠在库里对正文与关键词同用 lower(), 仅去重按小写合并.
+ * 关键词检索，同常见搜索引擎：按空白分词，命中任一词即入选；rank 为命中词数（多词时用于排序，绑定参数同 args）。
+ * all 时改为每个词都须以子串命中（输入联想越打越窄），此时不排序。
+ * 列名由调用方固定，关键词只作为绑定参数；大小写折叠在库里对正文与关键词同用 lower()，仅去重按小写合并。
  */
 export function keywordFilter(fields, query = "", { all = false } = {}) {
     if (typeof query !== "string") throw new Error("query must be a string");
@@ -108,8 +108,8 @@ export async function recordBrief(store, type, id) {
 }
 
 /**
- * 检索指定类型记录 (供 <type>_search 与 @ 引用共用): 关键词命中任一词即入选, 命中词多的在前, 其次按时间倒序; 默认过滤冷记录.
- * @ 引用联想传 all, 改为所有词都须命中.
+ * 检索指定类型记录（供 <type>_search 与 @ 引用共用）：关键词命中任一词即入选，命中词多的在前，其次按时间倒序；默认过滤冷记录。
+ * @ 引用联想传 all，改为所有词都须命中。
  */
 export async function searchRecords(
     store,

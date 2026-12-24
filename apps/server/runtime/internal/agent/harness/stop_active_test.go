@@ -12,8 +12,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// stop_hook_active 看这一轮的历史 (Stop hook 让它接着跑的那一段), 不在执行单元里: Stop hook 阻止过结束之后这一轮挂起, 重启之后续跑,
-// 再想结束时 stop_hook_active 仍为 true, 只阻止一次的 hook 让它结束.
+// stop_hook_active 看这一轮的历史（Stop hook 让它接着跑的那一段），不在执行单元里：Stop hook 阻止过结束之后这一轮挂起，重启之后续跑，
+// 再想结束时 stop_hook_active 仍为 true，只阻止一次的 hook 让它结束。
 func TestStopHookActiveSurvivesASuspensionAndARestart(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, openDB(t))

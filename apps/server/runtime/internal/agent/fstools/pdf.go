@@ -17,13 +17,13 @@ import (
 const (
 	pdfWholePages = 10
 	pdfPages      = 20
-	// pdfSource 放宽原始 PDF 读取上限, 以便按 pages 切出不超过 fsx.MaxPDF 的子集.
+	// pdfSource 放宽原始 PDF 读取上限，以便按 pages 切出不超过 fsx.MaxPDF 的子集。
 	pdfSource = 100 << 20
 )
 
 var pageRange = regexp.MustCompile(`^(\d{1,9})(?:\s*(-)\s*(\d{1,9})?)?$`)
 
-// parsePages 解析 1 起始的页码范围 ("3", "1-5", "10-"); last 为 0 表示到末页.
+// parsePages 解析 1 起始的页码范围（"3"、"1-5"、"10-"）；last 为 0 表示到末页。
 func parsePages(s string) (first, last int, err error) {
 	m := pageRange.FindStringSubmatch(strings.TrimSpace(s))
 	if m != nil {
@@ -48,7 +48,7 @@ func tooManyPages(pages string) error {
 	return fmt.Errorf("Page range %q exceeds maximum of %d pages per request. Please use a smaller range.", pages, pdfPages)
 }
 
-// readPDF 按页数与体积限制整份或切页输出 PDF, 并经 tool.SaveMedia 冻结快照.
+// readPDF 按页数与体积限制整份或切页输出 PDF，并经 tool.SaveMedia 冻结快照。
 func readPDF(ctx context.Context, ws tool.Workspace, at fsx.Spot, data []byte, pages string) tool.Result {
 	const usePages = `Use the pages parameter to read specific page ranges (e.g., pages: "1-5"). Maximum %d pages per request.`
 	count, countErr := tool.PDFPages(ctx, data)

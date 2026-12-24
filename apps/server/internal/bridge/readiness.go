@@ -7,8 +7,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/dialer"
 )
 
-// chainProblem 返回点链不可用的原因, 空串表示就绪.
-// Bridge.Ready 与全部选路共用此规则; 节点在线状态仅依据节点租约心跳 (NodeState.Online).
+// chainProblem 返回点链不可用的原因，空串表示就绪。
+// Bridge.Ready 与全部选路共用此规则；节点在线状态仅依据节点租约心跳（NodeState.Online）。
 func chainProblem(what string, hops []Hop, nodes map[int64]NodeState, resources map[int64]ResourceInfo, usable map[int64]bool) string {
 	if len(hops) == 0 {
 		return fmt.Sprintf("%s has no hops", what)
@@ -90,7 +90,7 @@ func nodePlanes(nodes map[int64]NodeState) []int64 {
 	return out
 }
 
-// ChainProblem 校验点链在作用域 scope (0 为全局) 下的就绪状态, 返回空串表示可用.
+// ChainProblem 校验点链在作用域 scope（0 为全局）下的就绪状态，返回空串表示可用。
 func (s *Service) ChainProblem(ctx context.Context, scope int64, what string, hops []Hop) (string, error) {
 	nodes, resources, err := s.pointFacts(ctx, hops)
 	if err != nil {

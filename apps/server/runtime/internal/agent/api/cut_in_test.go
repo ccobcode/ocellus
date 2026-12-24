@@ -11,7 +11,7 @@ import (
 
 type cutInHarness struct {
 	harnessAPI
-	queued map[int64]bool // 输入 id → 还在排队 (会话 7 的)
+	queued map[int64]bool // 输入 id → 还在排队（会话 7 的）
 }
 
 func (c *cutInHarness) CutInInput(_ context.Context, sessionID, inputID int64) (bool, error) {
@@ -57,7 +57,7 @@ func TestCutInAllInputsRoute(t *testing.T) {
 	}
 }
 
-// 排队的输入改成插队: 改了 200 {cut_in: true}; 已被取走, 已作废或已是插队 409; 会话不存在 404, id 不合法 400.
+// 排队的输入改成插队：改了 200 {cut_in: true}；已被取走，已作废或已是插队 409；会话不存在 404，id 不合法 400。
 func TestCutInInputRoute(t *testing.T) {
 	h := newHandler(t, Deps{Harness: &cutInHarness{queued: map[int64]bool{3: true}}})
 	if w := do(h, "POST", "/sessions/7/inputs/3/cut-in", ""); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"cut_in":true`) {

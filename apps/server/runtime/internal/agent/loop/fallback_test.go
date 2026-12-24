@@ -11,7 +11,7 @@ var (
 	modelB = Profile{Provider: 2, Model: "b", Window: 200_000, MaxOutput: 8_000}
 )
 
-// models 列出脚本收到的每次请求用的模型.
+// models 列出脚本收到的每次请求用的模型。
 func models(s *script) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -22,7 +22,7 @@ func models(s *script) []string {
 	return out
 }
 
-// 调用失败且没流出内容时问接替模型, 按新画像重发; 接替成功只通知一次, 消息记的是实际产出它的供应商与模型.
+// 调用失败且没流出内容时问接替模型，按新画像重发；接替成功只通知一次，消息记的是实际产出它的供应商与模型。
 func TestAFailedCallHandsOverToTheFallbackModel(t *testing.T) {
 	quota := &FailedRequest{Err: errors.New("quota"), Cause: "billing"}
 	m := &script{fn: func(req Request, _ int) (Reply, error) {
@@ -65,7 +65,7 @@ func TestAFailedCallHandsOverToTheFallbackModel(t *testing.T) {
 	}
 }
 
-// 调用前发现原模型不可用 (冷却中) 直接换, 不先发一次注定失败的请求; 回复照样记下接替了谁与冷却原因.
+// 调用前发现原模型不可用（冷却中）直接换，不先发一次注定失败的请求；回复照样记下接替了谁与冷却原因。
 func TestACallSkipsAModelThatIsCoolingDown(t *testing.T) {
 	m := &script{fn: func(Request, int) (Reply, error) { return say("ok"), nil }}
 	var switched []Profile
@@ -84,7 +84,7 @@ func TestACallSkipsAModelThatIsCoolingDown(t *testing.T) {
 	}
 }
 
-// emitting 先流出一段正文再失败.
+// emitting 先流出一段正文再失败。
 type emitting struct{ calls int }
 
 func (e *emitting) Stream(_ context.Context, _ Request, on func(Event) error) (Reply, error) {
@@ -93,7 +93,7 @@ func (e *emitting) Stream(_ context.Context, _ Request, on func(Event) error) (R
 	return Reply{}, &FailedRequest{Err: errors.New("cut"), Cause: "network"}
 }
 
-// 已经流出内容的失败不接替 (订阅方收到了半截正文); 已试过的模型不再回去试, 用最后一个错误结束.
+// 已经流出内容的失败不接替（订阅方收到了半截正文）；已试过的模型不再回去试，用最后一个错误结束。
 func TestAFallbackNeverRepeatsOutputOrModels(t *testing.T) {
 	e := &emitting{}
 	var withCause int

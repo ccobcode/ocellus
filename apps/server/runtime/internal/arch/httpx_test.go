@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// Ocellus 自己写的 JSON 响应都经 httpx (信封 {code, message, key, args, data}, code 等于 HTTP 状态): 别处不直接把 JSON 编进
-// ResponseWriter, 也不手拼带 code 的信封. 纯文本的回答 (入口的拒绝, 桌面登录交接, MCP 协议端点的守卫与探针) 不是 JSON, 不在此列.
+// Ocellus 自己写的 JSON 响应都经 httpx（信封 {code, message, key, args, data}、code 等于 HTTP 状态）：别处不直接把 JSON 编进
+// ResponseWriter，也不手拼带 code 的信封。纯文本的回答（入口的拒绝、桌面登录交接、MCP 协议端点的守卫与探针）不是 JSON，不在此列。
 func TestJSONResponsesGoThroughHTTPX(t *testing.T) {
 	direct := regexp.MustCompile(`json\.NewEncoder\(w\)|"code":\s*http\.Status`)
 	root := filepath.Join("..", "..")

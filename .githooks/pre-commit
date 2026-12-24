@@ -2,8 +2,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 if ! command -v node >/dev/null 2>&1; then
-    echo "pre-commit: node is required to scan for fullwidth punctuation" >&2
+    echo "pre-commit: node is required to normalize Chinese punctuation" >&2
     exit 1
 fi
-node scripts/fullwidth.mjs --staged
-node scripts/copy-spacing.mjs
+node scripts/punctuation.mjs --staged

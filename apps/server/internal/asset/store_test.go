@@ -39,8 +39,8 @@ func randomHex(t *testing.T, n int) string {
 	return hex.EncodeToString(b)
 }
 
-// TestStoreTextArraysRoundTrip 走一遍 TEXT[] 列的写入与各条读取路径 (assets 视图, 主机详情, 资产详情与关联查询的 ID 列表),
-// 元素里的逗号, 引号与反斜杠原样往返.
+// TestStoreTextArraysRoundTrip 走一遍 TEXT[] 列的写入与各条读取路径（assets 视图、主机详情、资产详情与关联查询的 ID 列表），
+// 元素里的逗号，引号与反斜杠原样往返。
 func TestStoreTextArraysRoundTrip(t *testing.T) {
 	f := newFixture(t)
 	db, st := f.db, f.svc.store
@@ -105,7 +105,7 @@ func TestStoreTextArraysRoundTrip(t *testing.T) {
 	if len(h.Sites) != 1 || h.Sites[0].Hostname != site1 || !slices.Contains(h.Sites[0].Technologies, `x,y "z"`) {
 		t.Fatalf("host sites = %+v, want %s served by the IP", h.Sites, site1)
 	}
-	// 主机自己的端点与站点被排除, 只剩另一个同图标的站点.
+	// 主机自己的端点与站点被排除，只剩另一个同图标的站点。
 	if len(h.Related.ByIcon) != 1 || h.Related.ByIcon[0].Hostname != site2 {
 		t.Errorf("host related by icon = %+v, want only %s", h.Related.ByIcon, site2)
 	}
@@ -138,8 +138,8 @@ func TestStoreTextArraysRoundTrip(t *testing.T) {
 	}
 }
 
-// TestRecordObservationKeepsWhatItDoesNotSay: 已有的资产按观测合并: 没给的字段 (security, status, 横幅, 标签) 保留原值, 给了的
-// 覆盖. 端点与站点一样.
+// TestRecordObservationKeepsWhatItDoesNotSay：已有的资产按观测合并：没给的字段（security、status、横幅、标签）保留原值，给了的
+// 覆盖。端点与站点一样。
 func TestRecordObservationKeepsWhatItDoesNotSay(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -193,7 +193,7 @@ func TestRecordObservationKeepsWhatItDoesNotSay(t *testing.T) {
 	}
 }
 
-// TestHostRowRelationsLimitedPerHost: 关系在库里按主机截断到 rowRelationLimit 条, 最近看到的在前, 两个方向都算.
+// TestHostRowRelationsLimitedPerHost：关系在库里按主机截断到 rowRelationLimit 条，最近看到的在前，两个方向都算。
 func TestHostRowRelationsLimitedPerHost(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -214,7 +214,7 @@ func TestHostRowRelationsLimitedPerHost(t *testing.T) {
 		}
 		domains = append(domains, d)
 	}
-	// 越晚写的关系最近看到的时间越晚, 截断后留下最后写的那些.
+	// 越晚写的关系最近看到的时间越晚，截断后留下最后写的那些。
 	if _, err := db.ExecContext(ctx, `
 		UPDATE host_relations SET last_seen_at = now() + (id - (SELECT min(id) FROM host_relations WHERE target_host_id = $1)) * interval '1 second'
 		WHERE target_host_id = $1`, target.ID); err != nil {
@@ -253,7 +253,7 @@ func TestHostRowRelationsLimitedPerHost(t *testing.T) {
 	}
 }
 
-// testHost 用登记主机的同一段 SQL 在公网平面里建一台主机.
+// testHost 用登记主机的同一段 SQL 在公网平面里建一台主机。
 func testHost(t *testing.T, st *store, addr string, isIP bool) Host {
 	t.Helper()
 	h, _, err := registerHostTx(context.Background(), st.db, st.CDN, PublicNetworkID, addr, isIP, "", 0, 0)
@@ -263,7 +263,7 @@ func testHost(t *testing.T, st *store, addr string, isIP bool) Host {
 	return h
 }
 
-// TestNewIPHostsCarryTheirCDNMark: 新登记的 IP 主机按 CDN 识别打上种类与服务商, 是 CDN 或 WAF 边缘时算边缘节点; 域名不查.
+// TestNewIPHostsCarryTheirCDNMark：新登记的 IP 主机按 CDN 识别打上种类与服务商，是 CDN 或 WAF 边缘时算边缘节点；域名不查。
 func TestNewIPHostsCarryTheirCDNMark(t *testing.T) {
 	db := openTestDB(t)
 	st := newStore(db)

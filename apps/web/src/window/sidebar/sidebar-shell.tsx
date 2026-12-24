@@ -45,8 +45,8 @@ export function SidebarPanel({ header, children }: { header?: React.ReactNode; c
 const DRAWER_MS = 200;
 
 /**
- * 移动端侧栏: 全屏覆盖层, 盖住整页而不留遮罩, 由头部关闭键或 Esc (nav.close) 收起; 收起时 inert 以免焦点落入,
- * 并延迟 DRAWER_MS 卸载子内容以停止内部轮询并保留淡出动画.
+ * 移动端侧栏：全屏覆盖层，盖住整页而不留遮罩，由头部关闭键或 Esc（nav.close）收起；收起时 inert 以免焦点落入，
+ * 并延迟 DRAWER_MS 卸载子内容以停止内部轮询并保留淡出动画。
  */
 export function SidebarDrawer({
     open,
@@ -68,7 +68,7 @@ export function SidebarDrawer({
         const timer = setTimeout(() => setShown(false), DRAWER_MS);
         return () => clearTimeout(timer);
     }, [open]);
-    // 展开时的 Esc 先收起这一层: 层内弹出的菜单或对话框自己先消费这一下 (Radix 浮层, 见 keyboard 的 dialog 与 defaultPrevented)
+    // 展开时的 Esc 先收起这一层：层内弹出的菜单或对话框自己先消费这一下（Radix 浮层，见 keyboard 的 dialog 与 defaultPrevented）
     useShortcut("nav.close", () => (open ? onClose() : false));
     return (
         <aside

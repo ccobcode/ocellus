@@ -16,7 +16,7 @@ const day = (at) =>
 export const stamp = (at, now) => (day(at) === day(now) ? clock(at) : `${day(at)} ${clock(at)}`);
 export const stampS = (at, now) => (day(at) === day(now) ? clockS(at) : `${day(at)} ${clockS(at)}`);
 
-/** 时间倒序事件流列表 (支持视角筛选, 跨天分段与触底增量加载). */
+/** 时间倒序事件流列表（支持视角筛选，跨天分段与触底增量加载）。 */
 export function ListView({ workspaceID = 0, m, lens, onResetLens, focus, onSelect, toNewest = 0 }) {
     const scroller = React.useRef(null);
     const sentinel = React.useRef(null);
@@ -40,7 +40,7 @@ export function ListView({ workspaceID = 0, m, lens, onResetLens, focus, onSelec
     const shown = events.slice(0, limit);
     const hasMore = shown.length < events.length;
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 每多画一批 (shown.length 变了) 都重新观察底部的哨兵
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 每多画一批（shown.length 变了）都重新观察底部的哨兵
     React.useEffect(() => {
         const root = scroller.current;
         const target = sentinel.current;
@@ -59,7 +59,7 @@ export function ListView({ workspaceID = 0, m, lens, onResetLens, focus, onSelec
         return () => observer.disconnect();
     }, [hasMore, shown.length, events.length, resetKey]);
 
-    // 跨天时按天分组, 超过 24 小时省略秒数.
+    // 跨天时按天分组，超过 24 小时省略秒数。
     const oldest = events.length ? events[events.length - 1].at : m.now;
     const split = day(oldest) !== day(m.now);
     const long = m.now - oldest > 86400;
@@ -70,7 +70,7 @@ export function ListView({ workspaceID = 0, m, lens, onResetLens, focus, onSelec
         const header = split && day(e.at) !== lastDay ? day(e.at) : null;
         lastDay = day(e.at);
         return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 同一节点同一时刻的同一动作可能记了几条, 位置区分它们
+            // biome-ignore lint/suspicious/noArrayIndexKey: 同一节点同一时刻的同一动作可能记了几条，位置区分它们
             <React.Fragment key={`${e.id}-${e.verb}-${e.at}-${i}`}>
                 {header ? (
                     <div className={cn("pb-1 text-xs font-medium text-foreground", i > 0 ? "pt-4" : "pt-1")}>

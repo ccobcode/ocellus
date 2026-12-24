@@ -22,7 +22,7 @@ import (
 
 const FingerprintAuthorRole = "ocellus:fingerprint-author"
 
-// UnavailableError 表示依赖能力暂时不可用 (HTTP 503).
+// UnavailableError 表示依赖能力暂时不可用（HTTP 503）。
 type UnavailableError struct {
 	Msg, Key string
 	Intake   *FingerprintIntake
@@ -34,14 +34,14 @@ func (UnavailableError) HTTPStatus() int { return http.StatusServiceUnavailable 
 
 func (e UnavailableError) ErrorKey() (string, map[string]any) { return e.Key, nil }
 
-// FingerprintDraftSHA256 计算指纹草稿规范化 JSON 的 SHA-256 摘要.
+// FingerprintDraftSHA256 计算指纹草稿规范化 JSON 的 SHA-256 摘要。
 func FingerprintDraftSHA256(d FingerprintDraft) string {
 	raw, _ := json.Marshal(d)
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
 }
 
-// FingerprintSnapshot 为终审快照; SHA256 对应最新一份草稿, 供安装阶段校验.
+// FingerprintSnapshot 为终审快照；SHA256 对应最新一份草稿，供安装阶段校验。
 type FingerprintSnapshot struct {
 	SHA256 string                    `json:"sha256"`
 	Items  []FingerprintSnapshotItem `json:"items"`
@@ -79,7 +79,7 @@ func intakeFinalized(r FingerprintIntake) error {
 	return ConflictError{Msg: fmt.Sprintf("fingerprint intake %d is already %s", r.ID, r.Status), Key: "intake.finalized", Args: map[string]any{"status": r.Status}}
 }
 
-// UpsertFingerprintIntake 提交待审批指纹录入, 身份为 (会话, 指纹键): 同会话同组件重复提交返回现有 pending 录入 (created=false); 没有会话的调用方 (操作员) 每次新增.
+// UpsertFingerprintIntake 提交待审批指纹录入，身份为（会话，指纹键）：同会话同组件重复提交返回现有 pending 录入（created=false）；没有会话的调用方（操作员）每次新增。
 func (s *Service) UpsertFingerprintIntake(ctx context.Context, by journal.Actor, in UpsertFingerprintIntakeInput) (FingerprintIntake, bool, error) {
 	f, err := normalizeIntake(in)
 	if err != nil {
@@ -176,7 +176,7 @@ func (s *Service) retireForm(ctx context.Context, sessionID int64) {
 	}
 }
 
-// ApproveFingerprintIntake 将待审批录入推进至 authoring 并创建编写表单; 对 authoring 再次调用会停用归档原会话并重开, 同键并发 authoring 返回 409.
+// ApproveFingerprintIntake 将待审批录入推进至 authoring 并创建编写表单；对 authoring 再次调用会停用归档原会话并重开，同键并发 authoring 返回 409。
 func (s *Service) ApproveFingerprintIntake(ctx context.Context, by journal.Actor, id int64, note string) (FingerprintIntake, error) {
 	if s.ports.Forms == nil {
 		return FingerprintIntake{}, UnavailableError{Msg: "fingerprint rule authoring is unavailable", Key: "intake.formsUnavailable"}
@@ -216,7 +216,7 @@ func (s *Service) ApproveFingerprintIntake(ctx context.Context, by journal.Actor
 	s.retireForm(ctx, cur.FormSessionID)
 	sessionID, err := s.ports.Forms.StartForm(ctx, organization.AuthorWorkspaceID, FingerprintAuthorRole, FormatFingerprintAuthorInput(cur, cmp.Or(note, cur.ReviewNote)))
 	if err != nil {
-		// 启动失败时清零 form_session_id 并保留 authoring 状态以支持重试.
+		// 启动失败时清零 form_session_id 并保留 authoring 状态以支持重试。
 		_ = s.setFormSession(context.WithoutCancel(ctx), by, id, cur.FormSessionID, 0)
 		cur.FormSessionID = 0
 		return FingerprintIntake{}, UnavailableError{Msg: "start the fingerprint author session: " + err.Error(), Key: "intake.formStartFailed", Intake: &cur}
@@ -241,7 +241,7 @@ func (s *Service) setFormSession(ctx context.Context, by journal.Actor, id, from
 	})
 }
 
-// RejectFingerprintIntake 驳回 pending 或 authoring 录入, 关联表单会话由流水反应收起.
+// RejectFingerprintIntake 驳回 pending 或 authoring 录入，关联表单会话由流水反应收起。
 func (s *Service) RejectFingerprintIntake(ctx context.Context, by journal.Actor, id int64, note string) (FingerprintIntake, error) {
 	defer s.lockIntake(id)()
 	note = strings.TrimSpace(note)
@@ -290,7 +290,7 @@ func (s *Service) fingerprintSnapshots(ctx context.Context, r FingerprintIntake)
 	return out, nil
 }
 
-// FingerprintIntakeSnapshot 返回编写会话最新草稿及其含实库命中预览的校验结果; 无草稿返回 404.
+// FingerprintIntakeSnapshot 返回编写会话最新草稿及其含实库命中预览的校验结果；无草稿返回 404。
 func (s *Service) FingerprintIntakeSnapshot(ctx context.Context, id int64) (FingerprintSnapshot, error) {
 	r, err := intakeByIDTx(ctx, s.store.db, id, false)
 	if err != nil {
@@ -318,7 +318,7 @@ func (s *Service) FingerprintIntakeSnapshot(ctx context.Context, id int64) (Fing
 	return FingerprintSnapshot{SHA256: FingerprintDraftSHA256(d), Items: []FingerprintSnapshotItem{item}}, nil
 }
 
-// InstallFingerprintIntake 按表单快照中匹配 in.SHA256 的草稿安装或覆盖指纹规则, 推进录入至 installed 并作废规则缓存.
+// InstallFingerprintIntake 按表单快照中匹配 in.SHA256 的草稿安装或覆盖指纹规则，推进录入至 installed 并作废规则缓存。
 func (s *Service) InstallFingerprintIntake(ctx context.Context, by journal.Actor, id int64, in FingerprintInstall) (FingerprintInstallResult, error) {
 	defer s.lockIntake(id)()
 	cur, err := intakeByIDTx(ctx, s.store.db, id, false)
@@ -397,7 +397,7 @@ func (s *Service) InstallFingerprintIntake(ctx context.Context, by journal.Actor
 	return out, nil
 }
 
-// CloseFingerprintIntakeForm 幂等停用并归档已驳回或已安装录入的表单会话, 由流水反应调用.
+// CloseFingerprintIntakeForm 幂等停用并归档已驳回或已安装录入的表单会话，由流水反应调用。
 func (s *Service) CloseFingerprintIntakeForm(ctx context.Context, id int64) error {
 	r, err := intakeByIDTx(ctx, s.store.db, id, false)
 	if err != nil {

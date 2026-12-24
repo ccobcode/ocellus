@@ -101,7 +101,7 @@ export default function AppearancePage() {
     );
 }
 
-/** 借子树 [data-theme] 隔离渲染主题缩略图; 多主题分栏裁剪拼接. */
+/** 借子树 [data-theme] 隔离渲染主题缩略图；多主题分栏裁剪拼接。 */
 function ThemePreview({ ids }: { ids: string[] }) {
     return (
         <span
@@ -133,7 +133,7 @@ function ThemePreview({ ids }: { ids: string[] }) {
     );
 }
 
-/** 借子树 [data-code-theme] 渲染代码主题缩略图; 跟随界面 (ui) 同步指定当前界面主题. */
+/** 借子树 [data-code-theme] 渲染代码主题缩略图；跟随界面（ui）同步指定当前界面主题。 */
 function CodePreview({ code, theme }: { code: CodeThemePref; theme: string }) {
     return (
         <span
@@ -157,7 +157,7 @@ function CodePreview({ code, theme }: { code: CodeThemePref; theme: string }) {
     );
 }
 
-/** 代码字体下拉的哨兵值, 避免与字体名冲突. */
+/** 代码字体下拉的哨兵值，避免与字体名冲突。 */
 const DEFAULT_CODE_FONT = "\0default";
 const OTHER_CODE_FONT = "\0other";
 

@@ -8,7 +8,7 @@ import { inSettings } from "@/window/settings-layer";
 import { useWindowState } from "@/window/window-state";
 import { SHORTCUTS_URL, settingsItem } from "@/window/sidebar/sidebar-items";
 
-/** 控制台全局快捷键 (命令面板开关在 CommandPalette 中绑定). */
+/** 控制台全局快捷键（命令面板开关在 CommandPalette 中绑定）。 */
 export function GlobalShortcuts() {
     const router = useRouter();
     const { update } = useWindowState();
@@ -23,7 +23,7 @@ export function GlobalShortcuts() {
     }, [pathname, query, update]);
     useShortcut("page.back", () => goBack(router.push));
     useShortcut("settings.open", () => {
-        // 已在设置内也拦截按键, 避免触发浏览器设置
+        // 已在设置内也拦截按键，避免触发浏览器设置
         if (!window.location.pathname.startsWith(settingsItem.url)) router.push(settingsItem.url);
     });
     useShortcut("shortcuts.show", () => router.push(SHORTCUTS_URL));

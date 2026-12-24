@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// teamRoster 是测试用的两份模板: a 一个职能一位, b 的 executor 有两位, 另有一位不担任职能的辅助 Role.
+// teamRoster 是测试用的两份模板：a 一个职能一位，b 的 executor 有两位，另有一位不担任职能的辅助 Role。
 func teamRoster(plugin string) automator.TeamTemplates {
 	r := func(name, function string) automator.TeamRole {
 		return automator.TeamRole{Name: plugin + ":" + name, Function: function, Lifecycle: "oneshot"}
@@ -32,7 +32,7 @@ func teamRoster(plugin string) automator.TeamTemplates {
 	}
 }
 
-// fakeTeam 是测试用的团队模板端口: 提供可选模板清单与按模板返回 Skill 目录.
+// fakeTeam 是测试用的团队模板端口：提供可选模板清单与按模板返回 Skill 目录。
 type fakeTeam struct {
 	mu     sync.Mutex
 	roster automator.TeamTemplates
@@ -79,8 +79,8 @@ func (f *fakeTeam) port() *automator.TeamPort {
 	return p
 }
 
-// 模板与 Skill 经声明了团队模板的 Automator 的端口读取: 没声明的报 ErrNoTeam, 没有这个 Automator 报 ErrNotFound;
-// 插件报错或给的 skills 目录不是绝对路径算 ErrTeamCall. 列表里的 Automator 带 team.
+// 模板与 Skill 经声明了团队模板的 Automator 的端口读取：没声明的报 ErrNoTeam，没有这个 Automator 报 ErrNotFound；
+// 插件报错或给的 skills 目录不是绝对路径算 ErrTeamCall。列表里的 Automator 带 team。
 func TestTeamCallsGoThroughTheAutomatorsPort(t *testing.T) {
 	ctx := context.Background()
 	dir := filepath.Join(t.TempDir(), "skills")
@@ -139,7 +139,7 @@ func TestTeamCallsGoThroughTheAutomatorsPort(t *testing.T) {
 	}
 }
 
-// teamProbe 是声明了团队模板的测试插件 tp: 两份模板的 Role 都登记, Automator flow 的 roles 列出它们.
+// teamProbe 是声明了团队模板的测试插件 tp：两份模板的 Role 都登记，Automator flow 的 roles 列出它们。
 type teamProbe struct{ team *fakeTeam }
 
 func (p teamProbe) ID() string { return "tp" }
@@ -156,7 +156,7 @@ func (p teamProbe) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 同一工作空间自动拥有所有模板对应的团队; TeamTemplates 汇总实际跑过会话的 UsedBy, 在用的模板不能删除.
+// 同一工作空间自动拥有所有模板对应的团队；TeamTemplates 汇总实际跑过会话的 UsedBy，在用的模板不能删除。
 func TestWorkspaceTemplateTeamsAndUsedBy(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	team := &fakeTeam{roster: teamRoster("tp"), skills: map[string]automator.TeamSkills{}}
@@ -167,7 +167,7 @@ func TestWorkspaceTemplateTeamsAndUsedBy(t *testing.T) {
 	if err != nil || len(list) != 2 || !list[0].HasTemplates || list[0].Template != "a" || list[1].Template != "b" {
 		t.Fatalf("工作空间自动同步所有模板团队: %+v %v", list, err)
 	}
-	// 未使用 (无会话) 的模板 UsedBy 为空, 可在全局设置里删除.
+	// 未使用（无会话）的模板 UsedBy 为空，可在全局设置里删除。
 	tpls, err := eng.TeamTemplates(ctx, "tp:flow")
 	if err != nil || len(tpls.Templates[0].UsedBy) != 0 || len(tpls.Templates[1].UsedBy) != 0 {
 		t.Fatalf("无会话时 UsedBy 为空: %+v %v", tpls, err)

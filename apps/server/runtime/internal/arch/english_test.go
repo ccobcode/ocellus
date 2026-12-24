@@ -19,7 +19,7 @@ func hasHan(s string) bool {
 	return strings.IndexFunc(s, func(r rune) bool { return unicode.Is(unicode.Han, r) }) >= 0
 }
 
-// embeddedTextFiles 展开 f 里 //go:embed 指令引来的文件 (相对 f 所在目录 dir; 目录取其下全部文件, all: 前缀照常), 只留文本文件.
+// embeddedTextFiles 展开 f 里 //go:embed 指令引来的文件（相对 f 所在目录 dir；目录取其下全部文件，all：前缀照常），只留文本文件。
 func embeddedTextFiles(t *testing.T, f *ast.File, dir string) []string {
 	t.Helper()
 	var out []string
@@ -54,8 +54,8 @@ func embeddedTextFiles(t *testing.T, f *ast.File, dir string) []string {
 	return out
 }
 
-// 运行时的文案全英文: 非测试 Go 源码的字符串字面量与 //go:embed 嵌入的文本资源不含汉字 (界面语言归控制台词表, 运行时不存本地化文案).
-// 代码注释不算; 嵌入的 SQL 迁移只看语句, 不看 -- 注释行.
+// 运行时的文案全英文：非测试 Go 源码的字符串字面量与 //go:embed 嵌入的文本资源不含汉字（界面语言归控制台词表，运行时不存本地化文案）。
+// 代码注释不算；嵌入的 SQL 迁移只看语句，不看 -- 注释行。
 func TestRuntimeTextIsEnglish(t *testing.T) {
 	var literals, embedded int
 	err := filepath.WalkDir(runtimeRoot, func(path string, d fs.DirEntry, err error) error {

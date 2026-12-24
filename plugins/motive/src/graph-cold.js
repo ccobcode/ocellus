@@ -1,5 +1,5 @@
-// 冷热: 由黑板现状算出, 每个写事务提交前重算 (见 Store._transaction), 重算的结果只由现状决定. 冷的记录不进模型的默认读取 (检索与
-// 关联链), 原件不删, 按编号照读. 终结 (达成或放弃) 的目标名下的冷记录合成一份目标摘要, 关联链默认把它们折叠成这份摘要.
+// 冷热：由黑板现状算出，每个写事务提交前重算（见 Store._transaction），重算的结果只由现状决定。冷的记录不进模型的默认读取（检索与
+// 关联链），原件不删，按编号照读。终结（达成或放弃）的目标名下的冷记录合成一份目标摘要，关联链默认把它们折叠成这份摘要。
 import { FINDING_REFUTED, now, sameJSON } from "./model.js";
 
 const COLD_ACTOR = { kind: "automator", id: "motive:cold" };
@@ -9,8 +9,8 @@ const PROCESS = new Set(["task", "goal_review"]);
 const SUMMARY_ORDER = ["task", "goal_review", "hypothesis", "library", "log"];
 
 /**
- * 重算各节点冷热 (graph_nodes.cold) 与终结目标的单层摘要 (digest):
- * 终结目标下过程记录, 失效知识库/误报漏洞, 仅被终结目标调查的假设及无热引用的日志转冷; 单原件至多归入一份摘要.
+ * 重算各节点冷热（graph_nodes.cold）与终结目标的单层摘要（digest）：
+ * 终结目标下过程记录，失效知识库/误报漏洞，仅被终结目标调查的假设及无热引用的日志转冷；单原件至多归入一份摘要。
  */
 export async function refreshCold(store) {
     const nodes = await store._all(
@@ -54,7 +54,7 @@ export async function refreshCold(store) {
         const refs = referrers.get(node.node_id);
         if (refs ? refs.every((ref) => cold.has(ref)) : cold.has(producer.get(node.node_id))) cold.add(node.node_id);
     }
-    // 归属冷记录至对应终结目标 (过程按所属目标, 假设按末次调查任务, 产物按产出任务, 日志向上两跳追引用).
+    // 归属冷记录至对应终结目标（过程按所属目标，假设按末次调查任务，产物按产出任务，日志向上两跳追引用）。
     const goalOf = (id, type, depth = 0) => {
         if (owner.has(id)) return owner.get(id);
         if (type === "hypothesis") return owner.get(targeting.get(id)?.at(-1));
@@ -143,7 +143,7 @@ export async function refreshCold(store) {
         }
 }
 
-/** 生成折叠视图: fold 为真时以版本匹配的现行摘要替换覆盖原件并保留跨组原端点; focus 或 expand_digest_ids 命中时保持展开. */
+/** 生成折叠视图：fold 为真时以版本匹配的现行摘要替换覆盖原件并保留跨组原端点；focus 或 expand_digest_ids 命中时保持展开。 */
 export function coldView(rows, edges, { fold = false, expand_digest_ids = [], focus = [] } = {}) {
     const byID = new Map(rows.map((n) => [n.node_id, n]));
     const replacement = new Map(),

@@ -1,4 +1,4 @@
-/** Ocellus 接口数据契约; 请求与 hook 定义在 client.ts. */
+/** Ocellus 接口数据契约；请求与 hook 定义在 client.ts。 */
 
 export interface CountItem {
     key: string;
@@ -103,7 +103,7 @@ export interface Resource {
     organization_id: number;
     host_id?: number;
     host_key?: string;
-    /** 单资源覆盖路由 (代理口令已脱敏), 缺省时按当前拓扑计算. */
+    /** 单资源覆盖路由（代理口令已脱敏），缺省时按当前拓扑计算。 */
     route?: BridgeHop[];
     network_id?: number;
     network_key?: string;
@@ -125,7 +125,7 @@ export interface Resource {
     updated_at: string;
 }
 
-/** 入组织闸门略过的引用; reason 为 "excluded" 或错误 key. */
+/** 入组织闸门略过的引用；reason 为 "excluded" 或错误 key。 */
 export interface WriteSkip {
     ref: string;
     reason: string;
@@ -190,7 +190,7 @@ export interface OrganizationDeletePreview {
             hosts: number;
         }[];
         ownerless_nodes?: { id: number; name: string }[];
-        /** 借用该组织资源作跳点的全局网桥. */
+        /** 借用该组织资源作跳点的全局网桥。 */
         unavailable_global_bridges?: {
             id: number;
             name: string;
@@ -264,7 +264,7 @@ export interface BridgeNetworkRef {
 export interface Bridge {
     id: number;
     organization_id: number;
-    /** 链尾在调用方组织可见范围内可达的网络平面 ID. */
+    /** 链尾在调用方组织可见范围内可达的网络平面 ID。 */
     reach: number[];
     reach_networks: BridgeNetworkRef[];
     name: string;
@@ -328,11 +328,11 @@ export interface BridgeHealth {
     connected_nodes: number;
 }
 
-/** 资产 Graph 节点种类 ("all" 为全局视图根节点). */
+/** 资产 Graph 节点种类（"all" 为全局视图根节点）。 */
 export type AssetGraphKind =
     "all" | "organization" | "node" | "bridge" | "network" | "host" | "asset" | "resource" | "finding";
 
-/** 资产 Graph 有向边: 拓扑归属/可达关系与派生血缘 (derived, harvested). */
+/** 资产 Graph 有向边：拓扑归属/可达关系与派生血缘（derived，harvested）。 */
 export type AssetGraphRel =
     | "has_organization"
     | "has_network"
@@ -356,7 +356,7 @@ export type AssetGraphRel =
     | "derived"
     | "harvested";
 
-/** 资产 Graph 节点; key 形如 <kind>:<id>, type 为种类内细分. */
+/** 资产 Graph 节点；key 形如 <kind>:<id>，type 为种类内细分。 */
 export interface AssetGraphNode {
     key: string;
     kind: AssetGraphKind;
@@ -369,7 +369,7 @@ export interface AssetGraphNode {
     children: number;
 }
 
-/** 节点按 (rel, dir, kind) 聚合的邻居分组; provenance 为真表示纯派生血缘. */
+/** 节点按（rel，dir，kind）聚合的邻居分组；provenance 为真表示纯派生血缘。 */
 export interface AssetGraphGroup {
     rel: AssetGraphRel;
     dir: "in" | "out";
@@ -440,7 +440,7 @@ export interface TopologyHost {
     assets: number;
 }
 
-/** 拓扑中的资源; foothold 表示可作为跳板进入更深网络平面. */
+/** 拓扑中的资源；foothold 表示可作为跳板进入更深网络平面。 */
 export interface TopologyResource {
     id: number;
     organization_id: number;
@@ -480,7 +480,7 @@ export interface TopologyFinding {
     host_ids?: number[];
 }
 
-/** 拓扑快照; unlocated_resources 为有地址但未确定平面的资源总数. */
+/** 拓扑快照；unlocated_resources 为有地址但未确定平面的资源总数。 */
 export interface TopologyView {
     organization_id: number;
     organization?: TopologyOrg;
@@ -555,7 +555,7 @@ export interface Asset {
     updated_at: string;
 }
 
-/** 资产台账的一行: 资产与其主机的成员组织. */
+/** 资产台账的一行：资产与其主机的成员组织。 */
 export interface AssetRow extends Asset {
     organizations: number[];
 }
@@ -618,7 +618,7 @@ export interface HostRow {
     survey?: { id: number; status: string; error?: string };
 }
 
-/** 派生图主机节点 (包含非组织成员的来源主机). */
+/** 派生图主机节点（包含非组织成员的来源主机）。 */
 export interface DerivationHost {
     id: number;
     key: string;
@@ -626,7 +626,7 @@ export interface DerivationHost {
     assets: number;
 }
 
-/** 主机进入组织的单条来路; 缺省 source_host_id 表示显式登记. */
+/** 主机进入组织的单条来路；缺省 source_host_id 表示显式登记。 */
 export interface DerivationEntry {
     organization_id: number;
     host_id: number;
@@ -640,7 +640,7 @@ export interface Derivation {
     entries: DerivationEntry[];
 }
 
-/** 主机登记项; origin_of 声明该 IP 作为源站对应的域名. */
+/** 主机登记项；origin_of 声明该 IP 作为源站对应的域名。 */
 export interface HostRegisterItem {
     target: string;
     origin_of?: string;
@@ -819,7 +819,7 @@ export interface Finding {
     derivation_reason?: string;
     asset_ids?: number[];
     assets?: AssetRef[];
-    /** 无端口的主机级受影响目标 ID. */
+    /** 无端口的主机级受影响目标 ID。 */
     host_ids?: number[];
     hosts?: HostBrief[];
     remark?: string;
@@ -838,7 +838,7 @@ export interface ResourceGroup {
     statuses: Partial<Record<"valid" | "invalid", number>>;
 }
 
-/** 按根域分组的主机统计; key 为 "none" 表示无关联域名的 IP 组. */
+/** 按根域分组的主机统计；key 为 "none" 表示无关联域名的 IP 组。 */
 export interface HostGroup {
     key: string;
     hosts: number;
@@ -863,7 +863,7 @@ export interface HostTotals {
     countries: HostFacet[];
 }
 
-/** 漏洞分组统计; key 按分组维度为严重度, 组织或主机 ("none" 表示无受影响资产). */
+/** 漏洞分组统计；key 按分组维度为严重度，组织或主机（"none" 表示无受影响资产）。 */
 export interface FindingGroup {
     key: string;
     label: string;
@@ -983,7 +983,7 @@ export const EXCLUSION_KINDS: readonly ExclusionKind[] = ["cidr", "ip_range", "d
 
 export type ExclusionCategory = "legal" | "infrastructure" | "custom";
 export const EXCLUSION_CATEGORIES: readonly ExclusionCategory[] = ["legal", "infrastructure", "custom"];
-/** 排除规则拦截范围: all 阻断全部准入与动作, survey 仅阻断测绘, probe 仅阻断探针. */
+/** 排除规则拦截范围：all 阻断全部准入与动作，survey 仅阻断测绘，probe 仅阻断探针。 */
 export type ExclusionAction = "all" | "survey" | "probe";
 export const EXCLUSION_ACTIONS: readonly ExclusionAction[] = ["all", "survey", "probe"];
 
@@ -1165,16 +1165,16 @@ export interface ExpkitIntake {
     source_asset_ids: number[];
     status: ExpkitIntakeStatus;
     form_session_id: number;
-    /** 批准时给编写者的意见. */
+    /** 批准时给编写者的意见。 */
     review_note: string;
-    /** 驳回或安装时的说明. */
+    /** 驳回或安装时的说明。 */
     decision_note?: string;
     installed_sha256: string;
     created_at: string;
     updated_at: string;
 }
 
-/** 关键词命中的录入在各状态下的数量. */
+/** 关键词命中的录入在各状态下的数量。 */
 export type ExpkitIntakeCounts = Record<ExpkitIntakeStatus, number>;
 
 export interface ExpkitCreateIntakeInput {
@@ -1226,7 +1226,7 @@ export interface ExpkitDraftValidation {
     matched_assets?: number;
 }
 
-/** 录入终审快照; 第二道闸门审阅 items 末项并按 sha256 锁定安装. */
+/** 录入终审快照；第二道闸门审阅 items 末项并按 sha256 锁定安装。 */
 export interface IntakeSnapshot<D, V> {
     sha256: string;
     items: IntakeSnapshotItem<D, V>[];
@@ -1262,9 +1262,9 @@ export interface FingerprintIntake {
     source_asset_ids: number[];
     status: FingerprintIntakeStatus;
     form_session_id: number;
-    /** 批准时给编写者的意见. */
+    /** 批准时给编写者的意见。 */
     review_note: string;
-    /** 驳回或安装时的说明. */
+    /** 驳回或安装时的说明。 */
     decision_note?: string;
     installed_fingerprint_id: number;
     installed_sha256?: string;
@@ -1272,7 +1272,7 @@ export interface FingerprintIntake {
     updated_at: string;
 }
 
-/** 关键词命中的录入在各状态下的数量. */
+/** 关键词命中的录入在各状态下的数量。 */
 export type FingerprintIntakeCounts = Record<FingerprintIntakeStatus, number>;
 
 export interface FingerprintCreateIntakeInput {
@@ -1395,7 +1395,7 @@ export interface NodeTask {
     status: SurveyStatus;
     node_id?: number;
     node_name?: string;
-    /** 指定的执行节点 (路线起点); 为空时由目标平面任意在线节点领取. */
+    /** 指定的执行节点（路线起点）；为空时由目标平面任意在线节点领取。 */
     assigned_node_id?: number;
     route?: { kind: string; host?: string; address?: string }[];
     attempts: number;
@@ -1414,7 +1414,7 @@ export interface SurveyDetail {
     tasks: NodeTask[];
 }
 
-/** 节点状态; online 表示令牌有效且近一分钟内有心跳, needs_upgrade 表示协议版本不匹配. */
+/** 节点状态；online 表示令牌有效且近一分钟内有心跳，needs_upgrade 表示协议版本不匹配。 */
 export interface Node {
     id: number;
     network_id?: number;
@@ -1468,7 +1468,7 @@ export interface BrowserSession {
     last_active_at: string;
     expires_at?: string;
     status: BrowserSessionStatus;
-    /** 控制方为 "operator" 时携带 lease_holder 与 lease_expires_at. */
+    /** 控制方为 "operator" 时携带 lease_holder 与 lease_expires_at。 */
     controller: "session" | "operator";
     lease_holder?: string;
     lease_expires_at?: string;
@@ -1500,7 +1500,7 @@ export interface BrowserScreenFrame {
     mime_type: string;
     data_base64: string;
     tabs: BrowserTabMeta[];
-    /** 仅在单帧查询与交互响应帧中返回. */
+    /** 仅在单帧查询与交互响应帧中返回。 */
     cookie_names?: string[];
     state_dirty?: boolean;
 }
@@ -1565,7 +1565,7 @@ const READ = {
     nodes: "/api/v1/nodes",
 } as const;
 
-/** 组织变更或未识别种类时的全量重取列表 (节点由心跳轮询刷新). */
+/** 组织变更或未识别种类时的全量重取列表（节点由心跳轮询刷新）。 */
 export const OCELLUS_READS: readonly string[] = [
     READ.overview,
     READ.organizations,
@@ -1588,7 +1588,7 @@ export const OCELLUS_READS: readonly string[] = [
     READ.browserSessions,
 ];
 
-/** 流水实体种类 (internal/journal Kind) 到受影响读取 URL 前缀的映射. */
+/** 流水实体种类（internal/journal Kind）到受影响读取 URL 前缀的映射。 */
 export const KIND_READS: Readonly<Record<string, readonly string[]>> = {
     organization: OCELLUS_READS,
     exclusion: [READ.exclusions, READ.hosts, READ.probes, READ.deletePreview],
@@ -1648,7 +1648,7 @@ export function readsOf(kinds: readonly string[] | undefined): readonly string[]
     return [...new Set(kinds.flatMap((k) => KIND_READS[k]))];
 }
 
-/** 组织活动读数; running_jobs 仅统计执行中的测绘与探针. */
+/** 组织活动读数；running_jobs 仅统计执行中的测绘与探针。 */
 export interface OrganizationActivity {
     organization_id: number;
     running_jobs: number;

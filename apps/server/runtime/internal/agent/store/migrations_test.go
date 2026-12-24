@@ -9,7 +9,7 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// agentTables 是基线建出的全部 Agent 表 (版本表除外).
+// agentTables 是基线建出的全部 Agent 表（版本表除外）。
 var agentTables = []string{
 	"agent_bug_reports", "agent_checkpoints",
 	"agent_events", "agent_failed_requests", "agent_inputs",
@@ -19,7 +19,7 @@ var agentTables = []string{
 	"agent_user_questions", "agent_workspaces",
 }
 
-// 迁移建出全部 Agent 表; 完整回滚后一张不剩, 可以重新建库.
+// 迁移建出全部 Agent 表；完整回滚后一张不剩，可以重新建库。
 func TestBaselineCreatesTheAgentTables(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
@@ -62,7 +62,7 @@ WHERE table_schema = current_schema() AND table_name LIKE 'agent\_%' AND table_n
 	}
 }
 
-// 升到 00008 与 00009 (模型优先级与接替) 时, 库里已有 models 为 JSON null 的供应商 (旧版缺省 models 时这样存) 照常迁移: 默认模型进优先级首项, is_default 删掉.
+// 升到 00008 与 00009（模型优先级与接替）时，库里已有 models 为 JSON null 的供应商（旧版缺省 models 时这样存）照常迁移：默认模型进优先级首项，is_default 删掉。
 func TestFailoverMigrationsAcceptProvidersSavedWithNullModels(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
@@ -103,7 +103,7 @@ func TestFailoverMigrationsAcceptProvidersSavedWithNullModels(t *testing.T) {
 	}
 }
 
-// 00009 把运行设置的模型优先级从根键 model_priority 移进 model.priority, model 组与别的项照旧; 没有 model 组, 优先级为 null 或根本没有这一项的也各有归宿; 回滚搬回根键.
+// 00009 把运行设置的模型优先级从根键 model_priority 移进 model.priority、model 组与别的项照旧；没有 model 组，优先级为 null 或根本没有这一项的也各有归宿；回滚搬回根键。
 func TestPriorityMovesIntoTheModelGroupAndBack(t *testing.T) {
 	for _, c := range []struct{ name, before, up, down string }{
 		{"with a model group", `{"model":{"max_retries":3},"model_priority":["1:a","2:b"],"session":{"max_depth":2}}`,

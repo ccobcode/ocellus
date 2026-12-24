@@ -92,7 +92,7 @@ func TestBrowserRoutesLifecycleTakeoverScreenAndInput(t *testing.T) {
 	org := e.org(t, "BrowserRouter")
 	routes := http.NewServeMux()
 	mountBrowser(routes, Deps{Services: e.svc})
-	// 请求由操作员 alice 发出 (鉴权中间件放进上下文的用户名).
+	// 请求由操作员 alice 发出（鉴权中间件放进上下文的用户名）。
 	mux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		routes.ServeHTTP(w, r.WithContext(auth.WithClaims(r.Context(), &auth.Claims{Username: "alice"})))
 	})
@@ -275,7 +275,7 @@ func TestBrowserRoutesLifecycleTakeoverScreenAndInput(t *testing.T) {
 	}
 }
 
-// fakeBrowserEngine 是假的 Docker: 每个组织的浏览器容器都连到 addr 上的那个假浏览器服务. imageErr 不为空时镜像不在本地.
+// fakeBrowserEngine 是假的 Docker：每个组织的浏览器容器都连到 addr 上的那个假浏览器服务。imageErr 不为空时镜像不在本地。
 type fakeBrowserEngine struct {
 	addr     string
 	imageErr error
@@ -302,7 +302,7 @@ func (e *fakeBrowserEngine) Block(context.Context, string, string, []byte, []str
 	return nil
 }
 
-// DialExec 连到假的浏览器服务; 容器里的出网中继 (bridge-relay) 只回答就绪握手, 之后不转发任何连接.
+// DialExec 连到假的浏览器服务；容器里的出网中继（bridge-relay）只回答就绪握手，之后不转发任何连接。
 func (e *fakeBrowserEngine) DialExec(ctx context.Context, _ string, cmd ...string) (net.Conn, error) {
 	if slices.Contains(cmd, "bridge-relay") {
 		host, container := net.Pipe()
@@ -328,7 +328,7 @@ func (e *fakeBrowserEngine) RemoveContainer(_ context.Context, id string) error 
 	return nil
 }
 
-// fakeBrowserConfig 是测试用的组织浏览器容器配置 (浏览器服务代码在一个临时目录里).
+// fakeBrowserConfig 是测试用的组织浏览器容器配置（浏览器服务代码在一个临时目录里）。
 func fakeBrowserConfig(t *testing.T) browser.Config {
 	t.Helper()
 	dir := t.TempDir()

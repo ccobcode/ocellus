@@ -1,4 +1,4 @@
-/** 面板的英文词表 (见 ../i18n.js): 键按区域分组; 英文有数量形式的键写 key.one 与 key.other, 简体中文只有 key.other. */
+/** 面板的英文词表（见 ../i18n.js）：键按区域分组；英文有数量形式的键写 key.one 与 key.other，简体中文只有 key.other。 */
 export const en = {
     "kind.host": "Host",
     "kind.asset": "Asset",

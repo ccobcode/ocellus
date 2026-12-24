@@ -1,6 +1,6 @@
 import * as React from "react";
 
-/** 按帧平滑追赶流式文本长度; 初始内容直接展示, reduced-motion 时禁用平滑. */
+/** 按帧平滑追赶流式文本长度；初始内容直接展示，reduced-motion 时禁用平滑。 */
 export function useSmoothText(text: string): string {
     const [shown, setShown] = React.useState(text.length);
     const pos = React.useRef(text.length);
@@ -24,7 +24,7 @@ export function useSmoothText(text: string): string {
             const dt = Math.min(64, now - last);
             last = now;
             pos.current = Math.min(len, pos.current + (Math.max(40, (len - pos.current) / 0.25) * dt) / 1000);
-            // 节流至 ~30fps, 避免每帧重复解析 Markdown
+            // 节流至 ~30fps，避免每帧重复解析 Markdown
             if (pos.current >= len || now - painted >= 32) {
                 painted = now;
                 setShown(Math.floor(pos.current));
@@ -38,7 +38,7 @@ export function useSmoothText(text: string): string {
     return text.slice(0, Math.min(shown, text.length));
 }
 
-/** 临时闭合或截断行末未配对的粗体与行内代码标记. */
+/** 临时闭合或截断行末未配对的粗体与行内代码标记。 */
 function closeInline(line: string): string {
     let out = line;
     if ((out.match(/\*\*/g) ?? []).length % 2) out = out.endsWith("**") ? out.slice(0, -2) : `${out}**`;
@@ -50,7 +50,7 @@ function closeInline(line: string): string {
 const TABLE_ROW = /^\s*\|/;
 const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
 
-/** 按 CommonMark 围栏规则判断文本末尾是否处于未闭合代码块内. */
+/** 按 CommonMark 围栏规则判断文本末尾是否处于未闭合代码块内。 */
 function endsInCode(src: string): boolean {
     let open: string | null = null;
     for (const line of src.split("\n")) {
@@ -62,7 +62,7 @@ function endsInCode(src: string): boolean {
     return open !== null;
 }
 
-/** 稳定流式 Markdown 输出: 代码块内原样返回, 否则隐藏未完整行/表头并补齐行内标记. */
+/** 稳定流式 Markdown 输出：代码块内原样返回，否则隐藏未完整行/表头并补齐行内标记。 */
 export function settleMarkdown(src: string): string {
     if (endsInCode(src)) return src;
     const lines = src.split("\n");

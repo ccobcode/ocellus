@@ -69,7 +69,7 @@ function ChainSummary({ steps }: { steps: StepItem[] }) {
     );
 }
 
-/** 工具链折叠组 (运行态英文摘要, 默认折叠); 含失败步骤或错误时末尾标红点. */
+/** 工具链折叠组（运行态英文摘要，默认折叠）；含失败步骤或错误时末尾标红点。 */
 export const ChainView = React.memo(function ChainView({ chain }: { chain: Chain }) {
     const t = useT();
     const { pluginTools } = useFeedEnv();

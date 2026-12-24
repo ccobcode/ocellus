@@ -1,4 +1,4 @@
-// Package docker 封装本地 Docker Engine 访问: 镜像管理, 受限一次性容器 (RunOnce) 与常驻服务容器 (RunService).
+// Package docker 封装本地 Docker Engine 访问：镜像管理，受限一次性容器（RunOnce）与常驻服务容器（RunService）。
 package docker
 
 import (
@@ -73,13 +73,13 @@ type Snapshot struct {
 	Containers []Container `json:"containers"`
 }
 
-// Client 封装 Docker Engine 客户端, socket 优先级: DOCKER_SOCKET > socketResolver > dockersock.Resolve.
+// Client 封装 Docker Engine 客户端，socket 优先级：DOCKER_SOCKET > socketResolver > dockersock.Resolve。
 type Client struct {
 	configuredSocket string
 	mu               sync.RWMutex
 	socketResolver   func() string
 
-	// engineMu 保护按 socket 复用的共享 Engine 客户端.
+	// engineMu 保护按 socket 复用的共享 Engine 客户端。
 	engineMu   sync.Mutex
 	engine     *client.Client
 	engineSock string
@@ -110,7 +110,7 @@ func (c *Client) resolveSocket() string {
 	return dockersock.Resolve("")
 }
 
-// open 返回按 sock 复用的共享客户端 (调用方禁止 Close); socket 变化时重建并关闭原客户端.
+// open 返回按 sock 复用的共享客户端（调用方禁止 Close）；socket 变化时重建并关闭原客户端。
 func (c *Client) open(sock string) (*client.Client, error) {
 	c.engineMu.Lock()
 	defer c.engineMu.Unlock()

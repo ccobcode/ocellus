@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// 重启补的结果追加在已有消息的末尾, 落在附着的文字后面: 发出去时结果排回最前, 各自保持原来的顺序.
+// 重启补的结果追加在已有消息的末尾，落在附着的文字后面：发出去时结果排回最前，各自保持原来的顺序。
 func TestToolResultsGoBeforeTextInTheSameUserMessage(t *testing.T) {
 	out := pairToolResults([]Message{
 		{Role: "assistant", Parts: []Part{
@@ -31,7 +31,7 @@ func TestToolResultsGoBeforeTextInTheSameUserMessage(t *testing.T) {
 	}
 }
 
-// 交给模型的图片与 PDF 在请求时才读出; 画像不接受图片或 PDF 时换成说明 (PDF 的用调用方给的), 读不到的换成说明.
+// 交给模型的图片与 PDF 在请求时才读出；画像不接受图片或 PDF 时换成说明（PDF 的用调用方给的），读不到的换成说明。
 func TestAttachMedia(t *testing.T) {
 	msgs := []Message{
 		{Role: "user", Parts: []Part{{Type: "media", Media: []Media{
@@ -66,7 +66,7 @@ func TestAttachMedia(t *testing.T) {
 	}
 }
 
-// 模型给的工具参数不是合法 JSON (数组后面跟了中文): 换成 {} 才能落库, 理由里带原文, 合法的不动.
+// 模型给的工具参数不是合法 JSON（数组后面跟了中文）：换成 {} 才能落库，理由里带原文，合法的不动。
 func TestRejectInvalidToolInput(t *testing.T) {
 	parts := []Part{
 		{Type: "tool_call", ToolUseID: "bad", Input: json.RawMessage(`{"ids":["a"]说明}`)},
@@ -84,8 +84,8 @@ func TestRejectInvalidToolInput(t *testing.T) {
 	}
 }
 
-// 模型给的参数有重复键 (Go 与 JSON.parse 都取后者, 严格的上游却整条请求拒收): 落库前合并, 已落库的回放时合并, 嵌套的也合并,
-// 大整数与 <>& 不走样, 数组里的兄弟对象各算各的; 没有重复键的一个字节不动 (提示缓存), 历史本身不改.
+// 模型给的参数有重复键（Go 与 JSON.parse 都取后者，严格的上游却整条请求拒收）：落库前合并，已落库的回放时合并，嵌套的也合并，
+// 大整数与 <>& 不走样，数组里的兄弟对象各算各的；没有重复键的一个字节不动（提示缓存），历史本身不改。
 func TestDuplicateKeysInToolInputKeepTheLastValue(t *testing.T) {
 	dup := `{"basis_refs":["l1"],"note":"a<b&c","n":12345678901234567890,"meta":{"k":1,"k":2},"basis_refs":["l2"]}`
 	want := `{"basis_refs":["l2"],"meta":{"k":2},"n":12345678901234567890,"note":"a<b&c"}`
@@ -109,8 +109,8 @@ func TestDuplicateKeysInToolInputKeepTheLastValue(t *testing.T) {
 	}
 }
 
-// 历史按目标模型写: 出自同一个模型的助手消息原样 (思考块, redacted_thinking, 供应商的 id), 别的模型的去掉思考, 调用用 Ocellus 的 id;
-// 结果与附着的文字跟着调用的 id. A→B→A 来回换, 发给 A 的两次完全相同, 后来追加的消息不改变前面的 (前缀不变).
+// 历史按目标模型写：出自同一个模型的助手消息原样（思考块、redacted_thinking、供应商的 id），别的模型的去掉思考，调用用 Ocellus 的 id；
+// 结果与附着的文字跟着调用的 id。A→B→A 来回换，发给 A 的两次完全相同，后来追加的消息不改变前面的（前缀不变）。
 func TestHistoryIsWrittenForTheTargetModel(t *testing.T) {
 	hist := []Message{
 		{Role: "user", Parts: []Part{{Type: "text", Text: "go"}}},
@@ -152,7 +152,7 @@ func TestHistoryIsWrittenForTheTargetModel(t *testing.T) {
 	}
 }
 
-// 图片与 PDF 的预算从最早的往后分配: 第 21 份到来时前 20 份照旧附上 (发出去的前面不变), 第 21 份换成说明; 字节超出的同样换成说明.
+// 图片与 PDF 的预算从最早的往后分配：第 21 份到来时前 20 份照旧附上（发出去的前面不变），第 21 份换成说明；字节超出的同样换成说明。
 func TestMediaBudgetIsAllocatedFromTheOldest(t *testing.T) {
 	var msgs []Message
 	for i := range maxMediaPerRequest + 1 {
@@ -160,7 +160,7 @@ func TestMediaBudgetIsAllocatedFromTheOldest(t *testing.T) {
 	}
 	load := func(m Media) ([]byte, error) { return []byte(m.Path), nil }
 	l := &loop{spec: Spec{Profile: Profile{Images: true}, LoadMedia: load}}
-	sent := func(msgs []Message) string { // 发出去的样子: 每份的路径, 内容与说明
+	sent := func(msgs []Message) string { // 发出去的样子：每份的路径、内容与说明
 		var b strings.Builder
 		for _, m := range msgs {
 			for _, md := range m.Parts[0].Media {

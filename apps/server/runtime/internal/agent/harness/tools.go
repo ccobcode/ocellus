@@ -19,14 +19,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/web"
 )
 
-// sessionEnv 为工具执行提供会话上下文 (tool.Env), 内置工具经类型断言访问 Harness 内部能力.
+// sessionEnv 为工具执行提供会话上下文（tool.Env），内置工具经类型断言访问 Harness 内部能力。
 type sessionEnv struct {
 	h *Harness
 	s *session.Session
 	r *role.Role
-	// 本轮解析出的模型引用 (带供应商) 与思考参数 (见 requestSpec), 供派生子会话继承缺省项.
+	// 本轮解析出的模型引用（带供应商）与思考参数（见 requestSpec），供派生子会话继承缺省项。
 	model, thinking, effort string
-	// replaced 表示会话记下的模型已不存在, model 是另选的接替模型 (见 requestSpec).
+	// replaced 表示会话记下的模型已不存在，model 是另选的接替模型（见 requestSpec）。
 	replaced bool
 
 	once sync.Once
@@ -37,7 +37,7 @@ func (e *sessionEnv) SessionID() int64   { return e.s.ID }
 func (e *sessionEnv) WorkspaceID() int64 { return e.s.WorkspaceID }
 func (e *sessionEnv) OutputLimit() int   { return e.h.cfg().MaxToolOutput }
 
-// LastSeen 优先查询本批已完成的未落库调用, 再查询会话历史.
+// LastSeen 优先查询本批已完成的未落库调用，再查询会话历史。
 func (e *sessionEnv) LastSeen(ctx context.Context, path string) (string, bool, error) {
 	if sum, ok := loop.SeenEarlier(ctx, path); ok {
 		return sum, true, nil
@@ -51,7 +51,7 @@ func (e *sessionEnv) PublishOutput(ctx context.Context, output string) {
 	}
 }
 
-// Workspace 按需懒打开工作空间目录与沙箱.
+// Workspace 按需懒打开工作空间目录与沙箱。
 func (e *sessionEnv) Workspace() tool.Workspace {
 	e.once.Do(func() {
 		ws, err := e.h.workspaces.Open(background(), e.s.WorkspaceID)
@@ -75,7 +75,7 @@ func (noWorkspace) Fetch(context.Context, string) (*web.Page, error) {
 	return nil, errors.New("the current workspace is not available")
 }
 
-// roleTool 为 Role 的绑定工具定义; schema 非空时覆盖 def.Schema (见 role.ToolContract).
+// roleTool 为 Role 的绑定工具定义；schema 非空时覆盖 def.Schema（见 role.ToolContract）。
 type roleTool struct {
 	def    tool.Def
 	desc   string
@@ -91,8 +91,8 @@ func contractFor(r *role.Role, name string) *role.ToolContract {
 	return nil
 }
 
-// roleTools 按 Role 声明顺序展开可用工具与工具组 (ocellus.*, <plugin>.*, mcp.*, mcp.<server>.*, SessionSpawn(...)),
-// 并按伴随规则补齐 SendMessage, Monitor, TaskStop, FormAdd/FormDone, Skill 与 BugReportCreate.
+// roleTools 按 Role 声明顺序展开可用工具与工具组（ocellus.*、<plugin>.*、mcp.*、mcp.<server>.*、SessionSpawn(...)），
+// 并按伴随规则补齐 SendMessage、Monitor、TaskStop、FormAdd/FormDone、Skill 与 BugReportCreate。
 func (h *Harness) roleTools(r *role.Role, workspaceID int64) []roleTool {
 	refs := role.ParseTools(r.Tools)
 	seen := map[string]bool{}
@@ -139,7 +139,7 @@ func (h *Harness) roleTools(r *role.Role, workspaceID int64) []roleTool {
 	}
 	for _, n := range refs.Tools {
 		if n == "TaskStop" || n == formAddTool || n == formDoneTool {
-			continue // TaskStop 随 SessionSpawn/Bash 伴随加入, 表单工具随 Form 伴随加入
+			continue // TaskStop 随 SessionSpawn/Bash 伴随加入，表单工具随 Form 伴随加入
 		}
 		if kind, target, ok := role.ParseToolGroup(n); ok {
 			switch kind {
@@ -201,8 +201,8 @@ func (h *Harness) roleTools(r *role.Role, workspaceID int64) []roleTool {
 	return out
 }
 
-// sessionTools 计算会话实际可用工具: 顶层会话取 roleTools, 子会话与全部祖先 Role 工具集求交 (含动态 MCP 工具) 以防委派扩权.
-// 已失效的祖先 Role 已整体置只读 (见 retireSessions), 求交时跳过.
+// sessionTools 计算会话实际可用工具：顶层会话取 roleTools，子会话与全部祖先 Role 工具集求交（含动态 MCP 工具）以防委派扩权。
+// 已失效的祖先 Role 已整体置只读（见 retireSessions），求交时跳过。
 func (h *Harness) sessionTools(ctx context.Context, s *session.Session, r *role.Role) ([]roleTool, error) {
 	tools := h.roleTools(r, s.WorkspaceID)
 	if s.ParentSessionID == nil {
@@ -232,7 +232,7 @@ func (h *Harness) sessionTools(ctx context.Context, s *session.Session, r *role.
 		}
 		tools = kept
 	}
-	// 求交后无 Bash 且无 SessionSpawn 时移除伴随工具 TaskStop.
+	// 求交后无 Bash 且无 SessionSpawn 时移除伴随工具 TaskStop。
 	canStop := false
 	for _, rt := range tools {
 		if rt.def.Name == "Bash" || rt.def.Name == "SessionSpawn" {
@@ -298,7 +298,7 @@ func (h *Harness) spawnableRoles(refs role.Refs) string {
 	return b.String()
 }
 
-// RegisterBuiltins 注册全部内置工具 (计划, 会话, 后台 shell/Monitor, 定时, Skill, Bug 报告, 提问与表单); 装配时先于插件校验调用.
+// RegisterBuiltins 注册全部内置工具（计划，会话，后台 shell/Monitor，定时，Skill，Bug 报告，提问与表单）；装配时先于插件校验调用。
 func RegisterBuiltins(reg *tool.Registry) error {
 	for _, d := range []tool.Def{
 		stepCreateDef(), stepUpdateDef(), stepListDef(), stepGetDef(),

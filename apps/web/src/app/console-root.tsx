@@ -39,7 +39,7 @@ function DesignBridge({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const dark = useDark();
 
-    // 设计系统的返回键按层级上钻 (navigation.up)
+    // 设计系统的返回键按层级上钻（navigation.up）
     const designRouter = React.useMemo(
         () => ({
             push: (href: string) => router.push(href),
@@ -90,7 +90,7 @@ function readInitialLocale(): { chosen: Locale | null; locale: Locale } {
     return { chosen, locale };
 }
 
-/** 控制台根组件: 装配路由, 双语词表, 设计系统, QueryClient, SSE 变更流与错误边界, 并在首次渲染前登记界面贡献. */
+/** 控制台根组件：装配路由，双语词表，设计系统，QueryClient，SSE 变更流与错误边界，并在首次渲染前登记界面贡献。 */
 export function ConsoleRoot({
     messages,
     children,

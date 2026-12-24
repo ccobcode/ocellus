@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// Scope 为规则与插件能力提供当前团队及工作空间的宿主视图.
+// Scope 为规则与插件能力提供当前团队及工作空间的宿主视图。
 type Scope struct {
 	e   *Engine
 	tm  runstore.Team
@@ -30,7 +30,7 @@ var ErrSessionNotFound = harness.ErrNotFound
 
 const SessionDeleted = "deleted"
 
-// SessionInfo 为团队名下顶层会话的快照.
+// SessionInfo 为团队名下顶层会话的快照。
 type SessionInfo struct {
 	Label      string        `json:"label"`
 	SessionID  int64         `json:"session_id"`
@@ -45,7 +45,7 @@ type SessionInfo struct {
 	RetryPlan  *RetryPlan    `json:"retry_plan"`
 }
 
-// UsageWindow 指定按时间窗聚合单个会话 (含子会话) 用量的参数.
+// UsageWindow 指定按时间窗聚合单个会话（含子会话）用量的参数。
 type UsageWindow struct {
 	SessionID int64      `json:"session_id"`
 	Since     *time.Time `json:"since,omitempty"`
@@ -59,19 +59,19 @@ type UsageTotals struct {
 	OutputTokens             int64 `json:"output_tokens"`
 }
 
-// ScopeOf 构造工作空间 (及可选团队) 的宿主视图供插件工具与路由使用.
+// ScopeOf 构造工作空间（及可选团队）的宿主视图供插件工具与路由使用。
 func (e *Engine) ScopeOf(workspaceID, teamID int64, automatorID string) *Scope {
 	return &Scope{e: e, tm: runstore.Team{ID: teamID, WorkspaceID: workspaceID, AutomatorID: automatorID}, api: e.api, rs: e.rs}
 }
 
 func (s *Scope) Team() runstore.Team { return s.tm }
 
-// TeamID 返回团队 id (无团队上下文为 0).
+// TeamID 返回团队 id（无团队上下文为 0）。
 func (s *Scope) TeamID() int64 { return s.tm.ID }
 
 func (s *Scope) AutomatorID() string { return s.tm.AutomatorID }
 
-// Sessions 按创建顺序返回团队名下全部会话 (单次 Scope 内缓存).
+// Sessions 按创建顺序返回团队名下全部会话（单次 Scope 内缓存）。
 func (s *Scope) Sessions(ctx context.Context) ([]SessionInfo, error) {
 	if s.loaded {
 		return s.sessions, nil
@@ -105,7 +105,7 @@ func (s *Scope) Sessions(ctx context.Context) ([]SessionInfo, error) {
 	return out, nil
 }
 
-// SelfTeamTemplate 供插件在 team.list 回调时传入自身模板摘要, 避免宿主重入回调同一插件进程.
+// SelfTeamTemplate 供插件在 team.list 回调时传入自身模板摘要，避免宿主重入回调同一插件进程。
 type SelfTeamTemplate struct {
 	Automator   string   `json:"automator"`
 	Template    string   `json:"template"`
@@ -114,7 +114,7 @@ type SelfTeamTemplate struct {
 	Roles       []string `json:"roles"`
 }
 
-// TeamsForPlugin 返回工作空间内可用团队视图; 对 callingPlugin 使用 selfTemplates 或已落库记录, 避免重入.
+// TeamsForPlugin 返回工作空间内可用团队视图；对 callingPlugin 使用 selfTemplates 或已落库记录，避免重入。
 func (s *Scope) TeamsForPlugin(ctx context.Context, callingPlugin string, selfTemplates []SelfTeamTemplate) ([]TeamView, error) {
 	if s.e == nil {
 		return nil, errors.New("the Automator engine is unavailable")
@@ -205,7 +205,7 @@ func (s *Scope) TeamsForPlugin(ctx context.Context, callingPlugin string, selfTe
 	return out, nil
 }
 
-// SessionUsage 按时间窗汇总工作空间内指定会话 (含子会话) 的 token 用量.
+// SessionUsage 按时间窗汇总工作空间内指定会话（含子会话）的 token 用量。
 func (s *Scope) SessionUsage(ctx context.Context, windows []UsageWindow) (UsageTotals, error) {
 	if len(windows) == 0 {
 		return UsageTotals{}, nil
@@ -251,7 +251,7 @@ func (s *Scope) SessionUsage(ctx context.Context, windows []UsageWindow) (UsageT
 	}, nil
 }
 
-// StopSession 停止工作空间内归属调用插件团队的会话 (按 session_id 或 team_id+label 定位).
+// StopSession 停止工作空间内归属调用插件团队的会话（按 session_id 或 team_id+label 定位）。
 func (s *Scope) StopSession(ctx context.Context, callingPlugin string, sessionID, teamID int64, label string) error {
 	if s.e == nil {
 		return errors.New("the Automator engine is unavailable")
@@ -301,7 +301,7 @@ func (s *Scope) StopSession(ctx context.Context, callingPlugin string, sessionID
 	return err
 }
 
-// NotifySession 向工作空间内指定会话投递外部输入 (子会话自动路由到顶层会话).
+// NotifySession 向工作空间内指定会话投递外部输入（子会话自动路由到顶层会话）。
 func (s *Scope) NotifySession(ctx context.Context, sessionID int64, sender, text string) error {
 	if sessionID <= 0 || strings.TrimSpace(text) == "" {
 		return fmt.Errorf("%w: session.notify requires session_id and non-empty text", ErrInvalid)

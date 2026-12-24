@@ -30,7 +30,7 @@ func TestSubagentStartFiresAndOnlyTopLevelGetsSessionStart(t *testing.T) {
 	var subStops, otherStops, sessionStarts atomic.Int32
 	e.h.RegisterHook(hook.Hook{Name: "sub-start", Event: hook.SubagentStart, Matcher: "child",
 		Handle: func(_ context.Context, in hook.Input) (hook.Output, error) {
-			// 在父会话上触发 (同 Claude Code): session_id 是父会话, agent_id 与 agent_type 是子会话
+			// 在父会话上触发（同 Claude Code）：session_id 是父会话，agent_id 与 agent_type 是子会话
 			if in.AgentType != "child" || in.AgentID == 0 || in.SessionID == in.AgentID || in.Cwd == "" {
 				return hook.Output{}, fmt.Errorf("SubagentStart 输入不对: %+v", in)
 			}
@@ -84,9 +84,9 @@ func TestStopFiresExactlyOneStopEventAndDeliversOnce(t *testing.T) {
 	if err := e.h.Stop(context.Background(), child); err != nil {
 		t.Fatal(err)
 	}
-	// 被停的子会话: 父会话照常收到一个"已停止"的结果 (作为完成通知, 开出第二轮).
+	// 被停的子会话：父会话照常收到一个"已停止"的结果（作为完成通知，开出第二轮）。
 	e.waitRoundsDone(t, s.ID, 2)
-	// 再 stop 一次: 已经停了, 什么也不做 —— 不重复触发事件, 不重复投递.
+	// 再 stop 一次：已经停了，什么也不做 —— 不重复触发事件，不重复投递。
 	if err := e.h.Stop(context.Background(), child); err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestStopFiresExactlyOneStopEventAndDeliversOnce(t *testing.T) {
 	}
 }
 
-// 运行超时到点时在等的轮: 触发 Stop (原因 timeout), 标为不完整.
+// 运行超时到点时在等的轮：触发 Stop（原因 timeout），标为不完整。
 func TestTimeoutOnSuspendedRoundFiresStop(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{})
@@ -118,7 +118,7 @@ func TestTimeoutOnSuspendedRoundFiresStop(t *testing.T) {
 	}
 }
 
-// ---- 匹配到的 hook 并行调用, 结果按注册顺序合并 ----
+// ---- 匹配到的 hook 并行调用，结果按注册顺序合并 ----
 
 func TestHookResultsAreMergedByTheRuntime(t *testing.T) {
 	newH := func() *Harness {
@@ -205,7 +205,7 @@ func TestHookResultsAreMergedByTheRuntime(t *testing.T) {
 		}
 	})
 
-	// 决策按事件约束 (同 Claude Code 的决策表): 事件不认的决策被忽略.
+	// 决策按事件约束（同 Claude Code 的决策表）：事件不认的决策被忽略。
 	t.Run("PreToolUse 收 continue:false 与追加上下文, block 不是它的决策", func(t *testing.T) {
 		h := newH()
 		no := false
@@ -281,7 +281,7 @@ func TestHookResultsAreMergedByTheRuntime(t *testing.T) {
 	})
 }
 
-// stopOne 读会话时加锁: 在途的提交做完才读到. 别处刚把它停完 (还没提交时读到的是旧状态), 这里不能据旧状态占触发权,再触发一次 Stop hook.
+// stopOne 读会话时加锁：在途的提交做完才读到。别处刚把它停完（还没提交时读到的是旧状态），这里不能据旧状态占触发权，再触发一次 Stop hook。
 func TestStopOneReadsTheSessionUnderTheRowLockBeforeFiringTheHook(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -294,7 +294,7 @@ func TestStopOneReadsTheSessionUnderTheRowLockBeforeFiringTheHook(t *testing.T) 
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"})
 	putInRound(t, db, s.ID, 1, 0, session.PhaseRunning, `stop_kind='stop', stop_reason='stop'`)
 	cur := mustSession(t, e, s.ID)
-	// 另一个事务已经把它停完, 还没提交.
+	// 另一个事务已经把它停完，还没提交。
 	tx, err := db.Begin()
 	if err != nil {
 		t.Fatal(err)
@@ -325,8 +325,8 @@ func TestStopOneReadsTheSessionUnderTheRowLockBeforeFiringTheHook(t *testing.T) 
 	}
 }
 
-// 子会话还有没停的 (stop 等这个会话的单元退出期间派生的, 快照里没有它): 触发 hook 之前就发现, 返回 ErrSubtreeActive, 不占触发权也不触发 hook;
-// 先停子会话, 父会话的 Stop 事件在它的 SubagentStop 之后.
+// 子会话还有没停的（stop 等这个会话的单元退出期间派生的，快照里没有它）：触发 hook 之前就发现，返回 ErrSubtreeActive，不占触发权也不触发 hook；
+// 先停子会话，父会话的 Stop 事件在它的 SubagentStop 之后。
 func TestStopDoesNotFireTheParentsHookWhileAChildIsStillAlive(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -347,7 +347,7 @@ func TestStopDoesNotFireTheParentsHookWhileAChildIsStillAlive(t *testing.T) {
 	if parentStops.Load() != 0 {
 		t.Fatalf("不该先触发父会话的 Stop hook: %d", parentStops.Load())
 	}
-	// 整棵树停下来: 子会话先, 父会话后, 各一次.
+	// 整棵树停下来：子会话先，父会话后，各一次。
 	if err := e.h.Stop(ctx, p.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -382,11 +382,11 @@ func TestStopEventsAndHookInputsCarryOnlyClaudeCodeFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := e.waitRoundsDone(t, s.ID, 1)
-	// 子会话交回父会话的结果不受影响.
+	// 子会话交回父会话的结果不受影响。
 	if !strings.Contains(e.reply(got), "parent saw: ") || !strings.Contains(e.reply(got), "child result") {
 		t.Fatalf("子会话的结果应照常交给父会话: %q", e.reply(got))
 	}
-	// hook 输入.
+	// hook 输入。
 	mu.Lock()
 	if len(raw[hook.Stop]) != 1 || len(raw[hook.SubagentStop]) != 1 || len(raw[hook.SubagentStart]) != 1 {
 		mu.Unlock()
@@ -399,7 +399,7 @@ func TestStopEventsAndHookInputsCarryOnlyClaudeCodeFields(t *testing.T) {
 	}
 	mu.Unlock()
 
-	// 事件表里的 payload.
+	// 事件表里的 payload。
 	evs, err := e.st.Events(context.Background(), 1000)
 	if err != nil {
 		t.Fatal(err)
@@ -419,7 +419,7 @@ func TestStopEventsAndHookInputsCarryOnlyClaudeCodeFields(t *testing.T) {
 	}
 }
 
-// StopFailure 带错误类型与错误信息 (error, error_details), 不带回复; stop 收尾的 Stop 事件 (stopOne 里写的那一份) 也只有 Claude Code 的字段.
+// StopFailure 带错误类型与错误信息（error、error_details），不带回复；stop 收尾的 Stop 事件（stopOne 里写的那一份）也只有 Claude Code 的字段。
 func TestStopFailureAndStopTerminatedEventsCarryNoReply(t *testing.T) {
 	t.Run("api_error", func(t *testing.T) {
 		db := openDB(t)
@@ -445,7 +445,7 @@ func TestStopFailureAndStopTerminatedEventsCarryNoReply(t *testing.T) {
 		if in.Error != hook.ErrorUnknown {
 			t.Fatalf("an unclassified failure is unknown: %q", in.Error)
 		}
-		// hook 在写事件的事务之前触发: 等事件落库.
+		// hook 在写事件的事务之前触发：等事件落库。
 		var evs []session.Event
 		waitFor(t, "StopFailure 事件写进日志", func() bool {
 			evs, _ = e.st.Events(context.Background(), 1000)
@@ -514,8 +514,8 @@ func TestStopFailureAndStopTerminatedEventsCarryNoReply(t *testing.T) {
 	})
 }
 
-// 匹配器的对象同 Claude Code: SubagentStart / SubagentStop 是 agent_type (子会话的 Role 名), SessionStart 是 source,
-// PreCompact / PostCompact 是 trigger, StopFailure 是错误类型; Stop 不用匹配器.
+// 匹配器的对象同 Claude Code: SubagentStart / SubagentStop 是 agent_type（子会话的 Role 名），SessionStart 是 source，
+// PreCompact / PostCompact 是 trigger，StopFailure 是错误类型；Stop 不用匹配器。
 func TestMatchTargetsFollowClaudeCode(t *testing.T) {
 	match := func(ev hook.Event, matcher string, in hook.Input) bool {
 		h := hook.Hook{Event: ev, Matcher: matcher}
@@ -551,8 +551,8 @@ func TestMatchTargetsFollowClaudeCode(t *testing.T) {
 	}
 }
 
-// 匹配器按 Claude Code: 空或 * 匹配全部; 只含字母, 数字, _ 和 | 时是精确名或 | 分隔的列表 (Edit 不命中 NotebookEdit);
-// 含其它字符时是不锚定的正则 (Edit.* 与 ^Notebook 都命中 NotebookEdit); 非法的正则编译报错.
+// 匹配器按 Claude Code：空或 * 匹配全部；只含字母、数字、_ 和 | 时是精确名或 | 分隔的列表（Edit 不命中 NotebookEdit）；
+// 含其它字符时是不锚定的正则（Edit.* 与 ^Notebook 都命中 NotebookEdit）；非法的正则编译报错。
 func TestMatcherFollowsClaudeCode(t *testing.T) {
 	compile := func(matcher string) (hook.Hook, error) {
 		h := hook.Hook{Event: hook.PreToolUse, Matcher: matcher}
@@ -568,7 +568,7 @@ func TestMatcherFollowsClaudeCode(t *testing.T) {
 		{"Write|Edit", "Edit", true}, {"Write|Edit", "Write", true}, {"Write|Edit", "NotebookEdit", false}, {"Write|Edit", "WriteX", false},
 		{"Edit.*", "NotebookEdit", true}, {"Edit.*", "Edit", true}, {"Edit.*", "Read", false},
 		{"^Notebook", "NotebookEdit", true}, {"^Notebook", "MyNotebook", false},
-		{"audit:worker", "audit:worker", true}, {"audit:worker", "xaudit:workerx", true}, // 含 : 是正则, 不锚定
+		{"audit:worker", "audit:worker", true}, {"audit:worker", "xaudit:workerx", true}, // 含 : 是正则，不锚定
 		{"mcp__.*__write", "mcp__audit__write", true},
 	} {
 		h, err := compile(tc.matcher)
@@ -584,7 +584,7 @@ func TestMatcherFollowsClaudeCode(t *testing.T) {
 	}
 }
 
-// ---- 子会话的命名 (claudeSpawnTool 是 Claude Code 的派生工具名, 见 helpers_test.go) ----
+// ---- 子会话的命名（claudeSpawnTool 是 Claude Code 的派生工具名，见 helpers_test.go）----
 
 func TestTheChildSessionHookEventsAreClaudeCodes(t *testing.T) {
 	if hook.SubagentStart != "SubagentStart" || hook.SubagentStop != "SubagentStop" {
@@ -648,7 +648,7 @@ func TestTheSpawnToolIsSessionSpawnWithARoleParameter(t *testing.T) {
 		t.Fatalf("工具说明里写可派生的 Role: %q", spawn.Description)
 	}
 
-	// tools 里写 Claude Code 的派生工具名: 它是一个没有注册的普通工具名, 没有派生能力, 也没有 SendMessage 这些子会话工具.
+	// tools 里写 Claude Code 的派生工具名：它是一个没有注册的普通工具名，没有派生能力，也没有 SendMessage 这些子会话工具。
 	var claudeSeen sync.Map
 	m2 := &scriptModel{handler: func(r string, req loop.Request, step int) (loop.Reply, error) {
 		for _, tl := range req.Tools {
@@ -666,7 +666,7 @@ func TestTheSpawnToolIsSessionSpawnWithARoleParameter(t *testing.T) {
 	}
 }
 
-// SessionSpawn 用 role 指定要派生的 Role (没给就是 base); 事件表里子会话的开始与结束是 SubagentStart / SubagentStop.
+// SessionSpawn 用 role 指定要派生的 Role（没给就是 base）；事件表里子会话的开始与结束是 SubagentStart / SubagentStop。
 func TestSessionSpawnTakesARoleAndTheEventKindsAreSubagentStartAndStop(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("wait")}, Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -694,8 +694,8 @@ func TestSessionSpawnTakesARoleAndTheEventKindsAreSubagentStartAndStop(t *testin
 	}
 }
 
-// 派生子会话: 子会话与它的第一条输入 (和 SubagentStart 事件) 同一个事务落库; SubagentStart hook 在子会话第一轮开跑之前触发,
-// 它补的上下文是上下文开头的一条消息, 由开跑事务排在 prompt 之前 (同顶层会话的 SessionStart).
+// 派生子会话：子会话与它的第一条输入（和 SubagentStart 事件）同一个事务落库；SubagentStart hook 在子会话第一轮开跑之前触发，
+// 它补的上下文是上下文开头的一条消息，由开跑事务排在 prompt 之前（同顶层会话的 SessionStart）。
 func TestSpawnPersistsChildWithItsInputBeforeTheHookRuns(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("bg")}, Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -728,9 +728,9 @@ func TestSpawnPersistsChildWithItsInputBeforeTheHookRuns(t *testing.T) {
 	}
 }
 
-// 自然结束时 Stop hook 已经触发过, stop 恰好标记了它 (会话生命周期 1.1: 被停的会话在轮到它之前这一轮先自然结束了): 这一轮照常按自然结束
-// 记录 (事件, 结束原因), 轮到 stop 时它没有进行中的轮, 照第 3 步再触发一次 Stop (结束原因 stop) —— 两个 Stop 各恰好一次;
-// stop 没有轮可结束, 不计轮, 结束原因仍是这一轮的.
+// 自然结束时 Stop hook 已经触发过，stop 恰好标记了它（会话生命周期 1.1：被停的会话在轮到它之前这一轮先自然结束了）：这一轮照常按自然结束
+// 记录（事件，结束原因），轮到 stop 时它没有进行中的轮，照第 3 步再触发一次 Stop（结束原因 stop）—— 两个 Stop 各恰好一次；
+// stop 没有轮可结束，不计轮，结束原因仍是这一轮的。
 func TestNaturalEndBeforeStopIsRecordedAndStopFiresAgain(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("chat"))
@@ -751,7 +751,7 @@ func TestNaturalEndBeforeStopIsRecordedAndStopFiresAgain(t *testing.T) {
 	defer closeOnce(proceed)
 	ctx := context.Background()
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "go"})
-	<-entered // 自然结束, Stop hook 正在执行
+	<-entered // 自然结束，Stop hook 正在执行
 	stopped := make(chan error, 1)
 	go func() { stopped <- e.h.Stop(ctx, s.ID) }()
 	waitFor(t, "stop 已把会话标为停止中", func() bool {
@@ -777,8 +777,8 @@ func TestNaturalEndBeforeStopIsRecordedAndStopFiresAgain(t *testing.T) {
 	}
 }
 
-// UserPromptSubmit 在拿到执行名额之后触发, 这时取消已经登记: stop 落在 hook 执行期间, hook 返回后单元见到取消就放弃,
-// 这一轮不开跑, stop 也不用等到 StopExitWait.
+// UserPromptSubmit 在拿到执行名额之后触发，这时取消已经登记：stop 落在 hook 执行期间，hook 返回后单元见到取消就放弃，
+// 这一轮不开跑，stop 也不用等到 StopExitWait。
 func TestStopDuringTheInputHookDoesNotStartTheRound(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("should not run"), Config{StopExitWait: 10 * time.Second}, nil, mkRole("chat"))
@@ -792,7 +792,7 @@ func TestStopDuringTheInputHookDoesNotStartTheRound(t *testing.T) {
 	defer closeOnce(proceed)
 	ctx := context.Background()
 	c, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "hello"})
-	<-entered // c 的单元拿到了名额, 正在跑 hook
+	<-entered // c 的单元拿到了名额，正在跑 hook
 	stopped := make(chan error, 1)
 	begin := time.Now()
 	go func() { stopped <- e.h.Stop(ctx, c.ID) }()
@@ -813,8 +813,8 @@ func TestStopDuringTheInputHookDoesNotStartTheRound(t *testing.T) {
 	}
 }
 
-// stop 根会话 R 要先等它的子会话停下: 这期间 R 的一轮自然结束 (Stop hook 已按自然结束触发, 照常记录), R 的执行单元随后退出 ——
-// 轮到 stopOne(R) 时单元已经不在,R 没有进行中的轮: 再触发一次 Stop (结束原因 stop), 各恰好一次.
+// stop 根会话 R 要先等它的子会话停下：这期间 R 的一轮自然结束（Stop hook 已按自然结束触发，照常记录），R 的执行单元随后退出 ——
+// 轮到 stopOne(R) 时单元已经不在,R 没有进行中的轮：再触发一次 Stop（结束原因 stop），各恰好一次。
 func TestStopHookFiresAgainForStopWhenTheNaturalEndWasRecordedAndTheUnitLeft(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{})
@@ -843,12 +843,12 @@ func TestStopHookFiresAgainForStopWhenTheNaturalEndWasRecordedAndTheUnitLeft(t *
 	defer closeOnce(cProceed)
 	ctx := context.Background()
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
-	<-rEntered // R 的一轮自然结束 (子会话还在跑), Stop hook 正在执行
+	<-rEntered // R 的一轮自然结束（子会话还在跑），Stop hook 正在执行
 	waitCh(t, started)
 
 	stopped := make(chan error, 1)
 	go func() { stopped <- e.h.Stop(ctx, s.ID) }()
-	<-cEntered // 子会话先停: 它的 SubagentStop hook 卡住了, R 还在等
+	<-cEntered // 子会话先停：它的 SubagentStop hook 卡住了，R 还在等
 	close(rProceed)
 	waitFor(t, "R 的执行单元已经退出", func() bool { return e.h.unitOf(s.ID) == nil })
 	close(cProceed)
@@ -863,8 +863,8 @@ func TestStopHookFiresAgainForStopWhenTheNaturalEndWasRecordedAndTheUnitLeft(t *
 	}
 }
 
-// 匹配到的 hook 拿同一份原始输入并行调用 (同 Claude Code), 结果按注册顺序合并: 改写后写者胜, 上下文按顺序拼接, 拒绝胜过改写,
-// 理由拼接; 一个 hook 超时不拖住其余的, 也不影响合并.
+// 匹配到的 hook 拿同一份原始输入并行调用（同 Claude Code），结果按注册顺序合并：改写后写者胜，上下文按顺序拼接，拒绝胜过改写，
+// 理由拼接；一个 hook 超时不拖住其余的，也不影响合并。
 func TestMatchingHooksRunInParallelOnTheSameInputAndMergeInOrder(t *testing.T) {
 	h, _ := newSubscribed(Deps{Catalog: testCatalog{}, Workspaces: testWorkspaces{}, Config: Config{MaxHookTimeout: 300 * time.Millisecond}})
 	var mu sync.Mutex
@@ -879,7 +879,7 @@ func TestMatchingHooksRunInParallelOnTheSameInputAndMergeInOrder(t *testing.T) {
 			if running.Add(1) == 2 {
 				close(both)
 			}
-			select { // 两个都在跑才返回: 串行执行的话这里会等到超时
+			select { // 两个都在跑才返回：串行执行的话这里会等到超时
 			case <-both:
 			case <-time.After(time.Second):
 			}
@@ -888,7 +888,7 @@ func TestMatchingHooksRunInParallelOnTheSameInputAndMergeInOrder(t *testing.T) {
 	}
 	reg("first", hook.Output{Specific: &hook.Specific{UpdatedInput: json.RawMessage(`{"by":"first"}`), AdditionalContext: "ctx-1"}})
 	reg("second", hook.Output{Specific: &hook.Specific{UpdatedInput: json.RawMessage(`{"by":"second"}`), AdditionalContext: "ctx-2"}})
-	// 不理会 ctx, 等 fire 返回之后才放开: 它的 deny 一定迟到 (理会 ctx 并在截止那一刻返回的, 与截止同时就绪, 按 deadline.Run 取它的返回)
+	// 不理会 ctx，等 fire 返回之后才放开：它的 deny 一定迟到（理会 ctx 并在截止那一刻返回的，与截止同时就绪，按 deadline.Run 取它的返回）
 	release := make(chan struct{})
 	defer close(release)
 	h.RegisterHook(hook.Hook{Name: "hangs", Event: hook.PreToolUse, Handle: func(context.Context, hook.Input) (hook.Output, error) {
@@ -921,7 +921,7 @@ func TestMatchingHooksRunInParallelOnTheSameInputAndMergeInOrder(t *testing.T) {
 	}
 }
 
-// Stop 被阻止后这一轮继续, 再次想结束时 stop_hook_active 为真; 一直阻止的话受 maxTurns 约束 (防死循环), 到上限按 max_turns 结束.
+// Stop 被阻止后这一轮继续，再次想结束时 stop_hook_active 为真；一直阻止的话受 maxTurns 约束（防死循环），到上限按 max_turns 结束。
 func TestABlockedStopContinuesTheRoundBoundedByMaxTurns(t *testing.T) {
 	db := openDB(t)
 	var calls atomic.Int32
@@ -952,15 +952,15 @@ func TestABlockedStopContinuesTheRoundBoundedByMaxTurns(t *testing.T) {
 	}
 }
 
-// Stop hook 阻止过一次,这一轮又在继续的时候被 stop: 这一轮真正结束的那次 (结束原因 stop) 还要触发 Stop hook ——
-// 阻止的那次不算"已触发过".
+// Stop hook 阻止过一次，这一轮又在继续的时候被 stop：这一轮真正结束的那次（结束原因 stop）还要触发 Stop hook ——
+// 阻止的那次不算"已触发过"。
 func TestStopAfterABlockedStopHookStillFiresTheHook(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{}, 4)
 	var calls atomic.Int32
 	m := &ctxModel{fn: func(ctx context.Context) (loop.Reply, error) {
 		n := calls.Add(1)
-		if n == 2 { // 被阻止之后继续的那次模型调用: 阻塞到被取消
+		if n == 2 { // 被阻止之后继续的那次模型调用：阻塞到被取消
 			started <- struct{}{}
 			<-ctx.Done()
 			return loop.Reply{}, ctx.Err()
@@ -996,8 +996,8 @@ func TestStopAfterABlockedStopHookStillFiresTheHook(t *testing.T) {
 	}
 }
 
-// stop 的标记已经落库, 中断还没到单元 (stop 自下而上, 先停子树) 时单元正在过 UserPromptSubmit hook: 开跑事务锁住会话行见到停止中就不开跑,
-// 输入原样留给 stop 作废, 单元退出, 不空转.
+// stop 的标记已经落库，中断还没到单元（stop 自下而上，先停子树）时单元正在过 UserPromptSubmit hook：开跑事务锁住会话行见到停止中就不开跑，
+// 输入原样留给 stop 作废，单元退出，不空转。
 func TestBeginRefusesASessionMarkedStoppingDuringTheSubmitHook(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("should not run"), Config{}, nil, mkRole("chat"))
@@ -1025,8 +1025,8 @@ func TestBeginRefusesASessionMarkedStoppingDuringTheSubmitHook(t *testing.T) {
 	}
 }
 
-// 开跑事务里只剩被阻止的输入 (别的输入在过 hook 之后被作废了): 整个回滚, 下一步按输入被阻止结束这一轮;
-// 记着的 hook 结果沿用, UserPromptSubmit 对每条输入只触发一次.
+// 开跑事务里只剩被阻止的输入（别的输入在过 hook 之后被作废了）：整个回滚，下一步按输入被阻止结束这一轮；
+// 记着的 hook 结果沿用，UserPromptSubmit 对每条输入只触发一次。
 func TestUserPromptSubmitFiresOnceWhenTheBeginRollsBack(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("should not run"), Config{}, nil, mkRole("chat"))
@@ -1053,7 +1053,7 @@ func TestUserPromptSubmitFiresOnceWhenTheBeginRollsBack(t *testing.T) {
 	}
 	var once sync.Once
 	e.h.seams.beforeBegin = func(id int64) {
-		once.Do(func() { _, _ = e.st.CancelInput(ctx, id, other.ID) }) // 过完 hook, 开跑之前作废没被阻止的那条
+		once.Do(func() { _, _ = e.st.CancelInput(ctx, id, other.ID) }) // 过完 hook，开跑之前作废没被阻止的那条
 	}
 	e.h.wake(s.ID)
 	got := e.waitRoundsDone(t, s.ID, 1)
@@ -1069,8 +1069,8 @@ func TestUserPromptSubmitFiresOnceWhenTheBeginRollsBack(t *testing.T) {
 
 // ---- Stop hook 查子会话的重试 ----
 
-// 数据库不可用时, 单元卡在查子会话上 (重试不随本轮的 ctx, 见下一条); 这时来了 stop: 数据库恢复之后, 单元的重试成功了也不再触发
-// (stop 已经取消了这一轮, 收尾归 stopOne), 这一轮的 Stop hook 只触发一次 (结束原因 stop), 事件也只有一条.
+// 数据库不可用时，单元卡在查子会话上（重试不随本轮的 ctx，见下一条）；这时来了 stop：数据库恢复之后，单元的重试成功了也不再触发
+// （stop 已经取消了这一轮，收尾归 stopOne），这一轮的 Stop hook 只触发一次（结束原因 stop），事件也只有一条。
 func TestStopDuringAStuckChildQueryFiresTheStopHookOnce(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{StopExitWait: 30 * time.Second}, nil, mkRole("chat"))
@@ -1100,8 +1100,8 @@ func TestStopDuringAStuckChildQueryFiresTheStopHookOnce(t *testing.T) {
 	}
 }
 
-// onEnd 查子会话的重试不随本轮的 ctx: 一轮以超时结束时 ctx 早就结束了, 第一次查库失败就放弃的话, 这一轮的 Stop hook
-// 一次也不触发而事件照写.重试只在 Harness 关闭时放弃.
+// onEnd 查子会话的重试不随本轮的 ctx：一轮以超时结束时 ctx 早就结束了，第一次查库失败就放弃的话，这一轮的 Stop hook
+// 一次也不触发而事件照写。重试只在 Harness 关闭时放弃。
 func TestStopHookStillFiresForATimedOutRoundWhenTheChildQueryFailsFirst(t *testing.T) {
 	db, faults := openFaultDB(t)
 	started := make(chan struct{}, 1)
@@ -1141,8 +1141,8 @@ func TestStopHookStillFiresForATimedOutRoundWhenTheChildQueryFailsFirst(t *testi
 
 // ---- 被停的会话这一轮以任何自己的原因结束 ----
 
-// 停止窗口里一轮以 maxTurns / 运行超时 / hook 停止 / API 错误自己结束 (对应的 Stop / StopFailure hook 已按该原因触发): 照常按它自己的
-// 结束原因记录; 轮到 stopOne 时它没有进行中的轮, 再触发一次 Stop (结束原因 stop). 两个 Stop 各恰好一次, 事件也各一条.
+// 停止窗口里一轮以 maxTurns / 运行超时 / hook 停止 / API 错误自己结束（对应的 Stop / StopFailure hook 已按该原因触发）：照常按它自己的
+// 结束原因记录；轮到 stopOne 时它没有进行中的轮，再触发一次 Stop（结束原因 stop）。两个 Stop 各恰好一次，事件也各一条。
 func TestAnyRoundThatEndsByItselfDuringAStopIsRecordedAndStopFiresAgain(t *testing.T) {
 	for _, reason := range []string{"max_turns", "hook_stop", "api_error", "timeout"} {
 		t.Run(reason, func(t *testing.T) {
@@ -1166,7 +1166,7 @@ func TestAnyRoundThatEndsByItselfDuringAStopIsRecordedAndStopFiresAgain(t *testi
 				if reason == "api_error" {
 					return loop.Reply{}, errors.New("upstream exploded")
 				}
-				return call(fmt.Sprintf("c%d", step), "Read", `{}`), nil // 一直调工具: maxTurns / hook 停止要靠它
+				return call(fmt.Sprintf("c%d", step), "Read", `{}`), nil // 一直调工具：maxTurns / hook 停止要靠它
 			}}
 			spec := role.Role{Name: "chat", Prompt: "ROLE:chat", Tools: []string{"Read"}, MaxTurns: 1}
 			if reason != "max_turns" {
@@ -1206,7 +1206,7 @@ func TestAnyRoundThatEndsByItselfDuringAStopIsRecordedAndStopFiresAgain(t *testi
 			defer closeOnce(release)
 			stopErr := make(chan error, 1)
 			go func() { stopErr <- e.h.Stop(ctx, s.ID) }()
-			<-atMark // 已标为停止中, 还没轮到它
+			<-atMark // 已标为停止中，还没轮到它
 			closeOnce(gate)
 			waitFor(t, "这一轮按它自己的结束原因记录", func() bool { cur, _ := e.h.Session(ctx, s.ID); return roundsDone(cur) == 1 })
 			cur := mustSession(t, e, s.ID)
@@ -1240,14 +1240,14 @@ func TestAnyRoundThatEndsByItselfDuringAStopIsRecordedAndStopFiresAgain(t *testi
 
 // ---- PostToolUse 对挂起后等到的结果 ----
 
-// toolHookLog 记录 PostToolUse / PostToolUseFailure 的触发, 并按约定改写被测的工具:
-// PostToolUse 替换结果并追加上下文, PostToolUseFailure 只能追加上下文 (替换被运行时忽略).
-// 另挂一个匹配器不命中的 hook, 它一次也不该触发.
+// toolHookLog 记录 PostToolUse / PostToolUseFailure 的触发，并按约定改写被测的工具：
+// PostToolUse 替换结果并追加上下文，PostToolUseFailure 只能追加上下文（替换被运行时忽略）。
+// 另挂一个匹配器不命中的 hook，它一次也不该触发。
 type toolHookLog struct {
 	mu       sync.Mutex
 	fired    []firedToolHook
 	unmatchd atomic.Int32
-	// slowOn 非空时, 结果里带它的调用的 hook 先睡一会儿再记录: 并发触发的话, 后面的调用会先记录.
+	// slowOn 非空时，结果里带它的调用的 hook 先睡一会儿再记录：并发触发的话，后面的调用会先记录。
 	slowOn string
 }
 
@@ -1255,7 +1255,7 @@ type firedToolHook struct {
 	event    hook.Event
 	tool, id string
 	response string
-	errText  string // PostToolUseFailure 的错误文本 (input.error)
+	errText  string // PostToolUseFailure 的错误文本（input.error）
 }
 
 const (
@@ -1263,7 +1263,7 @@ const (
 	extraByHook    = "EXTRA-CTX-FROM-HOOK"
 )
 
-// install 挂上 hook: 匹配器 tools 命中的工具被改写; 另一个工具 observe 只记录, 不改写 (如果脚本要从它的结果里读 id).
+// install 挂上 hook：匹配器 tools 命中的工具被改写；另一个工具 observe 只记录，不改写（如果脚本要从它的结果里读 id）。
 func (l *toolHookLog) install(h *Harness, tools, observe string) {
 	record := func(ev hook.Event, change bool) hook.Handler {
 		return func(_ context.Context, in hook.Input) (hook.Output, error) {
@@ -1289,7 +1289,7 @@ func (l *toolHookLog) install(h *Harness, tools, observe string) {
 		Handle: func(context.Context, hook.Input) (hook.Output, error) { l.unmatchd.Add(1); return hook.Output{}, nil }})
 }
 
-// of 是某个工具的全部触发记录 (按触发顺序).
+// of 是某个工具的全部触发记录（按触发顺序）。
 func (l *toolHookLog) of(tool string) []firedToolHook {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -1308,14 +1308,14 @@ func (l *toolHookLog) total() int {
 	return len(l.fired)
 }
 
-// onlyOne 断言某个工具恰好触发一次, 事件符合预期, 工具结果里带着 wantInResponse (hook 看到的是替换之前的原文), 并返回那条记录.
+// onlyOne 断言某个工具恰好触发一次，事件符合预期，工具结果里带着 wantInResponse（hook 看到的是替换之前的原文），并返回那条记录。
 func (l *toolHookLog) onlyOne(t *testing.T, tool string, ev hook.Event, wantInResponse string) firedToolHook {
 	t.Helper()
 	got := l.of(tool)
 	if len(got) != 1 {
 		t.Fatalf("%s 应恰好触发一次 %s: %+v", tool, ev, got)
 	}
-	// 成功的调用结果在 tool_response, 失败的在 error (沿用 Claude Code), 两者不混放.
+	// 成功的调用结果在 tool_response，失败的在 error（沿用 Claude Code），两者不混放。
 	text, other := got[0].response, got[0].errText
 	if ev == hook.PostToolUseFailure {
 		text, other = other, text
@@ -1329,8 +1329,8 @@ func (l *toolHookLog) onlyOne(t *testing.T, tool string, ev hook.Event, wantInRe
 	return got[0]
 }
 
-// 前台 SessionSpawn: 工具返回的是待定, 结果在子会话结束后才到 —— 它和同步返回的工具结果一样触发 PostToolUse 一次,
-// 替换的结果与追加的上下文交给模型.
+// 前台 SessionSpawn：工具返回的是待定，结果在子会话结束后才到 —— 它和同步返回的工具结果一样触发 PostToolUse 一次，
+// 替换的结果与追加的上下文交给模型。
 func TestPostToolUseFiresOnceForAForegroundSessionSpawn(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("wait")}, Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -1349,7 +1349,7 @@ func TestPostToolUseFiresOnceForAForegroundSessionSpawn(t *testing.T) {
 	}
 }
 
-// SessionSpawn(run_in_background=false) 真的挂起过 (等的子会话还在跑): 等到之后触发 PostToolUse 一次, 不在挂起时触发.
+// SessionSpawn(run_in_background=false) 真的挂起过（等的子会话还在跑）：等到之后触发 PostToolUse 一次，不在挂起时触发。
 func TestPostToolUseFiresOnceForASuspendedSpawnWait(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -1388,7 +1388,7 @@ func TestPostToolUseFiresOnceForASuspendedSpawnWait(t *testing.T) {
 	}
 }
 
-// 子会话失败 (结果是错误): 触发的是 PostToolUseFailure 一次, 它不能替换结果, 追加的上下文照常生效.
+// 子会话失败（结果是错误）：触发的是 PostToolUseFailure 一次，它不能替换结果，追加的上下文照常生效。
 func TestPostToolUseFailureFiresOnceWhenTheChildFails(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(r string, req loop.Request, step int) (loop.Reply, error) {
@@ -1412,7 +1412,7 @@ func TestPostToolUseFailureFiresOnceWhenTheChildFails(t *testing.T) {
 	}
 }
 
-// 子会话因重启中断: 重启后父会话带着这份结果复活, 在等的那次调用触发 PostToolUse 一次 (重启之前没触发过).
+// 子会话因重启中断：重启后父会话带着这份结果复活，在等的那次调用触发 PostToolUse 一次（重启之前没触发过）。
 func TestPostToolUseFiresOnceForAResultInterruptedByARestart(t *testing.T) {
 	db := openDB(t)
 	st, err := store.Open(context.Background(), db)
@@ -1454,8 +1454,8 @@ func TestPostToolUseFiresOnceForAResultInterruptedByARestart(t *testing.T) {
 	}
 }
 
-// 一批里一个同步返回的 Read 和两个前台 SessionSpawn, 先到的那个结果已经合成, 另一个还在等: 各自恰好触发一次,
-// 先到的不因批次再次挂起而重复, 同步返回的 Read 续跑时不重新执行.
+// 一批里一个同步返回的 Read 和两个前台 SessionSpawn，先到的那个结果已经合成，另一个还在等：各自恰好触发一次，
+// 先到的不因批次再次挂起而重复，同步返回的 Read 续跑时不重新执行。
 func TestPostToolUseFiresOncePerCallWhenOneResultArrivesBeforeTheOther(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -1518,7 +1518,7 @@ func TestPostToolUseFiresOncePerCallWhenOneResultArrivesBeforeTheOther(t *testin
 	}
 }
 
-// 子会话的完成通知走输入这一道, 但不是外部输入: 进模型前不触发 UserPromptSubmit (结果只交付一次, 被 hook 阻止就丢了).
+// 子会话的完成通知走输入这一道，但不是外部输入：进模型前不触发 UserPromptSubmit（结果只交付一次，被 hook 阻止就丢了）。
 func TestCompletionNotificationDoesNotFireUserPromptSubmit(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &scriptModel{handler: parentScript("bg")}, Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -1528,26 +1528,26 @@ func TestCompletionNotificationDoesNotFireUserPromptSubmit(t *testing.T) {
 		mu.Lock()
 		prompts = append(prompts, in.Prompt)
 		mu.Unlock()
-		if strings.Contains(in.Prompt, "task-notification") { // 如果通知也过这道 hook, 这里的阻止会让结果丢掉
+		if strings.Contains(in.Prompt, "task-notification") { // 如果通知也过这道 hook，这里的阻止会让结果丢掉
 			return blockOut("不许"), nil
 		}
 		return hook.Output{}, nil
 	}})
 	s, _ := e.h.CreateSession(context.Background(), CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
-	got := e.waitRoundsDone(t, s.ID, 2) // 第一轮派生后台子会话, 第二轮由完成通知开启
+	got := e.waitRoundsDone(t, s.ID, 2) // 第一轮派生后台子会话，第二轮由完成通知开启
 
 	if !strings.HasPrefix(e.reply(got), "parent notified: ") || !strings.Contains(e.reply(got), "child result") {
 		t.Fatalf("完成通知应照常交给模型: %+v\n%s", got, e.historyText(t, s.ID))
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	// 触发的只有两次外部输入: 父会话的 "go" 和子会话的第一条输入 "do it" (SessionSpawn 的 prompt).
+	// 触发的只有两次外部输入：父会话的 "go" 和子会话的第一条输入 "do it"（SessionSpawn 的 prompt）。
 	if len(prompts) != 2 || prompts[0] != "go" || prompts[1] != "do it" {
 		t.Fatalf("UserPromptSubmit 只该为外部输入触发, 完成通知不触发: %q", prompts)
 	}
 }
 
-// 已到的结果随挂起批次落了库, 还没来得及过 PostToolUse 就重启 (崩溃): 重启后续跑时补过一次 PostToolUse, 结果交给模型 (至少一次).
+// 已到的结果随挂起批次落了库，还没来得及过 PostToolUse 就重启（崩溃）：重启后续跑时补过一次 PostToolUse，结果交给模型（至少一次）。
 func TestAnArrivedResultLeftInThePersistedBatchPassesPostToolUseAfterARestart(t *testing.T) {
 	db := openDB(t)
 	st, err := store.Open(context.Background(), db)
@@ -1570,7 +1570,7 @@ func TestAnArrivedResultLeftInThePersistedBatchPassesPostToolUseAfterARestart(t 
 	waitFor(t, "父会话挂在 SessionSpawn 上", func() bool { cur, _ := h1.Session(ctx, s.ID); return cur.Suspended() })
 	h1.Close(ctx)
 
-	// 把落库的批次改成"结果已到": 子会话那一份已经并进去了, 它本身也已经停了 (重启矫正不会再为它投一份).
+	// 把落库的批次改成"结果已到"：子会话那一份已经并进去了，它本身也已经停了（重启矫正不会再为它投一份）。
 	cur, err := st.Session(ctx, s.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -1610,7 +1610,7 @@ func TestAnArrivedResultLeftInThePersistedBatchPassesPostToolUseAfterARestart(t 
 	}
 }
 
-// 等到的结果和同步返回的一样要截断到工具输出的上限.
+// 等到的结果和同步返回的一样要截断到工具输出的上限。
 func TestAnArrivedResultIsClippedToTheToolOutputLimit(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(r string, req loop.Request, step int) (loop.Reply, error) {
@@ -1628,7 +1628,7 @@ func TestAnArrivedResultIsClippedToTheToolOutputLimit(t *testing.T) {
 	}
 }
 
-// 等到的结果经 hook 改写成带 NUL 的文本: 这一轮里模型看到原文, 落库时由 store 的写入口统一清洗 (历史里是 U+FFFD), 不在 loop 里各清各的.
+// 等到的结果经 hook 改写成带 NUL 的文本：这一轮里模型看到原文，落库时由 store 的写入口统一清洗（历史里是 U+FFFD），不在 loop 里各清各的。
 func TestAnArrivedResultWithNULIsCleanedWhereItIsStored(t *testing.T) {
 	db := openDB(t)
 	var seen atomic.Value
@@ -1655,8 +1655,8 @@ func TestAnArrivedResultWithNULIsCleanedWhereItIsStored(t *testing.T) {
 	}
 }
 
-// 超出预算的工具输出 (内置工具在预算之内自己截, 这里是外来的) 先截断到预算之内并加一句说明, 再追加 PostToolUse 的反馈:
-// 输出超限时反馈不会被截掉; hook 替换的内容照常截断.
+// 超出预算的工具输出（内置工具在预算之内自己截，这里是外来的）先截断到预算之内并加一句说明，再追加 PostToolUse 的反馈：
+// 输出超限时反馈不会被截掉；hook 替换的内容照常截断。
 func TestPostToolUseFeedbackIsAppendedAfterTheOutputIsClipped(t *testing.T) {
 	clipped := func(seen, char string) bool {
 		out, tail, _ := strings.Cut(seen, "\n\nFEEDBACK-TAIL")
@@ -1699,8 +1699,8 @@ func TestPostToolUseFeedbackIsAppendedAfterTheOutputIsClipped(t *testing.T) {
 	}
 }
 
-// Stop hook 阻止了结束, 之后写继续的那条消息失败: 这一轮按 API 错误结束, 触发 StopFailure, 事件表里是 StopFailure ——
-// 不能让事件还写成"自然结束"的 Stop (会话的结束原因是 api_error, 事件和它对不上).
+// Stop hook 阻止了结束，之后写继续的那条消息失败：这一轮按 API 错误结束，触发 StopFailure，事件表里是 StopFailure ——
+// 不能让事件还写成"自然结束"的 Stop（会话的结束原因是 api_error，事件和它对不上）。
 func TestAFailureWritingTheMessageAfterABlockedStopEndsWithStopFailure(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("a"), Config{}, nil, mkRole("chat"))
@@ -1714,8 +1714,8 @@ func TestAFailureWritingTheMessageAfterABlockedStopEndsWithStopFailure(t *testin
 		return hook.Output{}, nil
 	}})
 	ctx := context.Background()
-	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"}) // 先建会话, 输入随后发: 故障只数这一轮的消息
-	rule := faults.failAfter("INSERT INTO agent_messages", 2, 1)               // 用户输入, 助手的回复放过, 第三条 (Stop 阻止之后继续的提示) 写失败
+	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat"}) // 先建会话，输入随后发：故障只数这一轮的消息
+	rule := faults.failAfter("INSERT INTO agent_messages", 2, 1)               // 用户输入，助手的回复放过，第三条（Stop 阻止之后继续的提示）写失败
 	if err := e.h.Send(ctx, s.ID, SendParams{Text: "go"}); err != nil {
 		t.Fatal(err)
 	}
@@ -1763,7 +1763,7 @@ func TestHookTimeoutIncludesApplies(t *testing.T) {
 	}
 }
 
-// 处理器只能挂在 hook.Events 里的事件上: 生命周期事件 tool.completed 与未知事件声明处理器装配时报错.
+// 处理器只能挂在 hook.Events 里的事件上：生命周期事件 tool.completed 与未知事件声明处理器装配时报错。
 func TestHandlersOnlyAttachToHandledEvents(t *testing.T) {
 	handle := func(context.Context, hook.Input) (hook.Output, error) { return hook.Output{}, nil }
 	for _, ev := range []hook.Event{hook.Event(ToolCompleted), hook.Event("Nope")} {
@@ -1776,7 +1776,7 @@ func TestHandlersOnlyAttachToHandledEvents(t *testing.T) {
 	}
 }
 
-// denied 报告 PreToolUse 的输出是否拒绝.
+// denied 报告 PreToolUse 的输出是否拒绝。
 func denied(o hook.Output) bool {
 	return o.Specific != nil && o.Specific.PermissionDecision == hook.Deny
 }

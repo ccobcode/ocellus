@@ -15,7 +15,7 @@ import type { AgentInput } from "@/agent/lib/types";
 import type { T, TKey } from "@/i18n";
 import type { InputKind } from "./names";
 
-/** 输入渲染规格 (对应 meta.input); human 标记人工轮次 (供轮次导航与回退). */
+/** 输入渲染规格（对应 meta.input）；human 标记人工轮次（供轮次导航与回退）。 */
 export interface InputSpec {
     category: "user" | "developer";
     human: boolean;
@@ -50,7 +50,7 @@ export const externalSenders: Record<string, string> = { automator: "Automator" 
 
 export const externalSender = (sender: string | undefined): string => externalSenders[sender ?? ""] ?? sender ?? "";
 
-/** 格式化排队输入的来源标签与单行摘要 (人工输入 source 为 null). */
+/** 格式化排队输入的来源标签与单行摘要（人工输入 source 为 null）。 */
 export function queuedInput(t: T, q: AgentInput): { source: string | null; text: string } {
     const flat = (text: string) => plainMentions(text, refLabel).replace(/\s+/g, " ").trim();
     if (q.role === "system" || q.role === "developer")

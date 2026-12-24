@@ -10,7 +10,7 @@ import (
 	rt "github.com/ccobcode/ocellus/runtime"
 )
 
-// 侦察 Role 是表单 Role: 一项即批量登记的一项 (survey.RegisterItem), 以 target 标识; 工具只读.
+// 侦察 Role 是表单 Role：一项即批量登记的一项（survey.RegisterItem），以 target 标识；工具只读。
 func TestReconRoleHandsInRegisterItems(t *testing.T) {
 	r := &rt.Registrar{}
 	role := reconRole(r, New(Deps{}).hostRegisterTool().Schema)

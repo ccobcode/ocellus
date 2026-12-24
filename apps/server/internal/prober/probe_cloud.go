@@ -374,7 +374,7 @@ func inspectSingleS3Bucket(ctx context.Context, client *s3.Client, hc *http.Clie
 	}
 	aclCancel()
 
-	// 匿名只读复核 (max-keys=1).
+	// 匿名只读复核（max-keys=1）。
 	anonURL := buildAnonBucketURL(bucket, region, customEndpoint)
 	if anonURL != "" && exp.PublicBlock != "enforced" {
 		actx, acancel := context.WithTimeout(ctx, 6*time.Second)
@@ -398,7 +398,7 @@ func inspectSingleS3Bucket(ctx context.Context, client *s3.Client, hc *http.Clie
 		exp.Exposure = "public-read-list"
 	}
 
-	// 仅列举对象元数据 (零次 GetObject): 按规则前缀翻页至预算上限并记录 KeysTotal/SampledKeys.
+	// 仅列举对象元数据（零次 GetObject）：按规则前缀翻页至预算上限并记录 KeysTotal/SampledKeys。
 	if maxKeys <= 0 {
 		maxKeys = defaultMaxKeys
 	}

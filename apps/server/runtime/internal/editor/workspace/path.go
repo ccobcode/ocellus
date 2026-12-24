@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// ExpandHome 展开路径开头的 ~ 为当前用户主目录 (兼容 ~/ 与 ~\), 保留尾部分隔符.
+// ExpandHome 展开路径开头的 ~ 为当前用户主目录 (兼容 ~/ 与 ~\)，保留尾部分隔符。
 func ExpandHome(path string) string {
 	if path != "~" && !strings.HasPrefix(path, "~/") && !strings.HasPrefix(path, `~\`) {
 		return path
@@ -24,7 +24,7 @@ func ExpandHome(path string) string {
 	return out
 }
 
-// DirectoryError 封装工作空间目录校验失败原因, Key/Args 对应控制台词表 errors.<Key>.
+// DirectoryError 封装工作空间目录校验失败原因，Key/Args 对应控制台词表 errors.<Key>。
 type DirectoryError struct {
 	Key  string
 	Args map[string]any
@@ -48,7 +48,7 @@ func ErrDirNotDir(path string) error {
 func ErrDirUnreadable(path string, err error) error {
 	var pathErr *fs.PathError
 	if errors.As(err, &pathErr) {
-		err = pathErr.Err // 仅保留底层系统错误原因, 路径由 path 参数提供
+		err = pathErr.Err // 仅保留底层系统错误原因，路径由 path 参数提供
 	}
 	return &DirectoryError{Key: "directory.unreadable", Args: map[string]any{"path": path, "error": err.Error()}, Msg: "cannot open " + path + ": " + err.Error()}
 }
@@ -60,7 +60,7 @@ func ErrDirRuntime(path, runtime string) error {
 		Msg: path + " overlaps the runtime directory " + runtime}
 }
 
-// ErrInvalidDirectory 表示候选工作空间目录不合规 (空路径, 相对路径, 不存在, 无权限或与运行时目录重叠).
+// ErrInvalidDirectory 表示候选工作空间目录不合规（空路径，相对路径，不存在，无权限或与运行时目录重叠）。
 var ErrInvalidDirectory = errors.New("the directory cannot be used")
 
 var ErrWorkspaceBusy = errors.New("a session or a background shell is running in the workspace; change the directory after they stop")

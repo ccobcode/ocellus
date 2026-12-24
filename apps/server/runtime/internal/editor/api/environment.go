@@ -67,7 +67,7 @@ func (h *Handler) saveWorkspaceEnvironment(w http.ResponseWriter, r *http.Reques
 	h.getWorkspaceEnvironment(w, r)
 }
 
-// rebuildSandbox 销毁当前沙箱容器以便按最新设置重建, 保留工作空间文件.
+// rebuildSandbox 销毁当前沙箱容器以便按最新设置重建，保留工作空间文件。
 func (h *Handler) rebuildSandbox(w http.ResponseWriter, r *http.Request) {
 	id, good := h.workspaceID(w, r)
 	if !good {

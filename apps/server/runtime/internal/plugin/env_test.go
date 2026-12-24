@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/sqldb"
 )
 
-// secrets 是宿主环境里常见的密钥类变量 (部署配置与用户 shell 里的): 都不得进到边车.
+// secrets 是宿主环境里常见的密钥类变量（部署配置与用户 shell 里的）：都不得进到边车。
 var secrets = map[string]string{
 	"POSTGRES_PASSWORD":     "pg-secret",
 	"OCELLUS_AUTH_SECRET":   "auth-secret",
@@ -19,10 +19,10 @@ var secrets = map[string]string{
 	"OPENAI_API_KEY":        "sk-test",
 	"ANTHROPIC_API_KEY":     "sk-ant-test",
 	"AWS_SECRET_ACCESS_KEY": "aws-secret",
-	"OCELLUS_HOME":          "/host/runtime", // 宿主自己的配置, 不是给插件的
+	"OCELLUS_HOME":          "/host/runtime", // 宿主自己的配置，不是给插件的
 }
 
-// 真起一个边车: 它看到的 process.env 里没有宿主的密钥, 有宿主给它的 OCELLUS_PLUGIN_*; 声明了迁移的插件拿到迁好的 schema 的连接串.
+// 真起一个边车：它看到的 process.env 里没有宿主的密钥，有宿主给它的 OCELLUS_PLUGIN_*；声明了迁移的插件拿到迁好的 schema 的连接串。
 func TestASidecarProcessSeesNoHostSecrets(t *testing.T) {
 	dsn := storetest.URL(t)
 	for k, v := range secrets {

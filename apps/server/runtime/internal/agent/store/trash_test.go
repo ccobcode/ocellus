@@ -10,10 +10,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 回收站 (TrashIfIdle, Untrash): 移进回收站给整棵树记下同一个删除时间, 到期时间是它加上 TrashRetention; 子树里还有没停的会话不标 (ErrBusy),
-// 子会话不能单独移 (找不到顶层会话); 已经在回收站里的保持原来的时间. 回收站里的会话缺省不列, 也不算进总数与按工作空间的数; Deleted 只列它们
-// (新删的在前, DeletedBefore 只要那之前删的), WithDeleted 连同它们一起列. 回收站里的会话只读: 新输入被拒绝 (原因是 ReadOnlyTrashed),
-// 定时不到点. 恢复去掉整棵树的删除时间, 一切照旧.
+// 回收站（TrashIfIdle、Untrash）：移进回收站给整棵树记下同一个删除时间，到期时间是它加上 TrashRetention；子树里还有没停的会话不标（ErrBusy），
+// 子会话不能单独移（找不到顶层会话）；已经在回收站里的保持原来的时间。回收站里的会话缺省不列，也不算进总数与按工作空间的数；Deleted 只列它们
+// （新删的在前，DeletedBefore 只要那之前删的），WithDeleted 连同它们一起列。回收站里的会话只读：新输入被拒绝（原因是 ReadOnlyTrashed），
+// 定时不到点。恢复去掉整棵树的删除时间，一切照旧。
 func TestTrashAndRestoreATree(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	db := st.db
@@ -177,7 +177,7 @@ func TestTrashAndRestoreATree(t *testing.T) {
 	}
 }
 
-// 回收站里的会话不进工作空间动态: 每天的轮数, 最近结束的轮, 每个工作空间最近动过的会话都不算它们; 恢复之后照算.
+// 回收站里的会话不进工作空间动态：每天的轮数，最近结束的轮，每个工作空间最近动过的会话都不算它们；恢复之后照算。
 func TestTrashedSessionsLeaveTheActivity(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	db := st.db

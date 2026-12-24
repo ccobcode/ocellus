@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// @ 引用语法 @{种类:键} (支持 @{file:路径} 与插件条目 @{<插件>/<短名>:键}): 仅限当前工作空间, 输入正文保持原样, 内容在 RoundInput 内联.
+// @ 引用语法 @{种类:键}（支持 @{file:路径} 与插件条目 @{<插件>/<短名>:键}）：仅限当前工作空间，输入正文保持原样，内容在 RoundInput 内联。
 
 var (
 	fileMention  = regexp.MustCompile(`@\{file:([^{}\n]+)\}`)
@@ -22,14 +22,14 @@ const (
 	pluginLabelTimeout  = 3 * time.Second
 )
 
-// PluginMentions 为插件 @ 引用解析端口: PluginMention 返回显示名与内容 (字符串原样, 其余转 JSON);
-// PluginMentionKinds 按稳定顺序返回已登记种类 (供 plugin-mentions 上下文领域展示写法).
+// PluginMentions 为插件 @ 引用解析端口：PluginMention 返回显示名与内容（字符串原样、其余转 JSON）；
+// PluginMentionKinds 按稳定顺序返回已登记种类（供 plugin-mentions 上下文领域展示写法）。
 type PluginMentions interface {
 	PluginMention(ctx context.Context, workspaceID int64, kind, key string) (label string, content any, err error)
 	PluginMentionKinds() []PluginMentionKind
 }
 
-// PluginMentionKind 描述插件登记的引用种类 (Kind 形如 <插件>/<短名>).
+// PluginMentionKind 描述插件登记的引用种类（Kind 形如 <插件>/<短名>）。
 type PluginMentionKind struct{ Plugin, Kind, Label string }
 
 type entryRef struct{ kind, key string }
@@ -38,13 +38,13 @@ func (r entryRef) plugin() bool { return strings.Contains(r.kind, "/") }
 
 func (r entryRef) token() string { return "@{" + r.kind + ":" + r.key + "}" }
 
-// plainMentions 将引用转为纯文本 (@路径 / @键).
+// plainMentions 将引用转为纯文本（@路径 / @键）。
 func plainMentions(text string) string {
 	text = fileMention.ReplaceAllString(text, "@$1")
 	return entryMention.ReplaceAllString(text, "@$2")
 }
 
-// readableMentions 将引用转为标题用可读文本, 插件条目优先解析为 @显示名, 失败回退 @键.
+// readableMentions 将引用转为标题用可读文本，插件条目优先解析为 @显示名，失败回退 @键。
 func (h *Harness) readableMentions(workspaceID int64, text string) string {
 	if h.plugins != nil {
 		ctx, cancel := context.WithTimeout(background(), pluginLabelTimeout)

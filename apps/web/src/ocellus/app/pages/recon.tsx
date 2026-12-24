@@ -43,14 +43,14 @@ type FormStatus = NonNullable<Recon["form"]>["status"];
 type Kind = "domain" | "ip";
 type Filter = "new" | "all" | "exist";
 
-/** 单次批量登记上限 (与服务端接口一致). */
+/** 单次批量登记上限（与服务端接口一致）。 */
 const BATCH = 500;
 const GROUP_ROWS = 50;
 const FEED_ROWS = 8;
 
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
-/** 提取规范化主机键 (去除协议, 用户, 路径, 端口与末尾点并转小写). */
+/** 提取规范化主机键（去除协议，用户，路径，端口与末尾点并转小写）。 */
 function hostOf(target: string): string {
     let s = target
         .trim()
@@ -125,7 +125,7 @@ function ReconStartDialog({
             resetKey={open}
             onSubmit={async () => {
                 const out = await recon.start(note.trim());
-                // 已有运行中的侦察 (409) 时直接关闭对话框以展示该侦察
+                // 已有运行中的侦察（409）时直接关闭对话框以展示该侦察
                 if (!out.ok && out.code !== 409) return out.message;
                 setNote("");
                 return undefined;
@@ -179,7 +179,7 @@ function ReconStatus({ status, title, note }: { status?: FormStatus; title: stri
     );
 }
 
-/** 组织侦察区段: 依状态展示空闲, 收集中实时流或待审阅登记表, 提交后归档回到空闲. */
+/** 组织侦察区段：依状态展示空闲，收集中实时流或待审阅登记表，提交后归档回到空闲。 */
 export function ReconBand({
     organizationID,
     organizationName,
@@ -334,7 +334,7 @@ function ReconRunning({ items }: { items: HostRegisterItem[] }) {
     );
 }
 
-/** 侦察结果审阅表: 按域名/IP 分组排序, 已存在主机禁用勾选, 新主机默认全选并分批提交登记. */
+/** 侦察结果审阅表：按域名/IP 分组排序，已存在主机禁用勾选，新主机默认全选并分批提交登记。 */
 function ReconReview({
     organizationID,
     items,
@@ -657,7 +657,7 @@ function CandidateRow({
             />
         );
     }
-    // 默认全选, 仅通过行首勾选标记状态而不铺选底色
+    // 默认全选，仅通过行首勾选标记状态而不铺选底色
     return (
         <ListLineRow
             data-recon-row=""

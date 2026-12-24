@@ -1,4 +1,4 @@
-// Package web 执行 WebFetch 的 HTTP 抓取, 在工作空间对应侧 (宿主机或沙箱容器) 运行以沿用该侧网络与代理.
+// Package web 执行 WebFetch 的 HTTP 抓取，在工作空间对应侧（宿主机或沙箱容器）运行以沿用该侧网络与代理。
 package web
 
 import (
@@ -51,12 +51,12 @@ func checkURL(u *url.URL) error {
 	return nil
 }
 
-// Get 抓取 http/https 网址, 最多跟随 5 次跳转, 响应体上限 MaxBytes.
+// Get 抓取 http/https 网址，最多跟随 5 次跳转，响应体上限 MaxBytes。
 func Get(ctx context.Context, raw string) (*Page, error) {
 	return GetWithDial(ctx, raw, nil)
 }
 
-// GetWithDial 使用自定义 DialContext 抓取网址 (供宿主机模式经默认网桥出网), dial 为 nil 时走环境代理与直连.
+// GetWithDial 使用自定义 DialContext 抓取网址（供宿主机模式经默认网桥出网），dial 为 nil 时走环境代理与直连。
 func GetWithDial(ctx context.Context, raw string, dial func(ctx context.Context, network, addr string) (net.Conn, error)) (*Page, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {

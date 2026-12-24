@@ -2,7 +2,7 @@ package arch
 
 import "testing"
 
-// 日志只经 log/slog (结构化, 消息英文): 非测试代码不引标准库 log.
+// 日志只经 log/slog（结构化、消息英文）：非测试代码不引标准库 log。
 func TestCodeLogsThroughSlog(t *testing.T) {
 	mod := modulePath(t)
 	files := scan(t, mod)

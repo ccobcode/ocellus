@@ -13,8 +13,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 会话的工具调用记录: 一批调用的每个结果配上它的调用 (tool_use_id 是 Ocellus 的, 模型给的 id 在 provider_id), 结局来自调用记录;
-// 输出超过上限按字符截断并标 truncated; 按 cursor 翻页; 可连同子会话; 按 id 读一条; 会话不存在, 没有这次调用, cursor 不对都报错.
+// 会话的工具调用记录：一批调用的每个结果配上它的调用（tool_use_id 是 Ocellus 的，模型给的 id 在 provider_id），结局来自调用记录；
+// 输出超过上限按字符截断并标 truncated；按 cursor 翻页；可连同子会话；按 id 读一条；会话不存在，没有这次调用，cursor 不对都报错。
 func TestToolCallRecordsCarryTheOutcomeAndTruncateTheOutput(t *testing.T) {
 	db := openDB(t)
 	fails := tool.Def{Name: "Fails", Description: "fails", Call: func(context.Context, tool.Env, json.RawMessage) tool.Result {
@@ -70,7 +70,7 @@ func TestToolCallRecordsCarryTheOutcomeAndTruncateTheOutput(t *testing.T) {
 		t.Fatalf("从上一页最后一条的 cursor 接着读: %+v %v", rest, err)
 	}
 
-	// 子会话里的调用记子会话的 id, 连同子会话时按时间排在后面.
+	// 子会话里的调用记子会话的 id，连同子会话时按时间排在后面。
 	child := &session.Session{WorkspaceID: 3, Role: "worker", ParentSessionID: &s.ID, Depth: 1}
 	if err := e.st.CreateSession(ctx, child); err != nil {
 		t.Fatal(err)

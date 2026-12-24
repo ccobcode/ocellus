@@ -11,11 +11,11 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// mentionContext 解析用户输入中的 @ 文件与插件条目引用并内联内容 (见 mentions.go); 内联文件同时写入 loop.Seen 标记 (见 tool.Env.LastSeen).
+// mentionContext 解析用户输入中的 @ 文件与插件条目引用并内联内容（见 mentions.go）；内联文件同时写入 loop.Seen 标记（见 tool.Env.LastSeen）。
 type mentionContext struct {
 	plugins    PluginMentions
 	workspaces Workspaces
-	// budget 为单文件内联字符上限 (0 表示不限).
+	// budget 为单文件内联字符上限（0 表示不限）。
 	budget int
 }
 
@@ -28,7 +28,7 @@ func (c mentionContext) attach(_ context.Context, o *Occasion) Contribution {
 	return Contribution{Parts: c.parts(o.Session.WorkspaceID, o.Input.Text)}
 }
 
-// parts 组装置入输入正文前的引用片段: 文件按 readParts 包装并记 Seen, 插件条目包装为 <ocellus-mention>, 末段附指引与跳过列表.
+// parts 组装置入输入正文前的引用片段：文件按 readParts 包装并记 Seen，插件条目包装为 <ocellus-mention>，末段附指引与跳过列表。
 func (c mentionContext) parts(workspaceID int64, text string) []loop.Part {
 	var files []string
 	if c.workspaces != nil {
@@ -113,7 +113,7 @@ func (c mentionContext) parts(workspaceID int64, text string) []loop.Part {
 	return append(parts, reminderPart(b.String()))
 }
 
-// readFile 读取 @ 引用文件 (格式同 Read) 并返回 Seen 标记; 符号链接展开后必须位于工作空间默认工作目录内 (at.Prefix 为空).
+// readFile 读取 @ 引用文件（格式同 Read）并返回 Seen 标记；符号链接展开后必须位于工作空间默认工作目录内（at.Prefix 为空）。
 func (c mentionContext) readFile(root fsx.FS, p string) (string, *loop.Seen, error) {
 	at, err := root.Reach(p)
 	if err != nil {
@@ -129,7 +129,7 @@ func (c mentionContext) readFile(root fsx.FS, p string) (string, *loop.Seen, err
 	return content, &loop.Seen{Path: at.Path(), Sum: sum.Hex()}, nil
 }
 
-// entryBody 将插件条目编码为文本 (字符串原样, 其余转 JSON), 超出 maxEntryBytes 时截断并标注.
+// entryBody 将插件条目编码为文本（字符串原样、其余转 JSON），超出 maxEntryBytes 时截断并标注。
 func entryBody(v any) (string, error) {
 	body, ok := v.(string)
 	if !ok {

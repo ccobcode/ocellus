@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 派生链深度沿 source_resource_id 数到上限为止, 来源缺失或成环时就地停下.
+// 派生链深度沿 source_resource_id 数到上限为止，来源缺失或成环时就地停下。
 func TestDerivationDepthStopsAtTheLimit(t *testing.T) {
 	ref := func(id int64) *int64 { return &id }
 	resources := map[int64]ResourceMeta{1: {ID: 1}}

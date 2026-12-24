@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store/storetest"
 )
 
-// 同一条助手回复里并行派生 3 个子会话并等它们 (run_in_background=false), 库与连接池照生产 (sqldb.Open): 多个执行单元同时读写,
-// 写者在写锁上排队, 读者与写者并行. 子会话都要跑完, 父会话的这一轮正常结束; 跑 20 次, 一次都不能卡住.
+// 同一条助手回复里并行派生 3 个子会话并等它们（run_in_background=false），库与连接池照生产（sqldb.Open）：多个执行单元同时读写，
+// 写者在写锁上排队，读者与写者并行。子会话都要跑完，父会话的这一轮正常结束；跑 20 次，一次都不能卡住。
 func TestThreeParallelSpawnsAllFinishOnTheProductionPool(t *testing.T) {
 	db := storetest.OpenPool(t)
 	m := &scriptModel{handler: func(r string, req loop.Request, step int) (loop.Reply, error) {

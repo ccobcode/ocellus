@@ -9,7 +9,7 @@ const SELECT_EMPTY_VALUE = "__ocellus_select_empty__";
 
 const SelectValue = SelectPrimitive.Value;
 
-/** 下拉触发器共用样式 (FilterSearchSelect 复用). */
+/** 下拉触发器共用样式（FilterSearchSelect 复用）。 */
 const selectTrigger = cn(
     control,
     "flex h-8 min-h-8 w-full min-w-0 max-w-full items-center justify-between gap-2 pl-2.5 pr-2 focus-visible:border-ring text-left text-sm whitespace-nowrap data-[placeholder]:text-subtle-foreground [&>span:first-child]:min-w-0 [&>span:first-child]:truncate",

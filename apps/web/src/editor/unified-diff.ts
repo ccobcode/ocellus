@@ -5,7 +5,7 @@ const BODY: Record<string, string> = { "+": "bg-diff-add", "-": "bg-diff-del", "
 const HEAD = "text-code-dim";
 const HUNK = "text-syn-function";
 
-/** 将 unified diff 拆分为着色行: 按段头行数界定范围 (截断时末段延至结尾). */
+/** 将 unified diff 拆分为着色行：按段头行数界定范围（截断时末段延至结尾）。 */
 export function diffRows(diff: string, truncated: boolean): DiffRow[] {
     const lines = diff.replace(/\n$/, "").split("\n");
     const tail = truncated ? lines.findLastIndex((line) => HUNK_HEADER.test(line)) : -1;

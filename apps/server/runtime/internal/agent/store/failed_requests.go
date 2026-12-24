@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 )
 
-// FailedRequestKinds 返回会话内失败请求的 seq -> kind (turn | compaction) 映射.
+// FailedRequestKinds 返回会话内失败请求的 seq -> kind（turn | compaction）映射。
 func (s *Store) FailedRequestKinds(ctx context.Context, sessionID int64) (map[int]string, error) {
 	type row struct {
 		seq  int
@@ -33,7 +33,7 @@ func (s *Store) FailedRequestKinds(ctx context.Context, sessionID int64) (map[in
 
 const FailedRequestRetention = 30 * 24 * time.Hour
 
-// FailedRequest 记录一次失败的模型请求; 列表查询省略请求/响应头与正文, 详情读取时非法 UTF-8 字节替换为 U+FFFD.
+// FailedRequest 记录一次失败的模型请求；列表查询省略请求/响应头与正文，详情读取时非法 UTF-8 字节替换为 U+FFFD。
 type FailedRequest struct {
 	ID              int64             `json:"id"`
 	SessionID       int64             `json:"session_id"`
@@ -43,7 +43,7 @@ type FailedRequest struct {
 	Seq             int               `json:"seq"`
 	Kind            string            `json:"kind"`
 	Format          string            `json:"format"`
-	ProviderID      int64             `json:"provider_id"` // 失败请求所用供应商的 id, 0 表示未记录 (供应商之后可能已删除)
+	ProviderID      int64             `json:"provider_id"` // 失败请求所用供应商的 id，0 表示未记录（供应商之后可能已删除）
 	Model           string            `json:"model"`
 	URL             string            `json:"url"`
 	HTTPStatus      int               `json:"http_status"`
@@ -61,7 +61,7 @@ type FailedRequest struct {
 	CreatedAt       time.Time         `json:"created_at"`
 }
 
-// RecordFailedRequest 写入失败请求并清理超过 FailedRequestRetention 的过期记录; 请求/响应体以 rawBytes 写入 BYTEA 列.
+// RecordFailedRequest 写入失败请求并清理超过 FailedRequestRetention 的过期记录；请求/响应体以 rawBytes 写入 BYTEA 列。
 func (s *Store) RecordFailedRequest(ctx context.Context, f FailedRequest) error {
 	reqHeaders, err := json.Marshal(orEmpty(f.RequestHeaders))
 	if err != nil {
@@ -95,7 +95,7 @@ func orEmpty(m map[string]string) map[string]string {
 	return m
 }
 
-// FailedRequestQuery 定义失败请求查询条件 (默认 Limit 200, 上限 MaxListLimit).
+// FailedRequestQuery 定义失败请求查询条件（默认 Limit 200、上限 MaxListLimit）。
 type FailedRequestQuery struct {
 	From        time.Time
 	WorkspaceID int64
@@ -129,7 +129,7 @@ func (s *Store) CountFailedRequests(ctx context.Context, q FailedRequestQuery) (
 	return n, err
 }
 
-// FailedRequests 倒序分页列出失败请求摘要 (省略头与正文).
+// FailedRequests 倒序分页列出失败请求摘要（省略头与正文）。
 func (s *Store) FailedRequests(ctx context.Context, q FailedRequestQuery) ([]FailedRequest, error) {
 	where, args := q.where()
 	limit := q.Limit
@@ -151,7 +151,7 @@ FROM agent_failed_requests WHERE `+where+` ORDER BY id DESC LIMIT $`+strconv.Ito
 	})
 }
 
-// FailedRequest 按 id 读取完整失败请求 (含头与正文); 不存在返回 ErrNotFound.
+// FailedRequest 按 id 读取完整失败请求（含头与正文）；不存在返回 ErrNotFound。
 func (s *Store) FailedRequest(ctx context.Context, id int64) (*FailedRequest, error) {
 	var (
 		f                                 FailedRequest

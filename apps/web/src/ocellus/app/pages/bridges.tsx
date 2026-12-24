@@ -149,7 +149,7 @@ function HopResourceSelect({
     );
 }
 
-/** 跳板链跳数上限 (与服务端 bridge.MaxHops 一致). */
+/** 跳板链跳数上限（与服务端 bridge.MaxHops 一致）。 */
 const MAX_HOPS = 8;
 
 export function BridgesPage({
@@ -992,7 +992,7 @@ function BridgeTestDialog({ bridge, onClose }: { bridge: Bridge | null; onClose:
         }
     }, [bridge]);
 
-    // 测试结果展示在弹窗内, 保持打开以便更换目标重测
+    // 测试结果展示在弹窗内，保持打开以便更换目标重测
     const runTest = async () => {
         if (!bridge) return;
         setErrMsg(null);

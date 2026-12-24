@@ -12,12 +12,12 @@ export interface PageHeaderProps {
     actions?: React.ReactNode;
     leading?: React.ReactNode;
     children?: React.ReactNode;
-    /** true 回退历史 (兜底 "/"), 字符串指定兜底地址, 函数自定义处理. */
+    /** true 回退历史（兜底 "/"），字符串指定兜底地址，函数自定义处理。 */
     back?: boolean | string | (() => void);
     backLabel?: React.ReactNode;
-    /** 替代标题位置的标签组 (SectionTabs), 原 title 转为 sr-only. */
+    /** 替代标题位置的标签组（SectionTabs），原 title 转为 sr-only。 */
     sections?: React.ReactNode;
-    /** 根页面标题下方副说明 (窄屏隐藏). */
+    /** 根页面标题下方副说明（窄屏隐藏）。 */
     description?: React.ReactNode;
     className?: string;
 }
@@ -106,7 +106,7 @@ export function HeaderAction({
     );
 }
 
-/** 页头更多菜单 ("⋯"), 复用 RowAction 分组规则; 无有效项时隐藏. */
+/** 页头更多菜单（"⋯"），复用 RowAction 分组规则；无有效项时隐藏。 */
 export function HeaderMenu({ items }: { items: MaybeAction[] }) {
     const { t } = useDesign();
     const shown = items.filter((a): a is RowAction => !!a);
@@ -131,7 +131,7 @@ export function HeaderMenu({ items }: { items: MaybeAction[] }) {
     );
 }
 
-/** 页头; 窄屏吸顶并带底边, 紧邻 Bands 时隐藏底边避免双线. */
+/** 页头；窄屏吸顶并带底边，紧邻 Bands 时隐藏底边避免双线。 */
 export function PageHeader({
     title,
     actions,

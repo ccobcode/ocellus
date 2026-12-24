@@ -24,7 +24,7 @@ export interface NavBadge {
     value: number | string;
     tone: "live" | "warning" | "danger";
     hint: string;
-    /** 标记活跃 AI 任务, 将菜单图标替换为睁眼状态. */
+    /** 标记活跃 AI 任务，将菜单图标替换为睁眼状态。 */
     working?: boolean;
 }
 
@@ -35,13 +35,13 @@ export interface NavItem {
     url: string;
     icon: LucideIcon;
     description?: MessageKey;
-    /** 设置内全页布局分区 (跳过居中单栏容器). */
+    /** 设置内全页布局分区（跳过居中单栏容器）。 */
     page?: boolean;
     badge?: NavBadge;
-    /** 下钻替换整个左栏的入口 (行尾显示 ›). */
+    /** 下钻替换整个左栏的入口（行尾显示 ›）。 */
     drill?: boolean;
     match?: (pathname: string) => boolean;
-    /** 合并展示的子页面组 (页头渲染 SectionTabs, 命令面板独立列出). */
+    /** 合并展示的子页面组（页头渲染 SectionTabs，命令面板独立列出）。 */
     sections?: NavItem[];
 }
 

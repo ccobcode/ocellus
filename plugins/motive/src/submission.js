@@ -1,4 +1,4 @@
-// 执行提交: 写回工具与交卷在内部组装的幂等信封. 校验 -> 一笔事务里写节点, 关系与状态, 任一处失败整笔回滚; 认不出的引用去掉, 写进回执的 notes.
+// 执行提交：写回工具与交卷在内部组装的幂等信封。校验 -> 一笔事务里写节点，关系与状态，任一处失败整笔回滚；认不出的引用去掉，写进回执的 notes。
 import { createHash } from "node:crypto";
 import { LOG_KINDS, STANCE_STATE, STANCES, canonical, claimKey, clipText, isValid, now } from "./model.js";
 import { ID } from "./codes.js";
@@ -6,12 +6,12 @@ import { filterSerial } from "./serial.js";
 import { executes, slotOf } from "./templates.js";
 
 const DOMAIN_ARRAYS = ["logs", "library", "library_updates", "goal_reviews"];
-/** 含 quote_log 索引的提交项 (指向本次提交 logs 数组的对应下标). */
+/** 含 quote_log 索引的提交项（指向本次提交 logs 数组的对应下标）。 */
 const QUOTING = ["library", "library_updates"];
 const text = (value) => String(value ?? "").trim();
 const unique = (values) => [...new Set(values)];
 
-/** 计算提交内容哈希 (纳入 dispatchID 与执行轮次 run). */
+/** 计算提交内容哈希（纳入 dispatchID 与执行轮次 run）。 */
 export function executionSubmissionHash(identity, submission) {
     const { submission_id: _id, ...hashable } = submission;
     const scope = { dispatchID: identity.dispatchID, ...(identity.run >= 1 ? { run: identity.run } : {}) };
@@ -52,7 +52,7 @@ function persistedID(value, label) {
     return text(value);
 }
 
-/** 字段, 类型与状态的机械校验; 返回规范化后的副本 (数组补齐, 状态小写). */
+/** 字段，类型与状态的机械校验；返回规范化后的副本（数组补齐，状态小写）。 */
 export function validateExecutionSubmission(input) {
     const source = requireObject(input, "Execution submission");
     rejectUnknownFields(source, submissionSchema, "Execution submission");
@@ -163,7 +163,7 @@ async function mergePayload(store, submissionID, fields) {
     );
 }
 
-/** 同一事务归并提交, 引用与状态; 相同内容重试返回原回执. */
+/** 同一事务归并提交，引用与状态；相同内容重试返回原回执。 */
 export async function reduceExecutionSubmission(store, identity, input, { notes: given = [], usage = null } = {}) {
     const submission = validateExecutionSubmission(input);
     const { dispatchID, sessionID = 0, submissionID } = identity;
@@ -216,7 +216,7 @@ export async function reduceExecutionSubmission(store, identity, input, { notes:
             dispatch_id: dispatch ? dispatchID : null,
             status: supplement || direct ? "running" : submission.status,
             summary: text(submission.summary),
-            // 只落读取方用到的键 (files; notes, returned 与 receipt 在后面并入); 正文已写入各自的日志与知识库, 幂等校验只用 payload_hash.
+            // 只落读取方用到的键（files；notes、returned 与 receipt 在后面并入）；正文已写入各自的日志与知识库，幂等校验只用 payload_hash。
             payload: {
                 files: submission.files ?? [],
                 ...(supplement ? { supplement: true } : {}),

@@ -10,10 +10,10 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// messageRound 推导写入消息时的归属轮号: running/suspended 取 round, queued 取 round+1, 其余为 0.
+// messageRound 推导写入消息时的归属轮号：running/suspended 取 round，queued 取 round+1，其余为 0。
 const messageRound = `(SELECT CASE phase WHEN 'running' THEN round WHEN 'suspended' THEN round WHEN 'queued' THEN round + 1 ELSE 0 END FROM agent_sessions WHERE id=$1)`
 
-// AppendMessage 追加消息并回填 created_at 与 round, 提交后经 Commit.Messages 广播; seq 由单会话唯一写入方分配.
+// AppendMessage 追加消息并回填 created_at 与 round，提交后经 Commit.Messages 广播；seq 由单会话唯一写入方分配。
 func (s *Store) AppendMessage(ctx context.Context, m *session.Message) error {
 	meta := nullJSON(m.Meta)
 	if err := s.q.QueryRowContext(ctx, `
@@ -25,7 +25,7 @@ INSERT INTO agent_messages (session_id, seq, role, kind, parts, meta, round) VAL
 	return nil
 }
 
-// each 展开 JSON 数组列 col 为 (value, key) 行集 (key 从 1 计数); 非数组返回空集.
+// each 展开 JSON 数组列 col 为（value、key）行集（key 从 1 计数）；非数组返回空集。
 func each(col, alias string) string {
 	return "json_array_elements(CASE WHEN json_typeof(" + col + ") = 'array' THEN " + col + " ELSE '[]' END) WITH ORDINALITY AS " + alias + "(value, key)"
 }
@@ -53,18 +53,18 @@ func (s *Store) Messages(ctx context.Context, sessionID int64, after, limit int)
 WHERE session_id=$1 AND seq>$2 ORDER BY seq LIMIT $3`, sessionID, after, limit)
 }
 
-// MessagePage 按实际行数 offset/limit 翻页 (不受 seq 跳号影响).
+// MessagePage 按实际行数 offset/limit 翻页（不受 seq 跳号影响）。
 func (s *Store) MessagePage(ctx context.Context, sessionID int64, offset, limit int) ([]session.Message, error) {
 	return s.scanMessages(ctx, `SELECT `+messageCols+` FROM agent_messages
 WHERE session_id=$1 ORDER BY seq LIMIT $2 OFFSET $3`, sessionID, limit, offset)
 }
 
-// MessagesForRun 读取模型上下文历史: 从最近一条压缩摘要起, 并保留其前的 system/developer 指令 (同 loop.sinceCompaction).
+// MessagesForRun 读取模型上下文历史：从最近一条压缩摘要起，并保留其前的 system/developer 指令（同 loop.sinceCompaction）。
 func (s *Store) MessagesForRun(ctx context.Context, sessionID int64) ([]session.Message, error) {
 	return s.RunMessagesBefore(ctx, sessionID, math.MaxInt32)
 }
 
-// RunMessagesBefore 返回先于 seq 的模型上下文历史 (截断规则同 MessagesForRun, 指令段命中部分索引 agent_messages_instruction_idx).
+// RunMessagesBefore 返回先于 seq 的模型上下文历史（截断规则同 MessagesForRun，指令段命中部分索引 agent_messages_instruction_idx）。
 func (s *Store) RunMessagesBefore(ctx context.Context, sessionID int64, seq int) ([]session.Message, error) {
 	return s.scanMessages(ctx, `
 WITH c AS (SELECT COALESCE((SELECT m.seq FROM agent_messages m WHERE m.session_id=$1 AND m.seq < $2 AND `+compaction+`
@@ -75,7 +75,7 @@ SELECT `+messageCols+` FROM agent_messages WHERE session_id=$1 AND seq < (SELECT
 ORDER BY seq`, sessionID, seq)
 }
 
-// CallMessages 倒序返回助手消息与压缩摘要.
+// CallMessages 倒序返回助手消息与压缩摘要。
 func (s *Store) CallMessages(ctx context.Context, sessionID int64) ([]session.Message, error) {
 	return s.scanMessages(ctx, `
 SELECT `+messageCols+` FROM agent_messages m
@@ -90,7 +90,7 @@ type ToolOutcome struct {
 	Display json.RawMessage
 }
 
-// ToolOutcomes 按调用顺序返回指定工具中已配对 tool_result 的调用记录.
+// ToolOutcomes 按调用顺序返回指定工具中已配对 tool_result 的调用记录。
 func (s *Store) ToolOutcomes(ctx context.Context, sessionID int64, tools []string) ([]ToolOutcome, error) {
 	c, r := part("c"), part("r")
 	rows, err := s.q.QueryContext(ctx, `
@@ -118,7 +118,7 @@ type ToolAttachment struct {
 	Seq   int
 }
 
-// ToolAttachments 倒序返回附着在指定工具调用结果上的文本片段 (含压缩前历史).
+// ToolAttachments 倒序返回附着在指定工具调用结果上的文本片段（含压缩前历史）。
 func (s *Store) ToolAttachments(ctx context.Context, sessionID int64, tool string) ([]ToolAttachment, error) {
 	a, c := part("a"), part("c")
 	rows, err := s.q.QueryContext(ctx, `
@@ -139,7 +139,7 @@ func scanToolAttachment(r Scanner) (ToolAttachment, error) {
 	return a, err
 }
 
-// InvokedSkills 倒序返回通过 /name 调用的 Skill 记录 (origin.source='skills'), Input 规范化为 {"skill": name}.
+// InvokedSkills 倒序返回通过 /name 调用的 Skill 记录（origin.source='skills'），Input 规范化为 {"skill": name}。
 func (s *Store) InvokedSkills(ctx context.Context, sessionID int64) ([]ToolAttachment, error) {
 	p := part("p")
 	rows, err := s.q.QueryContext(ctx, `
@@ -158,7 +158,7 @@ ORDER BY m.seq DESC, p.key`, sessionID)
 	})
 }
 
-// SessionBrief 汇总会话概要: 首个进行中步骤 (无则为 0), 最近非空助手回复片段及最后一次工具调用名.
+// SessionBrief 汇总会话概要：首个进行中步骤（无则为 0），最近非空助手回复片段及最后一次工具调用名。
 type SessionBrief struct {
 	StepID    int
 	StepLabel string
@@ -196,7 +196,7 @@ FROM unnest($1::bigint[]) AS s(value)`, ids)
 	return out, rows.Err()
 }
 
-// MessagesBefore 按 seq 升序返回 seq < before 的最近 limit 条消息 (before < 0 不设上界).
+// MessagesBefore 按 seq 升序返回 seq < before 的最近 limit 条消息（before < 0 不设上界）。
 func (s *Store) MessagesBefore(ctx context.Context, sessionID int64, before, limit int) ([]session.Message, error) {
 	if limit <= 0 || limit > 1000 {
 		limit = 200
@@ -209,7 +209,7 @@ func (s *Store) MessagesBefore(ctx context.Context, sessionID int64, before, lim
 
 const roundsScan = 1000
 
-// MessagesRounds 按整轮边界倒序截取 seq < before 的最近一页 (至多 rounds 轮且不超过 bytes JSON 字节, 升序返回; 单轮超限时按末尾字节截断并至少保留一条, round=0 归入前轮).
+// MessagesRounds 按整轮边界倒序截取 seq < before 的最近一页（至多 rounds 轮且不超过 bytes JSON 字节，升序返回；单轮超限时按末尾字节截断并至少保留一条，round=0 归入前轮）。
 func (s *Store) MessagesRounds(ctx context.Context, sessionID int64, before, rounds, bytes int) ([]session.Message, error) {
 	return s.scanMessages(ctx, `WITH m AS (
   SELECT seq, round, octet_length(parts::text) + coalesce(octet_length(meta::text), 0) AS size FROM agent_messages
@@ -232,7 +232,7 @@ WHERE session_id=$1 AND ($2 < 0 OR seq < $2) AND seq >= (SELECT seq FROM cut)
 ORDER BY seq`, sessionID, before, rounds, bytes, roundsScan)
 }
 
-// MessagesRoundsAfter 按整轮边界顺序截取 seq > after 的最早一页 (截断与 round=0 归属规则同 MessagesRounds, after < 0 从头读取).
+// MessagesRoundsAfter 按整轮边界顺序截取 seq > after 的最早一页（截断与 round=0 归属规则同 MessagesRounds，after < 0 从头读取）。
 func (s *Store) MessagesRoundsAfter(ctx context.Context, sessionID int64, after, rounds, bytes int) ([]session.Message, error) {
 	return s.scanMessages(ctx, `WITH m AS (
   SELECT seq, round, octet_length(parts::text) + coalesce(octet_length(meta::text), 0) AS size FROM agent_messages
@@ -287,7 +287,7 @@ WHERE session_id=$1 ORDER BY seq DESC LIMIT 1`, sessionID)
 	return &msgs[0], nil
 }
 
-// LastAssistantWithText 返回第 round 轮最后一条含非空白文本的 assistant 消息, 不存在时返回 nil.
+// LastAssistantWithText 返回第 round 轮最后一条含非空白文本的 assistant 消息，不存在时返回 nil。
 func (s *Store) LastAssistantWithText(ctx context.Context, sessionID int64, round int) (*session.Message, error) {
 	msgs, err := s.scanMessages(ctx, `SELECT `+messageCols+` FROM agent_messages m
 WHERE m.session_id=$1 AND m.round=$2 AND m.role='assistant' AND `+withText+`
@@ -298,7 +298,7 @@ ORDER BY m.seq DESC LIMIT 1`, sessionID, round)
 	return &msgs[0], nil
 }
 
-// ParentAsked 报告子会话第 round 轮是否收到父会话后续消息 (排除首轮初始派生委派及被拦截输入).
+// ParentAsked 报告子会话第 round 轮是否收到父会话后续消息（排除首轮初始派生委派及被拦截输入）。
 func (s *Store) ParentAsked(ctx context.Context, sessionID int64, round int) (bool, error) {
 	var ok bool
 	err := s.q.QueryRowContext(ctx, `
@@ -308,7 +308,7 @@ SELECT EXISTS (SELECT 1 FROM agent_messages m WHERE m.session_id=$1 AND m.round=
 	return ok, err
 }
 
-// HookContinued 报告会话第 round 轮是否存在来自 source 且 origin.state.event 命中 events 的续跑片段.
+// HookContinued 报告会话第 round 轮是否存在来自 source 且 origin.state.event 命中 events 的续跑片段。
 func (s *Store) HookContinued(ctx context.Context, sessionID int64, round int, source string, events []string) (bool, error) {
 	var ok bool
 	p := part("p")
@@ -331,7 +331,7 @@ WHERE session_id=$1 AND seq=$2`, sessionID, seq)
 	return &msgs[0], nil
 }
 
-// ToolResultExists 检查第 round 轮是否已写入指定 tool_use_id 的工具结果 (用于写入重试幂等; 仅限当前轮以避免跨轮同名 id 误判).
+// ToolResultExists 检查第 round 轮是否已写入指定 tool_use_id 的工具结果（用于写入重试幂等；仅限当前轮以避免跨轮同名 id 误判）。
 func (s *Store) ToolResultExists(ctx context.Context, sessionID int64, toolUseID string, round int) (bool, error) {
 	p := part("p")
 	var ok bool
@@ -341,7 +341,7 @@ WHERE m.session_id=$1 AND m.round=$3 AND m.role='user' AND `+p+`->>'type'='tool_
 	return ok, err
 }
 
-// LastSeen 返回会话全历史中最近一次记录的 path 内容摘要 (见 loop.Part.Seen), 未记录时 ok 为 false.
+// LastSeen 返回会话全历史中最近一次记录的 path 内容摘要（见 loop.Part.Seen），未记录时 ok 为 false。
 func (s *Store) LastSeen(ctx context.Context, sessionID int64, path string) (sum string, ok bool, err error) {
 	e := part("e")
 	// strpos 预过滤以跳过不含 seen 的消息
@@ -355,7 +355,7 @@ ORDER BY m.seq DESC, e.key DESC LIMIT 1`, sessionID, path).Scan(&sum)
 	return sum, err == nil, err
 }
 
-// AppendParts 原地向指定消息追加 JSON 片段并重新广播, 用于在同条工具结果消息中补齐中断的工具结果.
+// AppendParts 原地向指定消息追加 JSON 片段并重新广播，用于在同条工具结果消息中补齐中断的工具结果。
 func (s *Store) AppendParts(ctx context.Context, sessionID int64, seq int, parts json.RawMessage) (*session.Message, error) {
 	// 原文拼接 JSON 数组以保持已有片段字节不变
 	msgs, err := s.scanMessages(ctx, `UPDATE agent_messages SET parts = (
@@ -399,7 +399,7 @@ func (s *Store) LastHumanInput(ctx context.Context, sessionID int64) (int, error
 	return *seq, nil
 }
 
-// MessageTurns 返回人工输入消息的摘要索引 (取前 512 字符; /name 调用 Skill 时还原为 "/name args").
+// MessageTurns 返回人工输入消息的摘要索引（取前 512 字符；/name 调用 Skill 时还原为 "/name args"）。
 func (s *Store) MessageTurns(ctx context.Context, sessionID int64) ([]MessageTurn, error) {
 	p := part("p")
 	rows, err := s.q.QueryContext(ctx, `SELECT m.seq, substr(COALESCE(

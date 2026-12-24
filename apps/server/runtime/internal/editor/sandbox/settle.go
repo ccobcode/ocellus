@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// settle 对持续输出做防抖合并, 静默 Quiet 后触发 fn.
+// settle 对持续输出做防抖合并，静默 Quiet 后触发 fn。
 type settle struct {
 	mu    sync.Mutex
 	timer *time.Timer

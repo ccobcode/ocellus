@@ -13,11 +13,11 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// consoleSources 是控制台的来源与输入种类的固定清单: 控制台的两张登记表写成 satisfies Record<Source, …> 与 Record<InputKind, …>,
-// 后端加了领域或输入种类而控制台没登记, 类型检查就不过.
+// consoleSources 是控制台的来源与输入种类的固定清单：控制台的两张登记表写成 satisfies Record<Source, …> 与 Record<InputKind, …>，
+// 后端加了领域或输入种类而控制台没登记，类型检查就不过。
 const consoleSources = "../../../../web/src/agent/feed/registries/names.ts"
 
-// 后端的领域名 (片段的来源) 与输入种类同控制台的固定清单一致. OCELLUS_UPDATE_SOURCES=1 时按后端重写那个文件.
+// 后端的领域名（片段的来源）与输入种类同控制台的固定清单一致。OCELLUS_UPDATE_SOURCES=1 时按后端重写那个文件。
 func TestConsoleSourcesMatchTheBackend(t *testing.T) {
 	h := harness.New(harness.Deps{Snapshots: (&agentScope{}).snapshots()})
 	sources, kinds := h.Sources(), session.InputKinds

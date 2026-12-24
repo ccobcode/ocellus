@@ -23,7 +23,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// svcTopo 是 Service 测试的只读拓扑: fakeTopo 加排除规则与读不出口令的资源.
+// svcTopo 是 Service 测试的只读拓扑：fakeTopo 加排除规则与读不出口令的资源。
 type svcTopo struct {
 	*fakeTopo
 	mu       sync.Mutex
@@ -56,7 +56,7 @@ type fakeResources struct {
 	outcomes  []ProbeOutcome
 	created   []Attribution
 	extracted []ExtractedInput
-	// outcomeErr 与 createErr 是下一次结论与次生资源写入的错误 (用过即清).
+	// outcomeErr 与 createErr 是下一次结论与次生资源写入的错误（用过即清）。
 	outcomeErr, createErr error
 }
 
@@ -113,14 +113,14 @@ func (f *fakeResources) Upsert(_ context.Context, by Attribution, _ int64, in Ex
 type fakeAssets struct {
 	mu        sync.Mutex
 	skipLAN   string
-	planes    map[string]int64 // 私网键 -> 编号 (没有时回答 1)
+	planes    map[string]int64 // 私网键 -> 编号（没有时回答 1）
 	hostNets  []int64
 	admitted  []AdmitInput
 	refuse    map[string]string // 观测地址 -> 闸门略过的原因
 	observed  []observeCall
 	skipMerge string
-	merges    [][3]int64 // 组织, 源, 目的
-	// onAdmit 在每次入组织时调用 (测试在回填中途取消探针).
+	merges    [][3]int64 // 组织，源，目的
+	// onAdmit 在每次入组织时调用（测试在回填中途取消探针）。
 	onAdmit func()
 }
 
@@ -233,7 +233,7 @@ func newProbeHarness(t *testing.T) *probeHarness {
 	return h
 }
 
-// resource 建一条库里的资源并登记到拓扑.
+// resource 建一条库里的资源并登记到拓扑。
 func (h *probeHarness) resource(t *testing.T, meta ResourceMeta) ResourceMeta {
 	t.Helper()
 	buf := make([]byte, 16)
@@ -250,7 +250,7 @@ func (h *probeHarness) resource(t *testing.T, meta ResourceMeta) ResourceMeta {
 	return meta
 }
 
-// node 建一个库里的在线公网节点并登记到拓扑.
+// node 建一个库里的在线公网节点并登记到拓扑。
 func (h *probeHarness) node(t *testing.T) OnlineNode {
 	t.Helper()
 	buf := make([]byte, 32)
@@ -265,7 +265,7 @@ func (h *probeHarness) node(t *testing.T) OnlineNode {
 	return n
 }
 
-// nodeBridge 建一条库里的组织网桥 (首跳节点 n) 并交给选路的替身.
+// nodeBridge 建一条库里的组织网桥（首跳节点 n）并交给选路的替身。
 func (h *probeHarness) nodeBridge(t *testing.T, n OnlineNode, isDefault bool) testBridge {
 	t.Helper()
 	var id int64
@@ -314,14 +314,14 @@ func (h *probeHarness) last(t *testing.T, id int64) journal.Entry {
 
 var session = journal.Session(42, 7, "task:9:1")
 
-// insertRunning 直接写一条节点执行中的探针 (不经领取, 免得领到并行测试排队的探针).
+// insertRunning 直接写一条节点执行中的探针（不经领取，免得领到并行测试排队的探针）。
 func (h *probeHarness) insertRunning(t *testing.T, resource ResourceMeta, attempts int, bridgeID *int64, gen int64) Probe {
 	t.Helper()
 	public := int64(1)
 	return h.insertRunningTo(t, resource, attempts, bridgeID, gen, &public)
 }
 
-// exec 是执行中探针的执行节点 (懒建一个); 只有节点执行探针.
+// exec 是执行中探针的执行节点（懒建一个）；只有节点执行探针。
 func (h *probeHarness) exec(t *testing.T) int64 {
 	if h.execID == 0 {
 		h.execID = h.node(t).ID
@@ -329,7 +329,7 @@ func (h *probeHarness) exec(t *testing.T) int64 {
 	return h.execID
 }
 
-// insertRunningTo 是节点执行中的探针, 计划的目标平面是 target (nil 为没定位到).
+// insertRunningTo 是节点执行中的探针，计划的目标平面是 target（nil 为没定位到）。
 func (h *probeHarness) insertRunningTo(t *testing.T, resource ResourceMeta, attempts int, bridgeID *int64, gen int64, target *int64) Probe {
 	t.Helper()
 	exec := h.exec(t)
@@ -376,7 +376,7 @@ func TestServiceTriggerIsAtomicWithItsMaterialization(t *testing.T) {
 		t.Fatalf("a refused trigger must leave no binding, got %d (%v)", routeCount, err)
 	}
 
-	// 网桥领域现算的路线: 经站在主机局部平面上的 SSH 登录进去.
+	// 网桥领域现算的路线：经站在主机局部平面上的 SSH 登录进去。
 	computed := json.RawMessage(fmt.Sprintf(`[{"kind":"node","node_id":%d},{"kind":"resource","resource_id":%d}]`, n.ID, sshInner))
 	h.routes.scripted[target.ID] = RoutePlan{Reachable: true, Mode: "computed", TargetHostID: bastion, TargetNetworkID: 70,
 		TargetNetwork: fmt.Sprintf("local:host:%d", bastion), EntryNodeID: &n.ID, Route: computed, Raw: computed}
@@ -423,7 +423,7 @@ func TestServiceClaimRevalidatesTheRoute(t *testing.T) {
 		t.Fatalf("the public probe must go through the default node bridge, got %+v", p)
 	}
 
-	// 网桥代次变了 (改了跳板): 领取时重算, 新入口仍是这个节点, 换上新路线照常下发, 不计这次之外的尝试.
+	// 网桥代次变了（改了跳板）：领取时重算，新入口仍是这个节点，换上新路线照常下发，不计这次之外的尝试。
 	h.setBridge(br.ID, func(b *testBridge) { b.Generation = 2 })
 	tasks, err := h.svc.Claim(ctx, n.ID, 5)
 	if err != nil || len(tasks) != 1 || tasks[0].ID != p.ID {
@@ -437,7 +437,7 @@ func TestServiceClaimRevalidatesTheRoute(t *testing.T) {
 		t.Fatalf("claim must record claimed then rerouted, got %v", ops)
 	}
 
-	// 装配失败 (读不出密钥): 计这次尝试, 退回队列.
+	// 装配失败（读不出密钥）：计这次尝试，退回队列。
 	broken := h.resource(t, ResourceMeta{Kind: "anthropic", Address: "https://api.example.com"})
 	h.topo.noSecret[broken.ID] = true
 	nodeProbe, _, err := h.svc.Trigger(ctx, session, TriggerInput{ResourceID: broken.ID})
@@ -455,7 +455,7 @@ func TestServiceClaimRevalidatesTheRoute(t *testing.T) {
 		t.Fatalf("the node's assembly failure entry = %+v", e)
 	}
 
-	// 目标在入队之后被排除: 领取时失败.
+	// 目标在入队之后被排除：领取时失败。
 	excl := h.resource(t, ResourceMeta{Kind: "anthropic", Address: "https://blocked.example.com"})
 	ep, _, err := h.svc.Trigger(ctx, session, TriggerInput{ResourceID: excl.ID})
 	if err != nil {
@@ -540,8 +540,8 @@ func TestServiceCompleteWritesAsTheProbeAndFinishesAsTheOriginator(t *testing.T)
 	}
 }
 
-// TestServiceCompleteObservationsAndMergesGoThroughTheAssetsRule: 观测带着被探测主机作来源交给资产 (以 derived 入组织), 闸门略过的
-// 观测记进 skipped 且不计数; 孤立 lan 并进 VPC 由资产按探针的组织判定, 被拒时记进 skipped_networks, 不算回填失败.
+// TestServiceCompleteObservationsAndMergesGoThroughTheAssetsRule：观测带着被探测主机作来源交给资产（以 derived 入组织），闸门略过的
+// 观测记进 skipped 且不计数；孤立 lan 并进 VPC 由资产按探针的组织判定，被拒时记进 skipped_networks，不算回填失败。
 func TestServiceCompleteObservationsAndMergesGoThroughTheAssetsRule(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -597,10 +597,10 @@ func TestServiceCompleteAnchorsHostScopedExtractsReadInsideTheTarget(t *testing.
 	ssh := h.resource(t, ResourceMeta{Kind: "ssh", Address: "203.0.113.7:22", HostID: &hostH})
 	unanchoredSSH := h.resource(t, ResourceMeta{Kind: "ssh", Address: "127.0.0.1:2222", SourceResourceID: &ssh.ID})
 	cloud := h.resource(t, ResourceMeta{Kind: "alibaba-cloud", SourceResourceID: &ssh.ID})
-	// 一个非 ssh 的被探测资源, 同样绑在 hostH 上: 它读到的本机地址一样锚到 hostH (锚定看在哪读到, 与父资源种类无关).
+	// 一个非 ssh 的被探测资源，同样绑在 hostH 上：它读到的本机地址一样锚到 hostH（锚定看在哪读到，与父资源种类无关）。
 	dbParent := h.resource(t, ResourceMeta{Kind: "mysql", Address: "203.0.113.7:3306", HostID: &hostH})
 
-	// 产出方报告在探测目标的环境里读到 (source_path 非空, 如读目标上的文件); 据此锚定, 不看父资源种类.
+	// 产出方报告在探测目标的环境里读到（source_path 非空，如读目标上的文件）；据此锚定，不看父资源种类。
 	res := nodeapi.ProbeResult{Valid: true, Resources: []rule.ExtractedResource{
 		{Kind: "mysql", Address: "127.0.0.1:3306", Username: "root", Password: "x", SourcePath: "/app/.env", SourceMethod: rule.SourceMethodConfigFile},
 		{Kind: "postgresql", Address: "10.20.0.9:5432", Username: "app", Password: "y", SourcePath: "/app/.env", SourceMethod: rule.SourceMethodConfigFile},
@@ -649,7 +649,7 @@ func TestServiceCompleteAnchorsHostScopedExtractsReadInsideTheTarget(t *testing.
 		t.Fatalf("a private address from a cloud probe keeps the probed resource as source and leaves network nil, got %+v", priv)
 	}
 
-	// 没在任何环境里读到的本机地址 (source_path 为空, 如将来读桶对象内容) 即便有锚定主机也不锚定.
+	// 没在任何环境里读到的本机地址（source_path 为空，如将来读桶对象内容）即便有锚定主机也不锚定。
 	external := nodeapi.ProbeResult{Valid: true, Resources: []rule.ExtractedResource{
 		{Kind: "mysql", Address: "127.0.0.1:3306", Username: "root", Password: "x"},
 	}}
@@ -664,7 +664,7 @@ func TestServiceCompleteAnchorsHostScopedExtractsReadInsideTheTarget(t *testing.
 		t.Fatalf("a loopback not read inside any environment stays unanchored with no network even with an anchor host, got %+v", h.resources.extracted)
 	}
 
-	// 没在目标环境里读到的私网地址同样不猜平面也不准入主机; 公网地址本身就在公网.
+	// 没在目标环境里读到的私网地址同样不猜平面也不准入主机；公网地址本身就在公网。
 	outside := nodeapi.ProbeResult{Valid: true, Resources: []rule.ExtractedResource{
 		{Kind: "postgresql", Address: "10.20.0.9:5432", Username: "app", Password: "y"},
 		{Kind: "mysql", Address: "198.51.100.30:3306", Username: "root", Password: "z"},
@@ -700,7 +700,7 @@ func TestServiceCompleteSkipsBackfillWhenOutcomeStale(t *testing.T) {
 	h.topo.hosts[hostH] = HostNode{ID: hostH, NetworkID: 1, NetworkKey: "public", Key: "203.0.113.8", IP: "203.0.113.8"}
 	ssh := h.resource(t, ResourceMeta{Kind: "ssh", Address: "203.0.113.8:22", HostID: &hostH})
 	p := h.insertRunning(t, ssh, 1, nil, 0)
-	// 领取后待测资源已变: 指纹不匹配, RecordProbeOutcome 返回 applied=false.
+	// 领取后待测资源已变：指纹不匹配，RecordProbeOutcome 返回 applied=false。
 	h.resources.mu.Lock()
 	h.resources.fp[ssh.ID] = "changed-fingerprint"
 	h.resources.mu.Unlock()
@@ -725,7 +725,7 @@ func TestServiceCompleteSkipsBackfillWhenOutcomeStale(t *testing.T) {
 	}
 }
 
-// TestServiceCompleteStaleOutcomeAdmitsNoAnchorHost: 没有锚定主机的待测资源在领取之后被改了地址, 作废的结论不为旧地址准入主机.
+// TestServiceCompleteStaleOutcomeAdmitsNoAnchorHost：没有锚定主机的待测资源在领取之后被改了地址，作废的结论不为旧地址准入主机。
 func TestServiceCompleteStaleOutcomeAdmitsNoAnchorHost(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -775,7 +775,7 @@ func TestServiceCompleteObjectStorageEndpoints(t *testing.T) {
 	if got := admitted(h.resource(t, ResourceMeta{Kind: "s3"})); len(got) != 0 {
 		t.Fatalf("an s3 key without an endpoint anchors no host, got %v", got)
 	}
-	// 服务商的共享接入点还没有可复用的识别: 现状与自建的一样登记为组织的主机.
+	// 服务商的共享接入点还没有可复用的识别：现状与自建的一样登记为组织的主机。
 	if got := admitted(h.resource(t, ResourceMeta{Kind: "s3", Address: "https://oss-cn-hangzhou.aliyuncs.com"})); len(got) != 1 || got[0] != "oss-cn-hangzhou.aliyuncs.com" {
 		t.Fatalf("today a provider endpoint is admitted like a self-hosted one, got %v", got)
 	}
@@ -843,8 +843,8 @@ func TestServiceReplanFailsWithoutARouteAndIsSilentWhenUnchanged(t *testing.T) {
 	}
 }
 
-// TestServiceReplanStrandedMovesCenterQueuedProbesToANode: 升级前由中心排队的探针 (没有入口节点) 由维护循环改派给在线公网节点; 没有
-// 在线公网节点时失败并放开单飞, 不留在队列里没人领.
+// TestServiceReplanStrandedMovesCenterQueuedProbesToANode：升级前由中心排队的探针（没有入口节点）由维护循环改派给在线公网节点；没有
+// 在线公网节点时失败并放开单飞，不留在队列里没人领。
 func TestServiceReplanStrandedMovesCenterQueuedProbesToANode(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -872,7 +872,7 @@ func TestServiceReplanStrandedMovesCenterQueuedProbesToANode(t *testing.T) {
 		t.Fatalf("a probe already on a live node must not be rewritten, got %+v", again)
 	}
 
-	// 没有在线公网节点: 失败, 单飞放开.
+	// 没有在线公网节点：失败，单飞放开。
 	var orphan int64
 	other := h.resource(t, ResourceMeta{Kind: "anthropic", Address: "https://api2.example.com"})
 	if err := h.db.QueryRowContext(ctx, `INSERT INTO probes (organization_id, resource_id, resource_kind, created_by_kind, created_by_id)
@@ -910,7 +910,7 @@ func TestServiceFailForResourceEndsQueuedAndRunningProbes(t *testing.T) {
 	if err := h.svc.Complete(ctx, n.ID, running.ID, nodeapi.ProbeResult{Valid: true}); !errors.As(err, new(LeaseLostError)) {
 		t.Fatalf("the node's completion must be 409 lease lost, got %v", err)
 	}
-	// 再来一次什么也不结束, 不记流水.
+	// 再来一次什么也不结束，不记流水。
 	entries := func() int {
 		got, err := h.w.Entries(ctx, journal.Query{Kind: journal.KindProbe, EntityID: journal.ID(running.ID)})
 		if err != nil {
@@ -928,8 +928,8 @@ func TestServiceFailForResourceEndsQueuedAndRunningProbes(t *testing.T) {
 	}
 }
 
-// TestServiceClaimAndCompleteOnADeletedResource: 领取时与结算时资源已删, 探针结束 (the resource was deleted), 结算回 409 租约丢失,
-// 什么也不回填.
+// TestServiceClaimAndCompleteOnADeletedResource：领取时与结算时资源已删，探针结束（the resource was deleted），结算回 409 租约丢失，
+// 什么也不回填。
 func TestServiceClaimAndCompleteOnADeletedResource(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -962,7 +962,7 @@ func TestServiceClaimAndCompleteOnADeletedResource(t *testing.T) {
 	}
 }
 
-// 资源被并进另一条: 它在途的探针失败 (原因是归并), 全部探针改指留下的资源, 留下的资源随后可以再触发.
+// 资源被并进另一条：它在途的探针失败（原因是归并），全部探针改指留下的资源，留下的资源随后可以再触发。
 func TestServiceMergeResourceHandsItsProbesToTheSurvivor(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -1061,8 +1061,8 @@ func TestServiceCancelAndAutoTrigger(t *testing.T) {
 	}
 }
 
-// TestServiceAutoTriggerFromABackfillRunsAsTheParentsOriginator: 探针回填抽出的资源触发的自动探针记在父探针的发起人名下;
-// 父探针已不在时署名原样.
+// TestServiceAutoTriggerFromABackfillRunsAsTheParentsOriginator：探针回填抽出的资源触发的自动探针记在父探针的发起人名下；
+// 父探针已不在时署名原样。
 func TestServiceAutoTriggerFromABackfillRunsAsTheParentsOriginator(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -1109,7 +1109,7 @@ func TestServiceBridgeAndNodeChangesReleaseRunningWork(t *testing.T) {
 	if _, err := h.svc.Claim(ctx, n.ID, 1); err != nil {
 		t.Fatal(err)
 	}
-	// 节点换平面: 它持有的全部退回 (不按时刻切分), 不计尝试.
+	// 节点换平面：它持有的全部退回（不按时刻切分），不计尝试。
 	if err := h.svc.ReleaseNode(ctx, session, n.ID, "21"); err != nil {
 		t.Fatal(err)
 	}
@@ -1119,7 +1119,7 @@ func TestServiceBridgeAndNodeChangesReleaseRunningWork(t *testing.T) {
 	if _, err := h.svc.Claim(ctx, n.ID, 1); err != nil {
 		t.Fatal(err)
 	}
-	// 网桥的变化按状态退回: 领取时存下的代次就是网桥此刻的代次 (变化之后才领走的) 时留着.
+	// 网桥的变化按状态退回：领取时存下的代次就是网桥此刻的代次（变化之后才领走的）时留着。
 	if err := h.svc.BridgeChanged(ctx, session, BridgeChange{BridgeID: br.ID, OrganizationID: h.org, RouteChanged: true, Cause: "22"}); err != nil {
 		t.Fatal(err)
 	}
@@ -1225,7 +1225,7 @@ func TestServiceRulesAndSettingsRecordOnlyChanges(t *testing.T) {
 	}
 }
 
-// TestSettingsMaxKeysIsSavedJournaledAndSentAsTheBudget: 采集预算 (max_keys) 随设置保存并记进流水, 领取时随任务下发给执行方.
+// TestSettingsMaxKeysIsSavedJournaledAndSentAsTheBudget：采集预算（max_keys）随设置保存并记进流水，领取时随任务下发给执行方。
 func TestSettingsMaxKeysIsSavedJournaledAndSentAsTheBudget(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -1278,8 +1278,8 @@ func TestStrandedSelectsProbesOfLongOfflineNodes(t *testing.T) {
 	}
 }
 
-// TestServiceCompleteAnchorsOnlyOnTheReachedPlane: 未绑定主机的资源只在计划到达的平面里锚定: 私网平面上的地址入那个平面, 私网地址
-// 不落公网, 计划不知道平面时不锚定.
+// TestServiceCompleteAnchorsOnlyOnTheReachedPlane：未绑定主机的资源只在计划到达的平面里锚定：私网平面上的地址入那个平面，私网地址
+// 不落公网，计划不知道平面时不锚定。
 func TestServiceCompleteAnchorsOnlyOnTheReachedPlane(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -1311,7 +1311,7 @@ func TestServiceCompleteAnchorsOnlyOnTheReachedPlane(t *testing.T) {
 	}
 }
 
-// TestServiceGateRefusesAnchorsThatLeftTheOrganization: 锚定的主机移出组织后, 动作闸门在触发与领取时都拒绝 (probe.hostNotMember).
+// TestServiceGateRefusesAnchorsThatLeftTheOrganization：锚定的主机移出组织后，动作闸门在触发与领取时都拒绝（probe.hostNotMember）。
 func TestServiceGateRefusesAnchorsThatLeftTheOrganization(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -1344,8 +1344,8 @@ func isInvalidKey(err error, key string) bool {
 	return errors.As(err, &inv) && inv.Key == key
 }
 
-// TestServiceClaimRechecksTheEffectiveDefaultAndTheEntryNode: 领取时经默认网桥的计划要与组织此刻生效的默认一致 (换默认不动旧默认的
-// 代次时也认得出); 首跳节点不在用时路线失效.
+// TestServiceClaimRechecksTheEffectiveDefaultAndTheEntryNode：领取时经默认网桥的计划要与组织此刻生效的默认一致（换默认不动旧默认的
+// 代次时也认得出）；首跳节点不在用时路线失效。
 func TestServiceClaimRechecksTheEffectiveDefaultAndTheEntryNode(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -1379,7 +1379,7 @@ func TestServiceClaimRechecksTheEffectiveDefaultAndTheEntryNode(t *testing.T) {
 	}
 }
 
-// TestServiceCompleteStopsWritingOnceTheLeaseIsLost: 回填中途取消提交之后, 后面的步骤不再写, 结算回租约丢失.
+// TestServiceCompleteStopsWritingOnceTheLeaseIsLost：回填中途取消提交之后，后面的步骤不再写，结算回租约丢失。
 func TestServiceCompleteStopsWritingOnceTheLeaseIsLost(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()
@@ -1405,8 +1405,8 @@ func TestServiceCompleteStopsWritingOnceTheLeaseIsLost(t *testing.T) {
 	}
 }
 
-// TestServiceCompleteRetriesOnNonDomainErrors: 回填里非领域的错误让结算回错误, 探针不结束 (执行方重试, 各步幂等); 领域上的拒绝记为
-// 略过, 照样结束.
+// TestServiceCompleteRetriesOnNonDomainErrors：回填里非领域的错误让结算回错误，探针不结束（执行方重试、各步幂等）；领域上的拒绝记为
+// 略过，照样结束。
 func TestServiceCompleteRetriesOnNonDomainErrors(t *testing.T) {
 	h := newProbeHarness(t)
 	ctx := context.Background()

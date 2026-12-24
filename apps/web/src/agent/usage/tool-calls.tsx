@@ -68,7 +68,7 @@ const outcomeOf = (o: CallOutcome) => OUTCOMES.find((x) => x.outcome === o) ?? O
 const failed = (u: AgentCallStats) => u.calls - u.ok;
 const unused = (u: AgentToolUsage) => u.registered && u.offered > 0 && u.calls === 0;
 
-/** 来源筛选的 MCP 哨兵值 (大写以区别于小写插件 id). */
+/** 来源筛选的 MCP 哨兵值（大写以区别于小写插件 id）。 */
 const MCP_SOURCE = "MCP";
 
 const sourceOf = (r: AgentToolUsage) => (r.mcp ? MCP_SOURCE : r.plugin);
@@ -76,7 +76,7 @@ const sourceOf = (r: AgentToolUsage) => (r.mcp ? MCP_SOURCE : r.plugin);
 const callRows = (report: AgentToolCallReport | undefined, view: CallView): AgentToolUsage[] =>
     (view === "skills" ? report?.skills : report?.tools) ?? [];
 
-/** 来源下拉的选项, 由页面筛选行与其余下拉筛选同处展示: 内置 (或外部) 固定在前, 其后是出现过的插件与 MCP. */
+/** 来源下拉的选项，由页面筛选行与其余下拉筛选同处展示：内置（或外部）固定在前，其后是出现过的插件与 MCP。 */
 export function callSourceOptions(report: AgentToolCallReport | undefined, view: CallView, t: T): PillOption<string>[] {
     const sources = [...new Set(callRows(report, view).map(sourceOf).filter(Boolean))].sort();
     return [
@@ -93,7 +93,7 @@ const SORTS: Record<SortKey, (u: AgentToolUsage) => number> = {
     last: (u) => (u.last_at ? Date.parse(u.last_at) : 0),
 };
 
-/** source 为页面筛选行选定的来源 ("*" 为全部, "-" 为内置或外部, 其余同 callSourceOptions); 空结果里的清除键经 onClearSource 一并清掉它. */
+/** source 为页面筛选行选定的来源（"*" 为全部，"-" 为内置或外部，其余同 callSourceOptions）；空结果里的清除键经 onClearSource 一并清掉它。 */
 export function ToolCallsView({
     view,
     report,
@@ -318,7 +318,7 @@ export function ToolCallsView({
     );
 }
 
-/** 表头与明细行共用的列宽与响应隐藏类. */
+/** 表头与明细行共用的列宽与响应隐藏类。 */
 const COL = {
     offered: "w-14 @max-xl:hidden",
     calls: "w-14",
@@ -373,7 +373,7 @@ function OutcomeBar({ row }: { row: AgentCallStats }) {
     );
 }
 
-/** 项目级 Skill 按工作空间区分行键, 允许跨工作空间同名. */
+/** 项目级 Skill 按工作空间区分行键，允许跨工作空间同名。 */
 const rowKey = (r: AgentToolUsage) => (r.scope === "project" ? `${r.name}@${r.workspace_id}` : r.name);
 
 function UsageRow({
@@ -467,7 +467,7 @@ function UsageRow({
                 <p>
                     <span className="text-subtle-foreground">{t("settings.calls.referencedBy")} </span>
                     {row.roles.length
-                        ? row.roles.map(roleLabel).join(", ")
+                        ? row.roles.map(roleLabel).join(t("common.listSeparator"))
                         : row.registered
                           ? t("settings.calls.none")
                           : EMPTY_TEXT}
@@ -502,7 +502,7 @@ function UsageRow({
                             const o = outcomeOf(x.outcome);
                             return (
                                 <div
-                                    // biome-ignore lint/suspicious/noArrayIndexKey: 失败记录没有id, 位置就是先后
+                                    // biome-ignore lint/suspicious/noArrayIndexKey: 失败记录没有 id，位置就是先后
                                     key={i}
                                     className="flex min-w-0 items-center gap-2"
                                 >

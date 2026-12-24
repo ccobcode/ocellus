@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/hook"
 )
 
-// subscribeSpy 记下引擎交给 Harness 的生命周期事件订阅 (别的 Harness 方法这里用不到).
+// subscribeSpy 记下引擎交给 Harness 的生命周期事件订阅（别的 Harness 方法这里用不到）。
 type subscribeSpy struct {
 	*harness.Harness
 	got [][]harness.Subscription
@@ -26,8 +26,8 @@ func (s *subscribeSpy) PrepareHooks([]hook.Hook) (func(), error) { return func()
 
 func (s *subscribeSpy) RegisterHook(hook.Hook) error { return nil }
 
-// 引擎把规则订阅的生命周期事件交给 Harness (Harness 只写这些): 装配期注册时一次, 换配置发布时再一次; tool.completed 带上限定的工具.
-// 只有生命周期事件能被规则订阅, 只有 tool.completed 能限定工具.
+// 引擎把规则订阅的生命周期事件交给 Harness（Harness 只写这些）：装配期注册时一次，换配置发布时再一次；tool.completed 带上限定的工具。
+// 只有生命周期事件能被规则订阅，只有 tool.completed 能限定工具。
 func TestTheEngineSubscribesTheHarnessToWhatItsRulesWatch(t *testing.T) {
 	nop := func(context.Context, *automator.Scope, automator.Event) ([]automator.Action, error) { return nil, nil }
 	spy := &subscribeSpy{}

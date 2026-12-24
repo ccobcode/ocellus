@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// pinBoard 声明一个 Automator: 开关打开时建一个置顶的 planner 和一个不置顶的任务会话 (都没有输入, 不跑轮).
+// pinBoard 声明一个 Automator：开关打开时建一个置顶的 planner 和一个不置顶的任务会话（都没有输入，不跑轮）。
 type pinBoard struct{}
 
 func (pinBoard) ID() string { return "board" }
@@ -29,7 +29,7 @@ func (pinBoard) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 会话接口带着置顶: Automator start_session 时声明的为 true, 没声明的为 false, 子会话随顶层会话; 不属于 Automator 的会话为 null.
+// 会话接口带着置顶：Automator start_session 时声明的为 true，没声明的为 false，子会话随顶层会话；不属于 Automator 的会话为 null。
 func TestSessionsCarryThePinnedFlagOfTheirAutomator(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()

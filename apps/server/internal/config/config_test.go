@@ -121,7 +121,7 @@ func TestLoadWithoutDotEnv(t *testing.T) {
 	}
 }
 
-// 组织浏览器容器的配置没给时取缺省, 给了就按给的; 不是正数的值是配置错误.
+// 组织浏览器容器的配置没给时取缺省，给了就按给的；不是正数的值是配置错误。
 func TestParseBrowserContainers(t *testing.T) {
 	root := t.TempDir()
 	env := map[string]string{"POSTGRES_PASSWORD": "secret"}
@@ -143,7 +143,7 @@ func TestParseBrowserContainers(t *testing.T) {
 	}
 }
 
-// clearVars 在测试期间清掉全部配置变量, 测试结束后还原.
+// clearVars 在测试期间清掉全部配置变量，测试结束后还原。
 func clearVars(t *testing.T) {
 	for _, k := range vars {
 		t.Setenv(k, "")

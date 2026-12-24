@@ -21,7 +21,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// 控制台的接口真的接在模块上: 单会话换模型, 会话透视, 用量, 文件区, Automator 的开关 (细节见各包的测试).
+// 控制台的接口真的接在模块上：单会话换模型，会话透视，用量，文件区，Automator 的开关（细节见各包的测试）。
 
 func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 	db := openTestDB(t)
@@ -40,7 +40,7 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 		return v
 	}
 
-	// 供应商里有两个模型 (只解析, 不会真的调用).
+	// 供应商里有两个模型（只解析，不会真的调用）。
 	code, _ := req("POST", "/providers", map[string]any{"name": "p", "kind": "openai", "base_url": "http://127.0.0.1:1", "api_key": "k", "status": 1,
 		"models": []map[string]any{{"id": "m1", "name": "m1"}, {"id": "m2", "name": "m2"}}})
 	if code != 200 {
@@ -49,7 +49,7 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 	sid := addSession(t, m, 7)
 	target := "/sessions/" + itoa(sid)
 
-	// 换模型.
+	// 换模型。
 	if code, data := req("PATCH", target, map[string]string{"model": "m2"}); code != 200 || field(data, "model") != "m2" {
 		t.Fatalf("换模型: %d %s", code, data)
 	}
@@ -57,7 +57,7 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 		t.Fatalf("模型不存在: %d", code)
 	}
 
-	// 透视: 系统提示与工具集.
+	// 透视：系统提示与工具集。
 	code, data := req("GET", target+"/meta", nil)
 	prompt, _ := field(data, "system_prompt").(string)
 	if code != 200 || !strings.Contains(prompt, "You are Agent") || field(data, "usage", "model") != "m2" ||
@@ -72,12 +72,12 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 		t.Fatalf("Base Role 的工具集含文件工具与命令, 没有记忆工具: %v", names)
 	}
 
-	// 透视里的上下文: 还没开跑的会话没有来源.
+	// 透视里的上下文：还没开跑的会话没有来源。
 	if code, data := req("GET", target+"/context", nil); code != 200 || string(data) != `{"sources":[]}` {
 		t.Fatalf("透视里的上下文: %d %s", code, data)
 	}
 
-	// 用量: 汇总与单会话.
+	// 用量：汇总与单会话。
 	if err := m.Store.RecordUsage(context.Background(), store.Usage{SessionID: sid, WorkspaceID: 7, Role: "agent", Model: "m2", Kind: "turn", Input: 100, Output: 5}); err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 		t.Fatalf("会话用量: %d %s", code, data)
 	}
 
-	// 文件区: 只查看不建目录; 写了才有目录; 工作空间不存在是 404. 工作空间用主机模式 (沙箱模式下文件区经容器, 测试里没有 docker).
+	// 文件区：只查看不建目录；写了才有目录；工作空间不存在是 404。工作空间用主机模式（沙箱模式下文件区经容器，测试里没有 docker）。
 	local := string(sandbox.ModeLocal)
 	m.Workspaces.Overrides.SetWorkspace(7, workspace.EnvironmentOverride{Mode: &local})
 	if code, data := req("GET", "/workspaces/7/files", nil); code != 200 || len(field(data).([]any)) != 0 {
@@ -109,7 +109,7 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 	if _, err := os.Stat(m.Workspaces.Dir(99)); !os.IsNotExist(err) {
 		t.Fatalf("工作空间不存在不该建出目录: %v", err)
 	}
-	// 文件区与文件工具使用同一套路径规则, 登录会话可访问工作空间以外的实际路径.
+	// 文件区与文件工具使用同一套路径规则，登录会话可访问工作空间以外的实际路径。
 	outside := filepath.Join(t.TempDir(), "outside.txt")
 	if err := os.WriteFile(outside, []byte("outside"), 0o600); err != nil {
 		t.Fatal(err)
@@ -118,7 +118,7 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 		t.Fatalf("工作空间外的文件: %d %s", code, data)
 	}
 
-	// 全局团队目录与工作空间团队列表在无插件时为空数组; 工作空间不存在 404.
+	// 全局团队目录与工作空间团队列表在无插件时为空数组；工作空间不存在 404。
 	if code, data := req("GET", "/teams", nil); code != 200 || string(data) != "[]" {
 		t.Fatalf("global team catalog: %d %s", code, data)
 	}
@@ -130,9 +130,9 @@ func TestConsoleEndpointsAreWiredIntoTheModule(t *testing.T) {
 	}
 }
 
-// moduleRequester 返回经模块 Handler 发请求的函数: body 不是 nil 时编成 JSON 请求体; 返回状态码与响应信封里的 data.
+// moduleRequester 返回经模块 Handler 发请求的函数：body 不是 nil 时编成 JSON 请求体；返回状态码与响应信封里的 data。
 func moduleRequester(t *testing.T, m *Module) func(method, target string, body any) (int, json.RawMessage) {
-	// Agent 的接口与 editor 的接口 (目录, 执行环境, 文件…) 在同一个 mux 上, 测试不用分两个挂载点.
+	// Agent 的接口与 editor 的接口（目录、执行环境、文件…）在同一个 mux 上，测试不用分两个挂载点。
 	h := http.NewServeMux()
 	h.Handle("/", m.Handler())
 	m.editorAPI.Register(h)
@@ -158,8 +158,8 @@ func itoa(n int64) string {
 	return string(b)
 }
 
-// 供应商页的批量应用: 模型必须属于这个供应商 (别的供应商的模型 400), 所有顶层会话改成 "<供应商 id>:<模型 id>" 引用, 子会话不动;
-// 两个供应商列出同一模型 id 时, 会话记下的是被应用的那一家.
+// 供应商页的批量应用：模型必须属于这个供应商（别的供应商的模型 400），所有顶层会话改成 "<供应商 id>:<模型 id>" 引用，子会话不动；
+// 两个供应商列出同一模型 id 时，会话记下的是被应用的那一家。
 func TestApplyingAProviderModelChangesOnlyTheTopLevelSessions(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -246,7 +246,7 @@ func TestApplyingAProviderModelChangesOnlyTheTopLevelSessions(t *testing.T) {
 	}
 }
 
-// 故障冷却中的模型随供应商列表报出原因与恢复时间; 手动恢复, 或在会话里选定它, 都解除冷却 (选了就真用它).
+// 故障冷却中的模型随供应商列表报出原因与恢复时间；手动恢复，或在会话里选定它，都解除冷却（选了就真用它）。
 func TestAFaultedModelIsListedAndRecoveredByHandOrByPickingIt(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -261,7 +261,7 @@ func TestAFaultedModelIsListedAndRecoveredByHandOrByPickingIt(t *testing.T) {
 	if code != 200 || json.Unmarshal(data, &p) != nil {
 		t.Fatalf("配供应商: %d %s", code, data)
 	}
-	fail := func() { // a1 额度不足失败一次, 进入冷却
+	fail := func() { // a1 额度不足失败一次，进入冷却
 		m.models.Fallback(ctx, loop.Profile{Provider: p.ID, Model: "a1"}, &loop.FailedRequest{Err: errors.New("quota"), Cause: "billing"}, 0)
 	}
 	faults := func() map[string]struct {
@@ -297,7 +297,7 @@ func TestAFaultedModelIsListedAndRecoveredByHandOrByPickingIt(t *testing.T) {
 	}
 }
 
-// 标题, 归档与翻页读历史真的接在模块上: 改标题与归档只限顶层会话, 归档后仍在列表里; 消息缺省取最近的一页.
+// 标题、归档与翻页读历史真的接在模块上：改标题与归档只限顶层会话，归档后仍在列表里；消息缺省取最近的一页。
 func TestRenameArchiveAndMessagePagingAreWiredIntoTheModule(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)

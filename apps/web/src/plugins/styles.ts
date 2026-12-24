@@ -1,6 +1,6 @@
 const pending = new Map<string, Promise<void>>();
 
-/** 注册组件前等样式就绪; 失败的样式节点移除, 下次可重试. */
+/** 注册组件前等样式就绪；失败的样式节点移除，下次可重试。 */
 export function loadPluginStyles(id: string, href: string): Promise<void> {
     const existing = pending.get(id);
     if (existing) return existing;
@@ -14,7 +14,7 @@ export function loadPluginStyles(id: string, href: string): Promise<void> {
             link.remove();
             reject(new Error(`Failed to load styles for plugin ${id}`));
         };
-        // 宿主工具类在后, 同名样式由宿主决定.
+        // 宿主工具类在后，同名样式由宿主决定。
         document.head.insertBefore(link, document.head.firstChild);
     }).catch((error) => {
         pending.delete(id);

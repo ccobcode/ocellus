@@ -1,4 +1,4 @@
-// Package finding 管理安全漏洞记录 (findings 表).
+// Package finding 管理安全漏洞记录（findings 表）。
 package finding
 
 import (
@@ -23,7 +23,7 @@ var (
 
 var (
 	Severities = []string{"critical", "high", "medium", "low"}
-	// Categories 是按 OWASP Top 10:2025 归一化的封闭漏洞类型枚举 (含兜底 other).
+	// Categories 是按 OWASP Top 10:2025 归一化的封闭漏洞类型枚举（含兜底 other）。
 	Categories = []string{
 		"broken-access-control",
 		"security-misconfiguration",
@@ -44,7 +44,7 @@ var (
 
 func Open(status string) bool { return slices.Contains(OpenStatuses, status) }
 
-// ParseStatuses 解析逗号分隔的状态筛选 (支持 open/closed 组名; 空或 all 返回 nil).
+// ParseStatuses 解析逗号分隔的状态筛选（支持 open/closed 组名；空或 all 返回 nil）。
 func ParseStatuses(raw string) ([]string, error) {
 	var out []string
 	add := func(st string) {
@@ -147,7 +147,7 @@ const selectCols = `
 
 func scanFinding(scan func(...any) error) (Finding, error) {
 	var f Finding
-	// database/sql 不认 BIGINT[]: pgx 的 stdlib 按文本交出数组, 由 pgtype 解析.
+	// database/sql 不认 BIGINT[]: pgx 的 stdlib 按文本交出数组，由 pgtype 解析。
 	err := scan(
 		&f.ID, &f.Key, &f.OrganizationID, &f.Title, &f.Severity, &f.Category, &f.Summary,
 		&f.BodyMD, &f.Boundaries, &f.DerivationReason, &f.ExpkitRuleID, pgtype.NewMap().SQLScanner(&f.AssetIDs),

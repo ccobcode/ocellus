@@ -20,7 +20,7 @@ func DefaultPort(kind string) int {
 	return defaultResourcePorts[strings.ToLower(strings.TrimSpace(kind))]
 }
 
-// ResourceAddress 解析资源连接地址 (rawAddr 为空回退 fallbackHost, 缺省端口按 kind 补齐; unix:// 的 host 返回 127.0.0.1).
+// ResourceAddress 解析资源连接地址（rawAddr 为空回退 fallbackHost，缺省端口按 kind 补齐；unix:// 的 host 返回 127.0.0.1）。
 func ResourceAddress(kind, rawAddr, fallbackHost string) (host, port, normalized string) {
 	s := strings.TrimSpace(rawAddr)
 	if strings.HasPrefix(strings.ToLower(s), "unix://") {

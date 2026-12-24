@@ -12,8 +12,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/event"
 )
 
-// 领域事件由宿主在数据变更成功之后同步交给引擎 (OnDomainEvent, 没有持久化): 有规则订阅的写进事件表, 引擎和别的事件一样逐条处理; 没人订阅的不写.
-// 按 workspace_id 投给这个工作空间里订阅它的 Automator 开着的开关.
+// 领域事件由宿主在数据变更成功之后同步交给引擎（OnDomainEvent，没有持久化）：有规则订阅的写进事件表，引擎和别的事件一样逐条处理；没人订阅的不写。
+// 按 workspace_id 投给这个工作空间里订阅它的 Automator 开着的开关。
 
 func eventCount(t *testing.T, db *sql.DB, kind string) int {
 	t.Helper()
@@ -35,7 +35,7 @@ func TestAPublishedDomainEventIsWrittenToTheEventTableAndTriggersItsRule(t *test
 			got = append(got, in.N*100+s.Team().WorkspaceID)
 			mu.Unlock()
 			entered <- struct{}{}
-			select { // 卡住, 让事件在表里留着可数
+			select { // 卡住，让事件在表里留着可数
 			case <-gate:
 			case <-ctx.Done():
 			}
@@ -45,7 +45,7 @@ func TestAPublishedDomainEventIsWrittenToTheEventTableAndTriggersItsRule(t *test
 	defer func() { release(); eng.Shutdown(ctx); h.Close(ctx) }()
 	ensureTeam(t, eng, 7, "dp:flow")
 
-	eng.Ingest("t.other", map[string]int64{"workspace_id": 7}) // 没人订阅: 不写
+	eng.Ingest("t.other", map[string]int64{"workspace_id": 7}) // 没人订阅：不写
 	eng.Ingest("t.wanted", map[string]int64{"N": 2, "workspace_id": 9})
 	eng.Ingest("t.wanted", map[string]int64{"N": 3, "workspace_id": 7})
 	waitCh(t, entered)
@@ -61,7 +61,7 @@ func TestAPublishedDomainEventIsWrittenToTheEventTableAndTriggersItsRule(t *test
 	}
 }
 
-// sessionPurged 是装配根彻底删除会话时写的 session.purged (同 agent.SessionPurged).
+// sessionPurged 是装配根彻底删除会话时写的 session.purged（同 agent.SessionPurged）。
 type sessionPurged struct {
 	WorkspaceID int64 `json:"workspace_id"`
 	SessionID   int64 `json:"session_id"`
@@ -69,8 +69,8 @@ type sessionPurged struct {
 
 func (sessionPurged) EventKind() string { return "session.purged" }
 
-// session.purged 由装配根在删除会话的事务里经 EmitDomain 写, 带着已经删掉的会话的 session_id, 照样按 workspace_id 投给这个工作空间里
-// 订阅它的 Automator 开着的开关.
+// session.purged 由装配根在删除会话的事务里经 EmitDomain 写，带着已经删掉的会话的 session_id，照样按 workspace_id 投给这个工作空间里
+// 订阅它的 Automator 开着的开关。
 func TestSessionPurgedGoesToTheSwitchesOfItsWorkspace(t *testing.T) {
 	st, db, ctx := setup(t), rawDB(t), context.Background()
 	type seen struct {
@@ -107,8 +107,8 @@ func TestSessionPurgedGoesToTheSwitchesOfItsWorkspace(t *testing.T) {
 	}
 }
 
-// workspace.deleted 在删除团队之前投递 (工作空间里没有团队也投), 带着团队名下的会话; 规则返回的动作不执行;
-// 投递完, 这个工作空间的团队连同会话归属一起删掉, 别的工作空间不受影响.
+// workspace.deleted 在删除团队之前投递（工作空间里没有团队也投），带着团队名下的会话；规则返回的动作不执行；
+// 投递完，这个工作空间的团队连同会话归属一起删掉，别的工作空间不受影响。
 func TestWorkspaceDeletedReachesTheAutomatorBeforeItsSwitchGoes(t *testing.T) {
 	st, db, ctx := setup(t), rawDB(t), context.Background()
 	type seen struct {
@@ -167,7 +167,7 @@ func TestWorkspaceDeletedReachesTheAutomatorBeforeItsSwitchGoes(t *testing.T) {
 	}
 }
 
-// 没有 Automator 订阅 workspace.deleted 时它也进事件表: 引擎处理它时删掉这个工作空间的团队.
+// 没有 Automator 订阅 workspace.deleted 时它也进事件表：引擎处理它时删掉这个工作空间的团队。
 func TestWorkspaceDeletedDropsTheSwitchesWithoutSubscribers(t *testing.T) {
 	st, db, ctx := setup(t), rawDB(t), context.Background()
 	var on atomic.Int32
@@ -181,7 +181,7 @@ func TestWorkspaceDeletedDropsTheSwitchesWithoutSubscribers(t *testing.T) {
 	waitFor(t, "团队删掉了", func() bool {
 		return countRows(t, db, `SELECT count(*) FROM agent_teams WHERE workspace_id = 7`) == 0 && pendingEvents(t, db) == 0
 	})
-	// 通知漏了 (启动时对照事实): 工作空间还有团队, 又没有排着的 workspace.deleted 时补写一条, 排着的不重复写.
+	// 通知漏了（启动时对照事实）：工作空间还有团队，又没有排着的 workspace.deleted 时补写一条，排着的不重复写。
 	ensureTeam(t, eng, 8, "ns:flow")
 	eng.Shutdown(ctx)
 	if err := eng.ForgetWorkspace(ctx, 8); err != nil {
@@ -190,7 +190,7 @@ func TestWorkspaceDeletedDropsTheSwitchesWithoutSubscribers(t *testing.T) {
 	if err := eng.ForgetWorkspace(ctx, 8); err != nil {
 		t.Fatal(err)
 	}
-	if err := eng.ForgetWorkspace(ctx, 9); err != nil { // 没有开关: 不写
+	if err := eng.ForgetWorkspace(ctx, 9); err != nil { // 没有开关：不写
 		t.Fatal(err)
 	}
 	if n := eventCount(t, db, event.KindWorkspaceDeleted); n != 1 {

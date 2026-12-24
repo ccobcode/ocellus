@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/resource"
 )
 
-// Service 的写入 -> 流水 -> 投递 -> 真实的 Motive 边车 (进程内插件路由): 投影的桩与关系, 去重的信号, 重投无害, 删漏洞不发否定, 重同步剪掉残桩.
+// Service 的写入 -> 流水 -> 投递 -> 真实的 Motive 边车（进程内插件路由）：投影的桩与关系，去重的信号，重投无害，删漏洞不发否定，重同步剪掉残桩。
 func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 	dsn := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if dsn == "" {
@@ -54,7 +54,7 @@ func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 会话写下漏洞 (它的资产引用登记资产并让主机入组织), 再写下锚定在那台主机上的资源与它派生的资源.
+	// 会话写下漏洞（它的资产引用登记资产并让主机入组织），再写下锚定在那台主机上的资源与它派生的资源。
 	session := journal.Session(88, 0, "")
 	vuln, err := svc.Findings.Create(ctx, session, org.ID, finding.NewInput{Title: "Weak SSH password", Severity: "high",
 		Category: "authentication-failures", AssetRefs: []string{"10.20.30.40:22"}, Status: "draft"})
@@ -82,7 +82,7 @@ func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 		t.Fatalf("pending motive rows after AwaitMotive = %v, %v; want none", pending, err)
 	}
 
-	// read 是 Motive 库里这个组织的桩与关系 (直接读 motive schema, 不经图的折叠与冷热).
+	// read 是 Motive 库里这个组织的桩与关系（直接读 motive schema，不经图的折叠与冷热）。
 	read := func() (map[string]bool, []string, string) {
 		t.Helper()
 		nodes := map[string]bool{}
@@ -161,7 +161,7 @@ func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 		t.Fatalf("signals = %v, want %v", got, wantSignals)
 	}
 
-	// 重投 (进程在投完之前退出): 同样的条目再投一次, 图不变, 信号不重复.
+	// 重投（进程在投完之前退出）：同样的条目再投一次，图不变，信号不重复。
 	redeliver(t, pgDB, org.ID)
 	deliverer.AwaitMotive(ctx, org.ID, 10*time.Second)
 	if _, again, _ := read(); !slices.Equal(again, edges) {
@@ -171,7 +171,7 @@ func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 		t.Fatalf("signals after a redelivery = %v, want %v", got, wantSignals)
 	}
 
-	// 操作员删漏洞: 桩没了, 没有否定信号; 资产只剩 has_asset, 一并回收.
+	// 操作员删漏洞：桩没了，没有否定信号；资产只剩 has_asset，一并回收。
 	if err := svc.Findings.Delete(ctx, admin, org.ID, vuln.Finding.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 		t.Fatalf("signals after deleting the finding = %v, want no refutation", got)
 	}
 
-	// Motive 不在期间资源被删 (这条删除没有投到, 测试直接改行模拟): 重同步按此刻的状态重建, 剪掉残桩.
+	// Motive 不在期间资源被删（这条删除没有投到，测试直接改行模拟）：重同步按此刻的状态重建，剪掉残桩。
 	if _, err := pgDB.ExecContext(ctx, `UPDATE resources SET deleted_at = now() WHERE id = $1`, child.Resource.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +200,7 @@ func TestJournalReachesTheRealMotiveSidecar(t *testing.T) {
 	}
 }
 
-// redeliver 为组织已投完的 Motive 条目重新插待投递行 (同一条目重投).
+// redeliver 为组织已投完的 Motive 条目重新插待投递行（同一条目重投）。
 func redeliver(t *testing.T, db *sql.DB, org int64) {
 	t.Helper()
 	if _, err := db.Exec(`

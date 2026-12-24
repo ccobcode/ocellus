@@ -9,7 +9,7 @@ import { QuestionCard } from "../cards/question";
 import { BashDetail, MessageDetail, ReadDetail, SpawnCard, splitExit } from "../cards/steps";
 import type { ToolUse } from "../types";
 
-/** 内置工具渲染规格: 摘要, 结果小字, 状态覆盖, 详情/断链卡片, 子会话计数与实时输出提取. */
+/** 内置工具渲染规格：摘要，结果小字，状态覆盖，详情/断链卡片，子会话计数与实时输出提取。 */
 export interface ToolSpec {
     summary?: (t: T, input: Record<string, unknown>) => string;
     meta?: (t: T, tool: ToolUse) => string;
@@ -22,7 +22,7 @@ export interface ToolSpec {
     output?: (tool: ToolUse) => string;
 }
 
-/** 插件导出的工具渲染规格, 键为去掉 "<plugin>__" 前缀的短名. */
+/** 插件导出的工具渲染规格，键为去掉 "<plugin>__" 前缀的短名。 */
 export interface PluginToolSpec {
     standalone?: boolean;
     summary?: (input: Record<string, unknown>) => string;

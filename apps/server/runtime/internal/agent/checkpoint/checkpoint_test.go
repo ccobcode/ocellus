@@ -22,7 +22,7 @@ func write(t *testing.T, dir, name, body string) {
 	}
 }
 
-// gitDirs 是放在 root 下的影子仓库 (<id>.git).
+// gitDirs 是放在 root 下的影子仓库（<id>.git）。
 func gitDirs(root string) func(int64) string {
 	return func(id int64) string { return filepath.Join(root, fmt.Sprintf("%d.git", id)) }
 }
@@ -35,7 +35,7 @@ func read(dir, name string) string {
 	return string(b)
 }
 
-// 快照, 恢复与撤销恢复: 改过的写回, 后来新建的删掉, .gitignore 里的不动; 没有变化时不新建快照. 影子仓库的目录事先建好是空的也行.
+// 快照、恢复与撤销恢复：改过的写回，后来新建的删掉，.gitignore 里的不动；没有变化时不新建快照。影子仓库的目录事先建好是空的也行。
 func TestSnapshotAndRestore(t *testing.T) {
 	if !Available() {
 		t.Skip("没有 git")
@@ -82,7 +82,7 @@ func TestSnapshotAndRestore(t *testing.T) {
 	}
 }
 
-// 新工作空间的第一轮: 目录还没建. 有 Ensure 时先建目录再打快照 (空树), 之后写进来的文件能恢复回"什么都没有"; 没有 Ensure 时报错.
+// 新工作空间的第一轮：目录还没建。有 Ensure 时先建目录再打快照（空树），之后写进来的文件能恢复回"什么都没有"；没有 Ensure 时报错。
 func TestSnapshotEnsuresAMissingWorkspaceDir(t *testing.T) {
 	if !Available() {
 		t.Skip("没有 git")
@@ -116,7 +116,7 @@ func TestSnapshotEnsuresAMissingWorkspaceDir(t *testing.T) {
 	}
 }
 
-// 等工作空间的锁也看期限: 别的操作占着锁时, 期限到了就返回 ctx 的错误, 不一直等.
+// 等工作空间的锁也看期限：别的操作占着锁时，期限到了就返回 ctx 的错误，不一直等。
 func TestWaitingForTheWorkspaceLockHonoursTheDeadline(t *testing.T) {
 	if !Available() {
 		t.Skip("没有 git")
@@ -139,7 +139,7 @@ func TestWaitingForTheWorkspaceLockHonoursTheDeadline(t *testing.T) {
 	}
 }
 
-// git 被期限杀掉之后, 它派生的子进程还拿着输出管道时, 至多再等 waitDelay 就返回.
+// git 被期限杀掉之后，它派生的子进程还拿着输出管道时，至多再等 waitDelay 就返回。
 func TestAGitThatLeavesAChildHoldingItsOutputStillReturns(t *testing.T) {
 	bin := t.TempDir()
 	fake := "#!/bin/sh\nsleep 5 &\nsleep 5\n"
@@ -163,8 +163,8 @@ func TestAGitThatLeavesAChildHoldingItsOutputStillReturns(t *testing.T) {
 	}
 }
 
-// 回收: 库里引用着的快照与最近的快照 (HEAD) 留着, 别的过了保留期就删掉, 留着的照样能恢复; 引用撤掉之后它也被回收.
-// 保留期内的快照不论引不引用都留着. 仓库还没建出来时什么也不做.
+// 回收：库里引用着的快照与最近的快照（HEAD）留着，别的过了保留期就删掉，留着的照样能恢复；引用撤掉之后它也被回收。
+// 保留期内的快照不论引不引用都留着。仓库还没建出来时什么也不做。
 func TestPruneKeepsReferencedSnapshotsOnly(t *testing.T) {
 	if !Available() {
 		t.Skip("没有 git")

@@ -25,7 +25,7 @@ func (r *rewriteHarness) Rewrite(_ context.Context, id int64, p harness.RewriteP
 	return &session.Session{ID: 8, Title: "same title"}, nil
 }
 
-// 改写重发一次调用: 201 带新会话; seq 必填 (400), 不是最后一条人的输入 409, 会话不存在 404.
+// 改写重发一次调用：201 带新会话；seq 必填（400），不是最后一条人的输入 409，会话不存在 404。
 func TestRewriteRoute(t *testing.T) {
 	stub := &rewriteHarness{}
 	h := newHandler(t, Deps{Harness: stub})

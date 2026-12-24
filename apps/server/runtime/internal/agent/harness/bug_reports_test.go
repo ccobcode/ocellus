@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 每个 Role 都带着 BugReportCreate (不看声明的工具集): 报告带上会话的归属与实际的模型; 同一个会话里同一个标题只记一条; 必填段为空报错, 这一轮照常继续.
+// 每个 Role 都带着 BugReportCreate（不看声明的工具集）：报告带上会话的归属与实际的模型；同一个会话里同一个标题只记一条；必填段为空报错，这一轮照常继续。
 func TestAnySessionCanFileABugReport(t *testing.T) {
 	db := openDB(t)
 	report := `{"category":"behavior","title":"已定论的问题又被当成新警告","what_happened":"定论之后又把同一侧面的事实当补充警告抛出",` +
@@ -78,15 +78,15 @@ func TestAnySessionCanFileABugReport(t *testing.T) {
 	}
 }
 
-// 用户在会话里随时反馈: 进行中的轮照常跑完, 反馈不进对话; 报告带上会话的归属, 实际的模型与反馈时会话的状态和消息数;
-// 只要求标题与经过; 同一个会话里同一个标题只记一条 (和模型报的也不重复); 会话不存在报 ErrNotFound.
+// 用户在会话里随时反馈：进行中的轮照常跑完，反馈不进对话；报告带上会话的归属，实际的模型与反馈时会话的状态和消息数；
+// 只要求标题与经过；同一个会话里同一个标题只记一条（和模型报的也不重复）；会话不存在报 ErrNotFound。
 func TestUserCanReportABugAnyTimeWithoutTouchingTheConversation(t *testing.T) {
 	db := openDB(t)
 	entered, release := make(chan struct{}), make(chan struct{})
 	m := &scriptModel{handler: func(_ string, _ loop.Request, step int) (loop.Reply, error) {
 		if step == 0 {
 			close(entered)
-			<-release // 这一轮卡在模型调用里, 期间用户反馈
+			<-release // 这一轮卡在模型调用里，期间用户反馈
 		}
 		return text("done"), nil
 	}}

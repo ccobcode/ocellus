@@ -1,4 +1,4 @@
-// Command ocellus-workspace 为容器内辅助程序, 经 docker exec 提供文件/抓取 RPC, 宿主机屏蔽 (block), 回环转发 (dial) 与网桥中继 (bridge-relay).
+// Command ocellus-workspace 为容器内辅助程序，经 docker exec 提供文件/抓取 RPC，宿主机屏蔽（block），回环转发（dial）与网桥中继（bridge-relay）。
 package main
 
 import (

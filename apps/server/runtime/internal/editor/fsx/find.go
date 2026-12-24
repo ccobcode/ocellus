@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 )
 
-// Find 按五档相关性 (文件名前缀/包含/子序列, 相对路径包含/子序列) 检索文件, 同档按紧凑度与修改时间排序, 跳过默认排除项与可选 gitignore.
+// Find 按五档相关性（文件名前缀/包含/子序列，相对路径包含/子序列）检索文件，同档按紧凑度与修改时间排序，跳过默认排除项与可选 gitignore。
 func (r *Root) Find(ctx context.Context, query string, limit int, gitignore bool) ([]Entry, error) {
 	rt, err := r.open()
 	if err != nil {
@@ -75,7 +75,7 @@ func (r *Root) Find(ctx context.Context, query string, limit int, gitignore bool
 	return out, nil
 }
 
-// inOrder 检查 q 各字符是否按序出现在 s 中, 返回匹配跨度 (字节数).
+// inOrder 检查 q 各字符是否按序出现在 s 中，返回匹配跨度（字节数）。
 func inOrder(s, q string) (span int, ok bool) {
 	if q == "" {
 		return 0, false

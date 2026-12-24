@@ -19,20 +19,20 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// maxRunTimeoutSeconds 是单次执行或试跑的超时上限.
+// maxRunTimeoutSeconds 是单次执行或试跑的超时上限。
 const maxRunTimeoutSeconds = 600
 
 var (
 	ErrBridgeInvalid = fmt.Errorf("%w: bridge", ErrInvalid)
 	ErrRuleBusy      = fmt.Errorf("%w: rule busy", ErrConflict)
 	ErrIntakeClosed  = fmt.Errorf("%w: intake closed", ErrConflict)
-	// ErrSnapshotChanged 表示表单快照中不存在审阅摘要对应的草稿.
+	// ErrSnapshotChanged 表示表单快照中不存在审阅摘要对应的草稿。
 	ErrSnapshotChanged = fmt.Errorf("%w: snapshot changed", ErrConflict)
 )
 
 const authorRole = "ocellus:expkit-author"
 
-// Organizations 提供组织存在性与排除规则匹配查询.
+// Organizations 提供组织存在性与排除规则匹配查询。
 type Organizations interface {
 	Exists(ctx context.Context, id int64) (bool, error)
 	MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error)
@@ -46,13 +46,13 @@ type BridgeRef struct {
 	Strict         bool
 }
 
-// Bridges 解析本组织或全局网桥引用及组织默认网桥策略.
+// Bridges 解析本组织或全局网桥引用及组织默认网桥策略。
 type Bridges interface {
 	Ref(ctx context.Context, orgID int64, ref string) (b BridgeRef, found bool, err error)
 	Policy(ctx context.Context, orgID int64) (hasDefault, strict bool)
 }
 
-// Forms 抽象规则编写工作空间内的表单会话控制与快照读取.
+// Forms 抽象规则编写工作空间内的表单会话控制与快照读取。
 type Forms interface {
 	StartForm(ctx context.Context, workspaceID int64, role, input string) (int64, error)
 	StopSession(ctx context.Context, sessionID int64) error
@@ -68,7 +68,7 @@ type Assets interface {
 	AssetsInOrg(ctx context.Context, orgID int64, ids []int64) ([]int64, error)
 }
 
-// Config 配置规则目录, 回调导出地址, Docker 执行器与可选网桥中继回调.
+// Config 配置规则目录，回调导出地址，Docker 执行器与可选网桥中继回调。
 type Config struct {
 	RuntimeDir, BundledRulesDir, ExportHost, ExportDomain string
 	Runner                                                Runner
@@ -85,7 +85,7 @@ type Ports struct {
 	Assets        Assets
 }
 
-// Service 提供 Expkit 规则执行, 目录管理与录入审批写操作.
+// Service 提供 Expkit 规则执行，目录管理与录入审批写操作。
 type Service struct {
 	*engine
 	intakes  *intakeStore
@@ -163,7 +163,7 @@ func (s *Service) workspace(ctx context.Context, orgID int64) error {
 	return nil
 }
 
-// route 解析执行出网策略: 指定网桥须属于本组织或全局且启用, 留空则沿用组织默认网桥.
+// route 解析执行出网策略：指定网桥须属于本组织或全局且启用，留空则沿用组织默认网桥。
 func (s *Service) route(ctx context.Context, orgID int64, ref string) (route, int64, error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
@@ -190,7 +190,7 @@ func checkTimeout(t int) error {
 	return nil
 }
 
-// Run 在目标组织内执行已安装规则: 校验排除规则与网桥, 执行期持规则读锁, 并在容器启动后记录 expkit_rule.ran.
+// Run 在目标组织内执行已安装规则：校验排除规则与网桥，执行期持规则读锁，并在容器启动后记录 expkit_rule.ran。
 func (s *Service) Run(ctx context.Context, actor journal.Actor, orgID int64, req RunRequest, onOutput func(tail string)) (RunResult, error) {
 	if s.runner == nil {
 		return RunResult{}, ErrNoRunner
@@ -231,7 +231,7 @@ func (s *Service) Run(ctx context.Context, actor journal.Actor, orgID int64, req
 	return res, runErr
 }
 
-// DryRun 在规则编写工作空间内试跑草稿: 按全局排除规则与全局默认网桥执行, 并在容器启动后记录 expkit_rule.dry_ran.
+// DryRun 在规则编写工作空间内试跑草稿：按全局排除规则与全局默认网桥执行，并在容器启动后记录 expkit_rule.dry_ran。
 func (s *Service) DryRun(ctx context.Context, actor journal.Actor, orgID int64, draft ExpkitDraft, req RunRequest, onOutput func(tail string)) (RunResult, error) {
 	if s.runner == nil {
 		return RunResult{}, ErrNoRunner
@@ -277,7 +277,7 @@ func runDetail(target string, res RunResult, runErr error) map[string]any {
 	return d
 }
 
-// recordRun 使用取消隔离上下文落库审计, 保证容器已运行后的执行记录不随调用取消丢失.
+// recordRun 使用取消隔离上下文落库审计，保证容器已运行后的执行记录不随调用取消丢失。
 func (s *Service) recordRun(ctx context.Context, e journal.Entry) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
@@ -289,7 +289,7 @@ func (s *Service) recordRun(ctx context.Context, e journal.Entry) {
 	}
 }
 
-// DeleteRule 删除用户自定义规则 (内置规则只读): 规则执行或安装中返回 ErrRuleBusy, restored 表示同名内置规则恢复生效.
+// DeleteRule 删除用户自定义规则（内置规则只读）：规则执行或安装中返回 ErrRuleBusy，restored 表示同名内置规则恢复生效。
 func (s *Service) DeleteRule(ctx context.Context, actor journal.Actor, id string) (restored bool, err error) {
 	if err := ValidateRuleID(id); err != nil {
 		return false, err
@@ -311,7 +311,7 @@ func (s *Service) DeleteRule(ctx context.Context, actor journal.Actor, id string
 	return restored, nil
 }
 
-// snapshotSHA 解析表单快照条目并计算规范化 JSON 的 SHA-256 摘要.
+// snapshotSHA 解析表单快照条目并计算规范化 JSON 的 SHA-256 摘要。
 func snapshotSHA(raw []byte) (ExpkitDraft, string, error) {
 	var d ExpkitDraft
 	if err := json.Unmarshal(raw, &d); err != nil {

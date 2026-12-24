@@ -33,7 +33,7 @@ func TestProjectInstructionsFollowDirectoryScopeAndOnlyAGENTS(t *testing.T) {
 	if !strings.Contains(projectInstructions([]string{child}, false), "updated client rules") {
 		t.Fatal("rules were cached after editing")
 	}
-	// 托管目录 (bounded) 不越过自身向上找 Git 根: 运行时目录在宿主仓库里时不带入宿主的 AGENTS.md
+	// 托管目录（bounded）不越过自身向上找 Git 根：运行时目录在宿主仓库里时不带入宿主的 AGENTS.md
 	if got := projectInstructions([]string{child}, true); strings.Contains(got, "root rules") || !strings.Contains(got, "updated client rules") {
 		t.Fatalf("bounded walk left the directory: %q", got)
 	}

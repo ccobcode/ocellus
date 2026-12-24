@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 表单 Role 会话经 FormAdd 提交项, FormDone 结束; 表单状态由历史工具结果即时折叠 (见 Form).
+// 表单 Role 会话经 FormAdd 提交项，FormDone 结束；表单状态由历史工具结果即时折叠（见 Form）。
 
 const (
 	formAddTool  = "FormAdd"
@@ -32,7 +32,7 @@ type formRejection struct {
 	Reason string `json:"reason"`
 }
 
-// formAddShown 记于 FormAdd 结果的 display, 供 Form 折叠时过滤被拒项.
+// formAddShown 记于 FormAdd 结果的 display，供 Form 折叠时过滤被拒项。
 type formAddShown struct {
 	Accepted int             `json:"accepted"`
 	Rejected []formRejection `json:"rejected"`
@@ -111,7 +111,7 @@ func formItemsText(f *role.Form) string {
 	return fmt.Sprintf("\n\nItem schema:\n%s\n\nAn item whose `%s` equals an earlier item's replaces it.", f.Item, f.Key)
 }
 
-// FormStatus 为表单会话状态: running (未停止), done (已调 FormDone), failed (末轮出错), stopped (其余停止状态).
+// FormStatus 为表单会话状态：running（未停止），done（已调 FormDone），failed（末轮出错），stopped（其余停止状态）。
 type FormStatus string
 
 const (
@@ -130,14 +130,14 @@ type Form struct {
 	EndedAt     *time.Time      `json:"ended_at,omitempty"`
 	Key         string          `json:"key"`
 	Schema      json.RawMessage `json:"schema"`
-	// Items 按历史顺序折叠 FormAdd 接受项, 同 Key 后项原地替换前项.
+	// Items 按历史顺序折叠 FormAdd 接受项，同 Key 后项原地替换前项。
 	Items []json.RawMessage `json:"items"`
 	Error string            `json:"error,omitempty"`
-	// Seq 为读取表单前的末条消息 seq (无消息为 -1), 供控制台接续会话流.
+	// Seq 为读取表单前的末条消息 seq（无消息为 -1），供控制台接续会话流。
 	Seq int `json:"seq"`
 }
 
-// Form 折叠返回表单会话当前内容; 非表单 Role 会话返回 ErrNotForm.
+// Form 折叠返回表单会话当前内容；非表单 Role 会话返回 ErrNotForm。
 func (h *Harness) Form(ctx context.Context, id int64) (*Form, error) {
 	next, err := h.st.NextSeq(ctx, id)
 	if err != nil {

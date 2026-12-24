@@ -15,12 +15,12 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 )
 
-// teamCallTimeout 为查询团队模板与提示词分层的插件调用超时.
+// teamCallTimeout 为查询团队模板与提示词分层的插件调用超时。
 const teamCallTimeout = 10 * time.Second
 
 // ---- Automator 的团队模板 ----
 
-// listAutomators 返回已声明的 Automator 列表 (支持 q, limit, team 与 ids 筛选).
+// listAutomators 返回已声明的 Automator 列表（支持 q、limit、team 与 ids 筛选）。
 func (h *Handler) listAutomators(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	f, team := parseOptionFilter(q), q.Bool("team")
@@ -38,7 +38,7 @@ func (h *Handler) listAutomators(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, filterOptions(infos, f, func(a automator.AutomatorInfo) []string { return []string{a.Name, a.ID} }))
 }
 
-// teamTemplates 查询 Automator 职能与模板列表 (非开发者模式隐藏 Role 提示词).
+// teamTemplates 查询 Automator 职能与模板列表（非开发者模式隐藏 Role 提示词）。
 func (h *Handler) teamTemplates(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), teamCallTimeout)
 	defer cancel()
@@ -52,16 +52,16 @@ func (h *Handler) teamTemplates(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---- 编辑团队模板 ----
-// 透传插件 team.template.* JSON; 写操作引发清单变化时由插件宿主在返回前重读并重装配.
+// 透传插件 team.template.* JSON；写操作引发清单变化时由插件宿主在返回前重读并重装配。
 
 const templateEditTimeout = 30 * time.Second
 
-// teamTemplate 读取模板可编辑定义 (透传 team.template.get).
+// teamTemplate 读取模板可编辑定义（透传 team.template.get）。
 func (h *Handler) teamTemplate(w http.ResponseWriter, r *http.Request) {
 	h.templateCall(w, r, http.StatusOK, teamCallTimeout, "get", map[string]any{"template": r.PathValue("template")})
 }
 
-// createTeamTemplate 新建或复制模板 (含非空 from 时调用 team.template.copy, 否则调用 team.template.save create=true).
+// createTeamTemplate 新建或复制模板（含非空 from 时调用 team.template.copy，否则调用 team.template.save create=true）。
 func (h *Handler) createTeamTemplate(w http.ResponseWriter, r *http.Request) {
 	body, good := decodeObject(w, r)
 	if !good {
@@ -79,7 +79,7 @@ func (h *Handler) createTeamTemplate(w http.ResponseWriter, r *http.Request) {
 	h.templateCall(w, r, http.StatusCreated, templateEditTimeout, "save", map[string]any{"template": body, "create": true})
 }
 
-// saveTeamTemplate 更新模板 (强制以路径 template 覆盖 body.id, 调用 team.template.save create=false).
+// saveTeamTemplate 更新模板（强制以路径 template 覆盖 body.id，调用 team.template.save create=false）。
 func (h *Handler) saveTeamTemplate(w http.ResponseWriter, r *http.Request) {
 	body, good := decodeObject(w, r)
 	if !good {
@@ -89,7 +89,7 @@ func (h *Handler) saveTeamTemplate(w http.ResponseWriter, r *http.Request) {
 	h.templateCall(w, r, http.StatusOK, templateEditTimeout, "save", map[string]any{"template": body, "create": false})
 }
 
-// deleteTeamTemplate 删除模板 (调用 team.template.delete).
+// deleteTeamTemplate 删除模板（调用 team.template.delete）。
 func (h *Handler) deleteTeamTemplate(w http.ResponseWriter, r *http.Request) {
 	h.templateCall(w, r, http.StatusOK, templateEditTimeout, "delete", map[string]any{"template": r.PathValue("template")})
 }
@@ -103,7 +103,7 @@ func (h *Handler) templateCall(w http.ResponseWriter, r *http.Request, status in
 	httpx.Status(w, status, out)
 }
 
-// editTemplate 限时调用 team.template.<op>, 将插件返回的 4xx CallError 包装为 pluginAnswer 透传文案.
+// editTemplate 限时调用 team.template.<op>，将插件返回的 4xx CallError 包装为 pluginAnswer 透传文案。
 func (h *Handler) editTemplate(ctx context.Context, timeout time.Duration, automatorID, op string, params map[string]any) (json.RawMessage, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -115,14 +115,14 @@ func (h *Handler) editTemplate(ctx context.Context, timeout time.Duration, autom
 	return out, err
 }
 
-// pluginAnswer 透传插件 4xx 业务错误状态码与本地化消息.
+// pluginAnswer 透传插件 4xx 业务错误状态码与本地化消息。
 type pluginAnswer struct{ *contrib.CallError }
 
 func (a pluginAnswer) ErrorKey() (string, map[string]any) {
 	return "plugin.answer", map[string]any{"message": a.Message}
 }
 
-// decodeObject 解码非空 JSON 对象请求体, 否则返回 400.
+// decodeObject 解码非空 JSON 对象请求体，否则返回 400。
 func decodeObject(w http.ResponseWriter, r *http.Request) (map[string]json.RawMessage, bool) {
 	var body map[string]json.RawMessage
 	if !httpx.Decode(w, r, &body) {
@@ -137,8 +137,8 @@ func decodeObject(w http.ResponseWriter, r *http.Request) (map[string]json.RawMe
 
 // ---- Role 的提示词分层 ----
 
-// promptLayers 按系统提示组装顺序返回 Role 在工作空间内的提示词分层 (可选 ?template=):
-// 依次为宿主 Core 层, 各插件公共说明 (common:<plugin>) 及 Role 所属插件的 role.layers (角色不存在 404, 插件失败 502).
+// promptLayers 按系统提示组装顺序返回 Role 在工作空间内的提示词分层（可选 ?template=）：
+// 依次为宿主 Core 层，各插件公共说明（common:<plugin>）及 Role 所属插件的 role.layers（角色不存在 404，插件失败 502）。
 func (h *Handler) promptLayers(w http.ResponseWriter, r *http.Request) {
 	id, good := h.workspaceID(w, r)
 	if !good {

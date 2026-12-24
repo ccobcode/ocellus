@@ -156,7 +156,7 @@ export default function MemoriesPage() {
         setType("");
         choose(target.path);
     };
-    // 相对链接指向同作用域记忆文件并在本页切换; 图片不解析 (见 LinkBaseContext)
+    // 相对链接指向同作用域记忆文件并在本页切换；图片不解析（见 LinkBaseContext）
     const memoryLinkBase = (path: string, key: string) => (key === "href" ? path : undefined);
     const openMemoryLink = (href: string) => {
         if (/^[a-z][a-z\d+.-]*:/i.test(href)) return false;

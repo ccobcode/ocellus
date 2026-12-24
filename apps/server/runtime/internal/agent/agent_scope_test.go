@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// sessionEnv 是测试里调作用域工具用的会话上下文.
+// sessionEnv 是测试里调作用域工具用的会话上下文。
 type sessionEnv struct{ session, workspace int64 }
 
 func (e sessionEnv) SessionID() int64                                     { return e.session }
@@ -28,15 +28,15 @@ func (e sessionEnv) Workspace() tool.Workspace                            { retu
 
 var team = sessionEnv{session: 70, workspace: 7}
 
-// knownWorkspaces 是测试用的工作空间 7, 8, 9 (同 listedWorkspaces).
+// knownWorkspaces 是测试用的工作空间 7，8、9（同 listedWorkspaces）。
 func knownWorkspaces(_ context.Context, id int64) (WorkspaceInfo, error) {
 	return WorkspaceInfo{Exists: id == 7 || id == 8 || id == 9, Description: workspaceDescriptions[id]}, nil
 }
 
-// workspaceDescriptions 是测试用工作空间的说明 (8 没有说明).
+// workspaceDescriptions 是测试用工作空间的说明（8 没有说明）。
 var workspaceDescriptions = map[int64]string{7: "Supplier due diligence.\n\n- compare the three bids", 9: "  \n"}
 
-// agentModule 装配一个模块 (工作空间见 knownWorkspaces 与 listedWorkspaces), 另给一个和装配时一样的作用域 (直接调工具, 不经模型).
+// agentModule 装配一个模块（工作空间见 knownWorkspaces 与 listedWorkspaces），另给一个和装配时一样的作用域（直接调工具，不经模型）。
 func agentModule(t *testing.T) (*Module, *agentScope) {
 	t.Helper()
 	cfg := &config.Config{SecretKey: make([]byte, 32), Home: t.TempDir()}
@@ -49,7 +49,7 @@ func agentModule(t *testing.T) (*Module, *agentScope) {
 	return m, a
 }
 
-// callTool 调一个作用域工具, 返回结果与是不是错误.
+// callTool 调一个作用域工具，返回结果与是不是错误。
 func callTool(t *testing.T, a *agentScope, name string, env tool.Env, in any) (string, bool) {
 	t.Helper()
 	for _, def := range agentTools(a) {
@@ -63,7 +63,7 @@ func callTool(t *testing.T, a *agentScope, name string, env tool.Env, in any) (s
 	return "", true
 }
 
-// metaToolsIn 在工作空间里放一个 Agent 会话, 读它的透视: 实际的工具与系统提示.
+// metaToolsIn 在工作空间里放一个 Agent 会话，读它的透视：实际的工具与系统提示。
 func metaToolsIn(t *testing.T, m *Module, ws int64) ([]string, string) {
 	t.Helper()
 	meta, err := m.Harness.SessionMeta(context.Background(), addSession(t, m, ws))
@@ -77,8 +77,8 @@ func metaToolsIn(t *testing.T, m *Module, ws int64) ([]string, string) {
 	return names, meta.SystemPrompt
 }
 
-// 只有一个 agent 角色: 目录里的 BaseRole 不变; 会话在运行时带上 TeamList 和所在工作空间的说明 (不在系统提示里, 经 workspace 上下文域交付).
-// 工作空间不在时这一轮不带作用域, 别的 Role 原样.
+// 只有一个 agent 角色：目录里的 BaseRole 不变；会话在运行时带上 TeamList 和所在工作空间的说明（不在系统提示里，经 workspace 上下文域交付）。
+// 工作空间不在时这一轮不带作用域，别的 Role 原样。
 func TestAgentGetsItsScopeAtRuntimeWithoutChangingTheRole(t *testing.T) {
 	m, a := agentModule(t)
 	base, _ := m.Catalog.Role(role.BaseName)
@@ -89,7 +89,7 @@ func TestAgentGetsItsScopeAtRuntimeWithoutChangingTheRole(t *testing.T) {
 	for _, c := range []struct {
 		ws      int64
 		want    []string
-		section string // 上下文的 workspace 领域里的工作空间说明 (不在系统提示里); 没有说明时为空
+		section string // 上下文的 workspace 领域里的工作空间说明（不在系统提示里）；没有说明时为空
 	}{
 		{7, []string{teamListTool}, "Supplier due diligence.\n\n- compare the three bids"},
 		{8, []string{teamListTool}, ""},
@@ -131,7 +131,7 @@ func TestAgentGetsItsScopeAtRuntimeWithoutChangingTheRole(t *testing.T) {
 	}
 }
 
-// TeamList 只读会话所在的工作空间.
+// TeamList 只读会话所在的工作空间。
 func TestAgentTeamListReadsItsOwnWorkspace(t *testing.T) {
 	m, a := agentModule(t)
 	teamOf(t, m, 7, "acme:review", "")
@@ -145,7 +145,7 @@ func TestAgentTeamListReadsItsOwnWorkspace(t *testing.T) {
 	}
 }
 
-// agentContext 是 Agent 的快照类领域 name 在会话 s 上的基线 (见 agent_context.go); 这个会话不收它时 ok 为 false.
+// agentContext 是 Agent 的快照类领域 name 在会话 s 上的基线（见 agent_context.go）；这个会话不收它时 ok 为 false。
 func agentContext(t *testing.T, a *agentScope, name string, s *session.Session, r *role.Role) (string, bool) {
 	t.Helper()
 	for _, d := range a.snapshots() {
@@ -172,7 +172,7 @@ func agentContext(t *testing.T, a *agentScope, name string, s *session.Session, 
 	return "", false
 }
 
-// 工作空间里的 Agent 会话带上可用团队清单; 工作空间不在, 子会话不带.
+// 工作空间里的 Agent 会话带上可用团队清单；工作空间不在，子会话不带。
 func TestAgentContextByPlace(t *testing.T) {
 	m, a := agentModule(t)
 	base, _ := m.Catalog.Role(role.BaseName)

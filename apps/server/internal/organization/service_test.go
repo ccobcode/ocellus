@@ -79,8 +79,8 @@ func onlyOp(t *testing.T, got []journal.Committed, op journal.Op) journal.Commit
 	return got[0]
 }
 
-// TestOrganizationCreateClonesGlobalExclusionsInOneTransaction: 新组织在同一事务里拿到全局模板, 记一条 (organization, created);
-// 重名 409 带已有组织的编号, 不记流水.
+// TestOrganizationCreateClonesGlobalExclusionsInOneTransaction：新组织在同一事务里拿到全局模板，记一条（organization、created）；
+// 重名 409 带已有组织的编号，不记流水。
 func TestOrganizationCreateClonesGlobalExclusionsInOneTransaction(t *testing.T) {
 	svc, w, db := newService(t, nil)
 	ctx := context.Background()
@@ -119,7 +119,7 @@ func TestOrganizationCreateClonesGlobalExclusionsInOneTransaction(t *testing.T) 
 	}
 }
 
-// TestOrganizationUpdateUnchangedValuesIsNoop: 给出的值与现值相同是空操作 (不改 updated_at, 不记流水); 补丁只写给出的字段.
+// TestOrganizationUpdateUnchangedValuesIsNoop：给出的值与现值相同是空操作（不改 updated_at，不记流水）；补丁只写给出的字段。
 func TestOrganizationUpdateUnchangedValuesIsNoop(t *testing.T) {
 	svc, w, _ := newService(t, nil)
 	ctx := context.Background()
@@ -147,7 +147,7 @@ func TestOrganizationUpdateUnchangedValuesIsNoop(t *testing.T) {
 	}
 }
 
-// TestOrganizationDeleteRunsParticipantsInOneTransaction: 参与方在组织行删除之前执行, 计数进 detail; 任何一个失败时整体回滚.
+// TestOrganizationDeleteRunsParticipantsInOneTransaction：参与方在组织行删除之前执行，计数进 detail；任何一个失败时整体回滚。
 func TestOrganizationDeleteRunsParticipantsInOneTransaction(t *testing.T) {
 	failing := &fakeParticipant{err: errors.New("boom")}
 	ok := &fakeParticipant{counts: map[string]int64{"surveys_cancelled": 2}, sql: `SELECT id FROM organizations WHERE id = $1`}
@@ -198,7 +198,7 @@ func TestOrganizationDeleteRunsParticipantsInOneTransaction(t *testing.T) {
 	}
 }
 
-// TestDeletePreviewMergesParticipants: 预览带本组织的排除规则数与各参与方的计数和点名, 不改任何东西.
+// TestDeletePreviewMergesParticipants：预览带本组织的排除规则数与各参与方的计数和点名，不改任何东西。
 func TestDeletePreviewMergesParticipants(t *testing.T) {
 	resources := &fakeParticipant{counts: map[string]int64{"resources": 3}}
 	bridges := &fakeParticipant{counts: map[string]int64{"bridges": 1}, items: map[string]any{"unavailable_global_bridges": []string{"egress"}}}
@@ -219,8 +219,8 @@ func TestDeletePreviewMergesParticipants(t *testing.T) {
 	}
 }
 
-// TestExclusionCreateIsIdempotentByNaturalKey: 同一作用域的同类同模式规则只建一次, 撞上的是空操作 (created = false, 不记流水);
-// 不存在的组织 404.
+// TestExclusionCreateIsIdempotentByNaturalKey：同一作用域的同类同模式规则只建一次，撞上的是空操作（created = false，不记流水）；
+// 不存在的组织 404。
 func TestExclusionCreateIsIdempotentByNaturalKey(t *testing.T) {
 	svc, w, _ := newService(t, nil)
 	ctx := context.Background()
@@ -249,7 +249,7 @@ func TestExclusionCreateIsIdempotentByNaturalKey(t *testing.T) {
 	}
 }
 
-// TestExclusionUpdateIsPatchWithExplicitClear: 缺省的字段保留, reason "" 与 expires_at null 清空, 合并后无变化不记流水, 作用域不能改.
+// TestExclusionUpdateIsPatchWithExplicitClear：缺省的字段保留，reason "" 与 expires_at null 清空，合并后无变化不记流水，作用域不能改。
 func TestExclusionUpdateIsPatchWithExplicitClear(t *testing.T) {
 	svc, w, _ := newService(t, nil)
 	ctx := context.Background()
@@ -294,7 +294,7 @@ func TestExclusionUpdateIsPatchWithExplicitClear(t *testing.T) {
 	}
 }
 
-// TestExclusionDeleteIsJournaled: 删除 (放宽授权边界) 留痕, 提交后不再命中; 重复删除 404.
+// TestExclusionDeleteIsJournaled：删除（放宽授权边界）留痕，提交后不再命中；重复删除 404。
 func TestExclusionDeleteIsJournaled(t *testing.T) {
 	svc, w, _ := newService(t, nil)
 	ctx := context.Background()
@@ -326,8 +326,8 @@ func TestExclusionDeleteIsJournaled(t *testing.T) {
 	}
 }
 
-// TestExclusionImportReportsLinesAndCreatesInOneTransaction: 无效行逐行报错, 已有的报已存在, 新建的各记一条 {via: import}; 再导入
-// 一次全部已存在且不记流水.
+// TestExclusionImportReportsLinesAndCreatesInOneTransaction：无效行逐行报错，已有的报已存在，新建的各记一条 {via: import}；再导入
+// 一次全部已存在且不记流水。
 func TestExclusionImportReportsLinesAndCreatesInOneTransaction(t *testing.T) {
 	svc, w, _ := newService(t, nil)
 	ctx := context.Background()
@@ -357,7 +357,7 @@ func TestExclusionImportReportsLinesAndCreatesInOneTransaction(t *testing.T) {
 	}
 }
 
-// TestCloneGlobalExclusionsRecordsEachNewRule: 补齐全局模板时每条新规则记一条 {via: clone}, 已有的不动.
+// TestCloneGlobalExclusionsRecordsEachNewRule：补齐全局模板时每条新规则记一条 {via: clone}，已有的不动。
 func TestCloneGlobalExclusionsRecordsEachNewRule(t *testing.T) {
 	svc, w, db := newService(t, nil)
 	ctx := context.Background()

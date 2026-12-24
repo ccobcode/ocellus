@@ -1,4 +1,4 @@
-// Package skill 实现按需加载的操作手册 (目录内含 SKILL.md 与可选参考文件).
+// Package skill 实现按需加载的操作手册（目录内含 SKILL.md 与可选参考文件）。
 package skill
 
 import (
@@ -23,22 +23,22 @@ import (
 const (
 	maxNameLen        = 64
 	maxDescriptionLen = 1024
-	// maxListingLen 限制清单条目 (description + when_to_use) 的最大字符数.
+	// maxListingLen 限制清单条目（description + when_to_use）的最大字符数。
 	maxListingLen = 1536
 )
 
 var nameRE = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// Skill 为无状态操作手册定义, 可被多个会话并发复用.
+// Skill 为无状态操作手册定义，可被多个会话并发复用。
 type Skill struct {
-	// Name 为完整名; 插件 Skill 带 <plugin>: 前缀.
+	// Name 为完整名；插件 Skill 带 <plugin>：前缀。
 	Name        string
 	Description string
 	WhenToUse   string
 	Body        string
-	// Scope 为作用域 (ScopePlugin, ScopeGlobal, ScopeProject); 插件 Skill 需由 Role 显式引用, 全局与项目级对所有 Role 可见.
+	// Scope 为作用域（ScopePlugin、ScopeGlobal、ScopeProject）；插件 Skill 需由 Role 显式引用，全局与项目级对所有 Role 可见。
 	Scope string
-	// Dir 为宿主机绝对目录路径 (来源经 At 绑定位置时填充).
+	// Dir 为宿主机绝对目录路径（来源经 At 绑定位置时填充）。
 	Dir string
 
 	dir fs.FS
@@ -52,7 +52,7 @@ const (
 	ScopeProject = "project"
 )
 
-// At 为 fsys 绑定宿主机根路径 dir, 使加载的 Skill 填充 Skill.Dir.
+// At 为 fsys 绑定宿主机根路径 dir，使加载的 Skill 填充 Skill.Dir。
 func At(fsys fs.FS, dir string) fs.FS {
 	if fsys == nil {
 		return nil
@@ -65,7 +65,7 @@ type located struct {
 	dir string
 }
 
-// Load 加载 fsys 下全部 skills/<name>/SKILL.md; 为空或任一项不合规即返回错误.
+// Load 加载 fsys 下全部 skills/<name>/SKILL.md；为空或任一项不合规即返回错误。
 func Load(fsys fs.FS, prefix, scope string) ([]Skill, error) {
 	skills, errs := Scan(fsys, prefix, scope)
 	if err := errors.Join(errs...); err != nil {
@@ -77,7 +77,7 @@ func Load(fsys fs.FS, prefix, scope string) ([]Skill, error) {
 	return skills, nil
 }
 
-// Scan 扫描 fsys 下的 Skill, 跳过不合规项并逐条收集错误.
+// Scan 扫描 fsys 下的 Skill，跳过不合规项并逐条收集错误。
 func Scan(fsys fs.FS, prefix, scope string) ([]Skill, []error) {
 	paths, err := fs.Glob(fsys, "skills/*/SKILL.md")
 	if err != nil {
@@ -125,13 +125,13 @@ func (s Skill) Listing() string {
 
 var ErrDeclaresRoles = errors.New("frontmatter does not declare roles: roles reference a plugin's skills in their skills list, and every role can use an external skill")
 
-// parse 解析 SKILL.md; 仅读取 name, description 与 when_to_use, 禁止声明 roles (依赖方向固定为 Role 引用 Skill).
+// parse 解析 SKILL.md；仅读取 name、description 与 when_to_use，禁止声明 roles（依赖方向固定为 Role 引用 Skill）。
 func parse(raw string) (Skill, error) {
 	var meta struct {
 		Name        string    `yaml:"name"`
 		Description string    `yaml:"description"`
 		WhenToUse   string    `yaml:"when_to_use"`
-		Roles       yaml.Node `yaml:"roles"` // 存在即报错 (含空值)
+		Roles       yaml.Node `yaml:"roles"` // 存在即报错（含空值）
 	}
 	body, err := frontmatter.Parse(raw, &meta)
 	if err != nil {
@@ -154,7 +154,7 @@ func parse(raw string) (Skill, error) {
 	return Skill{Name: meta.Name, Description: description, WhenToUse: strings.Join(strings.Fields(meta.WhenToUse), " "), Body: body}, nil
 }
 
-// Check 按运行时同一规则校验 SKILL.md 是否匹配目录 dir, 供控制台保存前调用.
+// Check 按运行时同一规则校验 SKILL.md 是否匹配目录 dir，供控制台保存前调用。
 func Check(dir, raw string) error {
 	s, err := parse(raw)
 	if err != nil {
@@ -170,7 +170,7 @@ func ValidName(name string) bool { return len(name) <= maxNameLen && nameRE.Matc
 
 const maxFiles = 200
 
-// Files 返回 Skill 目录内按路径排序的普通文件 (含 SKILL.md), 至多 maxFiles 个.
+// Files 返回 Skill 目录内按路径排序的普通文件（含 SKILL.md），至多 maxFiles 个。
 func (s Skill) Files() ([]string, error) {
 	if s.dir == nil {
 		return []string{}, nil

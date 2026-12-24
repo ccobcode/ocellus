@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 事件表的观察者在写了事件的提交之后被叫一声 (连接池上的写当场), 回滚的不叫; 退订之后不再叫. 同一个工作空间的同种事件只写一条.
+// 事件表的观察者在写了事件的提交之后被叫一声（连接池上的写当场），回滚的不叫；退订之后不再叫。同一个工作空间的同种事件只写一条。
 func TestEventWatchersHearCommittedWrites(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	var heard atomic.Int32

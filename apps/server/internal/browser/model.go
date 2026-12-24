@@ -1,5 +1,5 @@
-// Package browser 管理组织浏览器会话的元数据与隔离冷态 (browser_sessions, browser_session_states),
-// 组织浏览器容器池及其经 docker exec 通信的受控客户端.
+// Package browser 管理组织浏览器会话的元数据与隔离冷态（browser_sessions、browser_session_states），
+// 组织浏览器容器池及其经 docker exec 通信的受控客户端。
 package browser
 
 import (
@@ -63,7 +63,7 @@ type ViewportSize struct {
 	Height int `json:"height"`
 }
 
-// ContextOptions 对应 Playwright newContext 选项; 反序列化拒绝未知字段.
+// ContextOptions 对应 Playwright newContext 选项；反序列化拒绝未知字段。
 type ContextOptions struct {
 	Viewport   *ViewportSize `json:"viewport,omitempty" jsonschema:"Viewport size {width, height} in CSS pixels (320-3840 x 240-2160, default 1280x800)"`
 	UserAgent  string        `json:"user_agent,omitempty" jsonschema:"User-Agent header and navigator.userAgent of the session"`
@@ -100,8 +100,8 @@ func (c ContextOptions) Normalize() (ContextOptions, error) {
 	return out, nil
 }
 
-// Session 表示不含 Cookie 明文的受管浏览器会话元数据.
-// BridgeID 为 0 时使用组织默认网桥; 非零时严格绑定该网桥 (删除或停用后连接失败).
+// Session 表示不含 Cookie 明文的受管浏览器会话元数据。
+// BridgeID 为 0 时使用组织默认网桥；非零时严格绑定该网桥（删除或停用后连接失败）。
 type Session struct {
 	ID             int64          `json:"id"`
 	Key            string         `json:"key,omitempty"`
@@ -117,7 +117,7 @@ type Session struct {
 	LastActiveAt   time.Time      `json:"last_active_at"`
 	ExpiresAt      *time.Time     `json:"expires_at,omitempty"`
 	Status         string         `json:"status"`
-	// Controller 为 session 或 operator; 仅存在有效接管租约时填充 LeaseHolder 与 LeaseExpiresAt.
+	// Controller 为 session 或 operator；仅存在有效接管租约时填充 LeaseHolder 与 LeaseExpiresAt。
 	Controller     string     `json:"controller"`
 	LeaseHolder    string     `json:"lease_holder,omitempty"`
 	LeaseExpiresAt *time.Time `json:"lease_expires_at,omitempty"`
@@ -250,7 +250,7 @@ type TakeoverInput struct {
 	Kind        string  `json:"kind"`
 	TabID       string  `json:"tab_id,omitempty"`
 	TargetTabID string  `json:"target_tab_id,omitempty"`
-	X           float64 `json:"x"` // 坐标与滚动量恒随行: 0 是合法值 (左上角, 无纵向滚动)
+	X           float64 `json:"x"` // 坐标与滚动量恒随行：0 是合法值（左上角，无纵向滚动）
 	Y           float64 `json:"y"`
 	DX          float64 `json:"dx"`
 	DY          float64 `json:"dy"`
@@ -314,7 +314,7 @@ func dedupStrings(in []string) []string {
 	return out
 }
 
-// BuildExportData 将 StorageState 格式化为 Netscape cookie jar 文本.
+// BuildExportData 将 StorageState 格式化为 Netscape cookie jar 文本。
 func BuildExportData(origin string, state StorageState) ExportData {
 	originURL, _ := url.Parse(origin)
 	originHost := ""

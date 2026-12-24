@@ -20,7 +20,7 @@ export function TitlebarProvider({ children }: { children: React.ReactNode }) {
     return <Slot.Provider value={value}>{children}</Slot.Provider>;
 }
 
-/** 登记当前可见工作空间主体作为顶栏标签条对齐锚点 (Activity 隐藏时随 cleanup 自动注销). */
+/** 登记当前可见工作空间主体作为顶栏标签条对齐锚点（Activity 隐藏时随 cleanup 自动注销）。 */
 export function useTitlebarTabsAnchor(ref: React.RefObject<HTMLElement | null>, open: boolean) {
     const setAnchor = React.useContext(Slot)?.setAnchor;
     React.useLayoutEffect(() => {
@@ -67,7 +67,7 @@ export function TitlebarOutlet({ name, className }: { name: SlotName; className?
     return <div ref={ref} data-titlebar-slot={name} className={className} />;
 }
 
-/** 宽屏经 portal 投射至顶栏插槽, 窄屏原地渲染. */
+/** 宽屏经 portal 投射至顶栏插槽，窄屏原地渲染。 */
 function TitlebarContent({ name, children }: { name: SlotName; children: React.ReactNode }) {
     const target = React.useContext(Slot)?.targets[name];
     const wide = useWide();

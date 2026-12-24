@@ -136,8 +136,8 @@ ports: []
 	}
 }
 
-// TestExpkitLearningHTTPFlow: 录入 -> 批准 (开编写表单; 同一规则已在编写时 409) -> 编写会话交出草稿 -> 按快照的摘要安装 (撞内置规则
-// 时要 allow_override) -> 录入 installed, 表单由反应收起; 驳回另一条. 每步记流水.
+// TestExpkitLearningHTTPFlow：录入 -> 批准（开编写表单；同一规则已在编写时 409）-> 编写会话交出草稿 -> 按快照的摘要安装（撞内置规则
+// 时要 allow_override）-> 录入 installed，表单由反应收起；驳回另一条。每步记流水。
 func TestExpkitLearningHTTPFlow(t *testing.T) {
 	bundledDir := t.TempDir()
 	runtimeDir := t.TempDir()

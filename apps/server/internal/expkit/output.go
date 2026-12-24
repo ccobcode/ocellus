@@ -13,7 +13,7 @@ const (
 	outputFrameBytes = 4096 // 单次流式推送的尾部窗口
 )
 
-// boundedOutput 按头尾窗口收集流式输出, 并按 UTF-8 边界截取尾部快照.
+// boundedOutput 按头尾窗口收集流式输出，并按 UTF-8 边界截取尾部快照。
 type boundedOutput struct {
 	mu        sync.Mutex
 	head      []byte
@@ -31,7 +31,7 @@ func (o *boundedOutput) Write(p []byte) {
 	o.total += int64(len(p))
 	if o.total > outputTotalLimit {
 		o.truncated = true
-		// 超限后仅刷新尾部窗口, 头部保持固定.
+		// 超限后仅刷新尾部窗口，头部保持固定。
 		o.appendTail(p)
 		return
 	}

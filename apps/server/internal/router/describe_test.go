@@ -37,7 +37,7 @@ func errorKeyOf(t *testing.T, body string) string {
 	return env.Key
 }
 
-// 组织说明草稿: 模型看到组织名与登记的主机, 用量记在该组织的工作空间名下; 回复收成一行去掉引号后返回, 组织本身不改.
+// 组织说明草稿：模型看到组织名与登记的主机，用量记在该组织的工作空间名下；回复收成一行去掉引号后返回，组织本身不改。
 func TestOrganizationDescribeDraftsWithoutSaving(t *testing.T) {
 	fake := &fakeCompleter{reply: "  \u201cAcme Corp runs its storefront\n and API on acme.test.\u201d \n"}
 	e := newE2EWith(t, e2eOptions{deps: func(d *Deps) { d.Completer = fake }})
@@ -72,7 +72,7 @@ func TestOrganizationDescribeDraftsWithoutSaving(t *testing.T) {
 	}
 }
 
-// 交给模型的只有识别组织的依据 (名称, 主机的键, 去重后的站点标题): 数量, 登记进度与技术栈随时在变, 不进说明, 也不交给模型.
+// 交给模型的只有识别组织的依据（名称，主机的键，去重后的站点标题）：数量、登记进度与技术栈随时在变，不进说明，也不交给模型。
 func TestDescribeFactsCarryOnlyEvidenceOfIdentity(t *testing.T) {
 	if got := describeFacts("Acme", nil, nil); got != "Organization name: Acme\n" {
 		t.Fatalf("an organization with nothing registered: %q", got)
@@ -89,7 +89,7 @@ func TestDescribeFactsCarryOnlyEvidenceOfIdentity(t *testing.T) {
 	}
 }
 
-// 没有模型时回答 503 model.notConfigured, 模型出错或回复为空时回答 502 organization.describeFailed, 组织不存在时 404.
+// 没有模型时回答 503 model.notConfigured，模型出错或回复为空时回答 502 organization.describeFailed，组织不存在时 404。
 func TestOrganizationDescribeFailures(t *testing.T) {
 	fake := &fakeCompleter{}
 	e := newE2EWith(t, e2eOptions{deps: func(d *Deps) { d.Completer = fake }})

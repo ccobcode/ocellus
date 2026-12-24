@@ -14,7 +14,7 @@ import (
 //go:embed expkit-author.md
 var expkitAuthorPrompt string
 
-// expkitAuthorRole 定义表单 Role ocellus:expkit-author; 同工作空间允许不同规则 ID 并发编写 (Alone=false), 同 ID 互斥由 public.expkit_intakes 唯一索引保证.
+// expkitAuthorRole 定义表单 Role ocellus:expkit-author；同工作空间允许不同规则 ID 并发编写（Alone=false），同 ID 互斥由 public.expkit_intakes 唯一索引保证。
 func expkitAuthorRole(r *rt.Registrar, item json.RawMessage, svc *expkit.Service) rt.Role {
 	return rt.Role{
 		Name:        "expkit-author",

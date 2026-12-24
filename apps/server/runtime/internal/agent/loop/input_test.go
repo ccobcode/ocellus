@@ -67,7 +67,7 @@ func TestInputSchemaFollowsTheSchema(t *testing.T) {
 	}
 }
 
-// countingHooks 只数 PreToolUse 触发了几次, 其余一律放行.
+// countingHooks 只数 PreToolUse 触发了几次，其余一律放行。
 type countingHooks struct{ pre int }
 
 func (h *countingHooks) PreToolUse(context.Context, ToolCall) ToolHookDecision {
@@ -83,7 +83,7 @@ func (h *countingHooks) PostToolBatch(context.Context, []BatchCall) BatchHookOut
 func (h *countingHooks) PreCompact(context.Context) string   { return "" }
 func (h *countingHooks) PostCompact(context.Context, string) {}
 
-// 入参不合工具 schema 的调用不执行, PreToolUse 不触发, 结果是 Claude Code 的 InputValidationError; 合格的留到执行之前再触发 PreToolUse.
+// 入参不合工具 schema 的调用不执行，PreToolUse 不触发，结果是 Claude Code 的 InputValidationError；合格的留到执行之前再触发 PreToolUse。
 func TestDecideRejectsInputThatBreaksTheToolSchema(t *testing.T) {
 	hooks := &countingHooks{}
 	tool := &Tool{Name: "Read", Schema: json.RawMessage(`{"type":"object","properties":{"file_path":{"type":"string"}},"required":["file_path"]}`)}

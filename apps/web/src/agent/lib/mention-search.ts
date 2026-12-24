@@ -16,7 +16,7 @@ export interface MentionGroup {
     error?: string;
 }
 
-/** 单类搜索与混合搜索的每类条数上限. */
+/** 单类搜索与混合搜索的每类条数上限。 */
 const SCOPED_LIMIT = 8;
 const MIXED_LIMIT = 3;
 const DEBOUNCE_MS = 200;
@@ -39,7 +39,7 @@ export interface PluginSearch {
     kinds: readonly PluginMentionKindInfo[];
 }
 
-/** 防抖检索文件与插件引用 (输入变化时中止在途请求); 混合模式下空查询不触发远端请求. */
+/** 防抖检索文件与插件引用（输入变化时中止在途请求）；混合模式下空查询不触发远端请求。 */
 export function useMentionSearch(
     open: boolean,
     scope: MentionScope | null,

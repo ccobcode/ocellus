@@ -1,4 +1,4 @@
-// Package automator 实现跨会话事件驱动编排层: 由插件清单声明, 为工作空间物化常驻团队 (agent_teams), 按团队路由事件并执行动作.
+// Package automator 实现跨会话事件驱动编排层：由插件清单声明，为工作空间物化常驻团队（agent_teams），按团队路由事件并执行动作。
 package automator
 
 import (
@@ -20,7 +20,7 @@ var (
 	namePartRE   = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 )
 
-// ValidateID 校验 Automator 完整 id (<plugin>:<id>).
+// ValidateID 校验 Automator 完整 id（<plugin>:<id>）。
 func ValidateID(id string) error {
 	plugin, short, ok := strings.Cut(id, ":")
 	if !ok || !pluginPartRE.MatchString(plugin) || !namePartRE.MatchString(short) {
@@ -37,20 +37,20 @@ func ValidateRuleName(name string) error {
 	return nil
 }
 
-// PluginOf 提取 Automator 完整 id 中的插件名.
+// PluginOf 提取 Automator 完整 id 中的插件名。
 func PluginOf(automatorID string) string {
 	plugin, _, _ := strings.Cut(automatorID, ":")
 	return plugin
 }
 
-// Automator 声明一组规则, hook 与可选团队端口.
+// Automator 声明一组规则，hook 与可选团队端口。
 type Automator struct {
 	ID          string
 	Name        string
 	Description string
-	// Roles 声明允许在团队设置中预设模型与推理参数的 Role 完整名.
+	// Roles 声明允许在团队设置中预设模型与推理参数的 Role 完整名。
 	Roles []string
-	// Team 非空时启用团队模板协议 (team.templates / team.skills / team.template.*).
+	// Team 非空时启用团队模板协议（team.templates / team.skills / team.template.*）。
 	Team  *TeamPort
 	Rules []Rule
 	Hooks []hook.Hook
@@ -66,7 +66,7 @@ const (
 	triggerActionFailed
 )
 
-// Trigger 表示规则的事件订阅.
+// Trigger 表示规则的事件订阅。
 type Trigger struct {
 	kind   triggerKind
 	hook   string
@@ -110,7 +110,7 @@ func (t Trigger) Validate() error {
 	return nil
 }
 
-// Event.Source 取值.
+// Event.Source 取值。
 const (
 	SourceHarness   = session.SourceHarness
 	SourceDomain    = session.SourceDomain
@@ -119,7 +119,7 @@ const (
 	SourceAutomator = "automator"
 )
 
-// 团队唤醒, 会话交互与引擎事件种类.
+// 团队唤醒，会话交互与引擎事件种类。
 const (
 	KindWake               = "wake"
 	KindActionFailed       = "action.failed"
@@ -127,7 +127,7 @@ const (
 	KindSessionInput       = "session.input"
 )
 
-// SessionInterrupted 在控制台手动中断团队顶层会话时写入 (同事务, 早于 Stop 事件).
+// SessionInterrupted 在控制台手动中断团队顶层会话时写入（同事务，早于 Stop 事件）。
 type SessionInterrupted struct {
 	WorkspaceID int64  `json:"workspace_id"`
 	TeamID      int64  `json:"team_id"`
@@ -137,7 +137,7 @@ type SessionInterrupted struct {
 
 func (SessionInterrupted) EventKind() string { return KindSessionInterrupted }
 
-// SessionInput 在控制台向团队顶层会话发送输入或重试时同事务写入.
+// SessionInput 在控制台向团队顶层会话发送输入或重试时同事务写入。
 type SessionInput struct {
 	WorkspaceID int64  `json:"workspace_id"`
 	TeamID      int64  `json:"team_id"`
@@ -147,7 +147,7 @@ type SessionInput struct {
 
 func (SessionInput) EventKind() string { return KindSessionInput }
 
-// ActionFailure 为 action.failed 事件载荷.
+// ActionFailure 为 action.failed 事件载荷。
 type ActionFailure struct {
 	TeamID      int64  `json:"team_id,omitempty"`
 	AutomatorID string `json:"automator_id"`
@@ -197,7 +197,7 @@ func (e Event) Info() Info {
 	return i
 }
 
-// Rule 定义单条流转规则 (订阅, 条件与动作).
+// Rule 定义单条流转规则（订阅、条件与动作）。
 type Rule struct {
 	Name string
 	On   Trigger
@@ -205,7 +205,7 @@ type Rule struct {
 	Do   func(ctx context.Context, s *Scope, ev Event) ([]Action, error)
 }
 
-// Action.Type 取值.
+// Action.Type 取值。
 const (
 	ActionStartSession  = "start_session"
 	ActionSend          = "send"
@@ -215,7 +215,7 @@ const (
 	ActionNotifySession = "notify_session"
 )
 
-// Action 为规则返回的单个动作, 由引擎顺序执行.
+// Action 为规则返回的单个动作，由引擎顺序执行。
 type Action struct {
 	Type      string  `json:"type"`
 	Label     string  `json:"label"`
@@ -225,9 +225,9 @@ type Action struct {
 	Text      string  `json:"text,omitempty"`
 	Key       string  `json:"key,omitempty"`       // send 与 notify_session 去重键
 	Pinned    *bool   `json:"pinned,omitempty"`    // start_session 与 set_session 置顶标记
-	Attention *string `json:"attention,omitempty"` // set_session 左栏标注: "", "paused", "failed"
+	Attention *string `json:"attention,omitempty"` // set_session 左栏标注：""，"paused"，"failed"
 
-	// set_retry 参数.
+	// set_retry 参数。
 	Attempt int        `json:"attempt,omitempty"`
 	Max     int        `json:"max,omitempty"`
 	NextAt  *time.Time `json:"next_at,omitempty"`

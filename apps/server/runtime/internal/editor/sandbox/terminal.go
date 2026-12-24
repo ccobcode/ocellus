@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/procenv"
 )
 
-// Terminal 表示工作空间交互登录 shell (docker 容器或宿主机), 关闭时回收 shell 及其派生进程.
+// Terminal 表示工作空间交互登录 shell（docker 容器或宿主机），关闭时回收 shell 及其派生进程。
 type Terminal struct {
 	io.ReadWriter
 	resize func(cols, rows int) error
@@ -27,13 +27,13 @@ type Terminal struct {
 
 func (t *Terminal) Resize(cols, rows int) error { return t.resize(cols, rows) }
 
-// Close 幂等关闭终端并回收派生进程, 返回退出码 (不可用时为 -1).
+// Close 幂等关闭终端并回收派生进程，返回退出码（不可用时为 -1）。
 func (t *Terminal) Close() int {
 	t.once.Do(func() { t.code = t.close() })
 	return t.code
 }
 
-// Terminal 打开工作空间交互终端并持有 gate 读锁以阻止闲置停机.
+// Terminal 打开工作空间交互终端并持有 gate 读锁以阻止闲置停机。
 func (b *Box) Terminal(ctx context.Context, cols, rows int) (*Terminal, error) {
 	if b == nil {
 		return nil, errors.New("the current workspace has no execution environment")
@@ -131,7 +131,7 @@ func (b *Box) localTerminal(cols, rows int) (*Terminal, error) {
 			return pty.Setsize(f, &pty.Winsize{Cols: uint16(cols), Rows: uint16(rows)})
 		},
 		close: func() int {
-			procenv.KillGroup(cmd.Process.Pid) // pty 启动的 shell 为会话首进程, 整组回收前台作业
+			procenv.KillGroup(cmd.Process.Pid) // pty 启动的 shell 为会话首进程，整组回收前台作业
 			f.Close()
 			select {
 			case code := <-done:

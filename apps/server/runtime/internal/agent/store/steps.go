@@ -33,7 +33,7 @@ func scanStep(r interface{ Scan(...any) error }) (*session.Step, error) {
 	return &t, nil
 }
 
-// CreateStep 在写事务内递增会话 step_seq 分配单调序号并新增计划项.
+// CreateStep 在写事务内递增会话 step_seq 分配单调序号并新增计划项。
 func (s *Store) CreateStep(ctx context.Context, t *session.Step) error {
 	return s.InTx(ctx, func(tx *Tx) error {
 		if err := tx.q.QueryRowContext(ctx, `UPDATE agent_sessions SET step_seq=step_seq+1 WHERE id=$1 RETURNING step_seq`, t.SessionID).Scan(&t.ID); err != nil {
@@ -79,14 +79,14 @@ WHERE session_id=$1 AND id=$2`, t.SessionID, t.ID, t.Subject, t.Description, t.A
 	return nil
 }
 
-// StepPatch 仅更新非 nil 字段; Metadata 按键合并, 值为 nil 时删除对应键.
+// StepPatch 仅更新非 nil 字段；Metadata 按键合并，值为 nil 时删除对应键。
 type StepPatch struct {
 	Subject, Description, ActiveForm, Status, Owner *string
 	Metadata                                        map[string]any
 	AddBlocks, AddBlockedBy                         []int
 }
 
-// UpdateStep 在写事务内更新步骤字段并双向维护 blocks/blocked_by 依赖.
+// UpdateStep 在写事务内更新步骤字段并双向维护 blocks/blocked_by 依赖。
 func (s *Store) UpdateStep(ctx context.Context, sessionID int64, id int, patch StepPatch) error {
 	return s.InTx(ctx, func(tx *Tx) error {
 		if _, err := tx.Session(ctx, sessionID); err != nil {
@@ -166,7 +166,7 @@ func (s *Store) UpdateStep(ctx context.Context, sessionID int64, id int, patch S
 	})
 }
 
-// DeleteStep 在写事务内删除步骤并清除其余步骤中的引用, step_seq 保持递增不回收.
+// DeleteStep 在写事务内删除步骤并清除其余步骤中的引用，step_seq 保持递增不回收。
 func (s *Store) DeleteStep(ctx context.Context, sessionID int64, id int) error {
 	return s.InTx(ctx, func(tx *Tx) error {
 		if _, err := tx.Session(ctx, sessionID); err != nil {
@@ -194,7 +194,7 @@ func (s *Store) DeleteStep(ctx context.Context, sessionID int64, id int) error {
 	})
 }
 
-// ClearCompletedSteps 在全部步骤均为 completed 时整份清空清单并标记 AspectSteps, step_seq 保持递增.
+// ClearCompletedSteps 在全部步骤均为 completed 时整份清空清单并标记 AspectSteps，step_seq 保持递增。
 func (tx *Tx) ClearCompletedSteps(ctx context.Context, sessionID int64) error {
 	res, err := tx.q.ExecContext(ctx, `
 DELETE FROM agent_steps

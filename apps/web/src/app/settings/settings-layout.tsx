@@ -8,7 +8,7 @@ type Toolbar = Pick<LedgerLayoutProps, "refresh" | "actions" | "create">;
 
 const SetToolbar = React.createContext<(toolbar: Toolbar | null) => void>(() => {});
 
-/** 将分区页声明的刷新与操作注入设置页头 (同 LedgerLayout 次序). */
+/** 将分区页声明的刷新与操作注入设置页头（同 LedgerLayout 次序）。 */
 export function SettingsActions({ refresh, actions, create }: Toolbar) {
     const set = React.useContext(SetToolbar);
     React.useLayoutEffect(() => set({ refresh, actions, create }), [set, refresh, actions, create]);
@@ -16,7 +16,7 @@ export function SettingsActions({ refresh, actions, create }: Toolbar) {
     return null;
 }
 
-/** 设置分区外壳: 配置页包裹页头与单列容器 (左对齐, 与整页分区的页头同一横向位置), 整页分区 (active.page) 自行渲染外壳. */
+/** 设置分区外壳：配置页包裹页头与单列容器（左对齐，与整页分区的页头同一横向位置），整页分区（active.page）自行渲染外壳。 */
 export default function SettingsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
     const pathname = usePathname();
     const t = useT();

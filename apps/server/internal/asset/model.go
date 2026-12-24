@@ -1,4 +1,4 @@
-// Package asset 维护全局网络平面, 主机, 组织成员关系, 资产, 路径, 证书与指纹规则库.
+// Package asset 维护全局网络平面、主机、组织成员关系、资产、路径、证书与指纹规则库。
 package asset
 
 import (
@@ -33,7 +33,7 @@ const (
 	RelationOrigin = "origin"
 )
 
-// InvalidError 表示输入参数或布尔 DSL 语法错误 (HTTP 400).
+// InvalidError 表示输入参数或布尔 DSL 语法错误（HTTP 400）。
 type InvalidError struct {
 	Msg, Key string
 	Args     map[string]any
@@ -49,7 +49,7 @@ func invalidf(format string, args ...any) error {
 	return InvalidError{Msg: fmt.Sprintf(format, args...)}
 }
 
-// NotFoundError 表示请求记录不存在 (HTTP 404).
+// NotFoundError 表示请求记录不存在（HTTP 404）。
 type NotFoundError struct {
 	Msg, Key string
 	Args     map[string]any
@@ -65,7 +65,7 @@ func notFoundf(format string, args ...any) error {
 	return NotFoundError{Msg: fmt.Sprintf(format, args...)}
 }
 
-// ConflictError 表示写入与既有记录冲突 (HTTP 409).
+// ConflictError 表示写入与既有记录冲突（HTTP 409）。
 type ConflictError struct {
 	Msg, Key string
 	Args     map[string]any
@@ -81,7 +81,7 @@ func conflictf(format string, args ...any) error {
 	return ConflictError{Msg: fmt.Sprintf(format, args...)}
 }
 
-// RefusedError 表示入组织或平面准入拒绝: 命中排除规则时包装 organization.ExcludedError, 否则携带平面或成员拒绝键 (HTTP 400).
+// RefusedError 表示入组织或平面准入拒绝：命中排除规则时包装 organization.ExcludedError，否则携带平面或成员拒绝键（HTTP 400）。
 type RefusedError struct {
 	Msg, Key string
 	Args     map[string]any
@@ -121,7 +121,7 @@ func ScrubNUL(s string) string { return rule.ScrubNUL(s) }
 
 func ExtractHTMLTitle(raw string) string { return rule.ExtractHTMLTitle(raw) }
 
-// Observation 为单次资产观测: 含 Hostname 为站点, 否则为端点.
+// Observation 为单次资产观测：含 Hostname 为站点，否则为端点。
 type Observation struct {
 	NetworkID int64   `json:"network_id,omitempty"`
 	IP        *string `json:"ip,omitempty"`
@@ -238,7 +238,7 @@ type Asset struct {
 	UpdatedAt            time.Time  `json:"updated_at"`
 }
 
-// AssetRow 是资产台账的一行: 资产与其主机的成员组织.
+// AssetRow 是资产台账的一行：资产与其主机的成员组织。
 type AssetRow struct {
 	Asset
 	Organizations []int64 `json:"organizations"`
@@ -288,7 +288,7 @@ func assetLabel(host string, port int, transport string) string {
 	return label
 }
 
-// Host 为全局主机行 (IP 或域名); 地理, ASN, CDN 与 scanned_at 仅用于 IP, probed_at 仅用于域名.
+// Host 为全局主机行（IP 或域名）；地理、ASN、CDN 与 scanned_at 仅用于 IP，probed_at 仅用于域名。
 type Host struct {
 	ID             int64      `json:"id"`
 	NetworkID      int64      `json:"network_id"`
@@ -321,7 +321,7 @@ type HostRegisterInput struct {
 	SourceSurveyID int64
 }
 
-// Edge 报告主机是否为 CDN 或 WAF 边缘节点 (cloud 不算).
+// Edge 报告主机是否为 CDN 或 WAF 边缘节点（cloud 不算）。
 func (h Host) Edge() bool { return h.CDNKind == CDNKindCDN || h.CDNKind == CDNKindWAF }
 
 type CreatedBy struct {
@@ -329,7 +329,7 @@ type CreatedBy struct {
 	ID   string `json:"created_by_id"`
 }
 
-// HostMembership 汇总主机在组织内的成员归属: 存在 registered 条目时为 registered, 否则为 derived.
+// HostMembership 汇总主机在组织内的成员归属：存在 registered 条目时为 registered，否则为 derived。
 type HostMembership struct {
 	Source    string   `json:"source"`
 	Sources   []string `json:"sources"`
@@ -364,7 +364,7 @@ type HostFilter struct {
 	Kind           string
 	Source         string
 	OrganizationID int64
-	// Apex 按根域分组过滤 (取根域或 ApexNone).
+	// Apex 按根域分组过滤（取根域或 ApexNone）。
 	Apex    string
 	Country string
 	ASN     *int

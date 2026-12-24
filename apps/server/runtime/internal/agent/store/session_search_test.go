@@ -12,8 +12,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 会话搜索 (ListFilter.Query): 标题或消息里的文字部分含有检索词的会话, 不区分大小写, 只在给的工作空间里, % 与 _ 照字面;
-// 工具调用与结果里的字不算, 回收站里的不列. SearchSessions 列出的会话与 Sessions 逐条相同, 另给每段会话最近一条命中的消息, 只有标题命中的不在里面.
+// 会话搜索（ListFilter.Query）：标题或消息里的文字部分含有检索词的会话，不区分大小写，只在给的工作空间里，% 与 _ 照字面；
+// 工具调用与结果里的字不算，回收站里的不列。SearchSessions 列出的会话与 Sessions 逐条相同，另给每段会话最近一条命中的消息，只有标题命中的不在里面。
 func TestSessionSearch(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	mk := func(ws int64, title string) int64 {
@@ -114,8 +114,8 @@ func TestSessionSearch(t *testing.T) {
 	}
 }
 
-// 会话里的搜索 (SearchMessages): 只在这一段会话里, 文字部分含有检索词的消息, 不分大小写, 新的在前, 一条消息只出现一次;
-// 工具调用里的字不算, limit 截断.
+// 会话里的搜索（SearchMessages）：只在这一段会话里，文字部分含有检索词的消息，不分大小写，新的在前，一条消息只出现一次；
+// 工具调用里的字不算，limit 截断。
 func TestSearchMessagesInOneSession(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	s := &session.Session{WorkspaceID: 1, Role: "agent", Status: session.Stopped, Title: "会话"}
@@ -161,7 +161,7 @@ func TestSearchMessagesInOneSession(t *testing.T) {
 	}
 }
 
-// 会话搜索走 search_text 的 trigram 索引, 不逐条解析消息; 条件换了写法用不上索引时在这里失败.
+// 会话搜索走 search_text 的 trigram 索引，不逐条解析消息；条件换了写法用不上索引时在这里失败。
 func TestSessionSearchUsesTheTextIndex(t *testing.T) {
 	st, ctx := testStore(t), context.Background()
 	where, args := ListFilter{Query: "ocellus_key"}.where()
@@ -183,7 +183,7 @@ func TestSessionSearchUsesTheTextIndex(t *testing.T) {
 	}
 }
 
-// 升到 00011 时库里已有文字转不出来的消息 (清洗之前写入的 U+0000): 迁移照常完成, 这条消息搜不到, 别的照常.
+// 升到 00011 时库里已有文字转不出来的消息（清洗之前写入的 U+0000）：迁移照常完成，这条消息搜不到，别的照常。
 func TestSearchTextMigrationToleratesUndecodableMessages(t *testing.T) {
 	db, ctx := testDB(t), context.Background()
 	sub, err := fsSub()

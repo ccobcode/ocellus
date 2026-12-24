@@ -146,7 +146,7 @@ func newServiceEnv(t *testing.T) *serviceEnv {
 	return e
 }
 
-// ruleID 是测试独占的规则 ID (库在多次运行之间共用).
+// ruleID 是测试独占的规则 ID（库在多次运行之间共用）。
 func ruleID(t *testing.T) string {
 	return fmt.Sprintf("t%d-%s", time.Now().UnixNano()%1e9, strings.ToLower(strings.ReplaceAll(t.Name()[4:min(len(t.Name()), 24)], "_", "-")))
 }
@@ -196,7 +196,7 @@ func (e *serviceEnv) intake(t *testing.T, id string) Intake {
 	return in
 }
 
-// snapshot 让表单会话 sessionID 交出草稿 d, 返回它的摘要.
+// snapshot 让表单会话 sessionID 交出草稿 d，返回它的摘要。
 func (e *serviceEnv) snapshot(t *testing.T, sessionID int64, d ExpkitDraft) string {
 	t.Helper()
 	raw, _ := json.Marshal(d)
@@ -434,7 +434,7 @@ func TestInstallRequiresAuthoringAndTheReviewedSnapshot(t *testing.T) {
 	}
 }
 
-// 上一次安装写完了规则目录而录入没记上: 再安装时文件一步跳过 (不要求覆盖), 录入补记为 installed.
+// 上一次安装写完了规则目录而录入没记上：再安装时文件一步跳过（不要求覆盖），录入补记为 installed。
 func TestInstallRetryAfterTheFileStepCompletes(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
@@ -593,7 +593,7 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 	if spec.Block != nil || spec.BridgeRelay == nil {
 		t.Fatalf("a strict run has no network to keep off the host and still relays: block %+v relay %v", spec.Block, spec.BridgeRelay)
 	}
-	// 不走网桥 (组织也没有默认网桥) 的规则直接联网: 先隔离宿主路由再执行, 用的是辅助容器自己的那份程序.
+	// 不走网桥（组织也没有默认网桥）的规则直接联网：先隔离宿主路由再执行，用的是辅助容器自己的那份程序。
 	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: id, Target: "https://app.example.com"}, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -655,7 +655,7 @@ func TestRewriteIntakeAssetRefsInTheOwnersTx(t *testing.T) {
 	}
 }
 
-// actorOf 是录入的流水里第一条 op 条目的发起人编号 (谁在何时审批只记在流水里).
+// actorOf 是录入的流水里第一条 op 条目的发起人编号（谁在何时审批只记在流水里）。
 func (e *serviceEnv) actorOf(t *testing.T, id int64, op journal.Op) string {
 	t.Helper()
 	for _, c := range e.entries(t, journal.KindExpkitIntake, journal.ID(id)) {

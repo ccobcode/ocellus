@@ -1,4 +1,4 @@
-// planner 规划工具: 跨团队目标委派与收尾, 假设, 任务创建/账本/重试/撤回.
+// planner 规划工具：跨团队目标委派与收尾，假设，任务创建/账本/重试/撤回。
 import { AUTOMATOR } from "../automator.js";
 import { registry } from "../templates.js";
 import {
@@ -16,7 +16,7 @@ import {
 } from "./scope.js";
 import { filterSerial } from "../serial.js";
 
-/** 写任务工具返回带 wake 信号, 促使宿主在本次调用返回后立即唤醒 Automator. */
+/** 写任务工具返回带 wake 信号，促使宿主在本次调用返回后立即唤醒 Automator。 */
 const woke = (output) => ({ output, wake: AUTOMATOR.id });
 
 const MAX_HYPOTHESES = 20;
@@ -27,7 +27,7 @@ function goalStateText(goal) {
     if (goal.status === "abandoned") return "was abandoned";
     return goal.finished ? "was closed by the planner" : `has status ${goal.status}`;
 }
-/** 校验任务绑定的目标必须为本团队活跃未收尾目标. */
+/** 校验任务绑定的目标必须为本团队活跃未收尾目标。 */
 export async function servedGoal(
     store,
     goalID,

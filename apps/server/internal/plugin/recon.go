@@ -10,7 +10,7 @@ import (
 //go:embed recon.md
 var reconPrompt string
 
-// reconRole 定义侦察表单 Role ocellus:recon; item 复用 ocellus__host_register 的 survey.RegisterItem schema.
+// reconRole 定义侦察表单 Role ocellus:recon；item 复用 ocellus__host_register 的 survey.RegisterItem schema。
 func reconRole(r *rt.Registrar, item json.RawMessage) rt.Role {
 	return rt.Role{
 		Name:        "recon",

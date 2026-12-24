@@ -20,7 +20,7 @@ export interface WorkspaceTabs {
     strip: React.ReactNode;
     panes: React.ReactNode;
     main: React.ReactNode;
-    /** 主体当前展示独立内容标签 (隐藏工作空间主视图). */
+    /** 主体当前展示独立内容标签（隐藏工作空间主视图）。 */
     mainActive: boolean;
     dropZone: React.HTMLAttributes<HTMLElement>;
     dropHint: React.ReactNode;
@@ -58,8 +58,8 @@ function restoreTabs(workspaceID: number) {
 }
 
 /**
- * 工作空间内容标签管理: 维护独立标签 (主区) 与副栏标签 (分栏), 经 local-memory 按工作空间持久化.
- * 支持 pane.toggle (⌘\) 收展副栏, 拖拽分组及历史标签恢复.
+ * 工作空间内容标签管理：维护独立标签（主区）与副栏标签（分栏），经 local-memory 按工作空间持久化。
+ * 支持 pane.toggle (⌘\) 收展副栏，拖拽分组及历史标签恢复。
  */
 export function useWorkspaceTabs(
     workspaceID: number,
@@ -111,7 +111,7 @@ export function useWorkspaceTabs(
         },
         [showMain, showSide],
     );
-    // 须置于下方 takeWantedTab effect 之前 (按声明顺序执行), 并在等待切签期间跳过记录.
+    // 须置于下方 takeWantedTab effect 之前（按声明顺序执行），并在等待切签期间跳过记录。
     React.useEffect(() => {
         if (hasWantedTab(workspaceID)) return;
         const href = place.location.startsWith("/")
@@ -131,7 +131,7 @@ export function useWorkspaceTabs(
         if (wanted === null || !showTab(wanted)) showMain(null);
         setPlace((p) => (p.location === views.location ? p : { ...p, location: views.location }));
     }, [workspaceID, views.location, showTab, showMain]);
-    // 重复点击当前会话/分区时通过递增 focusSeq 显式退回主视图.
+    // 重复点击当前会话/分区时通过递增 focusSeq 显式退回主视图。
     const shownFocusSeq = React.useRef(views.focusSeq);
     React.useEffect(() => {
         if (shownFocusSeq.current === views.focusSeq) return;
@@ -242,7 +242,7 @@ export function useWorkspaceTabs(
         setDirtyMap((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !drop.has(key))));
     };
     const closeTab = (key: string) => closeTabs(new Set([key]));
-    /** 在主区与副栏间迁移标签; 含未保存改动时跳过以防重挂载丢失状态. */
+    /** 在主区与副栏间迁移标签；含未保存改动时跳过以防重挂载丢失状态。 */
     const move = (key: string, independent: boolean) => {
         if (dirty[key]) return;
         setOwn((prev) => {
@@ -305,7 +305,7 @@ export function useWorkspaceTabs(
             )}
         />
     ) : null;
-    // 保持 close 引用稳定供外部句柄调用.
+    // 保持 close 引用稳定供外部句柄调用。
     const closeRef = React.useRef<(which: (tab: WorkspaceTab) => boolean) => void>(() => {});
     closeRef.current = (which) => {
         const drop = tabs.filter(which).map(keyOfTab);
@@ -365,7 +365,7 @@ export function useWorkspaceTabs(
                         ? item(t("tabs.menu.toSide"), () => move(key, false), Boolean(dirty[key]))
                         : item(t("tabs.menu.toOwn"), () => move(key, true), Boolean(dirty[key]))}
                     {tabMenuGroups(tab, { workspaceID, dir, t, copy }).map((group, i) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: 登记的组按 order 排, 次序即身份
+                        // biome-ignore lint/suspicious/noArrayIndexKey: 登记的组按 order 排，次序即身份
                         <React.Fragment key={i}>
                             <ContextMenuSeparator />
                             {group.map((g) => item(g.label, g.onSelect, g.disabled))}

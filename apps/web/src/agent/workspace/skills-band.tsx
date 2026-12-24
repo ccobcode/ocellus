@@ -5,7 +5,7 @@ import { ListLine, ListLineRow } from "@ocellus/design";
 import { useOpenFile } from "@/editor";
 import { useT } from "@/i18n";
 
-/** 展示工作空间项目级 Skill 列表, 点击在右侧文件区打开; 无项目级 Skill 时隐藏. */
+/** 展示工作空间项目级 Skill 列表，点击在右侧文件区打开；无项目级 Skill 时隐藏。 */
 export function SkillsBand({ workspaceID, className }: { workspaceID: number; className?: string }) {
     const t = useT();
     const skills = useWorkspaceSkills(workspaceID);

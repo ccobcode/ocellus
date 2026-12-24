@@ -2,7 +2,7 @@ export type PluginMentionKind = `${string}/${string}`;
 
 export const isPluginKind = (kind: string): kind is PluginMentionKind => kind.includes("/");
 
-/** 正文渲染专用种类映射 (含短名别名, 冲突保留先登记者); 输入与服务端仅认完整名. */
+/** 正文渲染专用种类映射（含短名别名，冲突保留先登记者）；输入与服务端仅认完整名。 */
 export function renderMentionKinds(kinds: readonly PluginMentionKind[]): ReadonlyMap<string, PluginMentionKind> {
     const registered = new Map<string, PluginMentionKind>();
     for (const kind of kinds) {
@@ -15,7 +15,7 @@ export function renderMentionKinds(kinds: readonly PluginMentionKind[]): Readonl
 
 export type MentionRef = { kind: "file"; path: string } | { kind: PluginMentionKind; key: string };
 
-/** 引用全局正则 (仅用于 replace/matchAll): 组 1/2 为插件种类与键, 组 3 为文件路径. */
+/** 引用全局正则（仅用于 replace/matchAll）：组 1/2 为插件种类与键，组 3 为文件路径。 */
 export const MENTION = /@\{(?:([a-z][a-z0-9-]*\/[a-z][a-z0-9-]*):([^{}\n]+)|file:([^{}\n]+))\}/g;
 
 export function refOf(m: RegExpMatchArray): MentionRef {
@@ -30,7 +30,7 @@ export function mentionToken(ref: MentionRef): string {
 
 export const fileName = (path: string) => path.split("/").filter(Boolean).at(-1) ?? path;
 
-/** 将引用令牌转为纯文本 @路径 或 @名称/键 (用于队列与预览). */
+/** 将引用令牌转为纯文本 @路径 或 @名称/键（用于队列与预览）。 */
 export function plainMentions(
     text: string,
     labelOf?: (kind: PluginMentionKind, key: string) => string | undefined,
@@ -46,7 +46,7 @@ export const MENTION_SCOPES = ["file"] as const;
 export type CoreScope = (typeof MENTION_SCOPES)[number];
 export type MentionScope = CoreScope | PluginMentionKind;
 
-/** 解析光标前的 @查询 或 @类型:查询; 冒号前非已知类型时整段作为查询 (如 @10.0.0.1:22). */
+/** 解析光标前的 @查询 或 @类型：查询；冒号前非已知类型时整段作为查询（如 @10.0.0.1:22）。 */
 export function mentionQuery(
     text: string,
     caret: number,

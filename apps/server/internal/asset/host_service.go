@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// ListHosts 分页返回主机台账; OrganizationID > 0 时限定组织成员并标注当前排除规则命中状态.
+// ListHosts 分页返回主机台账；OrganizationID > 0 时限定组织成员并标注当前排除规则命中状态。
 func (s *Service) ListHosts(ctx context.Context, f HostFilter) (httpx.Page[HostRow], error) {
 	page, err := s.store.ListHosts(ctx, f)
 	if err != nil || f.OrganizationID <= 0 {
@@ -45,7 +45,7 @@ func (s *Service) GetHost(ctx context.Context, raw string, orgID int64) (*HostDe
 	return s.store.GetHost(ctx, raw, orgID)
 }
 
-// GetMemberHost 读取组织成员主机详情, 非成员返回 404.
+// GetMemberHost 读取组织成员主机详情，非成员返回 404。
 func (s *Service) GetMemberHost(ctx context.Context, raw string, orgID int64) (*HostDetail, error) {
 	if orgID <= 0 {
 		return nil, invalidf("a scoped read needs an organization")
@@ -67,8 +67,8 @@ func (s *Service) GetMemberHost(ctx context.Context, raw string, orgID int64) (*
 	return d, s.scopeHostDetail(ctx, d, orgID)
 }
 
-// scopeHostDetail 将主机详情裁剪到组织视野: 归属只留本组织, 平面只留组织可用的, 站点只留所在主机对组织可见的;
-// 跨主机关联 (同证书, 同图标, 同 ASN) 遍及全部组织, 整体不返回.
+// scopeHostDetail 将主机详情裁剪到组织视野：归属只留本组织，平面只留组织可用的，站点只留所在主机对组织可见的；
+// 跨主机关联（同证书，同图标，同 ASN）遍及全部组织，整体不返回。
 func (s *Service) scopeHostDetail(ctx context.Context, d *HostDetail, orgID int64) error {
 	d.Host.Organizations = []int64{orgID}
 	netIDs := make([]int64, len(d.Networks))

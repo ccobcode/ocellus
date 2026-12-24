@@ -9,7 +9,7 @@ import (
 
 // ---- 首页概况 ----
 
-// OverviewCounts 为首页概况读数: 工作空间总数, 含 running/idle 会话的运行中工作空间 (RunningIDs 升序) 及失败顶层会话数.
+// OverviewCounts 为首页概况读数：工作空间总数，含 running/idle 会话的运行中工作空间（RunningIDs 升序）及失败顶层会话数。
 type OverviewCounts struct {
 	Workspaces     int
 	Running        int
@@ -50,7 +50,7 @@ func (h *Handler) getOverview(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, out)
 }
 
-// experts 统计 Role 目录中除内置助手 (BaseRoleName) 以外的专家 Role 数量.
+// experts 统计 Role 目录中除内置助手（BaseRoleName）以外的专家 Role 数量。
 func (h *Handler) experts() int {
 	n := 0
 	for _, r := range h.Catalog.Roles() {

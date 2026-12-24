@@ -17,12 +17,12 @@ import (
 
 var platformRE = regexp.MustCompile(`^[a-z0-9]{1,16}$`)
 
-// InstallScript 为节点安装脚本 (不含机密, 令牌与网关经环境变量传入).
+// InstallScript 为节点安装脚本（不含机密，令牌与网关经环境变量传入）。
 //
 //go:embed install.sh
 var InstallScript []byte
 
-// Releases 管理中心携带的各平台节点程序 (Dir/ocellus-node_<os>_<arch>), 按文件元数据缓存 SHA-256.
+// Releases 管理中心携带的各平台节点程序（Dir/ocellus-node_<os>_<arch>），按文件元数据缓存 SHA-256。
 type Releases struct {
 	Dir     string
 	Version string

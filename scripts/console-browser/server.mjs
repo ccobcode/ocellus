@@ -47,7 +47,7 @@ import {
 } from "./fixtures/runtime.mjs";
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "deploy", "web");
-/** Motive 的前端产物 (make test-browser 先构建它): 只在查它的 Graph 时交给控制台, 别的检查拿到的是空 bundle. */
+/** Motive 的前端产物（make test-browser 先构建它）：只在查它的 Graph 时交给控制台，别的检查拿到的是空 bundle。 */
 const motiveDist = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
     "..",

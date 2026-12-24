@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 控制台只读透视与配置修改接口, 不改变会话运行状态且不触发 hook.
+// 控制台只读透视与配置修改接口，不改变会话运行状态且不触发 hook。
 
 type (
 	UsageQuery        = store.UsageQuery
@@ -37,7 +37,7 @@ var ErrNoModel = errors.New("no model is configured")
 
 var ErrEmptyTitle = errors.New("the title is empty")
 
-// SetModel 设置会话模型 (下轮生效); 空串回退至 Role 声明或全局默认.
+// SetModel 设置会话模型（下轮生效）；空串回退至 Role 声明或全局默认。
 func (h *Harness) SetModel(ctx context.Context, id int64, model string) error {
 	if h.isClosed() {
 		return ErrClosed
@@ -58,7 +58,7 @@ func (h *Harness) CheckModel(ctx context.Context, model string) error {
 	return nil
 }
 
-// SetThinking 设置思考模式 (下轮生效); 空串回退至 Role 声明或全局默认.
+// SetThinking 设置思考模式（下轮生效）；空串回退至 Role 声明或全局默认。
 func (h *Harness) SetThinking(ctx context.Context, id int64, thinking string) error {
 	if h.isClosed() {
 		return ErrClosed
@@ -66,7 +66,7 @@ func (h *Harness) SetThinking(ctx context.Context, id int64, thinking string) er
 	return h.st.SetSessionThinking(ctx, id, strings.TrimSpace(thinking))
 }
 
-// SetEffort 设置推理强度 (下轮生效); 空串回退至 Role 声明或全局默认.
+// SetEffort 设置推理强度（下轮生效）；空串回退至 Role 声明或全局默认。
 func (h *Harness) SetEffort(ctx context.Context, id int64, effort string) error {
 	if h.isClosed() {
 		return ErrClosed
@@ -74,7 +74,7 @@ func (h *Harness) SetEffort(ctx context.Context, id int64, effort string) error 
 	return h.st.SetSessionEffort(ctx, id, strings.TrimSpace(effort))
 }
 
-// ApplyModel 批量更新全部顶层会话模型 (下轮生效, 不含子会话), model 不能为空.
+// ApplyModel 批量更新全部顶层会话模型（下轮生效，不含子会话），model 不能为空。
 func (h *Harness) ApplyModel(ctx context.Context, model string) (int, error) {
 	if h.isClosed() {
 		return 0, ErrClosed
@@ -89,7 +89,7 @@ func (h *Harness) ApplyModel(ctx context.Context, model string) (int, error) {
 	return h.st.SetTopLevelModels(ctx, model)
 }
 
-// Rename 修改顶层会话标题并标记为手动固定; 子会话返回 ErrNotTopLevel.
+// Rename 修改顶层会话标题并标记为手动固定；子会话返回 ErrNotTopLevel。
 func (h *Harness) Rename(ctx context.Context, id int64, title string) error {
 	if h.isClosed() {
 		return ErrClosed
@@ -104,7 +104,7 @@ func (h *Harness) Rename(ctx context.Context, id int64, title string) error {
 	return h.st.SetTitle(ctx, id, title)
 }
 
-// SetArchived 切换顶层会话归档标记 (仅影响列表筛选, 不改变运行状态与输入接收); 子会话返回 ErrNotTopLevel.
+// SetArchived 切换顶层会话归档标记（仅影响列表筛选，不改变运行状态与输入接收）；子会话返回 ErrNotTopLevel。
 func (h *Harness) SetArchived(ctx context.Context, id int64, archived bool) error {
 	if h.isClosed() {
 		return ErrClosed
@@ -115,7 +115,7 @@ func (h *Harness) SetArchived(ctx context.Context, id int64, archived bool) erro
 	return h.st.SetArchived(ctx, id, archived)
 }
 
-// SetInternal 设置顶层会话 (连同子会话) 是否为内部会话, 下一轮起生效; 子会话返回 ErrNotTopLevel.
+// SetInternal 设置顶层会话（连同子会话）是否为内部会话，下一轮起生效；子会话返回 ErrNotTopLevel。
 func (h *Harness) SetInternal(ctx context.Context, id int64, internal bool) error {
 	if h.isClosed() {
 		return ErrClosed
@@ -137,7 +137,7 @@ func (h *Harness) requireTopLevel(ctx context.Context, id int64) error {
 	return nil
 }
 
-// HistoryBefore 按 seq 升序返回 seq < before 的最近 limit 条消息 (before < 0 取最新 limit 条).
+// HistoryBefore 按 seq 升序返回 seq < before 的最近 limit 条消息（before < 0 取最新 limit 条）。
 func (h *Harness) HistoryBefore(ctx context.Context, id int64, before, limit int) ([]session.Message, error) {
 	if _, err := h.st.Session(ctx, id); err != nil {
 		return nil, err
@@ -171,7 +171,7 @@ type ToolCalls struct {
 	CallStats
 }
 
-// SessionUsage 为会话累计 token 用量 (InputTokens 含缓存子项) 与当前上下文读数.
+// SessionUsage 为会话累计 token 用量（InputTokens 含缓存子项）与当前上下文读数。
 type SessionUsage struct {
 	InputTokens              int `json:"input_tokens"`
 	CachedInputTokens        int `json:"cached_input_tokens"`
@@ -179,23 +179,23 @@ type SessionUsage struct {
 	OutputTokens             int `json:"output_tokens"`
 	ReasoningOutputTokens    int `json:"reasoning_output_tokens"`
 	Requests                 int `json:"requests"`
-	// ContextTokens 与自动压缩共用 loop.ContextTokens 口径.
+	// ContextTokens 与自动压缩共用 loop.ContextTokens 口径。
 	ContextTokens int `json:"context_tokens"`
-	// Model 与 ContextWindow 取下轮解析画像, 解析失败均为零值.
+	// Model 与 ContextWindow 取下轮解析画像，解析失败均为零值。
 	Model         string `json:"model"`
 	ContextWindow int    `json:"context_window"`
 }
 
 type RuntimeInfo struct {
 	Status session.Status `json:"status"`
-	// FollowsDefault 为 true 表示会话未覆盖模型, 跟随 Role 声明或全局默认.
+	// FollowsDefault 为 true 表示会话未覆盖模型，跟随 Role 声明或全局默认。
 	FollowsDefault bool `json:"follows_default"`
-	// Workdir 为工作目录路径 (不触发创建).
+	// Workdir 为工作目录路径（不触发创建）。
 	Workdir     string `json:"workdir"`
 	Environment string `json:"environment"`
 }
 
-// SessionMeta 为会话透视视图; SystemPrompt 与 Tools 按当前 Role 实时计算 (Role 缺失时为空).
+// SessionMeta 为会话透视视图；SystemPrompt 与 Tools 按当前 Role 实时计算（Role 缺失时为空）。
 type SessionMeta struct {
 	SessionID    int64        `json:"session_id"`
 	Role         string       `json:"role"`
@@ -207,7 +207,7 @@ type SessionMeta struct {
 	Runtime      RuntimeInfo  `json:"runtime"`
 }
 
-// effective 解析模型, 思考模式与推理强度: 会话覆盖值优先, 其次 Role 声明, 缺省由全局默认兜底.
+// effective 解析模型、思考模式与推理强度：会话覆盖值优先，其次 Role 声明，缺省由全局默认兜底。
 func effective(s *session.Session, r *role.Role) (model, thinking, effort string) {
 	model, thinking, effort = s.Model, s.Thinking, s.Effort
 	if r == nil {
@@ -256,7 +256,7 @@ func (h *Harness) sessionUsage(ctx context.Context, s *session.Session, r *role.
 	if err != nil {
 		return nil, err
 	}
-	// 按下轮完整请求规格计算上下文大小; Role 缺失时仅解析模型画像.
+	// 按下轮完整请求规格计算上下文大小；Role 缺失时仅解析模型画像。
 	var spec loop.Spec
 	if r == nil {
 		spec.Profile = h.nextProfile(ctx, s, r)
@@ -313,28 +313,28 @@ func (h *Harness) SessionMeta(ctx context.Context, id int64) (*SessionMeta, erro
 	return m, nil
 }
 
-// ContextFragment 为单来源在账本上的一次上下文记录.
+// ContextFragment 为单来源在账本上的一次上下文记录。
 type ContextFragment struct {
 	Seq int `json:"seq"`
-	// Type 为首段类型: text (模型文本), ledger (仅记账) 或 tool_result (附于工具结果).
+	// Type 为首段类型：text（模型文本），ledger（仅记账）或 tool_result（附于工具结果）。
 	Type  string          `json:"type"`
 	Op    string          `json:"op,omitempty"`
 	State json.RawMessage `json:"state,omitempty"`
-	// Texts 为原始文本片段 (保留标签原文).
+	// Texts 为原始文本片段（保留标签原文）。
 	Texts []string `json:"texts"`
-	// Withheld 为 true 表示因后续撤回或作用域屏蔽已从模型视图剔除 (见 lifecycle.history).
+	// Withheld 为 true 表示因后续撤回或作用域屏蔽已从模型视图剔除（见 lifecycle.history）。
 	Withheld  bool      `json:"withheld,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// ContextSource 汇总单来源自上次压缩以来的片段及最新账本状态.
+// ContextSource 汇总单来源自上次压缩以来的片段及最新账本状态。
 type ContextSource struct {
 	Source    string            `json:"source"`
 	State     json.RawMessage   `json:"state,omitempty"`
 	Fragments []ContextFragment `json:"fragments"`
 }
 
-// SessionContext 汇总自上次压缩以来各来源上下文与账本, 按登记顺序排列 (未登记历史来源附后).
+// SessionContext 汇总自上次压缩以来各来源上下文与账本，按登记顺序排列（未登记历史来源附后）。
 type SessionContext struct {
 	Sources []ContextSource `json:"sources"`
 }

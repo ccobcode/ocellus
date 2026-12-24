@@ -1,4 +1,4 @@
-// Package api 是 editor 领域的 HTTP 入口 (挂载于 /api/v1/editor), 鉴权由外层路由统一完成.
+// Package api 是 editor 领域的 HTTP 入口（挂载于 /api/v1/editor），鉴权由外层路由统一完成。
 package api
 
 import (
@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// Handler 是 editor 领域的 HTTP 入口, 依赖由装配根注入.
+// Handler 是 editor 领域的 HTTP 入口，依赖由装配根注入。
 type Handler struct {
 	LookupWorkspace          func(ctx context.Context, workspaceID int64) (bool, error)
 	Workspace                *workspace.Provider
@@ -25,7 +25,7 @@ type Handler struct {
 	WorkspaceDirectory       func(workspaceID int64) (paths []string, chosen, exists bool)
 	SetWorkspaceDirectory    func(ctx context.Context, workspaceID int64, paths []string) ([]string, error)
 	CheckDirectory           func(path string) (string, error)
-	Closing                  <-chan struct{} // 停机信号, 用于收尾终端等长连接
+	Closing                  <-chan struct{} // 停机信号，用于收尾终端等长连接
 	Status                   *gitx.StatusCache
 }
 
@@ -75,7 +75,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /directories/check", h.checkDirectory)
 }
 
-// FileErrors 映射 fsx 文件错误 (404/409/413/400), 供文件区与 Agent Skill 编辑接口共用.
+// FileErrors 映射 fsx 文件错误（404/409/413/400），供文件区与 Agent Skill 编辑接口共用。
 var FileErrors = httpx.Errors{
 	{Err: fs.ErrNotExist, Status: http.StatusNotFound, Key: "file.notFound"},
 	{Err: fsx.ErrNotExist, Status: http.StatusNotFound, Key: "file.notFound"},
@@ -85,7 +85,7 @@ var FileErrors = httpx.Errors{
 	{Err: fsx.ErrInvalid, Status: http.StatusBadRequest, Key: "file.invalid"},
 }
 
-// editorErrors 在 FileErrors 基础上扩展 gitx, 工作空间目录与执行环境错误映射.
+// editorErrors 在 FileErrors 基础上扩展 gitx，工作空间目录与执行环境错误映射。
 var editorErrors = append(slices.Clone(FileErrors),
 	httpx.Error{Err: gitx.ErrUnavailable, Status: http.StatusServiceUnavailable, Key: "git.unavailable"},
 	httpx.Error{Err: gitx.ErrGit, Status: http.StatusBadRequest, Key: "git.failed"},

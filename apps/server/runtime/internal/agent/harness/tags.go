@@ -9,16 +9,16 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 模型上下文 XML 标签结构 (经 ctxml 编码): 同名标签沿用 Claude Code 结构, Ocellus 扩展标签统一带 ocellus- 前缀.
+// 模型上下文 XML 标签结构（经 ctxml 编码）：同名标签沿用 Claude Code 结构，Ocellus 扩展标签统一带 ocellus- 前缀。
 
-// systemReminder 表示 <system-reminder> 运行时提示 (可嵌套 <task-notification>).
+// systemReminder 表示 <system-reminder> 运行时提示（可嵌套 <task-notification>）。
 type systemReminder struct {
 	XMLName xml.Name          `xml:"system-reminder"`
 	Text    string            `xml:",cdata"`
 	Notice  *taskNotification `xml:"task-notification"`
 }
 
-// taskNotification 表示后台任务通知 (<task-notification>, 沿用 Claude Code 字段顺序; 构造见 notify.go).
+// taskNotification 表示后台任务通知（<task-notification>，沿用 Claude Code 字段顺序；构造见 notify.go）。
 type taskNotification struct {
 	XMLName    xml.Name     `xml:"task-notification"`
 	TaskID     string       `xml:"task-id"`
@@ -48,7 +48,7 @@ type crossSessionMessage struct {
 	Text    string   `xml:",cdata"`
 }
 
-// Skill 斜杠命令替换标签 (沿用 Claude Code).
+// Skill 斜杠命令替换标签（沿用 Claude Code）。
 type commandName struct {
 	XMLName xml.Name `xml:"command-name"`
 	Text    string   `xml:",chardata"`
@@ -106,7 +106,7 @@ func commandTags(name, args string) string {
 	return ctxml.Marshal([]any{commandName{Text: "/" + name}, commandMessage{Text: name}, commandArgs{Text: args}})
 }
 
-// readParts 按 Claude Code 格式封装用户 @ 引用文件的 Read 调用与结果提示.
+// readParts 按 Claude Code 格式封装用户 @ 引用文件的 Read 调用与结果提示。
 func readParts(path, content string) []loop.Part {
 	input, _ := json.Marshal(map[string]string{"file_path": path})
 	return []loop.Part{

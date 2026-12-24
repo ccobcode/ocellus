@@ -29,7 +29,7 @@ func scanShell(r Scanner) (*session.Shell, error) {
 	return &sh, nil
 }
 
-// CreateShell 在写事务内校验工作空间运行中后台 shell 上限 maxRunning (超限返回 ErrTooManyShells), 写入记录并同步会话状态.
+// CreateShell 在写事务内校验工作空间运行中后台 shell 上限 maxRunning（超限返回 ErrTooManyShells），写入记录并同步会话状态。
 func (tx *Tx) CreateShell(ctx context.Context, sh *session.Shell, maxRunning int) error {
 	var running int
 	if err := tx.q.QueryRowContext(ctx, `SELECT count(*) FROM agent_shells WHERE workspace_id=$1 AND status='running'`, sh.WorkspaceID).Scan(&running); err != nil {
@@ -68,7 +68,7 @@ func (s *Store) AllRunningShells(ctx context.Context) ([]*session.Shell, error) 
 	return Collect(nil, rows, err, scanShell)
 }
 
-// EndShell 幂等结束运行中的后台 shell 并同步会话状态; 已结束时返回 nil.
+// EndShell 幂等结束运行中的后台 shell 并同步会话状态；已结束时返回 nil。
 func (tx *Tx) EndShell(ctx context.Context, id int64, reason string, exit *int) (*session.Shell, error) {
 	sh, err := scanShell(tx.q.QueryRowContext(ctx, `
 UPDATE agent_shells SET status='ended', end_reason=$2, exit_code=$3, ended_at=now(), updated_at=now() WHERE id=$1 AND status='running' RETURNING `+shellCols, id, reason, exit))
@@ -82,7 +82,7 @@ UPDATE agent_shells SET status='ended', end_reason=$2, exit_code=$3, ended_at=no
 	return sh, tx.syncStatus(ctx, sh.SessionID)
 }
 
-// ExpiredShellOutputs 列出工作空间超出最近 keep 条保留上限且尚未回收输出文件的已结束 shell id.
+// ExpiredShellOutputs 列出工作空间超出最近 keep 条保留上限且尚未回收输出文件的已结束 shell id。
 func (s *Store) ExpiredShellOutputs(ctx context.Context, workspaceID int64, keep int) ([]int64, error) {
 	rows, err := s.q.QueryContext(ctx, `
 SELECT id FROM agent_shells WHERE workspace_id=$1 AND status='ended' AND NOT output_purged ORDER BY id DESC OFFSET $2`, workspaceID, keep)

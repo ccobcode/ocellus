@@ -1,4 +1,4 @@
-/** VS Code 文件图标主题匹配算法 (纯函数). */
+/** VS Code 文件图标主题匹配算法（纯函数）。 */
 
 export interface FileIconMaps {
     fileNames?: Record<string, string>;
@@ -20,7 +20,7 @@ export interface FileIconThemeFile extends FileIconMaps {
 }
 
 export interface FileIconItem {
-    /** 文件名或相对路径 (含上级目录时参与匹配, 如 .config/stylelintrc). */
+    /** 文件名或相对路径（含上级目录时参与匹配，如 .config/stylelintrc）。 */
     name: string;
     folder?: boolean;
     open?: boolean;
@@ -28,7 +28,7 @@ export interface FileIconItem {
     light?: boolean;
 }
 
-/** 按 VS Code 优先级解析图标 ID: 小写匹配, 文件依次查文件名与后缀链, 浅色主题优先查 light 表. */
+/** 按 VS Code 优先级解析图标 ID：小写匹配，文件依次查文件名与后缀链，浅色主题优先查 light 表。 */
 export function fileIconOf(theme: FileIconThemeFile, item: FileIconItem): string {
     const parts = item.name.toLowerCase().split("/").filter(Boolean);
     const name = parts.at(-1) ?? "";

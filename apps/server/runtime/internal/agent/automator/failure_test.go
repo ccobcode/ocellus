@@ -10,8 +10,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/automator"
 )
 
-// 动作被宿主永久拒绝 (标签不存在, 目标缺标题) 时, 为产生它的开关写一条 action.failed {automator_id, workspace_id, event_id, rule, type, label, key,
-// task, goal_id, error}, 投给这个开关上订阅了它的规则; 处理它的规则, 动作再被拒绝只记日志, 不生成新的; 瞬时错误照常重试, 不生成.
+// 动作被宿主永久拒绝（标签不存在，目标缺标题）时，为产生它的开关写一条 action.failed {automator_id，workspace_id、event_id、rule、type、label、key，
+// task，goal_id、error}，投给这个开关上订阅了它的规则；处理它的规则，动作再被拒绝只记日志，不生成新的；瞬时错误照常重试，不生成。
 func TestAPermanentlyRejectedActionIsReportedToItsSwitchOnce(t *testing.T) {
 	defer automator.SetRetry(3, 5*time.Millisecond)()
 	st, db, faults := openFaultStore(t)
@@ -79,7 +79,7 @@ func TestAPermanentlyRejectedActionIsReportedToItsSwitchOnce(t *testing.T) {
 		t.Fatalf("被拒绝的动作后面的照常执行: %d", n)
 	}
 
-	// 瞬时错误 (写输入时数据库短暂不可用): 规则重新判定, 动作做成了, 不生成 action.failed.
+	// 瞬时错误（写输入时数据库短暂不可用）：规则重新判定，动作做成了，不生成 action.failed。
 	faults.fail("INSERT INTO agent_inputs", 1)
 	eng.Ingest("t.transient", map[string]int64{"workspace_id": 7})
 	waitFor(t, "重试之后发出", func() bool { return inputs(t, w, "重试之后发出") == 1 && pendingEvents(t, db) == 0 })

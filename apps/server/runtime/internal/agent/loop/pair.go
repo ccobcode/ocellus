@@ -1,9 +1,9 @@
 package loop
 
-// pairToolResults 为单次请求修复 tool_call 与 tool_result 配对 (不修改持久化历史):
-// 丢弃孤立结果, 为缺失结果补中断错误, 并将同条 user 消息中的结果置于文本之前.
+// pairToolResults 为单次请求修复 tool_call 与 tool_result 配对（不修改持久化历史）：
+// 丢弃孤立结果，为缺失结果补中断错误，并将同条 user 消息中的结果置于文本之前。
 func pairToolResults(msgs []Message) []Message {
-	// tool_result 仅匹配紧邻上一条 assistant 消息中的 tool_call.
+	// tool_result 仅匹配紧邻上一条 assistant 消息中的 tool_call。
 	filtered := make([]Message, 0, len(msgs))
 	for i, m := range msgs {
 		if m.Role != "user" {

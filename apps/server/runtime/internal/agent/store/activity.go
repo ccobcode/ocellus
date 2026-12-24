@@ -7,23 +7,23 @@ import (
 	"time"
 )
 
-// 工作空间动态统计: 仅计入已开跑的轮次 (RoundRun) 且排除回收站会话.
+// 工作空间动态统计：仅计入已开跑的轮次（RoundRun）且排除回收站会话。
 
 type ActivityQuery struct {
-	// Days 为统计天数 (含今天, 至少 1).
+	// Days 为统计天数（含今天，至少 1）。
 	Days int
-	// TimeZone 为分天时区 (IANA 名, 空串按 UTC).
+	// TimeZone 为分天时区（IANA 名，空串按 UTC）。
 	TimeZone string
 	Limit    int
-	// Now 为统计基准时间, 零值取当前时间.
+	// Now 为统计基准时间，零值取当前时间。
 	Now time.Time
-	// ExcludeRoles 排除对应顶层会话 Role 的整棵会话树.
+	// ExcludeRoles 排除对应顶层会话 Role 的整棵会话树。
 	ExcludeRoles []string
 }
 
 type WorkspaceActivity struct {
 	WorkspaceID int64 `json:"workspace_id"`
-	// Rounds 为近 Days 天每日开跑轮数 (含子会话, 由早到晚).
+	// Rounds 为近 Days 天每日开跑轮数（含子会话，由早到晚）。
 	Rounds []int `json:"rounds"`
 }
 
@@ -35,26 +35,26 @@ type FinishedRound struct {
 	Role            string    `json:"role"`
 	StartedAt       time.Time `json:"started_at"`
 	EndedAt         time.Time `json:"ended_at"`
-	// Steps 为该轮的 tool_call 与非空 thinking 片段总数.
+	// Steps 为该轮的 tool_call 与非空 thinking 片段总数。
 	Steps int `json:"steps"`
 }
 
-// LiveSession 为运行中或空闲 (running/idle) 的顶层会话摘要.
+// LiveSession 为运行中或空闲（running/idle）的顶层会话摘要。
 type LiveSession struct {
 	SessionID   int64  `json:"session_id"`
 	WorkspaceID int64  `json:"workspace_id"`
 	Title       string `json:"title"`
 	Role        string `json:"role"`
 	Status      string `json:"status"`
-	// Waiting 为 phase='suspended', Queued 为 phase='queued'.
+	// Waiting 为 phase='suspended'，Queued 为 phase='queued'。
 	Waiting        bool       `json:"waiting"`
 	Queued         bool       `json:"queued"`
 	RoundStartedAt *time.Time `json:"round_started_at,omitempty"`
-	// Tool 为运行中且末条消息为带 tool_call 的 assistant 消息时的待决调用.
+	// Tool 为运行中且末条消息为带 tool_call 的 assistant 消息时的待决调用。
 	Tool *LiveTool `json:"tool,omitempty"`
 }
 
-// LatestSession 为工作空间最近活跃的顶层会话 (取整棵会话树最新消息时间, 无消息时取创建时间, 含已停止与已归档).
+// LatestSession 为工作空间最近活跃的顶层会话（取整棵会话树最新消息时间，无消息时取创建时间，含已停止与已归档）。
 type LatestSession struct {
 	SessionID   int64     `json:"session_id"`
 	WorkspaceID int64     `json:"workspace_id"`
@@ -88,7 +88,7 @@ func (s *Store) Activity(ctx context.Context, q ActivityQuery) (*Activity, error
 	y, mo, d := now.In(loc).Date()
 	from := time.Date(y, mo, d-days+1, 0, 0, 0, 0, loc)
 	out := &Activity{ByWorkspace: []WorkspaceActivity{}, Live: []LiveSession{}, Rounds: []FinishedRound{}, Latest: []LatestSession{}}
-	hidden := append([]string{}, q.ExcludeRoles...) // 构造非 nil 切片, 避免 PostgreSQL <> ALL(NULL) 过滤全部行
+	hidden := append([]string{}, q.ExcludeRoles...) // 构造非 nil 切片，避免 PostgreSQL <> ALL(NULL) 过滤全部行
 
 	byWorkspace := map[int64]*WorkspaceActivity{}
 	workspace := func(id int64) *WorkspaceActivity {
@@ -100,7 +100,7 @@ func (s *Store) Activity(ctx context.Context, q ActivityQuery) (*Activity, error
 		return p
 	}
 
-	// 按 15 分钟桶聚合后在 Go 侧按时区归天 (见 quarterMicros)
+	// 按 15 分钟桶聚合后在 Go 侧按时区归天（见 quarterMicros）
 	type quarterCount struct {
 		WorkspaceID int64
 		Quarter     int64
@@ -199,7 +199,7 @@ ORDER BY workspace_id`, hidden)
 	return out, nil
 }
 
-// pendingTool 提取末条助手消息的最后一个 tool_call.
+// pendingTool 提取末条助手消息的最后一个 tool_call。
 func pendingTool(parts []byte) *LiveTool {
 	var ps []struct {
 		Type  string          `json:"type"`

@@ -1,9 +1,9 @@
-// 快捷键表 (keymap.ts) 在浏览器里, Mac 与其余平台 (Windows) 上的键与提示: node --test 直接跑 (Node 去掉类型).
+// 快捷键表（keymap.ts）在浏览器里，Mac 与其余平台（Windows）上的键与提示：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canRunShortcut, eventCombo, isKeyOf, KEYMAP, keysLabel, shortcutPriority, usableKeys } from "./keymap.ts";
 
-/** 一下按键 (同 KeyboardEvent 的几个字段). */
+/** 一下按键（同 KeyboardEvent 的几个字段）。 */
 const press = (key, code, mods = {}) => ({
     key,
     code,
@@ -14,7 +14,7 @@ const press = (key, code, mods = {}) => ({
     ...mods,
 });
 
-/** 焦点状态的默认值: 在工作空间页里, 其余各项都关; 用例经 can 的 patch 改. */
+/** 焦点状态的默认值：在工作空间页里，其余各项都关；用例经 can 的 patch 改。 */
 const context = {
     workspaceID: 1,
     sessionID: 1,
@@ -31,7 +31,7 @@ const context = {
     terminal: false,
     suggestions: false,
 };
-/** 在指定焦点状态下按 combo 是否触发命令 id; mac 为 false 表示非 macOS 平台. */
+/** 在指定焦点状态下按 combo 是否触发命令 id；mac 为 false 表示非 macOS 平台。 */
 const can = (id, combo, patch = {}, mac = true) => canRunShortcut(id, combo, mac, { ...context, ...patch });
 
 test("hints: Mac writes symbols such as ⌘ joined together, Windows writes Ctrl+ chained", () => {
@@ -45,7 +45,7 @@ test("hints: Mac writes symbols such as ⌘ joined together, Windows writes Ctrl
     assert.equal(keysLabel("ctrl+n", true), "⌃N");
 });
 
-/** 浏览器留给自己的键, 网页收不到. */
+/** 浏览器留给自己的键，网页收不到。 */
 const BROWSER_RESERVED = [
     "mod+w",
     "mod+t",
@@ -60,7 +60,7 @@ const BROWSER_RESERVED = [
     ...["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => `mod+${n}`),
 ];
 
-/** 两种写法是不是同一下按键: mod 换成平台的物理键, 修饰键排好序再比 (同 keymap.ts 的写法). */
+/** 两种写法是不是同一下按键：mod 换成平台的物理键，修饰键排好序再比（同 keymap.ts 的写法）。 */
 const sameStroke = (a, b, mac) => {
     const canonical = (stroke) => {
         const parts = stroke.split("+");
@@ -113,7 +113,7 @@ test("key notation: Ctrl+digit is read from the physical key, so a French keyboa
 });
 
 test("up and down are one primitive: arrows everywhere, and on the Mac ⌃P / ⌃N as another spelling", () => {
-    // 同一条命令: 方向键与 Mac 上的 ⌃P / ⌃N 都接, 其余平台的 Ctrl+P / Ctrl+N 是别的命令 (路径跳转, 新建会话)
+    // 同一条命令：方向键与 Mac 上的 ⌃P / ⌃N 都接，其余平台的 Ctrl+P / Ctrl+N 是别的命令（路径跳转，新建会话）
     for (const [id, arrow, emacs, patch] of [
         ["turn.previous", "arrowup", "ctrl+p", { feed: true }],
         ["turn.next", "arrowdown", "ctrl+n", { feed: true }],
@@ -131,7 +131,7 @@ test("up and down are one primitive: arrows everywhere, and on the Mac ⌃P / �
     }
     assert.deepEqual(usableKeys("turn.previous", true), ["arrowup", "ctrl+p"]);
     assert.deepEqual(usableKeys("turn.previous", false), ["arrowup"]);
-    // 带修饰键的方向键 (扩选) 不另算
+    // 带修饰键的方向键（扩选）不另算
     assert.deepEqual(usableKeys("files.extendPrevious", true), ["shift+arrowup"]);
 });
 
@@ -148,11 +148,11 @@ test("file tree keys follow VS Code and only act on the tree, not while renaming
     assert.ok(can("files.delete", "delete", { files: true }, false));
     assert.ok(can("files.undo", "meta+z", { files: true }));
     assert.ok(can("files.redo", "shift+meta+z", { files: true }));
-    // 改名的输入框里回车是提交, ⌘Z 是输入框自己的撤回
+    // 改名的输入框里回车是提交，⌘Z 是输入框自己的撤回
     assert.equal(can("files.rename", "enter", { files: true, textInput: true }), false);
     assert.equal(can("files.undo", "meta+z", { files: true, textInput: true }), false);
     assert.equal(can("files.rename", "enter"), false);
-    // 树上的 Esc 取消剪切, 不停会话
+    // 树上的 Esc 取消剪切，不停会话
     assert.ok(can("files.cancel", "escape", { files: true }));
     assert.equal(can("session.stop", "escape", { files: true }), false);
     assert.equal(eventCombo(press(" ", "Space")), "space");

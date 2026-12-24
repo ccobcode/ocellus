@@ -22,7 +22,7 @@ import (
 var ErrContainerGone = errors.New("container is not running")
 
 const (
-	// helperPath 为容器辅助程序 (cmd/ocellus-workspace) 在容器内的路径.
+	// helperPath 为容器辅助程序（cmd/ocellus-workspace）在容器内的路径。
 	helperPath = "/usr/local/bin/ocellus-workspace"
 	roleBlock  = "block"
 )
@@ -33,7 +33,7 @@ type File struct {
 	Data []byte
 }
 
-// ServiceSpec 定义常驻受限服务容器 (无发布端口, 经 DialExec 访问).
+// ServiceSpec 定义常驻受限服务容器（无发布端口，经 DialExec 访问）。
 type ServiceSpec struct {
 	Name        string
 	Image       string
@@ -76,7 +76,7 @@ func (c *Client) ImageArch(ctx context.Context, imageRef string) (string, error)
 	return info.Architecture, nil
 }
 
-// RunService 重建并启动常驻服务容器 (先强制移除同名容器, 启动前写入 Files, 失败时回滚清理).
+// RunService 重建并启动常驻服务容器（先强制移除同名容器，启动前写入 Files，失败时回滚清理）。
 func (c *Client) RunService(ctx context.Context, spec ServiceSpec) (string, error) {
 	if strings.TrimSpace(spec.Image) == "" {
 		return "", ErrImageRequired
@@ -127,7 +127,7 @@ func (c *Client) RunService(ctx context.Context, spec ServiceSpec) (string, erro
 	return id, nil
 }
 
-// buildServiceConfigs 保留宿主机别名原始解析, 供调用方启动后配置不可达路由时解析真实地址.
+// buildServiceConfigs 保留宿主机别名原始解析，供调用方启动后配置不可达路由时解析真实地址。
 func buildServiceConfigs(spec ServiceSpec) (*container.Config, *container.HostConfig) {
 	lim := spec.Limits.normalized()
 	withInit := true
@@ -179,8 +179,8 @@ func tarFiles(files []File) (io.Reader, error) {
 	return &buf, nil
 }
 
-// Block 以共享容器 id 网络命名空间的一次性辅助容器运行 helper block (见 runtime/sandbox): 仅授予 NET_ADMIN 并启用 no-new-privileges,
-// 程序写入辅助容器自身 (取自 image) 的文件系统, 目标容器内进程无法替换被执行的程序; 非零退出返回 stderr.
+// Block 以共享容器 id 网络命名空间的一次性辅助容器运行 helper block（见 runtime/sandbox）：仅授予 NET_ADMIN 并启用 no-new-privileges，
+// 程序写入辅助容器自身（取自 image）的文件系统，目标容器内进程无法替换被执行的程序；非零退出返回 stderr。
 func (c *Client) Block(ctx context.Context, id, image string, helper []byte, targets []string) error {
 	cli, err := c.open(c.resolveSocket())
 	if err != nil {
@@ -246,7 +246,7 @@ func block(ctx context.Context, cli *client.Client, id, image string, helper []b
 	return nil
 }
 
-// DialExec 将容器内 cmd 的 stdin/stdout 封装为 net.Conn (stderr 丢弃); 连接生命周期独立于 ctx, 由调用方关闭.
+// DialExec 将容器内 cmd 的 stdin/stdout 封装为 net.Conn（stderr 丢弃）；连接生命周期独立于 ctx，由调用方关闭。
 func (c *Client) DialExec(ctx context.Context, id string, cmd ...string) (net.Conn, error) {
 	cli, err := c.open(c.resolveSocket())
 	if err != nil {
@@ -275,7 +275,7 @@ func execErr(err error) error {
 	return EngineError{err}
 }
 
-// execConn 仅关闭当前劫持连接, 保留共享 Engine 客户端.
+// execConn 仅关闭当前劫持连接，保留共享 Engine 客户端。
 type execConn struct {
 	net.Conn
 	out  *io.PipeReader
@@ -345,7 +345,7 @@ func (c *Client) RemoveContainer(ctx context.Context, id string) error {
 	return nil
 }
 
-// HostAddrs 返回宿主机各网卡的非回环地址, 作为容器 block 的不可达路由目标.
+// HostAddrs 返回宿主机各网卡的非回环地址，作为容器 block 的不可达路由目标。
 func HostAddrs() []string {
 	addrs, _ := net.InterfaceAddrs()
 	var out []string

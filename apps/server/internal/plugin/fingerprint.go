@@ -44,7 +44,7 @@ func (p *Plugin) registerFingerprintTools(r *rt.Registrar) rt.ToolDef {
 	r.AddTool("fingerprint_intake_upsert", p.fingerprintIntakeUpsertTool())
 	r.MarkBase("fingerprint_intake_upsert")
 
-	// fingerprint_validate 仅显式授予 ocellus:fingerprint-author 表单 Role (不标 ReadOnly 或 MarkBase).
+	// fingerprint_validate 仅显式授予 ocellus:fingerprint-author 表单 Role（不标 ReadOnly 或 MarkBase）。
 	validateTool := p.fingerprintValidateTool()
 	r.AddTool("fingerprint_validate", validateTool)
 	return validateTool

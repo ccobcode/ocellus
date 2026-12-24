@@ -1,5 +1,5 @@
-// Package expkit 实现容器化 PoC / EXP 规则库与流式执行引擎.
-// 规则按内置只读目录 expkit/rules/<id>/ 与用户目录 runtime/expkit/rules/<id>/ 两层加载 (同 ID 用户规则优先).
+// Package expkit 实现容器化 PoC / EXP 规则库与流式执行引擎。
+// 规则按内置只读目录 expkit/rules/<id>/ 与用户目录 runtime/expkit/rules/<id>/ 两层加载（同 ID 用户规则优先）。
 package expkit
 
 import (
@@ -28,10 +28,10 @@ import (
 )
 
 const (
-	// DefaultImage 是规则容器默认镜像, 缺省与工作空间沙箱同源.
+	// DefaultImage 是规则容器默认镜像，缺省与工作空间沙箱同源。
 	DefaultImage = "ocellus-sandbox:latest"
 
-	// IsolatedNetwork 是与工作空间沙箱共用的无互通 (enable_icc=false) bridge 网络.
+	// IsolatedNetwork 是与工作空间沙箱共用的无互通（enable_icc=false）bridge 网络。
 	IsolatedNetwork = "ocellus-sandbox"
 
 	labelRole      = "ocellus.role"
@@ -50,11 +50,11 @@ var (
 	ErrNoRunner = errors.New("docker runner is not configured")
 )
 
-// Runner 抽象规则引擎所需的 Docker 容器与镜像操作.
+// Runner 抽象规则引擎所需的 Docker 容器与镜像操作。
 type Runner interface {
 	LocalImageTags(ctx context.Context) (map[string]bool, error)
 	HasImage(ctx context.Context, imageRef string) (bool, error)
-	// ImageArch 返回本地镜像的 CPU 架构, 用于挑选放入规则容器的辅助程序.
+	// ImageArch 返回本地镜像的 CPU 架构，用于挑选放入规则容器的辅助程序。
 	ImageArch(ctx context.Context, imageRef string) (string, error)
 	CleanupByLabel(ctx context.Context, labels map[string]string) (int, error)
 	RunOnce(ctx context.Context, spec docker.RunSpec, onChunk func([]byte)) (docker.RunOutcome, error)
@@ -171,7 +171,7 @@ type engine struct {
 	sem            chan struct{}
 	installMu      sync.Mutex
 
-	// ruleLocks 按规则 ID 提供读写锁: 执行持读锁至容器退出, 覆盖安装与删除以非阻塞写锁互斥.
+	// ruleLocks 按规则 ID 提供读写锁：执行持读锁至容器退出，覆盖安装与删除以非阻塞写锁互斥。
 	ruleLocksMu sync.Mutex
 	ruleLocks   map[string]*sync.RWMutex
 
@@ -212,7 +212,7 @@ func (s *engine) BundledRulesPath() string { return s.bundledPath }
 
 func (s *engine) RulesPath() string { return s.rulesPath }
 
-// SetDefaultImage 注入运行期默认镜像读取器, 供未声明 image 的规则使用.
+// SetDefaultImage 注入运行期默认镜像读取器，供未声明 image 的规则使用。
 func (s *engine) SetDefaultImage(fn func() string) {
 	s.mu.Lock()
 	s.defaultImageFn = fn
@@ -238,7 +238,7 @@ func (s *engine) effectiveImage(cp *compiledProfile) string {
 	return s.resolveDefaultImage()
 }
 
-// StagePayloadFile 将载荷写入 runtime/expkit/tmp 下的 0400 只读临时文件, 供容器只读挂载为 /payload.
+// StagePayloadFile 将载荷写入 runtime/expkit/tmp 下的 0400 只读临时文件，供容器只读挂载为 /payload。
 func (s *engine) StagePayloadFile(data []byte) (string, error) {
 	if err := os.MkdirAll(s.tempPath, 0o700); err != nil {
 		return "", fmt.Errorf("prepare payload_file directory: %w", err)
@@ -265,7 +265,7 @@ func (s *engine) StagePayloadFile(data []byte) (string, error) {
 	return path, nil
 }
 
-// CleanupOrphans 清理本实例残留规则容器与暂存文件, 并在目标目录缺失时从 .backup-<id>-<tag> 恢复中断的安装.
+// CleanupOrphans 清理本实例残留规则容器与暂存文件，并在目标目录缺失时从 .backup-<id>-<tag> 恢复中断的安装。
 func (s *engine) CleanupOrphans(ctx context.Context) (int, error) {
 	if entries, err := os.ReadDir(s.tempPath); err == nil {
 		for _, e := range entries {
@@ -306,7 +306,7 @@ func (s *engine) HasRule(id string) bool {
 	return err == nil
 }
 
-// List 返回全部匹配规则, 跳过分页上限.
+// List 返回全部匹配规则，跳过分页上限。
 func (s *engine) List(ctx context.Context, keyword string) (SearchPage, error) {
 	return s.Search(ctx, SearchFilter{Query: keyword, Limit: -1})
 }
@@ -355,7 +355,7 @@ func (s *engine) Search(ctx context.Context, f SearchFilter) (SearchPage, error)
 		}
 		matched = append(matched, cp)
 	}
-	// 同常见搜索引擎: 命中任一词即入选, 命中词多的排在前面.
+	// 同常见搜索引擎：命中任一词即入选，命中词多的排在前面。
 	slices.SortStableFunc(matched, func(a, b *compiledProfile) int { return hits[b] - hits[a] })
 
 	total := len(matched)
@@ -398,7 +398,7 @@ func (s *engine) Get(ctx context.Context, id string) (RuleDetail, error) {
 	return cp.toDetail(img, ready), nil
 }
 
-// MatchSubject 按规则 fingerprint DSL 匹配资产快照, 返回命中的规则 ID.
+// MatchSubject 按规则 fingerprint DSL 匹配资产快照，返回命中的规则 ID。
 func (s *engine) MatchSubject(sub *rule.Subject) []string {
 	if sub == nil {
 		return nil
@@ -416,7 +416,7 @@ func (s *engine) MatchSubject(sub *rule.Subject) []string {
 	return out
 }
 
-// route 描述一次执行的出网策略; strict 为真且无端口映射时容器网络设为 none.
+// route 描述一次执行的出网策略；strict 为真且无端口映射时容器网络设为 none。
 type route struct {
 	org     int64
 	ref     string
@@ -451,7 +451,7 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 		timeout = req.Timeout
 	}
 
-	// 加锁顺序: 先锁固定端口, 再占全局并发槽位, 防止同端口排队占满槽位饿死其余规则.
+	// 加锁顺序：先锁固定端口，再占全局并发槽位，防止同端口排队占满槽位饿死其余规则。
 	releaseFixed, err := s.ports.lockFixed(ctx, cp.profile.Ports)
 	if err != nil {
 		return RunResult{}, err
@@ -550,7 +550,7 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 			return RunResult{}, err
 		}
 	}
-	// 联网且无宿主回调端口时隔离宿主路由; 回调端口的入站连接可能经网关转发 (docker-proxy), 隔离网关会断开回包.
+	// 联网且无宿主回调端口时隔离宿主路由；回调端口的入站连接可能经网关转发（docker-proxy），隔离网关会断开回包。
 	if helper != nil && netMode != "none" && len(portMappings) == 0 {
 		blockSpec = &docker.BlockSpec{Helper: helper, Targets: docker.HostAddrs()}
 	}
@@ -689,7 +689,7 @@ func (s *engine) lookup(id string) (*compiledProfile, error) {
 	return cp, nil
 }
 
-// snapshot 按两层规则目录的 profile.yaml 签名缓存编译结果, 变更时自动重载.
+// snapshot 按两层规则目录的 profile.yaml 签名缓存编译结果，变更时自动重载。
 func (s *engine) snapshot() ([]*compiledProfile, []BrokenEntry, error) {
 	sig, bundledDirs, userDirs, err := s.dirSignature()
 	if err != nil {
@@ -802,7 +802,7 @@ func (s *engine) dirSignature() (string, []string, []string, error) {
 	return hex.EncodeToString(h.Sum(nil)), bundledDirs, userDirs, nil
 }
 
-// keywordHits 统计 words (已小写) 中有几个出现在规则的 ID, 名称, 描述, 分类, 指纹或标签里.
+// keywordHits 统计 words（已小写）中有几个出现在规则的 ID、名称、描述、分类、指纹或标签里。
 func keywordHits(p Profile, words []string) int {
 	text := strings.ToLower(strings.Join(append([]string{p.ID, p.Name, p.Description, p.Category, p.Fingerprint}, p.Tags...), "\n"))
 	n := 0

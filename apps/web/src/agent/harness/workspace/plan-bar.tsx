@@ -6,7 +6,7 @@ import type { AgentStep } from "@/agent/lib/types";
 import { cn } from "@ocellus/design";
 import { useT } from "@/i18n";
 
-/** 会话步骤清单的只读胶囊与弹层 (由 LLM 经 Step 工具维护). */
+/** 会话步骤清单的只读胶囊与弹层（由 LLM 经 Step 工具维护）。 */
 export function PlanBar({ steps, active }: { steps: AgentStep[]; active: boolean }) {
     const t = useT();
     if (steps.length === 0) return null;
@@ -69,7 +69,9 @@ export function StepList({ steps, className }: { steps: AgentStep[]; className?:
                             {s.status === "in_progress" && s.active_form ? s.active_form : s.subject}
                             {blockers.length > 0 ? (
                                 <span className="ml-1.5 font-normal text-subtle-foreground">
-                                    {t("plan.waiting", { ids: blockers.map((id) => `#${id}`).join(", ") })}
+                                    {t("plan.waiting", {
+                                        ids: blockers.map((id) => `#${id}`).join(t("common.listSeparator")),
+                                    })}
                                 </span>
                             ) : null}
                         </span>

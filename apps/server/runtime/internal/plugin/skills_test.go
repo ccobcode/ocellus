@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// writeSkilled 在 dir 写一个声明了 skills 的插件: skills/hello 里有 SKILL.md (正文 body), 可执行的 run.sh,
-// 指到 skills/ 外面 (插件根里) 的符号链接 ref.md, 与指到插件目录外的符号链接 host.md. 返回 dir.
+// writeSkilled 在 dir 写一个声明了 skills 的插件：skills/hello 里有 SKILL.md（正文 body），可执行的 run.sh，
+// 指到 skills/ 外面（插件根里）的符号链接 ref.md，与指到插件目录外的符号链接 host.md。返回 dir。
 func writeSkilled(t *testing.T, dir, id, body string) string {
 	t.Helper()
 	writeUnit(t, dir, id, `{}`)
@@ -47,9 +47,9 @@ func writeSkilled(t *testing.T, dir, id, body string) string {
 	return dir
 }
 
-// 插件的 Skill 从运行时目录里的暂存装载, 不论插件根在哪 (内置插件的插件根在 Docker 共享不到的桌面应用里): 插件根的 skills/ 整份拷到
-// <暂存目录>/<id>/skills/, Skill 的目录指向这份; 脚本留着执行位, 指到 skills/ 外面的链接拷成它指向的内容. 启动后删掉别的条目
-// (已不在的插件的暂存, 上次没走完的临时目录); 重载换上新的一份, 停用删掉它的暂存.
+// 插件的 Skill 从运行时目录里的暂存装载，不论插件根在哪（内置插件的插件根在 Docker 共享不到的桌面应用里）：插件根的 skills/ 整份拷到
+// <暂存目录>/<id>/skills/，Skill 的目录指向这份；脚本留着执行位，指到 skills/ 外面的链接拷成它指向的内容。启动后删掉别的条目
+// （已不在的插件的暂存，上次没走完的临时目录）；重载换上新的一份，停用删掉它的暂存。
 func TestPluginSkillsLoadFromTheirStagedCopy(t *testing.T) {
 	root := t.TempDir()
 	stage := filepath.Join(root, SkillsDir)
@@ -116,7 +116,7 @@ func TestPluginSkillsLoadFromTheirStagedCopy(t *testing.T) {
 	}
 }
 
-// 没有暂存目录的插件宿主加载不了声明了 skills 的插件, 报错写明原因.
+// 没有暂存目录的插件宿主加载不了声明了 skills 的插件，报错写明原因。
 func TestPluginSkillsNeedAStagingDirectory(t *testing.T) {
 	dir := writeSkilled(t, t.TempDir(), "demo", "Body.")
 	if p, err := NewManager(ManagerConfig{}).load(context.Background(), dir); err == nil || !strings.Contains(err.Error(), "no directory to stage plugin skills") {

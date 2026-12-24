@@ -12,15 +12,15 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store/storetest"
 )
 
-// 可注入故障的数据库连接: 查询文本含某个子串就失败 (若干次, 或一直失败直到撤掉). 包在真驱动 (sqldb 的连接) 外面 ——
-// 用来测"数据库短暂不可用"的路径, 不必把整个连接池关掉 (那样单元什么也干不了).
+// 可注入故障的数据库连接：查询文本含某个子串就失败（若干次，或一直失败直到撤掉）。包在真驱动（sqldb 的连接）外面 ——
+// 用来测"数据库短暂不可用"的路径，不必把整个连接池关掉（那样单元什么也干不了）。
 
 var errInjected = errors.New("injected database fault")
 
 type faultRule struct {
-	skip      int // 先放过这么多次匹配, 再开始失败
+	skip      int // 先放过这么多次匹配，再开始失败
 	substr    string
-	remaining int // <0: 一直失败
+	remaining int // <0：一直失败
 	hits      int
 }
 
@@ -28,13 +28,13 @@ type faultSet struct {
 	mu      sync.Mutex
 	rules   []*faultRule
 	watches []*faultRule
-	// lostCommits: 接下来这么多次提交, 服务器端真的提交了, 但回给调用方的是错误 (回包丢了).
+	// lostCommits：接下来这么多次提交，服务器端真的提交了，但回给调用方的是错误（回包丢了）。
 	lostCommits int
-	// commitRules: 事务里执行过含 substr 的语句的提交, 回包丢失 (若干次).
+	// commitRules：事务里执行过含 substr 的语句的提交，回包丢失（若干次）。
 	commitRules []*faultRule
 }
 
-// loseCommitReplyWhen 让接下来 times 次,执行过含 substr 的语句的事务提交成功落库却返回错误 (回包丢了).
+// loseCommitReplyWhen 让接下来 times 次，执行过含 substr 的语句的事务提交成功落库却返回错误（回包丢了）。
 func (f *faultSet) loseCommitReplyWhen(substr string, times int) *faultRule {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -61,7 +61,7 @@ func (f *faultSet) takeLostCommitFor(queries []string) bool {
 	return false
 }
 
-// loseCommitReplies 让接下来 n 次提交成功落库却返回错误 (提交成功但回包丢失).
+// loseCommitReplies 让接下来 n 次提交成功落库却返回错误（提交成功但回包丢失）。
 func (f *faultSet) loseCommitReplies(n int) {
 	f.mu.Lock()
 	f.lostCommits = n
@@ -99,7 +99,7 @@ func (t *faultTx) Rollback() error {
 	return t.Tx.Rollback()
 }
 
-// watch 只数文本含 substr 的语句执行了几次 (不注入故障), 用 hits 读数.
+// watch 只数文本含 substr 的语句执行了几次（不注入故障），用 hits 读数。
 func (f *faultSet) watch(substr string) *faultRule {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -108,7 +108,7 @@ func (f *faultSet) watch(substr string) *faultRule {
 	return r
 }
 
-// fail 让之后文本含 substr 的语句失败 times 次 (times<0 一直失败), 返回规则 (hits 数它拦了几次).
+// fail 让之后文本含 substr 的语句失败 times 次（times<0 一直失败），返回规则（hits 数它拦了几次）。
 func (f *faultSet) fail(substr string, times int) *faultRule {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -117,7 +117,7 @@ func (f *faultSet) fail(substr string, times int) *faultRule {
 	return r
 }
 
-// failAfter 同 fail, 但先放过前 skip 次匹配的语句 (让前几次成功, 之后的失败).
+// failAfter 同 fail，但先放过前 skip 次匹配的语句（让前几次成功，之后的失败）。
 func (f *faultSet) failAfter(substr string, skip, times int) *faultRule {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -178,11 +178,11 @@ func (c *faultConnector) Connect(ctx context.Context) (driver.Conn, error) {
 
 func (c *faultConnector) Driver() driver.Driver { return c.base.Driver() }
 
-// faultConn 转发驱动连接支持的全部可选接口 (含参数转换 CheckNamedValue) (少了其中任何一个, database/sql 会退回到预编译路径或旧的无 ctx 接口).
+// faultConn 转发驱动连接支持的全部可选接口（含参数转换 CheckNamedValue）（少了其中任何一个，database/sql 会退回到预编译路径或旧的无 ctx 接口）。
 type faultConn struct {
 	driver.Conn
 	faults *faultSet
-	tx     *faultTx // 这条连接上正在进行的事务 (记下它执行过的语句)
+	tx     *faultTx // 这条连接上正在进行的事务（记下它执行过的语句）
 }
 
 func (c *faultConn) note(q string) {
@@ -237,7 +237,7 @@ func (c *faultConn) ResetSession(ctx context.Context) error {
 	return nil
 }
 
-// CheckNamedValue 转交给底下的连接: 参数 (数组等) 照驱动的规矩转换.
+// CheckNamedValue 转交给底下的连接：参数（数组等）照驱动的规矩转换。
 func (c *faultConn) CheckNamedValue(v *driver.NamedValue) error {
 	if ch, ok := c.Conn.(driver.NamedValueChecker); ok {
 		return ch.CheckNamedValue(v)
@@ -252,7 +252,7 @@ func (c *faultConn) IsValid() bool {
 	return true
 }
 
-// openFaultDB 同 openDB (测试独占的 schema, 一条连接), 但连接可以注入故障.
+// openFaultDB 同 openDB（测试独占的 schema，一条连接），但连接可以注入故障。
 func openFaultDB(t *testing.T) (*sql.DB, *faultSet) {
 	t.Helper()
 	base := storetest.Connector(t, storetest.Schema(t))

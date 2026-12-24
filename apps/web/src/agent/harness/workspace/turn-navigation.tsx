@@ -11,7 +11,7 @@ const titleOf = (turn: MessageTurn, attachment: string) =>
         .find((line) => line.trim())
         ?.trim() || attachment;
 
-/** 时间线左侧的轮次导航条与目录弹层, 支持可见轮次高亮及快捷键上下翻轮. */
+/** 时间线左侧的轮次导航条与目录弹层，支持可见轮次高亮及快捷键上下翻轮。 */
 export function TurnNavigation({
     turns,
     scroller,
@@ -61,7 +61,7 @@ export function TurnNavigation({
 
     const first = turns.find((turn) => visible.has(turn.seq))?.seq;
 
-    // 记录平滑滚动中的目标轮次, 连续按键时基于它步进, scrollend 后清空
+    // 记录平滑滚动中的目标轮次，连续按键时基于它步进，scrollend 后清空
     const aim = React.useRef<number | null>(null);
     React.useEffect(() => {
         const el = scroller.current;
@@ -73,7 +73,7 @@ export function TurnNavigation({
         return () => el.removeEventListener("scrollend", settle);
     }, [scroller]);
 
-    /** 基于当前阅读线位置 (含上方空缺) 向上/向下跳转一轮, 越界时落至会话首尾. */
+    /** 基于当前阅读线位置（含上方空缺）向上/向下跳转一轮，越界时落至会话首尾。 */
     const step = (dir: -1 | 1, target: EventTarget | null) => {
         const el = scroller.current;
         const box = content.current;
@@ -206,7 +206,7 @@ export function TurnNavigation({
     );
 }
 
-/** 目标位于仍可向 dir 方向滚动的内嵌容器内时返回 true, 交由容器自身滚动. */
+/** 目标位于仍可向 dir 方向滚动的内嵌容器内时返回 true，交由容器自身滚动。 */
 function scrollsItself(target: EventTarget | null, scroller: HTMLElement, dir: -1 | 1): boolean {
     for (let node = target instanceof Element ? target : null; node && node !== scroller; node = node.parentElement) {
         if (!/(auto|scroll)/.test(getComputedStyle(node).overflowY) || node.scrollHeight <= node.clientHeight) continue;

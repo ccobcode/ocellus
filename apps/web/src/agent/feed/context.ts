@@ -6,11 +6,11 @@ export interface FeedEnv {
     sessionID: number;
     role: string;
     isChild: boolean;
-    /** 子会话首条父会话输入 seq, 渲染为父任务标签. */
+    /** 子会话首条父会话输入 seq，渲染为父任务标签。 */
     firstParent?: number;
     sessions: Map<number, AgentSession>;
     childByCall: Map<string, AgentSession>;
-    /** 按消息 seq 的失败请求: 该轮的错误, 以及被接替的失败请求 (记在接替后的那条消息上). */
+    /** 按消息 seq 的失败请求：该轮的错误，以及被接替的失败请求（记在接替后的那条消息上）。 */
     failedBySeq: Map<number, AgentFailedRequest[]>;
     commitBySeq: Map<number, string>;
     lastInputSeq?: number;

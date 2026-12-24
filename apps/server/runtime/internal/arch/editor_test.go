@@ -5,28 +5,28 @@ import (
 	"testing"
 )
 
-// editorRules 是 editor 领域内部的依赖方向 (见 @docs/architecture.md): 包 -> 允许依赖的 editor 包 (internal/editor 下的相对名).
-// 没有登记的包默认是叶子. editor 不认识 Agent 模块: 智能体在工作空间里干活要经 editor 的端口, 反过来不行.
+// editorRules 是 editor 领域内部的依赖方向（见 @docs/architecture.md）：包 -> 允许依赖的 editor 包（internal/editor 下的相对名）。
+// 没有登记的包默认是叶子。editor 不认识 Agent 模块：智能体在工作空间里干活要经 editor 的端口，反过来不行。
 var editorRules = map[string][]string{
-	// 文件系统与网页抓取是叶子; 执行环境按工作空间目录的布局挂载 (检查点只读, 容器的 ~/.ocellus); 版本库的 git 在执行环境里跑.
+	// 文件系统与网页抓取是叶子；执行环境按工作空间目录的布局挂载（检查点只读，容器的 ~/.ocellus）；版本库的 git 在执行环境里跑。
 	"fsx":     {},
 	"web":     {},
 	"sandbox": {"layout"},
 	"gitx":    {"sandbox"},
-	// 沙箱模式下文件操作与网页抓取转进容器 (宿主机这一边的客户端, 容器里的小程序执行同一份 fsx 与 web).
+	// 沙箱模式下文件操作与网页抓取转进容器（宿主机这一边的客户端，容器里的小程序执行同一份 fsx 与 web）。
 	"remote": {"fsx", "web"},
-	// 工作空间目录的约定 (运行时目录下的根与里面的布局) 是叶子: 沙箱按它挂载, Agent 模块的包按它找自己在工作空间目录里的位置.
+	// 工作空间目录的约定（运行时目录下的根与里面的布局）是叶子：沙箱按它挂载，Agent 模块的包按它找自己在工作空间目录里的位置。
 	"layout": {},
-	// 工作空间: 目录, 沙箱与终端, 给 Agent 模块的 Workspace 端口 (文件与抓取按模式经本机或 remote).
+	// 工作空间：目录、沙箱与终端，给 Agent 模块的 Workspace 端口（文件与抓取按模式经本机或 remote）。
 	"workspace": {"fsx", "sandbox", "layout", "remote", "web"},
-	// 入口层.
+	// 入口层。
 	"api": {"fsx", "gitx", "sandbox", "workspace"},
-	// 根包是装配: 目录与执行环境的读写, 接口.
+	// 根包是装配：目录与执行环境的读写，接口。
 	".": {"api", "gitx", "sandbox", "workspace"},
 }
 
-// TestEditorLayering 守住 editor 领域的依赖方向: 不依赖 Agent 模块与 MCP, 对运行时只认识事件总线, 变更流, 共用的响应写法,
-// 截断文字的写法, 第三方进程的环境 (procenv) 与 Docker socket 的查找 (dockersock).
+// TestEditorLayering 守住 editor 领域的依赖方向：不依赖 Agent 模块与 MCP，对运行时只认识事件总线，变更流，共用的响应写法，
+// 截断文字的写法，第三方进程的环境（procenv）与 Docker socket 的查找（dockersock）。
 func TestEditorLayering(t *testing.T) {
 	mod := modulePath(t)
 	seen := map[string]bool{}
@@ -49,7 +49,7 @@ func TestEditorLayering(t *testing.T) {
 	}
 }
 
-// editorName 是 editor 的包在 editorRules 里的名字: 子包是相对名, 根包是 ".".
+// editorName 是 editor 的包在 editorRules 里的名字：子包是相对名，根包是 "."。
 func editorName(pkg string) string {
 	if pkg == "internal/editor" {
 		return "."
@@ -57,7 +57,7 @@ func editorName(pkg string) string {
 	return strings.TrimPrefix(pkg, "internal/editor/")
 }
 
-// editorViolations 返回一个 editor 源文件违反的依赖规则 (空表示合规).
+// editorViolations 返回一个 editor 源文件违反的依赖规则（空表示合规）。
 func editorViolations(f fileDeps, mod string) []string {
 	name := editorName(f.pkg)
 	allowed := map[string]bool{}
@@ -82,7 +82,7 @@ func editorViolations(f fileDeps, mod string) []string {
 	return out
 }
 
-// TestEditorGuardCatchesForbiddenDeps 守住 editorViolations 本身: 依赖 Agent 模块与内核被拦下, 合规的不被误伤.
+// TestEditorGuardCatchesForbiddenDeps 守住 editorViolations 本身：依赖 Agent 模块与内核被拦下，合规的不被误伤。
 func TestEditorGuardCatchesForbiddenDeps(t *testing.T) {
 	const mod = "github.com/ccobcode/ocellus/runtime/"
 	for _, c := range []struct {

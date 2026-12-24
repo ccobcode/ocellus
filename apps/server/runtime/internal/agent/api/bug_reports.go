@@ -7,7 +7,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/harness"
 )
 
-// listBugReports 分页返回待处理或已归档的 bug 报告 (按时间倒序, limit 默认 200 上限 500).
+// listBugReports 分页返回待处理或已归档的 bug 报告（按时间倒序，limit 默认 200 上限 500）。
 func (h *Handler) listBugReports(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	limit, offset := q.Page(200, 500)
@@ -75,7 +75,7 @@ func (h *Handler) deleteBugReport(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]int64{"id": id})
 }
 
-// reportBug 记录用户在会话中的问题反馈 (独立于对话流); 同会话同标题已存在时返回原记录 (created=false).
+// reportBug 记录用户在会话中的问题反馈（独立于对话流）；同会话同标题已存在时返回原记录（created=false）。
 func (h *Handler) reportBug(w http.ResponseWriter, r *http.Request) {
 	id, good := httpx.PathID(w, r, "id")
 	if !good {

@@ -21,11 +21,11 @@ type Networks interface {
 }
 
 type Tunnels interface {
-	// Disconnect 断开节点的隧道, 关掉以它为首跳的复用链.
+	// Disconnect 断开节点的隧道，关掉以它为首跳的复用链。
 	Disconnect(nodeID int64)
 }
 
-// Service 维护节点写操作并记全局流水 (下游路线与任务清理经领域反应执行); 联络态操作不记流水.
+// Service 维护节点写操作并记全局流水（下游路线与任务清理经领域反应执行）；联络态操作不记流水。
 type Service struct {
 	store    *store
 	journal  *journal.Writer
@@ -33,7 +33,7 @@ type Service struct {
 	tunnels  Tunnels
 }
 
-// NewService 构造节点服务 (w 与 networks 必需; tunnels 可为 nil, 如 CLI).
+// NewService 构造节点服务（w 与 networks 必需；tunnels 可为 nil，如 CLI）。
 func NewService(db *sql.DB, w *journal.Writer, networks Networks, tunnels Tunnels) *Service {
 	if w == nil || networks == nil {
 		panic("node: NewService needs the journal and networks")
@@ -66,7 +66,7 @@ func (s *Service) record(tx *journal.Tx, by journal.Actor, id int64, op journal.
 	tx.Record(journal.Entry{Kind: journal.KindNode, EntityID: journal.ID(id), Op: op, Actor: by, Detail: detail})
 }
 
-// Create 新建节点并一次性返回明文令牌 (库中仅存哈希); 允许建在无主平面, 重名活跃节点返回 409.
+// Create 新建节点并一次性返回明文令牌（库中仅存哈希）；允许建在无主平面，重名活跃节点返回 409。
 func (s *Service) Create(ctx context.Context, by journal.Actor, name string, networkID int64) (Node, string, error) {
 	if err := checkActor(by); err != nil {
 		return Node{}, "", err
@@ -118,7 +118,7 @@ func lockTx(ctx context.Context, tx *journal.Tx, id int64) (int64, string, error
 	return networkID, status, err
 }
 
-// SetNetwork 修改在用节点所属平面 (已吊销返回 409); 平面变更后由领域反应退回执行中的任务.
+// SetNetwork 修改在用节点所属平面（已吊销返回 409）；平面变更后由领域反应退回执行中的任务。
 func (s *Service) SetNetwork(ctx context.Context, by journal.Actor, id, networkID int64) (Node, error) {
 	if err := checkActor(by); err != nil {
 		return Node{}, err
@@ -152,7 +152,7 @@ func (s *Service) SetNetwork(ctx context.Context, by journal.Actor, id, networkI
 	return s.store.Get(ctx, id)
 }
 
-// Revoke 吊销节点令牌 (幂等), 提交后立即断开反向隧道, 下游工作退回与路线重算由领域反应完成.
+// Revoke 吊销节点令牌（幂等），提交后立即断开反向隧道，下游工作退回与路线重算由领域反应完成。
 func (s *Service) Revoke(ctx context.Context, by journal.Actor, id int64) (Node, error) {
 	if err := checkActor(by); err != nil {
 		return Node{}, err
@@ -178,7 +178,7 @@ func (s *Service) Revoke(ctx context.Context, by journal.Actor, id int64) (Node,
 	return s.store.Get(ctx, id)
 }
 
-// Delete 软删已吊销节点 (在用节点返回 409); 历史名称保留于 Names, 引用它的网桥行由操作员自行处置.
+// Delete 软删已吊销节点（在用节点返回 409）；历史名称保留于 Names，引用它的网桥行由操作员自行处置。
 func (s *Service) Delete(ctx context.Context, by journal.Actor, id int64) error {
 	if err := checkActor(by); err != nil {
 		return err
@@ -199,7 +199,7 @@ func (s *Service) Delete(ctx context.Context, by journal.Actor, id int64) error 
 	})
 }
 
-// RebindNetworkTx 在平面归并事务内迁移节点 (含软删行); 流水记 fields/merged 以区分平面变更, 保持执行中任务不退回.
+// RebindNetworkTx 在平面归并事务内迁移节点（含软删行）；流水记 fields/merged 以区分平面变更，保持执行中任务不退回。
 func (s *Service) RebindNetworkTx(ctx context.Context, tx *journal.Tx, by journal.Actor, fromNetworkID, toNetworkID int64) (int64, error) {
 	if fromNetworkID <= 1 || toNetworkID <= 1 || fromNetworkID == toNetworkID {
 		return 0, nil
@@ -232,7 +232,7 @@ func (s *Service) RebindNetworkTx(ctx context.Context, tx *journal.Tx, by journa
 	return moved, nil
 }
 
-// PurgeDeletedTx 在平面删除事务内校验无存活节点 (否则 409 network.hasNodes), 并物理清理已软删节点.
+// PurgeDeletedTx 在平面删除事务内校验无存活节点（否则 409 network.hasNodes），并物理清理已软删节点。
 func (s *Service) PurgeDeletedTx(ctx context.Context, tx *journal.Tx, networkID int64) (int64, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT name FROM nodes WHERE network_id = $1 AND deleted_at IS NULL ORDER BY id`, networkID)
 	if err != nil {
@@ -268,7 +268,7 @@ type Ref struct {
 	Name string `json:"name"`
 }
 
-// OnNetworksTx 与 OnNetworks 返回指定平面上的全部存活节点 (供组织删除与预览复用).
+// OnNetworksTx 与 OnNetworks 返回指定平面上的全部存活节点（供组织删除与预览复用）。
 func (s *Service) OnNetworksTx(ctx context.Context, tx *journal.Tx, networkIDs []int64) ([]Ref, error) {
 	return onNetworks(ctx, tx, networkIDs)
 }

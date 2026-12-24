@@ -11,7 +11,7 @@ export type DesignLinkComponent = React.ComponentType<DesignLinkProps>;
 
 export interface DesignRouter {
     push: (href: string) => void;
-    /** 有应用内历史时后退一步, 否则跳转 fallback. */
+    /** 有应用内历史时后退一步，否则跳转 fallback。 */
     back: (fallback: string) => void;
 }
 
@@ -23,11 +23,11 @@ export interface CodeHighlightToken {
 
 export interface DesignProviderProps {
     locale: DesignLocale;
-    /** 宿主翻译函数, 缺失键回退至 translateDesign. */
+    /** 宿主翻译函数，缺失键回退至 translateDesign。 */
     t: DesignT;
     Link: DesignLinkComponent;
     router: DesignRouter;
-    /** 无条件调用的代码高亮 Hook. */
+    /** 无条件调用的代码高亮 Hook。 */
     useCodeHighlight: (code: string, lang?: string) => CodeHighlightToken[][] | null;
     renderCodeIcon: (lang: string | undefined, className: string) => React.ReactNode;
     children: React.ReactNode;
@@ -59,7 +59,7 @@ const DesignContext = React.createContext<DesignConfig | null>(null);
 export function DesignProvider({ children, ...props }: DesignProviderProps) {
     const { locale, t, Link, router, useCodeHighlight, renderCodeIcon } = props;
 
-    // 截断的文字悬停看全文 (见 truncated-title).
+    // 截断的文字悬停看全文（见 truncated-title）。
     React.useEffect(() => watchTruncatedTitles(document), []);
 
     const value = React.useMemo<DesignConfig>(

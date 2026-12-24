@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/locale"
 )
 
-// 清单里的名字可以写一个字符串 (两种语言都用它), 也可以写 {"en", "zh-CN"} 两种各一份; 写成对象时两种都要写, 别的语言不认.
+// 清单里的名字可以写一个字符串（两种语言都用它），也可以写 {"en", "zh-CN"} 两种各一份；写成对象时两种都要写，别的语言不认。
 func TestTextReadsAStringOrBothLanguages(t *testing.T) {
 	var plain, both contrib.Text
 	if err := json.Unmarshal([]byte(`"Graph"`), &plain); err != nil || plain.Object || plain.In(locale.En) != "Graph" || plain.In(locale.ZhCN) != "Graph" {
@@ -33,7 +33,7 @@ func TestTextReadsAStringOrBothLanguages(t *testing.T) {
 			t.Errorf("%s 应被拒绝", bad)
 		}
 	}
-	// 清单的签名 (比较清单变没变) 里两种写法各自原样: 字符串还是字符串, 对象还是对象
+	// 清单的签名（比较清单变没变）里两种写法各自原样：字符串还是字符串，对象还是对象
 	if raw, _ := json.Marshal(plain); string(raw) != `"Graph"` {
 		t.Fatalf("字符串编回字符串: %s", raw)
 	}
@@ -46,7 +46,7 @@ func TestTextReadsAStringOrBothLanguages(t *testing.T) {
 	}
 }
 
-// 请求的界面语言只认宿主入口写好的头里的两种值; 记进 ctx 的也只有这两种.
+// 请求的界面语言只认宿主入口写好的头里的两种值；记进 ctx 的也只有这两种。
 func TestRequestLocaleOnlyTrustsTheTwoLocales(t *testing.T) {
 	for value, want := range map[string]string{"en": locale.En, "zh-CN": locale.ZhCN, "": "", "fr": "", "zh": ""} {
 		r := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -102,15 +102,15 @@ func namesPluginDir(t *testing.T, protocol int) string {
 	return dir
 }
 
-// 宿主只认协议 Protocol: 声明别的版本的插件不启动就加载失败, 报错写明两边的版本.
+// 宿主只认协议 Protocol：声明别的版本的插件不启动就加载失败，报错写明两边的版本。
 func TestOnlyTheHostProtocolLoads(t *testing.T) {
 	if _, err := Load(context.Background(), namesPluginDir(t, Protocol-1), nil); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("only speaks protocol %d", Protocol)) {
 		t.Fatalf("旧协议的插件应被拒绝: %v", err)
 	}
 }
 
-// 清单的名字进目录后两种语言都在: 按界面语言取 (Text.In), 没有请求语言时是简体中文; Role 的显示名与 Automator 的名字, 说明经目录按语言取.
-// 回答里有给人看的文字的调用带 locale (ctx 里有才带), 路由的调用带请求头里的语言.
+// 清单的名字进目录后两种语言都在：按界面语言取（Text.In），没有请求语言时是简体中文；Role 的显示名与 Automator 的名字，说明经目录按语言取。
+// 回答里有给人看的文字的调用带 locale（ctx 里有才带），路由的调用带请求头里的语言。
 func TestNamesFollowTheLocale(t *testing.T) {
 	ctx := context.Background()
 	p, err := Load(ctx, namesPluginDir(t, Protocol), nil)

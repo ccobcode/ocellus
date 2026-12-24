@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// 筛选框的选项按输入现查: 组织与网络平面的列表带 q 时只留名字 (或键, 网段) 含它的, 带 limit 时至多这么多个; 都不带时照旧是全部.
+// 筛选框的选项按输入现查：组织与网络平面的列表带 q 时只留名字（或键、网段）含它的，带 limit 时至多这么多个；都不带时照旧是全部。
 func TestOrganizationsAndNetworksAnswerOptionSearches(t *testing.T) {
 	e := newE2E(t)
 	tag := fmt.Sprintf("opt%d", time.Now().UnixNano()%1_000_000)
@@ -64,7 +64,7 @@ func TestOrganizationsAndNetworksAnswerOptionSearches(t *testing.T) {
 	}
 }
 
-// 主机与节点的选择框: 主机按 ids 取选中项; 节点带 q, status, network_id 与 limit 现查, 按 ids 取选中项, 不带参数是全部.
+// 主机与节点的选择框：主机按 ids 取选中项；节点带 q、status、network_id 与 limit 现查，按 ids 取选中项，不带参数是全部。
 func TestHostsAndNodesAnswerOptionSearches(t *testing.T) {
 	e := newE2E(t)
 	tag := fmt.Sprintf("opn%d", time.Now().UnixNano()%1_000_000)
@@ -117,7 +117,7 @@ func TestHostsAndNodesAnswerOptionSearches(t *testing.T) {
 	}
 }
 
-// 组织台账的读数: 建组织本身是一次动静; 登记主机排了测绘作业, 排队时不算在干活, 节点领走执行时算进 running_jobs.
+// 组织台账的读数：建组织本身是一次动静；登记主机排了测绘作业，排队时不算在干活，节点领走执行时算进 running_jobs。
 func TestOrganizationActivityCountsRunningJobsAndTheLatestWrite(t *testing.T) {
 	e := newE2E(t)
 	org := e.org(t, fmt.Sprintf("activity%d", time.Now().UnixNano()%1_000_000))

@@ -1,4 +1,4 @@
-// Package dockersock 解析本机 Docker Engine 的 Unix socket, 供 internal/docker 与沙箱共用.
+// Package dockersock 解析本机 Docker Engine 的 Unix socket，供 internal/docker 与沙箱共用。
 package dockersock
 
 import (
@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// Resolve 返回本机 Docker Engine 的 socket 路径. configured 非空时去除 unix:// 前缀直接返回;
-// 留空时按 DOCKER_HOST (仅 unix://), /var/run/docker.sock, ~/.docker/run/docker.sock 顺序返回首个存在路径, 均不存在时返回首个候选.
+// Resolve 返回本机 Docker Engine 的 socket 路径。configured 非空时去除 unix:// 前缀直接返回；
+// 留空时按 DOCKER_HOST（仅 unix://），/var/run/docker.sock，~/.docker/run/docker.sock 顺序返回首个存在路径，均不存在时返回首个候选。
 func Resolve(configured string) string {
 	if s := strings.TrimPrefix(strings.TrimSpace(configured), "unix://"); s != "" {
 		return s

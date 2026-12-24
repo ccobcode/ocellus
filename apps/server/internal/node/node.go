@@ -1,4 +1,4 @@
-// Package node 管理中心侧节点登记 (令牌, 联络, 网络平面, 吊销与删除); 测绘与探针任务队列由各自领域维护.
+// Package node 管理中心侧节点登记（令牌，联络，网络平面，吊销与删除）；测绘与探针任务队列由各自领域维护。
 package node
 
 import (
@@ -25,7 +25,7 @@ const (
 	Revoked = "revoked"
 )
 
-// 节点令牌格式为 ocn_<节点ID>_<64位十六进制密钥>, 库中仅存密钥 SHA-256.
+// 节点令牌格式为 ocn_<节点 ID>_<64 位十六进制密钥>，库中仅存密钥 SHA-256。
 const tokenPrefix = "ocn_"
 
 var (
@@ -33,7 +33,7 @@ var (
 	secretRE   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
-// Node 为节点模型; Online 按 nodeapi.LeaseTTL 判定, NeedsUpgrade 表示协议版本与中心不匹配.
+// Node 为节点模型；Online 按 nodeapi.LeaseTTL 判定，NeedsUpgrade 表示协议版本与中心不匹配。
 type Node struct {
 	ID              int64      `json:"id"`
 	NetworkID       int64      `json:"network_id"`
@@ -116,7 +116,7 @@ func newStore(db *sql.DB) *store { return &store{db: db} }
 
 var leaseInterval = strconv.Itoa(int(nodeapi.LeaseTTL/time.Second)) + " seconds"
 
-// nodeCols 把租约时长 (代码常量) 直接写进在线判定, 列表得以走 pgdb.List.
+// nodeCols 把租约时长（代码常量）直接写进在线判定，列表得以走 pgdb.List。
 var nodeCols = `n.id, n.network_id, n.name, n.instance_id, n.instance_name, n.version, n.protocol, n.capacity,
 	n.last_heartbeat_at, COALESCE(n.status = 'active' AND n.last_heartbeat_at > now() - interval '` + leaseInterval + `', false),
 	n.status, n.created_at, n.updated_at`
@@ -160,7 +160,7 @@ type Filter struct {
 	IDs       []int64
 	Limit     int
 	Offset    int
-	// Sort 为台账排序 (last_heartbeat_at, created_at, 前缀 - 倒序); 缺省新建的在前.
+	// Sort 为台账排序（last_heartbeat_at、created_at、前缀 - 倒序）；缺省新建的在前。
 	Sort string
 }
 
@@ -203,7 +203,7 @@ func (st *store) Get(ctx context.Context, id int64) (Node, error) {
 	return items[0], nil
 }
 
-// Authenticate 校验节点令牌 (常数时间比对密钥哈希), 吊销节点返回 403.
+// Authenticate 校验节点令牌（常数时间比对密钥哈希），吊销节点返回 403。
 func (st *store) Authenticate(ctx context.Context, token string) (Node, error) {
 	rest, ok := strings.CutPrefix(strings.TrimSpace(token), tokenPrefix)
 	idText, secret, found := strings.Cut(rest, "_")
@@ -228,7 +228,7 @@ func (st *store) Authenticate(ctx context.Context, token string) (Node, error) {
 	return st.Get(ctx, id)
 }
 
-// servable 约束单令牌同时仅服务一个在线实例 ($1=节点ID, $2=实例ID, $3=租期).
+// servable 约束单令牌同时仅服务一个在线实例（$1=节点 ID，$2=实例 ID，$3=租期）。
 const servable = `id = $1 AND status = 'active' AND deleted_at IS NULL
 	AND (instance_id IN ('', $2) OR last_heartbeat_at IS NULL OR last_heartbeat_at <= now() - $3::interval)`
 
@@ -239,7 +239,7 @@ func checkInstance(instanceID string) error {
 	return nil
 }
 
-// See 刷新节点联络信息与心跳; 令牌已被其他在线实例占用时返回 ConflictError.
+// See 刷新节点联络信息与心跳；令牌已被其他在线实例占用时返回 ConflictError。
 func (st *store) See(ctx context.Context, id int64, c Contact) error {
 	c.InstanceID = strings.TrimSpace(c.InstanceID)
 	c.InstanceName = strings.TrimSpace(c.InstanceName)
@@ -264,7 +264,7 @@ func (st *store) See(ctx context.Context, id int64, c Contact) error {
 	return st.unservable(ctx, id)
 }
 
-// Serves 校验令牌可服务 instanceID (规则同 See), 仅读不更新心跳.
+// Serves 校验令牌可服务 instanceID（规则同 See），仅读不更新心跳。
 func (st *store) Serves(ctx context.Context, id int64, instanceID string) error {
 	instanceID = strings.TrimSpace(instanceID)
 	if err := checkInstance(instanceID); err != nil {
@@ -294,7 +294,7 @@ func (st *store) unservable(ctx context.Context, id int64) error {
 	}
 }
 
-// NoteVersion 仅记录被拒节点的版本与协议号 (不刷新心跳), 供节点页展示升级提示.
+// NoteVersion 仅记录被拒节点的版本与协议号（不刷新心跳），供节点页展示升级提示。
 func (st *store) NoteVersion(ctx context.Context, id int64, version string, protocol int) error {
 	if len(version) > 64 {
 		version = version[:64]
@@ -303,7 +303,7 @@ func (st *store) NoteVersion(ctx context.Context, id int64, version string, prot
 	return err
 }
 
-// Names 返回全部节点 (含已软删) 的 ID->名称映射, 供历史记录展示.
+// Names 返回全部节点（含已软删）的 ID->名称映射，供历史记录展示。
 func (st *store) Names(ctx context.Context) (map[int64]string, error) {
 	rows, err := st.db.QueryContext(ctx, `SELECT id, name FROM nodes`)
 	if err != nil {

@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clip"
 )
 
-// 定时任务 (CronCreate / CronList / CronDelete / ScheduleWakeup, 沿用 Claude Code 语义): 到点以 InputSchedule 投递至所属顶层会话.
+// 定时任务（CronCreate / CronList / CronDelete / ScheduleWakeup，沿用 Claude Code 语义）：到点以 InputSchedule 投递至所属顶层会话。
 
 const (
 	maxSchedules = 20
@@ -27,12 +27,12 @@ const (
 	maxWakeup    = 3600
 )
 
-// ErrTooManySchedules 表示工作空间定时数量达到上限.
+// ErrTooManySchedules 表示工作空间定时数量达到上限。
 var ErrTooManySchedules = store.ErrTooManySchedules
 
 var cronParser = cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow)
 
-// scheduleEnv 校验定时工具仅限顶层会话调用.
+// scheduleEnv 校验定时工具仅限顶层会话调用。
 func scheduleEnv(env tool.Env) (*sessionEnv, error) {
 	e := env.(*sessionEnv)
 	if e.s.ParentSessionID != nil {
@@ -160,12 +160,12 @@ func cronDeleteDef() tool.Def {
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// DeleteSchedule 删除一条定时任务.
+// DeleteSchedule 删除一条定时任务。
 func (h *Harness) DeleteSchedule(ctx context.Context, id int64) error {
 	return h.st.DeleteSchedule(ctx, id)
 }
 
-// startScheduler 启动定时巡检与孤儿会话兜底唤醒 (reviveOrphans), 进程内仅启动一次, 随关闭退出.
+// startScheduler 启动定时巡检与孤儿会话兜底唤醒（reviveOrphans），进程内仅启动一次，随关闭退出。
 func (h *Harness) startScheduler() {
 	h.schedOnce.Do(func() {
 		h.wg.Go(func() {
@@ -185,11 +185,11 @@ func (h *Harness) startScheduler() {
 	})
 }
 
-// errNotFired 表示本次巡检跳过触发, 留待下次巡检.
+// errNotFired 表示本次巡检跳过触发，留待下次巡检。
 var errNotFired = errors.New("schedule not fired")
 
-// fireDueSchedules 投递到期定时: 清理子会话与只读会话的定时, 运行中会话顺延;
-// 循环定时按当前时间推进下一次触发 (错过仅补一次), 一次性定时与投递在同事务内删除.
+// fireDueSchedules 投递到期定时：清理子会话与只读会话的定时，运行中会话顺延；
+// 循环定时按当前时间推进下一次触发（错过仅补一次），一次性定时与投递在同事务内删除。
 func (h *Harness) fireDueSchedules(now time.Time) {
 	if h.isClosed() {
 		return
@@ -222,7 +222,7 @@ func (h *Harness) fireDueSchedules(now time.Time) {
 		res, err := h.st.EnqueueInputActiveWith(background(), &session.Input{
 			SessionID: s.ID, Kind: session.InputSchedule, Text: sc.Prompt, Sender: fmt.Sprintf("schedule:%d", sc.ID),
 		}, func(ctx context.Context, tx *store.Store) error {
-			// 已持会话行锁, 状态至提交期间不变.
+			// 已持会话行锁，状态至提交期间不变。
 			cur, err := tx.Session(ctx, s.ID)
 			if err != nil {
 				return err
@@ -247,12 +247,12 @@ func (h *Harness) fireDueSchedules(now time.Time) {
 	}
 }
 
-// scheduleContext 为定时触发的输入附加 <ocellus-scheduled-task> 来源说明.
+// scheduleContext 为定时触发的输入附加 <ocellus-scheduled-task> 来源说明。
 type scheduleContext struct{}
 
 func (c scheduleContext) register(l *lifecycle) { l.on(RoundInput, "schedules", c.note) }
 
-// scheduleState 记录触发本次输入的定时 ID, 供控制台标注.
+// scheduleState 记录触发本次输入的定时 ID，供控制台标注。
 type scheduleState struct {
 	Schedule string `json:"schedule"`
 }

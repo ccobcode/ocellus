@@ -22,7 +22,7 @@ const (
 	captchaNonceLen = 12
 )
 
-// CaptchaStore 以 AES-GCM 签发无状态登录图形验证码, 每个编号仅可核对一次.
+// CaptchaStore 以 AES-GCM 签发无状态登录图形验证码，每个编号仅可核对一次。
 type CaptchaStore struct {
 	aead cipher.AEAD
 	now  func() time.Time

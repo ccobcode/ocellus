@@ -14,18 +14,18 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// newRecordedE2E 同 newE2E, 领域 Service 的查询全部经记录的连接池; 不跑后台循环, 记下的只有请求自己的 SQL.
+// newRecordedE2E 同 newE2E，领域 Service 的查询全部经记录的连接池；不跑后台循环，记下的只有请求自己的 SQL。
 func newRecordedE2E(t *testing.T) (*e2e, *pgdbtest.Recorder) {
 	t.Helper()
-	openTestDB(t) // 没有库时跳过, 并保证已迁移
+	openTestDB(t) // 没有库时跳过，并保证已迁移
 	db, rec := pgdbtest.Record(t)
 	return newE2EWith(t, e2eOptions{noDeliver: true, infra: func(i *wiring.Infra) { i.DB = db }}), rec
 }
 
-// growing 是随测绘规模增长的表: 核心检索不许在它们上面全表扫描.
+// growing 是随测绘规模增长的表：核心检索不许在它们上面全表扫描。
 var growing = []string{"endpoints", "sites", "site_ips", "hosts"}
 
-// 资产与主机的核心检索都有可用的索引: 排序沿索引取页, 每个检索字段的条件也都走索引. 新增排序键或检索字段时在这里补一条.
+// 资产与主机的核心检索都有可用的索引：排序沿索引取页，每个检索字段的条件也都走索引。新增排序键或检索字段时在这里补一条。
 func TestCoreSearchesHaveAnIndexToUse(t *testing.T) {
 	e, rec := newRecordedE2E(t)
 	assets := func(q string) string { return "/api/v1/assets?q=" + url.QueryEscape(q) }
@@ -57,7 +57,7 @@ func TestCoreSearchesHaveAnIndexToUse(t *testing.T) {
 				t.Fatal("no SQL was recorded")
 			}
 			for _, q := range queries {
-				// 取页的语句 (带 OFFSET) 沿排序索引读, 不读完再排; 附带的关联查询每行只取几条, 排序无妨, 但同样不许全表扫描.
+				// 取页的语句（带 OFFSET）沿排序索引读，不读完再排；附带的关联查询每行只取几条，排序无妨，但同样不许全表扫描。
 				paging := strings.Contains(q.SQL, "OFFSET")
 				pgdbtest.Explain(t, e.db, q, "enable_seqscan", "enable_sort").Walk(func(n pgdbtest.Node) {
 					if n.Type == "Seq Scan" && slices.Contains(growing, n.Relation) || n.Type == "Sort" && paging {
@@ -65,7 +65,7 @@ func TestCoreSearchesHaveAnIndexToUse(t *testing.T) {
 					}
 				})
 				if strings.HasPrefix(q.SQL, "SELECT count(*)") {
-					// 计数: 只留位图扫描, 条件用得上索引就在 Index Cond 里, 用不上才会成为 Filter; 网段条件按范围走索引后仍要复核.
+					// 计数：只留位图扫描，条件用得上索引就在 Index Cond 里，用不上才会成为 Filter；网段条件按范围走索引后仍要复核。
 					pgdbtest.Explain(t, e.db, q, "enable_seqscan", "enable_indexscan", "enable_indexonlyscan", "enable_nestloop").Walk(func(n pgdbtest.Node) {
 						if slices.Contains(growing, n.Relation) && n.Filter != "" && !strings.Contains(n.Filter, "<<=") {
 							t.Errorf("%s %s: no index serves %s in\n%s", n.Type, n.Relation, n.Filter, q.SQL)
@@ -77,8 +77,8 @@ func TestCoreSearchesHaveAnIndexToUse(t *testing.T) {
 	}
 }
 
-// 列表的 SQL 条数与返回的行数无关: 同样的数据取 2 行与取一整页执行的语句一样多. 逐行再查 (N+1) 会在这里失败.
-// 不拿 1 行作比: 首行可能恰好用不到某条成批的查询 (平面列表的首行是没有组织的公网平面).
+// 列表的 SQL 条数与返回的行数无关：同样的数据取 2 行与取一整页执行的语句一样多。逐行再查（N+1）会在这里失败。
+// 不拿 1 行作比：首行可能恰好用不到某条成批的查询（平面列表的首行是没有组织的公网平面）。
 func TestListsRunAFixedNumberOfQueries(t *testing.T) {
 	e, rec := newRecordedE2E(t)
 	ctx := context.Background()

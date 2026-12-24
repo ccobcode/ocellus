@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// 团队模板带的 Skill 增量种进工作空间: 每个 (automator_id, template) 组合只种一次; 已有同名项目 Skill 不覆盖.
+// 团队模板带的 Skill 增量种进工作空间：每个（automator_id、template）组合只种一次；已有同名项目 Skill 不覆盖。
 
 type seedTeam struct {
 	skills map[string]string
@@ -53,8 +53,8 @@ func skillMD(name, description, body string) string {
 	return "---\nname: " + name + "\ndescription: " + description + "\n---\n" + body
 }
 
-// newSeedModule 装配带 seedTeam 的模块: 模板 a 带 Skill deploy (带脚本) 与 review, 另有名字不合规的与没有 SKILL.md 的子目录;
-// b 带 other; 运行时目录里有全局一级的 review. 编号不小于 3 的工作空间都在.
+// newSeedModule 装配带 seedTeam 的模块：模板 a 带 Skill deploy（带脚本）与 review，另有名字不合规的与没有 SKILL.md 的子目录；
+// b 带 other；运行时目录里有全局一级的 review。编号不小于 3 的工作空间都在。
 func newSeedModule(t *testing.T) (*Module, *seedTeam) {
 	t.Helper()
 	db := openTestDB(t)
@@ -94,7 +94,7 @@ func assertEmptyProjectSkills(t *testing.T, dir string) {
 	}
 }
 
-// seededTemplates 读工作空间目录的 skills-seeded 记下的模板; 没有这个文件时为 nil.
+// seededTemplates 读工作空间目录的 skills-seeded 记下的模板；没有这个文件时为 nil。
 func seededTemplates(t *testing.T, m *Module, ws int64) map[string]string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(m.Workspaces.OcellusDir(ws), skillsSeeded))
@@ -118,9 +118,9 @@ func useTemplateTeam(t *testing.T, m *Module, ws int64, template string) {
 	m.Engine.OnTeamActive(ctx, ws, "kit:flow", template)
 }
 
-// 首次向带模板的团队发布目标或任务时建出目录, 种下模板带的 Skill (参考文件与脚本一起, 脚本照样能执行; 名字不合规的与没有 SKILL.md 的子目录不拷), 记下种过.
-// 它们是这个工作空间里项目一级的 Skill: 与全局一级的同名时盖过它, 别的工作空间看不到.
-// 同工作空间再向另一个模板团队发布时增量补种新模板的 Skill; 删了 skills/ 后再发同一个模板不重种.
+// 首次向带模板的团队发布目标或任务时建出目录，种下模板带的 Skill（参考文件与脚本一起，脚本照样能执行；名字不合规的与没有 SKILL.md 的子目录不拷），记下种过。
+// 它们是这个工作空间里项目一级的 Skill：与全局一级的同名时盖过它，别的工作空间看不到。
+// 同工作空间再向另一个模板团队发布时增量补种新模板的 Skill；删了 skills/ 后再发同一个模板不重种。
 func TestCreatingTeamsSeedsTemplateSkillsIncrementally(t *testing.T) {
 	m, _ := newSeedModule(t)
 	dir := m.Workspaces.OcellusDir(7)
@@ -168,13 +168,13 @@ func TestCreatingTeamsSeedsTemplateSkillsIncrementally(t *testing.T) {
 		t.Errorf("别的工作空间只有全局一级的: %+v", in8)
 	}
 
-	// 同工作空间再向模板 b 的团队发目标: 增量补种 other.
+	// 同工作空间再向模板 b 的团队发目标：增量补种 other。
 	useTemplateTeam(t, m, 7, "b")
 	if !exists(filepath.Join(dir, "skills/other/SKILL.md")) || seededTemplates(t, m, 7)["kit:flow/b"] != "b" {
 		t.Fatalf("增量补种模板 b: %v", seededTemplates(t, m, 7))
 	}
 
-	// 删了 skills/ 后再向同一个模板发目标不重种.
+	// 删了 skills/ 后再向同一个模板发目标不重种。
 	if err := os.RemoveAll(filepath.Join(dir, "skills")); err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestCreatingTeamsSeedsTemplateSkillsIncrementally(t *testing.T) {
 	}
 }
 
-// 建目录本身不种全部模板; 首次向模板团队发任务/目标时种下该模板的 Skill; 已有同名 Skill 不覆盖.
+// 建目录本身不种全部模板；首次向模板团队发任务/目标时种下该模板的 Skill；已有同名 Skill 不覆盖。
 func TestSkillsAreSeededOnDirCreationAndNeverOverwriteExisting(t *testing.T) {
 	m, _ := newSeedModule(t)
 
@@ -219,7 +219,7 @@ func TestSkillsAreSeededOnDirCreationAndNeverOverwriteExisting(t *testing.T) {
 	}
 }
 
-// 会话能改工作空间目录里的文件: skills 换成指向工作空间目录外面的链接时, 种不进去 (发目标照样成功), 外面的 Skill 也读不出来.
+// 会话能改工作空间目录里的文件：skills 换成指向工作空间目录外面的链接时，种不进去（发目标照样成功），外面的 Skill 也读不出来。
 func TestSeedingAndProjectSkillsStayInsideTheWorkspace(t *testing.T) {
 	m, _ := newSeedModule(t)
 	outside := t.TempDir()

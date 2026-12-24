@@ -1,4 +1,4 @@
-// 构建安装形态插件目录到 --out <目录> (原子替换) 并监听源码变动重建; --once 构建一次即退出.
+// 构建安装形态插件目录到 --out <目录>（原子替换）并监听源码变动重建；--once 构建一次即退出。
 import {
     chmodSync,
     existsSync,
@@ -31,7 +31,7 @@ function install({ id, name, version, description, protocol, skills, migrations,
     mkdirSync(parent, { recursive: true });
     const tmp = mkdtempSync(path.join(parent, `.${path.basename(dest)}-`));
     chmodSync(tmp, 0o755);
-    // 前端产物整组未变时保留原 mtime; 仅 CSS 变更时同步刷新 index.js mtime 作为开发态刷新信号.
+    // 前端产物整组未变时保留原 mtime；仅 CSS 变更时同步刷新 index.js mtime 作为开发态刷新信号。
     const sameFrontend = [...files]
         .filter(([rel]) => rel.startsWith("web/dist/"))
         .every(([rel, content]) => {
@@ -60,7 +60,7 @@ function install({ id, name, version, description, protocol, skills, migrations,
         }),
     );
     writeFileSync(path.join(tmp, "entry.js"), entry);
-    // 显式声明 CJS, 隔离上级目录可能存在的 type: module.
+    // 显式声明 CJS，隔离上级目录可能存在的 type: module。
     writeFileSync(path.join(tmp, "package.json"), JSON.stringify({ type: "commonjs" }));
     const old = `${tmp}-old`;
     if (existsSync(dest)) renameSync(dest, old);

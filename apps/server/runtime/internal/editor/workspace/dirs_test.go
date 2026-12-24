@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// chosenDir 在临时目录里造一个用户自己的目录 (里面已有文件与子目录), 当作新建工作空间时选的目录.
+// chosenDir 在临时目录里造一个用户自己的目录（里面已有文件与子目录），当作新建工作空间时选的目录。
 func chosenDir(t *testing.T) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "my-project")
@@ -24,8 +24,8 @@ func chosenDir(t *testing.T) string {
 	return dir
 }
 
-// 新建时选了目录的工作空间: 工作目录就是它, 文件工具与沙箱都在里面; Ocellus 不往里写任何东西, 自己的东西都在工作空间目录 (Root/<id>) 里,
-// 那里没有 files/; 工作空间目录头一次建出来时种一次.
+// 新建时选了目录的工作空间：工作目录就是它，文件工具与沙箱都在里面；Ocellus 不往里写任何东西，自己的东西都在工作空间目录（Root/<id>）里，
+// 那里没有 files/；工作空间目录头一次建出来时种一次。
 func TestAChosenDirectoryIsTheWorkingDirectory(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "workspaces")
 	dir := chosenDir(t)
@@ -82,7 +82,7 @@ func TestAChosenDirectoryIsTheWorkingDirectory(t *testing.T) {
 	}
 }
 
-// 选的目录不在了: 报错, 不替用户建出来.
+// 选的目录不在了：报错，不替用户建出来。
 func TestAMissingChosenDirectoryIsAnError(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "moved-away")
 	p := &Provider{Root: filepath.Join(t.TempDir(), "workspaces")}
@@ -95,7 +95,7 @@ func TestAMissingChosenDirectoryIsAnError(t *testing.T) {
 	}
 }
 
-// 删除工作空间: 选的目录只解除关联, 原样留着; 交给 discard 的是工作空间目录 (Root/<id>).
+// 删除工作空间：选的目录只解除关联，原样留着；交给 discard 的是工作空间目录（Root/<id>）。
 func TestRemovingAWorkspaceKeepsItsChosenDirectory(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "workspaces")
 	dir := chosenDir(t)
@@ -126,7 +126,7 @@ func TestRemovingAWorkspaceKeepsItsChosenDirectory(t *testing.T) {
 	}
 }
 
-// 不打开工作空间时给模型的路径 (Provider.OcellusPath) 与打开之后的 (Workspace.OcellusPath) 是同一个: 工作空间目录 (沙箱挂载的那个写法) 下的绝对路径.
+// 不打开工作空间时给模型的路径（Provider.OcellusPath）与打开之后的（Workspace.OcellusPath）是同一个：工作空间目录（沙箱挂载的那个写法）下的绝对路径。
 func TestTheOcellusPathIsTheSameWithoutOpeningTheWorkspace(t *testing.T) {
 	p := &Provider{Root: filepath.Join(t.TempDir(), "workspaces"), Sandbox: fixedSandbox(sandbox.ModeLocal, "", "")}
 	ws, err := p.Open(context.Background(), 7)

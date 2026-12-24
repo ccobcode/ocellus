@@ -39,7 +39,7 @@ import type { Row } from "@/agent/feed/types";
 
 const QUIET_MS = 30 * 60_000;
 
-/** 跨天或距上一轮超过 QUIET_MS 时在轮次前展示时间分隔. */
+/** 跨天或距上一轮超过 QUIET_MS 时在轮次前展示时间分隔。 */
 function needsTime(start: string, prevEnd?: string): boolean {
     if (!prevEnd) return true;
     const a = new Date(prevEnd);
@@ -47,10 +47,10 @@ function needsTime(start: string, prevEnd?: string): boolean {
     return a.toDateString() !== b.toDateString() || b.getTime() - a.getTime() >= QUIET_MS;
 }
 
-/** 跳转目标哨兵: 表示加载首条消息并滚至顶部 (合法 seq 从 0 起). */
+/** 跳转目标哨兵：表示加载首条消息并滚至顶部（合法 seq 从 0 起）。 */
 const START = -1;
 
-/** 会话消息时间线: 按轮组织分类条目, 工具链与分段加载空缺, 并管理滚动跟随与跳转. */
+/** 会话消息时间线：按轮组织分类条目，工具链与分段加载空缺，并管理滚动跟随与跳转。 */
 export function SessionFeed({
     feed,
     session,
@@ -67,13 +67,13 @@ export function SessionFeed({
     sentVersion: number;
     session: AgentSession;
     running: boolean;
-    /** 工作空间顶层与会话树映射, 供派生态与跨会话消息解析发送方. */
+    /** 工作空间顶层与会话树映射，供派生态与跨会话消息解析发送方。 */
     sessions: Map<number, AgentSession>;
     onOpenSession: (id: number) => void;
     liveRow?: React.ReactNode;
-    /** 随时间线滚动的底部区域 (如待回复提问). */
+    /** 随时间线滚动的底部区域（如待回复提问）。 */
     footer?: React.ReactNode;
-    /** 固定在底部的浮层 (如输入框), 不参与时间线排版. */
+    /** 固定在底部的浮层（如输入框），不参与时间线排版。 */
     dock?: React.ReactNode;
     screen?: string;
 }) {
@@ -120,7 +120,7 @@ export function SessionFeed({
         () => ({ placement, spawns: (name) => Boolean(toolSpec(name, pluginTools).spawns) }),
         [pluginTools],
     );
-    // 落库条目按空缺分段成轮, 流式增量仅合并进末段最后一轮
+    // 落库条目按空缺分段成轮，流式增量仅合并进末段最后一轮
     const baseItems = React.useMemo(
         () => classify(messages, blocked, running, deps),
         [messages, blocked, running, deps],
@@ -157,7 +157,7 @@ export function SessionFeed({
         });
         return out;
     }, [baseParts, rounds, gaps, liveRound]);
-    // 记录初始末尾 seq, 仅对后续新增消息应用淡入动画
+    // 记录初始末尾 seq，仅对后续新增消息应用淡入动画
     const baseline = React.useRef<number | null>(null);
     if (baseline.current === null && messages.length > 0) baseline.current = messages[messages.length - 1].seq;
     const sent = messages.findLast(isHumanInput);
@@ -199,7 +199,7 @@ export function SessionFeed({
         }
         return [...index.values()].sort((a, b) => a.seq - b.seq);
     }, [turnIndex.data, baseItems]);
-    // 目标 seq 未覆盖时按需加载对应分页, 就绪后定位滚动
+    // 目标 seq 未覆盖时按需加载对应分页，就绪后定位滚动
     const [target, setTarget] = React.useState<{ seq: number } | null>(null);
     const asking = React.useRef<number | null>(null);
     const jump = React.useCallback(
@@ -247,7 +247,7 @@ export function SessionFeed({
     // 仅在已加载到 seq 0 时识别子会话的首条父会话任务输入
     const firstParent = messages[0]?.seq === 0 ? messages.find((m) => m.meta?.input === "parent")?.seq : undefined;
     const phase = runPhase(session);
-    // 仅时间线存在错误或接替时拉取失败请求映射 (被接替的失败请求记在接替后的那条消息上)
+    // 仅时间线存在错误或接替时拉取失败请求映射（被接替的失败请求记在接替后的那条消息上）
     const anyFailure = baseItems.some(
         (e) =>
             e.category === "status" && (e.status.kind === "error" || (e.status.kind === "model" && e.status.replaced)),
@@ -259,7 +259,7 @@ export function SessionFeed({
         return map;
     }, [failed.data]);
     const lastInputSeq = sent?.seq;
-    // 仅普通用户顶层会话允许就地改写最后一条输入 (后台团队会话禁用)
+    // 仅普通用户顶层会话允许就地改写最后一条输入（后台团队会话禁用）
     const rewritableSeq = isTeamSession(session) ? undefined : lastInputSeq;
     const checkpoints = useCheckpoints(
         session.parent_session_id == null && lastInputSeq !== undefined ? session.id : 0,
@@ -269,7 +269,7 @@ export function SessionFeed({
         [checkpoints.data],
     );
     const [openFailed, setOpenFailed] = React.useState<number | null>(null);
-    // 保持回调引用稳定, 避免破坏 RoundView memo
+    // 保持回调引用稳定，避免破坏 RoundView memo
     const openRef = React.useRef(onOpenSession);
     openRef.current = onOpenSession;
     const openSession = React.useCallback((id: number) => openRef.current(id), []);
@@ -450,7 +450,7 @@ const RoundView = React.memo(function RoundView({
     started?: string;
     prevEnd?: string;
     liveRow?: React.ReactNode;
-    /** 末轮且会话仍有后台子任务或 shell 在运行. */
+    /** 末轮且会话仍有后台子任务或 shell 在运行。 */
     working: boolean;
     baseline: number | null;
 }) {
@@ -502,7 +502,7 @@ const RoundView = React.memo(function RoundView({
     );
 });
 
-/** 已结束轮次的汇总行: 展示耗时, 步数, 子会话数与非自然结束状态. */
+/** 已结束轮次的汇总行：展示耗时，步数，子会话数与非自然结束状态。 */
 function RoundFoot({
     record,
     start,

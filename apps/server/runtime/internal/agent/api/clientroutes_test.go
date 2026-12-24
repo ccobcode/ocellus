@@ -9,8 +9,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clientscan"
 )
 
-// 控制台 (apps/web/src) 里每一处对 /api/v1/agent 的调用都要落在 Routes() 的路由表上, 连同方法.
-// 路由表来自真实的 Routes() (只查路由, 不执行处理器); Core 一侧的同名测试 (internal/router) 核对其余的调用.
+// 控制台（apps/web/src）里每一处对 /api/v1/agent 的调用都要落在 Routes() 的路由表上，连同方法。
+// 路由表来自真实的 Routes()（只查路由，不执行处理器）；Core 一侧的同名测试（internal/router）核对其余的调用。
 func TestClientCallsResolveToAgentRoutes(t *testing.T) {
 	calls, err := clientscan.Scan(filepath.Join("..", "..", "..", "..", "..", "web", "src"))
 	if err != nil {

@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-// 截断文字只有一种写法 (internal/clip.Runes), "调用没执行完" 只有一条模板 (loop.Unfinished): 非测试代码里不另写按字符截断再补标记的写法,
-// "did not finish" 只出现在模板里.
+// 截断文字只有一种写法（internal/clip.Runes），"调用没执行完" 只有一条模板（loop.Unfinished）：非测试代码里不另写按字符截断再补标记的写法，
+// "did not finish" 只出现在模板里。
 func TestOneClipFunctionAndOneUnfinishedTemplate(t *testing.T) {
-	// runeClip 认出手写的按字符截断再补标记: string([]rune(s)[:n]) + "…" 或 + "...".
+	// runeClip 认出手写的按字符截断再补标记：string([]rune(s)[:n]) + "…" 或 + "..."。
 	runeClip := regexp.MustCompile(`\[\]rune\([^)]*\)\[:[^\]]+\]\)\s*\+\s*"(…|\.\.\.)`)
 	root := filepath.Join("..", "..")
 	var files int

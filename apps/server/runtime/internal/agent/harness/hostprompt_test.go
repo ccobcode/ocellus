@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// noteWorkspaces 给出工作空间的执行环境与须知 (只用到这两项).
+// noteWorkspaces 给出工作空间的执行环境与须知（只用到这两项）。
 type noteWorkspaces struct {
 	Workspaces
 	env, note map[int64]string
@@ -19,14 +19,14 @@ type noteWorkspaces struct {
 func (w noteWorkspaces) Environment(id int64) string   { return w.env[id] }
 func (w noteWorkspaces) WorkspaceNote(id int64) string { return w.note[id] }
 
-// withDefaultConfig 给手搭的 Harness 换上默认配置 (系统提示里的自称取自它).
+// withDefaultConfig 给手搭的 Harness 换上默认配置（系统提示里的自称取自它）。
 func withDefaultConfig(h *Harness) *Harness {
 	c := DefaultConfig()
 	h.conf.Store(&c)
 	return h
 }
 
-// 自称取运行设置的助手名字, 下一次取系统提示就换上; Role 名仍是 agent.
+// 自称取运行设置的助手名字，下一次取系统提示就换上；Role 名仍是 agent。
 func TestTheIdentityTakesTheAssistantName(t *testing.T) {
 	h := withDefaultConfig(&Harness{workspaces: noteWorkspaces{}, catalog: testCatalog{}, tools: builtinRegistry()})
 	c := DefaultConfig()
@@ -44,8 +44,8 @@ func TestTheIdentityTakesTheAssistantName(t *testing.T) {
 	}
 }
 
-// 系统提示只有说明, 一个命名空间一块: 宿主的 "# Core" 依次是宿主说明, 宿主自己的 Role 的提示, Mentions, Skills, MCP 与 "## Plugins" 的用法;
-// 同一个 Role 在不同工作空间里一样. 插件的 Role 不进宿主一节 (那里只指向插件的一节), 正文原样放在 "# Plugins.<插件>" 一块里.
+// 系统提示只有说明，一个命名空间一块：宿主的 "# Core" 依次是宿主说明，宿主自己的 Role 的提示，Mentions、Skills，MCP 与 "## Plugins" 的用法；
+// 同一个 Role 在不同工作空间里一样。插件的 Role 不进宿主一节（那里只指向插件的一节），正文原样放在 "# Plugins.<插件>" 一块里。
 func TestTheSystemPromptHasOneBlockPerNamespace(t *testing.T) {
 	ws := noteWorkspaces{
 		env:  map[int64]string{7: "os: Linux 沙箱\nworkspace: /workspace"},
@@ -84,8 +84,8 @@ func TestTheSystemPromptHasOneBlockPerNamespace(t *testing.T) {
 	}
 }
 
-// 宿主的快照类领域: 账本为空建基线; environment 按键写增量 (回复语言是其中一行), project 改了全量覆盖, skill-listing / mcp / plugin-mentions
-// 增删写增量; 没变不说. 基线加上增量写出的改动等价于新的全量: 增量列出了每一项变化.
+// 宿主的快照类领域：账本为空建基线；environment 按键写增量（回复语言是其中一行），project 改了全量覆盖，skill-listing / mcp / plugin-mentions
+// 增删写增量；没变不说。基线加上增量写出的改动等价于新的全量：增量列出了每一项变化。
 func TestHostSnapshotDomainsBaselineThenDeltas(t *testing.T) {
 	ws := noteWorkspaces{env: map[int64]string{7: "os: Linux\ncwd: \"/w\""}, note: map[int64]string{7: "先读 README"}}
 	h := &Harness{workspaces: ws, catalog: testCatalog{}, plugins: pluginKinds{{Plugin: "kit", Kind: "kit/fact", Label: "事实"}},

@@ -1,4 +1,4 @@
-/** 浏览器 localStorage 轻量持久化 (键前缀 ocellus-, 不可写时静默降级; 读取原样返回). */
+/** 浏览器 localStorage 轻量持久化（键前缀 ocellus-，不可写时静默降级；读取原样返回）。 */
 const key = (name: string) => `ocellus-${name}`;
 
 export function recall(name: string): unknown {

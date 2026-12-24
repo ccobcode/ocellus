@@ -1,4 +1,4 @@
-// Package nodeapi 定义中心与节点 (cmd/ocellus-node) 共用的线上协议契约.
+// Package nodeapi 定义中心与节点（cmd/ocellus-node）共用的线上协议契约。
 package nodeapi
 
 import (
@@ -8,22 +8,22 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// Protocol 为节点协议版本, 版本不匹配时中心返回 426.
+// Protocol 为节点协议版本，版本不匹配时中心返回 426。
 const Protocol = 8
 
-// 节点请求头与隧道路径; 鉴权使用 Authorization: Bearer <节点令牌>.
+// 节点请求头与隧道路径；鉴权使用 Authorization: Bearer <节点令牌>。
 const (
 	ProtocolHeader = "Ocellus-Node-Protocol"
 	VersionHeader  = "Ocellus-Node-Version"
 	InstanceHeader = "Ocellus-Node-Instance"
 
-	// TunnelPath 为节点反向 WebSocket 隧道路径.
+	// TunnelPath 为节点反向 WebSocket 隧道路径。
 	TunnelPath = "/api/v1/nodes/tunnel"
 )
 
-// 自动更新协议独立于 Protocol: 中心响应 (含 426) 携带 ReleaseHeader, 节点版本不一致时经 ReleasePath 下载并校验 SHA-256 后自重启.
+// 自动更新协议独立于 Protocol：中心响应（含 426）携带 ReleaseHeader，节点版本不一致时经 ReleasePath 下载并校验 SHA-256 后自重启。
 const (
-	// DevVersion 表示开发态构建, 中心不下发更新且节点不自更新.
+	// DevVersion 表示开发态构建，中心不下发更新且节点不自更新。
 	DevVersion          = "dev"
 	ReleaseHeader       = "Ocellus-Node-Release"
 	ReleaseSHA256Header = "Ocellus-Node-Release-SHA256"
@@ -31,7 +31,7 @@ const (
 )
 
 const (
-	// LeaseTTL 为任务租约时长及节点在线判定窗口.
+	// LeaseTTL 为任务租约时长及节点在线判定窗口。
 	LeaseTTL          = 60 * time.Second
 	HeartbeatInterval = 15 * time.Second
 	ClaimWait         = 25 * time.Second
@@ -44,14 +44,14 @@ const (
 	KindDomain = "domain"
 )
 
-// Method* 为派生主机写入 hosts.source_method 的派生方法键 (控制台按键翻译).
+// Method* 为派生主机写入 hosts.source_method 的派生方法键（控制台按键翻译）。
 const (
 	MethodDNS   = "dns"
 	MethodCNAME = "cname"
 	MethodCert  = "cert"
 )
 
-// Payload 为测绘任务输入: ip 任务的 port/ports 限定扫描端口, domain 任务用于补充探测端口.
+// Payload 为测绘任务输入：ip 任务的 port/ports 限定扫描端口，domain 任务用于补充探测端口。
 type Payload struct {
 	Domain string `json:"domain,omitempty"`
 	IP     string `json:"ip,omitempty"`
@@ -78,7 +78,7 @@ type ClaimRequest struct {
 	Free int `json:"free"`
 }
 
-// Claim 返回领到的任务及规则版本变化时的全量规则集.
+// Claim 返回领到的任务及规则版本变化时的全量规则集。
 type Claim struct {
 	Tasks             []Task           `json:"tasks"`
 	Probes            []ProbeTask      `json:"probes,omitempty"`
@@ -88,7 +88,7 @@ type Claim struct {
 	ProbeRules        []rule.ProbeRule `json:"probe_rules,omitempty"`
 }
 
-// Task 为测绘任务: Hops 非空时须经跳板链拨号; Exclusions 中 action=all 抑制派生主机上报, action=survey 仅跳过扫描.
+// Task 为测绘任务：Hops 非空时须经跳板链拨号；Exclusions 中 action=all 抑制派生主机上报，action=survey 仅跳过扫描。
 type Task struct {
 	ID         int64            `json:"id"`
 	Kind       string           `json:"kind"`
@@ -100,7 +100,7 @@ type Task struct {
 	Exclusions []rule.Exclusion `json:"exclusions,omitempty"`
 }
 
-// ProbeResource 是仅在 claim 响应中按需交付节点内存的结构化资源 (任务结束后清零, 不落盘).
+// ProbeResource 是仅在 claim 响应中按需交付节点内存的结构化资源（任务结束后清零，不落盘）。
 type ProbeResource struct {
 	ID       int64          `json:"id"`
 	Kind     string         `json:"kind"`
@@ -110,7 +110,7 @@ type ProbeResource struct {
 	Extra    map[string]any `json:"extra,omitempty"`
 }
 
-// Hop 为网桥中继跳 (ssh 携带 Candidates 候选集, proxy 携带 ProxyURL), 测绘与探针任务共用.
+// Hop 为网桥中继跳（ssh 携带 Candidates 候选集、proxy 携带 ProxyURL），测绘与探针任务共用。
 type Hop struct {
 	Kind       string          `json:"kind,omitempty"` // "" | "ssh" | "proxy"
 	HostID     int64           `json:"host_id,omitempty"`
@@ -122,9 +122,9 @@ type Hop struct {
 	ProxyURL   string          `json:"proxy_url,omitempty"`
 }
 
-// ProbeBudget 控制单次探针采集上限 (零值取 prober 默认值), 达上限时停止并上报截断.
+// ProbeBudget 控制单次探针采集上限（零值取 prober 默认值），达上限时停止并上报截断。
 type ProbeBudget struct {
-	// MaxKeys 为单次检索型采集最多检视的标识符数 (0 取默认).
+	// MaxKeys 为单次检索型采集最多检视的标识符数（0 取默认）。
 	MaxKeys int `json:"max_keys,omitempty"`
 }
 
@@ -170,7 +170,7 @@ type Result struct {
 	Hosts        []DerivedHost     `json:"hosts,omitempty"`
 }
 
-// CollectorReport 为单个只读采集器结果 (单个失败不中断其余采集器).
+// CollectorReport 为单个只读采集器结果（单个失败不中断其余采集器）。
 type CollectorReport struct {
 	Name       string `json:"name"`
 	Status     string `json:"status"` // ok | denied | skipped | failed
@@ -178,7 +178,7 @@ type CollectorReport struct {
 	Error      string `json:"error,omitempty"`
 	DurationMs int64  `json:"duration_ms,omitempty"`
 	Examined   int    `json:"examined,omitempty"`
-	// Truncated 为真表示检索型采集触发预算上限; Budget 标明上限维度 ("keys" | "time").
+	// Truncated 为真表示检索型采集触发预算上限；Budget 标明上限维度（"keys" | "time"）。
 	Truncated bool   `json:"truncated,omitempty"`
 	Budget    string `json:"budget,omitempty"`
 }
@@ -190,7 +190,7 @@ type DiscoveredNetwork struct {
 	LocalIP string `json:"local_ip,omitempty"`
 }
 
-// DiscoveredEndpoint 为探针直接观测到的服务端点 (直接入观测, 不触发全端口扫描).
+// DiscoveredEndpoint 为探针直接观测到的服务端点（直接入观测，不触发全端口扫描）。
 type DiscoveredEndpoint struct {
 	NetworkKey string `json:"network_key,omitempty"`
 	IP         string `json:"ip,omitempty"`
@@ -221,12 +221,12 @@ type BucketExposure struct {
 	AnonVerified  bool     `json:"anon_verified,omitempty"`
 	PublicBlock   string   `json:"public_block,omitempty"`
 	SampledKeys   int      `json:"sampled_keys,omitempty"`
-	// KeysTotal 为桶对象总数估计值, 供对照 SampledKeys 判断抽样覆盖度.
+	// KeysTotal 为桶对象总数估计值，供对照 SampledKeys 判断抽样覆盖度。
 	KeysTotal     int                    `json:"keys_total,omitempty"`
 	SensitiveHits []rule.BucketObjectHit `json:"sensitive_hits,omitempty"`
 }
 
-// ProbeResult 是节点完成一次资源探针时的结构化只读回报 (不含配置文件原文与业务表行数据).
+// ProbeResult 是节点完成一次资源探针时的结构化只读回报（不含配置文件原文与业务表行数据）。
 type ProbeResult struct {
 	Valid        bool                     `json:"valid"`
 	InvalidError string                   `json:"invalid_error,omitempty"`

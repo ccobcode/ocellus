@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 每种阶段迁移之后, 会话与它的父会话的状态都等于按定义重算的结果 (阶段不是 none 为运行中, 否则有存活的依赖为空闲, 否则已停止);
-// 离开一轮 (或压缩) 时有事要做 (没取的输入, 门铃响着) 就排队开下一轮. 覆盖输入, 门铃, 子会话, 后台 shell 的全部组合.
+// 每种阶段迁移之后，会话与它的父会话的状态都等于按定义重算的结果（阶段不是 none 为运行中，否则有存活的依赖为空闲，否则已停止）；
+// 离开一轮（或压缩）时有事要做（没取的输入，门铃响着）就排队开下一轮。覆盖输入，门铃，子会话，后台 shell 的全部组合。
 func TestEveryPhaseTransitionLeavesTheStatusTheDefinitionGives(t *testing.T) {
 	st := testStore(t)
 	db := st.db
@@ -26,7 +26,7 @@ func TestEveryPhaseTransitionLeavesTheStatusTheDefinitionGives(t *testing.T) {
 	transitions := []struct {
 		name  string
 		from  session.Phase
-		to    session.Phase // 空: 离开一轮, 按有没有事要做排队或回到 none
+		to    session.Phase // 空：离开一轮，按有没有事要做排队或回到 none
 		round int
 		stop  bool
 		do    func(tx *Tx, id int64) error
@@ -165,8 +165,8 @@ func TestEveryPhaseTransitionLeavesTheStatusTheDefinitionGives(t *testing.T) {
 	}
 }
 
-// 一轮里写下的每条消息都记这一轮的轮号: 开跑事务里写的 (还在排队时就算正要开的那一轮), 轮中插进来的输入, 子会话的结果,
-// 后台 shell 的结束, 挂起之后续跑写的; 不在轮里写的 (压缩) 记 0; 下一轮从下一个号起.
+// 一轮里写下的每条消息都记这一轮的轮号：开跑事务里写的（还在排队时就算正要开的那一轮），轮中插进来的输入，子会话的结果，
+// 后台 shell 的结束，挂起之后续跑写的；不在轮里写的（压缩）记 0；下一轮从下一个号起。
 func TestMessagesWrittenDuringARoundShareItsNumber(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
@@ -200,7 +200,7 @@ func TestMessagesWrittenDuringARoundShareItsNumber(t *testing.T) {
 	if err := st.EnqueueInput(ctx, &session.Input{SessionID: s.ID, Kind: session.InputUser, Text: "go"}); err != nil {
 		t.Fatal(err)
 	}
-	in(func(tx *Tx) error { // 开跑事务: 先写还没送达的事与输入, 再开这一轮
+	in(func(tx *Tx) error { // 开跑事务：先写还没送达的事与输入，再开这一轮
 		note(write(tx, "event"), "开跑前写的事")
 		note(write(tx, "input"), "开跑前写的输入")
 		_, err := tx.BeginRound(ctx, s.ID, time.Now().Add(time.Hour))
@@ -235,7 +235,7 @@ func TestMessagesWrittenDuringARoundShareItsNumber(t *testing.T) {
 		_, _, err := tx.EndRound(ctx, s.ID, RoundEnd{Round: 1, Reason: "natural"})
 		return err
 	})
-	in(func(tx *Tx) error { // 门铃与输入还在: 排着下一轮; 先压缩 (不是一轮)
+	in(func(tx *Tx) error { // 门铃与输入还在：排着下一轮；先压缩（不是一轮）
 		if err := tx.Unqueue(ctx, s.ID); err != nil {
 			return err
 		}

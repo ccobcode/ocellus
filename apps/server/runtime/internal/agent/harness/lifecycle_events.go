@@ -14,12 +14,12 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 生命周期事件写入 agent_events (来源 harness), 与状态变更同事务提交以保证至少投递一次; 仅写入已订阅种类 (见 SubscribeLifecycle).
+// 生命周期事件写入 agent_events（来源 harness），与状态变更同事务提交以保证至少投递一次；仅写入已订阅种类（见 SubscribeLifecycle）。
 
-// ToolCompleted 为工具结果落库时同事务写入的生命周期事件 (payload 见 ToolCompletion).
+// ToolCompleted 为工具结果落库时同事务写入的生命周期事件（payload 见 ToolCompletion）。
 const ToolCompleted = "tool.completed"
 
-// LifecycleEvents 为全部可订阅生命周期事件种类 (其余 hook 事件仅作同步回调).
+// LifecycleEvents 为全部可订阅生命周期事件种类（其余 hook 事件仅作同步回调）。
 var LifecycleEvents = []string{
 	string(hook.SessionStart), string(hook.SubagentStart), string(hook.SubagentStop), string(hook.Stop), string(hook.StopFailure),
 	string(hook.PreCompact), string(hook.PostCompact), ToolCompleted,
@@ -27,7 +27,7 @@ var LifecycleEvents = []string{
 
 func IsLifecycleEvent(kind string) bool { return slices.Contains(LifecycleEvents, kind) }
 
-// ToolCompletion 为 ToolCompleted 事件 payload; 工具输出存于历史消息, 订阅方按 tool_use_id 查询.
+// ToolCompletion 为 ToolCompleted 事件 payload；工具输出存于历史消息，订阅方按 tool_use_id 查询。
 type ToolCompletion struct {
 	SessionID       int64  `json:"session_id"`
 	ParentSessionID int64  `json:"parent_session_id,omitempty"`
@@ -39,7 +39,7 @@ type ToolCompletion struct {
 	Success         bool   `json:"success"`
 }
 
-// Subscription 声明生命周期事件订阅; Tools 仅用于 ToolCompleted 过滤工具名 (为空表示全部工具).
+// Subscription 声明生命周期事件订阅；Tools 仅用于 ToolCompleted 过滤工具名（为空表示全部工具）。
 type Subscription struct {
 	Kind  string
 	Tools []string
@@ -53,7 +53,7 @@ type subscribed struct {
 
 type subscriptions struct{ cur atomic.Pointer[subscribed] }
 
-// SubscribeLifecycle 原子替换生命周期事件订阅清单; 包含未知种类时报错且保持原订阅不变.
+// SubscribeLifecycle 原子替换生命周期事件订阅清单；包含未知种类时报错且保持原订阅不变。
 func (h *Harness) SubscribeLifecycle(subs []Subscription) error {
 	next := &subscribed{kinds: map[string]bool{}, tools: map[string]bool{}}
 	for _, s := range subs {
@@ -80,7 +80,7 @@ func (h *Harness) wants(kind, tool string) bool {
 	return kind != ToolCompleted || cur.allTools || cur.tools[tool]
 }
 
-// appendLifecycle 在事务内写入已订阅的 hook 生命周期事件 (归属 in.SessionID, 子会话事件归属父会话).
+// appendLifecycle 在事务内写入已订阅的 hook 生命周期事件（归属 in.SessionID，子会话事件归属父会话）。
 func (h *Harness) appendLifecycle(ctx context.Context, st *store.Store, in hook.Input) error {
 	if !h.wants(string(in.HookEventName), "") {
 		return nil
@@ -89,7 +89,7 @@ func (h *Harness) appendLifecycle(ctx context.Context, st *store.Store, in hook.
 	return st.AppendEvent(ctx, &session.Event{Source: session.SourceHarness, Kind: string(in.HookEventName), SessionID: in.SessionID, Payload: raw})
 }
 
-// appendToolCompletions 在消息落库事务内为已订阅的工具结果写入 ToolCompleted 事件.
+// appendToolCompletions 在消息落库事务内为已订阅的工具结果写入 ToolCompleted 事件。
 func (h *Harness) appendToolCompletions(st *store.Tx, sessionID int64, seq int, m loop.Message) error {
 	if !h.anyToolCompletion() {
 		return nil

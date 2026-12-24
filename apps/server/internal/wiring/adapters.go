@@ -27,11 +27,11 @@ import (
 	"github.com/ccobcode/ocellus/internal/survey"
 )
 
-// 跨领域端口与事务参与方的形状适配器.
+// 跨领域端口与事务参与方的形状适配器。
 
 var errRuntimeNotReady = errors.New("the agent runtime is not open yet")
 
-// refusedReason 将入组织或平面拒绝错误映射为标准错误键.
+// refusedReason 将入组织或平面拒绝错误映射为标准错误键。
 func refusedReason(err error) string {
 	if errors.As(err, new(organization.ExcludedError)) {
 		return "excluded"
@@ -77,7 +77,7 @@ func (p orgPorts) ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exc
 	return p.s.Organizations.ActiveExclusions(ctx, orgID)
 }
 
-// nodeOrgDeletion 在组织删除事务中统计随组织平面变为无主的节点.
+// nodeOrgDeletion 在组织删除事务中统计随组织平面变为无主的节点。
 type nodeOrgDeletion struct{ s *Services }
 
 func (p nodeOrgDeletion) OrganizationDeletingTx(ctx context.Context, tx *journal.Tx, orgID int64, _ journal.Actor) (map[string]int64, error) {
@@ -101,7 +101,7 @@ func (p nodeOrgDeletion) OrganizationDeletionPreview(ctx context.Context, orgID 
 	return map[string]int64{"ownerless_nodes": int64(len(nodes))}, map[string]any{"ownerless_nodes": nodes}, nil
 }
 
-// ---- 资产: 归并, 移出组织, 删资产, 删平面的参与方 ----
+// ---- 资产：归并，移出组织，删资产，删平面的参与方 ----
 
 type resourceMerge struct{ s *Services }
 
@@ -563,7 +563,7 @@ func (p surveyAssetsTx) RelateTx(ctx context.Context, tx *journal.Tx, by journal
 	return p.s.Assets.RelateTx(ctx, tx, by, kind, hostID, targetHostID)
 }
 
-// RecordObservationTx 严格解码节点观测 (拒绝未知字段) 并按平面合并写入.
+// RecordObservationTx 严格解码节点观测（拒绝未知字段）并按平面合并写入。
 func (p surveyAssetsTx) RecordObservationTx(ctx context.Context, tx *journal.Tx, by journal.Actor, networkID int64, raw json.RawMessage) (survey.Recorded, error) {
 	var o asset.Observation
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -631,7 +631,7 @@ func (p surveyAssetsTx) OrganizationNetworks(ctx context.Context, organizationID
 	return p.s.Assets.OrganizationNetworks(ctx, organizationID)
 }
 
-// surveyRoutes 为非公网平面规划测绘路线: 入口节点已驻留目标平面且无后续跳时不锁定执行节点.
+// surveyRoutes 为非公网平面规划测绘路线：入口节点已驻留目标平面且无后续跳时不锁定执行节点。
 type surveyRoutes struct{ s *Services }
 
 func (p surveyRoutes) Route(ctx context.Context, organizationID, networkID int64) (survey.Route, error) {
@@ -855,7 +855,7 @@ func (p probeAssets) UpsertHostNetwork(ctx context.Context, by probe.Attribution
 	return p.s.Assets.AttachHostNetwork(ctx, by.Actor, organizationID, hostID, networkID, localIP)
 }
 
-// RecordObservation 写入探针观测; 目标主机未通过入组织闸门时返回拒绝原因且不写入.
+// RecordObservation 写入探针观测；目标主机未通过入组织闸门时返回拒绝原因且不写入。
 func (p probeAssets) RecordObservation(ctx context.Context, by probe.Attribution, organizationID, networkID, sourceHostID int64, ep nodeapi.DiscoveredEndpoint) (probe.Observed, string, error) {
 	o := asset.Observation{
 		NetworkID: max(networkID, asset.PublicNetworkID), Hostname: ep.Hostname, Port: ep.Port, Transport: ep.Transport,
@@ -884,7 +884,7 @@ func (p probeAssets) MergeNetworks(ctx context.Context, by probe.Attribution, or
 	return "", err
 }
 
-// probeSurveys 将探针发现的主机交由测绘登记; 4xx 闸门拒绝转为略过原因.
+// probeSurveys 将探针发现的主机交由测绘登记；4xx 闸门拒绝转为略过原因。
 type probeSurveys struct{ s *Services }
 
 func (p probeSurveys) Register(ctx context.Context, by probe.Attribution, organizationID, networkID int64, h nodeapi.DiscoveredHost, sourceHostID int64) (probe.Admission, error) {

@@ -30,7 +30,7 @@ const builtinCommands = (t: T): SlashCommand[] => [
     { name: "bug", hint: t("slash.bug.hint"), kind: "action", source: "builtin" },
 ];
 
-/** 管理编辑区的 / 指令与 @ 引用补全菜单及标签数据; 首条输入仅保留 /loop, 子会话无 /loop. */
+/** 管理编辑区的 / 指令与 @ 引用补全菜单及标签数据；首条输入仅保留 /loop，子会话无 /loop。 */
 export function usePromptMenus({
     session,
     text,
@@ -48,7 +48,7 @@ export function usePromptMenus({
     firstInput: boolean;
     running: boolean;
     editor: React.RefObject<PromptEditorHandle | null>;
-    /** 触发动作类指令 (如 /bug) 时的回调, 调用前已从编辑区移除指令文本. */
+    /** 触发动作类指令（如 /bug）时的回调，调用前已从编辑区移除指令文本。 */
     onAction?: (name: string) => void;
 }) {
     const t = useT();
@@ -84,7 +84,7 @@ export function usePromptMenus({
         workspaceID: session.workspace_id,
         kinds: pluginKinds,
     });
-    // 未指定 scope 时匹配类型前缀, 插件类型同时支持完整名与短名
+    // 未指定 scope 时匹配类型前缀，插件类型同时支持完整名与短名
     const scopes: MentionScope[] =
         mentionOpen && !mention.scope
             ? [...MENTION_SCOPES, ...pluginScopes].filter((s) => {

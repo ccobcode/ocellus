@@ -3,7 +3,7 @@
     "version": "1.1.2",
     "private": true,
     "type": "module",
-    "description": "Motive — Ocellus 的目标驱动黑板插件 (多智能体协作)",
+    "description": "Motive — Ocellus 的目标驱动黑板插件（多智能体协作）",
     "engines": {
         "node": ">=22.18"
     },

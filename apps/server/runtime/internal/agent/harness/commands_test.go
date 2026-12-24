@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 参数代入 Skill 全文, 同 Claude Code: $ARGUMENTS 是全部, $ARGUMENTS[N] 与 $N 是第 N 个 (引号括起的算一个); 没有占位时接在最后.
+// 参数代入 Skill 全文，同 Claude Code: $ARGUMENTS 是全部，$ARGUMENTS[N] 与 $N 是第 N 个（引号括起的算一个）；没有占位时接在最后。
 func TestSubstituteArguments(t *testing.T) {
 	cases := []struct{ body, args, want string }{
 		{"看看 $ARGUMENTS 吧", "a.md b.md", "看看 a.md b.md 吧"},
@@ -32,7 +32,7 @@ func TestSubstituteArguments(t *testing.T) {
 	}
 }
 
-// /compact: 闲着时把上次以来的对话总结成摘要, 要求写进摘要请求, 事件的 trigger 是 manual, 不开一轮; 有进行中的轮时拒绝; 没有可压缩的给出提示.
+// /compact：闲着时把上次以来的对话总结成摘要，要求写进摘要请求，事件的 trigger 是 manual，不开一轮；有进行中的轮时拒绝；没有可压缩的给出提示。
 func TestManualCompaction(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -94,7 +94,7 @@ func TestManualCompaction(t *testing.T) {
 		t.Fatalf("/compact 不触发 Stop: %v", k)
 	}
 
-	// 刚压缩过, 没有新的对话: 不调模型, 给出提示, 会话照常.
+	// 刚压缩过，没有新的对话：不调模型，给出提示，会话照常。
 	if err := e.h.Compact(ctx, s.ID, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestManualCompaction(t *testing.T) {
 	}
 	mu.Unlock()
 
-	// 有进行中的轮 (排队也算) 时拒绝.
+	// 有进行中的轮（排队也算）时拒绝。
 	if err := e.st.EnqueueInput(ctx, &session.Input{SessionID: s.ID, Kind: session.InputUser, Text: "more"}); err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestManualCompaction(t *testing.T) {
 	}
 }
 
-// stop 停在压缩里: 压缩不是轮 —— 不计轮, 不动上一轮的结束原因 (上一轮失败的仍是失败), 不触发 Stop hook, 也不写 Stop 事件; 那条 /compact 作废, 会话停下.
+// stop 停在压缩里：压缩不是轮 —— 不计轮，不动上一轮的结束原因（上一轮失败的仍是失败），不触发 Stop hook，也不写 Stop 事件；那条 /compact 作废，会话停下。
 func TestStopDuringACompactionCountsNoRound(t *testing.T) {
 	db := openDB(t)
 	compacting := make(chan struct{}, 1)

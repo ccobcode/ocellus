@@ -46,7 +46,7 @@ function rangesIn(root: HTMLElement, query: string): Range[] {
     return out;
 }
 
-/** 经 CSS Custom Highlight API 标注命中范围, 保持 DOM 不变. */
+/** 经 CSS Custom Highlight API 标注命中范围，保持 DOM 不变。 */
 function paint(all: Range[], current: Range[]) {
     if (typeof CSS === "undefined" || !("highlights" in CSS) || typeof Highlight === "undefined") return;
     if (all.length) CSS.highlights.set("feed-find", new Highlight(...all));
@@ -55,7 +55,7 @@ function paint(all: Range[], current: Range[]) {
     else CSS.highlights.delete("feed-find-current");
 }
 
-/** 会话时间线全历史检索框: 按 seq 跳转并高亮当前 DOM 命中项. */
+/** 会话时间线全历史检索框：按 seq 跳转并高亮当前 DOM 命中项。 */
 export function FeedFind({
     sessionID,
     content,
@@ -112,7 +112,7 @@ export function FeedFind({
     }, [open, q, sessionID, jump]);
 
     const current = matches?.[at]?.seq;
-    // biome-ignore lint/correctness/useExhaustiveDependencies: version 是时间线的内容, 变了要重标 (在 DOM 里找命中处)
+    // biome-ignore lint/correctness/useExhaustiveDependencies: version 是时间线的内容，变了要重标（在 DOM 里找命中处）
     React.useEffect(() => {
         const root = content.current;
         if (!open || !q || !root) {

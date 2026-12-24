@@ -14,14 +14,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// attachmentContext 贡献输入附带的文件清单 (<ocellus-attachments>) 及图片/PDF 冻结快照 (media 片段).
+// attachmentContext 贡献输入附带的文件清单（<ocellus-attachments>）及图片/PDF 冻结快照（media 片段）。
 type attachmentContext struct{}
 
 const attachmentsSource = "attachments"
 
 func (c attachmentContext) register(l *lifecycle) { l.on(RoundInput, attachmentsSource, c.attach) }
 
-// attachedFile 记于 origin.state, 供控制台展示附件条目.
+// attachedFile 记于 origin.state，供控制台展示附件条目。
 type attachedFile struct {
 	Path  string `json:"path"`
 	Media bool   `json:"media"`
@@ -31,7 +31,7 @@ type attachedFiles struct {
 	Files []attachedFile `json:"files"`
 }
 
-// attachedPaths 从消息的附件 origin.state 提取附件路径列表.
+// attachedPaths 从消息的附件 origin.state 提取附件路径列表。
 func attachedPaths(m *session.Message) []string {
 	var parts []loop.Part
 	if json.Unmarshal(m.Parts, &parts) != nil {
@@ -67,7 +67,7 @@ func (attachmentContext) attach(_ context.Context, o *Occasion) Contribution {
 		state.Files = append(state.Files, attachedFile{Path: a.Path, Media: mt != ""})
 		switch {
 		case mt != "":
-			// 优先读取冻结快照, 缺失时回退原路径
+			// 优先读取冻结快照，缺失时回退原路径
 			media = append(media, loop.Media{Path: cmp.Or(a.Snapshot, a.Path), MediaType: mt, Pages: a.Pages})
 			fmt.Fprintf(&b, "\n- %s (attached to this message)", a.Path)
 		default:
@@ -81,7 +81,7 @@ func (attachmentContext) attach(_ context.Context, o *Occasion) Contribution {
 	return Contribution{Parts: parts, State: state}
 }
 
-// checkAttachments 校验并去重附件 (上限 MaxAttachments, 经 workspace.Reach 解析), 同时将图片与 PDF 冻结为快照.
+// checkAttachments 校验并去重附件（上限 MaxAttachments，经 workspace.Reach 解析），同时将图片与 PDF 冻结为快照。
 func (h *Harness) checkAttachments(ctx context.Context, s *session.Session, paths []string) ([]session.Attachment, error) {
 	if len(paths) == 0 {
 		return nil, nil
@@ -145,7 +145,7 @@ func freezeMedia(ws tool.Workspace, at fsx.Spot, mediaType string) (tool.Media, 
 	return tool.SaveMedia(ws, mediaType, data)
 }
 
-// resultMedia 冻结工具结果中的非快照媒体 (如插件返回的工作空间路径); 已有快照或读取失败的保留原路径.
+// resultMedia 冻结工具结果中的非快照媒体（如插件返回的工作空间路径）；已有快照或读取失败的保留原路径。
 func resultMedia(ws tool.Workspace, in []tool.Media) []loop.Media {
 	var out []loop.Media
 	for _, m := range in {

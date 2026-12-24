@@ -49,7 +49,7 @@ const COOKIES_SHOWN = 3;
 
 export const browserSessionHref = (id: number) => `/browser-sessions/${id}`;
 
-/** 格式化为紧凑的 host+path, 解析失败时原样返回. */
+/** 格式化为紧凑的 host+path，解析失败时原样返回。 */
 export function shortURL(raw: string): string {
     try {
         const u = new URL(raw);
@@ -63,7 +63,7 @@ export function browserSessionLabel(s: Pick<BrowserSession, "id" | "name" | "ori
     return s.name?.trim() || shortURL(s.current_url || s.origin) || `#${s.id}`;
 }
 
-/** 活跃或休眠的会话均可接管 (休眠会话接管时自动唤醒). */
+/** 活跃或休眠的会话均可接管（休眠会话接管时自动唤醒）。 */
 export const browserSessionOperable = (s: Pick<BrowserSession, "status">) =>
     s.status === "active" || s.status === "hibernated";
 
@@ -125,7 +125,7 @@ export function BrowserSessionsPage({
     const health = healthRes.data;
     const filtered = Boolean(orgFilter || status !== "all" || query);
     const canOpen = scoped || organizations.length > 0;
-    // 组织内以工作空间标签打开接管, 全局台账跳转独立接管页
+    // 组织内以工作空间标签打开接管，全局台账跳转独立接管页
     const takeover = (
         sess: Pick<BrowserSession, "id" | "name" | "origin" | "current_url">,
         own?: boolean,
@@ -262,7 +262,9 @@ export function BrowserSessionsPage({
                                 hint={sess.origin}
                                 facts={[
                                     sess.origin,
-                                    sess.bridge_name ? `${t("bridges.select.label")}: ${sess.bridge_name}` : null,
+                                    sess.bridge_name
+                                        ? `${t("bridges.select.label")}${t("common.labelSeparator")}${sess.bridge_name}`
+                                        : null,
                                 ]}
                             />
                             {scoped ? null : (
@@ -361,7 +363,7 @@ export function BrowserSessionsPage({
     );
 }
 
-/** 打开浏览器会话对话框 (同名活跃会话直接复用). */
+/** 打开浏览器会话对话框（同名活跃会话直接复用）。 */
 export function OpenBrowserSessionDialog({
     open,
     onOpenChange,

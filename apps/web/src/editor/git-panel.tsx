@@ -65,7 +65,7 @@ const TONES: Record<string, string> = {
 const letterOf = (change: GitChange, group: Group) =>
     group === "conflicts" ? "!" : change.status === "?" ? "U" : change.status;
 
-/** 右侧源代码管理面板: 支持多仓库切换, 分支切换, 暂存/提交/同步与行级 diff 打开. */
+/** 右侧源代码管理面板：支持多仓库切换，分支切换，暂存/提交/同步与行级 diff 打开。 */
 export function GitPanel({ workspaceID, open }: { workspaceID: number; open: boolean }) {
     const t = useT();
     const repos = useGitRepos(open ? workspaceID : 0);
@@ -79,7 +79,7 @@ export function GitPanel({ workspaceID, open }: { workspaceID: number; open: boo
     const run = async (key: string, call: () => Promise<Outcome<unknown>>) => {
         if (busy) return false;
         setBusy(key);
-        // 失败时主动刷新状态以同步部分完成的操作 (如冲突拉取).
+        // 失败时主动刷新状态以同步部分完成的操作（如冲突拉取）。
         const res = await call();
         setBusy(null);
         if (!res.ok) {
@@ -207,7 +207,9 @@ export function GitPanel({ workspaceID, open }: { workspaceID: number; open: boo
                                 >
                                     <GitBranch className="size-3.5 shrink-0" />
                                     <span className="min-w-0 truncate font-mono text-xs">
-                                        {s.detached ? `${s.branch} (${t("git.detached")})` : s.branch}
+                                        {s.detached
+                                            ? t("common.noted", { text: s.branch, note: t("git.detached") })
+                                            : s.branch}
                                     </span>
                                     <ChevronDown className="size-3 shrink-0" />
                                 </button>

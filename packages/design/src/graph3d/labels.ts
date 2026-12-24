@@ -19,7 +19,7 @@ const BADGE_PAD_X = 4;
 const BADGE_GAP = 4;
 const BADGE_HEIGHT = 14;
 
-/** 标签配色与字体; seq 随主题切换递增以触发重绘. */
+/** 标签配色与字体；seq 随主题切换递增以触发重绘。 */
 export interface LabelTheme {
     seq: number;
     font: string;
@@ -30,7 +30,7 @@ export interface LabelTheme {
     live: string;
 }
 
-/** 朝向镜头的标签网格; w/h 为屏幕像素尺寸. */
+/** 朝向镜头的标签网格；w/h 为屏幕像素尺寸。 */
 export interface LabelRecord {
     canvas: HTMLCanvasElement;
     texture: CanvasTexture;
@@ -41,7 +41,7 @@ export interface LabelRecord {
     stamp: string;
 }
 
-/** 标签内容; badge 默认强调色, quiet 为中性底色. */
+/** 标签内容；badge 默认强调色，quiet 为中性底色。 */
 export interface LabelSpec {
     text: string;
     badge?: string;
@@ -133,7 +133,7 @@ export function paintLabel(record: LabelRecord, spec: LabelSpec, theme: LabelThe
     if (canvas.width !== pixelW || canvas.height !== pixelH) {
         canvas.width = pixelW;
         canvas.height = pixelH;
-        // 尺寸变化时先释放显存纹理, 下一帧按新尺寸重新分配
+        // 尺寸变化时先释放显存纹理，下一帧按新尺寸重新分配
         record.texture.dispose();
     }
     const ctx = canvas.getContext("2d");
@@ -167,7 +167,7 @@ export function paintLabel(record: LabelRecord, spec: LabelSpec, theme: LabelThe
     record.texture.needsUpdate = true;
 }
 
-/** 将标签置于锚点深度并按屏幕像素等比缩放; side 为 1(右) / -1(左) / 0(居中), 视野外隐藏并返回 false. */
+/** 将标签置于锚点深度并按屏幕像素等比缩放；side 为 1（右）/ -1（左）/ 0（居中），视野外隐藏并返回 false。 */
 export function placeLabel(
     mesh: Mesh,
     anchor: Vector3,

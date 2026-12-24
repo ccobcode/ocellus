@@ -5,7 +5,7 @@ const isFatal = (err: unknown) =>
 
 export const retryDelay = (attempt: number) => Math.min(30_000, 1000 * 2 ** Math.max(0, attempt - 1));
 
-/** 基于 fetch 的 SSE 读取器 (以读取 HTTP 状态码), 按空行切帧并合并 data 行. */
+/** 基于 fetch 的 SSE 读取器（以读取 HTTP 状态码），按空行切帧并合并 data 行。 */
 export async function streamEvents(
     url: string,
     signal: AbortSignal,
@@ -38,7 +38,7 @@ export async function streamEvents(
     }
 }
 
-/** 自动指数退避重连的 SSE 订阅 (401/403/404 视为致命错误并停止重连), 返回取消函数. */
+/** 自动指数退避重连的 SSE 订阅（401/403/404 视为致命错误并停止重连），返回取消函数。 */
 export function followStream(
     url: () => string,
     onEvent: (data: string) => void,

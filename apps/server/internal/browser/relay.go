@@ -19,7 +19,7 @@ type ExclusionMatcher interface {
 	MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error)
 }
 
-// NewRelay 返回浏览器容器出网中继处理函数: 校验指定网桥可用性 (失败关闭), 并在拨号前校验目标主机名, 拨通后校验远端 IP 是否命中组织排除规则.
+// NewRelay 返回浏览器容器出网中继处理函数：校验指定网桥可用性（失败关闭），并在拨号前校验目标主机名，拨通后校验远端 IP 是否命中组织排除规则。
 func NewRelay(orgs ExclusionMatcher, bridges RelayBridges) func(ctx context.Context, orgID int64, conn net.Conn) {
 	return func(ctx context.Context, orgID int64, conn net.Conn) {
 		srv := &dialer.ProxyServer{

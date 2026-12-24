@@ -1,4 +1,4 @@
-// 按需出帧的 three.js 关系图场景, 视觉映射与仿真参数由 GraphConfig 驱动.
+// 按需出帧的 three.js 关系图场景，视觉映射与仿真参数由 GraphConfig 驱动。
 import {
     AmbientLight,
     Box3,
@@ -42,10 +42,10 @@ import { type BatchItem, NodeBatches } from "./node-batches.js";
 import { type PhysicsConfig, nodeRadius } from "./physics.js";
 import { PhysicsClient } from "./physics-client.js";
 
-// 关闭色彩管理以直用主题 token 原值, 光照强度相应乘以 π 匹配无换算管线
+// 关闭色彩管理以直用主题 token 原值，光照强度相应乘以 π 匹配无换算管线
 ColorManagement.enabled = false;
 
-/** three 几何体名及构造参数, 隔离调用方对 three 的依赖. */
+/** three 几何体名及构造参数，隔离调用方对 three 的依赖。 */
 export type GraphShape =
     | readonly ["box", number, number, number]
     | readonly ["capsule", number, number, number, number]
@@ -53,28 +53,28 @@ export type GraphShape =
     | readonly ["dodecahedron" | "icosahedron" | "octahedron" | "tetrahedron", number, number]
     | readonly ["torus", number, number, number, number];
 
-/** 关系图配置: 仿真参数, 形状/缩放/色调映射与镜头交互选项; planar 模式下交互为平移. */
+/** 关系图配置：仿真参数，形状/缩放/色调映射与镜头交互选项；planar 模式下交互为平移。 */
 export interface GraphConfig extends PhysicsConfig {
     shapes: Record<string, GraphShape>;
     fallbackShape: string;
     scale?: Record<string, number>;
-    /** 色调名到 CSS 变量名的映射. */
+    /** 色调名到 CSS 变量名的映射。 */
     tones: Record<string, string>;
-    /** 聚焦节点时框入点亮链路的最大世界半径; 缺省仅框节点本身. */
+    /** 聚焦节点时框入点亮链路的最大世界半径；缺省仅框节点本身。 */
     focusReach?: number;
-    /** 平面图正视视角 (无斜角). */
+    /** 平面图正视视角（无斜角）。 */
     headOn?: boolean;
-    /** 常驻标签上限 (焦点, 悬停, 点亮与新节点另计), 默认 40. */
+    /** 常驻标签上限（焦点，悬停，点亮与新节点另计），默认 40。 */
     labelBudget?: number;
-    /** 平面图缩放低于此值 (屏幕像素/世界单位) 时仅显示强调标签并隐藏边标签. */
+    /** 平面图缩放低于此值（屏幕像素/世界单位）时仅显示强调标签并隐藏边标签。 */
     labelScale?: number;
-    /** 配合 fixed 禁用自动缓动与自动跟镜, 镜头仅响应显式取景与用户交互. */
+    /** 配合 fixed 禁用自动缓动与自动跟镜，镜头仅响应显式取景与用户交互。 */
     still?: boolean;
-    /** aria 为画布标签, fresh 为新节点徽标文案. */
+    /** aria 为画布标签，fresh 为新节点徽标文案。 */
     text: { aria: string; fresh?: string };
 }
 
-/** 场景节点; x/y/z 为初始坐标, badge 在 fresh 状态被新节点徽标覆盖. */
+/** 场景节点；x/y/z 为初始坐标，badge 在 fresh 状态被新节点徽标覆盖。 */
 export interface GraphNode {
     key: string;
     kind: string;
@@ -89,7 +89,7 @@ export interface GraphNode {
     lane?: string | number;
 }
 
-/** 有向实线; 平面图给出 elbow 时按 x = elbow 绘制三段折线. */
+/** 有向实线；平面图给出 elbow 时按 x = elbow 绘制三段折线。 */
 export interface GraphLink {
     id: string;
     source: string;
@@ -104,7 +104,7 @@ export interface GraphPhysicsLink {
     rel: string;
 }
 
-/** 收起分组在锚点左侧的展开环. */
+/** 收起分组在锚点左侧的展开环。 */
 export interface GraphStub {
     lane: string;
     anchor: string;
@@ -114,7 +114,7 @@ export interface GraphStub {
     z: number;
 }
 
-/** 视图高亮状态; lit 为 null 全亮, edges 为 null 按两端皆亮判定, refs 为虚线列表. */
+/** 视图高亮状态；lit 为 null 全亮，edges 为 null 按两端皆亮判定，refs 为虚线列表。 */
 export interface GraphView {
     focus: string | null;
     lit: Set<string> | null;
@@ -122,7 +122,7 @@ export interface GraphView {
     refs: readonly (readonly [string, string])[];
 }
 
-/** 画布四边浮层遮挡像素. */
+/** 画布四边浮层遮挡像素。 */
 export interface GraphInsets {
     top: number;
     right: number;
@@ -132,7 +132,7 @@ export interface GraphInsets {
 
 export interface GraphCallbacks {
     onSelect: (key: string | null) => void;
-    /** 平面图取景避让的浮层边距. */
+    /** 平面图取景避让的浮层边距。 */
     insets?: () => GraphInsets;
     onOpen: (key: string) => void;
     onStub?: (lane: string) => void;
@@ -152,7 +152,7 @@ interface Orbit {
     r: number;
     target: Vector3;
 }
-/** 跟镜目标; key 为 null 表示全图, distance 记录用户缩放距离. */
+/** 跟镜目标；key 为 null 表示全图，distance 记录用户缩放距离。 */
 interface Framing {
     key: string | null;
     distance?: number;
@@ -169,7 +169,7 @@ interface StubItem {
     data: GraphStub;
 }
 
-/** 线段端点: 节点网格或虚拟点 (自环/折线拐点). */
+/** 线段端点：节点网格或虚拟点（自环/折线拐点）。 */
 type End = Mesh | { position: Vector3; isObject3D?: false; geometry: BufferGeometry; scale: Vector3 };
 
 interface EdgeBatch {
@@ -210,15 +210,15 @@ type Hit = { key: string } | { stub: string; anchor?: string };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const LABEL_BUDGET = 40;
-/** 边标签距终点的回退距离 (世界单位). */
+/** 边标签距终点的回退距离（世界单位）。 */
 const LINK_LABEL_BACK = 110;
-/** 终点箭头尺寸; gap 使箭尖停在节点表面外侧. */
+/** 终点箭头尺寸；gap 使箭尖停在节点表面外侧。 */
 const ARROW = { radius: 3, length: 9, gap: 10 };
 const UP = new Vector3(0, 1, 0);
 const PLANAR_VIEW = { theta: 0.16, phi: Math.PI / 2 - 0.24 };
 const HEAD_ON_VIEW = { theta: 0, phi: Math.PI / 2 };
 const ONE = new Vector3(1, 1, 1);
-/** 折线拐点虚拟尺寸, 避免影响箭头起点半径计算. */
+/** 折线拐点虚拟尺寸，避免影响箭头起点半径计算。 */
 const CORNER = new Vector3(0.001, 0.001, 0.001);
 
 function geometryOf([name, ...args]: GraphShape): BufferGeometry {
@@ -244,7 +244,7 @@ function geometryOf([name, ...args]: GraphShape): BufferGeometry {
 }
 
 export class GraphScene {
-    /** true 为旋转拖动, false 为平移; planar 模式固定平移. */
+    /** true 为旋转拖动，false 为平移；planar 模式固定平移。 */
     rotateDrag = true;
     readonly physics: PhysicsClient;
     private readonly host: HTMLElement;
@@ -537,7 +537,7 @@ export class GraphScene {
         opacity: number,
         dashed = false,
     ) {
-        // 自环绘制在节点右侧 (24 段圆环)
+        // 自环绘制在节点右侧（24 段圆环）
         const loopPoint = (mesh: Mesh, step: number): End => ({
             get position() {
                 const angle = (step * Math.PI * 2) / 24;
@@ -612,7 +612,7 @@ export class GraphScene {
         const rotation = new Quaternion();
         const matrix = new Matrix4();
         const radius = (end: End) => (end.geometry.boundingSphere?.radius ?? 20) * end.scale.x;
-        // 圆环中空, 连线截断在环外缘
+        // 圆环中空，连线截断在环外缘
         const hollow = (end: End) => end.geometry.type === "TorusGeometry";
         for (const { pairs, arrowPairs, positions, distances, arrows } of this.edgeBatches.values()) {
             let distance = 0;
@@ -791,7 +791,7 @@ export class GraphScene {
         return handlers as unknown as Record<string, EventListener>;
     }
 
-    /** 沿屏幕平面按节点当前深度拖动; planar 模式锁定 z = 0. */
+    /** 沿屏幕平面按节点当前深度拖动；planar 模式锁定 z = 0。 */
     private moveNode(key: string, dx: number, dy: number) {
         const item = this.items.get(key);
         if (!item) return;
@@ -815,7 +815,7 @@ export class GraphScene {
         this.orbit.target.addScaledVector(right, -dx * s).addScaledVector(up, dy * s);
     }
 
-    /** 拾取光标下节点, 标签或展开环; 重叠时优先取点亮目标. */
+    /** 拾取光标下节点，标签或展开环；重叠时优先取点亮目标。 */
     private pick(event: MouseEvent): Hit | null {
         const rect = this.canvas.getBoundingClientRect();
         this.pointer.set(
@@ -832,7 +832,7 @@ export class GraphScene {
                 ? Boolean(this.items.get(u.key)?.lit)
                 : !this.view.lit || this.view.lit.has(u.anchor as string);
         const nearestLit = hits.find((h) => isLit(h.object.userData))?.distance ?? Infinity;
-        // 细圆环难以精确命中网格, 屏幕 16px 内且无更近点亮目标遮挡即判定命中
+        // 细圆环难以精确命中网格，屏幕 16px 内且无更近点亮目标遮挡即判定命中
         for (const [key, item] of this.items) {
             if (item.mesh.geometry.type !== "TorusGeometry") continue;
             this.tmp.copy(item.mesh.position).project(this.camera);
@@ -888,7 +888,7 @@ export class GraphScene {
         const radiusOf = (item: Item) => nodeRadius(this.config, item.data);
         const vertical = (this.camera.fov * Math.PI) / 360;
         const horizontal = Math.atan(Math.tan(vertical) * this.camera.aspect);
-        // 平面图按宽高独立适配, 立体图按包围球适配
+        // 平面图按宽高独立适配，立体图按包围球适配
         if (this.config.planar) {
             let [halfX, halfY] = [60, 60];
             for (const item of items) {
@@ -924,7 +924,7 @@ export class GraphScene {
         if (target) this.animateTo(target.center, target.r, instant);
     }
 
-    /** 平面图取景到指定世界矩形并避让浮层. */
+    /** 平面图取景到指定世界矩形并避让浮层。 */
     frameBox(box: { minX: number; minY: number; maxX: number; maxY: number }, instant = false) {
         this.framing = null;
         const vertical = (this.camera.fov * Math.PI) / 360;
@@ -949,7 +949,7 @@ export class GraphScene {
         this.animateTo(center, r, instant);
     }
 
-    /** 聚焦节点; 立体图从外侧朝向全图中心, 平面图保持朝向平移. */
+    /** 聚焦节点；立体图从外侧朝向全图中心，平面图保持朝向平移。 */
     focusNode(key: string) {
         if (!this.items.has(key)) return;
         this.framing = { key };
@@ -974,7 +974,7 @@ export class GraphScene {
         };
     }
 
-    /** 恢复视角与钉住状态; 调用方需先 setGraph 再 restore. */
+    /** 恢复视角与钉住状态；调用方需先 setGraph 再 restore。 */
     restore(saved: GraphSnapshot) {
         for (const key of saved.pinned) if (this.physics.nodes.has(key)) this.physics.togglePin(key);
         this.orbit = { ...saved.orbit, target: saved.orbit.target.clone() };
@@ -1098,7 +1098,7 @@ export class GraphScene {
         if (this.anim && !document.hidden) this.invalidate();
     }
 
-    /** 强调标签优先显示, 其余受 budget 与 labelScale 限制; 平面图按输入顺序去重防叠. */
+    /** 强调标签优先显示，其余受 budget 与 labelScale 限制；平面图按输入顺序去重防叠。 */
     private placeLabels() {
         const view = this.view;
         let budget = this.config.labelBudget ?? LABEL_BUDGET;
@@ -1170,7 +1170,7 @@ export class GraphScene {
             );
             placeLabel(stub.label.mesh, stub.mesh.position, 21, stub.label, this.camera, this.w, this.h, -1);
         }
-        // 边标签贴于线上距终点回退处, 与已放标签重叠时隐藏
+        // 边标签贴于线上距终点回退处，与已放标签重叠时隐藏
         const at = new Vector3();
         for (const link of this.links) {
             const label = this.linkLabels.get(link.id);

@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// fakeDir 是 Service 的批量元数据端口: 平面从库里读 (主人与键), 节点与资源由测试给出.
+// fakeDir 是 Service 的批量元数据端口：平面从库里读（主人与键），节点与资源由测试给出。
 type fakeDir struct {
 	db        *sql.DB
 	mu        sync.Mutex
@@ -46,7 +46,7 @@ func (d *fakeDir) Networks(ctx context.Context, ids []int64) (map[int64]NetworkI
 	return out, rows.Err()
 }
 
-// UsableNetworks 照资产领域的谓词: 公网, 组织自己的平面, 组织成员宿主机的 local 平面.
+// UsableNetworks 照资产领域的谓词：公网，组织自己的平面，组织成员宿主机的 local 平面。
 func (d *fakeDir) UsableNetworks(ctx context.Context, orgID int64, ids []int64) (map[int64]bool, error) {
 	out := map[int64]bool{}
 	rows, err := d.db.QueryContext(ctx, `SELECT n.id FROM networks n WHERE n.id = ANY($2) AND (n.kind = 'public' OR n.organization_id = $1
@@ -107,7 +107,7 @@ func (d *fakeDir) setNode(id int64, n NodeState) {
 	d.mu.Unlock()
 }
 
-// emptyTopo 是选路的拓扑端口: Service 的这些测试不选路 (选路的规则见 route_test.go), 一律为空.
+// emptyTopo 是选路的拓扑端口：Service 的这些测试不选路（选路的规则见 route_test.go），一律为空。
 type emptyTopo struct{}
 
 func (emptyTopo) Hosts(context.Context, []int64) (map[int64]HostInfo, error) {
@@ -181,7 +181,7 @@ func newHarness(t *testing.T, ex fakeExclusions) *harness {
 	return h
 }
 
-// withGateway 建一个外部网关监听 addr 的 Service (端口同 harness).
+// withGateway 建一个外部网关监听 addr 的 Service（端口同 harness）。
 func (h *harness) withGateway(addr string) *Service {
 	return NewService(h.db, h.w, stubResolver{}, addr, Ports{Directory: h.dir, Topology: emptyTopo{}, Exclusions: h.ex, Facts: h.facts})
 }
@@ -433,7 +433,7 @@ func TestServiceOrganizationDeletionAndFailClosedDefault(t *testing.T) {
 		t.Fatal("the container policy keeps the disabled default")
 	}
 
-	// 借用组织的资源作跳的全局网桥留着, 预览点名它
+	// 借用组织的资源作跳的全局网桥留着，预览点名它
 	h.dir.mu.Lock()
 	h.dir.resources[h.org*1000+7] = ResourceInfo{OrganizationID: h.org, Kind: "ssh", Status: "valid", Address: "198.51.100.30:22"}
 	h.dir.mu.Unlock()
@@ -476,8 +476,8 @@ func TestServicePresentReadinessAndTunnelFacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 就绪只判断一次 (选路与钉的路线同一个判断): 节点按节点领域的在线算, 不另看反向隧道; 节点的名字是别的领域的, 由
-	// wiring.BridgeViews 配, 领域的读结果不带
+	// 就绪只判断一次（选路与钉的路线同一个判断）：节点按节点领域的在线算，不另看反向隧道；节点的名字是别的领域的，由
+	// wiring.BridgeViews 配，领域的读结果不带
 	if !b.Ready || b.Hops[0].Label != "" {
 		t.Fatalf("a node online by its heartbeat is ready, and the hop carries no node name, got %+v", b)
 	}
@@ -496,7 +496,7 @@ func TestServicePresentReadinessAndTunnelFacts(t *testing.T) {
 	}
 }
 
-// TestServiceCreateAcceptsHopResourceKindsFromTheTable: 网桥资源跳的种类校验读 dialer 的跳种类表, 只有 ssh 资源能当资源跳.
+// TestServiceCreateAcceptsHopResourceKindsFromTheTable：网桥资源跳的种类校验读 dialer 的跳种类表，只有 ssh 资源能当资源跳。
 func TestServiceCreateAcceptsHopResourceKindsFromTheTable(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -511,7 +511,7 @@ func TestServiceCreateAcceptsHopResourceKindsFromTheTable(t *testing.T) {
 	}
 }
 
-// otherOrg 建另一个组织, 测试结束时连同它的网桥删掉.
+// otherOrg 建另一个组织，测试结束时连同它的网桥删掉。
 func (h *harness) otherOrg(t *testing.T) int64 {
 	t.Helper()
 	ctx := context.Background()
@@ -528,7 +528,7 @@ func (h *harness) otherOrg(t *testing.T) int64 {
 	return id
 }
 
-// TestServiceSessionCannotDeleteTheDefault: 会话删不了默认网桥 (删掉它会让出网回落到全局默认或直连), 操作员可以.
+// TestServiceSessionCannotDeleteTheDefault：会话删不了默认网桥（删掉它会让出网回落到全局默认或直连），操作员可以。
 func TestServiceSessionCannotDeleteTheDefault(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -550,8 +550,8 @@ func TestServiceSessionCannotDeleteTheDefault(t *testing.T) {
 	}
 }
 
-// TestServiceNodeLeavingTheScopeFailsTheDefaultClosed: 以节点为链尾的网桥到得了的平面跟着节点走, 且只算作用域能用的; 节点站到别的组织的平面
-// 之后它到不了任何平面, 不就绪, 是默认网桥时出网失败关闭 (不回落直连), 容器策略仍是严格; 站回来之后到得了原来的平面.
+// TestServiceNodeLeavingTheScopeFailsTheDefaultClosed：以节点为链尾的网桥到得了的平面跟着节点走，且只算作用域能用的；节点站到别的组织的平面
+// 之后它到不了任何平面，不就绪，是默认网桥时出网失败关闭（不回落直连），容器策略仍是严格；站回来之后到得了原来的平面。
 func TestServiceNodeLeavingTheScopeFailsTheDefaultClosed(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -591,7 +591,7 @@ func TestServiceNodeLeavingTheScopeFailsTheDefaultClosed(t *testing.T) {
 		t.Fatalf("moving back restores the reach, got %+v (%v)", back, err)
 	}
 
-	// 节点吊销: 默认网桥照样失败关闭, 原因说的是节点不在用, 不是平面.
+	// 节点吊销：默认网桥照样失败关闭，原因说的是节点不在用，不是平面。
 	h.dir.setNode(nodeID, NodeState{Name: "edge-5", NetworkID: lanA, Status: "revoked"})
 	if err := h.svc.NodeMoved(ctx, nodeID); err != nil {
 		t.Fatal(err)
@@ -601,8 +601,8 @@ func TestServiceNodeLeavingTheScopeFailsTheDefaultClosed(t *testing.T) {
 	}
 }
 
-// TestServiceRefsNeedPlanesTheOrganizationCanUse: 网桥不从别的组织的平面出发 (节点跳); 它到得了的平面只算用它的组织能用的: 别的组织的私网
-// 与不是成员的宿主机的局部平面不算, 宿主机成了成员之后局部平面算.
+// TestServiceRefsNeedPlanesTheOrganizationCanUse：网桥不从别的组织的平面出发（节点跳）；它到得了的平面只算用它的组织能用的：别的组织的私网
+// 与不是成员的宿主机的局部平面不算，宿主机成了成员之后局部平面算。
 func TestServiceRefsNeedPlanesTheOrganizationCanUse(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -656,7 +656,7 @@ func TestServiceRefsNeedPlanesTheOrganizationCanUse(t *testing.T) {
 	}
 }
 
-// insertTestResource 在库里建一条资源行并登记到 h.dir (resource_routes 有 resources(id) 外键).
+// insertTestResource 在库里建一条资源行并登记到 h.dir（resource_routes 有 resources(id) 外键）。
 func (h *harness) insertTestResource(t *testing.T, org int64, info ResourceInfo) int64 {
 	t.Helper()
 	if info.Kind == "" {
@@ -676,8 +676,8 @@ func (h *harness) insertTestResource(t *testing.T, org int64, info ResourceInfo)
 	return id
 }
 
-// TestServiceCopyBridgeToResourceCopiesALiveBridgesChain: 给资源钉路由时复制的是网桥此刻的点链 (库里存原始口令, 返回脱敏),
-// 本组织的与全局的网桥都行, 别的组织的, 已删除的与不存在的是 NotFoundError; 复制的链按资源的组织校验引用.
+// TestServiceCopyBridgeToResourceCopiesALiveBridgesChain：给资源钉路由时复制的是网桥此刻的点链（库里存原始口令，返回脱敏），
+// 本组织的与全局的网桥都行，别的组织的，已删除的与不存在的是 NotFoundError；复制的链按资源的组织校验引用。
 func TestServiceCopyBridgeToResourceCopiesALiveBridgesChain(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -713,7 +713,7 @@ func TestServiceCopyBridgeToResourceCopiesALiveBridgesChain(t *testing.T) {
 	if _, err := h.svc.CopyBridgeToResource(ctx, operatorActor, 0, otherRes, mine.ID); !errors.As(err, &nf) {
 		t.Fatalf("another organization's bridge = %v, want NotFoundError", err)
 	}
-	// 一条全局网桥经过本组织的登录: 本组织能复制, 别的组织不能 (复制的链按资源的组织校验引用).
+	// 一条全局网桥经过本组织的登录：本组织能复制，别的组织不能（复制的链按资源的组织校验引用）。
 	login := h.insertTestResource(t, h.org, ResourceInfo{Kind: "ssh", Status: "valid", Address: "198.51.100.40:22"})
 	borrowed, err := h.svc.Create(ctx, operatorActor, CreateInput{Name: fmt.Sprintf("borrowed-%d", h.org), Hops: []Hop{{Kind: HopResource, ResourceID: login}}})
 	if err != nil {
@@ -737,8 +737,8 @@ func TestServiceCopyBridgeToResourceCopiesALiveBridgesChain(t *testing.T) {
 	}
 }
 
-// TestServicePinAndClearResourceRouteAndRebindOnMerge: 钉在资源上的点链与网桥同一套规则 (含不能经由自身), 清空幂等,
-// 资源归并时同时改写 resource_routes (继承, 剪圈, 经由自身清空).
+// TestServicePinAndClearResourceRouteAndRebindOnMerge：钉在资源上的点链与网桥同一套规则（含不能经由自身），清空幂等，
+// 资源归并时同时改写 resource_routes（继承，剪圈，经由自身清空）。
 func TestServicePinAndClearResourceRouteAndRebindOnMerge(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -770,7 +770,7 @@ func TestServicePinAndClearResourceRouteAndRebindOnMerge(t *testing.T) {
 		t.Fatalf("cleared route = %+v (%v), want empty", routes, err)
 	}
 
-	// 资源归并: drop 合并进 keep -> keep 继承 drop 的覆盖路由, via 引用 drop 改到 keep 并剪圈, keep 自身若经由 drop 则清空.
+	// 资源归并：drop 合并进 keep -> keep 继承 drop 的覆盖路由，via 引用 drop 改到 keep 并剪圈，keep 自身若经由 drop 则清空。
 	keep := h.insertTestResource(t, h.org, ResourceInfo{Kind: "ssh", Status: "valid", Address: "198.51.100.51:22"})
 	drop := h.insertTestResource(t, h.org, ResourceInfo{Kind: "ssh", Status: "valid", Address: "198.51.100.52:22"})
 	via := h.insertTestResource(t, h.org, ResourceInfo{Kind: "mysql", Status: "valid", Address: "10.0.0.9:3306"})
@@ -798,7 +798,7 @@ func TestServicePinAndClearResourceRouteAndRebindOnMerge(t *testing.T) {
 		t.Fatalf("via route loop must be cut to [keep], got %+v", routes[via])
 	}
 
-	// 留下的一条自己的路由经由被并掉的那条: 改写后会经由自身, 清空 (不继承被并掉那条的路由).
+	// 留下的一条自己的路由经由被并掉的那条：改写后会经由自身，清空（不继承被并掉那条的路由）。
 	keep2 := h.insertTestResource(t, h.org, ResourceInfo{Kind: "ssh", Status: "valid", Address: "198.51.100.53:22"})
 	drop2 := h.insertTestResource(t, h.org, ResourceInfo{Kind: "ssh", Status: "valid", Address: "198.51.100.54:22"})
 	if _, err := h.svc.PinResourceRoute(ctx, operatorActor, 0, drop2, []Hop{{Kind: HopProxy, ProxyURL: "http://198.51.100.9:8080"}}); err != nil {

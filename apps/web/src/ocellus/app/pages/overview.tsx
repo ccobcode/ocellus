@@ -90,12 +90,12 @@ export function OverviewPage({
             : windowDays === "30"
               ? t("overview.readout.tokens30d")
               : t("overview.readout.tokens");
-    // 区间切换器一直在 (有组织时): 选中区间没有用量也能直接换到别的区间, 不因数据有无出现又消失
+    // 区间切换器一直在（有组织时）：选中区间没有用量也能直接换到别的区间，不因数据有无出现又消失
     const showWindowSwitch = organizationCount > 0 && !statLoading;
     const runningItems = running.data?.items ?? [];
     const runningCount = running.data?.total ?? 0;
     const runningWhere = [...new Set(runningItems.map((s) => organizationName(s.workspace_id)))];
-    // 读数卡都能点进去: 一个运行中的会话直接打开它, 同在一个组织打开该组织的会话, 不在组织里的进全局会话外框
+    // 读数卡都能点进去：一个运行中的会话直接打开它，同在一个组织打开该组织的会话，不在组织里的进全局会话外框
     const runningSpaces = [...new Set(runningItems.map((s) => s.workspace_id))];
     const runningHref =
         runningItems.length === 1

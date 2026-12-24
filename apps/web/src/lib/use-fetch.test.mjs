@@ -1,5 +1,5 @@
-// 读缓存, 写后失效与定时重取 (use-fetch.ts, use-list.ts): node --test 直接跑 (Node 去掉类型).
-// 直接用缓存 (QueryClient) 与 observer 测, 不渲染组件. @/ 别名解析到 apps/web/src, 词表换成替身: 只认 errors.auth.badCaptcha, 别的原样给 key.
+// 读缓存，写后失效与定时重取（use-fetch.ts、use-list.ts）：node --test 直接跑（Node 去掉类型）。
+// 直接用缓存（QueryClient）与 observer 测，不渲染组件。@/ 别名解析到 apps/web/src，词表换成替身：只认 errors.auth.badCaptcha，别的原样给 key。
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { after, afterEach, beforeEach, mock, test } from "node:test";
@@ -17,7 +17,7 @@ registerHooks({
     },
 });
 
-// 浏览器里的读缓存: 有 window 才定时; 页面可见与否看 document
+// 浏览器里的读缓存：有 window 才定时；页面可见与否看 document
 globalThis.window = globalThis;
 const page = Object.assign(new EventTarget(), { hidden: false, visibilityState: "visible" });
 globalThis.document = page;
@@ -32,7 +32,7 @@ const { fetchQuery, queryClient, refetchWhere, under } = await import("./use-fet
 const { command, deleteRow, saveRow } = await import("./use-list.ts");
 const { onUnauthorized } = await import("./console.ts");
 
-/** 假的宿主: 记下每个请求 (方法 与 URL), 按 reply 回信封 (HTTP 状态同信封的 code). */
+/** 假的宿主：记下每个请求（方法 与 URL），按 reply 回信封（HTTP 状态同信封的 code）。 */
 let requests = [];
 let reply = () => ({ code: 200, data: null });
 globalThis.fetch = async (url, init) => {
@@ -51,7 +51,7 @@ beforeEach(() => {
     setHidden(false);
 });
 afterEach(() => mock.timers.reset());
-// 缓存里没人用的条目留着回收的定时: 清掉, 进程才退得出来
+// 缓存里没人用的条目留着回收的定时：清掉，进程才退得出来
 after(() => queryClient.clear());
 
 test("a prefix covers the URL itself, its sub-paths and its query, and a * segment covers any one segment", () => {
@@ -83,7 +83,7 @@ test("refetchWhere hits the useFetch, useList and useFetchMany entries under the
 test("useFetchMany and useFetch reading the same URL share one entry and one request", async () => {
     const url = "/api/v1/editor/workspaces/3/git/status?repo=a";
     reply = () => ({ code: 200, data: { branch: "main" } });
-    // useFetch 的那一份与 useFetchMany 的各份都是 fetchQuery(url): 键 ["fetch", url]
+    // useFetch 的那一份与 useFetchMany 的各份都是 fetchQuery(url)：键 ["fetch"，url]
     const single = new QueryObserver(queryClient, fetchQuery(url));
     const many = new QueriesObserver(queryClient, [
         fetchQuery(url),

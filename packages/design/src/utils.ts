@@ -38,7 +38,7 @@ export function attachScrollActivity(): () => void {
     return () => window.removeEventListener("scroll", onScroll, { capture: true });
 }
 
-/** 生成 n 个按位置索引的占位槽位 (骨架行, 刻度等), 提供稳定 key 与序号 at. */
+/** 生成 n 个按位置索引的占位槽位（骨架行，刻度等），提供稳定 key 与序号 at。 */
 export function slots(n: number): { key: string; at: number }[] {
     return Array.from({ length: Math.max(0, n) }, (_, at) => ({ key: `slot-${at}`, at }));
 }

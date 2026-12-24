@@ -1,4 +1,4 @@
-/** 文本控件按词删除, 使用平台分词和原生删除保留 input 事件与撤销历史. */
+/** 文本控件按词删除，使用平台分词和原生删除保留 input 事件与撤销历史。 */
 function previousWordStart(text: string): number {
     const words = [...new Intl.Segmenter(undefined, { granularity: "word" }).segment(text)];
     return words.findLast((word) => word.isWordLike)?.index ?? 0;

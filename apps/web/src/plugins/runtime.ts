@@ -1,4 +1,4 @@
-// 插件前端运行时加载器: 经 __OCELLUS_SHARED__ 与 /plugin-runtime/ import map 向插件 bundle 共享宿主单例.
+// 插件前端运行时加载器：经 __OCELLUS_SHARED__ 与 /plugin-runtime/ import map 向插件 bundle 共享宿主单例。
 
 import * as Design from "@ocellus/design";
 import type { LucideIcon } from "lucide-react";

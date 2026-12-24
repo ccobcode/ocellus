@@ -175,7 +175,7 @@ function ScheduleRow({ s, onDelete }: { s: AgentSchedule; onDelete: () => void }
     );
 }
 
-/** 单次模型调用行: 点击拉取重建请求体并格式化复制到剪贴板. */
+/** 单次模型调用行：点击拉取重建请求体并格式化复制到剪贴板。 */
 function CallRow({ sessionId, call, n }: { sessionId: number; call: ModelCall; n: number }) {
     const t = useT();
     const { copied, copy } = useCopied();
@@ -222,7 +222,7 @@ function CallRow({ sessionId, call, n }: { sessionId: number; call: ModelCall; n
     );
 }
 
-/** 会话顶栏状态胶囊与详情浮层: 展示运行态, 上下文占比, 活跃子会话, 后台 shell 与定时任务. */
+/** 会话顶栏状态胶囊与详情浮层：展示运行态，上下文占比，活跃子会话，后台 shell 与定时任务。 */
 export function StatusLine({
     session,
     status,
@@ -238,7 +238,7 @@ export function StatusLine({
     onReportBug,
 }: {
     session: AgentSession;
-    /** 来自实时流的最新状态. */
+    /** 来自实时流的最新状态。 */
     status: SessionStatus;
     phase: RunPhase | null;
     kids: AgentSession[];

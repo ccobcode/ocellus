@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// StepUpdate 的 addBlocks / addBlockedBy 写双边, 在一个事务里: 本步骤阻塞 2, 2 就被本步骤阻塞; 对方步骤不存在是错误, 不写单边.
+// StepUpdate 的 addBlocks / addBlockedBy 写双边，在一个事务里：本步骤阻塞 2，2 就被本步骤阻塞；对方步骤不存在是错误，不写单边。
 func TestStepDependenciesAreWrittenOnBothSidesOrNotAtAll(t *testing.T) {
 	db := openDB(t)
 	results := map[string]string{}
@@ -38,9 +38,9 @@ func TestStepDependenciesAreWrittenOnBothSidesOrNotAtAll(t *testing.T) {
 		case 4:
 			return call("u1b", "StepUpdate", `{"stepId":"1","addBlocks":["2"]}`), nil // 已经有的依赖不重复
 		case 5:
-			return call("u2", "StepUpdate", `{"stepId":"1","addBlockedBy":["3","99"]}`), nil // 99 不存在: 整个更新失败, 连 3 的那一边也不写
+			return call("u2", "StepUpdate", `{"stepId":"1","addBlockedBy":["3","99"]}`), nil // 99 不存在：整个更新失败，连 3 的那一边也不写
 		case 6:
-			return call("u3", "StepUpdate", `{"stepId":"3","addBlockedBy":["2"],"subject":"c2"}`), nil // 3 被 2 阻塞, 2 阻塞 3
+			return call("u3", "StepUpdate", `{"stepId":"3","addBlockedBy":["2"],"subject":"c2"}`), nil // 3 被 2 阻塞，2 阻塞 3
 		}
 		return text("done"), nil
 	}}
@@ -69,7 +69,7 @@ func TestStepDependenciesAreWrittenOnBothSidesOrNotAtAll(t *testing.T) {
 	}
 }
 
-// 清单状态不触发催办, 不阻止自然结束, 不增加模型调用; 一轮结束时只有全部 completed 的清单整份删除.
+// 清单状态不触发催办，不阻止自然结束，不增加模型调用；一轮结束时只有全部 completed 的清单整份删除。
 func TestStepStateDoesNotControlTheTurnAndOnlyCompletedListsAreCleared(t *testing.T) {
 	for _, status := range []string{session.StepPending, session.StepInProgress, session.StepCompleted} {
 		t.Run(status, func(t *testing.T) {

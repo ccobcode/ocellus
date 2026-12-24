@@ -3,13 +3,13 @@ export interface AnswerShape {
     multiSelect?: boolean;
 }
 
-/** 序列化单题回答: 单选以自定义输入优先, 多选按选中项加自定义输入以 ", " 拼接. */
+/** 序列化单题回答：单选以自定义输入优先，多选按选中项加自定义输入以 ", " 拼接。 */
 export function joinAnswer(q: AnswerShape, chosen: string[], own: string): string {
     const text = own.trim();
     return q.multiSelect ? [...chosen, text].filter(Boolean).join(", ") : text || chosen.join(", ");
 }
 
-/** 反解析回答字符串为已选项与自定义输入; 多选按标签长度降序前缀匹配. */
+/** 反解析回答字符串为已选项与自定义输入；多选按标签长度降序前缀匹配。 */
 export function splitAnswer(q: AnswerShape, answer: string): { chosen: string[]; own: string } {
     const labels = q.options.map((o) => o.label);
     if (!q.multiSelect) return labels.includes(answer) ? { chosen: [answer], own: "" } : { chosen: [], own: answer };

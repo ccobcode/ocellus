@@ -15,7 +15,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/survey"
 )
 
-// 跨领域读视图: 按页批量补齐关联领域名称与计数, 供 REST 与会话工具共用.
+// 跨领域读视图：按页批量补齐关联领域名称与计数，供 REST 与会话工具共用。
 
 type ResourceView struct {
 	resource.Resource
@@ -130,7 +130,7 @@ type BridgeView struct {
 	Hops          []bridge.Hop `json:"hops"`
 }
 
-// BridgeViews 批量补齐平面与跳显示名 (节点与资源含已删除记录).
+// BridgeViews 批量补齐平面与跳显示名（节点与资源含已删除记录）。
 func (s *Services) BridgeViews(ctx context.Context, items []bridge.Bridge) ([]BridgeView, error) {
 	out := make([]BridgeView, len(items))
 	if len(items) == 0 {
@@ -269,7 +269,7 @@ type ProbeView struct {
 	NodeName      string `json:"node_name,omitempty"`
 }
 
-// ProbeViews 批量补齐探针关联名称 (节点与资源含已删除记录; 优先取执行节点, 否则取目标节点).
+// ProbeViews 批量补齐探针关联名称（节点与资源含已删除记录；优先取执行节点，否则取目标节点）。
 func (s *Services) ProbeViews(ctx context.Context, items []probe.Probe) ([]ProbeView, error) {
 	out := make([]ProbeView, len(items))
 	if len(items) == 0 {
@@ -415,7 +415,7 @@ func (s *Services) NetworkViews(ctx context.Context, organizationID int64, items
 	return out, nil
 }
 
-// OrganizationActivity 汇总组织执行中作业数 (测绘与探针, 不含排队) 与最近流水时间.
+// OrganizationActivity 汇总组织执行中作业数（测绘与探针，不含排队）与最近流水时间。
 type OrganizationActivity struct {
 	OrganizationID int64      `json:"organization_id"`
 	RunningJobs    int64      `json:"running_jobs"`

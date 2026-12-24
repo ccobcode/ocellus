@@ -26,7 +26,7 @@ const localized = (Component) =>
         return <Component {...props} />;
     };
 
-/** 插件前端入口: 导出分区表 (goals / workbench / graph), 节点详情视图 (node), 图标与工具渲染规格. */
+/** 插件前端入口：导出分区表（goals / workbench / graph），节点详情视图（node），图标与工具渲染规格。 */
 const panes = {
     goals: { component: localized(GoalsPane), icon: Target, flush: true },
     workbench: { component: localized(WorkbenchPane), icon: LayoutList, flush: true },
@@ -49,7 +49,7 @@ function OverviewNewGoal({ workspaceID }) {
     );
 }
 
-/** 供宿主挂载的页头操作 (组织概览挂载 goal-new). */
+/** 供宿主挂载的页头操作（组织概览挂载 goal-new）。 */
 export const actions = {
     "goal-new": localized(OverviewNewGoal),
 };
@@ -63,7 +63,7 @@ export const icons = {
     "file-pen": FilePen,
 };
 
-/** 交卷工具在会话时间线上单独成行渲染. */
+/** 交卷工具在会话时间线上单独成行渲染。 */
 export const tools = {
     task_finish: { standalone: true },
     goal_review_submit: { standalone: true },

@@ -1,11 +1,11 @@
-// 编辑器 git 改动标记的逐行比对 (git-gutter.ts): node --test 直接跑 (Node 去掉类型).
+// 编辑器 git 改动标记的逐行比对（git-gutter.ts）：node --test 直接跑（Node 去掉类型）。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Chunk } from "@codemirror/merge";
 import { ChangeSet, Text } from "@codemirror/state";
 import { lineChanges } from "./git-gutter.ts";
 
-// 同 setGitBase: 基准给行, 空数组是空文档
+// 同 setGitBase：基准给行，空数组是空文档
 const text = (s) => Text.of(Array.isArray(s) ? (s.length ? s : [""]) : s.split("\n"));
 const marks = (chunks, a, b) => Object.fromEntries(lineChanges(chunks, a, b));
 const changes = (base, doc) => {

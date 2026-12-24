@@ -34,7 +34,7 @@ func TestRecoverStopsSessionsWhoseRoleIsGone(t *testing.T) {
 	waitCh(t, started)
 	h1.Close(context.Background())
 
-	// 升级后 parent 这个 Role 没了; 它的子会话还在 (被重启中断的叶子).
+	// 升级后 parent 这个 Role 没了；它的子会话还在（被重启中断的叶子）。
 	cat2 := testCatalog{"child": mkRole("child")}
 	h2, _ := newSubscribed(Deps{Store: st, Tools: builtinRegistry(), Catalog: cat2, Model: okModel("x"), Workspaces: testWorkspaces{}})
 	if err := h2.Recover(context.Background(), nil); err != nil {
@@ -43,7 +43,7 @@ func TestRecoverStopsSessionsWhoseRoleIsGone(t *testing.T) {
 	e2 := &env{h: h2, st: st}
 	time.Sleep(300 * time.Millisecond)
 	cur, _ := h2.Session(context.Background(), p.ID)
-	// 它这一轮早已自然结束 (空闲, 子会话还在跑): stop 没有轮可结束, 结束原因仍是这一轮的; 为什么停写在 Stop 事件与只读原因上.
+	// 它这一轮早已自然结束（空闲，子会话还在跑）：stop 没有轮可结束，结束原因仍是这一轮的；为什么停写在 Stop 事件与只读原因上。
 	if cur.Status != session.Stopped || cur.EndReason != "natural" || cur.ReadOnlyReason != "role_gone" {
 		t.Fatalf("Role 已不存在的会话应被停下: %+v", cur)
 	}
@@ -62,8 +62,8 @@ func TestRecoverStopsSessionsWhoseRoleIsGone(t *testing.T) {
 
 // ---- 关闭与重启 ----
 
-// 写事务开着时, 另开的连接写库要等它提交. 重启矫正在事务里给悬空的调用补结果, 补上的调用在事务提交之后才记进
-// 调用记录 —— 在事务里另开连接去记就卡死了. 这里把连接池限成一个连接, 这种写法一定卡住.
+// 写事务开着时，另开的连接写库要等它提交。重启矫正在事务里给悬空的调用补结果，补上的调用在事务提交之后才记进
+// 调用记录 —— 在事务里另开连接去记就卡死了。这里把连接池限成一个连接，这种写法一定卡住。
 func TestRecoverRecordsInterruptedCallsAfterItsTransactionOnOneConnection(t *testing.T) {
 	db := openDB(t)
 	blockStarted := make(chan struct{})
@@ -87,7 +87,7 @@ func TestRecoverRecordsInterruptedCallsAfterItsTransactionOnOneConnection(t *tes
 		t.Fatal(err)
 	}
 	defer h2.Close(context.Background())
-	// 叶子轮的收尾在 Recover 起的协程里做: 等这一轮结束 (卡死时等不到, 按期限判失败)
+	// 叶子轮的收尾在 Recover 起的协程里做：等这一轮结束（卡死时等不到，按期限判失败）
 	done := make(chan error, 1)
 	go func() {
 		if err := h2.Recover(context.Background(), nil); err != nil {
@@ -116,9 +116,9 @@ func TestRecoverRecordsInterruptedCallsAfterItsTransactionOnOneConnection(t *tes
 	}
 }
 
-// 关闭时已经跑完的工具结果照常落库 (否则有副作用的工具重启后可能被再执行一次); 关闭不写任何与中断有关的记录.
-// 两个工具不是只读的, 一个接一个跑: Block 开始时 Fast 的结果已经交给了 loop. 并发跑的话, Fast 返回之后, 结果交出之前的那一小段里
-// 关闭就会把它算成被打断的 (一次 GC 停顿就能撞上), 测的就不是这件事了.
+// 关闭时已经跑完的工具结果照常落库（否则有副作用的工具重启后可能被再执行一次）；关闭不写任何与中断有关的记录。
+// 两个工具不是只读的，一个接一个跑：Block 开始时 Fast 的结果已经交给了 loop。并发跑的话，Fast 返回之后，结果交出之前的那一小段里
+// 关闭就会把它算成被打断的（一次 GC 停顿就能撞上），测的就不是这件事了。
 func TestShutdownPersistsFinishedToolResults(t *testing.T) {
 	db := openDB(t)
 	fastDone, blockStarted := make(chan struct{}), make(chan struct{})
@@ -159,7 +159,7 @@ func TestShutdownPersistsFinishedToolResults(t *testing.T) {
 		t.Fatalf("关闭不写 Stop 事件: %v", k)
 	}
 
-	// 重启: 同一次中断只记一遍.
+	// 重启：同一次中断只记一遍。
 	st := e.st
 	h2, _ := newSubscribed(Deps{Store: st, Tools: builtinRegistry(), Catalog: cat, Model: okModel("ok"), Workspaces: testWorkspaces{}})
 	if err := h2.Recover(context.Background(), nil); err != nil {
@@ -173,7 +173,7 @@ func TestShutdownPersistsFinishedToolResults(t *testing.T) {
 	if k := e2.eventKinds(t, s.ID); countPrefix(k, "Stop") != 0 {
 		t.Fatalf("a restart writes no Stop event (as in Claude Code): %v", k)
 	}
-	// 重启矫正把没跑完的那个调用的"因重启中断"并进同一条工具结果消息 (一批工具结果在同一条消息里), 跑完的结果保留.
+	// 重启矫正把没跑完的那个调用的"因重启中断"并进同一条工具结果消息（一批工具结果在同一条消息里），跑完的结果保留。
 	msgs, _ := h2.History(context.Background(), s.ID, -1, 100)
 	results := 0
 	for _, m := range msgs {
@@ -200,7 +200,7 @@ func TestShutdownPersistsFinishedToolResults(t *testing.T) {
 	}
 }
 
-// 重启矫正时已过截止时间的存活轮按超时结束 (超时优先于"重启").
+// 重启矫正时已过截止时间的存活轮按超时结束（超时优先于"重启"）。
 func TestRecoverPrefersTimeoutOverRestart(t *testing.T) {
 	db := openDB(t)
 	st, _ := store.Open(context.Background(), db)
@@ -227,7 +227,7 @@ func TestRecoverPrefersTimeoutOverRestart(t *testing.T) {
 	}
 }
 
-// 续跑的第一条消息落库时, 同一个事务里清掉挂起批次: 之后崩溃不会再从这个旧批次重放.
+// 续跑的第一条消息落库时，同一个事务里清掉挂起批次：之后崩溃不会再从这个旧批次重放。
 func TestResumeConsumesPendingAtomically(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -246,7 +246,7 @@ func TestResumeConsumesPendingAtomically(t *testing.T) {
 	}
 }
 
-// 挂起批次损坏时这一轮不能一直卡着: 叫醒单元就按超时结束.
+// 挂起批次损坏时这一轮不能一直卡着：叫醒单元就按超时结束。
 func TestACorruptSuspendedBatchEndsTheRoundAsTimedOut(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -260,7 +260,7 @@ func TestACorruptSuspendedBatchEndsTheRoundAsTimedOut(t *testing.T) {
 	}
 }
 
-// Recover 续做 stop 时同步执行, 重试受 ctx 约束, 持续失败则 Recover 返回错误 (启动明确失败), 不留后台协程.
+// Recover 续做 stop 时同步执行，重试受 ctx 约束，持续失败则 Recover 返回错误（启动明确失败），不留后台协程。
 func TestRecoverFailsInsteadOfRetryingStopForeverInTheBackground(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -284,7 +284,7 @@ func TestRecoverFailsInsteadOfRetryingStopForeverInTheBackground(t *testing.T) {
 	if n != 0 {
 		t.Fatalf("矫正里不留后台重试协程: %d", n)
 	}
-	// ctx 先结束: 退避期间就放弃.
+	// ctx 先结束：退避期间就放弃。
 	cctx, cancel2 := context.WithTimeout(ctx, 300*time.Millisecond)
 	defer cancel2()
 	begin = time.Now()
@@ -293,8 +293,8 @@ func TestRecoverFailsInsteadOfRetryingStopForeverInTheBackground(t *testing.T) {
 	}
 }
 
-// 后台重试任务 (stopTree / deleteTree) panic 了: panic 变成 rc.err, 在关 done 之前设好, 等结果的调用方 (含并发加入同一个重试的) 都拿到这个错误;
-// 否则 Stop / Delete 报成功, 树可能只停了一半.
+// 后台重试任务（stopTree / deleteTree）panic 了：panic 变成 rc.err，在关 done 之前设好，等结果的调用方（含并发加入同一个重试的）都拿到这个错误；
+// 否则 Stop / Delete 报成功，树可能只停了一半。
 func TestAPanickingStopOrDeleteIsReportedAsAFailureNotASuccess(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{}, 1)
@@ -303,7 +303,7 @@ func TestAPanickingStopOrDeleteIsReportedAsAFailureNotASuccess(t *testing.T) {
 		case started <- struct{}{}:
 		default:
 		}
-		<-ctx.Done() // 一直在跑: Stop 有事可做
+		<-ctx.Done() // 一直在跑：Stop 有事可做
 		return loop.Reply{}, ctx.Err()
 	}}
 	e, _ := newEnvFull(t, db, m, Config{}, nil, mkRole("chat"))
@@ -311,8 +311,8 @@ func TestAPanickingStopOrDeleteIsReportedAsAFailureNotASuccess(t *testing.T) {
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "go"})
 	waitCh(t, started)
 	e.h.seams.afterStopSnapshot = func(int64) { panic("stop exploded") }
-	// 确定性地核对顺序: 关 done 的那一刻 rc.err 必须已经是 panic 的报错 (等结果的调用方一醒来读到的就是它). 靠调用方真的读到, 在不开 -race 时
-	// 十次里一次也抓不到顺序反了 (done 一关调用方立刻读, 而写 err 紧随其后, 窗口只有几十纳秒).
+	// 确定性地核对顺序：关 done 的那一刻 rc.err 必须已经是 panic 的报错（等结果的调用方一醒来读到的就是它）。靠调用方真的读到，在不开 -race 时
+	// 十次里一次也抓不到顺序反了（done 一关调用方立刻读，而写 err 紧随其后，窗口只有几十纳秒）。
 	var atClose []error
 	var closeMu sync.Mutex
 	e.h.seams.beforeOnceDone = func(err error) { closeMu.Lock(); atClose = append(atClose, err); closeMu.Unlock() }
@@ -329,13 +329,13 @@ func TestAPanickingStopOrDeleteIsReportedAsAFailureNotASuccess(t *testing.T) {
 		t.Fatalf("关 done 之前 rc.err 要已经设好 (panic 也是): %v", atClose)
 	}
 	closeMu.Unlock()
-	// 登记的重试任务清掉了: panic 没有留下一个永远不会完成的占位, 之后的调用照常 (这里 panic 撤掉就成功).
+	// 登记的重试任务清掉了：panic 没有留下一个永远不会完成的占位，之后的调用照常（这里 panic 撤掉就成功）。
 	e.h.seams.beforeOnceDone = nil
 	e.h.seams.afterStopSnapshot = nil
 	if err := e.h.Stop(ctx, s.ID); err != nil {
 		t.Fatalf("panic 之后重新 Stop: %v", err)
 	}
-	// 后台的 stopAsync 也一样: panic 记日志, 不让进程退出, 登记清掉.
+	// 后台的 stopAsync 也一样：panic 记日志，不让进程退出，登记清掉。
 	e.h.seams.afterStopSnapshot = func(int64) { panic("again") }
 	e.h.stopAsync(s.ID, loop.EndStop)
 	e.h.mu.Lock()
@@ -346,7 +346,7 @@ func TestAPanickingStopOrDeleteIsReportedAsAFailureNotASuccess(t *testing.T) {
 	}
 }
 
-// 续跑时建不起 loop (如模型被删): 这一轮按 API 错误结束, 但已经收齐的结果要写进历史, 不能丢.
+// 续跑时建不起 loop（如模型被删）：这一轮按 API 错误结束，但已经收齐的结果要写进历史，不能丢。
 func TestResumeBuildFailureKeepsTheCollectedResults(t *testing.T) {
 	db := openDB(t)
 	gate := make(chan struct{})
@@ -369,7 +369,7 @@ func TestResumeBuildFailureKeepsTheCollectedResults(t *testing.T) {
 	s, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
 	waitFor(t, "父会话挂起", func() bool { cur, _ := e.h.Session(ctx, s.ID); return cur.Suspended() })
 	waitCh(t, slowStarted)
-	m.fail.Store(true) // 子会话已经在跑, 之后任何新建 loop 都失败
+	m.fail.Store(true) // 子会话已经在跑，之后任何新建 loop 都失败
 	close(gate)
 	got := e.waitRoundsDone(t, s.ID, 1)
 	if got.EndReason != "api_error" {
@@ -380,7 +380,7 @@ func TestResumeBuildFailureKeepsTheCollectedResults(t *testing.T) {
 	}
 }
 
-// 重启不终止排队的轮: 它还没执行, 重启后照常开跑 (不被当成叶子按"重启"终止).
+// 重启不终止排队的轮：它还没执行，重启后照常开跑（不被当成叶子按"重启"终止）。
 func TestRecoverDoesNotTerminateAQueuedRound(t *testing.T) {
 	db := openDB(t)
 	e, cat := newEnvFull(t, db, okModel("queued ran"), Config{}, nil, mkRole("chat"))
@@ -403,7 +403,7 @@ func TestRecoverDoesNotTerminateAQueuedRound(t *testing.T) {
 	}
 }
 
-// 关闭时批次里有 SessionSpawn(wait) (挂起) 与被打断的调用: 已经跑完的工具结果照常落库, 重启后只给没跑完的补"因重启中断".
+// 关闭时批次里有 SessionSpawn(wait)（挂起）与被打断的调用：已经跑完的工具结果照常落库，重启后只给没跑完的补"因重启中断"。
 func TestShutdownKeepsFinishedResultsEvenWhenTheBatchHasAWait(t *testing.T) {
 	db := openDB(t)
 	blockStarted := make(chan struct{})
@@ -453,8 +453,8 @@ func TestShutdownKeepsFinishedResultsEvenWhenTheBatchHasAWait(t *testing.T) {
 
 // ---- 重启矫正自下而上一遍 ----
 
-// 已过截止时间的挂起轮也在自下而上的那一遍里按超时结束 (不留给定时器): 父子都超时时, 子会话的事件先于父会话的.
-// 关闭标记已置, 没有任何单元 / 定时器会被叫醒 —— 能结束它们的只有矫正本身.
+// 已过截止时间的挂起轮也在自下而上的那一遍里按超时结束（不留给定时器）：父子都超时时，子会话的事件先于父会话的。
+// 关闭标记已置，没有任何单元 / 定时器会被叫醒 —— 能结束它们的只有矫正本身。
 func TestRecoverEndsAnExpiredSuspendedRoundInTheBottomUpPass(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{})
@@ -501,10 +501,10 @@ func TestRecoverEndsAnExpiredSuspendedRoundInTheBottomUpPass(t *testing.T) {
 	}
 }
 
-// ---- "定义没了"的会话由装配方算好交给 Recover, 只读标记记在会话行上 ----
+// ---- "定义没了"的会话由装配方算好交给 Recover，只读标记记在会话行上 ----
 
-// 装配方 (这里是测试) 在 Recover 之前算好一批"定义没了"的顶层会话 (会话 id → 原因) 交给 Harness: 还没停的 stop 一次 (结束原因用装配方给的),
-// 所有的会话行上记下只读标记 (含已停止的); 之后的拒绝只看会话行 —— Send, 开跑 (排着的输入), 唤醒都不会回头问装配方.
+// 装配方（这里是测试）在 Recover 之前算好一批"定义没了"的顶层会话（会话 id → 原因）交给 Harness：还没停的 stop 一次（结束原因用装配方给的），
+// 所有的会话行上记下只读标记（含已停止的）；之后的拒绝只看会话行 —— Send，开跑（排着的输入），唤醒都不会回头问装配方。
 func TestRecoverRetiresTheSessionsTheAssemblerHandsOver(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{}, 1)
@@ -544,7 +544,7 @@ func TestRecoverRetiresTheSessionsTheAssemblerHandsOver(t *testing.T) {
 	if got := mustSession(t, e2, other.ID); got.ReadOnlyReason != "" {
 		t.Fatalf("没交来的会话不受影响: %+v", got)
 	}
-	// 之后的拒绝只看会话行.
+	// 之后的拒绝只看会话行。
 	err := e2.h.Send(ctx, live.ID, SendParams{Text: "anyone?"})
 	if !errors.Is(err, ErrReadOnly) || !strings.Contains(err.Error(), note) {
 		t.Fatalf("新输入被拒绝并说明原因: %v", err)
@@ -555,7 +555,7 @@ func TestRecoverRetiresTheSessionsTheAssemblerHandsOver(t *testing.T) {
 	if err := e2.h.Send(ctx, other.ID, SendParams{Text: "hello"}); err != nil {
 		t.Fatalf("别的会话照常接收输入: %v", err)
 	}
-	// 漏进来的输入 (绕开 Send 直接入队) 也不会开跑: 执行单元见到只读标记就把它作废.
+	// 漏进来的输入（绕开 Send 直接入队）也不会开跑：执行单元见到只读标记就把它作废。
 	if err := e2.st.EnqueueInput(ctx, &session.Input{SessionID: idle.ID, Kind: session.InputUser, Text: "sneaked in"}); err != nil {
 		t.Fatal(err)
 	}
@@ -575,7 +575,7 @@ func TestRecoverRetiresTheSessionsTheAssemblerHandsOver(t *testing.T) {
 		t.Fatalf("模型调用 %d 次", calls.Load())
 	}
 
-	// 再矫正一次, 不给退役的全貌: 只读标记原样保留; 给了空的全貌 (定义又回来了): 标记清掉, 会话恢复可用.
+	// 再矫正一次，不给退役的全貌：只读标记原样保留；给了空的全貌（定义又回来了）：标记清掉，会话恢复可用。
 	e3, _ := newEnvFull(t, db, okModel("back"), Config{}, nil, mkRole("chat"))
 	if err := e3.h.Recover(ctx, nil); err != nil {
 		t.Fatal(err)
@@ -594,7 +594,7 @@ func TestRecoverRetiresTheSessionsTheAssemblerHandsOver(t *testing.T) {
 	}
 }
 
-// 写只读标记 / 停会话失败要重试, 重试用尽则矫正失败 (不能静默留下一批本该只读的会话).
+// 写只读标记 / 停会话失败要重试，重试用尽则矫正失败（不能静默留下一批本该只读的会话）。
 func TestRecoverRetriesTheRetirementWritesAndFailsIfTheyKeepFailing(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -614,7 +614,7 @@ func TestRecoverRetriesTheRetirementWritesAndFailsIfTheyKeepFailing(t *testing.T
 	}
 }
 
-// pairedHistory 检查历史自洽: 每个工具调用都有对应的结果 (没有悬空的调用, 也没有找不到调用的结果).
+// pairedHistory 检查历史自洽：每个工具调用都有对应的结果（没有悬空的调用，也没有找不到调用的结果）。
 func pairedHistory(t *testing.T, e *env, id int64) (calls, results int) {
 	t.Helper()
 	msgs, err := e.h.History(context.Background(), id, -1, 200)
@@ -647,8 +647,8 @@ func pairedHistory(t *testing.T, e *env, id int64) (calls, results int) {
 	return len(called), len(answered)
 }
 
-// 重启后续做的 stop (停止中的会话, Automator 已不存在, Role 已不存在的叶子): 关闭时被打断的在途工具调用还悬着, 要补上"已中断"的结果,
-// 矫正之后历史自洽 (能接着发输入); 正常 stop 的路径不重复写.
+// 重启后续做的 stop（停止中的会话，Automator 已不存在，Role 已不存在的叶子）：关闭时被打断的在途工具调用还悬着，要补上"已中断"的结果，
+// 矫正之后历史自洽（能接着发输入）；正常 stop 的路径不重复写。
 func TestAStopFinishedAfterARestartAnswersTheInFlightToolCalls(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -695,7 +695,7 @@ func TestAStopFinishedAfterARestartAnswersTheInFlightToolCalls(t *testing.T) {
 			ctx := context.Background()
 			s, _ := h1.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "worker", Input: "go"})
 			waitCh(t, started)
-			h1.Close(ctx) // 关闭不写与中断有关的记录: 工具调用悬着
+			h1.Close(ctx) // 关闭不写与中断有关的记录：工具调用悬着
 			if calls, results := (func() (int, int) {
 				msgs, _ := st.Messages(ctx, s.ID, -1, 100)
 				c, r := 0, 0
@@ -772,7 +772,7 @@ func TestAStopFinishedAfterARestartAnswersTheInFlightToolCalls(t *testing.T) {
 	}
 }
 
-// Automator 已不存在: 被指向的会话记这个原因, 它的子树一律记 stop (同 Role 已不存在).
+// Automator 已不存在：被指向的会话记这个原因，它的子树一律记 stop（同 Role 已不存在）。
 func TestARetiredAutomatorSessionRecordsTheAutomatorGoneReasonAndItsChildrenRecordStop(t *testing.T) {
 	db := openDB(t)
 	st, err := store.Open(context.Background(), db)
@@ -799,7 +799,7 @@ func TestARetiredAutomatorSessionRecordsTheAutomatorGoneReasonAndItsChildrenReco
 	e2 := &env{h: h2, st: st}
 	kids, _ := h2.Sessions(context.Background(), store.ListFilter{ParentSessionID: p.ID})
 	cur, _ := h2.Session(context.Background(), p.ID)
-	// 父会话空闲 (这一轮早已自然结束): 没有轮可结束, 原因记在 Stop 事件与只读原因上; 子会话在跑的那一轮以 stop 结束.
+	// 父会话空闲（这一轮早已自然结束）：没有轮可结束，原因记在 Stop 事件与只读原因上；子会话在跑的那一轮以 stop 结束。
 	if len(kids) != 1 || cur.EndReason != "natural" || cur.ReadOnlyReason != "orchestrator_gone" || kids[0].EndReason != "stop" || kids[0].Status != session.Stopped {
 		t.Fatalf("父记 orchestrator_gone, 子记 stop: 父 %+v, 子 %+v", cur, derefAll(kids))
 	}

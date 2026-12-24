@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// LLMModel 定义供应商模型及其画像参数; 零值或 nil 项按协议默认值补全 (见 modelport).
-// Name 为别名, 别名相同的模型互为接替 (见 modelport.Port.Fallback); 默认模型由运行设置的模型优先级决定.
+// LLMModel 定义供应商模型及其画像参数；零值或 nil 项按协议默认值补全（见 modelport）。
+// Name 为别名，别名相同的模型互为接替（见 modelport.Port.Fallback）；默认模型由运行设置的模型优先级决定。
 type LLMModel struct {
 	ID            string `json:"id"`
 	Name          string `json:"name"`
@@ -18,12 +18,12 @@ type LLMModel struct {
 	MaxTokens     int    `json:"max_tokens,omitempty"`
 	Images        *bool  `json:"images,omitempty"`
 	PDF           *bool  `json:"pdf,omitempty"`
-	// ThinkingOn/ThinkingOff 为开启或关闭思考时发送的 thinking 类型 (见 loop.Profile).
+	// ThinkingOn/ThinkingOff 为开启或关闭思考时发送的 thinking 类型（见 loop.Profile）。
 	ThinkingOn  *string `json:"thinking_on,omitempty"`
 	ThinkingOff *string `json:"thinking_off,omitempty"`
 }
 
-// LLMProvider 为模型供应商配置; APIKeyEnc 仅存密文且不经 JSON 序列化输出.
+// LLMProvider 为模型供应商配置；APIKeyEnc 仅存密文且不经 JSON 序列化输出。
 type LLMProvider struct {
 	ID        int64      `json:"id"`
 	Name      string     `json:"name"`
@@ -63,7 +63,7 @@ func (s *Store) Provider(ctx context.Context, id int64) (*LLMProvider, error) {
 	return scanProvider(s.q.QueryRowContext(ctx, `SELECT `+providerCols+` FROM agent_providers WHERE id=$1`, id))
 }
 
-// SaveProvider 新增 (ID==0) 或更新供应商; setKey 为 false 时保留现有 APIKeyEnc.
+// SaveProvider 新增（ID==0）或更新供应商；setKey 为 false 时保留现有 APIKeyEnc。
 func (s *Store) SaveProvider(ctx context.Context, p *LLMProvider, setKey bool) (*LLMProvider, error) {
 	list := p.Models
 	if list == nil {
@@ -100,7 +100,7 @@ VALUES ($1,$2,NULLIF($3,''),NULLIF($4,''),$5) RETURNING id`,
 	return s.Provider(ctx, p.ID)
 }
 
-// DeleteProvider 删除供应商; 会话与设置只存模型引用, 删除后由 ModelByRef 与模型优先级动态解析.
+// DeleteProvider 删除供应商；会话与设置只存模型引用，删除后由 ModelByRef 与模型优先级动态解析。
 func (s *Store) DeleteProvider(ctx context.Context, id int64) error {
 	res, err := s.q.ExecContext(ctx, `DELETE FROM agent_providers WHERE id=$1`, id)
 	if err != nil {
@@ -112,8 +112,8 @@ func (s *Store) DeleteProvider(ctx context.Context, id int64) error {
 	return nil
 }
 
-// ModelRef 返回模型引用 "<供应商 id>:<模型 id>"; 同一模型 id 可配置在多个供应商下 (如同一模型的多个账号), 引用须带上供应商.
-// providerID 不大于 0 时返回裸模型 id.
+// ModelRef 返回模型引用 "<供应商 id>:<模型 id>"；同一模型 id 可配置在多个供应商下（如同一模型的多个账号），引用须带上供应商。
+// providerID 不大于 0 时返回裸模型 id。
 func ModelRef(providerID int64, modelID string) string {
 	if providerID <= 0 {
 		return modelID
@@ -121,7 +121,7 @@ func ModelRef(providerID int64, modelID string) string {
 	return strconv.FormatInt(providerID, 10) + ":" + modelID
 }
 
-// SplitModelRef 在首个冒号处拆分模型引用; 前缀不是正整数时整串为裸模型 id (模型 id 自身可含冒号).
+// SplitModelRef 在首个冒号处拆分模型引用；前缀不是正整数时整串为裸模型 id（模型 id 自身可含冒号）。
 func SplitModelRef(ref string) (providerID int64, modelID string) {
 	head, tail, ok := strings.Cut(ref, ":")
 	if !ok {
@@ -134,8 +134,8 @@ func SplitModelRef(ref string) (providerID int64, modelID string) {
 	return id, tail
 }
 
-// ModelByRef 解析模型引用: 限定引用取该供应商下的该模型; 裸模型 id (Role 声明与插件清单),
-// 以及供应商已删除或不再列出该模型的限定引用, 按模型 id 取首个列出它的供应商.
+// ModelByRef 解析模型引用：限定引用取该供应商下的该模型；裸模型 id（Role 声明与插件清单），
+// 以及供应商已删除或不再列出该模型的限定引用，按模型 id 取首个列出它的供应商。
 func (s *Store) ModelByRef(ctx context.Context, ref string) (*LLMProvider, *LLMModel, error) {
 	all, err := s.Providers(ctx)
 	if err != nil {

@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// Move / Delete 检查完路径之后, 动手之前, 路径上的目录被换成指向别处 (elsewhere) 的符号链接 (os.Root 允许根目录内的链接, 按路径操作的话
-// 文件就移进了 elsewhere, 或者删掉了里面的文件): 句柄相对的 renameat / unlinkat 逐级不跟随地打开父目录, 换进来的链接直接失败.
+// Move / Delete 检查完路径之后，动手之前，路径上的目录被换成指向别处（elsewhere）的符号链接（os.Root 允许根目录内的链接，按路径操作的话
+// 文件就移进了 elsewhere，或者删掉了里面的文件）：句柄相对的 renameat / unlinkat 逐级不跟随地打开父目录，换进来的链接直接失败。
 func TestMoveAndDeleteIgnoreADirectorySwappedForASymlinkAfterTheCheck(t *testing.T) {
 	setup := func(t *testing.T) *Root {
 		root := newRoot(t)
@@ -26,7 +26,7 @@ func TestMoveAndDeleteIgnoreADirectorySwappedForASymlinkAfterTheCheck(t *testing
 		if err := os.WriteFile(filepath.Join(root.Dir, "sub", "victim"), []byte("mine\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		afterWriteCheck = func() { // 检查通过之后, sub 被换成指向 elsewhere 的链接
+		afterWriteCheck = func() { // 检查通过之后，sub 被换成指向 elsewhere 的链接
 			_ = os.Rename(filepath.Join(root.Dir, "sub"), filepath.Join(root.Dir, "sub.real"))
 			_ = os.Symlink("elsewhere", filepath.Join(root.Dir, "sub"))
 		}
@@ -56,7 +56,7 @@ func TestMoveAndDeleteIgnoreADirectorySwappedForASymlinkAfterTheCheck(t *testing
 	})
 }
 
-// 句柄相对的 Delete 要把目录清空 (含子目录), 并且不顺着里面的符号链接删到别处.
+// 句柄相对的 Delete 要把目录清空（含子目录），并且不顺着里面的符号链接删到别处。
 func TestDeleteRemovesATreeButNeverFollowsLinksInsideIt(t *testing.T) {
 	root := newRoot(t)
 	outside := filepath.Join(root.Dir, "keep")

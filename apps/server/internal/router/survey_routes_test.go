@@ -23,7 +23,7 @@ type registered struct {
 	} `json:"items"`
 }
 
-// 回环, 链路本地与 localhost 一类只在某一台主机上有意义: 公网平面不收 (指向它所属主机的局部平面), 局部平面里照常登记.
+// 回环，链路本地与 localhost 一类只在某一台主机上有意义：公网平面不收（指向它所属主机的局部平面），局部平面里照常登记。
 func TestPublicPlaneRefusesHostScopedTargets(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -52,8 +52,8 @@ func TestPublicPlaneRefusesHostScopedTargets(t *testing.T) {
 	}
 }
 
-// 私网平面里没有驻场节点时, 测绘任务经显式网桥 ([node(entry) -> ssh]) 选路: 任务锁定给网桥首跳节点,
-// 领取时带着目标平面与装配好口令的跳板; 别的节点领不到它.
+// 私网平面里没有驻场节点时，测绘任务经显式网桥（[node(entry) -> ssh]）选路：任务锁定给网桥首跳节点，
+// 领取时带着目标平面与装配好口令的跳板；别的节点领不到它。
 func TestSurveyTasksBehindABridgeGoToTheRouteEntryNode(t *testing.T) {
 	e := newE2E(t)
 	clearNodeQueue(t, e)
@@ -66,7 +66,7 @@ func TestSurveyTasksBehindABridgeGoToTheRouteEntryNode(t *testing.T) {
 	}, &plane); code != http.StatusCreated {
 		t.Fatalf("create network = %d", code)
 	}
-	// 198.18/15 (基准测试段): 别的测绘测试不用这一段, 跳板机自己的公网任务不会和它们的任务键撞上
+	// 198.18/15（基准测试段）：别的测绘测试不用这一段，跳板机自己的公网任务不会和它们的任务键撞上
 	jumpIP := fmt.Sprintf("198.18.%d.%d", tag%250, 1+tag/250%250)
 	var out registered
 	if code := e.do(t, "POST", "/api/v1/hosts", map[string]any{"organization_id": org.ID, "items": []map[string]any{{"target": jumpIP}}}, &out); code != http.StatusOK {
@@ -124,7 +124,7 @@ func TestSurveyTasksBehindABridgeGoToTheRouteEntryNode(t *testing.T) {
 		}
 		return nil
 	}
-	// 跳板机自己的公网任务谁都可以领; 私网主机的任务只给路线起点的节点
+	// 跳板机自己的公网任务谁都可以领；私网主机的任务只给路线起点的节点
 	if _, tasks := other.claim(8); find(tasks) != nil {
 		t.Fatalf("another node claimed the routed task: %+v", tasks)
 	}
@@ -142,7 +142,7 @@ func TestSurveyTasksBehindABridgeGoToTheRouteEntryNode(t *testing.T) {
 	}
 }
 
-// brokenExclusions 是读不出来的排除规则.
+// brokenExclusions 是读不出来的排除规则。
 type brokenExclusions struct{}
 
 func (brokenExclusions) MatchExclusion(context.Context, int64, string, string) (*rule.Exclusion, error) {
@@ -157,10 +157,10 @@ func (brokenExclusions) ActiveExclusions(context.Context, int64) ([]rule.Exclusi
 	return nil, errors.New("exclusions unavailable")
 }
 
-// 读不出排除规则时域名任务不下发: 排除规则是授权边界, 节点不能不带它去解析和扫描.
+// 读不出排除规则时域名任务不下发：排除规则是授权边界，节点不能不带它去解析和扫描。
 func TestDomainTaskIsNotWiredWithoutItsExclusions(t *testing.T) {
 	e := newE2E(t)
-	// 同一套 Service, 只有测绘读的排除规则读不出来 (测绘的别的端口这里用不到)
+	// 同一套 Service，只有测绘读的排除规则读不出来（测绘的别的端口这里用不到）
 	broken := *e.svc
 	broken.Surveys = survey.NewService(e.db, e.svc.Journal, struct{ survey.AssetsTx }{}, struct{ survey.Organizations }{}, brokenExclusions{}, nil)
 	d := Deps{Services: &broken}
@@ -170,7 +170,7 @@ func TestDomainTaskIsNotWiredWithoutItsExclusions(t *testing.T) {
 	}
 }
 
-// 测绘现算路线含代理跳 (公网默认代理网桥 -> SSH 立足点, BridgeID 为空) 时, 领取在内存中带未脱敏原样点链走 AssembleRoute 装配成功.
+// 测绘现算路线含代理跳（公网默认代理网桥 -> SSH 立足点，BridgeID 为空）时，领取在内存中带未脱敏原样点链走 AssembleRoute 装配成功。
 func TestComputedSurveyRouteWithProxyAssemblesAtClaim(t *testing.T) {
 	e := newE2E(t)
 	ctx := context.Background()
@@ -223,7 +223,7 @@ func TestComputedSurveyRouteWithProxyAssemblesAtClaim(t *testing.T) {
 		t.Fatalf("register private host = %d %+v", code, priv)
 	}
 	var got *nodeapi.Task
-	// 跳板机自己的公网任务可能先被领走; 最多领两轮等到后台选路把私网任务锁给 pub.
+	// 跳板机自己的公网任务可能先被领走；最多领两轮等到后台选路把私网任务锁给 pub。
 	for range 2 {
 		_, tasks := pub.claim(8)
 		for i := range tasks {

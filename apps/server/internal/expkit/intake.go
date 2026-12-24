@@ -29,7 +29,7 @@ var (
 	validIntakeStatuses = []string{IntakeStatusPending, IntakeStatusAuthoring, IntakeStatusInstalled, IntakeStatusRejected}
 )
 
-// ValidateRuleID 按 profile.schema.json 约束校验规则 ID.
+// ValidateRuleID 按 profile.schema.json 约束校验规则 ID。
 func ValidateRuleID(id string) error {
 	id = strings.TrimSpace(id)
 	if id == "" || len(id) > 64 || !ruleIDRE.MatchString(id) || slices.Contains(reservedIDs, id) {
@@ -38,7 +38,7 @@ func ValidateRuleID(id string) error {
 	return nil
 }
 
-// Intake 表示一条 Expkit 规则录入; review_note 为审批说明, decision_note 为终审驳回或安装说明.
+// Intake 表示一条 Expkit 规则录入；review_note 为审批说明，decision_note 为终审驳回或安装说明。
 type Intake struct {
 	ID                   int64     `json:"id"`
 	ExpkitRuleID         string    `json:"expkit_rule_id"`
@@ -139,7 +139,7 @@ func (s *intakeStore) Get(ctx context.Context, id int64) (Intake, error) {
 	return r, err
 }
 
-// IntakeFilter 是录入台账的检索条件: Status 为逗号分隔的状态 (空或 all 不限), Query 按关键词检索 (任一词命中, 命中词多的在前).
+// IntakeFilter 是录入台账的检索条件：Status 为逗号分隔的状态（空或 all 不限），Query 按关键词检索（任一词命中，命中词多的在前）。
 type IntakeFilter struct {
 	Status string
 	Query  string
@@ -147,14 +147,14 @@ type IntakeFilter struct {
 	Offset int
 }
 
-// intakeSearch 是录入的关键词条件, 列表与各状态计数共用.
+// intakeSearch 是录入的关键词条件，列表与各状态计数共用。
 func intakeSearch(query string) pgdb.Filter {
 	var w pgdb.Filter
 	w.Keywords(`(expkit_rule_id ILIKE $%[1]d OR title ILIKE $%[1]d OR vulnerability ILIKE $%[1]d OR rationale ILIKE $%[1]d OR fingerprint_hint ILIKE $%[1]d OR ('#' || id) ILIKE $%[1]d)`, query)
 	return w
 }
 
-// List 按状态与关键词分页列出录入 (默认 50 条, 上限 200); Total 为筛选后的总数.
+// List 按状态与关键词分页列出录入（默认 50 条、上限 200）；Total 为筛选后的总数。
 func (s *intakeStore) List(ctx context.Context, f IntakeFilter) (httpx.Page[Intake], error) {
 	set, bad := pgdb.StatusSet(f.Status, validIntakeStatuses)
 	if bad != "" {
@@ -169,7 +169,7 @@ func (s *intakeStore) List(ctx context.Context, f IntakeFilter) (httpx.Page[Inta
 		f.Limit, f.Offset, scanIntake)
 }
 
-// Counts 统计关键词命中的录入在各状态下的数量 (不受状态筛选影响), 无记录的状态为 0.
+// Counts 统计关键词命中的录入在各状态下的数量（不受状态筛选影响），无记录的状态为 0。
 func (s *intakeStore) Counts(ctx context.Context, query string) (map[string]int, error) {
 	counts, err := pgdb.CountBy(ctx, s.db, "expkit_intakes", "status", intakeSearch(query))
 	if err != nil {

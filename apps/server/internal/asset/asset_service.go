@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// AssetWrite 描述资产写入: OrganizationID > 0 时在同一事务内先经入组织闸门登记主机, 观测按非空字段合并并忽略入参标签.
+// AssetWrite 描述资产写入：OrganizationID > 0 时在同一事务内先经入组织闸门登记主机，观测按非空字段合并并忽略入参标签。
 type AssetWrite struct {
 	OrganizationID int64
 	Observation    Observation
@@ -22,7 +22,7 @@ type AssetWrite struct {
 	Origin         string
 }
 
-// AssetWriteResult 中 Changed 仅在新建或观测字段发生实质变化时为真.
+// AssetWriteResult 中 Changed 仅在新建或观测字段发生实质变化时为真。
 type AssetWriteResult struct {
 	Asset   Asset
 	Created bool
@@ -30,7 +30,7 @@ type AssetWriteResult struct {
 	Admit   AdmitResult
 }
 
-// UpsertAsset 在单事务内准入主机 (OrganizationID > 0 时) 并合并写入观测.
+// UpsertAsset 在单事务内准入主机（OrganizationID > 0 时）并合并写入观测。
 func (s *Service) UpsertAsset(ctx context.Context, by journal.Actor, in AssetWrite) (AssetWriteResult, error) {
 	var out AssetWriteResult
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -80,7 +80,7 @@ func (s *Service) RecordObservation(ctx context.Context, by journal.Actor, o Obs
 	return out, err
 }
 
-// RecordObservationTx 在调用方事务内合并写入全局观测 (不创建组织成员关系) 并运行内存指纹打标.
+// RecordObservationTx 在调用方事务内合并写入全局观测（不创建组织成员关系）并运行内存指纹打标。
 func (s *Service) RecordObservationTx(ctx context.Context, tx *journal.Tx, by journal.Actor, o Observation) (AssetWriteResult, error) {
 	if err := normalizeObservation(&o); err != nil {
 		return AssetWriteResult{}, err
@@ -253,7 +253,7 @@ func assetDiff(a, b Asset) []string {
 	return out
 }
 
-// DeleteAsset 硬删端点或站点 (保留证书), 在同事务内清理跨领域及指纹录入引用并记录流水.
+// DeleteAsset 硬删端点或站点（保留证书），在同事务内清理跨领域及指纹录入引用并记录流水。
 func (s *Service) DeleteAsset(ctx context.Context, by journal.Actor, id int64) error {
 	return s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		rows, err := queryAssets(ctx, tx, `WHERE id = $1`, id)
@@ -292,8 +292,8 @@ func (s *Service) SearchAssets(ctx context.Context, f AssetFilter) (httpx.Page[A
 	return s.store.SearchAssets(ctx, f)
 }
 
-// ListAssets 是控制台资产台账: 检索结果带上资产所在主机的成员组织 (同主机台账的 HostRow.Organizations).
-// 会话经 SearchAssets 检索本组织资产, 不带主机的跨组织归属.
+// ListAssets 是控制台资产台账：检索结果带上资产所在主机的成员组织（同主机台账的 HostRow.Organizations）。
+// 会话经 SearchAssets 检索本组织资产，不带主机的跨组织归属。
 func (s *Service) ListAssets(ctx context.Context, f AssetFilter) (httpx.Page[AssetRow], error) {
 	page, err := s.store.SearchAssets(ctx, f)
 	if err != nil {
@@ -321,7 +321,7 @@ func (s *Service) GetAsset(ctx context.Context, id, orgID int64) (*AssetDetail, 
 	return s.store.GetAsset(ctx, id, orgID)
 }
 
-// GetMemberAsset 读取组织成员主机上的资产详情 (非成员返回 404), 关联结果过滤为本组织成员资产且清空 ByASN.
+// GetMemberAsset 读取组织成员主机上的资产详情（非成员返回 404），关联结果过滤为本组织成员资产且清空 ByASN。
 func (s *Service) GetMemberAsset(ctx context.Context, id, orgID int64) (*AssetDetail, error) {
 	if orgID <= 0 {
 		return nil, invalidf("a scoped read needs an organization")

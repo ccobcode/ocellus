@@ -6,7 +6,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// memoryScope 解析 ?workspace_id= (省略为全局 0, 指定时校验工作空间存在).
+// memoryScope 解析 ?workspace_id=（省略为全局 0，指定时校验工作空间存在）。
 func (h *Handler) memoryScope(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	q := httpx.Query(r)
 	id := q.ID("workspace_id")

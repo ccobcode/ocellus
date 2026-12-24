@@ -1,4 +1,4 @@
-// Package changes 聚合各领域上报的变更事实并经 SSE 推送给控制台 (见 @docs/runtime/changes.md).
+// Package changes 聚合各领域上报的变更事实并经 SSE 推送给控制台（见 @docs/runtime/changes.md）。
 package changes
 
 import (
@@ -22,7 +22,7 @@ const (
 	TopicMCP        = "mcp"
 )
 
-// Fact 表示单个对象的变更事实; What 为空表示对象整体变更, 同对象合并时 What 取并集.
+// Fact 表示单个对象的变更事实；What 为空表示对象整体变更，同对象合并时 What 取并集。
 type Fact struct {
 	Topic     string   `json:"topic"`
 	ID        int64    `json:"id,omitempty"`
@@ -31,16 +31,16 @@ type Fact struct {
 	What      []string `json:"what,omitempty"`
 }
 
-// Frame 为推送给订阅者的单帧; Reset 为真表示可能存在遗漏, 订阅者需全量重取.
+// Frame 为推送给订阅者的单帧；Reset 为真表示可能存在遗漏，订阅者需全量重取。
 type Frame struct {
 	Reset bool   `json:"reset,omitempty"`
 	Facts []Fact `json:"facts,omitempty"`
 }
 
-// Window 为变更合并窗口.
+// Window 为变更合并窗口。
 const Window = 200 * time.Millisecond
 
-// everything 在合并表中标记整对象变更 (无具体 What).
+// everything 在合并表中标记整对象变更（无具体 What）。
 const everything = ""
 
 type object struct {
@@ -53,7 +53,7 @@ type subscriber struct {
 	lost bool
 }
 
-// Hub 聚合变更事实并向订阅者广播; nil Hub 的 Publish 为空操作.
+// Hub 聚合变更事实并向订阅者广播；nil Hub 的 Publish 为空操作。
 type Hub struct {
 	mu      sync.Mutex
 	pending map[object]map[string]bool
@@ -67,7 +67,7 @@ func New() *Hub {
 	return &Hub{pending: map[object]map[string]bool{}, subs: map[*subscriber]struct{}{}}
 }
 
-// Publish 非阻塞地记录变更事实, 合并窗口到期后由计时器统一发出.
+// Publish 非阻塞地记录变更事实，合并窗口到期后由计时器统一发出。
 func (h *Hub) Publish(f Fact) {
 	if h == nil {
 		return
@@ -127,13 +127,13 @@ func (h *Hub) flush() {
 			s.lost, lagging = true, true
 		}
 	}
-	// 存在积压订阅者时继续调度下一窗口, 待其消费后补发 reset.
+	// 存在积压订阅者时继续调度下一窗口，待其消费后补发 reset。
 	if lagging {
 		h.timer = time.AfterFunc(Window, h.flush)
 	}
 }
 
-// Subscribe 订阅变更流, 首帧固定为 reset; 返回通道与退订函数.
+// Subscribe 订阅变更流，首帧固定为 reset；返回通道与退订函数。
 func (h *Hub) Subscribe() (<-chan Frame, func()) {
 	s := &subscriber{ch: make(chan Frame, 32)}
 	h.mu.Lock()
@@ -155,7 +155,7 @@ func (h *Hub) Subscribe() (<-chan Frame, func()) {
 	}
 }
 
-// Close 关闭全部订阅以解除长连接阻塞, 后续订阅立即结束.
+// Close 关闭全部订阅以解除长连接阻塞，后续订阅立即结束。
 func (h *Hub) Close() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -166,7 +166,7 @@ func (h *Hub) Close() {
 	}
 }
 
-// ServeHTTP 以 SSE 输出变更流 (GET /api/v1/changes).
+// ServeHTTP 以 SSE 输出变更流（GET /api/v1/changes）。
 func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	frames, stop := h.Subscribe()
 	defer stop()

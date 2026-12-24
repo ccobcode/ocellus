@@ -17,7 +17,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/journal"
 )
 
-// 这里的测试在 TEST_DATABASE_URL 的服务器上独占一个新建的库 (测试结束删掉), 与别的包的测试互不干扰.
+// 这里的测试在 TEST_DATABASE_URL 的服务器上独占一个新建的库（测试结束删掉），与别的包的测试互不干扰。
 var testDB *sql.DB
 
 func TestMain(m *testing.M) { os.Exit(pgdbtest.Main(m, "node", &testDB)) }
@@ -62,7 +62,7 @@ func newEnv(t *testing.T) *env {
 		svc: NewService(testDB, w, fakeNetworks{testDB}, tunnels)}
 }
 
-// network 建一个私网平面 (它的组织只为满足私网必有主人的约束).
+// network 建一个私网平面（它的组织只为满足私网必有主人的约束）。
 func (e *env) network() int64 {
 	e.t.Helper()
 	k := token()
@@ -241,7 +241,7 @@ func TestNetworkParticipantsRebindAndPurge(t *testing.T) {
 	}); err != nil || moved != 2 {
 		t.Fatalf("rebound %d, %v", moved, err)
 	}
-	// 活着的节点记一条 updated, 平面编号不在 detail 顶层 (不是换平面); 已删除的不记.
+	// 活着的节点记一条 updated，平面编号不在 detail 顶层（不是换平面）；已删除的不记。
 	entries := e.entries(live.ID)
 	last := entries[len(entries)-1].Entry
 	merged, _ := last.Detail["merged"].(map[string]any)

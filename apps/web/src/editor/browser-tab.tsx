@@ -6,7 +6,7 @@ import { typedURL } from "./address";
 import { workspaceFileOf } from "./api";
 import { useT } from "@/i18n";
 
-/** 规范化内置浏览器可打开的 http(s) URL (排除同源控制台以维持 iframe 沙箱隔离). */
+/** 规范化内置浏览器可打开的 http(s) URL（排除同源控制台以维持 iframe 沙箱隔离）。 */
 export function webURL(raw: string): string | null {
     const text = raw.trim();
     if (!text) return null;
@@ -89,7 +89,7 @@ export function AddressBar({
 
 export function BrowserTab({ url, onTitle }: { url: string; onTitle?: (title: string) => void }) {
     const t = useT();
-    // 通过递增 reload 键重挂载 iframe 实现跨源刷新.
+    // 通过递增 reload 键重挂载 iframe 实现跨源刷新。
     const [address, setAddress] = React.useState(url);
     const [src, setSrc] = React.useState(url);
     const [reload, setReload] = React.useState(0);

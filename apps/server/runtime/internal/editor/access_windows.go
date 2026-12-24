@@ -8,7 +8,7 @@ import (
 	"os"
 )
 
-// accessDir 校验目录可打开并列举; Windows ACL 写权限留待实际写入时判定.
+// accessDir 校验目录可打开并列举；Windows ACL 写权限留待实际写入时判定。
 func accessDir(dir string) error {
 	f, err := os.Open(dir)
 	if err != nil {

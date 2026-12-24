@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// 库里有与登录用户同名的 schema (默认 search_path 里的 "$user") 时, Ocellus 的连接仍然只看 public.
+// 库里有与登录用户同名的 schema（默认 search_path 里的 "$user"）时，Ocellus 的连接仍然只看 public。
 func TestOpenPinsTheSearchPathToPublic(t *testing.T) {
 	dsn := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if dsn == "" {
@@ -58,7 +58,7 @@ func TestOrderSortsByAKnownColumnOrFallsBackToID(t *testing.T) {
 	}
 }
 
-// 关键词检索同常见搜索引擎: 空白分词, 命中任一词即入选, 命中词多的排在前面, 其次按调用方的排序.
+// 关键词检索同常见搜索引擎：空白分词，命中任一词即入选，命中词多的排在前面，其次按调用方的排序。
 func TestKeywordsMatchAnyWordAndRankByHits(t *testing.T) {
 	dsn := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if dsn == "" {
@@ -126,7 +126,7 @@ func TestStatusSetKeepsKnownStatusesAndNamesTheFirstUnknown(t *testing.T) {
 	}
 }
 
-// 分组计数与列表共用同一个 Filter: 关键词收窄后各组的数量随之变化.
+// 分组计数与列表共用同一个 Filter：关键词收窄后各组的数量随之变化。
 func TestCountByGroupsTheRowsTheFilterSelects(t *testing.T) {
 	dsn := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
 	if dsn == "" {

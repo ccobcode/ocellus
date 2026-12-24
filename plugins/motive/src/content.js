@@ -1,4 +1,4 @@
-// 节点的展示内容: 标题, 描述与正文, 以及由它们得出的一行标签与检索的概括. 图, 详情, 报错, 检索与 @ 引用的标题都取这里.
+// 节点的展示内容：标题、描述与正文，以及由它们得出的一行标签与检索的概括。图、详情、报错、检索与 @ 引用的标题都取这里。
 const text = (value) => String(value ?? "").trim();
 
 export function resourceLabel(meta) {
@@ -14,7 +14,7 @@ export function resourceLabel(meta) {
     return text(meta?.kind) || "other";
 }
 
-/** 内容原语: 描述是共同内容, 标题与正文只取真实字段; 图上的 title 只是导航标签. */
+/** 内容原语：描述是共同内容，标题与正文只取真实字段；图上的 title 只是导航标签。 */
 export function nodeContent(node) {
     if (node.content) return { title: "", description: "", body: "", ...node.content };
     const meta = node.meta ?? node;

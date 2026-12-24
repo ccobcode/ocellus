@@ -1,4 +1,4 @@
-// Markdown 的管线 (markdown-pipeline.ts) 照真实 README 的写法渲染: node --test 直接跑 (Node 去掉类型), 不经界面组件.
+// Markdown 的管线（markdown-pipeline.ts）照真实 README 的写法渲染：node --test 直接跑（Node 去掉类型），不经界面组件。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import Markdown, { defaultUrlTransform } from "react-markdown";
 import { rehypePluginsFor, remarkPluginsFor, resolveSrcset } from "./markdown-pipeline.ts";
 
-/** 同 components/web-link 的 useContentUrls: 带协议与 # 的照缺省, 路径按 base 解析成工作空间的文件, 没有 base 时为空. */
+/** 同 components/web-link 的 useContentUrls：带协议与 # 的照缺省，路径按 base 解析成工作空间的文件，没有 base 时为空。 */
 const urls =
     (base = "/w/docs") =>
     (url) => {
@@ -55,7 +55,7 @@ test("documents render README HTML as GitHub does: alignment, widths, details an
     const html = render("document", README);
     assert.match(html, /<p align="center">/);
     assert.match(html, /<h1 align="center">Ocellus<\/h1>/);
-    // react-markdown 把单元格的 align 写成 text-align (缺省的 tableCellAlignToStyle)
+    // react-markdown 把单元格的 align 写成 text-align（缺省的 tableCellAlignToStyle）
     assert.match(html, /<td width="33.33%" style="text-align:center">/);
     assert.match(html, /<img src="[^"]*logo\.svg" width="112" alt="Ocellus"/);
     assert.match(html, /<details><summary>Install<\/summary>/);

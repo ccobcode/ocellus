@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// 一次性辅助容器删不掉时记 Warn (带容器 id 与目标), 容器已经不在了不算失败; 删除总是强制并连带卷, 调用方取消后照样发出.
+// 一次性辅助容器删不掉时记 Warn（带容器 id 与目标），容器已经不在了不算失败；删除总是强制并连带卷，调用方取消后照样发出。
 func TestRemovingTheHelperContainerReportsAFailure(t *testing.T) {
 	status := map[string]int{"gone": http.StatusNotFound, "stuck": http.StatusInternalServerError, "ok": http.StatusNoContent}
 	mux := http.NewServeMux()

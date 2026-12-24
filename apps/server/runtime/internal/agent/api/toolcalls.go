@@ -18,7 +18,7 @@ type ToolCallReport struct {
 	Automators []automator.AutomatorInfo `json:"automators"`
 }
 
-// toolCallReport 返回工具与 Skill 调用统计 (支持范围参数与 automator 过滤).
+// toolCallReport 返回工具与 Skill 调用统计（支持范围参数与 automator 过滤）。
 func (h *Handler) toolCallReport(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	sc := scopeOf(q)

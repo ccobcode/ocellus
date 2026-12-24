@@ -56,9 +56,9 @@ func newEnvFull(t *testing.T, db *sql.DB, m ModelPort, cfg Config, extra []tool.
 	return &env{h: h, st: st}, cat
 }
 
-// eventKinds 列出事件表里关于这个会话 (为 0 时全部) 的事件: SubagentStart / SubagentStop 关于子会话 (agent_id), 其余关于所在会话;
-// 一轮结束的事件 (Stop, SubagentStop, StopFailure) 写成 "种类:结束原因", 结束原因取同一个事务里结束的那一轮 (结束时间等于事件的时间);
-// 没有轮可结束的 (stop 一个没有进行中的轮的会话) 取会话记着的 stop 原因.
+// eventKinds 列出事件表里关于这个会话（为 0 时全部）的事件：SubagentStart / SubagentStop 关于子会话（agent_id），其余关于所在会话；
+// 一轮结束的事件（Stop、SubagentStop、StopFailure）写成 "种类：结束原因"，结束原因取同一个事务里结束的那一轮（结束时间等于事件的时间）；
+// 没有轮可结束的（stop 一个没有进行中的轮的会话）取会话记着的 stop 原因。
 func (e *env) eventKinds(t *testing.T, sessionID int64) []string {
 	t.Helper()
 	evs, err := e.st.Events(context.Background(), 1000)
@@ -92,7 +92,7 @@ func (e *env) eventKinds(t *testing.T, sessionID int64) []string {
 	return out
 }
 
-// endReasonAt 是会话在 at 这个时刻 (结束它的事务的时间) 结束的那一轮的结束原因; 没有轮在这时结束时是会话记着的 stop 原因.
+// endReasonAt 是会话在 at 这个时刻（结束它的事务的时间）结束的那一轮的结束原因；没有轮在这时结束时是会话记着的 stop 原因。
 func (e *env) endReasonAt(t *testing.T, sessionID int64, at time.Time) string {
 	t.Helper()
 	rounds, err := e.st.Rounds(context.Background(), sessionID, 0, 1<<30)
@@ -131,10 +131,10 @@ func closeOnce(ch chan struct{}) {
 	close(ch)
 }
 
-// compactingModel 第一步带着很大的输入用量 (触发自动压缩), 压缩的摘要请求回一段摘要, 之后正常结束.
+// compactingModel 第一步带着很大的输入用量（触发自动压缩），压缩的摘要请求回一段摘要，之后正常结束。
 func compactingModel(gate <-chan struct{}) *roleCtxModel { return compactingModelCounting(gate, nil) }
 
-// compactingModelCounting 同 compactingModel, 并数一数收到过几次摘要请求 (有请求就说明压缩真的进行到了向模型要摘要这一步).
+// compactingModelCounting 同 compactingModel，并数一数收到过几次摘要请求（有请求就说明压缩真的进行到了向模型要摘要这一步）。
 func compactingModelCounting(gate <-chan struct{}, summaries *atomic.Int32) *roleCtxModel {
 	var first atomic.Bool
 	return &roleCtxModel{fn: func(ctx context.Context, r string, req loop.Request, step int) (loop.Reply, error) {
@@ -167,10 +167,10 @@ func compactionCount(t *testing.T, db *sql.DB, sid int64) (msgs, pre, post int) 
 	return
 }
 
-// Stop / SubagentStop / StopFailure 的 hook 输入和事件只带基础元信息 (保留 reason, 不带最后一条回复),
-// 所在会话的 Role 在 agent_type 里, SubagentStart / SubagentStop 的匹配器按 agent_type.
+// Stop / SubagentStop / StopFailure 的 hook 输入和事件只带基础元信息（保留 reason，不带最后一条回复），
+// 所在会话的 Role 在 agent_type 里，SubagentStart / SubagentStop 的匹配器按 agent_type。
 
-// payloadKeys 把 JSON 对象的键列出来.
+// payloadKeys 把 JSON 对象的键列出来。
 func payloadKeys(t *testing.T, raw []byte) map[string]json.RawMessage {
 	t.Helper()
 	var m map[string]json.RawMessage
@@ -180,8 +180,8 @@ func payloadKeys(t *testing.T, raw []byte) map[string]json.RawMessage {
 	return m
 }
 
-// assertBasicEnd 校验一份 Stop 类 payload (hook 输入的序列化, 或事件表里的 payload): 只有 Claude Code 的字段, 有 agent_type, 没有回复内容;
-// details 非空时 (StopFailure) error_details 要合它.
+// assertBasicEnd 校验一份 Stop 类 payload（hook 输入的序列化、或事件表里的 payload）：只有 Claude Code 的字段，有 agent_type，没有回复内容；
+// details 非空时（StopFailure）error_details 要合它。
 func assertBasicEnd(t *testing.T, what string, raw []byte, details func(string) bool) {
 	t.Helper()
 	m := payloadKeys(t, raw)
@@ -204,19 +204,19 @@ func assertBasicEnd(t *testing.T, what string, raw []byte, details func(string) 
 	}
 }
 
-// 子会话相关的名字与 Claude Code 不同 (见 @docs/runtime/harness.md): hook 事件叫 SubagentStart / SubagentStop (常量, 事件表里的 kind),
-// 派生工具叫 SessionSpawn, 参数叫 role, 工具说明里 "可派生的 Role (用 role 指定)"; tools 里写别的工具名 (带不带限定的 Role 都一样) 没有派生能力.
+// 子会话相关的名字与 Claude Code 不同（见 @docs/runtime/harness.md）：hook 事件叫 SubagentStart / SubagentStop（常量、事件表里的 kind），
+// 派生工具叫 SessionSpawn，参数叫 role，工具说明里 "可派生的 Role（用 role 指定）"；tools 里写别的工具名（带不带限定的 Role 都一样）没有派生能力。
 
-// claudeSpawnTool 是 Claude Code 的派生工具名 (拆开写, 命名守卫不让源码里出现它).
+// claudeSpawnTool 是 Claude Code 的派生工具名（拆开写，命名守卫不让源码里出现它）。
 const claudeSpawnTool = "Ag" + "ent"
 
-// 外来文本与 JSON 在 store 的写入口统一清洗. 表驱动, 走真实路径: 模型回复, 工具入参, 工具输出, hook 的 block reason,
-// hook 的附加上下文 (SessionStart, UserPromptSubmit, SubagentStart) —— 各带 NUL, \u0000, 孤立代理对, 非法 UTF-8, 断言这一轮正常结束,
-// 会话的队列继续往下走 (再发一条输入照常处理), 库里没有留下 NUL / 非法 UTF-8.
-// 不清洗的后果: block reason 带 NUL 收尾事务被拒, 输入留着, hook 反复触发, 会话一直 running; 附加上下文带 NUL 开轮失败, 单元退出;
-// 模型回复或工具入参含 \u0000 的话, 读回来交给模型的就是 NUL.
+// 外来文本与 JSON 在 store 的写入口统一清洗。表驱动，走真实路径：模型回复，工具入参，工具输出，hook 的 block reason，
+// hook 的附加上下文（SessionStart、UserPromptSubmit、SubagentStart）—— 各带 NUL，\u0000，孤立代理对，非法 UTF-8，断言这一轮正常结束，
+// 会话的队列继续往下走（再发一条输入照常处理），库里没有留下 NUL / 非法 UTF-8。
+// 不清洗的后果：block reason 带 NUL 收尾事务被拒，输入留着，hook 反复触发，会话一直 running；附加上下文带 NUL 开轮失败，单元退出；
+// 模型回复或工具入参含 \u0000 的话，读回来交给模型的就是 NUL。
 
-// 文本形式 (Go 字符串): NUL, 非法 UTF-8, 两者混在一起.
+// 文本形式（Go 字符串）：NUL，非法 UTF-8，两者混在一起。
 var nastyStrings = map[string]string{
 	"NUL":      "a\x00b",
 	"badUTF8":  "a\xffb\xc3",
@@ -224,7 +224,7 @@ var nastyStrings = map[string]string{
 	"trailing": "尾\x00",
 }
 
-// JSON 形式 (原始 JSON 里的字符串内容): 转义的 NUL, 孤立的高/低代理对, 非法 UTF-8 字节, 成对的代理 (合法, 要保留).
+// JSON 形式（原始 JSON 里的字符串内容）：转义的 NUL，孤立的高/低代理对，非法 UTF-8 字节，成对的代理（合法，要保留）。
 var nastyJSONStrings = map[string]string{
 	"escapedNUL":        `a\u0000b`,
 	"loneHighSurrogate": `a\ud800b`,
@@ -234,7 +234,7 @@ var nastyJSONStrings = map[string]string{
 	"validPair":         `smile 😀`,
 }
 
-// nastyEnv 是带着库连接的 env (检查库里的列要直接查).
+// nastyEnv 是带着库连接的 env（检查库里的列要直接查）。
 type nastyEnv struct {
 	*env
 	db *sql.DB
@@ -247,8 +247,8 @@ func newNastyEnv(t *testing.T, m *scriptModel, cfg Config, extra []tool.Def, rol
 	return &nastyEnv{env: e, db: db}
 }
 
-// dbHasNoNastyContent: 这个会话相关的所有文本 / JSON 列里没有 NUL, 也没有非法 UTF-8; JSON 列里也没有 \u0000 与代理对的转义
-// (清洗过的 JSON 不留这两种转义: 见 store.CleanJSON).
+// dbHasNoNastyContent：这个会话相关的所有文本 / JSON 列里没有 NUL，也没有非法 UTF-8；JSON 列里也没有 \u0000 与代理对的转义
+// （清洗过的 JSON 不留这两种转义：见 store.CleanJSON）。
 func dbHasNoNastyContent(t *testing.T, e *nastyEnv, sessionID int64) {
 	t.Helper()
 	for _, c := range []struct {
@@ -280,10 +280,10 @@ func dbHasNoNastyContent(t *testing.T, e *nastyEnv, sessionID int64) {
 	}
 }
 
-// riskyEscape 认出 JSON 文本里 \u0000 与代理对 (\ud800-\udfff) 的转义.
+// riskyEscape 认出 JSON 文本里 \u0000 与代理对（\ud800-\udfff）的转义。
 var riskyEscape = regexp.MustCompile(`(?i)\\u(0000|d[89a-f][0-9a-f]{2})`)
 
-// healthy: 这一轮正常结束 (自然结束, 不是 api_error), 然后再发一条输入, 队列继续往下走, 又正常结束一轮.
+// healthy：这一轮正常结束（自然结束，不是 api_error），然后再发一条输入，队列继续往下走，又正常结束一轮。
 func healthy(t *testing.T, e *nastyEnv, s *session.Session, wantRuns int) {
 	t.Helper()
 	got := e.waitRoundsDone(t, s.ID, wantRuns)
@@ -300,12 +300,12 @@ func healthy(t *testing.T, e *nastyEnv, s *session.Session, wantRuns int) {
 	dbHasNoNastyContent(t, e, s.ID)
 }
 
-// okModelWith: 每次模型调用返回 f(step).
+// okModelWith：每次模型调用返回 f(step)。
 func okModelWith(f func(step int) loop.Reply) *scriptModel {
 	return &scriptModel{handler: func(_ string, _ loop.Request, step int) (loop.Reply, error) { return f(step), nil }}
 }
 
-// lastIsUserText: 这次请求的最后一条消息是用户的文本 text (一轮开头的第一次模型调用, 工具结果不算).
+// lastIsUserText：这次请求的最后一条消息是用户的文本 text（一轮开头的第一次模型调用，工具结果不算）。
 func lastIsUserText(req loop.Request, want string) bool {
 	last := req.Messages[len(req.Messages)-1]
 	for _, p := range last.Parts {
@@ -325,7 +325,7 @@ func mustCount(t *testing.T, db *sql.DB, q string, args ...any) int {
 	return n
 }
 
-// stopInputs 返回关于这个会话的 Stop / SubagentStop 事件 payload (按写入顺序; SubagentStop 按 agent_id 认).
+// stopInputs 返回关于这个会话的 Stop / SubagentStop 事件 payload（按写入顺序；SubagentStop 按 agent_id 认）。
 func (e *env) stopInputs(t *testing.T, sessionID int64) []hook.Input {
 	t.Helper()
 	evs, err := e.st.Events(context.Background(), 1000)
@@ -370,7 +370,7 @@ func (f *flakyResolve) Resolve(ctx context.Context, model string) (loop.Profile,
 	return f.scriptModel.Resolve(ctx, model)
 }
 
-// slotHolder 返回一个模型: 名为 blocker 的 Role 占着执行名额直到 gate 关闭, 其余 Role 立即回复 reply.
+// slotHolder 返回一个模型：名为 blocker 的 Role 占着执行名额直到 gate 关闭，其余 Role 立即回复 reply。
 func slotHolder(started chan struct{}, gate chan struct{}, reply string) *scriptModel {
 	var once sync.Once
 	return &scriptModel{handler: func(r string, _ loop.Request, _ int) (loop.Reply, error) {
@@ -382,7 +382,7 @@ func slotHolder(started chan struct{}, gate chan struct{}, reply string) *script
 	}}
 }
 
-// ctxModel 是遵守 ctx 的模型: 第 n 次调用由 fn 决定 (可以阻塞, 被取消时返回错误).
+// ctxModel 是遵守 ctx 的模型：第 n 次调用由 fn 决定（可以阻塞，被取消时返回错误）。
 type ctxModel struct {
 	fakeTarget
 	fn func(ctx context.Context) (loop.Reply, error)
@@ -395,7 +395,7 @@ func (m *ctxModel) Stream(ctx context.Context, req loop.Request, _ func(loop.Eve
 	return m.fn(ctx)
 }
 
-// flipCtx 的 Err 第一次返回 nil, 之后返回 DeadlineExceeded: 模拟"检查之后, 登记等待点期间到了截止时间".
+// flipCtx 的 Err 第一次返回 nil，之后返回 DeadlineExceeded：模拟"检查之后，登记等待点期间到了截止时间"。
 type flipCtx struct {
 	context.Context
 	calls atomic.Int32
@@ -417,9 +417,9 @@ func mustSession(t *testing.T, e *env, id int64) *session.Session {
 	return s
 }
 
-// 竞态用例的窗口只有几微秒: 用 h.seams 在窗口里确定地插入动作.
+// 竞态用例的窗口只有几微秒：用 h.seams 在窗口里确定地插入动作。
 
-// roleCtxModel 是遵守 ctx 的,按 Role 与步数写脚本的模型.
+// roleCtxModel 是遵守 ctx 的，按 Role 与步数写脚本的模型。
 type roleCtxModel struct {
 	fakeTarget
 	fn func(ctx context.Context, role string, req loop.Request, step int) (loop.Reply, error)
@@ -432,7 +432,7 @@ func (m *roleCtxModel) Stream(ctx context.Context, req loop.Request, _ func(loop
 	return m.fn(ctx, roleOf(req), req, stepOf(req))
 }
 
-// countingModel 记下模型被调用了几次.
+// countingModel 记下模型被调用了几次。
 func countingModel(calls *atomic.Int32, reply string) *scriptModel {
 	return &scriptModel{handler: func(string, loop.Request, int) (loop.Reply, error) {
 		calls.Add(1)
@@ -440,7 +440,7 @@ func countingModel(calls *atomic.Int32, reply string) *scriptModel {
 	}}
 }
 
-// stopTreeEnv: 父会话在后台派生了一个一直跑的子会话然后自己结束 (空闲), 子会话阻塞在模型调用上.
+// stopTreeEnv：父会话在后台派生了一个一直跑的子会话然后自己结束（空闲），子会话阻塞在模型调用上。
 func stopTreeEnv(t *testing.T, db *sql.DB) (e *env, parent, child int64, stops *stopCounter) {
 	t.Helper()
 	started := make(chan struct{})
@@ -472,7 +472,7 @@ type stopCounter struct {
 	counts map[int64]int
 }
 
-// handle 按事件关于的会话计数: SubagentStop 在父会话上触发, 关于的是子会话 (agent_id).
+// handle 按事件关于的会话计数：SubagentStop 在父会话上触发，关于的是子会话（agent_id）。
 func (c *stopCounter) handle(_ context.Context, in hook.Input) (hook.Output, error) {
 	c.mu.Lock()
 	if c.counts == nil {
@@ -526,7 +526,7 @@ func countPrefix(list []string, prefix string) int {
 
 // ---- 测试替身 ----
 
-// fakeTarget 是各个测试模型共用的解析: 不论模型 id, 都是上下文窗口 200K 的 fake.
+// fakeTarget 是各个测试模型共用的解析：不论模型 id，都是上下文窗口 200K 的 fake。
 type fakeTarget struct{}
 
 func (fakeTarget) Resolve(context.Context, string) (loop.Profile, error) {
@@ -549,16 +549,16 @@ func (m *scriptModel) Stream(ctx context.Context, req loop.Request, _ func(loop.
 	return m.handler(roleOf(req), req, stepOf(req))
 }
 
-// errNoTitle 是测试模型对起标题的单轮调用的回答: 会话一轮自然结束后后台都会起一次标题, 测试模型一律回这个错,
-// 标题不变也不记用量, 脚本与调用计数只看会话里的模型调用. 测标题的用例用 titleWriter.
+// errNoTitle 是测试模型对起标题的单轮调用的回答：会话一轮自然结束后后台都会起一次标题，测试模型一律回这个错，
+// 标题不变也不记用量，脚本与调用计数只看会话里的模型调用。测标题的用例用 titleWriter。
 var errNoTitle = errors.New("test models do not write titles")
 
-// titleRequest 认出起标题的单轮调用: 系统提示只有 titlePrompt.
+// titleRequest 认出起标题的单轮调用：系统提示只有 titlePrompt。
 func titleRequest(req loop.Request) bool {
 	return len(req.System) == 1 && req.System[0] == titlePrompt
 }
 
-// titleWriter 让 fn 回答起标题的单轮调用, 其余调用交给 ModelPort.
+// titleWriter 让 fn 回答起标题的单轮调用，其余调用交给 ModelPort。
 type titleWriter struct {
 	ModelPort
 	fn func(ctx context.Context, req loop.Request) (loop.Reply, error)
@@ -571,8 +571,8 @@ func (m *titleWriter) Stream(ctx context.Context, req loop.Request, ev func(loop
 	return m.ModelPort.Stream(ctx, req, ev)
 }
 
-// roleOf / stepOf 从请求的系统提示与历史里还原脚本需要的"当前 Role"与步数. 步数是请求历史里助手消息的条数 (跨轮累计),
-// 在会话的第一轮里就是这一轮第几次模型调用.
+// roleOf / stepOf 从请求的系统提示与历史里还原脚本需要的"当前 Role"与步数。步数是请求历史里助手消息的条数（跨轮累计），
+// 在会话的第一轮里就是这一轮第几次模型调用。
 func roleOf(req loop.Request) string {
 	for _, s := range req.System {
 		if i := strings.Index(s, "ROLE:"); i >= 0 {
@@ -602,10 +602,10 @@ func call(id, name, input string) loop.Reply {
 
 type testCatalog map[string]*role.Role
 
-// catalogMu 保护测试运行中改动的目录 (remove): Harness 的后台协程 (如生成标题) 同时在读它.
+// catalogMu 保护测试运行中改动的目录（remove）：Harness 的后台协程（如生成标题）同时在读它。
 var catalogMu sync.RWMutex
 
-// remove 在 Harness 运行中删掉一个 Role (模拟升级后 Role 没了).
+// remove 在 Harness 运行中删掉一个 Role（模拟升级后 Role 没了）。
 func (c testCatalog) remove(name string) {
 	catalogMu.Lock()
 	defer catalogMu.Unlock()
@@ -726,7 +726,7 @@ func (e *env) waitRoundsDone(t *testing.T, id int64, n int) *session.Session {
 	return nil
 }
 
-// reply 是会话这一轮的最后一条回复 (从历史里读).
+// reply 是会话这一轮的最后一条回复（从历史里读）。
 func (e *env) reply(s *session.Session) string { return roundReply(e.st, s) }
 
 func (e *env) historyText(t *testing.T, id int64) string {
@@ -753,7 +753,7 @@ func (e *env) historyText(t *testing.T, id int64) string {
 	return b.String()
 }
 
-// parentScript: 父会话派生一个子会话. mode "bg" 省略 run_in_background (默认后台); "wait" 显式等待.
+// parentScript：父会话派生一个子会话。mode "bg" 省略 run_in_background（默认后台）；"wait" 显式等待。
 func parentScript(mode string) func(string, loop.Request, int) (loop.Reply, error) {
 	return func(r string, req loop.Request, step int) (loop.Reply, error) {
 		switch r {
@@ -780,7 +780,7 @@ func parentScript(mode string) func(string, loop.Request, int) (loop.Reply, erro
 	}
 }
 
-// ---- 阻塞型供应商: 用于驱动 cancel / stop / 重启场景 ----
+// ---- 阻塞型供应商：用于驱动 cancel / stop / 重启场景 ----
 
 type blockingProvider struct {
 	scriptModel
@@ -797,7 +797,7 @@ func (b *blockingProvider) Stream(ctx context.Context, req loop.Request, ev func
 	return loop.Reply{}, ctx.Err()
 }
 
-// roleBlocking 让指定 Role 的模型调用一直阻塞 (直到 ctx 取消), 其余 Role 走 inner.
+// roleBlocking 让指定 Role 的模型调用一直阻塞（直到 ctx 取消），其余 Role 走 inner。
 type roleBlocking struct {
 	fakeTarget
 	blockRole string
@@ -827,8 +827,8 @@ func derefAll(ss []*session.Session) []session.Session {
 	return out
 }
 
-// waitCh 等一个信号, 15 秒没来就让测试失败: 测试里等"模型调用开始了"之类的信号, 不能无限等下去 ——
-// 库连不上, 会话没开跑时, 无限等会把整个包拖到超时 (挂十几分钟之后才报一个看不出原因的超时).
+// waitCh 等一个信号，15 秒没来就让测试失败：测试里等"模型调用开始了"之类的信号，不能无限等下去 ——
+// 库连不上，会话没开跑时，无限等会把整个包拖到超时（挂十几分钟之后才报一个看不出原因的超时）。
 func waitCh[T any](t testing.TB, ch <-chan T) T {
 	t.Helper()
 	select {
@@ -841,12 +841,12 @@ func waitCh[T any](t testing.TB, ch <-chan T) T {
 	}
 }
 
-// mentionParts 是 @ 引用领域给会话 0 的一条输入附上的内容 (见 mentionContext), 用 Harness 接上的能力.
+// mentionParts 是 @ 引用领域给会话 0 的一条输入附上的内容（见 mentionContext），用 Harness 接上的能力。
 func (h *Harness) mentionParts(workspaceID int64, text string) []loop.Part {
 	return mentionContext{plugins: h.plugins, workspaces: h.workspaces}.parts(workspaceID, text)
 }
 
-// loadedSkillsText 是压缩后放回的 Skill (见 skillContext.reattach) 的文字; 没有时为空.
+// loadedSkillsText 是压缩后放回的 Skill（见 skillContext.reattach）的文字；没有时为空。
 func (h *Harness) loadedSkillsText(sessionID int64, contextWindow int) string {
 	parts := skillContext{catalog: h.catalog, st: h.st}.reattach(context.Background(), &Occasion{Moment: ContextReset, Session: &session.Session{ID: sessionID}, ContextWindow: contextWindow}).Parts
 	if len(parts) == 0 {
@@ -855,10 +855,10 @@ func (h *Harness) loadedSkillsText(sessionID int64, contextWindow int) string {
 	return parts[0].Text
 }
 
-// rewire 在测试换了 Harness 的能力 (记忆, 报告 ...) 之后重新登记各领域的上下文.
+// rewire 在测试换了 Harness 的能力（记忆、报告 ...）之后重新登记各领域的上下文。
 func (h *Harness) rewire() { h.life = newLifecycle(h.contextDomains()...) }
 
-// partWith 是会话历史里第一段含 sub 的文字; 没有时为空.
+// partWith 是会话历史里第一段含 sub 的文字；没有时为空。
 func (e *env) partWith(t *testing.T, id int64, sub string) string {
 	t.Helper()
 	msgs, err := e.h.History(context.Background(), id, -1, 500)
@@ -877,8 +877,8 @@ func (e *env) partWith(t *testing.T, id int64, sub string) string {
 	return ""
 }
 
-// childResults 是子会话交给父会话的结果有几份: 还没送达的 (记在子会话行上) 加上已经写进父会话历史的完成通知.
-// 一条语句读同一个快照: 父会话正好在取的话, 两次查询之间同一份会被数两遍. 片段的文本按解码后的值比 (JSON 文本里 < > 可能是转义).
+// childResults 是子会话交给父会话的结果有几份：还没送达的（记在子会话行上）加上已经写进父会话历史的完成通知。
+// 一条语句读同一个快照：父会话正好在取的话，两次查询之间同一份会被数两遍。片段的文本按解码后的值比（JSON 文本里 < > 可能是转义）。
 func childResults(t *testing.T, db *sql.DB, parent, child int64) int {
 	t.Helper()
 	return mustCount(t, db, `SELECT (SELECT count(*) FROM agent_sessions WHERE id=$1 AND parent_session_id=$2 AND notification IS NOT NULL)
@@ -887,7 +887,7 @@ func childResults(t *testing.T, db *sql.DB, parent, child int64) int {
 		child, parent, fmt.Sprintf("<task-id>%d</task-id>", child))
 }
 
-// childResultText 是子会话交给父会话的最近一份结果: 还没送达的, 或已经写进父会话历史的最后一份.
+// childResultText 是子会话交给父会话的最近一份结果：还没送达的，或已经写进父会话历史的最后一份。
 func childResultText(t *testing.T, db *sql.DB, parent, child int64) string {
 	t.Helper()
 	var text string
@@ -901,7 +901,7 @@ func childResultText(t *testing.T, db *sql.DB, parent, child int64) string {
 	return text
 }
 
-// inTx 在一个事务里做 fn: 测试直接摆现场时用只在事务里有的写法.
+// inTx 在一个事务里做 fn：测试直接摆现场时用只在事务里有的写法。
 func inTx[T any](st *store.Store, fn func(tx *store.Tx) (T, error)) (T, error) {
 	var out T
 	err := st.InTx(context.Background(), func(tx *store.Tx) error {
@@ -912,7 +912,7 @@ func inTx[T any](st *store.Store, fn func(tx *store.Tx) (T, error)) (T, error) {
 	return out, err
 }
 
-// roundsDone 是会话已经结束了几轮: 进行中的那一轮 (在执行或挂起) 不算.
+// roundsDone 是会话已经结束了几轮：进行中的那一轮（在执行或挂起）不算。
 func roundsDone(s *session.Session) int {
 	if s.InRound() {
 		return s.Round - 1
@@ -920,8 +920,8 @@ func roundsDone(s *session.Session) int {
 	return s.Round
 }
 
-// putInRound 把会话摆成第 round 轮正在进行 (phase 是在执行或挂起): 记下这一轮, seq >= from 的消息记在这一轮, 会话行进入这一轮;
-// set 是会话行上另要改的列 (参数从 $4 起; []byte 的参数是 JSON, 按文本存).
+// putInRound 把会话摆成第 round 轮正在进行（phase 是在执行或挂起）：记下这一轮，seq >= from 的消息记在这一轮，会话行进入这一轮；
+// set 是会话行上另要改的列（参数从 $4 起；[]byte 的参数是 JSON，按文本存）。
 func putInRound(t *testing.T, db *sql.DB, id int64, round, from int, phase session.Phase, set string, args ...any) {
 	t.Helper()
 	for i, a := range args {
@@ -944,7 +944,7 @@ func putInRound(t *testing.T, db *sql.DB, id int64, round, from int, phase sessi
 	}
 }
 
-// pastRound 记下会话已经结束的第 round 轮 (结束原因 reason), seq 在 [from, to] 里的消息记在这一轮, 会话行的轮号至少到它.
+// pastRound 记下会话已经结束的第 round 轮（结束原因 reason），seq 在 [from，to] 里的消息记在这一轮，会话行的轮号至少到它。
 func pastRound(t *testing.T, db *sql.DB, id int64, round, from, to int, reason string) {
 	t.Helper()
 	if _, err := db.Exec(`INSERT INTO agent_rounds (session_id, round, kind, ended_at, end_reason) VALUES ($1, $2, 'run', now(), $3)`, id, round, reason); err != nil {
@@ -958,20 +958,20 @@ func pastRound(t *testing.T, db *sql.DB, id int64, round, from, to int, reason s
 	}
 }
 
-// blockOut 是阻止决定的 hook 输出.
+// blockOut 是阻止决定的 hook 输出。
 func blockOut(reason string) hook.Output { return hook.Output{Decision: "block", Reason: reason} }
 
-// denyOut 是 PreToolUse 拒绝的输出.
+// denyOut 是 PreToolUse 拒绝的输出。
 func denyOut(reason string) hook.Output {
 	return hook.Output{Specific: &hook.Specific{HookEventName: hook.PreToolUse, PermissionDecision: hook.Deny, PermissionDecisionReason: reason}}
 }
 
-// contextOut 是只追加上下文的输出.
+// contextOut 是只追加上下文的输出。
 func contextOut(e hook.Event, text string) hook.Output {
 	return hook.Output{Specific: &hook.Specific{HookEventName: e, AdditionalContext: text}}
 }
 
-// newSubscribed 是 New (配置里没写的项用 DefaultConfig 的), 再订阅全部生命周期事件 (测试按事件表核对 Harness 写下的事实; 生产里由编排方按规则订阅).
+// newSubscribed 是 New（配置里没写的项用 DefaultConfig 的），再订阅全部生命周期事件（测试按事件表核对 Harness 写下的事实；生产里由编排方按规则订阅）。
 func newSubscribed(d Deps) (*Harness, error) {
 	d.Config = withDefaults(d.Config)
 	h := New(d)
@@ -982,7 +982,7 @@ func newSubscribed(d Deps) (*Harness, error) {
 	return h, h.SubscribeLifecycle(subs)
 }
 
-// taskIDIn 是请求里最后一个工具结果给出的 task id (后台命令的 "ID: b17", 子会话的 "task ID: 42").
+// taskIDIn 是请求里最后一个工具结果给出的 task id（后台命令的 "ID: b17"，子会话的 "task ID: 42"）。
 func taskIDIn(req loop.Request) string {
 	id := ""
 	for _, msg := range req.Messages {
@@ -997,7 +997,7 @@ func taskIDIn(req loop.Request) string {
 
 var taskIDPattern = regexp.MustCompile(`ID: (b?\d+)`)
 
-// withDefaults 给测试写的配置里没写的项 (零值) 填上 DefaultConfig 的.
+// withDefaults 给测试写的配置里没写的项（零值）填上 DefaultConfig 的。
 func withDefaults(c Config) Config {
 	cv, dv := reflect.ValueOf(&c).Elem(), reflect.ValueOf(DefaultConfig())
 	for i := range cv.NumField() {

@@ -59,7 +59,7 @@ import { TitlebarNewTab, TitlebarTabs } from "@/window/titlebar-status";
 import { NewWindowTabButton, WindowTab } from "@/window/window-tab";
 import { WindowTitlebar } from "@/window/window-titlebar";
 
-/** 格式化为 Playwright 组合键写法 (如 Control+A). */
+/** 格式化为 Playwright 组合键写法（如 Control+A）。 */
 function keyCombo(e: React.KeyboardEvent): string {
     const mods = [e.ctrlKey && "Control", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Meta"].filter(
         Boolean,
@@ -83,10 +83,10 @@ const PRESS_KEYS = new Set([
     "PageDown",
 ]);
 
-/** 接管租约 60 秒过期, 每 20 秒续租一次. */
+/** 接管租约 60 秒过期，每 20 秒续租一次。 */
 const LEASE_RENEW_MS = 20_000;
 
-/** 维护浏览器会话接管租约: enabled 期间获取并续租, 结束或卸载时交还; 被他人占用时不抢占. */
+/** 维护浏览器会话接管租约：enabled 期间获取并续租，结束或卸载时交还；被他人占用时不抢占。 */
 function useTakeoverLease(sessionID: number, enabled: boolean, onRefused: () => void) {
     const [held, setHeld] = React.useState(false);
     const [refused, setRefused] = React.useState(false);
@@ -141,7 +141,7 @@ function useScreenStream(sessionID: number, enabled: boolean) {
     return { frame, ended: enabled ? ended : null, retry };
 }
 
-/** 编排会话接管: 持租约并订阅画面流, 拒租或断流时回退单帧快照且暂停交互. */
+/** 编排会话接管：持租约并订阅画面流，拒租或断流时回退单帧快照且暂停交互。 */
 function useTakeover(sessionID: number, s: BrowserSession | null, active: boolean, live: boolean, reload: () => void) {
     const operable = s ? browserSessionOperable(s) : false;
     const lease = useTakeoverLease(sessionID, active && operable, reload);
@@ -203,7 +203,7 @@ function TakeoverNotice({ session: s, takeover }: { session: BrowserSession | nu
 
 type Takeover = ReturnType<typeof useTakeover>;
 
-/** 浏览器会话独立接管页 (/browser-sessions/<id>), 页面打开期间持有接管租约并独占控制权. */
+/** 浏览器会话独立接管页（/browser-sessions/<id>），页面打开期间持有接管租约并独占控制权。 */
 export function BrowserSessionDetailPage({
     sessionID,
     organizations,
@@ -379,7 +379,7 @@ function SessionInfo({
     );
 }
 
-/** 串行发送接管交互队列, 合并排队中的连续移动, 滚轮与文本输入; 单步失败时清空队列. */
+/** 串行发送接管交互队列，合并排队中的连续移动，滚轮与文本输入；单步失败时清空队列。 */
 function useSteps(sessionID: number, enabled: boolean) {
     const queue = React.useRef<BrowserTakeoverInput[]>([]);
     const running = React.useRef(false);
@@ -430,7 +430,7 @@ function useSteps(sessionID: number, enabled: boolean) {
     return { send, enabled, pending, frame, latency, tab };
 }
 
-/** 嵌入工作空间标签页的浏览器会话接管视图; 仅在标签激活期间持有租约与画面流. */
+/** 嵌入工作空间标签页的浏览器会话接管视图；仅在标签激活期间持有租约与画面流。 */
 export function EmbeddedBrowserSession({
     sessionID,
     active,
@@ -715,7 +715,7 @@ function BrowserViewer({
     );
 }
 
-/** 浏览器实时画布: 将视口坐标换算回页面坐标并捕获键鼠, 滚轮与隐藏 textarea 文本输入. */
+/** 浏览器实时画布：将视口坐标换算回页面坐标并捕获键鼠，滚轮与隐藏 textarea 文本输入。 */
 function BrowserStage({
     frame,
     send,

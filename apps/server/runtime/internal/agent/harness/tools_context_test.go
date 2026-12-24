@@ -12,8 +12,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 )
 
-// 领域 tools: 请求里的 tools 就是基线, 账本为空时只记账不说; 新增与移除写增量 (措辞同 Claude Code), 没变不说.
-// 可回放: 基线的清单照增量加上新增的, 去掉移除的, 等于现在的清单.
+// 领域 tools：请求里的 tools 就是基线，账本为空时只记账不说；新增与移除写增量（措辞同 Claude Code），没变不说。
+// 可回放：基线的清单照增量加上新增的，去掉移除的，等于现在的清单。
 func TestToolsDomainBaselineIsTheToolListThenDeltas(t *testing.T) {
 	d := toolsContext{}
 	was := []string{"Read", "Bash", "mcp__srv__echo"}
@@ -50,8 +50,8 @@ func TestToolsDomainBaselineIsTheToolListThenDeltas(t *testing.T) {
 	}
 }
 
-// 工具集合在会话之间变了 (Role 的工具改了, 插件的工具没了): 下一轮开跑时模型收到一次增量, 之后不再重说; 第一轮与压缩之后只记账,
-// 不复述请求里已有的清单. 账本记在历史里, 换一个 Harness (重启) 照样以它为准. 透视里看得到 tools 的每一笔与它现在记着的清单.
+// 工具集合在会话之间变了（Role 的工具改了、插件的工具没了）：下一轮开跑时模型收到一次增量，之后不再重说；第一轮与压缩之后只记账，
+// 不复述请求里已有的清单。账本记在历史里，换一个 Harness（重启）照样以它为准。透视里看得到 tools 的每一笔与它现在记着的清单。
 func TestToolSetChangesReachTheModelOnceAcrossRestarts(t *testing.T) {
 	ctx := context.Background()
 	var mu sync.Mutex
@@ -151,7 +151,7 @@ func TestToolSetChangesReachTheModelOnceAcrossRestarts(t *testing.T) {
 		t.Fatalf("the ledger's current tool set: %s", tools.State)
 	}
 
-	// 压缩之后账本清空, 重新只记账: 下一轮不说.
+	// 压缩之后账本清空，重新只记账：下一轮不说。
 	if err := e.h.Compact(ctx, s.ID, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestToolSetChangesReachTheModelOnceAcrossRestarts(t *testing.T) {
 	}
 }
 
-// ledgerTools 是会话账本上 tools 记着的清单.
+// ledgerTools 是会话账本上 tools 记着的清单。
 func ledgerTools(t *testing.T, e *env, id int64) []string {
 	t.Helper()
 	hist, err := e.st.MessagesForRun(context.Background(), id)
@@ -176,8 +176,8 @@ func ledgerTools(t *testing.T, e *env, id int64) []string {
 	return names
 }
 
-// 透视里的上下文: 每个来源一组, 按登记先后; 同一来源连着的片段是一份 (原文每段一项); 撤回之前的那份标为不再交给模型;
-// 账本上现在记着的是最后一份的状态.
+// 透视里的上下文：每个来源一组，按登记先后；同一来源连着的片段是一份（原文每段一项）；撤回之前的那份标为不再交给模型；
+// 账本上现在记着的是最后一份的状态。
 func TestSessionContextGroupsFragmentsBySource(t *testing.T) {
 	ctx := context.Background()
 	e, _ := newEnvFull(t, openDB(t), okModel("done"), Config{}, nil, mkRole("worker"))

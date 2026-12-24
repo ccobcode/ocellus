@@ -16,9 +16,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/role"
 )
 
-// 清单里声明了 team 的 Automator 带上团队端口: team.templates 与 team.skills (按模板查询);
-// 这个插件另回答 role.layers: Role 写完整名, 带着工作空间与可选模板, 只认依次的 function, expert 两层. 不属于插件的 Role 与没有登记分层的插件没有这几层.
-// 插件关掉后不再调用它.
+// 清单里声明了 team 的 Automator 带上团队端口：team.templates 与 team.skills（按模板查询）；
+// 这个插件另回答 role.layers: Role 写完整名，带着工作空间与可选模板，只认依次的 function，expert 两层。不属于插件的 Role 与没有登记分层的插件没有这几层。
+// 插件关掉后不再调用它。
 func TestTeamAndRoleLayersCallTheSidecar(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"kit","entry":"index.js","protocol":8}`), 0o600); err != nil {
@@ -90,7 +90,7 @@ for await (const line of rl) {
 	}
 }
 
-// layersPlugin 是登记了提示词分层的测试插件: 每个 Role 都只有一层职能, 原文写着 Role 名与工作空间.
+// layersPlugin 是登记了提示词分层的测试插件：每个 Role 都只有一层职能，原文写着 Role 名与工作空间。
 type layersPlugin struct{ name string }
 
 func (p layersPlugin) ID() string { return p.name }
@@ -101,7 +101,7 @@ func (p layersPlugin) Register(r *Registrar) error {
 	return nil
 }
 
-// 提示词分层按 Role 名的插件前缀找登记它的插件; 目录里没有的插件没有层.
+// 提示词分层按 Role 名的插件前缀找登记它的插件；目录里没有的插件没有层。
 func TestRoleLayersFollowThePlugin(t *testing.T) {
 	ctx := context.Background()
 	cat, _, err := AssembleWith(Options{}, registry(t), layersPlugin{name: "b"})
@@ -116,9 +116,9 @@ func TestRoleLayersFollowThePlugin(t *testing.T) {
 	}
 }
 
-// 编辑模板的 team.template.* 带着短 id, 回答原样返回; 插件的错误带着它给的状态码 (contrib.CallError, 没给时为 0). 回答报告清单变了
-// (manifest_changed: true) 时, 在这次调用返回之后经 Options.Refresh 重读清单 (只这时), 新清单里的 Role 与 Automator 名单换上;
-// 重新装配失败时换回原来的清单, 回答里另加 refresh_error. team.templates 里插件给的来源, 使用者, 工具增减与提示词原样转交.
+// 编辑模板的 team.template.* 带着短 id，回答原样返回；插件的错误带着它给的状态码（contrib.CallError，没给时为 0）。回答报告清单变了
+// （manifest_changed: true）时，在这次调用返回之后经 Options.Refresh 重读清单（只这时），新清单里的 Role 与 Automator 名单换上；
+// 重新装配失败时换回原来的清单，回答里另加 refresh_error。team.templates 里插件给的来源，使用者，工具增减与提示词原样转交。
 func TestTeamTemplateEditsCallTheSidecarAndRefreshItsManifest(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "plugin.json"), []byte(`{"id":"kit","entry":"index.js","protocol":8}`), 0o600); err != nil {
@@ -156,7 +156,7 @@ for await (const line of rl) {
 		t.Fatal(err)
 	}
 	defer p.Close()
-	// refreshed 记下重读清单的插件; breakApply 为 true 时这次的重新装配失败.
+	// refreshed 记下重读清单的插件；breakApply 为 true 时这次的重新装配失败。
 	var refreshed []string
 	breakApply := false
 	var catalog *Catalog

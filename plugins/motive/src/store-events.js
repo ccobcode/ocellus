@@ -1,4 +1,4 @@
-// 事件列表 (Store 混入): 只追加按序号排列; emit 写入当刻事实并经 event_keys 去重, 渲染只读 payload.
+// 事件列表（Store 混入）：只追加按序号排列；emit 写入当刻事实并经 event_keys 去重，渲染只读 payload。
 import { randomUUID } from "node:crypto";
 import { AUTOMATOR_ACTOR, USER_ACTOR, camel, claimKey, now, specOf } from "./model.js";
 import { oneLine, truncate } from "./tools/scope.js";
@@ -8,11 +8,11 @@ import { slotOf } from "./templates.js";
 const str = (value) => String(value ?? "");
 const unique = (values) => [...new Set(values)];
 const triggerRecord = (row) => camel(row);
-/** 目标收尾期间照记但跳过唤醒 planner 的结局事件 (见 lateOutcome). */
+/** 目标收尾期间照记但跳过唤醒 planner 的结局事件（见 lateOutcome）。 */
 const OUTCOMES = new Set(["task.completed", "task.abandoned", "dispatch.failed"]);
-/** 控制台用户触发的事件 (写入者记 USER_ACTOR). */
+/** 控制台用户触发的事件（写入者记 USER_ACTOR）。 */
 const USER_EVENTS = new Set(["goal.created", "goal.decided", "resource.changed", "task.submitted"]);
-/** 仅投递给当前团队 planner 的私有事件; 其余黑板事实对工作空间全部团队共享. */
+/** 仅投递给当前团队 planner 的私有事件；其余黑板事实对工作空间全部团队共享。 */
 const TEAM_SCOPED_EVENTS = new Set([
     "task.submitted",
     "task.completed",
@@ -22,9 +22,9 @@ const TEAM_SCOPED_EVENTS = new Set([
     "goal.created",
     "goal.decided",
 ]);
-/** 单批推送给 planner 的事件数上限. */
+/** 单批推送给 planner 的事件数上限。 */
 export const EVENT_PUSH_MAX = 50;
-// 事件 payload 各字段的截断上限 (字节与条目数).
+// 事件 payload 各字段的截断上限（字节与条目数）。
 const LINE_BYTES = 480;
 const EVENT_PRODUCTS = 20;
 const PRODUCT_BYTES = 180;
@@ -41,7 +41,7 @@ const compact = (facts) =>
     );
 const positive = (value) => (Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null);
 const objects = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
-/** 截取前 EVENT_PRODUCTS 项并统计剩余条数 (叠加 Ocellus 已略去的 omitted 计数). */
+/** 截取前 EVENT_PRODUCTS 项并统计剩余条数（叠加 Ocellus 已略去的 omitted 计数）。 */
 const capped = (items, fn, omitted = 0) => {
     const more = Math.max(items.length - EVENT_PRODUCTS, 0) + (Number.isInteger(omitted) && omitted > 0 ? omitted : 0);
     return [items.slice(0, EVENT_PRODUCTS).map(fn), more || null];
@@ -66,7 +66,7 @@ const progressText = (value) =>
 const PROBE_OUTCOMES = new Set(["valid", "invalid", "failed"]);
 
 export const eventMethods = {
-    /** 写入事件并合并当刻事实快照 (调用方 payload 优先); key 非空时经 event_keys 去重. */
+    /** 写入事件并合并当刻事实快照（调用方 payload 优先）；key 非空时经 event_keys 去重。 */
     async emit(kind, nodeID = null, key = `${kind}:${nodeID}`, payload = null, actor = null) {
         if (key !== null && (await this._get("SELECT 1 FROM event_keys WHERE workspace_id=$ws AND key=?", str(key))))
             return false;
@@ -79,7 +79,7 @@ export const eventMethods = {
             actor: actor ?? (await this._eventActor(kind, nodeID)),
         });
     },
-    /** 提取 Ocellus 回报 (survey.batch / probe.finished) 写入事件 payload; 列表截断至 EVENT_PRODUCTS 并累加 omitted. */
+    /** 提取 Ocellus 回报（survey.batch / probe.finished）写入事件 payload；列表截断至 EVENT_PRODUCTS 并累加 omitted。 */
     async ocellusReportFacts(kind, report, label) {
         const raw = report && typeof report === "object" && !Array.isArray(report) ? report : {};
         const omitted = raw.omitted && typeof raw.omitted === "object" ? raw.omitted : {};
@@ -138,7 +138,7 @@ export const eventMethods = {
             networks_more: networksMore,
         });
     },
-    /** 采集事件写入当刻的事实快照. */
+    /** 采集事件写入当刻的事实快照。 */
     async _eventFacts(kind, nodeID, payload) {
         const createdBy = async (id) => {
             const node = await this._get(
@@ -202,7 +202,7 @@ export const eventMethods = {
                 return {};
         }
     },
-    /** 采集派发结局当刻快照 (审查类含审查结论, 执行类含耗时, 用量, 回执, 产物与已测假设). */
+    /** 采集派发结局当刻快照（审查类含审查结论，执行类含耗时，用量，回执，产物与已测假设）。 */
     async _outcomeFacts(dispatch, extra = {}) {
         if (!dispatch) return {};
         const task = await this.taskByID(dispatch.taskID);
@@ -291,7 +291,7 @@ export const eventMethods = {
             notes_more: notes.length > EVENT_NOTES ? notes.length - EVENT_NOTES : null,
         });
     },
-    /** 推导事件默认写入者: 用户操作记用户, task.completed 记执行会话, *.created 记节点建立者, 其余记 Automator. */
+    /** 推导事件默认写入者：用户操作记用户，task.completed 记执行会话，*.created 记节点建立者，其余记 Automator。 */
     async _eventActor(kind, nodeID) {
         if (USER_EVENTS.has(kind)) return USER_ACTOR;
         if (kind === "task.completed") {
@@ -307,7 +307,7 @@ export const eventMethods = {
                 : null;
         return node ? { kind: node.kind, id: node.id } : AUTOMATOR_ACTOR;
     },
-    /** 目标已进入收尾态后的 planner 任务结局: 照常入队, 跳过唤醒 planner. */
+    /** 目标已进入收尾态后的 planner 任务结局：照常入队，跳过唤醒 planner。 */
     async lateOutcome(trigger) {
         if (!OUTCOMES.has(trigger.triggerKind) || trigger.payload?.task_by === "automator") return false;
         const goalID = trigger.payload?.goal_id || specOf((await this.taskByID(trigger.payload?.task_id))?.spec).goalID;
@@ -323,11 +323,11 @@ export const eventMethods = {
               ).n
             : (await this._get("SELECT COALESCE(MAX(seq),0) n FROM reasoning_queue WHERE workspace_id=$ws")).n;
     },
-    /** 读者游标 (最近已送达或已读序号); 由 completeReasoning 与 readEvents 单调推进. */
+    /** 读者游标（最近已送达或已读序号）；由 completeReasoning 与 readEvents 单调推进。 */
     async eventCursor(reader = this.plannerReader()) {
         return (await this._get("SELECT seq FROM event_cursors WHERE workspace_id=$ws AND reader=?", reader))?.seq ?? 0;
     },
-    /** planner 经 motive__event_list 连续读到 (after, lastSeq] 时推进游标. */
+    /** planner 经 motive__event_list 连续读到 (after，lastSeq] 时推进游标。 */
     async readEvents(after, lastSeq) {
         if (lastSeq > after && after <= (await this.eventCursor())) await this._moveCursor(lastSeq);
     },
@@ -380,8 +380,8 @@ export const eventMethods = {
         );
     },
     /**
-     * 开启推理批次: kind=send 推送至多 EVENT_PUSH_MAX 条事件, 送达后游标推至 to_seq; kind=start 仅传递起点, 由 planner 自行补读推进游标.
-     * sentRounds 记录送出时 planner 已完成轮数, 后续再完成一轮即视作送达; 已有开启批次或无新事件时返回 null.
+     * 开启推理批次：kind=send 推送至多 EVENT_PUSH_MAX 条事件，送达后游标推至 to_seq；kind=start 仅传递起点，由 planner 自行补读推进游标。
+     * sentRounds 记录送出时 planner 已完成轮数，后续再完成一轮即视作送达；已有开启批次或无新事件时返回 null。
      */
     async deliverReasoning({ plannerLabel, kind, sentRounds = 0, viaSend = kind === "send" }) {
         return await this._transaction(async () => {
@@ -417,7 +417,7 @@ export const eventMethods = {
             created_at: now(),
         });
     },
-    /** 向运行中的 send 批次追加至多 EVENT_PUSH_MAX 条新事件并延伸 to_seq (sendKey 为 batch:<batchID>:<首个 queueID>). */
+    /** 向运行中的 send 批次追加至多 EVENT_PUSH_MAX 条新事件并延伸 to_seq（sendKey 为 batch:<batchID>:<首个 queueID>）。 */
     async appendReasoning(batchID) {
         return await this._transaction(async () => {
             const batch = await this._get(
@@ -435,7 +435,7 @@ export const eventMethods = {
             return added.map((item) => ({ ...item, sendKey: key }));
         });
     },
-    /** 返回批次经 send 动作投递的记录列表; 批次未完成时 Automator 按原 key 幂等重发 (宿主按 key 去重). */
+    /** 返回批次经 send 动作投递的记录列表；批次未完成时 Automator 按原 key 幂等重发（宿主按 key 去重）。 */
     async batchSends(batchID) {
         return (
             await this._all(
@@ -444,7 +444,7 @@ export const eventMethods = {
             )
         ).map((row) => ({ key: row.send_key, fromSeq: row.from_seq, toSeq: row.to_seq }));
     },
-    /** 作废开启中的批次并保持游标不变, 留待新 planner 重新消费; 批次内已写的关系保留, 批次血缘由外键 ON DELETE SET NULL 解除. */
+    /** 作废开启中的批次并保持游标不变，留待新 planner 重新消费；批次内已写的关系保留，批次血缘由外键 ON DELETE SET NULL 解除。 */
     async cancelReasoning(batchID) {
         await this._transaction(async () => {
             const open = await this._get(
@@ -456,7 +456,7 @@ export const eventMethods = {
             await this.drop("reasoning_batches", { batch_id: batchID });
         });
     },
-    /** 标记批次完成; send 批次同步推进游标至 to_seq, start 批次保留 planner 自主读到的游标位置. */
+    /** 标记批次完成；send 批次同步推进游标至 to_seq，start 批次保留 planner 自主读到的游标位置。 */
     async completeReasoning(batchID) {
         await this._transaction(async () => {
             const batch = await this._get(
@@ -469,14 +469,14 @@ export const eventMethods = {
         });
     },
     /**
-     * 清理 planner 已消费事件正文 (events_clear): 先写入 events.cleared 再删除 seq<=through 的正文以保持序号单调递增,
-     * event_keys 保留用于长期去重. 本团队私有事件按本团队游标清理; 共享事件须仍需要 planner 的团队 (plannerWanted)
-     * 均已读过 (这些团队的游标与开启批次起点的最小值), 已闲置团队的旧游标不钉住共享事件, 其他团队的私有事件不动.
+     * 清理 planner 已消费事件正文（events_clear）：先写入 events.cleared 再删除 seq<=through 的正文以保持序号单调递增，
+     * event_keys 保留用于长期去重。本团队私有事件按本团队游标清理；共享事件须仍需要 planner 的团队（plannerWanted）
+     * 均已读过（这些团队的游标与开启批次起点的最小值），已闲置团队的旧游标不钉住共享事件，其他团队的私有事件不动。
      */
     async clearEvents({ createdBy }) {
         return await this._transaction(async () => {
             const open = await this.openReasoning();
-            // 开启批次覆盖 (fromSeq, toSeq], 故 fromSeq 本身已消费.
+            // 开启批次覆盖 (fromSeq，toSeq]，故 fromSeq 本身已消费。
             const through = Math.min(await this.eventCursor(), open ? Number(open.fromSeq ?? 0) : Infinity);
             if (!(through > 0)) return { cleared: 0, through: 0 };
             const batch = (

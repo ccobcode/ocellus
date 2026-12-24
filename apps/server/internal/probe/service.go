@@ -23,7 +23,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// Attribution 为探针回填写入其他领域时的署名: Actor 为 BackfillActor, Executor 为执行节点 ID.
+// Attribution 为探针回填写入其他领域时的署名：Actor 为 BackfillActor，Executor 为执行节点 ID。
 type Attribution struct {
 	Actor    journal.Actor
 	Executor string
@@ -31,7 +31,7 @@ type Attribution struct {
 
 const backfillPrefix = "probe:"
 
-// BackfillActor 构造探针回填署名 system:probe:<id>.
+// BackfillActor 构造探针回填署名 system:probe:<id>。
 func BackfillActor(id int64) journal.Actor {
 	return journal.System(backfillPrefix + strconv.FormatInt(id, 10))
 }
@@ -44,7 +44,7 @@ func BackfillProbeID(a journal.Actor) (int64, bool) {
 	return id, err == nil && id > 0
 }
 
-// Originator 将探针回填署名还原为原探针发起人, 供归属归因与连锁自动探针沿用; 其余署名原样返回.
+// Originator 将探针回填署名还原为原探针发起人，供归属归因与连锁自动探针沿用；其余署名原样返回。
 func (s *Service) Originator(ctx context.Context, a journal.Actor) (journal.Actor, error) {
 	id, ok := BackfillProbeID(a)
 	if !ok {
@@ -75,7 +75,7 @@ type AdmitInput struct {
 	Remark       string
 }
 
-// Admission 返回入组织闸门结论; Skipped 非空表示被排除或平面不可用而略过 (非错误).
+// Admission 返回入组织闸门结论；Skipped 非空表示被排除或平面不可用而略过（非错误）。
 type Admission struct {
 	Host     *HostNode
 	Skipped  string
@@ -94,12 +94,12 @@ type Observed struct {
 type Assets interface {
 	Admit(ctx context.Context, by Attribution, organizationID int64, in AdmitInput) (Admission, error)
 	EnsureLocalPlane(ctx context.Context, by Attribution, organizationID, hostID int64) (NetworkNode, error)
-	// EnsurePrivatePlane 创建或复用归属该组织的私网; 归属冲突时返回略过原因.
+	// EnsurePrivatePlane 创建或复用归属该组织的私网；归属冲突时返回略过原因。
 	EnsurePrivatePlane(ctx context.Context, by Attribution, organizationID int64, key, name, cidr string) (NetworkNode, string, error)
 	UpsertHostNetwork(ctx context.Context, by Attribution, organizationID, hostID, networkID int64, localIP string) error
-	// RecordObservation 合并写入端点观测并准入主机; 闸门拒绝时返回略过原因.
+	// RecordObservation 合并写入端点观测并准入主机；闸门拒绝时返回略过原因。
 	RecordObservation(ctx context.Context, by Attribution, organizationID, networkID, sourceHostID int64, ep nodeapi.DiscoveredEndpoint) (Observed, string, error)
-	// MergeNetworks 将同组织的私网 source 归并至 target; 归属不符时返回略过原因.
+	// MergeNetworks 将同组织的私网 source 归并至 target；归属不符时返回略过原因。
 	MergeNetworks(ctx context.Context, by Attribution, organizationID, sourceNetworkID, targetNetworkID int64) (string, error)
 }
 
@@ -107,7 +107,7 @@ type Surveys interface {
 	Register(ctx context.Context, by Attribution, organizationID, networkID int64, h nodeapi.DiscoveredHost, sourceHostID int64) (Admission, error)
 }
 
-// ProbeOutcome 携带资源探测结论; ExpectFingerprint 非空且与现值不一致时放弃应用.
+// ProbeOutcome 携带资源探测结论；ExpectFingerprint 非空且与现值不一致时放弃应用。
 type ProbeOutcome struct {
 	Valid             bool
 	Summary           string
@@ -124,14 +124,14 @@ type ExtractedInput struct {
 }
 
 type Resources interface {
-	// LockLiveTx 以 FOR SHARE 锁住存活资源; 已删除时返回 404.
+	// LockLiveTx 以 FOR SHARE 锁住存活资源；已删除时返回 404。
 	LockLiveTx(ctx context.Context, tx *journal.Tx, id int64) (ResourceMeta, error)
 	Fingerprint(ctx context.Context, id int64) (string, error)
-	// RecordProbeOutcome 在指纹匹配 ExpectFingerprint 时应用结论; 指纹不符时 applied 为 false.
+	// RecordProbeOutcome 在指纹匹配 ExpectFingerprint 时应用结论；指纹不符时 applied 为 false。
 	RecordProbeOutcome(ctx context.Context, by Attribution, resourceID int64, o ProbeOutcome) (applied bool, err error)
-	// Upsert 按统一去重键写入次生资源并尊重墓碑; 已存在或命中墓碑时 created 为 false.
+	// Upsert 按统一去重键写入次生资源并尊重墓碑；已存在或命中墓碑时 created 为 false。
 	Upsert(ctx context.Context, by Attribution, organizationID int64, in ExtractedInput) (id int64, created bool, err error)
-	// AnchoredTx 在调用方事务内返回组织中锚定在 hostIDs 上的资源编号 (含已删除行).
+	// AnchoredTx 在调用方事务内返回组织中锚定在 hostIDs 上的资源编号（含已删除行）。
 	AnchoredTx(ctx context.Context, tx *journal.Tx, organizationID int64, hostIDs []int64) ([]int64, error)
 }
 
@@ -164,7 +164,7 @@ type Service struct {
 	orgs      Organizations
 
 	queued  signal
-	sweptAt atomic.Int64 // 上次领取前 Sweep 的 UnixNano, 全节点共用节拍
+	sweptAt atomic.Int64 // 上次领取前 Sweep 的 UnixNano，全节点共用节拍
 }
 
 func NewService(db *sql.DB, topo Topology, w *journal.Writer, p Ports) *Service {
@@ -181,7 +181,7 @@ func (p Probe) originator() journal.Actor {
 	return journal.Actor{Kind: journal.ActorKind(p.CreatedByKind), ID: p.CreatedByID, TeamID: p.CreatedByTeamID, Label: p.CreatedByLabel}
 }
 
-// probeEntry 构造探针流水条目; probe.finished 附加 resource_id 供下游定位待测资源.
+// probeEntry 构造探针流水条目；probe.finished 附加 resource_id 供下游定位待测资源。
 func probeEntry(p Probe, op journal.Op, actor journal.Actor, detail map[string]any) journal.Entry {
 	if op == journal.OpFinished {
 		detail["resource_id"] = p.ResourceID
@@ -193,7 +193,7 @@ func (s *Service) plan(ctx context.Context, resource ResourceMeta, requested int
 	return s.routes.PlanResource(ctx, resource.ID, requested)
 }
 
-// gate 校验资源地址与锚定主机是否命中组织排除规则 (规则读取失败时按拒绝处理).
+// gate 校验资源地址与锚定主机是否命中组织排除规则（规则读取失败时按拒绝处理）。
 func (s *Service) gate(ctx context.Context, resource ResourceMeta) error {
 	targets := []string{}
 	if resource.Address != "" {
@@ -221,7 +221,7 @@ func (s *Service) gate(ctx context.Context, resource ResourceMeta) error {
 	return nil
 }
 
-// notMember 校验资源锚定的主机仍为该组织成员, 否则返回拒绝原因.
+// notMember 校验资源锚定的主机仍为该组织成员，否则返回拒绝原因。
 func (s *Service) notMember(ctx context.Context, resource ResourceMeta) (string, error) {
 	if resource.HostID == nil || *resource.HostID <= 0 {
 		return "", nil
@@ -243,7 +243,7 @@ func uniqueNonEmpty(vals ...string) []string {
 	return out
 }
 
-// Trigger 经排除规则, 组织成员校验与选路后, 在事务内以 FOR SHARE 锁住存活资源并入队探针 (同资源单飞约束 409).
+// Trigger 经排除规则，组织成员校验与选路后，在事务内以 FOR SHARE 锁住存活资源并入队探针（同资源单飞约束 409）。
 func (s *Service) Trigger(ctx context.Context, actor journal.Actor, in TriggerInput) (Probe, RoutePlan, error) {
 	if in.ResourceID <= 0 {
 		return Probe{}, RoutePlan{}, invalidf("resource_id is required")
@@ -299,7 +299,7 @@ func (s *Service) Trigger(ctx context.Context, actor journal.Actor, in TriggerIn
 	return p, plan, nil
 }
 
-// Replan 重算排队探针的路线 (沿用 RequestedBridgeID): 路线变化时更新并记 probe.rerouted, 不可达时置为失败并释放单飞.
+// Replan 重算排队探针的路线（沿用 RequestedBridgeID）：路线变化时更新并记 probe.rerouted，不可达时置为失败并释放单飞。
 func (s *Service) Replan(ctx context.Context, actor journal.Actor, probeID int64, cause string) error {
 	p, err := s.store.Get(ctx, probeID)
 	if err != nil || p.Status != StatusQueued {
@@ -361,7 +361,7 @@ func (s *Service) failQueued(ctx context.Context, actor journal.Actor, id int64,
 	})
 }
 
-// Cancel 终止排队或执行中的探针 (已结束返回 409), 释放单飞并使持有租约的节点后续回报返回 LeaseLostError.
+// Cancel 终止排队或执行中的探针（已结束返回 409），释放单飞并使持有租约的节点后续回报返回 LeaseLostError。
 func (s *Service) Cancel(ctx context.Context, actor journal.Actor, probeID int64) (Probe, error) {
 	var p Probe
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -386,7 +386,7 @@ func (s *Service) Cancel(ctx context.Context, actor journal.Actor, probeID int64
 	return p, err
 }
 
-// FailForResource 终止指定资源全部在途探针 (幂等), 阻断已删除资源的后续回填.
+// FailForResource 终止指定资源全部在途探针（幂等），阻断已删除资源的后续回填。
 func (s *Service) FailForResource(ctx context.Context, actor journal.Actor, resourceID int64) error {
 	return s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		_, err := failForResourceTx(ctx, tx, actor, resourceID, "the resource was deleted", "resource.deleted")
@@ -394,7 +394,7 @@ func (s *Service) FailForResource(ctx context.Context, actor journal.Actor, reso
 	})
 }
 
-// MergeResourceTx 在资源归并事务内终止 from 的在途探针 (维持单飞约束), 再将其全部历史探针改指 to.
+// MergeResourceTx 在资源归并事务内终止 from 的在途探针（维持单飞约束），再将其全部历史探针改指 to。
 func (s *Service) MergeResourceTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, from, to int64) (int, error) {
 	n, err := failForResourceTx(ctx, tx, actor, from, "the resource was merged into another", "resource.merged")
 	if err != nil {
@@ -418,7 +418,7 @@ func failForResourceTx(ctx context.Context, tx *journal.Tx, actor journal.Actor,
 	return len(failed), nil
 }
 
-// HostsLeavingTx 在主机移出组织事务内终止该组织锚定于 hostIDs 的在途探针.
+// HostsLeavingTx 在主机移出组织事务内终止该组织锚定于 hostIDs 的在途探针。
 func (s *Service) HostsLeavingTx(ctx context.Context, tx *journal.Tx, orgID int64, hostIDs []int64, by journal.Actor) error {
 	if len(hostIDs) == 0 {
 		return nil
@@ -441,7 +441,7 @@ func (s *Service) HostsLeavingTx(ctx context.Context, tx *journal.Tx, orgID int6
 	return nil
 }
 
-// ReplanNode 重算锁定于 nodeID 的排队探针 (节点变更, 吊销或删除反应).
+// ReplanNode 重算锁定于 nodeID 的排队探针（节点变更、吊销或删除反应）。
 func (s *Service) ReplanNode(ctx context.Context, actor journal.Actor, nodeID int64, cause string) error {
 	queued, err := ids(s.store.db.QueryContext(ctx, `SELECT id FROM probes WHERE status = 'queued' AND assigned_node_id = $1 ORDER BY id`, nodeID))
 	if err != nil {
@@ -460,7 +460,7 @@ func (s *Service) replanAll(ctx context.Context, actor journal.Actor, probeIDs [
 	return errors.Join(errs...)
 }
 
-// ReleaseNode 将 nodeID 持有租约的执行中探针退回队列 (退还尝试次数) 并重算路线.
+// ReleaseNode 将 nodeID 持有租约的执行中探针退回队列（退还尝试次数）并重算路线。
 func (s *Service) ReleaseNode(ctx context.Context, actor journal.Actor, nodeID int64, cause string) error {
 	var released []int64
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -495,7 +495,7 @@ type BridgeChange struct {
 	Cause          string
 }
 
-// BridgeChanged 响应网桥变更: 退回受影响的执行中探针 (代次不符或网桥已停用/删除, 退还尝试), 并重算相关排队探针.
+// BridgeChanged 响应网桥变更：退回受影响的执行中探针（代次不符或网桥已停用/删除，退还尝试），并重算相关排队探针。
 func (s *Service) BridgeChanged(ctx context.Context, actor journal.Actor, c BridgeChange) error {
 	var targets []int64
 	if c.RouteChanged {
@@ -549,7 +549,7 @@ func (s *Service) BridgeChanged(ctx context.Context, actor journal.Actor, c Brid
 	return s.replanAll(ctx, actor, targets, c.Cause)
 }
 
-// ReplanResource 重算目标为 resourceID 或路线以 resourceID 为 SSH 跳的排队探针.
+// ReplanResource 重算目标为 resourceID 或路线以 resourceID 为 SSH 跳的排队探针。
 func (s *Service) ReplanResource(ctx context.Context, actor journal.Actor, resourceID int64, cause string) error {
 	queued, err := ids(s.store.db.QueryContext(ctx, `
 		SELECT id FROM probes WHERE status = 'queued'
@@ -561,8 +561,8 @@ func (s *Service) ReplanResource(ctx context.Context, actor journal.Actor, resou
 	return s.replanAll(ctx, actor, queued, cause)
 }
 
-// AutoTrigger 按组织生效的探针策略自动触发探针 (幂等按 causeJournalID 去重).
-// 策略禁止, 已在途, 不可达或命中排除规则均视为正常略过并返回 nil; onlyUnverified 为 true 时仅对状态为 valid 且无成功探针的资源生效.
+// AutoTrigger 按组织生效的探针策略自动触发探针（幂等按 causeJournalID 去重）。
+// 策略禁止，已在途，不可达或命中排除规则均视为正常略过并返回 nil；onlyUnverified 为 true 时仅对状态为 valid 且无成功探针的资源生效。
 func (s *Service) AutoTrigger(ctx context.Context, actor journal.Actor, resourceID, causeJournalID int64, onlyUnverified bool) error {
 	actor, err := s.Originator(ctx, actor)
 	if err != nil {
@@ -622,11 +622,11 @@ func (s *Service) AutoTrigger(ctx context.Context, actor journal.Actor, resource
 	return err
 }
 
-// autoProbeMaxDepth 限制自动探针沿资源派生链 (source_resource_id) 连锁的深度: 探针回填的新资源再触发自动探针,
-// 链深达到上限后停止自动触发, 防止目标持续吐出新凭据时无限连锁.
+// autoProbeMaxDepth 限制自动探针沿资源派生链（source_resource_id）连锁的深度：探针回填的新资源再触发自动探针，
+// 链深达到上限后停止自动触发，防止目标持续吐出新凭据时无限连锁。
 const autoProbeMaxDepth = 8
 
-// derivationDepth 返回资源沿 source_resource_id 向上的派生层数 (至多数到 autoProbeMaxDepth, 来源已删除时止于该处).
+// derivationDepth 返回资源沿 source_resource_id 向上的派生层数（至多数到 autoProbeMaxDepth，来源已删除时止于该处）。
 func (s *Service) derivationDepth(ctx context.Context, r ResourceMeta) (int, error) {
 	seen := map[int64]bool{r.ID: true}
 	depth := 0
@@ -665,7 +665,7 @@ func (s *Service) RunningByNode(ctx context.Context) (map[int64]int, error) {
 	return s.store.RunningByNode(ctx)
 }
 
-// WaitSignal 返回探针队列唤醒通道, 供节点长轮询等待新任务.
+// WaitSignal 返回探针队列唤醒通道，供节点长轮询等待新任务。
 func (s *Service) WaitSignal() <-chan struct{} { return s.queued.wait() }
 
 type signal struct {
@@ -698,11 +698,11 @@ type TriggerInput struct {
 	BridgeID       int64
 	Remark         string
 	CauseJournalID int64
-	// OnlyUnverified 为 true 时在入队事务内复核资源尚无成功探针记录.
+	// OnlyUnverified 为 true 时在入队事务内复核资源尚无成功探针记录。
 	OnlyUnverified bool
 }
 
-// assembleWireTask 依据领取时计算的计划装配节点下发任务, 在此时读取待测资源明文口令并装配跳板.
+// assembleWireTask 依据领取时计算的计划装配节点下发任务，在此时读取待测资源明文口令并装配跳板。
 func (s *Service) assembleWireTask(ctx context.Context, p Probe, plan RoutePlan, executor int64) (nodeapi.ProbeTask, error) {
 	sec, err := s.topo.GetResourceSecret(ctx, p.ResourceID)
 	if err != nil {

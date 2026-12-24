@@ -4,7 +4,7 @@ import type { PhysicsMessage } from "./physics-worker.js";
 type Position = { x: number; y: number; z: number };
 type Outgoing = PhysicsMessage extends infer M ? (M extends unknown ? Omit<M, "revision"> : never) : never;
 
-/** 主线程力仿真代理: 优先运行于 Worker 并插值追赶位置, fixed 模式或 Worker 不可用时就地计算. */
+/** 主线程力仿真代理：优先运行于 Worker 并插值追赶位置，fixed 模式或 Worker 不可用时就地计算。 */
 export class PhysicsClient {
     nodes = new Map<string, PhysicsNode>();
     private readonly config: PhysicsConfig;

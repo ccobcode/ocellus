@@ -13,7 +13,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/probe"
 )
 
-// Reaction 定义一条幂等领域反应 (订阅者名 reaction.<Name>): 单行独立退避重试, 连续失败 reactionMaxAttempts 次后丢弃.
+// Reaction 定义一条幂等领域反应（订阅者名 reaction.<Name>）：单行独立退避重试，连续失败 reactionMaxAttempts 次后丢弃。
 type Reaction struct {
 	Name string
 	Kind journal.Kind
@@ -22,7 +22,7 @@ type Reaction struct {
 	Run  func(ctx context.Context, deps ReactionDeps, c journal.Committed) error
 }
 
-// ReactionDeps 汇总领域反应所需的各领域入口.
+// ReactionDeps 汇总领域反应所需的各领域入口。
 type ReactionDeps struct {
 	Nodes         ReactionNodes
 	Bridges       ReactionBridges
@@ -71,7 +71,7 @@ type ReactionExpkitIntakes interface {
 	CloseIntakeForm(ctx context.Context, id int64) error
 }
 
-// ReactionWorkspaces 通知运行时回收已删除组织的工作空间.
+// ReactionWorkspaces 通知运行时回收已删除组织的工作空间。
 type ReactionWorkspaces interface {
 	WorkspaceDeleted(workspaceID int64)
 }
@@ -80,7 +80,7 @@ type ReactionOrganizations interface {
 	WorkspaceIDs(ctx context.Context) ([]int64, error)
 }
 
-// reactions 为全部领域反应登记表, 服务端与 CLI 均据此生成订阅路由.
+// reactions 为全部领域反应登记表，服务端与 CLI 均据此生成订阅路由。
 var reactions = []Reaction{
 	{Name: "node_routes", Kind: journal.KindNode, Ops: []journal.Op{journal.OpCreated, journal.OpUpdated, journal.OpRevoked, journal.OpDeleted},
 		When: nodeMoved, Run: forgetNodeRoutes},
@@ -183,7 +183,7 @@ func changedFields(e journal.Entry) []string {
 
 var resourceReachabilityFields = []string{"network_id", "host_id", "route"}
 
-// resourceFresh 匹配新建, 密钥变更或补齐可达性字段的资源流水 (跳过探针回填与清空 route).
+// resourceFresh 匹配新建、密钥变更或补齐可达性字段的资源流水（跳过探针回填与清空 route）。
 func resourceFresh(e journal.Entry) bool {
 	if e.Op == journal.OpCreated {
 		return true
@@ -206,7 +206,7 @@ func resourceFresh(e journal.Entry) bool {
 	return false
 }
 
-// autoProbe 触发自动探针; 仅补齐可达性字段时只对未验证资源生效.
+// autoProbe 触发自动探针；仅补齐可达性字段时只对未验证资源生效。
 func autoProbe(ctx context.Context, deps ReactionDeps, c journal.Committed) error {
 	e := c.Entry
 	onlyUnverified := e.Op != journal.OpCreated && !slices.Contains(changedFields(e), "secret")
@@ -230,7 +230,7 @@ func replanResourceProbes(ctx context.Context, deps ReactionDeps, c journal.Comm
 	return nil
 }
 
-// resourceNotMerged 排除归并删除的资源 (归并已在 MergeResourceTx 内收尾).
+// resourceNotMerged 排除归并删除的资源（归并已在 MergeResourceTx 内收尾）。
 func resourceNotMerged(e journal.Entry) bool {
 	return detailID(e.Detail, "merged_into") == 0
 }
@@ -277,7 +277,7 @@ func bridgePolicyChanged(e journal.Entry) bool {
 	return e.Detail["default_changed"] == true || slices.Contains(changedFields(e), "strict")
 }
 
-// bridgeBrowser 移除受默认或 strict 策略变更影响的浏览器容器 (全局网桥影响全部组织), 下次使用时重建.
+// bridgeBrowser 移除受默认或 strict 策略变更影响的浏览器容器（全局网桥影响全部组织），下次使用时重建。
 func bridgeBrowser(ctx context.Context, deps ReactionDeps, c journal.Committed) error {
 	if org := c.Entry.OrganizationID; org > 0 {
 		deps.Browser.RemoveContainer(ctx, org)
@@ -342,7 +342,7 @@ func (d *Deliverer) reactionPass(ctx context.Context, r Reaction, deps ReactionD
 			err = d.react(ctx, r, deps, *row.Entry)
 		}
 		if ctx.Err() != nil {
-			return false // 停机: 保留待投行供下次启动重投
+			return false // 停机：保留待投行供下次启动重投
 		}
 		attempts := row.Attempts + 1
 		var qerr error
@@ -366,7 +366,7 @@ func (d *Deliverer) reactionPass(ctx context.Context, r Reaction, deps ReactionD
 	return len(rows) == reactionBatch
 }
 
-// react 在单次超时内执行反应, 将 panic 转为行失败.
+// react 在单次超时内执行反应，将 panic 转为行失败。
 func (d *Deliverer) react(ctx context.Context, r Reaction, deps ReactionDeps, c journal.Committed) (err error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()

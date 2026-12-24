@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// streamHarness 的工作空间流给出事先排好的几帧, 然后结束.
+// streamHarness 的工作空间流给出事先排好的几帧，然后结束。
 type streamHarness struct {
 	harnessAPI
 	frames []harness.Feedback
@@ -26,7 +26,7 @@ func (s streamHarness) SubscribeWorkspace(context.Context, int64) (<-chan harnes
 	return ch, nil
 }
 
-// ownedAutomators 让会话 7 属于一个 Automator.
+// ownedAutomators 让会话 7 属于一个 Automator。
 type ownedAutomators struct{ noAutomators }
 
 func (ownedAutomators) Owners(_ context.Context, roots []int64) (map[int64]automator.Owner, error) {
@@ -40,7 +40,7 @@ func (ownedAutomators) OwnerOf(_ context.Context, id int64) (*automator.Owner, e
 	return &automator.Owner{AutomatorID: "motive:automator", TeamID: 2, TeamName: "Motive"}, nil
 }
 
-// 工作空间流把会话行写成 SSE 的 session 事件, 带上团队归属 (同会话接口); 彻底删除的会话只有 id, 没有会话行.
+// 工作空间流把会话行写成 SSE 的 session 事件，带上团队归属（同会话接口）；彻底删除的会话只有 id，没有会话行。
 func TestTheWorkspaceStreamWritesSessionFramesWithTheirOwner(t *testing.T) {
 	h := newHandler(t, Deps{
 		Harness: streamHarness{frames: []harness.Feedback{

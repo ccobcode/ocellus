@@ -17,7 +17,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// formsPlugin 声明一个表单 Role forms:recon: 一项是一个主机, target 标识它.
+// formsPlugin 声明一个表单 Role forms:recon：一项是一个主机，target 标识它。
 type formsPlugin struct{}
 
 func (formsPlugin) ID() string { return "forms" }
@@ -32,7 +32,7 @@ func (formsPlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// formsModule 是带 forms 插件的模块, 工作空间 7 与 8 都在.
+// formsModule 是带 forms 插件的模块，工作空间 7 与 8 都在。
 func formsModule(t *testing.T, db *sql.DB, developer bool) *Module {
 	t.Helper()
 	cfg := &config.Config{SecretKey: make([]byte, 32), Home: t.TempDir()}
@@ -47,7 +47,7 @@ func formsModule(t *testing.T, db *sql.DB, developer bool) *Module {
 	return m
 }
 
-// 表单会话不出现在给用户看的任何列表里: 会话列表的各种筛选与搜索, 工作空间流 (左栏), 工作空间动态, 首页概况与团队; 开发者模式下列出来.
+// 表单会话不出现在给用户看的任何列表里：会话列表的各种筛选与搜索，工作空间流（左栏），工作空间动态，首页概况与团队；开发者模式下列出来。
 func TestFormSessionsStayOutOfEveryUserFacingList(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -100,7 +100,7 @@ func TestFormSessionsStayOutOfEveryUserFacingList(t *testing.T) {
 		t.Errorf("首页概况不数表单会话: %d %s", code, data)
 	}
 
-	// 工作空间流 (左栏): 表单会话的会话行变了不推, 普通会话照推.
+	// 工作空间流（左栏）：表单会话的会话行变了不推，普通会话照推。
 	srv := httptest.NewServer(m.Handler())
 	defer srv.Close()
 	sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -141,8 +141,8 @@ func TestFormSessionsStayOutOfEveryUserFacingList(t *testing.T) {
 	}
 }
 
-// 表单会话的接口: 开始 (不是表单 Role 400, 同工作空间同 Role 有运行中的 409), 按工作空间与 Role 取最近一个没归档的 (没有时 null),
-// 按会话 id 取; 归档 (会话接口) 之后就取不到了.
+// 表单会话的接口：开始（不是表单 Role 400，同工作空间同 Role 有运行中的 409），按工作空间与 Role 取最近一个没归档的（没有时 null），
+// 按会话 id 取；归档（会话接口）之后就取不到了。
 func TestTheFormsAPI(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
@@ -158,7 +158,7 @@ func TestTheFormsAPI(t *testing.T) {
 	if code, _ := req("GET", "/forms?workspace_id=7&role=agent", nil); code != http.StatusBadRequest {
 		t.Fatalf("按不是表单 Role 取: %d", code)
 	}
-	// data 为 null (moduleRequester 把它读成空的 RawMessage)
+	// data 为 null（moduleRequester 把它读成空的 RawMessage）
 	null := func(data json.RawMessage) bool { return len(data) == 0 || string(data) == "null" }
 	if code, data := req("GET", "/forms?workspace_id=7&role=forms:recon", nil); code != http.StatusOK || !null(data) {
 		t.Fatalf("还没有表单会话: %d %s", code, data)
@@ -171,7 +171,7 @@ func TestTheFormsAPI(t *testing.T) {
 		t.Fatalf("同工作空间同 Role 已有运行中的: %d", code)
 	}
 
-	// 先前一次已经结束, 没用掉的尝试: 之后开始的那次才是这个 Role 的表单.
+	// 先前一次已经结束，没用掉的尝试：之后开始的那次才是这个 Role 的表单。
 	earlier := &session.Session{WorkspaceID: 8, Role: "forms:recon", Status: session.Stopped}
 	if err := m.Store.CreateSession(ctx, earlier); err != nil {
 		t.Fatal(err)
@@ -214,7 +214,7 @@ func TestTheFormsAPI(t *testing.T) {
 		t.Fatalf("最近一次的表单会话归档了就是用掉了, 不退回更早的尝试: %d %s", code, data)
 	}
 
-	// Alone=false 的表单 Role 允许在同一工作空间内并发运行多个表单会话.
+	// Alone=false 的表单 Role 允许在同一工作空间内并发运行多个表单会话。
 	busyParallel := &session.Session{WorkspaceID: 7, Role: "forms:parallel", Status: session.Running}
 	if err := m.Store.CreateSession(ctx, busyParallel); err != nil {
 		t.Fatal(err)

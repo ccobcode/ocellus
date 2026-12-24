@@ -1,4 +1,4 @@
-// AskUserQuestion 的回答 (question-answer.ts): 表单写成一行, 卡片拆回选项与自己写的. node --test 直接跑.
+// AskUserQuestion 的回答（question-answer.ts）：表单写成一行，卡片拆回选项与自己写的。node --test 直接跑。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answersOf, joinAnswer, splitAnswer } from "./question-answer.ts";

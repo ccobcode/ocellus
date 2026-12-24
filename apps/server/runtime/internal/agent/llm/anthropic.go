@@ -17,7 +17,7 @@ type anthropicProvider struct {
 	client anthropic.Client
 }
 
-// newAnthropic 构造 Anthropic 适配器并关闭 SDK 内置重试, 统一由外层 guarded 控制重试.
+// newAnthropic 构造 Anthropic 适配器并关闭 SDK 内置重试，统一由外层 guarded 控制重试。
 func newAnthropic(baseURL, apiKey string, hc *http.Client) adapter {
 	opts := append(anthropicOptions(baseURL, apiKey), option.WithMaxRetries(0))
 	if hc != nil {
@@ -26,7 +26,7 @@ func newAnthropic(baseURL, apiKey string, hc *http.Client) adapter {
 	return &anthropicProvider{client: anthropic.NewClient(opts...)}
 }
 
-// anthropicOptions 沿用 Anthropic SDK 约定: baseURL 不含 /v1.
+// anthropicOptions 沿用 Anthropic SDK 约定：baseURL 不含 /v1。
 func anthropicOptions(baseURL, apiKey string) []option.RequestOption {
 	opts := []option.RequestOption{}
 	if apiKey != "" {
@@ -39,7 +39,7 @@ func anthropicOptions(baseURL, apiKey string) []option.RequestOption {
 }
 
 func (p *anthropicProvider) stream(ctx context.Context, req loop.Request, onEvent func(loop.Event) error) (loop.Reply, error) {
-	// Anthropic Messages API 要求必填 max_tokens, 上限由模型端口画像提供.
+	// Anthropic Messages API 要求必填 max_tokens，上限由模型端口画像提供。
 	limit := req.OutputLimit()
 	if limit <= 0 {
 		return loop.Reply{}, fmt.Errorf("the anthropic-format model %s has no output limit", req.Profile.Model)
@@ -118,7 +118,7 @@ func (p *anthropicProvider) stream(ctx context.Context, req loop.Request, onEven
 	return reply, nil
 }
 
-// anthropicThinking 根据本轮思考设置与画像构造 thinking 参数, 未配置时省略.
+// anthropicThinking 根据本轮思考设置与画像构造 thinking 参数，未配置时省略。
 func anthropicThinking(req loop.Request) anthropic.ThinkingConfigParamUnion {
 	var kind string
 	switch req.Thinking {
@@ -189,13 +189,13 @@ func anthropicMessages(msgs []loop.Message) []anthropic.MessageParam {
 		case "assistant":
 			out = append(out, anthropic.NewAssistantMessage(blocks...))
 		case "system", "developer":
-			// Anthropic 无 developer 角色, 统一映射为 system.
+			// Anthropic 无 developer 角色，统一映射为 system。
 			out = append(out, anthropic.MessageParam{Role: anthropic.MessageParamRoleSystem, Content: blocks})
 		default:
 			out = append(out, anthropic.NewUserMessage(blocks...))
 		}
 	}
-	// 在末条消息最后一个支持缓存控制的内容块上设置提示缓存断点 (跳过不支持缓存的思考块).
+	// 在末条消息最后一个支持缓存控制的内容块上设置提示缓存断点（跳过不支持缓存的思考块）。
 	if n := len(out); n > 0 {
 		blocks := out[n-1].Content
 		for i := len(blocks) - 1; i >= 0; i-- {

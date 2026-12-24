@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useT } from "@/i18n";
 import { setWorkspaceConcurrency, useWorkspaceConcurrency } from "@/ocellus/lib/client";
 
-/** 组织工作空间的任务派发并发上限 (0 表示不限, 仅对后续派发生效). */
+/** 组织工作空间的任务派发并发上限（0 表示不限，仅对后续派发生效）。 */
 export function TaskConcurrencyBand({ workspaceID }: { workspaceID: number }) {
     const t = useT();
     const res = useWorkspaceConcurrency(workspaceID);

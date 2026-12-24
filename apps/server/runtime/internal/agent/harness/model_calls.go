@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// ModelCall 表示会话单次模型调用记录 (以历史回复, 压缩摘要或关联失败请求的错误消息定位).
+// ModelCall 表示会话单次模型调用记录（以历史回复，压缩摘要或关联失败请求的错误消息定位）。
 type ModelCall struct {
 	Seq       int       `json:"seq"`
 	Kind      string    `json:"kind"` // turn | compaction
@@ -22,10 +22,10 @@ type ModelCall struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// ModelRequest 为按当前会话配置重建的模型请求.
+// ModelRequest 为按当前会话配置重建的模型请求。
 type ModelRequest = loop.Request
 
-// ModelCalls 按倒序返回会话模型调用记录.
+// ModelCalls 按倒序返回会话模型调用记录。
 func (h *Harness) ModelCalls(ctx context.Context, id int64) ([]ModelCall, error) {
 	if _, err := h.st.Session(ctx, id); err != nil {
 		return nil, err
@@ -47,7 +47,7 @@ func (h *Harness) ModelCalls(ctx context.Context, id int64) ([]ModelCall, error)
 	return out, nil
 }
 
-// ModelRequest 基于历史消息与当前 Role/工作空间配置重建第 seq 条调用请求; 历史实际发出的原始请求仅保留于 FailedRequests.
+// ModelRequest 基于历史消息与当前 Role/工作空间配置重建第 seq 条调用请求；历史实际发出的原始请求仅保留于 FailedRequests。
 func (h *Harness) ModelRequest(ctx context.Context, id int64, seq int) (ModelRequest, error) {
 	s, err := h.st.Session(ctx, id)
 	if err != nil {

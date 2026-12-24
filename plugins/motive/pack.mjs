@@ -1,5 +1,5 @@
-// 打包单文件插件 .js (后端自包含 CJS + 末尾 //@ocellus:meta / //@ocellus:file 标记行); bundle 与 dev.mjs 共用.
-// 运行时文件含库迁移 (migrations/*.sql): 宿主装插件时见到 migrations/ 就在 plugin.json 里登记, 启动边车前执行.
+// 打包单文件插件 .js（后端自包含 CJS + 末尾 //@ocellus:meta / //@ocellus:file 标记行）；bundle 与 dev.mjs 共用。
+// 运行时文件含库迁移（migrations/*.sql）：宿主装插件时见到 migrations/ 就在 plugin.json 里登记，启动边车前执行。
 import { build } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const R = (p) => resolve(dirname(fileURLToPath(import.meta.url)), p);
 const b64 = (b) => Buffer.from(b).toString("base64");
-/** 系统生成的目录元数据 (Finder 的 .DS_Store 等) 不进插件包. */
+/** 系统生成的目录元数据（Finder 的 .DS_Store 等）不进插件包。 */
 const JUNK = new Set([".DS_Store", "Thumbs.db"]);
 const listFiles = (dir) =>
     existsSync(R(dir))
@@ -16,7 +16,7 @@ const listFiles = (dir) =>
               .map((rel) => `${dir}/${rel}`)
         : [];
 
-/** 构建插件: 元数据, 后端 bundle (entry), 运行时文件 (相对路径 -> 内容). 前端产物 web/dist 要先构建好. */
+/** 构建插件：元数据，后端 bundle（entry），运行时文件（相对路径 -> 内容）。前端产物 web/dist 要先构建好。 */
 export async function bundle() {
     const out = await build({
         entryPoints: [R("src/index.js")],
@@ -24,7 +24,7 @@ export async function bundle() {
         platform: "node",
         format: "cjs",
         target: "node22",
-        // pg 的原生绑定是可选依赖, 不打包 (pg 只在显式启用 native 时才加载它)
+        // pg 的原生绑定是可选依赖，不打包（pg 只在显式启用 native 时才加载它）
         external: ["pg-native"],
         write: false,
     });

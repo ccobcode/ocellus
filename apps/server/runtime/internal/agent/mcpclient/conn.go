@@ -36,14 +36,14 @@ import (
 var reconnect = backoff.Policy{Initial: 2 * time.Second, Max: 5 * time.Minute}
 
 const (
-	// connectTimeout 涵盖进程启动 (含 npx 首次拉包), 握手与列出工具.
+	// connectTimeout 涵盖进程启动（含 npx 首次拉包），握手与列出工具。
 	connectTimeout  = 60 * time.Second
 	maxDescription  = 2048
 	maxInstructions = 4096
-	// maxToolName 为模型 API 允许的工具名上限 (OpenAI 兼容接口为 64).
+	// maxToolName 为模型 API 允许的工具名上限（OpenAI 兼容接口为 64）。
 	maxToolName = 64
 	stderrTail  = 2048
-	// Dir 为非图片/PDF 二进制工具结果在工作空间内的存放目录.
+	// Dir 为非图片/PDF 二进制工具结果在工作空间内的存放目录。
 	Dir = layout.MCP
 )
 
@@ -51,7 +51,7 @@ var unsafeRE = regexp.MustCompile(`[^A-Za-z0-9_-]`)
 
 type callFunc func(ctx context.Context, env tool.Env, id int64, server, name string, input []byte) tool.Result
 
-// conn 维护单个启用服务器的常驻连接与退避重连循环.
+// conn 维护单个启用服务器的常驻连接与退避重连循环。
 type conn struct {
 	srv     store.MCPServer
 	env     string
@@ -62,7 +62,7 @@ type conn struct {
 
 	ctx       context.Context
 	cancel    context.CancelFunc
-	done      chan struct{} // 协程退出 (含 stdio 子进程结束) 时关闭
+	done      chan struct{} // 协程退出（含 stdio 子进程结束）时关闭
 	tried     chan struct{} // 首次连接得出结果时关闭
 	triedOnce sync.Once
 
@@ -88,7 +88,7 @@ func (c *conn) stop() { c.cancel() }
 
 func (c *conn) markTried() { c.triedOnce.Do(func() { close(c.tried) }) }
 
-// run 等待前一条连接 prev 完全退出后再建连, 确保同一服务器不会并发运行两份进程.
+// run 等待前一条连接 prev 完全退出后再建连，确保同一服务器不会并发运行两份进程。
 func (c *conn) run(prev *conn) {
 	defer close(c.done)
 	defer c.markTried()
@@ -131,7 +131,7 @@ func (c *conn) run(prev *conn) {
 
 func (c *conn) attempt() (connected bool, err error) {
 	c.setState(StateConnecting, "")
-	// SSE 长连接绑定在 Connect 传入的 ctx 上, 因此仅用独立定时器限制握手阶段超时.
+	// SSE 长连接绑定在 Connect 传入的 ctx 上，因此仅用独立定时器限制握手阶段超时。
 	ctx, cancel := context.WithCancel(c.ctx)
 	defer cancel()
 	t, err := c.transport()
@@ -210,7 +210,7 @@ func listTools(ctx context.Context, cs *mcp.ClientSession) ([]*mcp.Tool, error) 
 	return out, nil
 }
 
-// connected 在 c.mu 下更新会话与工具快照; current 为 true 时仅当 cs 仍是现行会话才写入, 避免断连后被迟到的刷新覆盖.
+// connected 在 c.mu 下更新会话与工具快照；current 为 true 时仅当 cs 仍是现行会话才写入，避免断连后被迟到的刷新覆盖。
 func (c *conn) connected(cs *mcp.ClientSession, tools []*mcp.Tool, current bool) {
 	defs := make([]tool.Def, 0, len(tools))
 	infos := make([]ToolInfo, 0, len(tools))
@@ -280,7 +280,7 @@ func (c *conn) def(t *mcp.Tool) tool.Def {
 	id, server, remote, call := c.srv.ID, c.srv.Name, t.Name, c.callFn
 	return tool.Def{
 		Name: ToolName(server, remote), Description: desc, Schema: schema(t.InputSchema),
-		// ReadOnlyHint 仅控制同批次并发调度, 不授予额外权限.
+		// ReadOnlyHint 仅控制同批次并发调度，不授予额外权限。
 		ReadOnly: t.Annotations != nil && t.Annotations.ReadOnlyHint,
 		Timeout:  time.Duration(c.srv.TimeoutSec) * time.Second,
 		Call: func(ctx context.Context, env tool.Env, input json.RawMessage) tool.Result {
@@ -326,7 +326,7 @@ func (c *conn) call(ctx context.Context, env tool.Env, name string, input []byte
 	return result(env, c.srv.Name, res)
 }
 
-// ToolName 生成规范工具名 mcp__<server>__<tool>, 替换非法字符并在超出 maxToolName 时附加原名短哈希截断.
+// ToolName 生成规范工具名 mcp__<server>__<tool>，替换非法字符并在超出 maxToolName 时附加原名短哈希截断。
 func ToolName(server, name string) string {
 	full := tool.MCPPrefix + server + "__" + unsafeRE.ReplaceAllString(name, "_")
 	if len(full) <= maxToolName {
@@ -352,7 +352,7 @@ func schema(in any) json.RawMessage {
 	return raw
 }
 
-// result 转换 MCP 工具结果: 图片与 PDF 经 tool.SaveMedia 冻结供模型直读, 其余二进制写入工作空间 Dir.
+// result 转换 MCP 工具结果：图片与 PDF 经 tool.SaveMedia 冻结供模型直读，其余二进制写入工作空间 Dir。
 func result(env tool.Env, server string, res *mcp.CallToolResult) tool.Result {
 	var parts []string
 	var media []tool.Media
@@ -408,7 +408,7 @@ func result(env tool.Env, server string, res *mcp.CallToolResult) tool.Result {
 	return tool.Result{Output: out, IsError: res.IsError, Media: media}
 }
 
-// save 按内容哈希将二进制写入工作空间 Dir, 返回会话侧绝对路径.
+// save 按内容哈希将二进制写入工作空间 Dir，返回会话侧绝对路径。
 func save(env tool.Env, server, mimeType string, data []byte) (string, error) {
 	ws := env.Workspace()
 	if ws == nil || ws.Ocellus() == nil {
@@ -451,7 +451,7 @@ type transport struct {
 func (c *conn) transport() (*transport, error) {
 	switch c.srv.Transport {
 	case TransportStdio:
-		// 仅继承 procenv 白名单环境变量并叠加配置项, 隔离宿主密钥.
+		// 仅继承 procenv 白名单环境变量并叠加配置项，隔离宿主密钥。
 		cmd := exec.Command(c.srv.Command, c.srv.Args...)
 		vars, _, _ := sandbox.ParseEnv(c.env)
 		given := make(map[string]string, len(vars))
@@ -468,9 +468,9 @@ func (c *conn) transport() (*transport, error) {
 		}
 		stderr := &tail{}
 		cmd.Stderr = stderr
-		// 避免派生子进程持有 stderr 句柄导致 Wait 无限阻塞.
+		// 避免派生子进程持有 stderr 句柄导致 Wait 无限阻塞。
 		cmd.WaitDelay = time.Second
-		// 独立进程组, 便于断连时连同 npx 等派生进程一并回收.
+		// 独立进程组，便于断连时连同 npx 等派生进程一并回收。
 		cmd.SysProcAttr = procenv.GroupAttr()
 		return &transport{transport: &mcp.CommandTransport{Command: cmd, TerminateDuration: 2 * time.Second}, cmd: cmd, stderr: stderr}, nil
 	case TransportHTTP:
@@ -524,7 +524,7 @@ func (t headerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	return t.base.RoundTrip(r)
 }
 
-// tail 仅保留最近写入的 stderrTail 字节.
+// tail 仅保留最近写入的 stderrTail 字节。
 type tail struct {
 	mu  sync.Mutex
 	buf []byte

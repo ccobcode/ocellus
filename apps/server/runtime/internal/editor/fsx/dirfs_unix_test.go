@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// DirFS 照 fs.FS 读目录 (项目一级的 Skill 这样读工作空间): 普通文件与目录照常读; 指出目录的符号链接 (连同中间的目录本身是链接)
-// 读不到外面, 指向目录里的链接照常; 命名管道不打开, 不会卡住; 目录不存在时什么也读不到.
+// DirFS 照 fs.FS 读目录（项目一级的 Skill 这样读工作空间）：普通文件与目录照常读；指出目录的符号链接（连同中间的目录本身是链接）
+// 读不到外面，指向目录里的链接照常；命名管道不打开，不会卡住；目录不存在时什么也读不到。
 func TestDirFSStaysInsideTheDirectory(t *testing.T) {
 	outside := t.TempDir()
 	if err := os.WriteFile(filepath.Join(outside, "secret"), []byte("机密"), 0o644); err != nil {

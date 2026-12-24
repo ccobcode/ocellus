@@ -17,8 +17,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// noteKind 是一种引用 "note" (点开视图 detail, 文字里的 n<数字> 认作它的键): 检索按工作空间, 查询与条数给出键 (外加两条写不进
-// 引用原文的); 读取只认得 "n1".
+// noteKind 是一种引用 "note"（点开视图 detail，文字里的 n<数字> 认作它的键）：检索按工作空间，查询与条数给出键（外加两条写不进
+// 引用原文的）；读取只认得 "n1"。
 var noteKind = contrib.MentionKind{
 	Plugin: "kit", Kind: "kit/note", Label: contrib.TextOf("笔记"), View: "detail", Pattern: "^n[0-9]+$",
 	Search: func(_ context.Context, workspaceID int64, query string, limit int) ([]contrib.MentionItem, error) {
@@ -40,8 +40,8 @@ var noteKind = contrib.MentionKind{
 	},
 }
 
-// 控制台的插件引用接口: 种类列表; 标签索引 (工作空间作用域, 写不进引用原文的键不列, 条数有上限). 没登记的种类, 不存在的工作空间
-// 都是 404 (按键读条目见 refs_test.go).
+// 控制台的插件引用接口：种类列表；标签索引（工作空间作用域，写不进引用原文的键不列，条数有上限）。没登记的种类，不存在的工作空间
+// 都是 404（按键读条目见 refs_test.go）。
 func TestPluginMentionEndpoints(t *testing.T) {
 	h := newHandler(t, Deps{Catalog: stubCatalog{Catalog: emptyCatalog(t), mentions: []contrib.MentionKind{noteKind}}, LookupWorkspace: workspaces(3)})
 
@@ -81,7 +81,7 @@ func TestPluginMentionEndpoints(t *testing.T) {
 	}
 }
 
-// localePlugin 登记一种名字按语言各写一份的引用; 检索把调用带来的界面语言写在条目的名字上.
+// localePlugin 登记一种名字按语言各写一份的引用；检索把调用带来的界面语言写在条目的名字上。
 type localePlugin struct{}
 
 func (localePlugin) ID() string { return "kit" }
@@ -98,8 +98,8 @@ func (localePlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 列表接口按请求头里的界面语言 (宿主入口写好的) 挑名字, 回的仍是字符串; 没有这个头时是简体中文那一份.
-// 经 Handler() 进来的请求把界面语言记进 ctx, 插件的调用带着它.
+// 列表接口按请求头里的界面语言（宿主入口写好的）挑名字，回的仍是字符串；没有这个头时是简体中文那一份。
+// 经 Handler() 进来的请求把界面语言记进 ctx，插件的调用带着它。
 func TestPluginNamesFollowTheRequestLocale(t *testing.T) {
 	cat, _, err := plugin.AssembleWith(plugin.Options{}, builtinRegistry(t), localePlugin{})
 	if err != nil {

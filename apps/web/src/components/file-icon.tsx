@@ -3,7 +3,7 @@ import { emitter } from "@/lib/emitter";
 import { type FileIconItem, type FileIconThemeFile, fileIconOf } from "@/lib/file-icon-theme";
 import { cn } from "@ocellus/design";
 
-/** 基于 Material Icon Theme 的文件图标; 深浅色差异图标随暗色主题类切换显示. */
+/** 基于 Material Icon Theme 的文件图标；深浅色差异图标随暗色主题类切换显示。 */
 interface LoadedTheme {
     file: FileIconThemeFile;
     icons: Record<string, string>;
@@ -11,7 +11,7 @@ interface LoadedTheme {
 
 let loaded: LoadedTheme | null = null;
 const themeLoaded = emitter();
-// 异步加载图标清单, 就绪前渲染占位框.
+// 异步加载图标清单，就绪前渲染占位框。
 void import("./icon-themes/material-icon-theme").then(async ({ manifestURL, icons }) => {
     const file = (await (await fetch(manifestURL)).json()) as FileIconThemeFile;
     loaded = { file, icons };

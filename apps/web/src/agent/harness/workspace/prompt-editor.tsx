@@ -39,11 +39,11 @@ import { commandChipIconClass, commandIcon } from "./command-icons";
 export type PromptChip = { kind: "mention"; ref: MentionRef; label?: string } | { kind: "command"; name: string };
 
 export interface PromptEditorHandle {
-    /** 聚焦并将光标移至指定偏移 (默认末尾). */
+    /** 聚焦并将光标移至指定偏移（默认末尾）。 */
     focus(caret?: number): void;
-    /** 将 [start, end) 替换为标签或文本 (null 为删除) 并记入独立撤销步. */
+    /** 将 [start，end) 替换为标签或文本（null 为删除）并记入独立撤销步。 */
     replace(start: number, end: number, content: PromptChip | string | null): void;
-    /** 无选区且光标位于视觉首行 (up) 或末行 (down), 供历史导航接管上下键. */
+    /** 无选区且光标位于视觉首行（up）或末行（down），供历史导航接管上下键。 */
     atEdge(dir: "up" | "down"): boolean;
 }
 
@@ -125,13 +125,13 @@ class ChipWidget extends WidgetType {
     toDOM() {
         return chipElement(this.look);
     }
-    // 交由编辑器处理点击, 光标落至标签最近一侧
+    // 交由编辑器处理点击，光标落至标签最近一侧
     ignoreEvent() {
         return false;
     }
 }
 
-/** 仅在开头 /指令 后出现空白时替换为原子标签, 保留输入中逐字编辑能力. */
+/** 仅在开头 /指令 后出现空白时替换为原子标签，保留输入中逐字编辑能力。 */
 function chipDecorations(text: string, source: ChipSource): DecorationSet {
     const ranges: Range<Decoration>[] = [];
     const add = (from: number, to: number, look: ChipLook) =>
@@ -177,7 +177,7 @@ function outsideChip(state: EditorState, pos: number): number {
     return at;
 }
 
-/** 标记外部同步写入, updateListener 跳过 onChange 回调以防回环. */
+/** 标记外部同步写入，updateListener 跳过 onChange 回调以防回环。 */
 const external = Annotation.define<boolean>();
 
 const settings = new Compartment();
@@ -190,7 +190,7 @@ const settingsOf = (readOnly: boolean, placeholder: string, label: string) => [
 
 const newline: Command = (view) => !view.state.readOnly && insertNewline(view);
 
-/** 发送与排队交由外层 onKeyDown 决定, 退格按单字符删除. */
+/** 发送与排队交由外层 onKeyDown 决定，退格按单字符删除。 */
 const promptKeymap = () =>
     keymap.of([
         ...codemirrorBindings({
@@ -219,7 +219,7 @@ const promptTheme = EditorView.theme({
     },
 });
 
-/** 基于 CodeMirror 的提示词编辑区: 原文即文档, 引用与开头指令渲染为原子标签. */
+/** 基于 CodeMirror 的提示词编辑区：原文即文档，引用与开头指令渲染为原子标签。 */
 export function PromptEditor({
     ref,
     text,
@@ -242,7 +242,7 @@ export function PromptEditor({
     className?: string;
     onChange: (text: string, caret: number) => void;
     onCaret: (caret: number) => void;
-    /** 优先于编辑器键位调用 (组字与只读时跳过); preventDefault 即拦截. */
+    /** 优先于编辑器键位调用（组字与只读时跳过）；preventDefault 即拦截。 */
     onKeyDown: (e: KeyboardEvent) => void;
     onPasteFiles: (files: File[]) => void;
 }) {
@@ -254,9 +254,9 @@ export function PromptEditor({
     latest.current = { text, readOnly, placeholder, label, plugins, commands, t };
     const handlers = React.useRef({ onChange, onCaret, onKeyDown, onPasteFiles });
     handlers.current = { onChange, onCaret, onKeyDown, onPasteFiles };
-    // 缓存从补全选中的插件标签名, 在远端条目返回前占位
+    // 缓存从补全选中的插件标签名，在远端条目返回前占位
     const picked = React.useRef(new Map<string, string>());
-    // 隐藏容器由 React 渲染图标与插件 Mark, 供 CodeMirror Widget 复制 HTML
+    // 隐藏容器由 React 渲染图标与插件 Mark，供 CodeMirror Widget 复制 HTML
     const palette = React.useRef<HTMLSpanElement>(null);
     const markOf = React.useCallback((token: string) => {
         for (const el of palette.current?.children ?? []) {
@@ -296,7 +296,7 @@ export function PromptEditor({
                                 handlers.current.onPasteFiles(files);
                                 return true;
                             },
-                            // 拦截文件拖放交由外层上传附件, 文本拖放保留默认插入
+                            // 拦截文件拖放交由外层上传附件，文本拖放保留默认插入
                             drop: (event) => (event.dataTransfer?.files.length ?? 0) > 0,
                         }),
                     ),
@@ -411,7 +411,7 @@ export function PromptEditor({
                         userEvent: "select.pointer",
                     });
                 }}
-                // 无选区时拦截复制与剪切, 抑制 CodeMirror 整行复制默认行为
+                // 无选区时拦截复制与剪切，抑制 CodeMirror 整行复制默认行为
                 onCopyCapture={(e) => {
                     if (view.current?.state.selection.main.empty) e.stopPropagation();
                 }}

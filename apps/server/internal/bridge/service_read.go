@@ -25,7 +25,7 @@ func (s *Service) List(ctx context.Context, f Filter) (httpx.Page[Bridge], error
 	return page, err
 }
 
-// Get 返回脱敏后的网桥视图; orgID > 0 时限定匹配该组织或全局网桥.
+// Get 返回脱敏后的网桥视图；orgID > 0 时限定匹配该组织或全局网桥。
 func (s *Service) Get(ctx context.Context, orgID, id int64) (Bridge, error) {
 	b, err := s.store.GetRaw(ctx, id)
 	if err != nil {
@@ -37,7 +37,7 @@ func (s *Service) Get(ctx context.Context, orgID, id int64) (Bridge, error) {
 	return s.presentOne(ctx, b)
 }
 
-// Find 按编号或名称查找 orgID 可见的网桥 (名称优先匹配本组织, 其次全局).
+// Find 按编号或名称查找 orgID 可见的网桥（名称优先匹配本组织，其次全局）。
 func (s *Service) Find(ctx context.Context, orgID int64, ref string) (Bridge, error) {
 	b, err := s.lookup(ctx, orgID, ref)
 	if err != nil {
@@ -46,12 +46,12 @@ func (s *Service) Find(ctx context.Context, orgID int64, ref string) (Bridge, er
 	return s.presentOne(ctx, b)
 }
 
-// GetRaw 返回未脱敏的存活网桥 (含代理口令与 auth_token), 仅用于内部选路与拨号.
+// GetRaw 返回未脱敏的存活网桥（含代理口令与 auth_token），仅用于内部选路与拨号。
 func (s *Service) GetRaw(ctx context.Context, id int64) (Bridge, error) {
 	return s.store.GetRaw(ctx, id)
 }
 
-// ListForOrg 返回 orgID 可用的全部存活网桥 (含停用行), 按本组织默认, 全局默认, 本组织, 全局, 编号排序.
+// ListForOrg 返回 orgID 可用的全部存活网桥（含停用行），按本组织默认，全局默认，本组织，全局，编号排序。
 func (s *Service) ListForOrg(ctx context.Context, orgID int64) ([]Bridge, error) {
 	rows, err := s.store.db.QueryContext(ctx, `
 		SELECT `+bridgeCols+` FROM bridges b
@@ -73,7 +73,7 @@ func (s *Service) ListForOrg(ctx context.Context, orgID int64) ([]Bridge, error)
 	return out, rows.Err()
 }
 
-// Effective 返回作用域的生效默认网桥 (本组织默认优先于全局默认, 均不论启停状态).
+// Effective 返回作用域的生效默认网桥（本组织默认优先于全局默认，均不论启停状态）。
 func (s *Service) Effective(ctx context.Context, orgID int64) (EffectiveView, error) {
 	view := EffectiveView{OrganizationID: orgID}
 	g, gok, err := s.store.defaultRaw(ctx, 0)
@@ -105,7 +105,7 @@ func (s *Service) Effective(ctx context.Context, orgID int64) (EffectiveView, er
 	return view, nil
 }
 
-// Names 批量返回网桥名称 (含已软删行).
+// Names 批量返回网桥名称（含已软删行）。
 func (s *Service) Names(ctx context.Context, ids []int64) (map[int64]string, error) {
 	out := map[int64]string{}
 	if len(ids) == 0 {
@@ -153,7 +153,7 @@ func (s *Service) presentOne(ctx context.Context, b Bridge) (Bridge, error) {
 	return out[0], nil
 }
 
-// present 批量填充网桥的 Reach, Ready, 实际资源跳地址并脱敏代理口令.
+// present 批量填充网桥的 Reach，Ready，实际资源跳地址并脱敏代理口令。
 func (s *Service) present(ctx context.Context, items []Bridge) ([]Bridge, error) {
 	chains := make([][]Hop, len(items))
 	for i, b := range items {
@@ -253,7 +253,7 @@ func (s *Service) effectiveDefault(ctx context.Context, orgID int64) (Bridge, bo
 
 const failClosedDefault = "\x00default"
 
-// DialForOrg 经指定网桥或组织生效默认网桥拨号; 默认网桥遵循失败关闭, 仅当组织与全局均未配置默认网桥时经 SafeLocalDial 直连.
+// DialForOrg 经指定网桥或组织生效默认网桥拨号；默认网桥遵循失败关闭，仅当组织与全局均未配置默认网桥时经 SafeLocalDial 直连。
 func (s *Service) DialForOrg(ctx context.Context, orgID int64, bridgeRef, network, addr string) (net.Conn, error) {
 	if ref := strings.TrimSpace(bridgeRef); ref != "" {
 		b, err := s.resolveEnabled(ctx, orgID, ref)
@@ -291,7 +291,7 @@ func (s *Service) OrgPolicy(ctx context.Context, orgID int64) Policy {
 	return Policy{HasDefault: true, Strict: b.Strict}
 }
 
-// EvictResource 关闭引用 SSH 资源 resourceID 的复用链.
+// EvictResource 关闭引用 SSH 资源 resourceID 的复用链。
 func (s *Service) EvictResource(resourceID int64) {
 	if resourceID > 0 {
 		s.closePooled(func(pc *pooledChain) bool { return slices.Contains(pc.resourceIDs, resourceID) })
@@ -313,7 +313,7 @@ func (s *Service) RunPoolJanitor(ctx context.Context) {
 	}
 }
 
-// ServeContainerConn 处理容器经 bridge-relay 转发的代理连接: 空用户名走组织默认网桥, 非空按网桥名选路.
+// ServeContainerConn 处理容器经 bridge-relay 转发的代理连接：空用户名走组织默认网桥，非空按网桥名选路。
 func (s *Service) ServeContainerConn(ctx context.Context, orgID int64, conn net.Conn) {
 	srv := &dialer.ProxyServer{
 		Route: func(rctx context.Context, user, _ string) (dialer.DialFunc, error) {
@@ -335,7 +335,7 @@ func (s *Service) ServeContainerConn(ctx context.Context, orgID int64, conn net.
 	srv.ServeConn(ctx, conn)
 }
 
-// ServeExternal 提供单端口 HTTP CONNECT / SOCKS5 外部网关, 仅放行启用且外露的网桥并追踪活连接以便即时回收.
+// ServeExternal 提供单端口 HTTP CONNECT / SOCKS5 外部网关，仅放行启用且外露的网桥并追踪活连接以便即时回收。
 func (s *Service) ServeExternal(ctx context.Context, ln net.Listener) error {
 	s.listening.Store(true)
 	defer s.listening.Store(false)

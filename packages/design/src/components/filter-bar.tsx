@@ -188,7 +188,7 @@ export function FilterSelect<T extends string>({
     );
 }
 
-/** 外键表筛选下拉: 提供 onQueryChange 时走远端检索, 否则本地过滤; leading 项固定置顶. 与 SearchSelect 共用选项渲染与检索框. */
+/** 外键表筛选下拉：提供 onQueryChange 时走远端检索，否则本地过滤；leading 项固定置顶。与 SearchSelect 共用选项渲染与检索框。 */
 export function FilterSearchSelect({
     label,
     value,

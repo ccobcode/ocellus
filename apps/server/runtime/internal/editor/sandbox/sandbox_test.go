@@ -25,7 +25,7 @@ func TestLocalRun(t *testing.T) {
 	}
 }
 
-// local 模式的命令继承进程环境 (Ocellus 自己的变量启动时已经清掉, 见 internal/config), 再加上执行环境的变量.
+// local 模式的命令继承进程环境（Ocellus 自己的变量启动时已经清掉，见 internal/config），再加上执行环境的变量。
 func TestLocalRunInheritsTheProcessEnvironment(t *testing.T) {
 	t.Setenv("USER_PROJECT_TOKEN", "kept")
 	b, err := New(Config{Mode: ModeLocal, Dir: t.TempDir(), Env: func() []string { return []string{"SANDBOX_VAR=given"} }})
@@ -76,7 +76,7 @@ func TestContainerMatchesImageID(t *testing.T) {
 	}
 }
 
-// 执行模式只有 docker 与 local; 空是测试用的零值 (没有执行环境), 其它值 (如 off, sandbox) 报错, 不悄悄当成别的模式.
+// 执行模式只有 docker 与 local；空是测试用的零值（没有执行环境），其它值（如 off，sandbox）报错，不悄悄当成别的模式。
 func TestOnlyDockerAndLocalAreModes(t *testing.T) {
 	if b, err := New(Config{Dir: t.TempDir()}); b != nil || err != nil {
 		t.Fatalf("Mode 为空不起执行环境: %v, %v", b, err)

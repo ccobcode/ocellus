@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// topoFacts 是选路读的假事实: 资源, 主机, 平面 (公网与各组织的), 主机接入的平面 (edges), 节点与网桥都由测试给出. 主机站的平面是它所在的,
-// 接入的与它的局部平面 (同资产领域的 HostPlanes).
+// topoFacts 是选路读的假事实：资源，主机，平面（公网与各组织的），主机接入的平面（edges），节点与网桥都由测试给出。主机站的平面是它所在的，
+// 接入的与它的局部平面（同资产领域的 HostPlanes）。
 type topoFacts struct {
 	resources  map[int64]ResourceInfo
 	hosts      map[int64]HostInfo
@@ -80,7 +80,7 @@ func (f *topoFacts) nodes() (map[int64]NodeState, error) {
 	return out, nil
 }
 
-// logins 同生产: 组织里有效的 SSH 登录, 按编号.
+// logins 同生产：组织里有效的 SSH 登录，按编号。
 func (f *topoFacts) logins(org int64) ([]ResourceInfo, error) {
 	var out []ResourceInfo
 	for _, r := range f.resources {
@@ -115,7 +115,7 @@ func (f *topoFacts) hostPlanes(ids []int64) (map[int64][]int64, error) {
 	return out, nil
 }
 
-// bridges 同生产的 ListForOrg: 本组织与全局的, 不论状态, 按 本组织默认 -> 全局默认 -> 本组织 -> 全局 -> 编号 排序.
+// bridges 同生产的 ListForOrg：本组织与全局的，不论状态，按 本组织默认 -> 全局默认 -> 本组织 -> 全局 -> 编号 排序。
 func (f *topoFacts) bridges(org int64) ([]Bridge, error) {
 	var out []Bridge
 	for _, b := range f.bridgeList {
@@ -165,7 +165,7 @@ func orgNet(id int64, key, kind string, org int64) NetworkInfo {
 
 var publicNet = NetworkInfo{ID: PublicNetworkID, Key: "public", Kind: "public", Name: "Public"}
 
-// planRoute 是不指定显式网桥的选路.
+// planRoute 是不指定显式网桥的选路。
 func planRoute(f routeFacts, res ResourceInfo) (Plan, error) { return planResource(f, res, 0) }
 
 func TestPlanRouteDefaultInheritanceAndPrivateBridgeMatching(t *testing.T) {
@@ -397,8 +397,8 @@ func TestPinnedRoutesAndTopologyFootholdRouting(t *testing.T) {
 	}
 }
 
-// hostScopedFacts: 一台公网主机 H (7) 与它的局部平面 local:host:7 (70), 两个登录 H:22 (201) 与 H:2222 (202), 以它们为链尾的网桥
-// 都到得了 local:host:7 (61 先于 62).
+// hostScopedFacts：一台公网主机 H（7）与它的局部平面 local:host:7（70），两个登录 H:22（201）与 H:2222（202），以它们为链尾的网桥
+// 都到得了 local:host:7（61 先于 62）。
 func hostScopedFacts() *topoFacts {
 	org, h, localID := int64(10), int64(7), int64(70)
 	ssh1, ssh2 := int64(201), int64(202)
@@ -451,12 +451,12 @@ func TestHostScopedAddressWithHostRoutesThroughPlaneTopology(t *testing.T) {
 	if err != nil || !explicit.Reachable || explicit.BridgeID == nil || *explicit.BridgeID != 61 {
 		t.Fatalf("host_id with an explicit bridge must route through it, got %+v (%v)", explicit, err)
 	}
-	// 无钉选且有覆盖桥: 选覆盖 local:host:7 的第一条网桥 61.
+	// 无钉选且有覆盖桥：选覆盖 local:host:7 的第一条网桥 61。
 	viaBridge, err := planRoute(f, ResourceInfo{ID: 9, OrganizationID: 10, HostID: h, NetworkID: 70, Kind: "mysql", Address: "127.0.0.1:3306"})
 	if err != nil || !viaBridge.Reachable || viaBridge.BridgeID == nil || *viaBridge.BridgeID != 61 {
 		t.Fatalf("loopback on local:host:7 takes covering bridge 61, got %+v (%v)", viaBridge, err)
 	}
-	// 无覆盖桥时, 按平面找站在 local:host:7 上的有效 SSH 立足点 (编号升序, 201 失效则自动切到 202).
+	// 无覆盖桥时，按平面找站在 local:host:7 上的有效 SSH 立足点（编号升序，201 失效则自动切到 202）。
 	f.bridgeList = nil
 	computed, err := planRoute(f, ResourceInfo{ID: 9, OrganizationID: 10, HostID: h, NetworkID: 70, Kind: "mysql", Address: "127.0.0.1:3306"})
 	if err != nil || !computed.Reachable || computed.Mode != ModeComputed || len(computed.Route) != 1 || computed.Route[0].ResourceID != ssh1 {
@@ -487,8 +487,8 @@ func TestObjectStorageKeyEndpoints(t *testing.T) {
 	}
 }
 
-// TestADualHomedFootholdReachesBothItsPlanes: 链尾是双栈主机 (站在公网也接入了内网) 上的登录时, 钉的路线与显式指定的网桥对公网目标
-// 照样到得了 (只有按平面找路时能到私网的链才不算公网: 公网目标走默认网桥或直连).
+// TestADualHomedFootholdReachesBothItsPlanes：链尾是双栈主机（站在公网也接入了内网）上的登录时，钉的路线与显式指定的网桥对公网目标
+// 照样到得了（只有按平面找路时能到私网的链才不算公网：公网目标走默认网桥或直连）。
 func TestADualHomedFootholdReachesBothItsPlanes(t *testing.T) {
 	org, host, lan := int64(10), int64(7), int64(20)
 	f := &topoFacts{
@@ -520,12 +520,12 @@ func TestADualHomedFootholdReachesBothItsPlanes(t *testing.T) {
 	}
 }
 
-// TestALoginsPinnedRouteIsHowTheSearchReachesIt: 一个立足点钉了可达路由时, 按平面找路只经那条路到它,
-// 不另找; 钉的路用不了时它不当路, 原因说明是它钉的路.
+// TestALoginsPinnedRouteIsHowTheSearchReachesIt：一个立足点钉了可达路由时，按平面找路只经那条路到它，
+// 不另找；钉的路用不了时它不当路，原因说明是它钉的路。
 func TestALoginsPinnedRouteIsHowTheSearchReachesIt(t *testing.T) {
 	pt := newPathFacts()
 	pt.setNode(pt.nodeInA, false)
-	// sshB (地址在 A) 钉的路: 经节点 5 再登 sshA. 不钉时到 A 也是经 sshA, 改成钉一条只有节点 5 的路 (节点 5 站在公网, 到不了 A).
+	// sshB（地址在 A）钉的路：经节点 5 再登 sshA。不钉时到 A 也是经 sshA，改成钉一条只有节点 5 的路（节点 5 站在公网，到不了 A）。
 	sshB := pt.resources[pt.sshB]
 	sshB.Route = []Hop{{Kind: HopNode, NodeID: pt.nodePublic}, {Kind: HopResource, ResourceID: pt.sshA}}
 	pt.resources[pt.sshB] = sshB
@@ -542,7 +542,7 @@ func TestALoginsPinnedRouteIsHowTheSearchReachesIt(t *testing.T) {
 		t.Fatalf("a pinned route that does not reach the login's network makes it no way in, got %+v", plan)
 	}
 
-	// 没有任何立足点站在平面 c 上时, 平面 c 不可达 (不按派生关系猜路).
+	// 没有任何立足点站在平面 c 上时，平面 c 不可达（不按派生关系猜路）。
 	c := int64(40)
 	pt.nets = append(pt.nets, orgNet(c, "private:c", "private", pt.org))
 	isolated := ResourceInfo{ID: 600, OrganizationID: pt.org, NetworkID: c, Kind: "redis", Address: "10.9.0.1:6379"}
@@ -552,13 +552,13 @@ func TestALoginsPinnedRouteIsHowTheSearchReachesIt(t *testing.T) {
 	}
 }
 
-// TestTheSearchReadsEachPlaneOnce: 按平面找路时一个平面的结果在一次选路里只算一次, 组织的登录与它们主机站的平面只读一次; 一个在线
-// 节点都没有时不找.
+// TestTheSearchReadsEachPlaneOnce：按平面找路时一个平面的结果在一次选路里只算一次，组织的登录与它们主机站的平面只读一次；一个在线
+// 节点都没有时不找。
 func TestTheSearchReadsEachPlaneOnce(t *testing.T) {
 	org := int64(10)
 	f := &countingFacts{topoFacts: &topoFacts{nodeList: []NodeState{node(1, "pub", 1)}, hosts: map[int64]HostInfo{}, resources: map[int64]ResourceInfo{},
 		nets: []NetworkInfo{publicNet}}}
-	// 一张稠密的图: 平面 P1..P5, 每两个平面之间都有登录 (地址在一个, 主机接入另一个), 目标在 P6 里.
+	// 一张稠密的图：平面 P1..P5，每两个平面之间都有登录（地址在一个，主机接入另一个），目标在 P6 里。
 	id := int64(100)
 	for a := int64(1); a <= 5; a++ {
 		f.nets = append(f.nets, orgNet(1000+a, fmt.Sprintf("private:p%d", a), "private", org))
@@ -575,7 +575,7 @@ func TestTheSearchReadsEachPlaneOnce(t *testing.T) {
 			f.resources[id] = ResourceInfo{ID: id, OrganizationID: org, HostID: id, NetworkID: 1000 + a, Kind: "ssh", Address: fmt.Sprintf("10.%d.%d.1:22", a, b), Status: "valid"}
 		}
 	}
-	// 每个平面都有登录进 P6; 但还没有路进 P1..P5: 找遍了也到不了 P6.
+	// 每个平面都有登录进 P6；但还没有路进 P1..P5：找遍了也到不了 P6。
 	for a := int64(1); a <= 5; a++ {
 		id++
 		f.hosts[id] = HostInfo{ID: id, NetworkID: 1000 + a, Key: fmt.Sprintf("h%d", id), IP: fmt.Sprintf("10.%d.6.1", a)}
@@ -591,7 +591,7 @@ func TestTheSearchReadsEachPlaneOnce(t *testing.T) {
 		t.Fatalf("the logins and their hosts' planes are read once per plan, got %d and %d reads", f.loginReads, f.planeReads)
 	}
 
-	// P1 有一条进来的路 (公网上的一个登录, 它的主机接入了 P1): P6 经 P1 到达.
+	// P1 有一条进来的路（公网上的一个登录、它的主机接入了 P1）：P6 经 P1 到达。
 	f.hosts[1] = HostInfo{ID: 1, NetworkID: 1, Key: "203.0.113.1", IP: "203.0.113.1"}
 	f.edges = append(f.edges, [2]int64{1, 1001})
 	f.resources[1] = ResourceInfo{ID: 1, OrganizationID: org, HostID: 1, NetworkID: 1, Kind: "ssh", Address: "203.0.113.1:22", Status: "valid"}
@@ -605,7 +605,7 @@ func TestTheSearchReadsEachPlaneOnce(t *testing.T) {
 	}
 }
 
-// countingFacts 数登录与主机平面读了几次.
+// countingFacts 数登录与主机平面读了几次。
 type countingFacts struct {
 	*topoFacts
 	loginReads, planeReads int
@@ -623,7 +623,7 @@ func (f *countingFacts) hostPlanes(ids []int64) (map[int64][]int64, error) {
 	return f.topoFacts.hostPlanes(ids)
 }
 
-// TestPlanSkipsUnliftableBridgeWithoutPublicNode: 没有在线公网节点时, 覆盖私网的非节点首跳网桥不会遮蔽后面可达的私网驻场节点 (直达与经中间平面多跳都如此).
+// TestPlanSkipsUnliftableBridgeWithoutPublicNode：没有在线公网节点时，覆盖私网的非节点首跳网桥不会遮蔽后面可达的私网驻场节点（直达与经中间平面多跳都如此）。
 func TestPlanSkipsUnliftableBridgeWithoutPublicNode(t *testing.T) {
 	org, p1, p2 := int64(10), int64(21), int64(22)
 	hPub, hMid := int64(100), int64(101)
@@ -644,12 +644,12 @@ func TestPlanSkipsUnliftableBridgeWithoutPublicNode(t *testing.T) {
 			{ID: 1, OrganizationID: org, Name: "ssh-to-p1", Enabled: true, Hops: []Hop{{Kind: HopResource, ResourceID: sshPub}}},
 		},
 	}
-	// 目标在 p1: 网桥 #1 首跳是公网 SSH (需要在线公网节点), 应跳过并选用 p1 驻场节点 #7.
+	// 目标在 p1：网桥 #1 首跳是公网 SSH（需要在线公网节点），应跳过并选用 p1 驻场节点 #7。
 	planP1, err := planRoute(f, ResourceInfo{ID: 301, OrganizationID: org, NetworkID: p1, Kind: "redis", Address: "10.1.0.9:6379"})
 	if err != nil || !planP1.Reachable || planP1.EntryNodeID == nil || *planP1.EntryNodeID != 7 || planP1.Mode != ModeComputed {
 		t.Fatalf("p1 target should fall through unliftable bridge to resident node 7, got %+v (%v)", planP1, err)
 	}
-	// 目标在 p2: 经 sshMid (地址在 p1), prefix(p1) 同样应跳过需要公网节点的网桥 #1 而选驻场节点 #7.
+	// 目标在 p2：经 sshMid（地址在 p1），prefix(p1) 同样应跳过需要公网节点的网桥 #1 而选驻场节点 #7。
 	planP2, err := planRoute(f, ResourceInfo{ID: 302, OrganizationID: org, NetworkID: p2, Kind: "mysql", Address: "10.2.0.9:3306"})
 	if err != nil || !planP2.Reachable || planP2.EntryNodeID == nil || *planP2.EntryNodeID != 7 ||
 		len(planP2.Route) != 2 || planP2.Route[0].Kind != HopNode || planP2.Route[1].ResourceID != sshMid {
@@ -657,8 +657,8 @@ func TestPlanSkipsUnliftableBridgeWithoutPublicNode(t *testing.T) {
 	}
 }
 
-// TestPublicPlanFollowsADefaultBridgeEndingOnAPrivatePlane: 公网目标走生效的默认网桥, 不看它的链尾到得了哪些平面 (能到私网的链不算公网,
-// 但默认网桥是操作员给的出网约束, 与中心侧出网同一个口径); 默认网桥不可用时才不可达.
+// TestPublicPlanFollowsADefaultBridgeEndingOnAPrivatePlane：公网目标走生效的默认网桥，不看它的链尾到得了哪些平面（能到私网的链不算公网，
+// 但默认网桥是操作员给的出网约束，与中心侧出网同一个口径）；默认网桥不可用时才不可达。
 func TestPublicPlanFollowsADefaultBridgeEndingOnAPrivatePlane(t *testing.T) {
 	org, priv := int64(10), int64(21)
 	f := &topoFacts{

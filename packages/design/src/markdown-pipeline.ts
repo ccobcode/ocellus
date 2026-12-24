@@ -30,7 +30,7 @@ function remarkHtmlBlocks() {
     return walk;
 }
 
-/** 正文里的终端颜色 (代码块由 CodeBlock 自己着色). */
+/** 正文里的终端颜色（代码块由 CodeBlock 自己着色）。 */
 function remarkAnsi() {
     const walk = (node: Node) => {
         if (node.url) node.url = stripAnsi(node.url);

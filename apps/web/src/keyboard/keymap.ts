@@ -1,6 +1,6 @@
 /**
- * 全站快捷键定义表: keys 小写且 mod 在 Mac 映射为 ⌘ (其余为 Ctrl), 词表键为 shortcut.<id>.
- * arrowup/arrowdown 在 Mac 自动附带 ctrl+p/ctrl+n (见 usableKeys 与 keyboard/index 转发).
+ * 全站快捷键定义表：keys 小写且 mod 在 Mac 映射为 ⌘（其余为 Ctrl），词表键为 shortcut.<id>。
+ * arrowup/arrowdown 在 Mac 自动附带 ctrl+p/ctrl+n（见 usableKeys 与 keyboard/index 转发）。
  */
 export interface Shortcut {
     keys: string | readonly string[];
@@ -18,7 +18,7 @@ export interface ShortcutContext {
     target: Element | null;
     workspace: boolean;
     dialog: boolean;
-    /** 窄屏的侧栏全屏层已展开: 它盖住整页, Esc 先收起它 (nav.close), 页面层的 Esc 动作让路. */
+    /** 窄屏的侧栏全屏层已展开：它盖住整页，Esc 先收起它（nav.close），页面层的 Esc 动作让路。 */
     drawer: boolean;
     palette: boolean;
     textInput: boolean;
@@ -67,9 +67,9 @@ export const KEYMAP = {
     "shortcuts.show": { keys: "?", scope: "global" },
     "nav.close": { keys: "escape", scope: "global", when: (c) => c.drawer && !c.dialog },
     "selection.exit": { keys: "escape", scope: "global", when: (c) => !c.dialog && !c.drawer },
-    // 仅 Mac 生效 (其余平台 Ctrl+- 为页面缩放, 终端内留给 shell 撤销).
+    // 仅 Mac 生效（其余平台 Ctrl+- 为页面缩放，终端内留给 shell 撤销）。
     "page.back": { keys: "ctrl+-", scope: "global", platform: "mac", when: (c) => !c.dialog && !c.terminal },
-    // 触发页头返回键; 存在未保存守卫时由返回键自身跳过 (见 lib/exit-guard).
+    // 触发页头返回键；存在未保存守卫时由返回键自身跳过（见 lib/exit-guard）。
     "page.return": {
         keys: "escape",
         scope: "global",
@@ -114,11 +114,11 @@ export const KEYMAP = {
     "files.cancel": { keys: "escape", scope: "files" },
 
     "composer.send": { keys: "enter", scope: "composer", when: (c) => c.composer && !c.dialog && !c.suggestions },
-    // 运行中发送默认插队; 此键排队到本轮结束.
+    // 运行中发送默认插队；此键排队到本轮结束。
     "composer.queue": { keys: ["mod+enter", "ctrl+enter"], scope: "composer" },
     "composer.stop": { keys: "escape", scope: "composer", when: (c) => c.composer && !c.dialog && !c.suggestions },
     "composer.newline": { keys: ["shift+enter", "mod+shift+enter", "ctrl+shift+enter"], scope: "composer" },
-    // 仅光标在首/末行且无补全列表时翻阅历史输入.
+    // 仅光标在首/末行且无补全列表时翻阅历史输入。
     "composer.historyPrevious": {
         keys: "arrowup",
         scope: "composer",
@@ -156,7 +156,7 @@ export const KEYMAP = {
     "editor.completionPrev": { keys: "arrowup", scope: "editor" },
     "editor.deleteWordBackward": { keys: "ctrl+backspace", scope: "editor" },
     "editor.deleteWordForward": { keys: "ctrl+delete", scope: "editor" },
-    // 原生编辑行为登记于此以生成菜单与快捷键提示.
+    // 原生编辑行为登记于此以生成菜单与快捷键提示。
     "editor.cut": { keys: "mod+x", scope: "editor" },
     "editor.copy": { keys: "mod+c", scope: "editor" },
     "editor.paste": { keys: "mod+v", scope: "editor" },
@@ -186,7 +186,7 @@ function canonical(stroke: string, mac: boolean): string {
 
 const MODIFIER_KEYS = new Set(["Control", "Shift", "Alt", "Meta", "Dead", "Unidentified", "Process", ""]);
 
-/** 键盘事件转规范组合键 (仅按修饰键返回 null); 不含修饰键的单字符不记 shift. */
+/** 键盘事件转规范组合键（仅按修饰键返回 null）；不含修饰键的单字符不记 shift。 */
 export function eventCombo(e: KeyboardEvent): string | null {
     if (MODIFIER_KEYS.has(e.key)) return null;
     let key = e.key;
@@ -195,13 +195,13 @@ export function eventCombo(e: KeyboardEvent): string | null {
         key = shift ? key.toUpperCase() : key.toLowerCase();
         shift = false;
     } else if (e.altKey && /^(Key|Digit)/.test(e.code)) {
-        key = e.code.replace(/^(Key|Digit)/, "").toLowerCase(); // ⌥ 会改写字符, 按物理键还原.
+        key = e.code.replace(/^(Key|Digit)/, "").toLowerCase(); // ⌥ 会改写字符，按物理键还原。
     } else if ((e.ctrlKey || e.metaKey) && e.code === "Backquote") {
         key = "`";
     } else if ((e.ctrlKey || e.metaKey) && /^Digit\d$/.test(e.code)) {
-        key = e.code.slice(5); // 部分布局数字键需 Shift, 按物理键还原.
+        key = e.code.slice(5); // 部分布局数字键需 Shift，按物理键还原。
     } else key = key.toLowerCase();
-    if (key === " ") key = "space"; // 空格用于分隔连按序列, 空格键记作 space.
+    if (key === " ") key = "space"; // 空格用于分隔连按序列，空格键记作 space。
     return [e.ctrlKey && "ctrl", e.altKey && "alt", shift && "shift", e.metaKey && "meta", key]
         .filter(Boolean)
         .join("+");
@@ -227,7 +227,7 @@ export function usableKeys(id: ShortcutId, mac: boolean): readonly string[] {
     ];
 }
 
-/** 判断单次按键是否匹配命令 (连按序列仅由编辑器处理). */
+/** 判断单次按键是否匹配命令（连按序列仅由编辑器处理）。 */
 export const isKeyOf = (id: ShortcutId, combo: string, mac: boolean) =>
     usableKeys(id, mac).some((k) => !k.includes(" ") && canonical(k, mac) === combo);
 

@@ -78,7 +78,7 @@ type assetRegistration struct {
 	Error             string           `json:"error,omitempty"`
 }
 
-// registerAssets 处理 POST /api/v1/assets/register: 逐行去重登记主机, 资产与路径, 单行失败不影响其余项.
+// registerAssets 处理 POST /api/v1/assets/register：逐行去重登记主机，资产与路径，单行失败不影响其余项。
 func registerAssets(w http.ResponseWriter, r *http.Request, d Deps) {
 	var in struct {
 		OrganizationID int64    `json:"organization_id"`

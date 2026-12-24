@@ -8,8 +8,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 工作空间动态: 轮按一轮的记录 (agent_rounds) 统计, 按指定时区分天; 没开跑就结束的轮不算, 进行中的轮不算结束; 步数数这一轮的消息;
-// 运行中的会话此刻在等的工具调用取最后一条助手消息里的.
+// 工作空间动态：轮按一轮的记录（agent_rounds）统计，按指定时区分天；没开跑就结束的轮不算，进行中的轮不算结束；步数数这一轮的消息；
+// 运行中的会话此刻在等的工具调用取最后一条助手消息里的。
 func TestActivityCountsRoundsByLocalDayAndReportsWhatLiveSessionsAreDoing(t *testing.T) {
 	st := testStore(t)
 	db := st.db
@@ -31,7 +31,7 @@ func TestActivityCountsRoundsByLocalDayAndReportsWhatLiveSessionsAreDoing(t *tes
 			t.Fatal(err)
 		}
 	}
-	// round 记一轮: ended 为零值是进行中
+	// round 记一轮：ended 为零值是进行中
 	round := func(sid int64, n int, kind string, started, ended time.Time, reason string) {
 		var end any
 		if !ended.IsZero() {
@@ -46,8 +46,8 @@ func TestActivityCountsRoundsByLocalDayAndReportsWhatLiveSessionsAreDoing(t *tes
 		}
 	}
 
-	// 工作空间 1 的会话: 昨晚一轮 (思考 + 一次调用), 今天凌晨又开一轮 (从一条通知开始), 正在等 Read 的结果.
-	// 今天 00:30 在上海是 UTC 的 11 月 1 日, 按上海分天要算今天.
+	// 工作空间 1 的会话：昨晚一轮（思考 + 一次调用），今天凌晨又开一轮（从一条通知开始），正在等 Read 的结果。
+	// 今天 00:30 在上海是 UTC 的 11 月 1 日，按上海分天要算今天。
 	a := mk(1, "规划")
 	msg(a, 0, 1, "user", "input", `[{"type":"text","text":"开始"}]`, at(1, 23, 0))
 	msg(a, 1, 1, "assistant", "", `[{"type":"thinking","text":"想一想"},{"type":"thinking","text":""},{"type":"tool_call","name":"Bash","input":{"command":"ls"}}]`, at(1, 23, 5))
@@ -61,7 +61,7 @@ func TestActivityCountsRoundsByLocalDayAndReportsWhatLiveSessionsAreDoing(t *tes
 		t.Fatal(err)
 	}
 
-	// 工作空间 2 的会话: 今天一轮, 已结束, 轮中插进来的通知不另算一轮; 没开跑就结束的一轮不算; 子会话也算轮数.
+	// 工作空间 2 的会话：今天一轮，已结束，轮中插进来的通知不另算一轮；没开跑就结束的一轮不算；子会话也算轮数。
 	b := mk(2, "核对")
 	msg(b, 0, 1, "user", "input", `[{"type":"text","text":"看一下"}]`, at(2, 9, 0))
 	msg(b, 1, 1, "assistant", "", `[{"type":"tool_call","name":"Glob","input":{}}]`, at(2, 9, 1))
@@ -133,7 +133,7 @@ func TestActivityCountsRoundsByLocalDayAndReportsWhatLiveSessionsAreDoing(t *tes
 		t.Fatal("不认识的时区要报错")
 	}
 
-	// 挂在等待点上的轮在等, 不算排队; 排队的轮还没开始
+	// 挂在等待点上的轮在等，不算排队；排队的轮还没开始
 	for _, c := range []struct {
 		phase           session.Phase
 		waiting, queued bool
@@ -159,7 +159,7 @@ func sum(xs []int) int {
 	return n
 }
 
-// 每个工作空间最近动过的顶层会话: 不限时间, 已停止与已归档的都算, 子会话的消息算到顶层会话上, 没有消息的按创建时间.
+// 每个工作空间最近动过的顶层会话：不限时间，已停止与已归档的都算，子会话的消息算到顶层会话上，没有消息的按创建时间。
 func TestActivityLatestSessionPerWorkspace(t *testing.T) {
 	st := testStore(t)
 	db := st.db
@@ -182,20 +182,20 @@ func TestActivityLatestSessionPerWorkspace(t *testing.T) {
 		}
 	}
 
-	// 工作空间 1: 两个月前停下的会话 a; 会话 b 自己的消息更早, 但它的子会话上个月还有消息, 所以 b 最近
+	// 工作空间 1：两个月前停下的会话 a；会话 b 自己的消息更早，但它的子会话上个月还有消息，所以 b 最近
 	a := mk(1, "早先的会话", 0)
 	msg(a, 0, now.AddDate(0, -2, 0))
 	b := mk(1, "派活的会话", 0)
 	msg(b, 0, now.AddDate(0, -3, 0))
 	c := mk(1, "子", b)
 	msg(c, 0, now.AddDate(0, -1, 0))
-	// 工作空间 2: 已归档的会话也算
+	// 工作空间 2：已归档的会话也算
 	d := mk(2, "归档了的", 0)
 	msg(d, 0, now.AddDate(-1, 0, 0))
 	if _, err := db.Exec(`UPDATE agent_sessions SET archived_at=now() WHERE id=$1`, d); err != nil {
 		t.Fatal(err)
 	}
-	// 工作空间 3: 还没有消息的会话按创建时间
+	// 工作空间 3：还没有消息的会话按创建时间
 	e := mk(3, "", 0)
 
 	got, err := st.Activity(ctx, ActivityQuery{Days: 14, TimeZone: "UTC", Limit: 10})

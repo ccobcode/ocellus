@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// dslSQLWords 是 DSL 编译出的 SQL 里允许出现的全部标识符与关键字: 字段表里的列名, 编译器写死的列, 函数, 别名, 关键字与类型名.
-// 用户输入只能经 Args 进入查询; 片段里出现这之外的词 (或下面之外的字面量) 就说明有输入漏进了 SQL 文本.
+// dslSQLWords 是 DSL 编译出的 SQL 里允许出现的全部标识符与关键字：字段表里的列名，编译器写死的列、函数、别名、关键字与类型名。
+// 用户输入只能经 Args 进入查询；片段里出现这之外的词（或下面之外的字面量）就说明有输入漏进了 SQL 文本。
 func dslSQLWords() map[string]bool {
 	words := map[string]bool{}
 	for _, w := range strings.Fields(`
@@ -34,7 +34,7 @@ func dslSQLWords() map[string]bool {
 	return words
 }
 
-// dslSQLLiterals 是编译器自己写进 SQL 的常量字面量 (空串判断, 数组拼接的分隔符, 传输层).
+// dslSQLLiterals 是编译器自己写进 SQL 的常量字面量（空串判断、数组拼接的分隔符、传输层）。
 var dslSQLLiterals = map[string]bool{`''`: true, `','`: true, `'tcp'`: true, `'udp'`: true, `0`: true, `1`: true}
 
 var (
@@ -42,8 +42,8 @@ var (
 	dslPlaceholderRE = regexp.MustCompile(`\$[0-9]+`)
 )
 
-// checkDSLClause 断言编译结果只由白名单词, 编译器常量字面量, 运算符, 平衡的括号与 ? 占位符组成, 占位符个数等于 len(Args),
-// Args 只有编译器产出的类型, 且 Rebind 把占位符按序改写为 $start..$(start+len(Args)-1).
+// checkDSLClause 断言编译结果只由白名单词，编译器常量字面量，运算符，平衡的括号与 ? 占位符组成，占位符个数等于 len(Args)，
+// Args 只有编译器产出的类型，且 Rebind 把占位符按序改写为 $start..$(start+len(Args)-1)。
 func checkDSLClause(t *testing.T, query string, c *SQLClause, words map[string]bool) {
 	t.Helper()
 	sql, depth, marks := c.SQL, 0, 0
@@ -100,7 +100,7 @@ func checkDSLClause(t *testing.T, query string, c *SQLClause, words map[string]b
 	}
 }
 
-// FuzzParseDSL: 任意输入要么得到 InvalidError, 要么得到只含白名单 SQL 的子句 (空白输入得到 nil), 用户的字节只进 Args.
+// FuzzParseDSL：任意输入要么得到 InvalidError，要么得到只含白名单 SQL 的子句（空白输入得到 nil），用户的字节只进 Args。
 func FuzzParseDSL(f *testing.F) {
 	for _, tc := range parseDSLCases {
 		f.Add(tc.query)

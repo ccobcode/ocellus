@@ -10,15 +10,15 @@ import (
 	"testing"
 )
 
-// 表的归属 (@docs/architecture.md): 运行时的表都以 `agent_` 开头, 建在运行时自己的 schema 里; 宿主的表在别的 schema, 两边没有跨模块外键.
-// 表名一律从迁移里读 (migrationTables), 不枚举.
+// 表的归属（@docs/architecture.md）：运行时的表都以 `agent_` 开头，建在运行时自己的 schema 里；宿主的表在别的 schema，两边没有跨模块外键。
+// 表名一律从迁移里读（migrationTables），不枚举。
 
 const (
 	agentPrefix        = "agent_"
 	agentMigrationsDir = "../agent/store/migrations"
 )
 
-// referencesRe 找迁移里外键指向的表: `REFERENCES tbl (col)`.
+// referencesRe 找迁移里外键指向的表：`REFERENCES tbl (col)`。
 var referencesRe = regexp.MustCompile(`(?i)\bREFERENCES\s+(?:public\.)?"?([a-z_][a-z0-9_]*)`)
 
 func referencedTables(sql string) []string {
@@ -29,13 +29,13 @@ func referencedTables(sql string) []string {
 	return out
 }
 
-// agentTableTokenRe 找字符串里以 agent_ 开头的单词 (表名的写法: FROM agent_x, schema.agent_x, "agent_x" ...).
+// agentTableTokenRe 找字符串里以 agent_ 开头的单词（表名的写法：FROM agent_x，schema.agent_x，"agent_x" ...）。
 var agentTableTokenRe = regexp.MustCompile(`\bagent_[a-z0-9_]+\b`)
 
-// notAgentTables 是内核源码字符串里以 agent_ 开头却不是表名的字: Claude Code 的 hook 输入字段 agent_type (Role) 与 agent_id (子会话).
+// notAgentTables 是内核源码字符串里以 agent_ 开头却不是表名的字：Claude Code 的 hook 输入字段 agent_type（Role）与 agent_id（子会话）。
 var notAgentTables = map[string]bool{"agent_type": true, "agent_id": true}
 
-// agentTableTokens 返回字符串字面量里的 agent_ 开头的表名 (放过 notAgentTables).
+// agentTableTokens 返回字符串字面量里的 agent_ 开头的表名（放过 notAgentTables）。
 func agentTableTokens(lit string) []string {
 	var out []string
 	for _, m := range agentTableTokenRe.FindAllString(lit, -1) {
@@ -55,7 +55,7 @@ func sortedNames(m map[string]bool) []string {
 	return out
 }
 
-// Agent 迁移里的每张表都以 agent_ 开头: 不会把不带前缀的表建进 Agent 的迁移 (那样表归谁就看不出来了).
+// Agent 迁移里的每张表都以 agent_ 开头：不会把不带前缀的表建进 Agent 的迁移（那样表归谁就看不出来了）。
 func TestEveryAgentMigrationTableHasTheAgentPrefix(t *testing.T) {
 	tables := migrationTables(t, agentMigrationsDir)
 	if !tables["agent_sessions"] || !tables["agent_events"] {
@@ -68,7 +68,7 @@ func TestEveryAgentMigrationTableHasTheAgentPrefix(t *testing.T) {
 	}
 }
 
-// Agent 迁移里的外键只指向 agent_ 开头的表: 没有跨模块外键 (宿主删工作空间不能被 Agent 的表拦住, 反过来也一样).
+// Agent 迁移里的外键只指向 agent_ 开头的表：没有跨模块外键（宿主删工作空间不能被 Agent 的表拦住，反过来也一样）。
 func TestAgentMigrationsReferenceOnlyAgentTables(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join(agentMigrationsDir, "*.sql"))
 	if err != nil || len(files) == 0 {
@@ -92,7 +92,7 @@ func TestAgentMigrationsReferenceOnlyAgentTables(t *testing.T) {
 	}
 }
 
-// 守卫本身: 各种写法都被认出, agent_type 与别的无关字不被误伤.
+// 守卫本身：各种写法都被认出，agent_type 与别的无关字不被误伤。
 func TestTableOwnershipDetection(t *testing.T) {
 	for _, lit := range []string{`"SELECT * FROM agent_sessions"`, `"SELECT * FROM public.agent_events"`, `"TRUNCATE agent_inputs"`, `"agent_runs"`, `"select 1 from \"agent_steps\" s"`} {
 		if len(agentTableTokens(lit)) != 1 {
@@ -107,13 +107,13 @@ func TestTableOwnershipDetection(t *testing.T) {
 	if got := referencedTables("a_id BIGINT REFERENCES agent_sessions (id), b BIGINT references public.workspaces(id), c int REFERENCES \"workspace_keys\"(id)"); strings.Join(got, ",") != "agent_sessions,workspaces,workspace_keys" {
 		t.Errorf("外键目标: %v", got)
 	}
-	// 改名: 按迁移先后读, 新名字在集合里, 旧名字不在; Down 部分 (把改名倒回去) 不算.
+	// 改名：按迁移先后读，新名字在集合里，旧名字不在；Down 部分（把改名倒回去）不算。
 	renamed := map[string]bool{}
 	tablesAfter("CREATE TABLE web_old (\n);\nALTER TABLE web_old RENAME TO web_new;\n-- +goose Down\nALTER TABLE web_new RENAME TO web_old;", renamed)
 	if !renamed["web_new"] || renamed["web_old"] || len(renamed) != 1 {
 		t.Errorf("改名之后的表名: %v", renamed)
 	}
-	// 删表: 一次删几张, 带 IF EXISTS, schema, 引号与 CASCADE 的都去掉; 按语句先后, 删了再建的还在; Down 部分不算.
+	// 删表：一次删几张、带 IF EXISTS、schema、引号与 CASCADE 的都去掉；按语句先后，删了再建的还在；Down 部分不算。
 	dropped := map[string]bool{"a_x": true, "b_y": true, "c_z": true, "d_w": true}
 	tablesAfter("DROP TABLE IF EXISTS a_x, public.b_y CASCADE;\nDROP TABLE \"c_z\";\nDROP TABLE d_w;\nCREATE TABLE d_w (\n);\n-- +goose Down\nDROP TABLE d_w;", dropped)
 	if !dropped["d_w"] || len(dropped) != 1 {
@@ -124,7 +124,7 @@ func TestTableOwnershipDetection(t *testing.T) {
 	}
 }
 
-// migrationNumberProblems 列出 names 里认不出编号的 .sql 文件, 多出来的基线, 与编号不比基线 (NNNNN_init.sql, 编号是压平时链上的最新版本) 大的迁移.
+// migrationNumberProblems 列出 names 里认不出编号的 .sql 文件，多出来的基线，与编号不比基线（NNNNN_init.sql，编号是压平时链上的最新版本）大的迁移。
 func migrationNumberProblems(names []string) []string {
 	var out []string
 	baseline, baselineNum := "", 0
@@ -157,7 +157,7 @@ func migrationNumberProblems(names []string) []string {
 	return out
 }
 
-// 迁移链从压平的基线建起, 之后的迁移编号都比它大, 文件名必须可识别.
+// 迁移链从压平的基线建起，之后的迁移编号都比它大，文件名必须可识别。
 func TestNewMigrationsNumberAboveTheFlattenedBaseline(t *testing.T) {
 	entries, err := os.ReadDir(agentMigrationsDir)
 	if err != nil {

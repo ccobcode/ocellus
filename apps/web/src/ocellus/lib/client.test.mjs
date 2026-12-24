@@ -1,5 +1,5 @@
-// Ocellus 的接口函数与变更的种类 (client.ts, api.ts): node --test 直接跑 (Node 去掉类型). 不渲染组件, 读缓存直接用 QueryClient.
-// @/ 别名解析到 apps/web/src; 词表与运行时的 @/agent 换成替身 (只用到它们的名字).
+// Ocellus 的接口函数与变更的种类（client.ts、api.ts）：node --test 直接跑（Node 去掉类型）。不渲染组件，读缓存直接用 QueryClient。
+// @/ 别名解析到 apps/web/src；词表与运行时的 @/agent 换成替身（只用到它们的名字）。
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { after, beforeEach, test } from "node:test";
@@ -21,15 +21,15 @@ registerHooks({
     },
 });
 
-// 变更流在浏览器里: 页面可见, 窗口有事件
+// 变更流在浏览器里：页面可见，窗口有事件
 globalThis.window = globalThis;
 globalThis.addEventListener ??= () => {};
 globalThis.removeEventListener ??= () => {};
 globalThis.document = Object.assign(new EventTarget(), { hidden: false, visibilityState: "visible" });
 
-/** 变更流: 测试往里推帧. */
+/** 变更流：测试往里推帧。 */
 let pushFrame = () => {};
-/** 假的宿主: 记下每个写请求 (方法, 地址, 请求体), 按 reply 回信封 (HTTP 状态同信封的 code); /api/v1/changes 是一条不结束的 SSE. */
+/** 假的宿主：记下每个写请求（方法，地址，请求体），按 reply 回信封（HTTP 状态同信封的 code）；/api/v1/changes 是一条不结束的 SSE。 */
 let writes = [];
 let reply = () => ({ code: 200, data: null });
 globalThis.fetch = async (url, init) => {
@@ -56,7 +56,7 @@ const client = await import("./client.ts");
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const stale = (url) => queryClient.getQueryState(["fetch", url])?.isInvalidated ?? false;
 
-/** 页面上正在显示的几份 Ocellus 读数. */
+/** 页面上正在显示的几份 Ocellus 读数。 */
 const READS = {
     resources: "/api/v1/resources?organization_id=3&limit=50&offset=0",
     resource: "/api/v1/resources/9",
@@ -204,7 +204,7 @@ test("a duplicate resource answers 200 and the write says it is not new; skipped
     assert.equal(writes[0].body.source_host_id, undefined);
     reply = () => ({ code: 201, data: { id: 10, kind: "ssh" } });
     assert.equal((await client.createResource({ organization_id: 3, kind: "ssh" })).created, true);
-    // 词表替身没有这些 key: 原样给 (真词表里 excluded 与 network.ownerless 都有说法)
+    // 词表替身没有这些 key：原样给（真词表里 excluded 与 network.ownerless 都有说法）
     assert.equal(client.skipReason({ ref: "x", reason: "made.up" }), "made.up");
 });
 

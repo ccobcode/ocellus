@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/plugin"
 )
 
-// gonePlugin: 两个 Automator, doomed 可以在"升级"时去掉; 开关打开时各建一个会话. kept 订阅 Stop (退役的 Stop 因此写进事件表).
+// gonePlugin：两个 Automator，doomed 可以在"升级"时去掉；开关打开时各建一个会话。kept 订阅 Stop（退役的 Stop 因此写进事件表）。
 type gonePlugin struct{ withDoomed bool }
 
 func (gonePlugin) ID() string { return "gone" }
@@ -29,8 +29,8 @@ func (p gonePlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// 归属记录不随会话删除: 升级后 id 不再被声明的 Automator 名下, 会话行已经删了的不在交给 Harness 的退役名单里 (没有什么可停, 可标只读) ——
-// 判断会话还在不在经 Harness API, 归属记录里仍列着它.
+// 归属记录不随会话删除：升级后 id 不再被声明的 Automator 名下，会话行已经删了的不在交给 Harness 的退役名单里（没有什么可停，可标只读）——
+// 判断会话还在不在经 Harness API，归属记录里仍列着它。
 func TestARemovedAutomatorsDeletedSessionsAreNotRetired(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	h1, eng1 := startModel(t, st, blockModel{}, gonePlugin{withDoomed: true}, nil)
@@ -69,8 +69,8 @@ func TestARemovedAutomatorsDeletedSessionsAreNotRetired(t *testing.T) {
 	}
 }
 
-// 升级后 id 不再被声明的 Automator: 重启矫正时它的开关名下的会话被 stop (结束原因 Automator 已不存在, 和 Role 已不存在同等对待),
-// 之后只读 —— 历史可查, 新输入被拒绝并说明原因; 别的 Automator 的会话不受影响. 它的开关保留, 工作空间的开关列表里不再列它.
+// 升级后 id 不再被声明的 Automator：重启矫正时它的开关名下的会话被 stop（结束原因 Automator 已不存在，和 Role 已不存在同等对待），
+// 之后只读 —— 历史可查，新输入被拒绝并说明原因；别的 Automator 的会话不受影响。它的开关保留，工作空间的开关列表里不再列它。
 func TestARemovedAutomatorsSessionsAreStoppedAndReadOnlyAfterARestart(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	h1, eng1 := startModel(t, st, blockModel{}, gonePlugin{withDoomed: true}, nil)
@@ -86,10 +86,10 @@ func TestARemovedAutomatorsSessionsAreStoppedAndReadOnlyAfterARestart(t *testing
 		b, _ := h1.Session(ctx, kept)
 		return a.Status == session.Running && b.Status == session.Running && !a.Queued() && !b.Queued()
 	})
-	eng1.Shutdown(ctx) // 进程结束: 两个会话都停在执行中
+	eng1.Shutdown(ctx) // 进程结束：两个会话都停在执行中
 	h1.Close(ctx)
 
-	// 升级: doomed 这个 Automator 不再被声明. (不起引擎: Stop 事件在表里留着可查)
+	// 升级：doomed 这个 Automator 不再被声明。（不起引擎：Stop 事件在表里留着可查）
 	h2, eng2 := newStackWith(t, st, fakeModel{}, gonePlugin{withDoomed: false})
 	defer func() { eng2.Shutdown(ctx); h2.Close(ctx) }()
 	if err := eng2.Register(); err != nil {

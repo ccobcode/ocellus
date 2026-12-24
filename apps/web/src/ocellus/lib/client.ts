@@ -264,7 +264,7 @@ export {
 
 const PAGE = { pageSize: 50 };
 
-// 与变更流共用 api.ts 的 KIND_READS 映射.
+// 与变更流共用 api.ts 的 KIND_READS 映射。
 const REFETCH_ORGANIZATIONS = readsOf(["organization"]);
 const REFETCH_NETWORKS = readsOf(["network", "host"]);
 const REFETCH_BRIDGES = readsOf(["bridge"]);
@@ -282,7 +282,7 @@ const REFETCH_DOCKER: Refetch = ["/api/v1/docker", "/api/v1/overview"];
 const REFETCH_BROWSERS = readsOf(["browser_session"]);
 const REFETCH_EXPKIT = readsOf(["expkit_rule", "expkit_intake"]);
 
-/** 删除已安装 Expkit 规则; restored 为真时同 ID 内置规则恢复生效. */
+/** 删除已安装 Expkit 规则；restored 为真时同 ID 内置规则恢复生效。 */
 export const deleteExpkitRule = (id: string) =>
     command<{ restored: boolean }>(`/api/v1/expkit/rules/${encodeURIComponent(id)}`, "DELETE", undefined, {
         refetch: REFETCH_EXPKIT,
@@ -292,7 +292,7 @@ const REFETCH_NODES = readsOf(["node"]);
 
 const ORGANIZATION_ACTIVITY = "/api/v1/organizations/activity";
 
-// 变更流 ocellus 事实按实体种类重取对应读数, 组织级写入同步刷新组织活动读数.
+// 变更流 ocellus 事实按实体种类重取对应读数，组织级写入同步刷新组织活动读数。
 onFact("ocellus", (f) => (f.workspace ? [...readsOf(f.what), ORGANIZATION_ACTIVITY] : readsOf(f.what)));
 
 const withQuery = (path: string, sp: URLSearchParams) => {
@@ -322,7 +322,7 @@ export const deleteOrganization = (organizationID: number) =>
         refetch: REFETCH_ORGANIZATIONS,
     });
 
-/** AI 按组织名称, 主机与资产拟一段说明草稿, 不写入组织. */
+/** AI 按组织名称，主机与资产拟一段说明草稿，不写入组织。 */
 export const draftOrganizationDescription = (organizationID: number) =>
     command<{ description: string }>(`/api/v1/organizations/${organizationID}/describe`, "POST");
 
@@ -345,9 +345,9 @@ export function useOrganizationDeletePreview(organizationID: number) {
 export const skipReason = (s: WriteSkip) =>
     s.reason === "excluded" ? tNow("write.skipExcluded") : (errorText(s.reason) ?? s.reason);
 
-// ---- 主机, 资产, 路径, 测绘与指纹 ----
+// ---- 主机、资产、路径、测绘与指纹 ----
 
-/** 测绘与探针状态仅靠轮询刷新 (ms). */
+/** 测绘与探针状态仅靠轮询刷新（ms）。 */
 const SURVEY_POLL = 3000;
 export const surveyActive = (s: { status: string }) => s.status === "queued" || s.status === "running";
 
@@ -369,7 +369,7 @@ export function useAssetsList(
     });
 }
 
-/** 合并资产观测; 缺失主机自动登记进组织且不触发测绘. */
+/** 合并资产观测；缺失主机自动登记进组织且不触发测绘。 */
 export const upsertAsset = (body: {
     organization_id?: number | null;
     ip?: string;
@@ -395,7 +395,7 @@ export function useAssetMatchPreview(dsl: string) {
 
 export const deleteAsset = (id: number) => deleteRow(`/api/v1/assets/${id}`, { refetch: REFETCH_ASSETS });
 
-/** host 非空时按主机精确匹配, 为 null 时暂不请求 (等待所属主机就绪). */
+/** host 非空时按主机精确匹配，为 null 时暂不请求（等待所属主机就绪）。 */
 export function usePathsList(organizationID: number, method: string, query: string, host?: string | null) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
@@ -449,7 +449,7 @@ export function useHostDerivation(organizationID: number, enabled = true) {
     return useFetch<Derivation>(enabled ? withQuery("/api/v1/hosts/derivation", sp) : null);
 }
 
-/** 仅拉取主机分组前的汇总计数 (limit=1 跳过分组体). */
+/** 仅拉取主机分组前的汇总计数（limit=1 跳过分组体）。 */
 export function useHostTotals(
     organizationID: number,
     query: string,
@@ -469,7 +469,7 @@ export function useHostTotals(
     });
 }
 
-/** 批量登记主机 (单次上限 500 项). */
+/** 批量登记主机（单次上限 500 项）。 */
 export const registerHosts = (organizationID: number, items: HostRegisterItem[], networkID = 0) =>
     saveRow<{ items: HostRegistration[] }>(
         "/api/v1/hosts",
@@ -482,7 +482,7 @@ export const registerHosts = (organizationID: number, items: HostRegisterItem[],
         { refetch: REFETCH_ASSETS },
     );
 
-/** 按行批量登记组织下的主机, 资产与路径 (单次上限 500 行). */
+/** 按行批量登记组织下的主机，资产与路径（单次上限 500 行）。 */
 export const registerAssets = (organizationID: number, targets: string[]) =>
     saveRow<{ items: AssetRegistration[] }>(
         "/api/v1/assets/register",
@@ -503,7 +503,7 @@ export const createSurveys = (organizationID: number, items: HostRegisterItem[],
         { refetch: REFETCH_ASSETS },
     );
 
-/** 移出组织主机及其独占派生 IP, 保留全局主机与资产. */
+/** 移出组织主机及其独占派生 IP，保留全局主机与资产。 */
 export const removeHost = (organizationID: number, host: string) =>
     deleteRow(
         withQuery(
@@ -546,7 +546,7 @@ export function useOrganizationHosts(organizationID: number) {
     };
 }
 
-/** 活跃测绘 (执行中与排队) 按状态取总数, 不受分页截断; items 为各状态最近的样本, 存在活跃作业时轮询. */
+/** 活跃测绘（执行中与排队）按状态取总数，不受分页截断；items 为各状态最近的样本，存在活跃作业时轮询。 */
 export function useActiveSurveys(organizationID: number) {
     const url = (status: "running" | "queued") => {
         const sp = new URLSearchParams({ status, limit: "20" });
@@ -625,7 +625,7 @@ export const networkOption = (n: Network): SearchOption => ({
 
 const and = (path: string) => (path.includes("?") ? "&" : "?");
 
-/** enabled 为假时 (如弹窗关闭) 不发请求. */
+/** enabled 为假时（如弹窗关闭）不发请求。 */
 export function useNetworkOptions(
     organizationID: number,
     {
@@ -653,7 +653,7 @@ export function useNetworkOptions(
     return { ...search, valueLabel, many: (two.data?.total ?? 0) > 1 };
 }
 
-/** 按编号批量解析平面 (去重排序后单次请求), 不受列表分页上限截断. */
+/** 按编号批量解析平面（去重排序后单次请求），不受列表分页上限截断。 */
 export function useNetworksByID(ids: readonly number[]): ReadonlyMap<number, Network> {
     const key = [...new Set(ids.filter((id) => id > 0))].sort((a, b) => a - b).join(",");
     const res = useFetch<Page<Network>>(key ? `/api/v1/networks?ids=${key}&limit=200` : null);
@@ -716,7 +716,7 @@ export function useBridgeOptions(
     return { ...search, valueLabel: by === "name" ? value || undefined : byID };
 }
 
-/** 网络台账: 服务端分页, 按组织, 种类与检索词筛选. */
+/** 网络台账：服务端分页，按组织，种类与检索词筛选。 */
 export function useNetworksList(organizationID: number, kind: string, query: string) {
     const sp = new URLSearchParams();
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
@@ -725,7 +725,7 @@ export function useNetworksList(organizationID: number, kind: string, query: str
     return useList<Network>(withQuery("/api/v1/networks", sp), PAGE);
 }
 
-/** 私网平面 (归并入口与向导用; organizationID 为 0 时跨组织), 取接口一页的上限 (200 个); total 为服务端的私网总数, 大于 items 时入口计数只是其中一部分. */
+/** 私网平面（归并入口与向导用；organizationID 为 0 时跨组织），取接口一页的上限（200 个）；total 为服务端的私网总数，大于 items 时入口计数只是其中一部分。 */
 export function usePrivateNetworks(organizationID: number) {
     const sp = new URLSearchParams({ kind: "private", limit: "200" });
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
@@ -742,7 +742,7 @@ export function useAssetTopology(organizationID: number, focus?: string) {
     });
 }
 
-/** 按页拉取节点单组邻居, 用于展开 "+N" 折叠环. */
+/** 按页拉取节点单组邻居，用于展开 "+N" 折叠环。 */
 export function fetchAssetGraphPage(
     organizationID: number,
     node: string,
@@ -852,21 +852,21 @@ export const rotateBridgeToken = (id: number) =>
 export const testBridge = (id: number, target = "") =>
     command<BridgeTestResult>(`/api/v1/bridges/${id}/test`, "POST", target.trim() ? { target: target.trim() } : {});
 
-/** 节点心跳在线状态的轮询间隔 (ms). */
+/** 节点心跳在线状态的轮询间隔（ms）。 */
 const NODE_POLL = 10_000;
 
-/** 在册节点 (左栏异常徽标): 取接口一页的上限 (200 个); total 为服务端的在册节点总数, 大于 items 时徽标计数只是下限. */
+/** 在册节点（左栏异常徽标）：取接口一页的上限（200 个）；total 为服务端的在册节点总数，大于 items 时徽标计数只是下限。 */
 export function useActiveNodes() {
     const res = useFetch<Page<Node>>("/api/v1/nodes?status=active&limit=200", { refetchInterval: NODE_POLL });
     return { items: res.data?.items ?? [], total: res.data?.total ?? 0 };
 }
 
-/** 节点台账: 服务端分页, 轮询心跳在线状态. */
+/** 节点台账：服务端分页，轮询心跳在线状态。 */
 export function useNodesList() {
     return useList<Node>("/api/v1/nodes", { ...PAGE, refetchInterval: NODE_POLL });
 }
 
-/** 新建节点, 返回的令牌仅展示一次. */
+/** 新建节点，返回的令牌仅展示一次。 */
 export const createNode = (name: string, networkID = 1) =>
     saveRow<NodeCreated>("/api/v1/nodes", "POST", { name, network_id: networkID }, { refetch: REFETCH_NODES });
 
@@ -876,7 +876,7 @@ export const updateNodeNetwork = (id: number, networkID: number) =>
 export const revokeNode = (id: number) =>
     command<Node>(`/api/v1/nodes/${id}/revoke`, "POST", {}, { refetch: REFETCH_NODES });
 
-/** 删除已吊销节点 (历史测绘与探针记录保留). */
+/** 删除已吊销节点（历史测绘与探针记录保留）。 */
 export const deleteNode = (id: number) => deleteRow(`/api/v1/nodes/${id}`, { refetch: REFETCH_NODES });
 
 export const nodeInstallCommand = (gateway: string, token: string) =>
@@ -916,7 +916,7 @@ export function useFingerprintDetail(id: number | null) {
     return useFetch<Fingerprint>(id !== null ? `/api/v1/fingerprints/${id}` : null);
 }
 
-/** 录入台账的筛选: "open" 为待审批与编写中, "all" 不限状态. */
+/** 录入台账的筛选："open" 为待审批与编写中，"all" 不限状态。 */
 export type IntakeScope = "open" | "all" | FingerprintIntakeStatus;
 
 const intakeParams = (scope: IntakeScope, query: string) => {
@@ -937,14 +937,14 @@ export function useFingerprintIntakesList(scope: IntakeScope, query: string) {
     return useList<FingerprintIntake>(withQuery("/api/v1/fingerprints/intakes", intakeParams(scope, query)), PAGE);
 }
 
-/** 关键词命中的录入在各状态下的数量, 与列表共用同一个检索. */
+/** 关键词命中的录入在各状态下的数量，与列表共用同一个检索。 */
 export function useFingerprintIntakeCounts(query: string) {
     return useFetch<FingerprintIntakeCounts>(withQuery("/api/v1/fingerprints/intakes/counts", intakeQuery(query)), {
         keepPrevious: true,
     }).data;
 }
 
-/** 审阅中的录入; 列表翻页或筛选变化后仍按编号读取最新状态. */
+/** 审阅中的录入；列表翻页或筛选变化后仍按编号读取最新状态。 */
 export function useFingerprintIntake(id: number | null) {
     return useFetch<FingerprintIntake>(id !== null ? `/api/v1/fingerprints/intakes/${id}` : null).data;
 }
@@ -975,7 +975,7 @@ interface IntakeSnapshots {
     expkit: ExpkitIntakeSnapshot;
 }
 
-/** 读取录入终审快照, reviewed 为最新提交草稿, 安装按 sha256 校验. */
+/** 读取录入终审快照，reviewed 为最新提交草稿，安装按 sha256 校验。 */
 export function useIntakeSnapshot<K extends keyof IntakeSnapshots>(kind: K, id: number | null, handedIn: number) {
     const res = useFetch<IntakeSnapshots[K]>(
         id !== null && handedIn > 0 ? `/api/v1/${kind}/intakes/${id}/snapshot` : null,
@@ -986,7 +986,7 @@ export function useIntakeSnapshot<K extends keyof IntakeSnapshots>(kind: K, id: 
     return { ...res, sha256: res.data?.sha256 ?? "", reviewed };
 }
 
-/** 编写表单产出新草稿时刷新快照 (快照来源为表单会话, 独立于 ocellus 变更流). */
+/** 编写表单产出新草稿时刷新快照（快照来源为表单会话，独立于 ocellus 变更流）。 */
 function useFollowHandedIn(reload: () => void, handedIn: number) {
     const seen = React.useRef(handedIn);
     React.useEffect(() => {
@@ -995,7 +995,7 @@ function useFollowHandedIn(reload: () => void, handedIn: number) {
     }, [handedIn, reload]);
 }
 
-/** 按 sha256 安装终审草稿; 409 intake.snapshotChanged 表示草稿已更新. */
+/** 按 sha256 安装终审草稿；409 intake.snapshotChanged 表示草稿已更新。 */
 export const installFingerprintIntake = (id: number, sha256: string, allowOverride: boolean) =>
     command<FingerprintInstallResult>(
         `/api/v1/fingerprints/intakes/${id}/install`,
@@ -1067,7 +1067,7 @@ export function useResource(resourceID: number) {
     return useFetch<Resource>(`/api/v1/resources/${resourceID}`);
 }
 
-/** 按需拉取资源明文口令, 绕过查询缓存. */
+/** 按需拉取资源明文口令，绕过查询缓存。 */
 export const fetchResourceValue = (id: number) => fetchOnce<ResourceValue>(`/api/v1/resources/${id}/value`);
 
 export const createResource = (body: {
@@ -1111,7 +1111,7 @@ export const clearResourceRoute = (id: number) =>
 
 export const deleteResource = (id: number) => deleteRow(`/api/v1/resources/${id}`, { refetch: REFETCH_RESOURCES });
 
-// ---- 漏洞, 探针, Expkit, Docker ----
+// ---- 漏洞，探针，Expkit，Docker ----
 
 export const createFinding = (body: {
     organization_id: number;
@@ -1127,11 +1127,11 @@ export const createFinding = (body: {
         refetch: REFETCH_FINDINGS,
     });
 
-/** 漏洞状态分组常量; 查询接口直接支持 open/closed 简写. */
+/** 漏洞状态分组常量；查询接口直接支持 open/closed 简写。 */
 export const FINDING_OPEN_STATUSES = ["draft", "confirmed", "dispatched", "retesting"] as const;
 export const FINDING_CLOSED_STATUSES = ["fixed", "accepted", "false_positive"] as const;
 
-/** 漏洞筛选参数; status 支持逗号分隔或 open/closed, host="none" 匹配无受影响资产项. */
+/** 漏洞筛选参数；status 支持逗号分隔或 open/closed，host="none" 匹配无受影响资产项。 */
 export interface FindingQuery {
     organizationID?: number;
     severity?: string;
@@ -1154,7 +1154,7 @@ const findingParams = (f: FindingQuery) => {
     return sp;
 };
 
-/** 命令面板检索 Ocellus 自己的漏洞, 主机与资产: 每类取前 limit 条, organizationID 为 0 时跨组织, 空查询不发请求. */
+/** 命令面板检索 Ocellus 自己的漏洞，主机与资产：每类取前 limit 条，organizationID 为 0 时跨组织，空查询不发请求。 */
 export function useRecordSearch(query: string, organizationID: number, limit: number) {
     const sp = new URLSearchParams({ q: query, limit: String(limit) });
     if (organizationID > 0) sp.set("organization_id", String(organizationID));
@@ -1212,7 +1212,7 @@ export const updateFinding = (
         body_md?: string;
         boundaries?: string;
         remark?: string;
-        /** 传入即整体替换受影响资产列表. */
+        /** 传入即整体替换受影响资产列表。 */
         asset_refs?: string[];
     },
 ) =>
@@ -1333,7 +1333,7 @@ export const saveProbeRule = (
 
 export const deleteProbeRule = (id: number) => deleteRow(`/api/v1/probe-rules/${id}`, { refetch: REFETCH_PROBE_RULES });
 
-// ---- 探针配置 (全局与组织) ----
+// ---- 探针配置（全局与组织）----
 
 export function useGlobalProbeSettings(enabled = true) {
     return useFetch<ProbeSettings>(enabled ? "/api/v1/probe-settings" : null);
@@ -1360,7 +1360,7 @@ export const resetOrganizationProbeSettings = (organizationID: number) =>
         refetch: REFETCH_PROBE_SETTINGS,
     });
 
-// ---- 测绘派生 (全局与组织) ----
+// ---- 测绘派生（全局与组织）----
 
 export function useGlobalSurveyDerivation(enabled = true) {
     return useFetch<SurveyDerivation>(enabled ? "/api/v1/survey-derivation" : null);
@@ -1415,7 +1415,7 @@ export function useExclusionsList(f: ExclusionQuery, pageSize = PAGE.pageSize) {
     return useList<Exclusion>(withQuery("/api/v1/exclusions", sp), { pageSize });
 }
 
-/** 更新排除规则时剥离 organization_id (作用域仅创建时确定). */
+/** 更新排除规则时剥离 organization_id（作用域仅创建时确定）。 */
 export function saveExclusion(editingID: number | null, body: ExclusionInput) {
     if (!editingID)
         return saveRow<Exclusion>("/api/v1/exclusions", "POST", body, {
@@ -1473,14 +1473,14 @@ export function useExpkitIntakesList(scope: IntakeScope, query: string) {
     return useList<ExpkitIntake>(withQuery("/api/v1/expkit/intakes", intakeParams(scope, query)), PAGE);
 }
 
-/** 关键词命中的录入在各状态下的数量, 与列表共用同一个检索. */
+/** 关键词命中的录入在各状态下的数量，与列表共用同一个检索。 */
 export function useExpkitIntakeCounts(query: string) {
     return useFetch<ExpkitIntakeCounts>(withQuery("/api/v1/expkit/intakes/counts", intakeQuery(query)), {
         keepPrevious: true,
     }).data;
 }
 
-/** 审阅中的录入; 列表翻页或筛选变化后仍按编号读取最新状态. */
+/** 审阅中的录入；列表翻页或筛选变化后仍按编号读取最新状态。 */
 export function useExpkitIntake(id: number | null) {
     return useFetch<ExpkitIntake>(id !== null ? `/api/v1/expkit/intakes/${id}` : null).data;
 }
@@ -1500,7 +1500,7 @@ export const rejectExpkitIntake = (id: number, note = "") =>
         refetch: REFETCH_EXPKIT,
     });
 
-/** 按 sha256 安装终审草稿; 409 intake.snapshotChanged 表示草稿已更新. */
+/** 按 sha256 安装终审草稿；409 intake.snapshotChanged 表示草稿已更新。 */
 export const installExpkitIntake = (id: number, sha256: string, allowOverride: boolean) =>
     command<ExpkitInstallResult>(
         `/api/v1/expkit/intakes/${id}/install`,
@@ -1540,7 +1540,7 @@ export interface WorkspaceConcurrency {
     max_task_concurrency: number;
 }
 
-/** Motive 工作空间并发任务上限 (默认 12, 0 为不限). */
+/** Motive 工作空间并发任务上限（默认 12，0 为不限）。 */
 export function useWorkspaceConcurrency(organizationID: number) {
     return useFetch<WorkspaceConcurrency>(organizationID > 0 ? pluginPath("motive", organizationID, "config") : null);
 }
@@ -1601,11 +1601,11 @@ export const hibernateBrowserSession = (id: number) =>
 export const closeBrowserSession = (id: number) =>
     command<BrowserSession>(`/api/v1/browser-sessions/${id}/close`, "POST", undefined, { refetch: REFETCH_BROWSERS });
 
-/** 获取或续期接管租约 (同时唤醒休眠会话), 租约期内独占浏览器控制权. */
+/** 获取或续期接管租约（同时唤醒休眠会话），租约期内独占浏览器控制权。 */
 export const acquireBrowserLease = (id: number) =>
     command<BrowserSession>(`/api/v1/browser-sessions/${id}/lease`, "POST", undefined, { refetch: REFETCH_BROWSERS });
 
-/** 释放接管租约; keepalive 保障页面卸载时请求发出. */
+/** 释放接管租约；keepalive 保障页面卸载时请求发出。 */
 export const releaseBrowserLease = (id: number) =>
     command<BrowserSession>(`/api/v1/browser-sessions/${id}/lease`, "DELETE", undefined, {
         keepalive: true,
@@ -1624,7 +1624,7 @@ export function useBrowserScreen(sessionID: number | null) {
 
 export type BrowserStreamEnd = "session_inactive" | "lease_ended" | "stream_closed" | "error";
 
-/** 订阅接管实时画面流, 结束时触发一次 onEnd 并返回取消函数 (重连由调用方控制). */
+/** 订阅接管实时画面流，结束时触发一次 onEnd 并返回取消函数（重连由调用方控制）。 */
 export function followBrowserScreen(
     sessionID: number,
     onFrame: (frame: BrowserScreenFrame) => void,
@@ -1654,6 +1654,6 @@ export function followBrowserScreen(
     return () => ac.abort();
 }
 
-/** 发送单步接管交互并返回最新画面 (高频调用, 跳过列表刷新). */
+/** 发送单步接管交互并返回最新画面（高频调用，跳过列表刷新）。 */
 export const sendBrowserInput = (sessionID: number, input: BrowserTakeoverInput) =>
     command<BrowserScreenFrame>(`/api/v1/browser-sessions/${sessionID}/input`, "POST", input);

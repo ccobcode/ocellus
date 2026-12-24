@@ -76,7 +76,7 @@ export function NetworksPage({
         setMergeOpen(true);
     };
 
-    // 归并入口按组织的私网数 (至少两个) 显示, 计数取私网平面而不是当前页
+    // 归并入口按组织的私网数（至少两个）显示，计数取私网平面而不是当前页
     const privateCount = React.useMemo(() => {
         const count = new Map<number, number>();
         for (const n of privates.items) {
@@ -207,7 +207,10 @@ export function NetworksPage({
                         <TextCell
                             className="font-mono"
                             hint={
-                                n.cidr || (n.owner_host ? `${t("networks.ownerPrefix")}: ${n.owner_host}` : undefined)
+                                n.cidr ||
+                                (n.owner_host
+                                    ? `${t("networks.ownerPrefix")}${t("common.labelSeparator")}${n.owner_host}`
+                                    : undefined)
                             }
                         >
                             {n.cidr || n.owner_host || EMPTY_TEXT}

@@ -1,5 +1,5 @@
-// Command ocellus-node 为扫描与探针节点程序, 仅主动外连 Ocellus 中心并支持自动更新.
-// 用法见 @docs/operations/deployment.md#添加节点.
+// Command ocellus-node 为扫描与探针节点程序，仅主动外连 Ocellus 中心并支持自动更新。
+// 用法见 @docs/operations/deployment.md#添加节点。
 package main
 
 import (
@@ -18,10 +18,10 @@ import (
 	"github.com/ccobcode/ocellus/internal/scanner"
 )
 
-// version 由构建注入 (-ldflags "-X main.version=<版本>").
+// version 由构建注入（-ldflags "-X main.version=<版本>"）。
 var version = "dev"
 
-// 令牌经环境变量传入, 避免暴露在进程参数中.
+// 令牌经环境变量传入，避免暴露在进程参数中。
 const (
 	envGateway = "OCELLUS_GATEWAY"
 	envToken   = "OCELLUS_NODE_TOKEN"
@@ -66,7 +66,7 @@ func parse(args []string, getenv func(string) string, stderr io.Writer) (options
 	return o, nil
 }
 
-// childArgs 生成子进程参数, 令牌改由环境变量传入.
+// childArgs 生成子进程参数，令牌改由环境变量传入。
 func childArgs(o options) []string {
 	args := []string{"--gateway", o.Gateway, "--capacity", strconv.Itoa(o.Capacity), "--port-concurrency", strconv.Itoa(o.PortConcurrency)}
 	if o.Name != "" {
@@ -100,7 +100,7 @@ func main() {
 		fmt.Printf("ocellus-node running in the background, pid %d (log %s, pid file %s); stop it with: kill %d\n", pid, o.logFile, o.pidFile, pid)
 		return
 	}
-	// 令牌读进配置后从进程环境擦除.
+	// 令牌读进配置后从进程环境擦除。
 	_ = os.Unsetenv(envToken)
 
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))

@@ -18,7 +18,7 @@ const MAX_NEW_LINES = 2000;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** diff 行; cr 标记 CRLF 变更行以渲染 ␍ 区分纯换行改动. */
+/** diff 行；cr 标记 CRLF 变更行以渲染 ␍ 区分纯换行改动。 */
 type Row = { sign: string; no?: number; text: string; cr?: boolean } | { gap: true };
 
 function hunkRows(hunks: DiffHunk[]): Row[] {
@@ -39,7 +39,7 @@ function hunkRows(hunks: DiffHunk[]): Row[] {
     return rows;
 }
 
-/** 优先按结果中的结构化 change 生成行, 缺省按 Edit/Write 入参回退. */
+/** 优先按结果中的结构化 change 生成行，缺省按 Edit/Write 入参回退。 */
 function rowsOf(e: ToolUse, change?: FileChange): { rows: Row[]; created: boolean; more: number } {
     const i = e.use.input;
     if (change?.hunks?.length) return { rows: hunkRows(change.hunks), created: false, more: 0 };
@@ -58,7 +58,7 @@ function rowsOf(e: ToolUse, change?: FileChange): { rows: Row[]; created: boolea
     return { rows: [], created: false, more: 0 };
 }
 
-/** Write/Edit 文件改动卡片: 展示路径, 增删行数与按语言高亮的 diff. */
+/** Write/Edit 文件改动卡片：展示路径，增删行数与按语言高亮的 diff。 */
 export function FileChangeCard({ entry: e }: { entry: ToolUse }) {
     const t = useT();
     const onOpenFile = useOpenFile();

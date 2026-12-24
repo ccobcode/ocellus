@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/runstore"
 )
 
-// 团队为一个 Role 预设的模型与推理是它此后为这个 Role 新开的顶层会话的初始值; 只收团队的 Role 与认得的推理参数, 三项都空的不存.
+// 团队为一个 Role 预设的模型与推理是它此后为这个 Role 新开的顶层会话的初始值；只收团队的 Role 与认得的推理参数，三项都空的不存。
 func TestRoleOverridesPresetTheSessionsATeamStarts(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	p := probe{name: "pre", rules: []automator.Rule{

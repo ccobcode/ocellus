@@ -19,7 +19,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// skillContext 在 RoundInput 处理 "/<name>" Skill 调用, 并在 ContextReset 压缩后重新挂载已加载的 Skill 全文.
+// skillContext 在 RoundInput 处理 "/<name>" Skill 调用，并在 ContextReset 压缩后重新挂载已加载的 Skill 全文。
 type skillContext struct {
 	catalog Catalog
 	st      *store.Store
@@ -32,12 +32,12 @@ func (c skillContext) register(l *lifecycle) {
 
 var slashCommand = regexp.MustCompile(`^/([^\s/]+)(?:\s+([\s\S]*))?$`)
 
-// commandInput 报告仅用户输入与定时输入支持 "/<name>" 命令解析.
+// commandInput 报告仅用户输入与定时输入支持 "/<name>" 命令解析。
 func commandInput(kind string) bool {
 	return kind == session.InputUser || kind == session.InputSchedule
 }
 
-// invokedSkill 解析 "/<name> [args]" 形式的可见 Skill 调用.
+// invokedSkill 解析 "/<name> [args]" 形式的可见 Skill 调用。
 func invokedSkill(catalog Catalog, s *session.Session, r *role.Role, in *session.Input) (skill.Skill, string, bool) {
 	if !commandInput(in.Kind) || instruction(in.Role) {
 		return skill.Skill{}, "", false
@@ -52,8 +52,8 @@ func invokedSkill(catalog Catalog, s *session.Session, r *role.Role, in *session
 
 const skillsSource = "skills"
 
-// skillsState 记录 skills 领域账本状态: Loaded 映射当前上下文中的 Skill 名称至内容指纹 (见 skillPrint),
-// Name/Args 供控制台还原斜杠命令展示, Names 记录压缩后重挂列表.
+// skillsState 记录 skills 领域账本状态：Loaded 映射当前上下文中的 Skill 名称至内容指纹（见 skillPrint），
+// Name/Args 供控制台还原斜杠命令展示，Names 记录压缩后重挂列表。
 type skillsState struct {
 	Name   string            `json:"name,omitempty"`
 	Args   string            `json:"args,omitempty"`
@@ -76,7 +76,7 @@ func withLoaded(loaded map[string]string, name, text string) map[string]string {
 	return out
 }
 
-// command 为 "/<name> [args]" 注入代入参数的 Skill 全文 (沿用 Claude Code 语义); 原始输入由 inputPart 转为命令标签.
+// command 为 "/<name> [args]" 注入代入参数的 Skill 全文（沿用 Claude Code 语义）；原始输入由 inputPart 转为命令标签。
 func (c skillContext) command(_ context.Context, o *Occasion) Contribution {
 	s, args, ok := invokedSkill(c.catalog, o.Session, o.Role, o.Input)
 	if !ok {
@@ -87,7 +87,7 @@ func (c skillContext) command(_ context.Context, o *Occasion) Contribution {
 		State: skillsState{Name: s.Name, Args: args, Loaded: withLoaded(skillsLoaded(o.known(skillsSource)), s.Name, text)}}
 }
 
-// skillLoaded 在工具结果带 Attach 时生成 skills 领域账本元数据 (由 loopHooks.PostToolUse 挂载).
+// skillLoaded 在工具结果带 Attach 时生成 skills 领域账本元数据（由 loopHooks.PostToolUse 挂载）。
 func (h *Harness) skillLoaded(ctx context.Context, sessionID int64, call loop.ToolCall, res loop.ToolResult) *loop.Origin {
 	var in skillIn
 	if res.IsError || res.Attach == "" || json.Unmarshal(call.Input, &in) != nil {
@@ -102,7 +102,7 @@ func (h *Harness) skillLoaded(ctx context.Context, sessionID int64, call loop.To
 
 var argRef = regexp.MustCompile(`\$ARGUMENTS\[(\d+)\]|\$ARGUMENTS|\$(\d+)`)
 
-// substituteArguments 按 Claude Code 规则代入 $ARGUMENTS, $ARGUMENTS[N] 与 $N (0 起始, 引号合并); 无占位符且有参数时追加 "ARGUMENTS: ...".
+// substituteArguments 按 Claude Code 规则代入 $ARGUMENTS，$ARGUMENTS[N] 与 $N（0 起始，引号合并）；无占位符且有参数时追加 "ARGUMENTS: ..."。
 func substituteArguments(body, args string) string {
 	fields := splitArgs(args)
 	used := false
@@ -125,7 +125,7 @@ func substituteArguments(body, args string) string {
 	return out
 }
 
-// splitArgs 按空白分词并合并单/双引号包裹片段 (去除引号).
+// splitArgs 按空白分词并合并单/双引号包裹片段（去除引号）。
 func splitArgs(s string) []string {
 	var out []string
 	var b strings.Builder
@@ -154,7 +154,7 @@ func splitArgs(s string) []string {
 	return out
 }
 
-// reattach 在压缩后按最近加载优先重新挂载 Skill 全文 (沿用 Claude Code <system-reminder> 格式, 受上下文窗口 1/4 与 reattachTotalTokens 约束).
+// reattach 在压缩后按最近加载优先重新挂载 Skill 全文（沿用 Claude Code <system-reminder> 格式，受上下文窗口 1/4 与 reattachTotalTokens 约束）。
 func (c skillContext) reattach(ctx context.Context, o *Occasion) Contribution {
 	sessionID, contextWindow := o.Session.ID, o.ContextWindow
 	loads, err := c.st.ToolAttachments(ctx, sessionID, skillToolName)
@@ -162,7 +162,7 @@ func (c skillContext) reattach(ctx context.Context, o *Occasion) Contribution {
 		slog.Warn("read the session's loaded skills", "session", sessionID, "err", err)
 		return Contribution{}
 	}
-	// 合并工具加载与 "/<name>" 调用的历史记录, 按消息序号倒序排列.
+	// 合并工具加载与 "/<name>" 调用的历史记录，按消息序号倒序排列。
 	invoked, err := c.st.InvokedSkills(ctx, sessionID)
 	if err != nil {
 		slog.Warn("read the session's invoked skills", "session", sessionID, "err", err)

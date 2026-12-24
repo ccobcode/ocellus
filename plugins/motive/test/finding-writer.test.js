@@ -76,7 +76,7 @@ test("draft finding synced to Motive dispatches only the owning team's writer ro
         ],
     });
 
-    // 其他团队 (team 3, cyber-proactive) 不会抢领属于 team 2 的草稿
+    // 其他团队（team 3、cyber-proactive）不会抢领属于 team 2 的草稿
     const otherActions = await decide(store.forTeam(3, "cyber-proactive"), {
         team: { id: 3, workspace_id: 11, template: "cyber-proactive" },
         sessions: [],
@@ -87,7 +87,7 @@ test("draft finding synced to Motive dispatches only the owning team's writer ro
         "非归属团队不派生 writer 会话",
     );
 
-    // 归属团队 (team 2, cyber-proactive) 派生 motive:cp-writer
+    // 归属团队（team 2、cyber-proactive）派生 motive:cp-writer
     const cpStore = store.forTeam(2, "cyber-proactive");
     const firstActions = await decide(cpStore, {
         team: { id: 2, workspace_id: 11, template: "cyber-proactive" },
@@ -156,7 +156,7 @@ test("draft finding synced to Motive dispatches only the owning team's writer ro
         false,
         "confirmed 后不再派发或催办",
     );
-    // 人工在控制台定论后, 仍在跑的成稿会话被停下, 不会再改写人工结论
+    // 人工在控制台定论后，仍在跑的成稿会话被停下，不会再改写人工结论
     const decidedActions = await decide(cpStore, {
         team: { id: 2, workspace_id: 11, template: "cyber-proactive" },
         sessions: [
@@ -174,7 +174,7 @@ test("draft finding synced to Motive dispatches only the owning team's writer ro
         "离开草稿态后停止成稿会话",
     );
 
-    // 独立会话 (无 team_id) 提交的 draft 由首个来对账且有成稿职能的团队认领
+    // 独立会话（无 team_id）提交的 draft 由首个来对账且有成稿职能的团队认领
     const session88 = { kind: "session", id: "88", session_id: 88 };
     await store.syncOcellus({
         items: [

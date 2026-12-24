@@ -18,14 +18,14 @@ import (
 	"github.com/moby/moby/client"
 )
 
-// helper/ 嵌入由 make workspace-helper 构建的各架构 Linux 辅助程序 gzip 产物.
+// helper/ 嵌入由 make workspace-helper 构建的各架构 Linux 辅助程序 gzip 产物。
 //
 //go:embed all:helper
 var helperFiles embed.FS
 
 const helperPath = "/usr/local/bin/ocellus-workspace"
 
-// HelperBinary 解压返回指定 Linux 架构的容器辅助程序二进制.
+// HelperBinary 解压返回指定 Linux 架构的容器辅助程序二进制。
 func HelperBinary(arch string) ([]byte, error) {
 	gz, err := helperFiles.ReadFile("helper/ocellus-workspace-linux-" + arch + ".gz")
 	if err != nil {
@@ -38,7 +38,7 @@ func HelperBinary(arch string) ([]byte, error) {
 	return io.ReadAll(r)
 }
 
-// helperFor 按镜像架构取辅助程序.
+// helperFor 按镜像架构取辅助程序。
 func (d *dockerAPI) helperFor(ctx context.Context, image string) ([]byte, error) {
 	info, err := d.ImageInspect(ctx, image)
 	if err != nil {
@@ -47,7 +47,7 @@ func (d *dockerAPI) helperFor(ctx context.Context, image string) ([]byte, error)
 	return HelperBinary(info.Architecture)
 }
 
-// helperArchive 将辅助程序打包为写入容器根目录的 tar 流.
+// helperArchive 将辅助程序打包为写入容器根目录的 tar 流。
 func helperArchive(bin []byte) (io.Reader, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
@@ -63,7 +63,7 @@ func helperArchive(bin []byte) (io.Reader, error) {
 	return &buf, nil
 }
 
-// install 按镜像架构将辅助程序写入容器 helperPath.
+// install 按镜像架构将辅助程序写入容器 helperPath。
 func (d *dockerAPI) install(ctx context.Context, name, image string) error {
 	bin, err := d.helperFor(ctx, image)
 	if err != nil {
@@ -79,8 +79,8 @@ func (d *dockerAPI) install(ctx context.Context, name, image string) error {
 	return nil
 }
 
-// removeHelper 删除一次性辅助容器 (不用 AutoRemove: block 要在流结束后再读退出码, 自动删除会与等待竞争). 调用方取消后照样删;
-// 删除失败只记 Warn, 不改变 block 的结果.
+// removeHelper 删除一次性辅助容器（不用 AutoRemove: block 要在流结束后再读退出码，自动删除会与等待竞争）。调用方取消后照样删；
+// 删除失败只记 Warn，不改变 block 的结果。
 func (d *dockerAPI) removeHelper(ctx context.Context, id, target string) {
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancel()
@@ -89,8 +89,8 @@ func (d *dockerAPI) removeHelper(ctx context.Context, id, target string) {
 	}
 }
 
-// block 以共享目标容器网络命名空间的一次性辅助容器运行 helper block: 仅授予 NET_ADMIN 并启用 no-new-privileges,
-// 程序写入辅助容器自身 (取自镜像) 的文件系统, 目标容器内进程无法替换被执行的程序. 非零退出时返回 stderr.
+// block 以共享目标容器网络命名空间的一次性辅助容器运行 helper block：仅授予 NET_ADMIN 并启用 no-new-privileges，
+// 程序写入辅助容器自身（取自镜像）的文件系统，目标容器内进程无法替换被执行的程序。非零退出时返回 stderr。
 func (d *dockerAPI) block(ctx context.Context, target, image string, args []string) error {
 	bin, err := d.helperFor(ctx, image)
 	if err != nil {

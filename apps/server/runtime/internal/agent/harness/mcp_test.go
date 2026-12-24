@@ -21,8 +21,8 @@ type fakeMCP struct {
 func (f fakeMCP) Tools() []tool.Def               { return f.defs }
 func (f fakeMCP) Instructions() map[string]string { return f.instructions }
 
-// 外部 MCP 服务器的工具仅提供给显式声明 mcp.* / mcp.<server>.* 或具体 MCP 工具名的 Role; 使用说明是上下文的 mcp 领域;
-// 模型调用它和别的工具一样, Role 页与会话透视看到的工具集里也有它.
+// 外部 MCP 服务器的工具仅提供给显式声明 mcp.* / mcp.<server>.* 或具体 MCP 工具名的 Role；使用说明是上下文的 mcp 领域；
+// 模型调用它和别的工具一样，Role 页与会话透视看到的工具集里也有它。
 func TestMCPToolsReachOnlyRolesThatDeclareThem(t *testing.T) {
 	db := openDB(t)
 	var offered, prompted atomic.Bool
@@ -75,7 +75,7 @@ func TestMCPToolsReachOnlyRolesThatDeclareThem(t *testing.T) {
 	if info := e.h.RoleInfo(r); !slices.Contains(info.Tools, "mcp__srv__echo") {
 		t.Fatalf("Role 页的工具集: %v", info.Tools)
 	}
-	// 调用统计认得 MCP 工具: 连着的服务器的工具是注册了的, 不归任何插件; 服务器断开后它算不存在
+	// 调用统计认得 MCP 工具：连着的服务器的工具是注册了的，不归任何插件；服务器断开后它算不存在
 	report, err := e.h.ToolCallReport(ctx, ToolCallQuery{From: time.Unix(0, 0)})
 	if err != nil {
 		t.Fatal(err)

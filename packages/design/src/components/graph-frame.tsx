@@ -6,7 +6,7 @@ import type { MaybeAction } from "./data-table.js";
 import { LedgerFilterRow, ledgerHeadActions } from "./ledger-layout.js";
 import { PageHeader } from "./page-header.js";
 
-/** 关系图页面外框 (@container); GraphHead 通过 --graph-head 同步高度供浮层与空态避让. */
+/** 关系图页面外框（@container）；GraphHead 通过 --graph-head 同步高度供浮层与空态避让。 */
 export function GraphFrame({
     footer,
     className,
@@ -34,11 +34,11 @@ export function GraphStage({ className, ...props }: React.ComponentProps<"div">)
 
 export const graphStageMessage = "flex h-full flex-col pt-[calc(var(--graph-head,4.5rem)+1.5rem)]";
 
-/** 右上角详情浮层卡片样式, 避让页头 (--graph-head) 与右下角工具组. */
+/** 右上角详情浮层卡片样式，避让页头（--graph-head）与右下角工具组。 */
 export const graphCard =
     "popover-surface absolute top-[calc(var(--graph-head,4.5rem)+0.75rem)] right-5 z-20 flex max-h-[calc(100%-var(--graph-head,4.5rem)-6.25rem)] max-w-[calc(100%-2.5rem)] flex-col overflow-hidden rounded-xl";
 
-/** 画布上方页头容器; floating 时透传指针仅控件响应, 并将自身高度写入外框 --graph-head. */
+/** 画布上方页头容器；floating 时透传指针仅控件响应，并将自身高度写入外框 --graph-head。 */
 export function GraphHead({ floating = true, children }: { floating?: boolean; children: React.ReactNode }) {
     const ref = React.useRef<HTMLElement>(null);
     React.useLayoutEffect(() => {
@@ -70,7 +70,7 @@ export function GraphHead({ floating = true, children }: { floating?: boolean; c
     );
 }
 
-/** 关系图页头与筛选行, 复用台账栏位次序 (ledgerHeadActions / LedgerFilterRow). */
+/** 关系图页头与筛选行，复用台账栏位次序（ledgerHeadActions / LedgerFilterRow）。 */
 export function GraphHeadRow({
     title,
     leading,

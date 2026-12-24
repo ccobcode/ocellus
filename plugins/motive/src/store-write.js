@@ -1,5 +1,5 @@
-// 黑板唯一写入层 (见 @docs/motive/blackboard-semantic-model.md §6): 节点与关系经 create/relate/unrelate/remove, 其余表经 put/patch/drop;
-// 触发器仅同步图节点派生列, 全部语句按 workspace_id=$ws 隔离 (见 store-scope.js).
+// 黑板唯一写入层（见 @docs/motive/blackboard-semantic-model.md §6）：节点与关系经 create/relate/unrelate/remove，其余表经 put/patch/drop；
+// 触发器仅同步图节点派生列，全部语句按 workspace_id=$ws 隔离（见 store-scope.js）。
 import { randomUUID } from "node:crypto";
 import { ACTOR_KINDS, now, sameJSON } from "./model.js";
 import { CODE_LETTERS } from "./codes.js";
@@ -8,7 +8,7 @@ import { RELATION_RULES, RELATION_VALUES } from "./graph-contract.js";
 
 const str = (value) => String(value ?? "");
 
-/** 节点种类 -> 详情表与主键; 桩节点与摘要直接存于 graph_nodes. */
+/** 节点种类 -> 详情表与主键；桩节点与摘要直接存于 graph_nodes。 */
 export const NODE_ROWS = {
     goal: ["goals", "node_id"],
     log: ["logs", "node_id"],
@@ -17,16 +17,16 @@ export const NODE_ROWS = {
     task: ["tasks", "node_id"],
     goal_review: ["goal_reviews", "node_id"],
 };
-/** 仅允许经 create / relate / unrelate / remove 增删的图表. */
+/** 仅允许经 create / relate / unrelate / remove 增删的图表。 */
 const GRAPH_TABLES = new Set(["graph_nodes", "relations", ...Object.values(NODE_ROWS).map(([table]) => table)]);
 
-/** 按外键依赖顺序优先删除的节点种类. */
+/** 按外键依赖顺序优先删除的节点种类。 */
 const REMOVE_ORDER = ["goal_review", "task"];
 
-/** 列占位符: _at 时间列按 Unix 秒经 to_timestamp(?) 写入, 其余列用 ?. */
+/** 列占位符：_at 时间列按 Unix 秒经 to_timestamp(?) 写入，其余列用 ?。 */
 export const slot = (column) => (column.endsWith("_at") ? "to_timestamp(?)" : "?");
 
-/** 将 where 对象转为 SQL 条件 (支持等值, null, 数组 IN 与 not/lt/lte/gt/gte 比较). */
+/** 将 where 对象转为 SQL 条件（支持等值，null，数组 IN 与 not/lt/lte/gt/gte 比较）。 */
 function whereSQL(where) {
     const parts = [];
     const args = [];
@@ -49,12 +49,12 @@ function whereSQL(where) {
     return { sql: parts.length ? parts.join(" AND ") : "TRUE", args };
 }
 
-/** 序列化列值: undefined 转为 null, 对象与数组经 cleanJSON 序列化为 JSON 文本. */
+/** 序列化列值：undefined 转为 null，对象与数组经 cleanJSON 序列化为 JSON 文本。 */
 const toSQL = (value) =>
     value === undefined ? null : value !== null && typeof value === "object" ? JSON.stringify(cleanJSON(value)) : value;
 
 export const writeMethods = {
-    /** 写语句唯一入口 (事务外自动开事务); 仅在 rowCount > 0 时递增 writes 以保持版本号稳定. */
+    /** 写语句唯一入口（事务外自动开事务）；仅在 rowCount > 0 时递增 writes 以保持版本号稳定。 */
     async _run(sql, ...args) {
         if (!this.depth) return await this._transaction(async () => await this._run(sql, ...args));
         const result = await this._call(sql, args);
@@ -66,10 +66,10 @@ export const writeMethods = {
         return (await this._all(sql, ...args)).map((row) => Object.values(row)[0]);
     },
 
-    // ---- 行: 节点之外的表, 以及详情行的更新 ----
+    // ---- 行：节点之外的表，以及详情行的更新 ----
 
     /**
-     * 插入本工作空间一行 (图表禁止直接调用); conflict 支持 "ignore" 或 {on, set} (仅当 updated_at 外的列有变化时更新).
+     * 插入本工作空间一行（图表禁止直接调用）；conflict 支持 "ignore" 或 {on, set}（仅当 updated_at 外的列有变化时更新）。
      */
     async put(table, row, { conflict } = {}) {
         if (GRAPH_TABLES.has(table)) throw new Error(`Rows in ${table} are created with create or relate`);
@@ -94,7 +94,7 @@ export const writeMethods = {
             )
         ).changes;
     },
-    /** 仅当 updated_at 之外至少一列发生变化时更新匹配行, 避免无变更递增版本号. */
+    /** 仅当 updated_at 之外至少一列发生变化时更新匹配行，避免无变更递增版本号。 */
     async patch(table, where, fields) {
         const columns = Object.keys(fields);
         const compared = columns.filter((c) => c !== "updated_at");
@@ -119,7 +119,7 @@ export const writeMethods = {
 
     // ---- 节点 ----
 
-    /** 创建图节点, 分配短编号并写入对应详情表; ifMissing 为真且编号已存在时直接返回已有编号. */
+    /** 创建图节点，分配短编号并写入对应详情表；ifMissing 为真且编号已存在时直接返回已有编号。 */
     async create(type, fields = {}, { by, id = null, node = {}, ifMissing = false } = {}) {
         const [table, key] = NODE_ROWS[type] ?? [];
         const given = id ?? (key ? fields[key] : null) ?? null;
@@ -141,7 +141,7 @@ export const writeMethods = {
         }
         return nodeID;
     },
-    /** 仅创建 graph_nodes 行与短编号 (create 的第一步, 亦供无详情节点测试使用). */
+    /** 仅创建 graph_nodes 行与短编号（create 的第一步，亦供无详情节点测试使用）。 */
     async _createNode(type, by, { id = null, node = {} } = {}) {
         if (!ACTOR_KINDS.includes(by?.kind) || !str(by?.id)) throw new Error(`${type} requires an explicit producer`);
         const row = {
@@ -159,7 +159,7 @@ export const writeMethods = {
         if (CODE_LETTERS[type]) await this._assignCode(CODE_LETTERS[type], row.node_id);
         return row.node_id;
     },
-    /** 更新节点详情行; 无独立详情表的种类直接更新 graph_nodes 并递增 version. */
+    /** 更新节点详情行；无独立详情表的种类直接更新 graph_nodes 并递增 version。 */
     async update(id, fields) {
         const row = await this._get("SELECT * FROM graph_nodes WHERE workspace_id=$ws AND node_id=?", str(id));
         if (!row) throw new Error(`Node ${id} not found`);
@@ -184,7 +184,7 @@ export const writeMethods = {
             },
         );
     },
-    /** 为内部 id 分配单调递增短编号 (已分配的保持原值), 返回短编号. */
+    /** 为内部 id 分配单调递增短编号（已分配的保持原值），返回短编号。 */
     async _assignCode(letter, ref) {
         await this._run(
             `INSERT INTO short_ids(workspace_id,kind,seq,ref) SELECT $ws,?,COALESCE(MAX(seq),0)+1,? FROM short_ids
@@ -198,7 +198,7 @@ export const writeMethods = {
 
     // ---- 关系 ----
 
-    /** 关系唯一写入口: 按 RELATION_RULES 校验端点与值; concludes 按 source_submission_id 去重, 其余按 (source, kind, target) 去重. */
+    /** 关系唯一写入口：按 RELATION_RULES 校验端点与值；concludes 按 source_submission_id 去重，其余按（source，kind，target）去重。 */
     async relate({
         sourceNodeID,
         kind,
@@ -266,7 +266,7 @@ export const writeMethods = {
         return await this.patch("relations", { relation_id: str(relationID) }, fields);
     },
 
-    /** 删除提交行前清空关联关系的 source_submission_id, 先去重会冲突的 concludes 边. */
+    /** 删除提交行前清空关联关系的 source_submission_id，先去重会冲突的 concludes 边。 */
     async _detachSubmissions(submissions) {
         if (!submissions.length) return;
         await this._run(
@@ -279,8 +279,8 @@ export const writeMethods = {
         await this.patch("relations", { source_submission_id: submissions }, { source_submission_id: null });
     },
     /**
-     * 删节点唯一入口: 删任务时级联清理其派发与执行提交, 并将外部产出链折叠至所属目标; 清理关联关系, 投影声明与详情行.
-     * 返回 {removed, folded, dropped, missing} (dropped 排除 produces 与 covers).
+     * 删节点唯一入口：删任务时级联清理其派发与执行提交，并将外部产出链折叠至所属目标；清理关联关系、投影声明与详情行。
+     * 返回 {removed, folded, dropped, missing}（dropped 排除 produces 与 covers）。
      */
     async remove(ids, { by }) {
         const given = [...new Set(ids.map(str))];
@@ -310,7 +310,7 @@ export const writeMethods = {
                   removedDispatches,
               )
             : [];
-        // 集合外的结果, 来自删去任务的产出关系或删去提交记下的关系: 改由那个目标产出
+        // 集合外的结果，来自删去任务的产出关系或删去提交记下的关系：改由那个目标产出
         const produced = [
             ...(removedTasks.length
                 ? await this._all(
@@ -360,7 +360,7 @@ export const writeMethods = {
             await this.drop("execution_submissions", { submission_id: removedSubmissions });
         }
         if (removedDispatches.length) await this.drop("dispatches", { node_id: removedDispatches });
-        // 仅删被删桩自身拥有的投影声明; 其余节点指向它的声明保留, 供节点重新投影时恢复边.
+        // 仅删被删桩自身拥有的投影声明；其余节点指向它的声明保留，供节点重新投影时恢复边。
         await this._run(
             "DELETE FROM relations WHERE workspace_id=$ws AND (source_node_id=ANY(:set::text[]) OR target_node_id=ANY(:set::text[]))",
             { set: inSet },
@@ -384,8 +384,8 @@ export const writeMethods = {
         };
     },
     /**
-     * 将桩 from 归并至 into: 迁移关系与 ocellus_links (去除重边与自环) 后删除 from;
-     * into 缺失时直接重命名并继承短编号, into 已存在时保留 into 节点并释放 from 短编号.
+     * 将桩 from 归并至 into：迁移关系与 ocellus_links（去除重边与自环）后删除 from；
+     * into 缺失时直接重命名并继承短编号，into 已存在时保留 into 节点并释放 from 短编号。
      */
     async mergeNode(from, into, { by }) {
         const fromID = str(from);
@@ -451,7 +451,7 @@ export const writeMethods = {
             : null;
     },
 
-    /** 单事务清空本工作空间全部表 (推迟外键约束, 末尾删 graph_nodes, 标记 cleared 跳过版本递增). */
+    /** 单事务清空本工作空间全部表（推迟外键约束，末尾删 graph_nodes，标记 cleared 跳过版本递增）。 */
     async clearWorkspace() {
         return await this._transaction(async () => {
             await this.db.transaction.client.query("SET CONSTRAINTS ALL DEFERRED");
@@ -464,7 +464,7 @@ export const writeMethods = {
         });
     },
 
-    /** 递增本工作空间库版本 (由 _transaction 在有实际行改动时提交前调用, 不计入 writes). */
+    /** 递增本工作空间库版本（由 _transaction 在有实际行改动时提交前调用，不计入 writes）。 */
     async _bumpVersion() {
         await this._call(
             `INSERT INTO workspace_versions(workspace_id,version) VALUES($ws,1)
@@ -475,7 +475,7 @@ export const writeMethods = {
 
     // ---- 事件 ----
 
-    /** 写入事件行 (由 emit 调用): 同事务内取单调递增序号并经 event_keys 去重. */
+    /** 写入事件行（由 emit 调用）：同事务内取单调递增序号并经 event_keys 去重。 */
     async _appendEvent(event) {
         if (!this.depth) return await this._transaction(() => this._appendEvent(event));
         const { kind, nodeID = null, key = null, teamID = null, payload = {}, actor } = event;

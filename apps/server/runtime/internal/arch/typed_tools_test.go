@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// handWrittenKeys 是文件里 tool.Def 字面量直接写的 Schema 与 Call. 内置工具只有一种写法 tool.Typed: 入参的 schema 由结构体推断,
-// 解码也由它做; 直接写这两项只留给外部来的工具 (MCP 的 mcpclient; 插件宿主在 internal/plugin, 不在扫描范围里).
+// handWrittenKeys 是文件里 tool.Def 字面量直接写的 Schema 与 Call。内置工具只有一种写法 tool.Typed：入参的 schema 由结构体推断，
+// 解码也由它做；直接写这两项只留给外部来的工具（MCP 的 mcpclient；插件宿主在 internal/plugin，不在扫描范围里）。
 func handWrittenKeys(f *ast.File) []string {
 	var out []string
 	ast.Inspect(f, func(n ast.Node) bool {

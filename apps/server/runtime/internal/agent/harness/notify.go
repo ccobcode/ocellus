@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/clip"
 )
 
-// 后台任务完成通知 (<task-notification>, 沿用 Claude Code 契约): 状态取 completed/failed/stopped,
-// 结束原因与退出码置入 summary, <result> 仅含回复或输出尾部, <event> 为 Monitor 新增行.
+// 后台任务完成通知（<task-notification>，沿用 Claude Code 契约）：状态取 completed/failed/stopped，
+// 结束原因与退出码置入 summary，<result> 仅含回复或输出尾部，<event> 为 Monitor 新增行。
 
 func summaryName(name, fallback string) string {
 	if name = strings.TrimSpace(oneLine(name)); name == "" {
@@ -27,7 +27,7 @@ func childNotification(child *session.Session, reply string) taskNotification {
 	return taskNotification{TaskID: ref.String(), ToolUseID: child.ParentToolUseID, TaskType: ref.Type(), Status: status, Summary: ctxml.CDATA{Text: summary}, Result: optionalCDATA(reply)}
 }
 
-// childOutcome 映射子会话结束原因至通知状态与 summary (沿用 Claude Code 措辞); 轮次/时间超限标为 partial result, 未停止时标明仍在等待自身后台工作.
+// childOutcome 映射子会话结束原因至通知状态与 summary（沿用 Claude Code 措辞）；轮次/时间超限标为 partial result，未停止时标明仍在等待自身后台工作。
 func childOutcome(child *session.Session) (status, summary string) {
 	name := fmt.Sprintf("Agent %q", summaryName(child.Title, fmt.Sprintf("#%d", child.ID)))
 	switch loop.EndReason(child.EndReason) {
@@ -60,7 +60,7 @@ func shellName(sh *session.Shell) string {
 	return summaryName(cmp.Or(strings.TrimSpace(sh.Description), sh.Command), fmt.Sprintf("#%d", sh.ID))
 }
 
-// shellNotification 构造后台 shell/Monitor 完成通知, 附加输出文件路径与可选收尾说明 note.
+// shellNotification 构造后台 shell/Monitor 完成通知，附加输出文件路径与可选收尾说明 note。
 func shellNotification(sh *session.Shell, file, tail, note string) taskNotification {
 	ref := shellTask(sh.ID)
 	status, summary := shellOutcome(sh)
@@ -73,8 +73,8 @@ func shellNotification(sh *session.Shell, file, tail, note string) taskNotificat
 	}
 }
 
-// shellOutcome 映射后台 shell/Monitor 结束原因至状态与 summary (沿用 Claude Code 措辞):
-// 非零退出码或执行环境丢失为 failed, 超时/超限/重启/手动停止为 stopped.
+// shellOutcome 映射后台 shell/Monitor 结束原因至状态与 summary（沿用 Claude Code 措辞）：
+// 非零退出码或执行环境丢失为 failed，超时/超限/重启/手动停止为 stopped。
 func shellOutcome(sh *session.Shell) (status, summary string) {
 	exit := ""
 	if sh.ExitCode != nil {

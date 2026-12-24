@@ -42,7 +42,7 @@ import { hostHref } from "@/ocellus/components/asset-kit";
 import { AssetKindBadge, HostKindBadge, StatusBadge, statusToVisual } from "@/ocellus/components/status";
 import { deleteFinding, type Finding, useFinding } from "@/ocellus/lib/client";
 
-/** 漏洞全文的 Markdown: 标题, 摘要, 正文原文与其余文字分块, 次序同详情页. */
+/** 漏洞全文的 Markdown：标题，摘要，正文原文与其余文字分块，次序同详情页。 */
 export function findingMarkdown(t: T, f: Finding): string {
     const section = (title: string, body: string) => `## ${title}\n\n${body.trim()}`;
     const list = (items: string[]) => items.map((v) => `- \`${v}\``).join("\n");

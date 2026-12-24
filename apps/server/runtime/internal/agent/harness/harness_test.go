@@ -33,7 +33,7 @@ func TestChat(t *testing.T) {
 	if !strings.Contains(h, "[user] hi") || !strings.Contains(h, "[assistant] 你好, 我在.") {
 		t.Fatalf("历史:\n%s", h)
 	}
-	// 没有终态: 空闲的会话再发一条输入照常开新一轮.
+	// 没有终态：空闲的会话再发一条输入照常开新一轮。
 	if err := e.h.Send(context.Background(), s.ID, SendParams{Text: "again"}); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestStepList(t *testing.T) {
 		case 1:
 			return call("c2", "StepUpdate", `{"stepId":"1","status":"completed"}`), nil
 		case 2:
-			// 还有一步没做: 这一轮结束时计划留着 (都做完的计划会被清空, 见 steps_check_test)
+			// 还有一步没做：这一轮结束时计划留着（都做完的计划会被清空，见 steps_check_test）
 			return call("c3", "StepCreate", `{"subject":"更新示例","description":"README"}`), nil
 		}
 		return text("done"), nil
@@ -92,14 +92,14 @@ func TestBackgroundChild(t *testing.T) {
 	db := openDB(t)
 	e := newEnv(t, db, &scriptModel{handler: parentScript("bg")}, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
 	s, _ := e.h.CreateSession(context.Background(), CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
-	// 第一轮立即结束 (默认后台), 子会话跑完后完成通知唤醒父会话开第二轮.
+	// 第一轮立即结束（默认后台），子会话跑完后完成通知唤醒父会话开第二轮。
 	got := e.waitRoundsDone(t, s.ID, 2)
 	if !strings.Contains(e.reply(got), "parent notified") || !strings.Contains(e.reply(got), "child result") {
 		t.Fatalf("父会话结果 = %q\n%s", e.reply(got), e.historyText(t, s.ID))
 	}
 }
 
-// TaskStop 停子会话: 工具结果只有 Claude Code 那一句; 被停的子会话照常记一条 stopped 的通知, 下一次调模型之前送达.
+// TaskStop 停子会话：工具结果只有 Claude Code 那一句；被停的子会话照常记一条 stopped 的通知，下一次调模型之前送达。
 func TestTaskStopStopsAChild(t *testing.T) {
 	db := openDB(t)
 	st, err := store.Open(context.Background(), db)
@@ -114,10 +114,10 @@ func TestTaskStopStopsAChild(t *testing.T) {
 		if r != "parent" {
 			return text("?"), nil
 		}
-		// step 按完整历史里的 assistant 消息数计: 0 派生 (round 1 第一次模型调用), 1 是同一轮里 SessionSpawn
-		// (后台, 不挂起) 立刻返回结果后的下一次模型调用 —— 这时测试代码还没读到 childID, 先只确认已派生,
-		// 结束 round 1; 2 是 round 2 (由 "stop it" 驱动) 的第一次模型调用, 这时 childID 已知, 发起 TaskStop;
-		// 3 是拿到 TaskStop 结果后的下一次模型调用, 报告结束.
+		// step 按完整历史里的 assistant 消息数计：0 派生（round 1 第一次模型调用），1 是同一轮里 SessionSpawn
+		// （后台，不挂起）立刻返回结果后的下一次模型调用 —— 这时测试代码还没读到 childID，先只确认已派生，
+		// 结束 round 1；2 是 round 2（由 "stop it" 驱动）的第一次模型调用，这时 childID 已知，发起 TaskStop；
+		// 3 是拿到 TaskStop 结果后的下一次模型调用，报告结束。
 		switch step {
 		case 0:
 			return call("a1", "SessionSpawn", `{"description":"sub","prompt":"go","role":"child"}`), nil
@@ -143,8 +143,8 @@ func TestTaskStopStopsAChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := &env{h: h, st: st}
-	e.waitRoundsDone(t, s.ID, 1) // 第一轮: 派生子会话 (后台), 立即结束
-	<-started                    // 子会话的模型调用已经卡住 (TaskStop 会中断它)
+	e.waitRoundsDone(t, s.ID, 1) // 第一轮：派生子会话（后台），立即结束
+	<-started                    // 子会话的模型调用已经卡住（TaskStop 会中断它）
 
 	kids, _ := h.Sessions(context.Background(), store.ListFilter{ParentSessionID: s.ID})
 	if len(kids) != 1 {
@@ -168,8 +168,8 @@ func TestTaskStopStopsAChild(t *testing.T) {
 	}
 }
 
-// 一轮因 API 错误结束时, 错误信息作为一条助手消息 (专用的 Kind) 记进历史: 读者看得到, 这一轮的最后一条回复就是它;
-// 构建模型上下文时过滤掉, 不进模型.
+// 一轮因 API 错误结束时，错误信息作为一条助手消息（专用的 Kind）记进历史：读者看得到，这一轮的最后一条回复就是它；
+// 构建模型上下文时过滤掉，不进模型。
 func TestAnAPIErrorMessageIsInTheHistoryButNeverGoesToTheModel(t *testing.T) {
 	db := openDB(t)
 	var fail atomic.Bool
@@ -216,11 +216,11 @@ func TestAnAPIErrorMessageIsInTheHistoryButNeverGoesToTheModel(t *testing.T) {
 	}
 }
 
-// 模型不可用 (比如还没有配置供应商): 会话照常创建, 第一轮按 API 错误结束, 错误留在历史里, 会话照常可用 —— 创建时不预检模型.
+// 模型不可用（比如还没有配置供应商）：会话照常创建，第一轮按 API 错误结束，错误留在历史里，会话照常可用 —— 创建时不预检模型。
 func TestASessionCreatedWithoutAnyModelEndsItsFirstRoundAsAnAPIError(t *testing.T) {
 	db := openDB(t)
 	m := &flakyResolve{scriptModel: *okModel("fine")}
-	m.fail.Store(true) // 解析模型失败: 没有可用的模型
+	m.fail.Store(true) // 解析模型失败：没有可用的模型
 	e, _ := newEnvFull(t, db, m, Config{}, nil, mkRole("chat"))
 	ctx := context.Background()
 	s, err := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "hi"})
@@ -248,8 +248,8 @@ func TestASessionCreatedWithoutAnyModelEndsItsFirstRoundAsAnAPIError(t *testing.
 	}
 }
 
-// 模型调用 panic: 这一轮按 API 错误结束 (错误文本是"internal error: <panic>", 记进历史, 触发 StopFailure), 会话停下, 再发输入照常能跑 ——
-// 不能一直停在运行中, 让新输入一直排着.
+// 模型调用 panic：这一轮按 API 错误结束（错误文本是"internal error: <panic>"，记进历史，触发 StopFailure），会话停下，再发输入照常能跑 ——
+// 不能一直停在运行中，让新输入一直排着。
 func TestAPanicInTheModelCallEndsTheRoundAsAnAPIErrorAndTheSessionStaysUsable(t *testing.T) {
 	db := openDB(t)
 	var boom atomic.Bool
@@ -285,7 +285,7 @@ func TestAPanicInTheModelCallEndsTheRoundAsAnAPIErrorAndTheSessionStaysUsable(t 
 	}
 }
 
-// 模型结束回复就结束这一轮: 回复是空的也是自然结束, 运行时不追加提示让它再说一遍.
+// 模型结束回复就结束这一轮：回复是空的也是自然结束，运行时不追加提示让它再说一遍。
 func TestAnEmptyReplyEndsTheRoundNaturally(t *testing.T) {
 	db := openDB(t)
 	var calls atomic.Int32
@@ -301,7 +301,7 @@ func TestAnEmptyReplyEndsTheRoundNaturally(t *testing.T) {
 	}
 }
 
-// 一个调用上的 PreToolUse hook 都会被调用 (并行, 不短路): 任一拒绝就拒绝, 拒绝的理由交给模型.
+// 一个调用上的 PreToolUse hook 都会被调用（并行，不短路）：任一拒绝就拒绝，拒绝的理由交给模型。
 func TestEveryMatchingPreToolUseHookRunsAndAnyDenyWins(t *testing.T) {
 	db := openDB(t)
 	m := &scriptModel{handler: func(_ string, req loop.Request, step int) (loop.Reply, error) {
@@ -351,7 +351,7 @@ func TestStopCascadesAndStaysUsable(t *testing.T) {
 			t.Fatalf("会话 %d 应已停止: %+v", x.ID, x)
 		}
 	}
-	// 没有终态: 已停止的会话照常可以接收输入, 并能跑完新的一轮.
+	// 没有终态：已停止的会话照常可以接收输入，并能跑完新的一轮。
 	cur, _ := e.h.Session(context.Background(), s.ID)
 	if err := e.h.Send(context.Background(), s.ID, SendParams{Text: "x"}); err != nil {
 		t.Fatalf("已停止的会话应能接收输入: %v", err)
@@ -392,7 +392,7 @@ func TestRestartTerminatesLeaf(t *testing.T) {
 	if got.EndReason != "restart" || got.Status != session.Stopped {
 		t.Fatalf("重启矫正之后 = %+v", got)
 	}
-	// 同 Claude Code: 进程退出不触发 Stop, 重启打断的一轮只在结束原因里留下 restart
+	// 同 Claude Code：进程退出不触发 Stop，重启打断的一轮只在结束原因里留下 restart
 	if k := e.eventKinds(t, s.ID); countPrefix(k, "Stop") != 0 {
 		t.Fatalf("a restart writes no Stop event: %v", k)
 	}
@@ -438,7 +438,7 @@ func TestRestartResumesWaitingParent(t *testing.T) {
 	}
 }
 
-// 提交成功而回包丢了, 重试时撞上"已结束": 这一轮提交的反馈照常广播 (订阅方否则永远收不到).
+// 提交成功而回包丢了，重试时撞上"已结束"：这一轮提交的反馈照常广播（订阅方否则永远收不到）。
 func TestBlockedFeedbackIsStillBroadcastWhenTheCommitReplyIsLost(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -470,7 +470,7 @@ func TestBlockedFeedbackIsStillBroadcastWhenTheCommitReplyIsLost(t *testing.T) {
 	}
 }
 
-// 执行反馈里的消息带库里的写入时间: 控制台据此显示这一轮的用时, 零值会算出两千多年.
+// 执行反馈里的消息带库里的写入时间：控制台据此显示这一轮的用时，零值会算出两千多年。
 func TestFeedMessagesCarryTheStoredTime(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -500,10 +500,10 @@ func TestFeedMessagesCarryTheStoredTime(t *testing.T) {
 	}
 }
 
-// retryAt 是 streamingModel 第一次尝试失败后说的再试时间.
+// retryAt 是 streamingModel 第一次尝试失败后说的再试时间。
 var retryAt = time.Date(2026, 11, 10, 9, 30, 0, 0, time.UTC)
 
-// streamingModel 先报一次失败后在等重试, 再在回复之前依次流出思考, 正文与工具调用参数的增量.
+// streamingModel 先报一次失败后在等重试，再在回复之前依次流出思考，正文与工具调用参数的增量。
 type streamingModel struct{ scriptModel }
 
 func (m *streamingModel) Stream(_ context.Context, req loop.Request, ev func(loop.Event) error) (loop.Reply, error) {
@@ -519,8 +519,8 @@ func (m *streamingModel) Stream(_ context.Context, req loop.Request, ev func(loo
 	return text("写"), nil
 }
 
-// 流式增量都推给订阅方: 思考带 thinking, 正文不带标记, 工具调用参数带工具名 (控制台据此显示进度与输出量); 模型调用失败后在等重试时
-// 推一条 retry (第几次, 至多几次, 何时再试, 原因), 控制台据此显示进行中的调用在第几次重试.
+// 流式增量都推给订阅方：思考带 thinking，正文不带标记，工具调用参数带工具名（控制台据此显示进度与输出量）；模型调用失败后在等重试时
+// 推一条 retry（第几次，至多几次，何时再试，原因），控制台据此显示进行中的调用在第几次重试。
 func TestStreamingDeltasReachTheFeedTaggedByKind(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, &streamingModel{}, Config{}, nil, mkRole("chat"))
@@ -564,7 +564,7 @@ func TestStreamingDeltasReachTheFeedTaggedByKind(t *testing.T) {
 	}
 }
 
-// 会话列表返回满足过滤条件的总数 (不受 limit / offset 影响), 支持按顶层会话 (root_session_id) 过滤: 含它自己和整棵子树.
+// 会话列表返回满足过滤条件的总数（不受 limit / offset 影响），支持按顶层会话（root_session_id）过滤：含它自己和整棵子树。
 func TestSessionListHasATotalAndFiltersByRoot(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(kid)"), mkRole("kid"))
@@ -587,7 +587,7 @@ func TestSessionListHasATotalAndFiltersByRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	tree := ListFilter{RootSessionID: a.ID}
-	if n, err := e.h.CountSessions(ctx, tree); err != nil || n != 5 { // a, 三个子会话, 一个孙会话
+	if n, err := e.h.CountSessions(ctx, tree); err != nil || n != 5 { // a，三个子会话，一个孙会话
 		t.Fatalf("a 这棵树 5 个会话: %d, %v", n, err)
 	}
 	page, err := e.h.Sessions(ctx, ListFilter{RootSessionID: a.ID, Limit: 2, Offset: 1})
@@ -610,7 +610,7 @@ func TestSessionListHasATotalAndFiltersByRoot(t *testing.T) {
 	}
 }
 
-// 会话列表一次最多 500 条: 请求更多的取上限 (不是回落到缺省 100).
+// 会话列表一次最多 500 条：请求更多的取上限（不是回落到缺省 100）。
 func TestSessionListLimitAboveTheCapIsClampedToTheCap(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -630,7 +630,7 @@ func TestSessionListLimitAboveTheCapIsClampedToTheCap(t *testing.T) {
 	}
 }
 
-// 一轮的回复从这一轮第一条消息往后找: Stop 被阻止之后追加的提示, 或挂起之前说的话, 都不会让它找不到.
+// 一轮的回复从这一轮第一条消息往后找：Stop 被阻止之后追加的提示，或挂起之前说的话，都不会让它找不到。
 func TestRoundReplyReachesBackToTheStartOfTheRound(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -662,7 +662,7 @@ func TestRoundReplyReachesBackToTheStartOfTheRound(t *testing.T) {
 	}
 }
 
-// 取回复不受"后面一长串只有工具调用的助手消息"影响.
+// 取回复不受"后面一长串只有工具调用的助手消息"影响。
 func TestRoundReplySurvivesALongRunOfToolOnlyMessages(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -678,7 +678,7 @@ func TestRoundReplySurvivesALongRunOfToolOnlyMessages(t *testing.T) {
 	}
 	add(0, "user", `[{"type":"text","text":"go"}]`)
 	add(1, "assistant", `[{"type":"text","text":"EARLY WORDS"},{"type":"tool_call","tool_use_id":"t","name":"Read","input":{}}]`)
-	for i := 2; i < 70; i += 2 { // 远多于 20 条, 只有工具调用的助手消息
+	for i := 2; i < 70; i += 2 { // 远多于 20 条，只有工具调用的助手消息
 		add(i, "user", `[{"type":"tool_result","tool_use_id":"t","output":"r"}]`)
 		add(i+1, "assistant", `[{"type":"tool_call","tool_use_id":"t","name":"Read","input":{}}]`)
 	}
@@ -687,8 +687,8 @@ func TestRoundReplySurvivesALongRunOfToolOnlyMessages(t *testing.T) {
 	}
 }
 
-// 回包丢失之后重试时这一轮已经结束,会话不再是运行中: 结束的事实与投递给父会话的结果都已落库, 但提交之后的对外动作 (叫醒父会话) 没做 ——
-// 重试要识别"已结束"并补做, 父会话才会处理这份结果.
+// 回包丢失之后重试时这一轮已经结束，会话不再是运行中：结束的事实与投递给父会话的结果都已落库，但提交之后的对外动作（叫醒父会话）没做 ——
+// 重试要识别"已结束"并补做，父会话才会处理这份结果。
 func TestFinishRoundStillWakesTheParentWhenTheCommitReplyIsLost(t *testing.T) {
 	db, faults := openFaultDB(t)
 	gate := make(chan struct{})
@@ -710,10 +710,10 @@ func TestFinishRoundStillWakesTheParentWhenTheCommitReplyIsLost(t *testing.T) {
 	defer closeOnce(gate)
 	ctx := context.Background()
 	p, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "parent", Input: "go"})
-	e.waitRoundsDone(t, p.ID, 1) // 父会话派生了后台子会话, 自己先结束
+	e.waitRoundsDone(t, p.ID, 1) // 父会话派生了后台子会话，自己先结束
 	rule := faults.loseCommitReplyWhen("SET round=$2, phase=", 1)
 	closeOnce(gate)
-	e.waitRoundsDone(t, p.ID, 2) // 子会话的结果作为完成通知开了父会话的第二轮 (得有人叫醒它)
+	e.waitRoundsDone(t, p.ID, 2) // 子会话的结果作为完成通知开了父会话的第二轮（得有人叫醒它）
 	if faults.hits(rule) != 1 {
 		t.Fatalf("故障没注入到: %d", faults.hits(rule))
 	}

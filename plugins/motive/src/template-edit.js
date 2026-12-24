@@ -1,4 +1,4 @@
-// 用户工作团队模板编辑 (team.template.*): 读取, 保存, 复制与移入回收目录; 内置模板只读, 变更后重建注册表并回传 manifest_changed: true.
+// 用户工作团队模板编辑（team.template.*）：读取，保存，复制与移入回收目录；内置模板只读，变更后重建注册表并回传 manifest_changed: true。
 import fs from "node:fs";
 import path from "node:path";
 import { PLANNER_TEXT_DEFAULTS, PLANNER_TEXT_KINDS } from "./planner-texts.js";
@@ -78,7 +78,7 @@ const readOnly = (id, locale) =>
         say(
             locale,
             `Team ${id} ships with the plugin and is read-only; copy it to make changes`,
-            `工作团队 ${id} 随插件发布, 只读; 要改就先复制一份`,
+            `工作团队 ${id} 随插件发布，只读；要改就先复制一份`,
         ),
     );
 const findTemplate = (id, locale) => {
@@ -93,7 +93,7 @@ function fail(code, message) {
 }
 const notFound = (message) => fail(404, message);
 
-/** 将文件或目录移入 <数据目录>/trash/<时间>/templates/ 回收 (重名自动追加序号). */
+/** 将文件或目录移入 <数据目录>/trash/<时间>/templates/ 回收（重名自动追加序号）。 */
 function toTrash(from, relative) {
     const to = freePath(path.join(dataDir(), "trash", trashTime(new Date()), "templates", relative));
     fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o700 });
@@ -106,7 +106,7 @@ function toTrash(from, relative) {
 const LIFECYCLES = [RESIDENT, ONESHOT];
 
 const shortName = (value) => str(value).replace(new RegExp(`^${PLUGIN}:`), "");
-/** 由团名派生唯一模板 ID (提取 ASCII 字母数字, 空则回退 team, 重名递增序号). */
+/** 由团名派生唯一模板 ID（提取 ASCII 字母数字，空则回退 team，重名递增序号）。 */
 export function freshID(label, base = "") {
     const slug =
         base ||
@@ -123,14 +123,14 @@ export function freshID(label, base = "") {
 }
 
 function normalize(input, locale) {
-    if (!input || typeof input !== "object") throw new Error(say(locale, "template is missing", "缺少template"));
+    if (!input || typeof input !== "object") throw new Error(say(locale, "template is missing", "缺少 template"));
     const id = str(input.id);
     if (!NAME.test(id))
         throw new Error(
             say(
                 locale,
                 `Team id ${id || "(empty)"} must start with a lowercase letter and contain only lowercase letters, digits and hyphens`,
-                `工作团队id ${id || "(空)"} 只能用小写字母开头, 只含小写字母, 数字与连字符`,
+                `工作团队 id ${id || "（空）"} 只能用小写字母开头，只含小写字母、数字与连字符`,
             ),
         );
     const label = str(input.label);
@@ -149,7 +149,7 @@ function normalize(input, locale) {
                 say(
                     locale,
                     `${at}: the name must start with a lowercase letter and contain only lowercase letters, digits and hyphens`,
-                    `${at} 的名字只能用小写字母开头, 只含小写字母, 数字与连字符`,
+                    `${at} 的名字只能用小写字母开头，只含小写字母、数字与连字符`,
                 ),
             );
         const fn = str(role.function);
@@ -165,7 +165,7 @@ function normalize(input, locale) {
         let tools;
         if (role.tools !== undefined && role.tools !== null) {
             if (!Array.isArray(role.tools))
-                throw new Error(say(locale, `${at}: tools must be a list`, `${at} 的tools要是列表`));
+                throw new Error(say(locale, `${at}: tools must be a list`, `${at} 的 tools 要是列表`));
             tools = role.tools
                 .map((item) => (typeof item === "string" ? str(item) : item))
                 .filter((item) => item !== "");
@@ -192,7 +192,7 @@ function normalize(input, locale) {
 
 function plannerTextsInput(value, locale) {
     if (value === undefined || value === null) return {};
-    if (!Array.isArray(value)) throw new Error(say(locale, "planner_texts must be a list", "planner_texts要是列表"));
+    if (!Array.isArray(value)) throw new Error(say(locale, "planner_texts must be a list", "planner_texts 要是列表"));
     return Object.fromEntries(
         value.map((item) => [str(item?.kind), str(item?.text)]).filter(([kind, text]) => kind && text),
     );
@@ -202,7 +202,7 @@ function oneLine(value, message) {
     if (/[\r\n]/.test(String(value ?? ""))) throw new Error(message);
 }
 
-/** 保存前校验: 模板规范, 角色跨模板唯一, 标题/说明单行及工具契约兼容性. */
+/** 保存前校验：模板规范，角色跨模板唯一，标题/说明单行及工具契约兼容性。 */
 function check(raw, locale) {
     const template = validateTemplate(raw);
     const taken = new Map();
@@ -215,7 +215,7 @@ function check(raw, locale) {
                 say(
                     locale,
                     `The expert name ${role.name} is already used in team ${owner}; expert names must be unique across all teams`,
-                    `专家名 ${role.name} 已在工作团队 ${owner} 里用了, 专家名在所有工作团队里要唯一`,
+                    `专家名 ${role.name} 已在工作团队 ${owner} 里用了，专家名在所有工作团队里要唯一`,
                 ),
             );
     }
@@ -234,7 +234,7 @@ function check(raw, locale) {
     return template;
 }
 
-/** 原子写入用户模板 (先写 <role>.md 后写 template.yaml, 多余 .md 移入回收目录, 保留 skills/) 并回读校验. */
+/** 原子写入用户模板（先写 <role>.md 后写 template.yaml，多余 .md 移入回收目录，保留 skills/）并回读校验。 */
 function writeTemplate(raw) {
     const home = path.join(userTemplatesDir(), raw.id);
     fs.mkdirSync(home, { recursive: true, mode: 0o700 });
@@ -251,7 +251,7 @@ function writeTemplate(raw) {
     validateTemplate(readTemplate(userTemplatesDir(), raw.id));
 }
 
-/** 界面省略的专家字段沿用已有值; 字符串形式的 tools 自动还原原模板中的契约重写对象. */
+/** 界面省略的专家字段沿用已有值；字符串形式的 tools 自动还原原模板中的契约重写对象。 */
 const KEPT_KEYS = ["lifecycle", "overwrite", "skills"];
 function keepUnsent(raw, input, existing) {
     const before = new Map(existing.roles.map((role) => [role.name, role]));
@@ -281,7 +281,7 @@ function requireUserDir(locale) {
             say(
                 locale,
                 "The host provided no plugin data directory, so teams cannot be saved",
-                "宿主没有提供插件数据目录, 不能保存工作团队",
+                "宿主没有提供插件数据目录，不能保存工作团队",
             ),
         );
 }
@@ -295,7 +295,7 @@ export async function getTemplate({ template, locale } = {}) {
     };
 }
 
-/** 保存或新建用户模板 (内置模板先于形状校验直接回 409), 写盘后重建注册表并置 manifest_changed. */
+/** 保存或新建用户模板（内置模板先于形状校验直接回 409），写盘后重建注册表并置 manifest_changed。 */
 export async function saveTemplate({ template, create = false, locale } = {}) {
     requireUserDir(locale);
     const target = registry().templates.get(str(template?.id));
@@ -313,7 +313,7 @@ export async function saveTemplate({ template, create = false, locale } = {}) {
     if (create && (existing || fs.existsSync(path.join(userTemplatesDir(), raw.id))))
         throw fail(
             409,
-            say(locale, `Team ${raw.id} already exists; choose another id`, `工作团队 ${raw.id} 已经有了, 换一个id`),
+            say(locale, `Team ${raw.id} already exists; choose another id`, `工作团队 ${raw.id} 已经有了，换一个 id`),
         );
     if (!create && !existing) throw noTeam(raw.id, locale);
     if (existing) {
@@ -331,7 +331,7 @@ export async function saveTemplate({ template, create = false, locale } = {}) {
     return { ...(await getTemplate({ template: raw.id, locale })), manifest_changed: true };
 }
 
-/** 将用户模板移入回收目录 (内置模板回 409; 仍有团队在用的模板由宿主按 agent_teams 先行拒绝). */
+/** 将用户模板移入回收目录（内置模板回 409；仍有团队在用的模板由宿主按 agent_teams 先行拒绝）。 */
 export async function deleteTemplate({ template, locale } = {}) {
     requireUserDir(locale);
     const found = findTemplate(template, locale);
@@ -341,7 +341,7 @@ export async function deleteTemplate({ template, locale } = {}) {
             say(
                 locale,
                 `Team ${found.id} ships with the plugin and cannot be deleted`,
-                `工作团队 ${found.id} 随插件发布, 不能删除`,
+                `工作团队 ${found.id} 随插件发布，不能删除`,
             ),
         );
     const moved = toTrash(found.dir, found.id);
@@ -349,7 +349,7 @@ export async function deleteTemplate({ template, locale } = {}) {
     return { deleted: found.id, trash: moved, manifest_changed: true };
 }
 
-/** 复制模板为新用户模板, 重加新 ID 前缀保持角色名全局唯一并连带复制 skills/. */
+/** 复制模板为新用户模板，重加新 ID 前缀保持角色名全局唯一并连带复制 skills/。 */
 export async function copyTemplate({ from, id, label, locale } = {}) {
     requireUserDir(locale);
     const source = findTemplate(from, locale);

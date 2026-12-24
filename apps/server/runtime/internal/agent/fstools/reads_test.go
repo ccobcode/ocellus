@@ -16,7 +16,7 @@ const (
 	modified = "File has been modified since read, either by the user or by a linter. Read it again before attempting to write it."
 )
 
-// Write 与 Edit 先读后写 (同 Claude Code): 改已有文件之前本会话要读过它, 读过之后文件不能被别人改过; 新建不用读, 自己写下的算读过.
+// Write 与 Edit 先读后写（同 Claude Code）：改已有文件之前本会话要读过它，读过之后文件不能被别人改过；新建不用读，自己写下的算读过。
 func TestWriteAndEditRequireAFreshRead(t *testing.T) {
 	ctx := context.Background()
 	write := func(name string) string { return `{"file_path":"` + name + `","content":"new\n"}` }
@@ -95,7 +95,7 @@ func TestWriteAndEditRequireAFreshRead(t *testing.T) {
 	}
 }
 
-// Read 与写成功的 Write, Edit 在结果里带上看到的文件 (符号链接解开之后的路径, 整份内容的摘要); 被拒绝的不带.
+// Read 与写成功的 Write，Edit 在结果里带上看到的文件（符号链接解开之后的路径，整份内容的摘要）；被拒绝的不带。
 func TestResultsCarryTheSeenFile(t *testing.T) {
 	ctx := context.Background()
 	ws := testWS{root: editRoot(t, map[string]string{"a.txt": "old\nline\n"})}
@@ -126,7 +126,7 @@ func readWith(input string) func(t *testing.T, ws testWS) {
 	}
 }
 
-// readAbs 用工作空间目录的绝对路径读.
+// readAbs 用工作空间目录的绝对路径读。
 func readAbs(name string) func(t *testing.T, ws testWS) {
 	return func(t *testing.T, ws testWS) {
 		t.Helper()

@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 执行单元读库出错退出之后, 不靠别处再叫醒, 自己按退避重来: 不重来的话并行派生的子会话一直不动, 父会话等到超时.
+// 执行单元读库出错退出之后，不靠别处再叫醒，自己按退避重来：不重来的话并行派生的子会话一直不动，父会话等到超时。
 func TestUnitRetriesAfterAReadErrorWithoutAnotherWake(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("chat"))
@@ -28,8 +28,8 @@ func TestUnitRetriesAfterAReadErrorWithoutAnotherWake(t *testing.T) {
 	}
 }
 
-// 拿到执行名额之后, 交给 runRound 之前 panic: 名额要还回来 (只有一个名额时, 漏还就再也开不了轮);
-// 排队的那一轮输入还在却没有执行单元, 兜底叫醒接住它.
+// 拿到执行名额之后，交给 runRound 之前 panic：名额要还回来（只有一个名额时，漏还就再也开不了轮）；
+// 排队的那一轮输入还在却没有执行单元，兜底叫醒接住它。
 func TestPanicBeforeTheRoundRunsReturnsTheSlot(t *testing.T) {
 	e, _ := newEnvFull(t, openDB(t), okModel("done"), Config{MaxConcurrentRounds: 1}, nil, mkRole("chat"))
 	var boom atomic.Bool
@@ -57,7 +57,7 @@ func TestPanicBeforeTheRoundRunsReturnsTheSlot(t *testing.T) {
 	waitFor(t, "兜底叫醒之后第一个会话跑完", func() bool { return roundsDone(mustSession(t, e, first.ID)) >= 1 })
 }
 
-// 这一轮开始了 (运行中, 有截止时间, 不在等子会话), 执行单元却不在了: 兜底叫醒让它结束这一轮, 不再一直"运行中".
+// 这一轮开始了（运行中，有截止时间，不在等子会话），执行单元却不在了：兜底叫醒让它结束这一轮，不再一直"运行中"。
 func TestReviveOrphansEndsARoundWhoseLoopIsGone(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -71,7 +71,7 @@ func TestReviveOrphansEndsARoundWhoseLoopIsGone(t *testing.T) {
 	waitFor(t, "兜底叫醒结束没有 loop 的这一轮", func() bool { return mustSession(t, e, s.ID).Status != session.Running })
 }
 
-// 排队却没有事做的会话 (输入被别处作废, 状态没改回去), 没有执行单元: 兜底叫醒让它把状态改回去, 不再一直"运行中".
+// 排队却没有事做的会话（输入被别处作废，状态没改回去），没有执行单元：兜底叫醒让它把状态改回去，不再一直"运行中"。
 func TestReviveOrphansSettlesAQueuedSessionWithNothingToDo(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -89,8 +89,8 @@ func TestReviveOrphansSettlesAQueuedSessionWithNothingToDo(t *testing.T) {
 	waitFor(t, "the fallback wake settles the queued session", func() bool { return mustSession(t, e, s.ID).Status == session.Stopped })
 }
 
-// suspendedOnChild 造一个挂在等待点上的会话: 等一个还没停的子会话 (child 为 true 时建出来; 否则等的是不存在的会话, 过了截止时间才读得通),
-// 截止时间在 in 之后, 没有安排定时器.
+// suspendedOnChild 造一个挂在等待点上的会话：等一个还没停的子会话（child 为 true 时建出来；否则等的是不存在的会话，过了截止时间才读得通），
+// 截止时间在 in 之后，没有安排定时器。
 func suspendedOnChild(t *testing.T, e *env, db *sql.DB, in time.Duration, child bool) *session.Session {
 	t.Helper()
 	ctx := context.Background()
@@ -113,7 +113,7 @@ func suspendedOnChild(t *testing.T, e *env, db *sql.DB, in time.Duration, child 
 	return mustSession(t, e, s.ID)
 }
 
-// 挂起的轮过了截止时间, 定时器却没了 (如重启前后的空档): 兜底叫醒接住它, 按超时结束.
+// 挂起的轮过了截止时间，定时器却没了（如重启前后的空档）：兜底叫醒接住它，按超时结束。
 func TestReviveOrphansEndsASuspendedRoundPastItsDeadline(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -125,7 +125,7 @@ func TestReviveOrphansEndsASuspendedRoundPastItsDeadline(t *testing.T) {
 	})
 }
 
-// 挂起的轮被叫醒时还在等: 定时器照库里的截止时间重新安排 (截止时间可能刚变过), 到点按超时结束.
+// 挂起的轮被叫醒时还在等：定时器照库里的截止时间重新安排（截止时间可能刚变过），到点按超时结束。
 func TestAWakeWhileStillWaitingArmsTheDeadlineTimer(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))

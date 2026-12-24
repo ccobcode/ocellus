@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { cn } from "../utils.js";
 
-/** 输入类控件共用基础外观. */
+/** 输入类控件共用基础外观。 */
 export const control =
     "rounded-md border border-input bg-background text-sm transition-[color,box-shadow,border-color] outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 

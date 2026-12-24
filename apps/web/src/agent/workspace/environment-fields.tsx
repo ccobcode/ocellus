@@ -7,20 +7,20 @@ import { SwitchField } from "@ocellus/design";
 import { Textarea } from "@ocellus/design";
 import { DockerImageSelect } from "./docker-image-select";
 
-/** 沙箱环境变量表单状态: own 为 true 时覆盖全局设置. */
+/** 沙箱环境变量表单状态：own 为 true 时覆盖全局设置。 */
 export interface EnvForm {
     own: boolean;
     text: string;
 }
 
-/** 工作空间执行环境覆盖表单: mode/image 空串表示跟随设置页. */
+/** 工作空间执行环境覆盖表单：mode/image 空串表示跟随设置页。 */
 export interface SandboxForm {
     mode: string;
     image: string;
     prompt: string;
 }
 
-/** 按 docker --env-file 语法解析变量名与首个非法行号 (1-based, 0 表示合法). */
+/** 按 docker --env-file 语法解析变量名与首个非法行号（1-based，0 表示合法）。 */
 export function parseEnv(text: string): { names: string[]; badLine: number } {
     const names: string[] = [];
     let badLine = 0;
@@ -52,7 +52,7 @@ export function EnvVarsFields({
     const state = value.own
         ? t("workspace.env.vars.own")
         : globalNames.length > 0
-          ? t("workspace.env.vars.followNames", { names: globalNames.join(", ") })
+          ? t("workspace.env.vars.followNames", { names: globalNames.join(t("common.listSeparator")) })
           : t("workspace.env.vars.followEmpty");
     return (
         <div className="flex flex-col gap-3">

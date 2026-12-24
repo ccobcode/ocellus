@@ -25,8 +25,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// 带着 MCPCLIENT_TEST_SERVER=1 启动的测试二进制就是 stdio 服务器; 带着 MCPCLIENT_TEST_CRASH=1 的启动就崩.
-// 这两个变量只经服务器配置里的环境变量传给子进程, 所以同时验证了环境变量的传递.
+// 带着 MCPCLIENT_TEST_SERVER=1 启动的测试二进制就是 stdio 服务器；带着 MCPCLIENT_TEST_CRASH=1 的启动就崩。
+// 这两个变量只经服务器配置里的环境变量传给子进程，所以同时验证了环境变量的传递。
 func TestMain(m *testing.M) {
 	if os.Getenv("MCPCLIENT_TEST_SERVER") == "1" {
 		if err := testServer().Run(context.Background(), &mcp.StdioTransport{}); err != nil {
@@ -80,7 +80,7 @@ func newTestServer(opts *mcp.ServerOptions) *mcp.Server {
 	return s
 }
 
-// testStore 给每个用例一个空库 (测试独占的 schema, 见 storetest).
+// testStore 给每个用例一个空库（测试独占的 schema，见 storetest）。
 func testStore(t *testing.T) *store.Store {
 	t.Helper()
 	st, err := store.Open(context.Background(), storetest.Open(t))
@@ -116,7 +116,7 @@ func saveServer(t *testing.T, m *Manager, id int64, in Input) *View {
 
 func ptr(s string) *string { return &s }
 
-// testEnv 是工具看到的会话: 工作目录与工作空间目录是同一个临时目录.
+// testEnv 是工具看到的会话：工作目录与工作空间目录是同一个临时目录。
 type testEnv struct{ root *fsx.Root }
 
 func (testEnv) SessionID() int64                                       { return 1 }
@@ -180,7 +180,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Fatalf("等不到: %s", what)
 }
 
-// serve 起测试服务器. 要在 newManager 之前调用: 关闭先于 Manager 注册, 后于它执行, 服务器关闭要等客户端的长连接先断开.
+// serve 起测试服务器。要在 newManager 之前调用：关闭先于 Manager 注册，后于它执行，服务器关闭要等客户端的长连接先断开。
 func serve(t *testing.T, h http.Handler) *httptest.Server {
 	t.Helper()
 	ts := httptest.NewServer(h)
@@ -188,13 +188,13 @@ func serve(t *testing.T, h http.Handler) *httptest.Server {
 	return ts
 }
 
-// streamable 是 srv 的 Streamable HTTP 处理器.
+// streamable 是 srv 的 Streamable HTTP 处理器。
 func streamable(srv *mcp.Server) http.Handler {
 	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, nil)
 }
 
-// http (Streamable HTTP): 保存就连上, 工具以 mcp__<名字>__ 开头交给会话, 每个请求带着配置的请求头; 请求头的值不出接口.
-// 改配置时不传请求头保留原值; 服务器的使用说明进系统提示的那一节.
+// http（Streamable HTTP）：保存就连上，工具以 mcp__<名字>__ 开头交给会话，每个请求带着配置的请求头；请求头的值不出接口。
+// 改配置时不传请求头保留原值；服务器的使用说明进系统提示的那一节。
 func TestHTTPServerToolsCarryTheConfiguredHeaders(t *testing.T) {
 	var mu sync.Mutex
 	var auth []string
@@ -249,8 +249,8 @@ func TestHTTPServerToolsCarryTheConfiguredHeaders(t *testing.T) {
 	}
 }
 
-// sse (MCP 2024-11-05 规范的 HTTP+SSE 传输) 同样能连上与调用. 服务器不推送工具变化: go-sdk 自带的 SSE 服务端关会话时不结束挂着的
-// subscriptions/listen, 测试服务器关不掉; 客户端照常收尾.
+// sse（MCP 2024-11-05 规范的 HTTP+SSE 传输）同样能连上与调用。服务器不推送工具变化：go-sdk 自带的 SSE 服务端关会话时不结束挂着的
+// subscriptions/listen，测试服务器关不掉；客户端照常收尾。
 func TestSSEServer(t *testing.T) {
 	srv := newTestServer(&mcp.ServerOptions{Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}}})
 	ts := serve(t, mcp.NewSSEHandler(func(*http.Request) *mcp.Server { return srv }, nil))
@@ -264,7 +264,7 @@ func TestSSEServer(t *testing.T) {
 	}
 }
 
-// stdio: 进程只带着配置的环境变量与少数基础变量, 不继承 Ocellus 的环境; 工作目录是它自己的; 进程退出后自动重连.
+// stdio：进程只带着配置的环境变量与少数基础变量，不继承 Ocellus 的环境；工作目录是它自己的；进程退出后自动重连。
 func TestStdioServerGetsOnlyItsOwnEnvironmentAndIsRestarted(t *testing.T) {
 	t.Setenv("OCELLUS_TEST_SECRET", "hunter2")
 	m := newManager(t)
@@ -298,7 +298,7 @@ func TestStdioServerGetsOnlyItsOwnEnvironmentAndIsRestarted(t *testing.T) {
 	})
 }
 
-// stdio 起不来: 状态是连接失败, 错误里带着 stderr 的末尾; 工具不交给会话.
+// stdio 起不来：状态是连接失败，错误里带着 stderr 的末尾；工具不交给会话。
 func TestStdioFailureShowsStderr(t *testing.T) {
 	m := newManager(t)
 	v := saveServer(t, m, 0, Input{Name: "broken", Transport: TransportStdio, Command: os.Args[0], Env: ptr("MCPCLIENT_TEST_CRASH=1"), Enabled: true})
@@ -314,7 +314,7 @@ func TestStdioFailureShowsStderr(t *testing.T) {
 	}
 }
 
-// 服务器通知工具变了, 下一轮就是新的工具清单.
+// 服务器通知工具变了，下一轮就是新的工具清单。
 func TestToolListChangesAreSeen(t *testing.T) {
 	srv := testServer()
 	ts := serve(t, streamable(srv))
@@ -330,7 +330,7 @@ func TestToolListChangesAreSeen(t *testing.T) {
 	}
 }
 
-// 停用与删除: 工具从下一轮起不提供, 已经交给会话的工具报错; 重名拒绝; 换了传输方式, 另一种的凭据清掉.
+// 停用与删除：工具从下一轮起不提供，已经交给会话的工具报错；重名拒绝；换了传输方式，另一种的凭据清掉。
 func TestDisableDeleteRenameAndTransportSwitch(t *testing.T) {
 	srv := testServer()
 	ts := serve(t, streamable(srv))
@@ -372,7 +372,7 @@ func TestDisableDeleteRenameAndTransportSwitch(t *testing.T) {
 	}
 }
 
-// 重启 (新的 Manager) 按库里的配置连接; 凭据解不开时不去连, 状态说明原因.
+// 重启（新的 Manager）按库里的配置连接；凭据解不开时不去连，状态说明原因。
 func TestStartConnectsSavedServersAndReportsUndecryptableSecrets(t *testing.T) {
 	srv := testServer()
 	ts := serve(t, streamable(srv))
@@ -450,7 +450,7 @@ func TestSchemaIsAlwaysAnObject(t *testing.T) {
 	}
 }
 
-// 图片存进工作空间目录并交给模型看, 资源与结构化内容写成文字, 什么都没有时给一句说明.
+// 图片存进工作空间目录并交给模型看，资源与结构化内容写成文字，什么都没有时给一句说明。
 func TestResultConversion(t *testing.T) {
 	root := &fsx.Root{Dir: t.TempDir()}
 	png := []byte("\x89PNG\r\n\x1a\nfake")
@@ -484,7 +484,7 @@ func TestResultConversion(t *testing.T) {
 
 func TestStderrTailKeepsWholeCharacters(t *testing.T) {
 	var tl tail
-	fmt.Fprint(&tl, strings.Repeat("好", stderrTail)) // 每个字 3 个字节, 截断处切开一个字
+	fmt.Fprint(&tl, strings.Repeat("好", stderrTail)) // 每个字 3 个字节，截断处切开一个字
 	got := tl.String()
 	if !strings.HasPrefix(got, "好") || len(got) > stderrTail {
 		t.Fatalf("留下末尾的完整字符: %d 字节", len(got))

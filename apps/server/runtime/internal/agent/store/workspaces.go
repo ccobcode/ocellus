@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// agent_workspaces 保存工作空间级覆盖配置 (每工作空间一行, NULL 列跟随全局设置); 全部覆盖列归空时自动删除该行.
+// agent_workspaces 保存工作空间级覆盖配置（每工作空间一行，NULL 列跟随全局设置）；全部覆盖列归空时自动删除该行。
 
 const workspaceCols = `workspace_id, dir, extra_dirs, env, mode, image, prompt`
 
@@ -31,7 +31,7 @@ func scanWorkspaceConfig(r Scanner) (int64, workspace.Config, error) {
 	return id, c, nil
 }
 
-// WorkspaceConfigs 返回全部存在覆盖配置的工作空间映射 (workspace_id -> Config).
+// WorkspaceConfigs 返回全部存在覆盖配置的工作空间映射（workspace_id -> Config）。
 func (s *Store) WorkspaceConfigs(ctx context.Context) (map[int64]workspace.Config, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT `+workspaceCols+` FROM agent_workspaces`)
 	type row struct {
@@ -52,7 +52,7 @@ func (s *Store) WorkspaceConfigs(ctx context.Context) (map[int64]workspace.Confi
 	return out, nil
 }
 
-// WorkspaceConfig 读取单个工作空间覆盖配置; ok 为 false 表示全部跟随全局设置.
+// WorkspaceConfig 读取单个工作空间覆盖配置；ok 为 false 表示全部跟随全局设置。
 func (s *Store) WorkspaceConfig(ctx context.Context, workspaceID int64) (c workspace.Config, ok bool, err error) {
 	_, c, err = scanWorkspaceConfig(s.q.QueryRowContext(ctx, `SELECT `+workspaceCols+` FROM agent_workspaces WHERE workspace_id=$1`, workspaceID))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -61,7 +61,7 @@ func (s *Store) WorkspaceConfig(ctx context.Context, workspaceID int64) (c works
 	return c, err == nil, err
 }
 
-// SaveWorkspaceDirs 保存工作空间工作目录列表 (dir 为默认目录, extra 依次附加).
+// SaveWorkspaceDirs 保存工作空间工作目录列表（dir 为默认目录，extra 依次附加）。
 func (s *Store) SaveWorkspaceDirs(ctx context.Context, workspaceID int64, dir string, extra ...string) error {
 	if extra == nil {
 		extra = []string{}
@@ -75,12 +75,12 @@ ON CONFLICT (workspace_id) DO UPDATE SET dir = EXCLUDED.dir, extra_dirs = EXCLUD
 	return err
 }
 
-// SaveWorkspaceEnv 保存或清除 (nil) 工作空间沙箱环境变量覆盖.
+// SaveWorkspaceEnv 保存或清除（nil）工作空间沙箱环境变量覆盖。
 func (s *Store) SaveWorkspaceEnv(ctx context.Context, workspaceID int64, env *string) error {
 	return s.saveWorkspace(ctx, workspaceID, `env = EXCLUDED.env`, `INSERT INTO agent_workspaces (workspace_id, env) VALUES ($1, $2)`, env)
 }
 
-// SaveWorkspaceEnvironment 保存工作空间执行环境覆盖 (nil 项回退至全局设置).
+// SaveWorkspaceEnvironment 保存工作空间执行环境覆盖（nil 项回退至全局设置）。
 func (s *Store) SaveWorkspaceEnvironment(ctx context.Context, workspaceID int64, ov workspace.EnvironmentOverride) error {
 	return s.saveWorkspace(ctx, workspaceID, `mode = EXCLUDED.mode, image = EXCLUDED.image, prompt = EXCLUDED.prompt`,
 		`INSERT INTO agent_workspaces (workspace_id, mode, image, prompt) VALUES ($1, $2, $3, $4)`, ov.Mode, ov.Image, ov.Prompt)
@@ -97,7 +97,7 @@ WHERE workspace_id = $1 AND dir IS NULL AND env IS NULL AND mode IS NULL AND ima
 	})
 }
 
-// DeleteWorkspaceConfig 删除工作空间配置记录 (保留磁盘目录).
+// DeleteWorkspaceConfig 删除工作空间配置记录（保留磁盘目录）。
 func (s *Store) DeleteWorkspaceConfig(ctx context.Context, workspaceID int64) error {
 	_, err := s.q.ExecContext(ctx, `DELETE FROM agent_workspaces WHERE workspace_id=$1`, workspaceID)
 	return err

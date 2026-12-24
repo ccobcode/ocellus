@@ -10,18 +10,18 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// change 为文件修改工具的 Display 载荷 (供控制台渲染 diff, 不发给模型).
+// change 为文件修改工具的 Display 载荷（供控制台渲染 diff，不发给模型）。
 type change struct {
 	Path    string `json:"path"`
 	Created bool   `json:"created,omitempty"`
 	Added   int    `json:"added"`
 	Removed int    `json:"removed"`
 	Hunks   []hunk `json:"hunks,omitempty"`
-	// Clipped 为 true 表示 Hunks 因超出限制截断; Added 与 Removed 始终为全量计数.
+	// Clipped 为 true 表示 Hunks 因超出限制截断；Added 与 Removed 始终为全量计数。
 	Clipped bool `json:"clipped,omitempty"`
 }
 
-// hunk 行号从 1 起; Lines 每行以 ' ', '-', '+' 开头, 去尾 \n 并保留行内 \r 以区分 CRLF/LF.
+// hunk 行号从 1 起；Lines 每行以 ' '，'-'，'+' 开头，去尾 \n 并保留行内 \r 以区分 CRLF/LF。
 type hunk struct {
 	OldStart int      `json:"old_start"`
 	OldLines int      `json:"old_lines"`
@@ -37,7 +37,7 @@ const (
 	maxDiffLine  = fsx.MaxLine
 )
 
-// diffOf 计算 old 到 next 的行级 diff (新建文件仅统计行数, 二进制仅记路径); 超出上限时截断 Hunks 并置 Clipped.
+// diffOf 计算 old 到 next 的行级 diff（新建文件仅统计行数，二进制仅记路径）；超出上限时截断 Hunks 并置 Clipped。
 func diffOf(path string, old, next []byte, created bool) *change {
 	c := &change{Path: path, Created: created}
 	if created {

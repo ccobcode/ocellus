@@ -12,8 +12,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/fsx"
 )
 
-// Grep 的结果照 Claude Code: 缺省 files_with_matches (最新改过的在前), content 是 路径:行号:内容 (上下文行用 -, 不相连的段之间 --),
-// count 是 路径:行数 加总数; head_limit (缺省 250, 0 不限) 与 offset 在三种模式里都按行或条翻页.
+// Grep 的结果照 Claude Code：缺省 files_with_matches（最新改过的在前），content 是 路径：行号：内容（上下文行用 -，不相连的段之间 --），
+// count 是 路径：行数 加总数；head_limit（缺省 250，0 不限）与 offset 在三种模式里都按行或条翻页。
 func TestGrepTool(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
@@ -78,7 +78,7 @@ func TestGrepTool(t *testing.T) {
 	}
 }
 
-// Grep 的参数名同 Claude Code, 选项取值与非负的约束写在 schema 里.
+// Grep 的参数名同 Claude Code，选项取值与非负的约束写在 schema 里。
 func TestGrepSchema(t *testing.T) {
 	var s struct {
 		Properties map[string]struct {

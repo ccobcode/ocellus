@@ -17,14 +17,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/sqldb"
 )
 
-// lastEndReason 查询会话最近已结束轮的结束原因 (无已结束轮时为 NULL).
+// lastEndReason 查询会话最近已结束轮的结束原因（无已结束轮时为 NULL）。
 const lastEndReason = `(SELECT r.end_reason FROM agent_rounds r WHERE r.session_id = agent_sessions.id AND r.ended_at IS NOT NULL ORDER BY r.round DESC LIMIT 1)`
 
 const sessionCols = `id, workspace_id, root_session_id, parent_session_id, parent_tool_use_id, depth, role, model, thinking, effort, title, status,
  phase, round, stop_kind, stop_reason, deadline_at, batch, read_only_reason, archived_at, user_input_at, created_at, updated_at,
  error, error_model, errored_at, deleted_at, title_manual, title_seq, internal, ` + lastEndReason
 
-// TrashRetention 为回收站会话保留时长, 期满后由后台清理任务彻底删除.
+// TrashRetention 为回收站会话保留时长，期满后由后台清理任务彻底删除。
 const TrashRetention = 7 * 24 * time.Hour
 
 func scanSession(r interface{ Scan(...any) error }) (*session.Session, error) {
@@ -43,7 +43,7 @@ func scanSession(r interface{ Scan(...any) error }) (*session.Session, error) {
 	if endReason != nil {
 		s.EndReason = *endReason
 	}
-	// 失败信息仅在最近一轮失败且非运行中时展示 (同 ListFilter.Failed)
+	// 失败信息仅在最近一轮失败且非运行中时展示（同 ListFilter.Failed）
 	if erroredAt != nil && FailedEnd(s.EndReason) && s.Status != session.Running {
 		s.Error, s.ErrorModel, s.ErroredAt = errMsg, errModel, erroredAt
 	}
@@ -54,20 +54,20 @@ func scanSession(r interface{ Scan(...any) error }) (*session.Session, error) {
 	return &s, nil
 }
 
-// liveChild 判定子会话 c 仍活跃 (未停止或处于 stop 流程); 排队子会话入队即置为 running.
+// liveChild 判定子会话 c 仍活跃（未停止或处于 stop 流程）；排队子会话入队即置为 running。
 const liveChild = `(c.status <> 'stopped' OR c.stop_kind <> '')`
 
-// liveDependentsOf 判定会话 a 是否存在活跃直接子会话或运行中后台 shell (区分 idle 与 stopped).
+// liveDependentsOf 判定会话 a 是否存在活跃直接子会话或运行中后台 shell（区分 idle 与 stopped）。
 func liveDependentsOf(a string) string {
 	return `(EXISTS (SELECT 1 FROM agent_sessions c WHERE c.parent_session_id=` + a + `.id AND ` + liveChild + `) OR EXISTS (SELECT 1 FROM agent_shells j WHERE j.session_id=` + a + `.id AND j.status='running'))`
 }
 
 const liveDependents = `(EXISTS (SELECT 1 FROM agent_sessions c WHERE c.parent_session_id=$1 AND ` + liveChild + `) OR EXISTS (SELECT 1 FROM agent_shells j WHERE j.session_id=$1 AND j.status='running'))`
 
-// hasWork 判定会话 a 存在待处理输入或未消费事件 (见 RingSession).
+// hasWork 判定会话 a 存在待处理输入或未消费事件（见 RingSession）。
 const hasWork = `(a.event_seq > a.event_ack OR EXISTS (SELECT 1 FROM agent_inputs i WHERE i.session_id = a.id AND i.processed_at IS NULL))`
 
-// statusOf 按定义推导会话 a 的状态: phase 非 none 为 running, 存在活跃依赖为 idle, 否则为 stopped.
+// statusOf 按定义推导会话 a 的状态：phase 非 none 为 running，存在活跃依赖为 idle，否则为 stopped。
 var statusOf = `CASE WHEN a.phase <> 'none' THEN 'running' WHEN ` + liveDependentsOf("a") + ` THEN 'idle' ELSE 'stopped' END`
 
 func (s *Store) HasWork(ctx context.Context, id int64) (bool, error) {
@@ -76,10 +76,10 @@ func (s *Store) HasWork(ctx context.Context, id int64) (bool, error) {
 	return ok, NotFound(err)
 }
 
-// phaseAfter 推导会话离开轮次或压缩后的目标阶段: 有待处理工作转 queued, 否则为 none.
+// phaseAfter 推导会话离开轮次或压缩后的目标阶段：有待处理工作转 queued，否则为 none。
 const phaseAfter = `CASE WHEN ` + hasWork + ` THEN 'queued' ELSE 'none' END`
 
-// syncStatus 按 statusOf 重算会话 id 及其祖先状态 (首层始终上溯父会话, 更高层仅在状态变化时继续), 在 schema 写锁串行保护下保证状态一致性.
+// syncStatus 按 statusOf 重算会话 id 及其祖先状态（首层始终上溯父会话，更高层仅在状态变化时继续），在 schema 写锁串行保护下保证状态一致性。
 func (tx *Tx) syncStatus(ctx context.Context, id int64) error {
 	for first := true; ; first = false {
 		var parent *int64
@@ -103,23 +103,23 @@ WHERE a.id=$1 RETURNING status`, id).Scan(&now); err != nil {
 	}
 }
 
-// StartHook 读取会话启动 hook (SessionStart/SubagentStart) 注入的上下文; 未触发时 fired 为 false.
+// StartHook 读取会话启动 hook（SessionStart/SubagentStart）注入的上下文；未触发时 fired 为 false。
 func (s *Store) StartHook(ctx context.Context, id int64) (text string, fired bool, err error) {
 	var v sql.NullString
 	err = s.q.QueryRowContext(ctx, `SELECT start_hook FROM agent_sessions WHERE id=$1`, id).Scan(&v)
 	return v.String, v.Valid, NotFound(err)
 }
 
-// RecordStartHook 仅在尚未记录时持久化启动 hook 上下文.
+// RecordStartHook 仅在尚未记录时持久化启动 hook 上下文。
 func (s *Store) RecordStartHook(ctx context.Context, id int64, text string) error {
 	_, err := s.q.ExecContext(ctx, `UPDATE agent_sessions SET start_hook=$2 WHERE id=$1 AND start_hook IS NULL`, id, text)
 	return err
 }
 
-// ErrStopping 表示目标会话处于 stop 流程, 拒绝并发写入.
+// ErrStopping 表示目标会话处于 stop 流程，拒绝并发写入。
 var ErrStopping = errors.New("session is stopping")
 
-// CreateSession 创建会话 (默认 stopped); 顶层会话 root_session_id 指向自身, 子会话继承父会话.
+// CreateSession 创建会话（默认 stopped）；顶层会话 root_session_id 指向自身，子会话继承父会话。
 func (s *Store) CreateSession(ctx context.Context, ss *session.Session) error {
 	return s.InTx(ctx, func(tx *Tx) error {
 		err := tx.q.QueryRowContext(ctx, `
@@ -157,12 +157,12 @@ func (s *Store) SetSessionEffort(ctx context.Context, id int64, effort string) e
 	return s.touchOne(ctx, AspectRow, `UPDATE agent_sessions SET effort=$2, updated_at=now() WHERE id=$1 RETURNING id`, id, effort)
 }
 
-// Session 按 id 读取会话; 在写事务内受 schema 写锁保护 (见 sqldb), 提交前无并发修改.
+// Session 按 id 读取会话；在写事务内受 schema 写锁保护（见 sqldb），提交前无并发修改。
 func (s *Store) Session(ctx context.Context, id int64) (*session.Session, error) {
 	return scanSession(s.q.QueryRowContext(ctx, `SELECT `+sessionCols+` FROM agent_sessions WHERE id=$1`, id))
 }
 
-// SessionsByID 批量按 id 读取会话 (含回收站), 忽略不存在的 id.
+// SessionsByID 批量按 id 读取会话（含回收站），忽略不存在的 id。
 func (s *Store) SessionsByID(ctx context.Context, ids []int64) (map[int64]*session.Session, error) {
 	out := map[int64]*session.Session{}
 	if len(ids) == 0 {
@@ -181,30 +181,30 @@ func (s *Store) SessionsByID(ctx context.Context, ids []int64) (map[int64]*sessi
 
 const MaxListLimit = 500
 
-// ListFilter 定义会话列表查询条件, 默认排除回收站会话.
+// ListFilter 定义会话列表查询条件，默认排除回收站会话。
 type ListFilter struct {
 	WorkspaceID     int64
 	TopLevel        bool
 	ParentSessionID int64
-	// RootSessionID 限定所属会话树 (含顶层会话与全部子孙).
+	// RootSessionID 限定所属会话树（含顶层会话与全部子孙）。
 	RootSessionID int64
 	Statuses      []session.Status
-	// Failed 仅列最近一轮失败 (见 FailedEndReasons) 且非运行中的会话.
+	// Failed 仅列最近一轮失败（见 FailedEndReasons）且非运行中的会话。
 	Failed bool
-	// Archived 仅列已归档会话 (按归档时间倒序).
+	// Archived 仅列已归档会话（按归档时间倒序）。
 	Archived        bool
 	ExcludeArchived bool
-	// ExcludeInternal 排除内部会话.
+	// ExcludeInternal 排除内部会话。
 	ExcludeInternal bool
-	// Deleted 仅列回收站会话 (按删除时间倒序, 可配合 DeletedBefore 过滤); WithDeleted 包含回收站.
+	// Deleted 仅列回收站会话（按删除时间倒序，可配合 DeletedBefore 过滤）；WithDeleted 包含回收站。
 	Deleted       bool
 	DeletedBefore time.Time
 	WithDeleted   bool
-	// ByUserInput 按用户最近输入时间倒序 (空值回退至创建时间); 默认按 updated_at 倒序.
+	// ByUserInput 按用户最近输入时间倒序（空值回退至创建时间）；默认按 updated_at 倒序。
 	ByUserInput bool
-	// Query 按标题或文本消息片段做不区分大小写的字面子串匹配.
+	// Query 按标题或文本消息片段做不区分大小写的字面子串匹配。
 	Query string
-	// IDs 为 nil 时不限, 空切片匹配 0 条.
+	// IDs 为 nil 时不限，空切片匹配 0 条。
 	IDs                 []int64
 	ExcludeIDs          []int64
 	ExcludeWorkspaceIDs []int64
@@ -220,7 +220,7 @@ func likePattern(q string) string {
 
 var textParts = each("m.parts", "p")
 
-// textHit 判定消息 m 的文字片段 p 命中检索词; 先按 trigram 索引列 search_text 筛出命中的消息, 再在其中找片段, 其余消息不必解析 JSON.
+// textHit 判定消息 m 的文字片段 p 命中检索词；先按 trigram 索引列 search_text 筛出命中的消息，再在其中找片段，其余消息不必解析 JSON。
 var textHit = `m.search_text ILIKE $%[1]d AND ` + part("p") + `->>'type' = 'text' AND ` + part("p") + `->>'text' ILIKE $%[1]d`
 
 func statusNames(statuses []session.Status) []string {
@@ -231,12 +231,12 @@ func statusNames(statuses []session.Status) []string {
 	return names
 }
 
-// FailedEndReasons 定义判定为轮次失败的结束原因 (模型调用/执行出错 api_error 与运行超时 timeout).
+// FailedEndReasons 定义判定为轮次失败的结束原因（模型调用/执行出错 api_error 与运行超时 timeout）。
 var FailedEndReasons = []string{"api_error", "timeout"}
 
 func FailedEnd(reason string) bool { return slices.Contains(FailedEndReasons, reason) }
 
-// SetRoundError 记录会话最近失败轮的错误信息与模型, 须在同事务中先于 EndRound 调用.
+// SetRoundError 记录会话最近失败轮的错误信息与模型，须在同事务中先于 EndRound 调用。
 func (s *Store) SetRoundError(ctx context.Context, id int64, message, model string) error {
 	_, err := s.touchReturned(ctx, AspectRow, `UPDATE agent_sessions SET error=$2, error_model=$3, errored_at=now() WHERE id=$1 RETURNING id`,
 		id, CleanErrorText(message), model)
@@ -313,7 +313,7 @@ func (s *Store) CountSessions(ctx context.Context, f ListFilter) (int, error) {
 	return n, err
 }
 
-// SessionCounts 按工作空间统计满足条件的会话数 (省略计数为 0 的工作空间).
+// SessionCounts 按工作空间统计满足条件的会话数（省略计数为 0 的工作空间）。
 func (s *Store) SessionCounts(ctx context.Context, f ListFilter) (map[int64]int, error) {
 	where, args := f.where()
 	rows, err := s.q.QueryContext(ctx, `SELECT workspace_id, count(*) FROM agent_sessions WHERE `+where+` GROUP BY workspace_id`, args...)
@@ -336,7 +336,7 @@ func (s *Store) SessionCounts(ctx context.Context, f ListFilter) (map[int64]int,
 	return out, nil
 }
 
-// Page 规范化分页参数 (默认 Limit 100, 上限 MaxListLimit).
+// Page 规范化分页参数（默认 Limit 100、上限 MaxListLimit）。
 func (f ListFilter) Page() (limit, offset int) {
 	limit = f.Limit
 	if limit <= 0 {
@@ -373,7 +373,7 @@ type MessageMatch struct {
 	At   time.Time `json:"at"`
 }
 
-// SearchSessions 按 f.Query 检索会话并返回每个会话最近一条命中文本消息 (仅标题命中的会话不在 matches 中).
+// SearchSessions 按 f.Query 检索会话并返回每个会话最近一条命中文本消息（仅标题命中的会话不在 matches 中）。
 func (s *Store) SearchSessions(ctx context.Context, f ListFilter) ([]*session.Session, map[int64]MessageMatch, error) {
 	matches := map[int64]MessageMatch{}
 	list, err := s.Sessions(ctx, f)
@@ -385,7 +385,7 @@ func (s *Store) SearchSessions(ctx context.Context, f ListFilter) ([]*session.Se
 	for i, x := range list {
 		ids[i] = x.ID
 	}
-	// 先成批定出每个会话最近的命中, 再解析这几条的片段: 逐会话去查时, 两字以内的词提不出 trigram, 每个会话都要把索引全扫一遍.
+	// 先成批定出每个会话最近的命中，再解析这几条的片段：逐会话去查时，两字以内的词提不出 trigram，每个会话都要把索引全扫一遍。
 	rows, err := s.q.QueryContext(ctx, `SELECT m.session_id, m.seq, m.role, hit.text, m.created_at
 FROM (SELECT m.session_id, max(m.seq) AS seq FROM agent_messages m WHERE m.session_id = ANY($1) AND m.search_text ILIKE $2 GROUP BY m.session_id) AS last
 JOIN agent_messages m ON m.session_id = last.session_id AND m.seq = last.seq, LATERAL (
@@ -403,7 +403,7 @@ JOIN agent_messages m ON m.session_id = last.session_id AND m.seq = last.seq, LA
 	return list, matches, nil
 }
 
-// SearchMessages 倒序返回会话内文本命中 query 的至多 limit 条消息 (每条消息取首个命中文本片段).
+// SearchMessages 倒序返回会话内文本命中 query 的至多 limit 条消息（每条消息取首个命中文本片段）。
 func (s *Store) SearchMessages(ctx context.Context, sessionID int64, query string, limit int) ([]MessageMatch, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT seq, role, text, created_at FROM (
   SELECT m.seq, m.role, `+part("p")+`->>'text' AS text, m.created_at, ROW_NUMBER() OVER (PARTITION BY m.seq ORDER BY p.key) AS n
@@ -418,7 +418,7 @@ ORDER BY seq DESC LIMIT $3`, sessionID, likePattern(query), limit)
 	})
 }
 
-// Descendants 返回会话全部子孙, 按 depth 降序 (自底向上, 供级联 stop 使用).
+// Descendants 返回会话全部子孙，按 depth 降序（自底向上，供级联 stop 使用）。
 func (s *Store) Descendants(ctx context.Context, id int64) ([]*session.Session, error) {
 	rows, err := s.q.QueryContext(ctx, `
 WITH RECURSIVE tree AS (
@@ -429,7 +429,7 @@ WITH RECURSIVE tree AS (
 	return Collect(nil, rows, err, scanSession)
 }
 
-// AncestorRoles 从父会话向上至顶层返回祖先 Role 列表.
+// AncestorRoles 从父会话向上至顶层返回祖先 Role 列表。
 func (s *Store) AncestorRoles(ctx context.Context, id int64) ([]string, error) {
 	rows, err := s.q.QueryContext(ctx, `
 WITH RECURSIVE up AS (
@@ -451,7 +451,7 @@ type ChildInfo struct {
 	Status session.Status
 }
 
-// LiveChildren 返回会话尚未停止的直接子会话 (含排队中).
+// LiveChildren 返回会话尚未停止的直接子会话（含排队中）。
 func (s *Store) LiveChildren(ctx context.Context, id int64) ([]ChildInfo, error) {
 	rows, err := s.q.QueryContext(ctx, `
 SELECT c.id, c.role, c.title, c.status
@@ -463,13 +463,13 @@ FROM agent_sessions c WHERE c.parent_session_id=$1 AND `+liveChild+` ORDER BY c.
 	})
 }
 
-// SessionsByStatus 按 depth 降序返回指定状态的会话.
+// SessionsByStatus 按 depth 降序返回指定状态的会话。
 func (s *Store) SessionsByStatus(ctx context.Context, statuses ...session.Status) ([]*session.Session, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT `+sessionCols+` FROM agent_sessions WHERE status = ANY($1) ORDER BY depth DESC, id`, statusNames(statuses))
 	return Collect(nil, rows, err, scanSession)
 }
 
-// StoppingRoots 列出处于 stop 流程且无同样在 stop 中的祖先的会话, 供重启续做.
+// StoppingRoots 列出处于 stop 流程且无同样在 stop 中的祖先的会话，供重启续做。
 func (s *Store) StoppingRoots(ctx context.Context) ([]int64, error) {
 	rows, err := s.q.QueryContext(ctx, `
 SELECT s.id FROM agent_sessions s
@@ -484,14 +484,14 @@ WHERE s.stop_kind <> '' AND NOT EXISTS (
 	return Collect(nil, rows, err, ScanValue[int64])
 }
 
-// SessionsWithWork 列出存在待处理工作且未处于 stop 流程的会话 id.
+// SessionsWithWork 列出存在待处理工作且未处于 stop 流程的会话 id。
 func (s *Store) SessionsWithWork(ctx context.Context) ([]int64, error) {
 	rows, err := s.q.QueryContext(ctx, `
 SELECT a.id FROM agent_sessions a WHERE a.stop_kind = '' AND `+hasWork)
 	return Collect(nil, rows, err, ScanValue[int64])
 }
 
-// SessionsOfRoles 按 depth 降序返回绑定指定 Role 且尚未停止的会话.
+// SessionsOfRoles 按 depth 降序返回绑定指定 Role 且尚未停止的会话。
 func (s *Store) SessionsOfRoles(ctx context.Context, roles []string) ([]*session.Session, error) {
 	if len(roles) == 0 {
 		return nil, nil
@@ -506,9 +506,9 @@ func (s *Store) AllRoles(ctx context.Context) ([]string, error) {
 	return Collect(nil, rows, err, ScanValue[string])
 }
 
-// SyncReadOnly 在单事务内同步会话只读原因: 写入 marks (按 id) 与 goneRoles (按 Role); clear 为 true 时清除列表外会话的只读标记并覆盖冲突原因.
+// SyncReadOnly 在单事务内同步会话只读原因：写入 marks（按 id）与 goneRoles（按 Role）；clear 为 true 时清除列表外会话的只读标记并覆盖冲突原因。
 func (s *Store) SyncReadOnly(ctx context.Context, marks map[int64]string, goneRoles map[string]string, clear bool) error {
-	// 构造非 nil 切片以作为空 PostgreSQL 数组传入 ALL($n), 避免 NULL 语义过滤掉全部行.
+	// 构造非 nil 切片以作为空 PostgreSQL 数组传入 ALL($n)，避免 NULL 语义过滤掉全部行。
 	ids := slices.AppendSeq(make([]int64, 0, len(marks)), maps.Keys(marks))
 	return s.InTx(ctx, func(tx *Tx) error {
 		if clear {
@@ -523,7 +523,7 @@ WHERE read_only_reason <> '' AND id <> ALL($1) AND role <> ALL($2) RETURNING id`
 				return err
 			}
 		}
-		// clear 为 true 时按 Role 缺失原因覆盖已有只读原因; 为 false 时仅填充空标记.
+		// clear 为 true 时按 Role 缺失原因覆盖已有只读原因；为 false 时仅填充空标记。
 		for role, why := range goneRoles {
 			if _, err := tx.touchReturned(ctx, AspectRow, `UPDATE agent_sessions SET read_only_reason=$2, updated_at=now()
 WHERE role=$1 AND id <> ALL($3) AND (read_only_reason = '' OR ($4 AND read_only_reason <> $2)) RETURNING id`, role, why, ids, clear); err != nil {
@@ -539,8 +539,8 @@ func (s *Store) SuspendedSessions(ctx context.Context) ([]*session.Session, erro
 	return Collect(nil, rows, err, scanSession)
 }
 
-// BeginRound 开启新轮: 置 phase 为 running, 递增 round 并写入 agent_rounds, 清空 stop_reason 并重算状态.
-// 会话处于 stop 流程时返回 ErrStopping, 已有进行中轮次时返回 ErrNotFound.
+// BeginRound 开启新轮：置 phase 为 running，递增 round 并写入 agent_rounds，清空 stop_reason 并重算状态。
+// 会话处于 stop 流程时返回 ErrStopping，已有进行中轮次时返回 ErrNotFound。
 func (tx *Tx) BeginRound(ctx context.Context, id int64, deadline time.Time) (int, error) {
 	var round int
 	err := tx.q.QueryRowContext(ctx, `
@@ -568,12 +568,12 @@ WHERE id=$1 AND phase IN ('none', 'queued') AND stop_kind='' RETURNING round`, i
 
 const (
 	RoundRun = "run"
-	// RoundUnstarted 表示未开跑即结束的轮 (如输入全部被拦截或排队时被 stop), 无关联消息.
+	// RoundUnstarted 表示未开跑即结束的轮（如输入全部被拦截或排队时被 stop），无关联消息。
 	RoundUnstarted = "unstarted"
 )
 
-// SetBatch 写入挂起批次并置 phase 为 suspended; 存在未答提问时暂停 deadline 并将剩余时间 (微秒, 下限 1ms) 暂存至 question_timeout.
-// 仅在会话处于 running/suspended 且非 stop 状态时生效, 否则返回 ErrStopping.
+// SetBatch 写入挂起批次并置 phase 为 suspended；存在未答提问时暂停 deadline 并将剩余时间（微秒、下限 1ms）暂存至 question_timeout。
+// 仅在会话处于 running/suspended 且非 stop 状态时生效，否则返回 ErrStopping。
 func (tx *Tx) SetBatch(ctx context.Context, id int64, batch json.RawMessage) error {
 	res, err := tx.q.ExecContext(ctx, `
 UPDATE agent_sessions AS a SET phase='suspended', batch=$2,
@@ -592,7 +592,7 @@ WHERE a.id=$1 AND a.phase IN ('running', 'suspended') AND a.stop_kind=''`, id, [
 	return nil
 }
 
-// RoundTurns 返回当前轮已落库的 assistant 消息数 (maxTurns 计数依据).
+// RoundTurns 返回当前轮已落库的 assistant 消息数（maxTurns 计数依据）。
 func (s *Store) RoundTurns(ctx context.Context, id int64) (int, error) {
 	var n int
 	err := s.q.QueryRowContext(ctx, `
@@ -601,24 +601,24 @@ WHERE m.session_id=$1 AND m.round = s.round AND m.role='assistant'`, id).Scan(&n
 	return n, err
 }
 
-// ClearBatch 清除挂起批次并将 phase 恢复为 running.
+// ClearBatch 清除挂起批次并将 phase 恢复为 running。
 func (tx *Tx) ClearBatch(ctx context.Context, id int64) error {
 	_, err := tx.touchReturned(ctx, AspectRow, `UPDATE agent_sessions SET phase='running', batch=NULL, updated_at=now() WHERE id=$1 AND phase='suspended' RETURNING id`, id)
 	return err
 }
 
 type RoundEnd struct {
-	// Round 为待结束轮号 (0 表示当前轮), 用于幂等校验 (见 CheckRoundEnd); 排队轮按 RoundUnstarted 占号落库.
+	// Round 为待结束轮号（0 表示当前轮），用于幂等校验（见 CheckRoundEnd）；排队轮按 RoundUnstarted 占号落库。
 	Round  int
 	Reason string
-	// AllowStopping 允许在会话处于 stop 流程时仍记录本轮自主结束.
+	// AllowStopping 允许在会话处于 stop 流程时仍记录本轮自主结束。
 	AllowStopping bool
 }
 
-// ErrRoundEnded 表示目标轮次已结束.
+// ErrRoundEnded 表示目标轮次已结束。
 var ErrRoundEnded = errors.New("round already ended")
 
-// CheckRoundEnd 校验写事务内的会话 cur 是否允许按 e 结束本轮; 轮号不匹配返回 ErrRoundEnded, 处于 stop 流程且未设 AllowStopping 返回 ErrStopping.
+// CheckRoundEnd 校验写事务内的会话 cur 是否允许按 e 结束本轮；轮号不匹配返回 ErrRoundEnded，处于 stop 流程且未设 AllowStopping 返回 ErrStopping。
 func CheckRoundEnd(cur *session.Session, e RoundEnd) error {
 	switch {
 	case cur.InRound() && (e.Round == 0 || e.Round == cur.Round):
@@ -632,7 +632,7 @@ func CheckRoundEnd(cur *session.Session, e RoundEnd) error {
 	return nil
 }
 
-// EndRound 在写事务内幂等结束本轮: 写入 agent_rounds 结束信息并争夺 Stop hook 触发权 (返回值 claimed), 清空 deadline/batch 并重算阶段与状态.
+// EndRound 在写事务内幂等结束本轮：写入 agent_rounds 结束信息并争夺 Stop hook 触发权（返回值 claimed），清空 deadline/batch 并重算阶段与状态。
 func (tx *Tx) EndRound(ctx context.Context, id int64, end RoundEnd) (*session.Session, bool, error) {
 	cur, err := tx.Session(ctx, id)
 	if err != nil {
@@ -653,7 +653,7 @@ func (tx *Tx) EndRound(ctx context.Context, id int64, end RoundEnd) (*session.Se
 	return ss, claimed, err
 }
 
-// closeRound 记录轮次结束并原子争夺 agent_rounds.stop_hook_fired 触发权.
+// closeRound 记录轮次结束并原子争夺 agent_rounds.stop_hook_fired 触发权。
 func (tx *Tx) closeRound(ctx context.Context, id int64, round int, notStarted bool, reason string) (bool, error) {
 	tx.touch(id, AspectRound)
 	if notStarted {
@@ -691,7 +691,7 @@ WHERE a.id=$1`, id, round); err != nil {
 	return tx.Session(ctx, id)
 }
 
-// Unqueue 在排队输入全部消费且未开跑新轮时重算 phase 与状态.
+// Unqueue 在排队输入全部消费且未开跑新轮时重算 phase 与状态。
 func (tx *Tx) Unqueue(ctx context.Context, id int64) error {
 	if _, err := tx.q.ExecContext(ctx, `
 UPDATE agent_sessions AS a SET phase=`+phaseAfter+`, updated_at=now() WHERE a.id=$1 AND a.phase IN ('none', 'queued')`, id); err != nil {
@@ -700,7 +700,7 @@ UPDATE agent_sessions AS a SET phase=`+phaseAfter+`, updated_at=now() WHERE a.id
 	return tx.syncStatus(ctx, id)
 }
 
-// BeginCompaction 进入 /compact 压缩阶段 (独立于轮次); stop 中返回 ErrStopping, 已有进行中轮次返回 ErrNotFound.
+// BeginCompaction 进入 /compact 压缩阶段（独立于轮次）；stop 中返回 ErrStopping，已有进行中轮次返回 ErrNotFound。
 func (tx *Tx) BeginCompaction(ctx context.Context, id int64) error {
 	res, err := tx.q.ExecContext(ctx, `
 UPDATE agent_sessions SET phase='compacting', updated_at=now() WHERE id=$1 AND phase IN ('none', 'queued') AND stop_kind=''`, id)
@@ -720,7 +720,7 @@ UPDATE agent_sessions SET phase='compacting', updated_at=now() WHERE id=$1 AND p
 	return tx.syncStatus(ctx, id)
 }
 
-// EndCompaction 离开压缩阶段并按待处理工作重算 phase 与状态.
+// EndCompaction 离开压缩阶段并按待处理工作重算 phase 与状态。
 func (tx *Tx) EndCompaction(ctx context.Context, id int64) error {
 	if _, err := tx.q.ExecContext(ctx, `
 UPDATE agent_sessions AS a SET phase=`+phaseAfter+`, updated_at=now() WHERE a.id=$1 AND a.phase='compacting'`, id); err != nil {
@@ -729,8 +729,8 @@ UPDATE agent_sessions AS a SET phase=`+phaseAfter+`, updated_at=now() WHERE a.id
 	return tx.syncStatus(ctx, id)
 }
 
-// MarkStopping 事务内将活跃会话 (status <> stopped) 标记为停止中: root 按 kind/reason 写入, 其余子树写入 stop, 并发冲突时保留较强 stop_kind 与先写入的 stop_reason.
-// 仅当 root 首次进入停止态时在同事务内执行 onRoot (返回错误则整体回滚).
+// MarkStopping 事务内将活跃会话（status <> stopped）标记为停止中：root 按 kind/reason 写入，其余子树写入 stop，并发冲突时保留较强 stop_kind 与先写入的 stop_reason。
+// 仅当 root 首次进入停止态时在同事务内执行 onRoot（返回错误则整体回滚）。
 func (s *Store) MarkStopping(ctx context.Context, ids []int64, root int64, kind session.StopKind, reason string, onRoot func(ctx context.Context, tx *Store) error) error {
 	if len(ids) == 0 {
 		return nil
@@ -757,13 +757,13 @@ WHERE id = ANY($1) AND status <> 'stopped' RETURNING id`, ids, root, string(kind
 	})
 }
 
-// 顶层会话持久化移除命令 (agent_sessions.removal), 供重启后由 Harness 续做.
+// 顶层会话持久化移除命令（agent_sessions.removal），供重启后由 Harness 续做。
 const (
 	RemovalTrash  = "trash"
 	RemovalDelete = "delete"
 )
 
-// MarkRemoval 在顶层会话写入移除命令 (已标记 delete 时保持 delete); 非顶层或不存在返回 ErrNotFound.
+// MarkRemoval 在顶层会话写入移除命令（已标记 delete 时保持 delete）；非顶层或不存在返回 ErrNotFound。
 func (s *Store) MarkRemoval(ctx context.Context, id int64, removal string) error {
 	res, err := s.q.ExecContext(ctx, `
 UPDATE agent_sessions SET removal = CASE WHEN removal = 'delete' THEN 'delete' ELSE $2 END WHERE id=$1 AND parent_session_id IS NULL`, id, removal)
@@ -776,7 +776,7 @@ UPDATE agent_sessions SET removal = CASE WHEN removal = 'delete' THEN 'delete' E
 	return nil
 }
 
-// PendingRemovals 列出待执行移除命令的顶层会话 (id -> RemovalTrash/RemovalDelete).
+// PendingRemovals 列出待执行移除命令的顶层会话（id -> RemovalTrash/RemovalDelete）。
 func (s *Store) PendingRemovals(ctx context.Context) (map[int64]string, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT id, removal FROM agent_sessions WHERE removal <> '' ORDER BY id`)
 	if err != nil {
@@ -795,8 +795,8 @@ func (s *Store) PendingRemovals(ctx context.Context) (map[int64]string, error) {
 	return out, rows.Err()
 }
 
-// FinishStop 结束单个会话的 stop 流程: 若存在活跃子会话或后台 shell 返回 ErrSubtreeActive (强制自底向上停止).
-// 结束进行中或排队轮并争夺 Stop hook 触发权 (压缩阶段不计轮且不触发, 空闲态返回 true), 清除 stop_kind 并重算状态.
+// FinishStop 结束单个会话的 stop 流程：若存在活跃子会话或后台 shell 返回 ErrSubtreeActive（强制自底向上停止）。
+// 结束进行中或排队轮并争夺 Stop hook 触发权（压缩阶段不计轮且不触发，空闲态返回 true），清除 stop_kind 并重算状态。
 func (tx *Tx) FinishStop(ctx context.Context, id int64) (*session.Session, bool, error) {
 	cur, err := tx.Session(ctx, id)
 	if err != nil {
@@ -831,20 +831,20 @@ func (tx *Tx) FinishStop(ctx context.Context, id int64) (*session.Session, bool,
 	return ss, claimed, err
 }
 
-// UpgradeStop 将进行中的 interrupt 升级为 stop.
+// UpgradeStop 将进行中的 interrupt 升级为 stop。
 func (s *Store) UpgradeStop(ctx context.Context, id int64, kind session.StopKind) error {
 	_, err := s.touchReturned(ctx, AspectRow, `UPDATE agent_sessions SET stop_kind=$2 WHERE id=$1 AND stop_kind <> '' AND $2 = 'stop' RETURNING id`, id, string(kind))
 	return err
 }
 
-// ErrSubtreeActive 表示会话存在未停止的子会话或后台 shell.
+// ErrSubtreeActive 表示会话存在未停止的子会话或后台 shell。
 var ErrSubtreeActive = errors.New("session has children that are not stopped")
 
-// ErrBusy 表示会话子树仍活跃或写锁等待超时.
+// ErrBusy 表示会话子树仍活跃或写锁等待超时。
 var ErrBusy = errors.New("session subtree is active")
 
-// DeleteIfIdle 在确认整棵子树均已停止后删除顶层会话 (外键级联清理子树与会话附属表, 保留 agent_events 等独立记录表), 并返回 workspace_id.
-// also 非空时在同事务内调用 (ids 含整棵子树, 按 id 升序), 返回错误则回滚.
+// DeleteIfIdle 在确认整棵子树均已停止后删除顶层会话（外键级联清理子树与会话附属表，保留 agent_events 等独立记录表），并返回 workspace_id。
+// also 非空时在同事务内调用（ids 含整棵子树，按 id 升序），返回错误则回滚。
 func (s *Store) DeleteIfIdle(ctx context.Context, id int64, also func(tx *Tx, workspaceID int64, ids []int64) error) (int64, error) {
 	var workspace int64
 	err := s.idleTree(ctx, id, func(tx *Tx, ids []int64) error {
@@ -870,7 +870,7 @@ func (s *Store) DeleteIfIdle(ctx context.Context, id int64, also func(tx *Tx, wo
 	return workspace, err
 }
 
-// TrashIfIdle 在确认整棵子树已停止后写入统一 deleted_at (已入回收站的行保留已有时间戳), 并清除 removal='trash' 标记.
+// TrashIfIdle 在确认整棵子树已停止后写入统一 deleted_at（已入回收站的行保留已有时间戳），并清除 removal='trash' 标记。
 func (s *Store) TrashIfIdle(ctx context.Context, id int64) error {
 	now := time.Now()
 	return s.idleTree(ctx, id, func(tx *Tx, ids []int64) error {
@@ -882,7 +882,7 @@ func (s *Store) TrashIfIdle(ctx context.Context, id int64) error {
 	})
 }
 
-// idleTree 在写事务内锁定并校验顶层会话整棵子树均已停止后执行 fn; 非顶层返回 ErrNotFound, 子树活跃或等锁超时返回 ErrBusy.
+// idleTree 在写事务内锁定并校验顶层会话整棵子树均已停止后执行 fn；非顶层返回 ErrNotFound，子树活跃或等锁超时返回 ErrBusy。
 func (s *Store) idleTree(ctx context.Context, id int64, fn func(tx *Tx, ids []int64) error) error {
 	err := s.InTx(ctx, func(tx *Tx) error {
 		rows, err := tx.q.QueryContext(ctx, `
@@ -915,7 +915,7 @@ SELECT EXISTS (SELECT 1 FROM agent_sessions c WHERE c.id = ANY($1) AND `+liveChi
 	return err
 }
 
-// Untrash 清除整棵会话树的 deleted_at 标记.
+// Untrash 清除整棵会话树的 deleted_at 标记。
 func (s *Store) Untrash(ctx context.Context, rootSessionID int64) error {
 	_, err := s.touchReturned(ctx, AspectRow, `UPDATE agent_sessions SET deleted_at=NULL WHERE root_session_id=$1 AND deleted_at IS NOT NULL RETURNING id`, rootSessionID)
 	return err
@@ -929,14 +929,14 @@ func scanRound(r Scanner) (session.Round, error) {
 	return x, err
 }
 
-// Rounds 按轮号升序返回 [from, to] 区间轮记录 (to 为 0 不设上限).
+// Rounds 按轮号升序返回 [from，to] 区间轮记录（to 为 0 不设上限）。
 func (s *Store) Rounds(ctx context.Context, id int64, from, to int) ([]session.Round, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT `+roundCols+` FROM agent_rounds
 WHERE session_id=$1 AND round >= $2 AND ($3 = 0 OR round <= $3) ORDER BY round`, id, from, to)
 	return Collect([]session.Round{}, rows, err, scanRound)
 }
 
-// RoundsSince 返回不晚于 seq 的末条消息所在轮及后续全部轮记录.
+// RoundsSince 返回不晚于 seq 的末条消息所在轮及后续全部轮记录。
 func (s *Store) RoundsSince(ctx context.Context, id int64, seq int) ([]session.Round, error) {
 	rows, err := s.q.QueryContext(ctx, `SELECT `+roundCols+` FROM agent_rounds
 WHERE session_id=$1 AND round >= (SELECT COALESCE(max(round), 0) FROM agent_messages WHERE session_id=$1 AND seq <= $2) ORDER BY round`, id, seq)
@@ -964,24 +964,24 @@ func (s *Store) SetTitle(ctx context.Context, id int64, title string) error {
 	return s.touchOne(ctx, AspectRow, `UPDATE agent_sessions SET title=$2, title_manual=true, updated_at=now() WHERE id=$1 RETURNING id`, id, title)
 }
 
-// SetGeneratedTitle 仅在非手工标题, title_seq 更小且未入回收站时更新标题 (不刷新 updated_at).
+// SetGeneratedTitle 仅在非手工标题，title_seq 更小且未入回收站时更新标题（不刷新 updated_at）。
 func (s *Store) SetGeneratedTitle(ctx context.Context, id int64, title string, seq int) (bool, error) {
 	ids, err := s.touchReturned(ctx, AspectRow, `UPDATE agent_sessions SET title=$2, title_seq=$3
 WHERE id=$1 AND NOT title_manual AND title_seq<$3 AND deleted_at IS NULL RETURNING id`, id, title, seq)
 	return len(ids) > 0, err
 }
 
-// SetArchived 设置或清除 archived_at (已归档时保留已有时间戳, 不刷新 updated_at); 会话不存在返回 ErrNotFound.
+// SetArchived 设置或清除 archived_at（已归档时保留已有时间戳，不刷新 updated_at）；会话不存在返回 ErrNotFound。
 func (s *Store) SetArchived(ctx context.Context, id int64, archived bool) error {
 	return s.touchOne(ctx, AspectRow, `UPDATE agent_sessions SET archived_at = CASE WHEN $2 THEN COALESCE(archived_at, now()) ELSE NULL END WHERE id=$1 RETURNING id`, id, archived)
 }
 
-// SetInternal 设置顶层会话 id 整棵子树的内部标记.
+// SetInternal 设置顶层会话 id 整棵子树的内部标记。
 func (s *Store) SetInternal(ctx context.Context, id int64, internal bool) error {
 	return s.touchOne(ctx, AspectRow, `UPDATE agent_sessions SET internal=$2, updated_at=now() WHERE root_session_id=$1 RETURNING id`, id, internal)
 }
 
-// SetTopLevelModels 批量更新全部顶层会话的 model (下一轮生效), 返回更新行数.
+// SetTopLevelModels 批量更新全部顶层会话的 model（下一轮生效），返回更新行数。
 func (s *Store) SetTopLevelModels(ctx context.Context, model string) (int, error) {
 	ids, err := s.touchReturned(ctx, AspectRow, `UPDATE agent_sessions SET model=$1, updated_at=now() WHERE parent_session_id IS NULL RETURNING id`, model)
 	return len(ids), err

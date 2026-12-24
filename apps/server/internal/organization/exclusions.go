@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// Exclusion 是 exclusions 表中的一条目标排除规则 (organization_id=0 为全局模板, >0 为组织独立规则).
+// Exclusion 是 exclusions 表中的一条目标排除规则（organization_id=0 为全局模板，>0 为组织独立规则）。
 type Exclusion struct {
 	ID             int64      `json:"id"`
 	OrganizationID int64      `json:"organization_id"`
@@ -114,7 +114,7 @@ func (ConflictError) HTTPStatus() int { return http.StatusConflict }
 
 func (e ConflictError) ErrorKey() (string, map[string]any) { return e.Key, e.Args }
 
-// ExcludedError 表示目标命中组织排除规则 (映射 HTTP 403, key=exclusion.matched).
+// ExcludedError 表示目标命中组织排除规则（映射 HTTP 403，key=exclusion.matched）。
 type ExcludedError struct {
 	Target string
 	Rule   rule.Exclusion
@@ -152,13 +152,13 @@ func scanExclusion(scan func(...any) error) (Exclusion, error) {
 	return e, nil
 }
 
-// exclusionCache 是按组织缓存的排除规则; gen 每次作废加一, 读库期间被作废的结果不进缓存.
+// exclusionCache 是按组织缓存的排除规则；gen 每次作废加一，读库期间被作废的结果不进缓存。
 type exclusionCache struct {
 	gen   uint64
 	byOrg map[int64]*exclusionEntry
 }
 
-// exclusionEntry 缓存组织启用规则与编译匹配器; until 为最早未过期规则时刻, 到点重编.
+// exclusionEntry 缓存组织启用规则与编译匹配器；until 为最早未过期规则时刻，到点重编。
 type exclusionEntry struct {
 	rules []rule.Exclusion
 	set   *rule.ExclusionSet
@@ -190,7 +190,7 @@ type queryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-// exclusionsOf 读缓存; 未命中时经 q 读库 (事务内调用传入该事务, 避免再占连接池).
+// exclusionsOf 读缓存；未命中时经 q 读库（事务内调用传入该事务，避免再占连接池）。
 func (s *store) exclusionsOf(ctx context.Context, q queryer, orgID int64) (*exclusionEntry, error) {
 	if orgID < 0 {
 		orgID = 0
@@ -269,7 +269,7 @@ func (s *store) matchExclusion(ctx context.Context, q queryer, orgID int64, acti
 	return nil, nil
 }
 
-// TestExclusion 按 all -> survey -> probe 顺序匹配, 返回限制最宽的首条规则.
+// TestExclusion 按 all -> survey -> probe 顺序匹配，返回限制最宽的首条规则。
 func (s *store) TestExclusion(ctx context.Context, orgID int64, target string) (ExclusionMatchResult, error) {
 	clean := strings.TrimSpace(target)
 	if clean == "" {

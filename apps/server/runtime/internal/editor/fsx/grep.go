@@ -21,8 +21,8 @@ type GrepOptions struct {
 	Path          string
 	Globs         []string
 	IgnoreCase    bool
-	Multiline     bool // 允许 . 跨行匹配, ^ 与 $ 按行首尾匹配
-	Lines         bool // 为真时返回命中行与上下文行, 否则仅计命中行数
+	Multiline     bool // 允许 . 跨行匹配，^ 与 $ 按行首尾匹配
+	Lines         bool // 为真时返回命中行与上下文行，否则仅计命中行数
 	OnlyMatching  bool // Lines 为真时仅输出每处命中子串
 	Before, After int
 	GitIgnore     bool
@@ -41,7 +41,7 @@ type GrepLine struct {
 	Match bool
 }
 
-// Grep 按 Go 正则搜索文件内容 (跳过默认排除项, 可选 gitignore, 二进制与超过 MaxGrepFile 的文件), 返回匹配列表与截断提示.
+// Grep 按 Go 正则搜索文件内容（跳过默认排除项，可选 gitignore，二进制与超过 MaxGrepFile 的文件），返回匹配列表与截断提示。
 func (r *Root) Grep(ctx context.Context, o GrepOptions) ([]GrepFile, string, error) {
 	flags := ""
 	if o.IgnoreCase {
@@ -93,7 +93,7 @@ func (r *Root) Grep(ctx context.Context, o GrepOptions) ([]GrepFile, string, err
 				return nil
 			}
 		}
-		f, st, err := s.openEntry(d, p, e) // 符号链接按目标校验, 越界项跳过
+		f, st, err := s.openEntry(d, p, e) // 符号链接按目标校验，越界项跳过
 		if err != nil || st.Size() > MaxGrepFile {
 			if f != nil {
 				f.Close()

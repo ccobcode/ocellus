@@ -147,7 +147,7 @@ func deref(n *int) int {
 
 type paging struct{ limit, offset, budget int }
 
-// page 按 offset, limit 与字符预算分页并返回续翻提示 (limit/offset).
+// page 按 offset、limit 与字符预算分页并返回续翻提示（limit/offset）。
 func (pg paging) page(rows []string) ([]string, string) {
 	rows = rows[min(pg.offset, len(rows)):]
 	shown := rows

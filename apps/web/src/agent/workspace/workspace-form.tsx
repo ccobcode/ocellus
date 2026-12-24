@@ -31,7 +31,7 @@ import { createWorkspace, updateWorkspace } from "@/window";
 
 const formOf = (w?: Organization) => ({ name: w?.name ?? "", description: w?.description ?? "" });
 
-/** 新建时还没有工作空间可取: 环境变量与执行环境从设置页的沙箱一节起步, 都跟随设置页. */
+/** 新建时还没有工作空间可取：环境变量与执行环境从设置页的沙箱一节起步，都跟随设置页。 */
 function useNewWorkspaceBase(enabled: boolean): { env?: WorkspaceEnv; environment?: EnvironmentView; error?: string } {
     const { data, error } = useRuntimeSettings<{ settings: { sandbox: { mode: string; image: string; env: string } } }>(
         enabled,
@@ -59,7 +59,7 @@ interface EnvironmentForm {
     prompt: string;
 }
 
-/** 工作空间编辑弹窗: 整合基础信息, 环境变量与执行环境三个标签页并支持沙箱重建. */
+/** 工作空间编辑弹窗：整合基础信息，环境变量与执行环境三个标签页并支持沙箱重建。 */
 export function WorkspaceFormDialog({
     open,
     onOpenChange,
@@ -68,12 +68,12 @@ export function WorkspaceFormDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** 不给时新建组织 (工作空间随组织新建). */
+    /** 不给时新建组织（工作空间随组织新建）。 */
     workspace?: Organization;
     onSaved?: (p: Organization) => void;
 }) {
     const [form, setForm] = React.useState(() => formOf(workspace));
-    // 新建后环境变量或执行环境没存成时, 再次提交改为更新这个组织, 不再新建一个
+    // 新建后环境变量或执行环境没存成时，再次提交改为更新这个组织，不再新建一个
     const [created, setCreated] = React.useState<Organization | null>(null);
     const fetchID = open && workspace ? workspace.id : 0;
     const fresh = useNewWorkspaceBase(open && !workspace);
@@ -85,7 +85,7 @@ export function WorkspaceFormDialog({
         setForm(formOf(workspace));
         setCreated(null);
     }, [open, workspace]);
-    // 仅弹窗打开时重置到首个标签, 避免保存刷新 workspace 后跳离当前标签
+    // 仅弹窗打开时重置到首个标签，避免保存刷新 workspace 后跳离当前标签
     React.useEffect(() => {
         if (open) setTab("workspace");
     }, [open]);
@@ -93,7 +93,7 @@ export function WorkspaceFormDialog({
     const envRes = useWorkspaceEnv(fetchID);
     const base = workspace ? envRes.data : fresh.env;
     const envError = workspace ? envRes.error : fresh.error;
-    // 将编辑态绑定到当前拉取快照, 刷新快照后自动回落最新服务端值
+    // 将编辑态绑定到当前拉取快照，刷新快照后自动回落最新服务端值
     const [edited, setEdited] = React.useState<{ of: WorkspaceEnv; form: EnvForm } | null>(null);
     const env: EnvForm | null = !base
         ? null
@@ -280,7 +280,7 @@ export function WorkspaceFormDialog({
             title={t(workspace ? "workspace.edit.title" : "workspace.create.title")}
             description={workspace ? undefined : t("workspace.create.desc")}
             submitText={t(workspace ? "workspace.edit.save" : "workspace.create.submit")}
-            // 与其他表单弹窗一致: 必填项 (名称) 为空时提交按钮不可用, 不再提交后插一条错误横幅把字段往下推
+            // 与其他表单弹窗一致：必填项（名称）为空时提交按钮不可用，不再提交后插一条错误横幅把字段往下推
             canSubmit={form.name.trim() !== ""}
             onSubmit={submit}
             tabs={{

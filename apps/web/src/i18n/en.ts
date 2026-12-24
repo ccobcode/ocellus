@@ -1,7 +1,7 @@
 /**
- * 英文词表 (见 @docs/internals/i18n.md): 插值写 {name}; 数量写 key.one 与 key.other, 由 t(key, {count}) 按 Intl.PluralRules 选.
- * 这里是 base (共享件与 lib) 的词条; 各领域的词条在它的 messages/ 里, 组装根 (app/messages.ts) 合起来.
- * 简体中文的词表类型由英文的推出, 缺键与多键 tsc 都报错.
+ * 英文词表（见 @docs/internals/i18n.md）：插值写 {name}；数量写 key.one 与 key.other，由 t(key, {count}) 按 Intl.PluralRules 选。
+ * 这里是 base（共享件与 lib）的词条；各领域的词条在它的 messages/ 里，组装根（app/messages.ts）合起来。
+ * 简体中文的词表类型由英文的推出，缺键与多键 tsc 都报错。
  */
 export const en = {
     "nav.close": "Close navigation",
@@ -18,6 +18,9 @@ export const en = {
     "common.close": "Close",
 
     "common.cancel": "Cancel",
+    "common.listSeparator": ", ",
+    "common.labelSeparator": ": ",
+    "common.noted": "{text} ({note})",
 
     "terminal.close": "Close terminal {id}",
     "terminal.new": "New terminal",
@@ -167,7 +170,7 @@ export const en = {
     "shortcut.terminal.down": "Down, to the program in the terminal (the next command in a shell)",
     "shortcut.terminal.clear": "Clear the terminal",
 
-    // 宿主报错 (key 见 @docs/internals/i18n.md)
+    // 宿主报错（key 见 @docs/internals/i18n.md）
     "errors.notFound": "Not found",
     "errors.directory.empty": "No path given",
     "errors.directory.relative": "Write an absolute path: {path}",

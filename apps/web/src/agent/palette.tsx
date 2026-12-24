@@ -31,7 +31,7 @@ interface PluginHit extends PluginMentionEntry {
     workspaceID: number;
 }
 
-/** 并发检索各工作空间的插件引用条目, 单项失败降级为空列表. */
+/** 并发检索各工作空间的插件引用条目，单项失败降级为空列表。 */
 async function searchPlugins(key: string, signal: AbortSignal) {
     const [q, spaces, kinds] = JSON.parse(key) as [string, number[], PluginMentionKind[]];
     const lists = await Promise.all(
@@ -47,7 +47,7 @@ async function searchPlugins(key: string, signal: AbortSignal) {
     return { data: lists.flat() };
 }
 
-/** 声明了 pattern 的种类 (如短编号) 只认整个编号, 查询不像编号时不检索, 免得按标题再把其他分组的条目列一遍. */
+/** 声明了 pattern 的种类（如短编号）只认整个编号，查询不像编号时不检索，免得按标题再把其他分组的条目列一遍。 */
 const codeShaped = (pattern: string | undefined, query: string) => {
     if (!pattern) return true;
     try {
@@ -165,7 +165,7 @@ function useNewSessionGroups(ctx: PaletteContext) {
     return { groups: [{ heading: t("palette.newSession.workspaces"), order: 0, rows }] };
 }
 
-/** agent 领域登记的命令面板来源与模式 (见 @docs/architecture.md). */
+/** agent 领域登记的命令面板来源与模式（见 @docs/architecture.md）。 */
 export function contributeAgentPalette() {
     definePaletteSource("agent.plugin-entries", { modes: ["all"], use: usePluginGroups });
     definePaletteSource("agent.sessions", { modes: ["all", "switchSession"], use: useSessionGroups });

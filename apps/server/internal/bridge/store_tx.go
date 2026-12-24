@@ -74,7 +74,7 @@ func clearDefaultTx(ctx context.Context, tx *journal.Tx, orgID, exceptID int64) 
 	return ids, rows.Err()
 }
 
-// updateTx 更新已加锁网桥并递增 generation 供领取时校验路线变化.
+// updateTx 更新已加锁网桥并递增 generation 供领取时校验路线变化。
 func updateTx(ctx context.Context, tx *journal.Tx, cur, next Bridge) error {
 	raw, err := json.Marshal(next.Hops)
 	if err != nil {

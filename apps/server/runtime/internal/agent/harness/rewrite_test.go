@@ -29,8 +29,8 @@ func countSessions(t *testing.T, db *sql.DB) int {
 	return n
 }
 
-// 改写重发最后一条人的输入: 从它之前分叉出新会话 (标题同原会话, 不加后缀), 改过的文字连同原来的附件是新会话的第一条输入, 照常过
-// UserPromptSubmit, 带上屏幕, 附件送达时冻结; 原会话归档, 历史不动. 不是最后一条人的输入, 空的输入, 会话在跑时拒绝, 不留下新会话.
+// 改写重发最后一条人的输入：从它之前分叉出新会话（标题同原会话，不加后缀），改过的文字连同原来的附件是新会话的第一条输入，照常过
+// UserPromptSubmit，带上屏幕，附件送达时冻结；原会话归档，历史不动。不是最后一条人的输入，空的输入，会话在跑时拒绝，不留下新会话。
 func TestRewriteForksBeforeTheLastInputAndArchivesTheOriginal(t *testing.T) {
 	work := t.TempDir()
 	png := "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
@@ -79,7 +79,7 @@ func TestRewriteForksBeforeTheLastInputAndArchivesTheOriginal(t *testing.T) {
 		p    RewriteParams
 		want error
 	}{
-		{RewriteParams{Seq: 0, Text: "x"}, ErrNotLastInput}, // 人的输入, 但不是最后一条
+		{RewriteParams{Seq: 0, Text: "x"}, ErrNotLastInput}, // 人的输入，但不是最后一条
 		{RewriteParams{Seq: 1, Text: "x"}, ErrNotLastInput}, // 助手的消息
 		{RewriteParams{Seq: 99, Text: "x"}, ErrNotLastInput},
 		{RewriteParams{Seq: 2, Text: "x", Screen: strings.Repeat("s", MaxScreenBytes+1)}, ErrBadScreen},
@@ -138,7 +138,7 @@ func TestRewriteForksBeforeTheLastInputAndArchivesTheOriginal(t *testing.T) {
 		t.Fatalf("the screen comes with the edited text: %+v", input.Parts)
 	}
 
-	// 新会话在跑: 它最后一条人的输入不能改写重发
+	// 新会话在跑：它最后一条人的输入不能改写重发
 	if err := e.h.Send(ctx, n.ID, SendParams{Text: "hold"}); err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ func TestRewriteForksBeforeTheLastInputAndArchivesTheOriginal(t *testing.T) {
 	}
 }
 
-// 建会话, 复制历史, 写输入与归档在一个事务里: 任何一步失败都不留下新会话, 原会话不归档.
+// 建会话，复制历史，写输入与归档在一个事务里：任何一步失败都不留下新会话，原会话不归档。
 func TestRewriteLeavesNothingWhenAStepFails(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("reply"), Config{}, nil, mkRole("chat"))
@@ -196,8 +196,8 @@ func TestRewriteLeavesNothingWhenAStepFails(t *testing.T) {
 	}
 }
 
-// 改写重发的结果都在库里: 新会话, 复制的历史, 排着的第一条输入 (连同屏幕), 手工标题与原会话的归档在一个事务里落库; 这一轮还没开出来
-// 进程就关了, 重启之后 (同一个库上的新 Harness) 照常开跑, UserPromptSubmit 不再触发.
+// 改写重发的结果都在库里：新会话，复制的历史，排着的第一条输入（连同屏幕），手工标题与原会话的归档在一个事务里落库；这一轮还没开出来
+// 进程就关了，重启之后（同一个库上的新 Harness）照常开跑，UserPromptSubmit 不再触发。
 func TestRewriteRunsAfterARestart(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, openDB(t))
@@ -231,7 +231,7 @@ func TestRewriteRunsAfterARestart(t *testing.T) {
 	if err := first.Rename(ctx, s.ID, "手工标题"); err != nil {
 		t.Fatal(err)
 	}
-	first.seams.beforeBegin = func(int64) { // 过完 hook, 开跑之前进程关闭: 输入留在新会话的队列里
+	first.seams.beforeBegin = func(int64) { // 过完 hook，开跑之前进程关闭：输入留在新会话的队列里
 		go first.Close(ctx)
 		waitFor(t, "the harness is closing", first.isClosed)
 	}

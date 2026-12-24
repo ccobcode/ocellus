@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 运行时目录建出来; 再来一次不动已有的.
+// 运行时目录建出来；再来一次不动已有的。
 func TestEnsureCreatesTheRuntimeDirectory(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "runtime")
 	if err := Ensure(dir); err != nil {

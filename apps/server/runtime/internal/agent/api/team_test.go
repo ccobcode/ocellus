@@ -18,7 +18,7 @@ import (
 
 // ---- 提示词分层 ----
 
-// layeredPlugin 是登记了提示词分层的测试插件 tp: Role planner 与 ops-planner; planner 的分层插件答不上来.
+// layeredPlugin 是登记了提示词分层的测试插件 tp: Role planner 与 ops-planner；planner 的分层插件答不上来。
 type layeredPlugin struct{}
 
 func (layeredPlugin) ID() string { return "tp" }
@@ -42,15 +42,15 @@ func (layeredPlugin) Register(r *plugin.Registrar) error {
 	return nil
 }
 
-// hostPromptHarness 给出宿主的一节.
+// hostPromptHarness 给出宿主的一节。
 type hostPromptHarness struct{ harnessAPI }
 
 func (hostPromptHarness) CorePrompt(r *role.Role) string {
 	return fmt.Sprintf("# Core\n%s", r.Name)
 }
 
-// 提示词分层: 宿主的一节 (core) 在前, 取法同每一轮; 插件的 Role 接上插件那一节里插件给的职能与专家领域, 标题前写上这一节的名字
-// (路径里的 Role 名可以编码); 普通会话同样带插件公共说明. Role 不存在, 工作空间不存在 404; 插件答不上来 502.
+// 提示词分层：宿主的一节（core）在前，取法同每一轮；插件的 Role 接上插件那一节里插件给的职能与专家领域，标题前写上这一节的名字
+// （路径里的 Role 名可以编码）；普通会话同样带插件公共说明。Role 不存在，工作空间不存在 404；插件答不上来 502。
 func TestPromptLayersStackTheHostsAndThePluginsLayers(t *testing.T) {
 	cat, _, err := plugin.AssembleWith(plugin.Options{}, builtinRegistry(t), layeredPlugin{})
 	if err != nil {
@@ -105,7 +105,7 @@ func TestPromptLayersStackTheHostsAndThePluginsLayers(t *testing.T) {
 
 // ---- 团队模板 ----
 
-// apiTeam 是测试用的团队模板端口: err 不为空时调用报它.
+// apiTeam 是测试用的团队模板端口：err 不为空时调用报它。
 type apiTeam struct {
 	err error
 }
@@ -129,8 +129,8 @@ func (f *apiTeam) port() *automator.TeamPort {
 	}
 }
 
-// 团队模板的接口: 全局的 Automator 列表带 team (不要工作空间); 读可选模板. Automator 的完整 id 在路径里可以编码.
-// 不支持团队模板或没有这个 Automator 404, 插件答不上来 502.
+// 团队模板的接口：全局的 Automator 列表带 team（不要工作空间）；读可选模板。Automator 的完整 id 在路径里可以编码。
+// 不支持团队模板或没有这个 Automator 404，插件答不上来 502。
 func TestTeamRoutes(t *testing.T) {
 	team := &apiTeam{}
 	eng, err := automator.NewEngine(nil, nil,
@@ -177,10 +177,10 @@ func TestTeamRoutes(t *testing.T) {
 
 // ---- 编辑团队模板 ----
 
-// editCall 是编辑模板的一次插件调用: op 与 JSON 编码后的参数.
+// editCall 是编辑模板的一次插件调用：op 与 JSON 编码后的参数。
 type editCall struct{ op, params string }
 
-// templateEditor 是测试用的编辑模板端口: 记下每次调用, 回答由 answer 给 (为空时回 {"op": op}).
+// templateEditor 是测试用的编辑模板端口：记下每次调用，回答由 answer 给（为空时回 {"op": op}）。
 type templateEditor struct {
 	calls  []editCall
 	answer func(op string, params map[string]any) (json.RawMessage, error)
@@ -195,7 +195,7 @@ func (f *templateEditor) edit(_ context.Context, op string, params map[string]an
 	return json.RawMessage(`{"op":"` + op + `"}`), nil
 }
 
-// editorHandler 是接着编辑模板端口的 Handler: Automator tp:flow 能编辑模板, tp:fixed 有团队模板但不能编辑, tp:plain 没有团队模板.
+// editorHandler 是接着编辑模板端口的 Handler: Automator tp:flow 能编辑模板，tp:fixed 有团队模板但不能编辑，tp:plain 没有团队模板。
 func editorHandler(t *testing.T, f *templateEditor, h *Handler) *Handler {
 	t.Helper()
 	team := &apiTeam{}
@@ -213,8 +213,8 @@ func editorHandler(t *testing.T, f *templateEditor, h *Handler) *Handler {
 	return h
 }
 
-// 编辑模板的接口把请求转成插件的 team.template.*, 回答原样回给控制台: 读一个 (get), 新建 (请求体带非空的 from 时复制, 否则存为新模板,
-// 201), 改 (请求体的 id 换成路径里的), 删. Automator 的完整 id 在路径里可以编码.
+// 编辑模板的接口把请求转成插件的 team.template.*，回答原样回给控制台：读一个（get），新建（请求体带非空的 from 时复制，否则存为新模板，
+// 201），改（请求体的 id 换成路径里的），删。Automator 的完整 id 在路径里可以编码。
 func TestTeamTemplateRoutesForwardToThePlugin(t *testing.T) {
 	f := &templateEditor{}
 	h := editorHandler(t, f, newHandler(t, Deps{}))
@@ -242,8 +242,8 @@ func TestTeamTemplateRoutesForwardToThePlugin(t *testing.T) {
 	}
 }
 
-// 编辑模板的错误: 插件的错误带着 400, 404, 409 时照它回答, 说明用插件的; 带别的状态码 (如 502) 或没带时 502. Automator 不存在, 没有团队模板,
-// 不能编辑模板时 404; 请求体不是 JSON 对象 400, 不调插件.
+// 编辑模板的错误：插件的错误带着 400，404，409 时照它回答，说明用插件的；带别的状态码（如 502）或没带时 502。Automator 不存在，没有团队模板，
+// 不能编辑模板时 404；请求体不是 JSON 对象 400，不调插件。
 func TestTeamTemplateRoutesAnswerWithThePluginsStatus(t *testing.T) {
 	var pluginErr error
 	f := &templateEditor{answer: func(string, map[string]any) (json.RawMessage, error) { return nil, pluginErr }}

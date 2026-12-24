@@ -8,7 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// intakeInstall 是指纹与 Expkit 录入终审安装请求, sha256 绑定审阅过的表单快照.
+// intakeInstall 是指纹与 Expkit 录入终审安装请求，sha256 绑定审阅过的表单快照。
 type intakeInstall struct {
 	SHA256        string `json:"sha256"`
 	AllowOverride bool   `json:"allow_override"`

@@ -46,7 +46,7 @@ type Bridges interface {
 
 var sweeper = journal.System("browser.sweeper")
 
-// Service 管理按组织隔离的浏览器会话生命周期, 接管租约, 容器热态同步与流水审计.
+// Service 管理按组织隔离的浏览器会话生命周期，接管租约，容器热态同步与流水审计。
 type Service struct {
 	*core
 	orgs    Organizations
@@ -102,7 +102,7 @@ func (s *Service) List(ctx context.Context, f Filter) (httpx.Page[Session], erro
 	return s.store.List(ctx, f)
 }
 
-// RemoveContainer 停止并删除组织浏览器容器 (用于组织删除或网桥策略变更响应).
+// RemoveContainer 停止并删除组织浏览器容器（用于组织删除或网桥策略变更响应）。
 func (s *Service) RemoveContainer(ctx context.Context, orgID int64) { s.pool.remove(ctx, orgID) }
 
 func (s *Service) gate(ctx context.Context, orgID int64, target string) error {
@@ -116,8 +116,8 @@ func (s *Service) gate(ctx context.Context, orgID int64, target string) error {
 	return nil
 }
 
-// Open 校验组织, 排除规则与指定网桥后创建会话 (同名活会话参数一致时复用, 冲突返回 ErrConflict) 并拉起容器热态.
-// 热态启动失败时自动将新会话置为 closed (start_failed).
+// Open 校验组织，排除规则与指定网桥后创建会话（同名活会话参数一致时复用，冲突返回 ErrConflict）并拉起容器热态。
+// 热态启动失败时自动将新会话置为 closed（start_failed）。
 func (s *Service) Open(ctx context.Context, actor journal.Actor, orgID int64, in OpenInput) (Session, error) {
 	if orgID <= 0 {
 		return Session{}, invalidf("organization_id is required")
@@ -308,7 +308,7 @@ func (s *Service) ensure(ctx context.Context, sess Session, state json.RawMessag
 	return resp, err
 }
 
-// wake 确保会话在容器内持有热态: 休眠会话以条件更新翻为 active 后加载冷态, 启动失败则回退为 hibernated.
+// wake 确保会话在容器内持有热态：休眠会话以条件更新翻为 active 后加载冷态，启动失败则回退为 hibernated。
 func (s *Service) wake(ctx context.Context, actor journal.Actor, sess Session) (Session, error) {
 	flipped := false
 	if sess.Status == StatusHibernated {
@@ -365,8 +365,8 @@ type syncInput struct {
 	touch bool
 }
 
-// sync 在单事务内落库冷态, 运行态摘要与上下文选项, 按需记录 actions 及 OpUpdated 流水.
-// 若会话已关闭则仅记录 actions, 跳过冷态与元数据写入.
+// sync 在单事务内落库冷态，运行态摘要与上下文选项，按需记录 actions 及 OpUpdated 流水。
+// 若会话已关闭则仅记录 actions，跳过冷态与元数据写入。
 func (s *Service) sync(ctx context.Context, actor journal.Actor, id int64, in syncInput, actions func(cur Session, fields []string) []journal.Entry) (Session, error) {
 	var out Session
 	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
@@ -446,7 +446,7 @@ func (s *Service) requireOperable(ctx context.Context, orgID, sessionID int64) (
 	return sess, nil
 }
 
-// withRehydration 调用组织容器并在热态丢失时按冷态唤醒后重试一次.
+// withRehydration 调用组织容器并在热态丢失时按冷态唤醒后重试一次。
 func (s *Service) withRehydration(ctx context.Context, actor journal.Actor, sess Session, fn func(*Client) error) (Session, error) {
 	err := s.call(ctx, sess.OrganizationID, false, fn)
 	if !errors.Is(err, errSessionNotLoaded) {
@@ -463,7 +463,7 @@ func reached(err error) bool {
 	return err == nil || !(errors.Is(err, ErrUnavailable) || errors.Is(err, errSessionNotLoaded) || errors.Is(err, ErrTokenRejected) || errors.Is(err, ErrBusy))
 }
 
-// Eval 在会话上执行 Playwright 脚本 (操作员接管中返回 ErrTakeover); 请求抵达容器即记录 evaluated 流水并同步变更态.
+// Eval 在会话上执行 Playwright 脚本（操作员接管中返回 ErrTakeover）；请求抵达容器即记录 evaluated 流水并同步变更态。
 func (s *Service) Eval(ctx context.Context, actor journal.Actor, orgID, sessionID int64, in EvalInput) (EvalResult, error) {
 	if strings.TrimSpace(in.Code) == "" {
 		return EvalResult{}, invalidf("code is required")
@@ -522,7 +522,7 @@ func (s *Service) Eval(ctx context.Context, actor journal.Actor, orgID, sessionI
 	return res, nil
 }
 
-// Input 校验操作员接管租约后转发交互事件; navigate 额外校验排除规则, 并按运行态是否变化记录 navigated 或 visited 流水.
+// Input 校验操作员接管租约后转发交互事件；navigate 额外校验排除规则，并按运行态是否变化记录 navigated 或 visited 流水。
 func (s *Service) Input(ctx context.Context, actor journal.Actor, orgID, sessionID int64, in TakeoverInput) (ScreenFrame, error) {
 	if strings.TrimSpace(in.Kind) == "" {
 		return ScreenFrame{}, invalidf("input kind is required")
@@ -569,7 +569,7 @@ func (s *Service) Input(ctx context.Context, actor journal.Actor, orgID, session
 	return frame, nil
 }
 
-// Export 导出会话登录态为 Netscape cookie jar 并记录 exported 审计流水 (不含 Cookie 明文).
+// Export 导出会话登录态为 Netscape cookie jar 并记录 exported 审计流水（不含 Cookie 明文）。
 func (s *Service) Export(ctx context.Context, actor journal.Actor, orgID, sessionID int64, targetPath string) (ExportData, error) {
 	sess, err := s.requireOperable(ctx, orgID, sessionID)
 	if err != nil {
@@ -627,7 +627,7 @@ func (s *Service) Export(ctx context.Context, actor journal.Actor, orgID, sessio
 	return data, nil
 }
 
-// Hibernate 取回并持久化冷态后关闭热态, 将会话置为 hibernated (须满足控制权校验, 已休眠为空操作).
+// Hibernate 取回并持久化冷态后关闭热态，将会话置为 hibernated（须满足控制权校验，已休眠为空操作）。
 func (s *Service) Hibernate(ctx context.Context, actor journal.Actor, orgID, sessionID int64) (Session, error) {
 	sess, err := s.requireOperable(ctx, orgID, sessionID)
 	if err != nil {
@@ -672,7 +672,7 @@ func (s *Service) Hibernate(ctx context.Context, actor journal.Actor, orgID, ses
 	return out, err
 }
 
-// Close 在事务内将未关闭会话置为 closed 并删除隔离冷态, 提交后回收容器热态 (须满足控制权校验).
+// Close 在事务内将未关闭会话置为 closed 并删除隔离冷态，提交后回收容器热态（须满足控制权校验）。
 func (s *Service) Close(ctx context.Context, actor journal.Actor, orgID, sessionID int64) (Session, error) {
 	sess, err := s.Get(ctx, orgID, sessionID)
 	if err != nil {
@@ -706,7 +706,7 @@ func (s *Service) Close(ctx context.Context, actor journal.Actor, orgID, session
 	return out, nil
 }
 
-// AcquireLease 为操作员取得或续期接管租约 (必要时先唤醒会话/容器); 仅首次取得记录 taken_over, 他人持有时返回 ErrTakeover.
+// AcquireLease 为操作员取得或续期接管租约（必要时先唤醒会话/容器）；仅首次取得记录 taken_over，他人持有时返回 ErrTakeover。
 func (s *Service) AcquireLease(ctx context.Context, actor journal.Actor, orgID, sessionID int64) (Session, error) {
 	operator := operatorOf(actor)
 	if operator == "" {
@@ -749,7 +749,7 @@ func (s *Service) AcquireLease(ctx context.Context, actor journal.Actor, orgID, 
 	return out, err
 }
 
-// ReleaseLease 释放操作员的接管租约 (仅释放有效租约时记录 released; 他人持有时返回 ErrTakeover).
+// ReleaseLease 释放操作员的接管租约（仅释放有效租约时记录 released；他人持有时返回 ErrTakeover）。
 func (s *Service) ReleaseLease(ctx context.Context, actor journal.Actor, orgID, sessionID int64) (Session, error) {
 	operator := operatorOf(actor)
 	if operator == "" {
@@ -794,7 +794,7 @@ func (s *Service) dropped(ctx context.Context, actor journal.Actor, sessionID in
 	}
 }
 
-// Screen 捕获 active 会话画面帧 (仅读既有热态, 不顺延过期时间); 热态缺失时置为 hibernated (dropped).
+// Screen 捕获 active 会话画面帧（仅读既有热态，不顺延过期时间）；热态缺失时置为 hibernated（dropped）。
 func (s *Service) Screen(ctx context.Context, actor journal.Actor, orgID, sessionID int64, quality int, tabID string) (ScreenFrame, error) {
 	sess, err := s.requireOperable(ctx, orgID, sessionID)
 	if err != nil {
@@ -815,7 +815,7 @@ func (s *Service) Screen(ctx context.Context, actor journal.Actor, orgID, sessio
 	if err != nil {
 		return ScreenFrame{}, err
 	}
-	// 指定标签的画面只读查看, 不切换活跃标签; 运行态取标签清单里的活跃标签.
+	// 指定标签的画面只读查看，不切换活跃标签；运行态取标签清单里的活跃标签。
 	sy := syncInput{rt: Runtime{CurrentURL: frame.URL, ActiveTabID: frame.TabID, CookieNames: frame.CookieNames}}
 	for _, t := range frame.Tabs {
 		if t.Active {
@@ -831,7 +831,7 @@ func (s *Service) Screen(ctx context.Context, actor journal.Actor, orgID, sessio
 	return frame, nil
 }
 
-// StreamScreen 为持有接管租约的操作员打开实时画面流, 并在会话失活或失租时以结束事件收尾; 流存活期间持续占用容器引用计数.
+// StreamScreen 为持有接管租约的操作员打开实时画面流，并在会话失活或失租时以结束事件收尾；流存活期间持续占用容器引用计数。
 func (s *Service) StreamScreen(ctx context.Context, actor journal.Actor, orgID, sessionID int64, quality int) (<-chan ScreenEvent, error) {
 	operator := operatorOf(actor)
 	sess, err := s.requireOperable(ctx, orgID, sessionID)
@@ -924,7 +924,7 @@ func (s *Service) StreamScreen(ctx context.Context, actor journal.Actor, orgID, 
 	return events, nil
 }
 
-// Run 执行启动对账并按 sweepEvery 周期清扫过期会话与对账容器, 直到 ctx 取消.
+// Run 执行启动对账并按 sweepEvery 周期清扫过期会话与对账容器，直到 ctx 取消。
 func (s *Service) Run(ctx context.Context) {
 	s.sweepMu.Lock()
 	s.reconcile(ctx, s.startedAt)
@@ -943,7 +943,7 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
-// Sweep 在事务内休眠过期且未接管的 active 会话, 随后回收并持久化其冷态并与容器对账.
+// Sweep 在事务内休眠过期且未接管的 active 会话，随后回收并持久化其冷态并与容器对账。
 func (s *Service) Sweep(ctx context.Context) {
 	s.sweepMu.Lock()
 	defer s.sweepMu.Unlock()
@@ -982,7 +982,7 @@ func (s *Service) reconcile(ctx context.Context, idleBefore time.Time) {
 
 const (
 	sweepEvery    = 15 * time.Second
-	droppedGrace  = time.Minute      // 对账休眠失联热态前的空闲宽限, 避开并发拉起窗口
+	droppedGrace  = time.Minute      // 对账休眠失联热态前的空闲宽限，避开并发拉起窗口
 	touchEvery    = 10 * time.Second // 无字段变更时的过期续期节流间隔
 	healthTimeout = 3 * time.Second
 )
@@ -992,7 +992,7 @@ var streamCheckEvery = 2 * time.Second
 type core struct {
 	store *store
 	pool  *pool
-	// sweepMu 串行化清扫与对账, 避免对账在过期会话取回冷态前关闭其热态.
+	// sweepMu 串行化清扫与对账，避免对账在过期会话取回冷态前关闭其热态。
 	sweepMu   sync.Mutex
 	startedAt time.Time
 }
@@ -1012,7 +1012,7 @@ func (s *core) Health(ctx context.Context) HealthStatus {
 	return st
 }
 
-// call 在组织容器上执行 fn; start 为 true 时按需拉起并在途中容器退出时重试一次, 否则缺失容器返回 errSessionNotLoaded.
+// call 在组织容器上执行 fn；start 为 true 时按需拉起并在途中容器退出时重试一次，否则缺失容器返回 errSessionNotLoaded。
 func (s *core) call(ctx context.Context, orgID int64, start bool, fn func(*Client) error) error {
 	for attempt := 0; ; attempt++ {
 		c, err := s.pool.acquire(ctx, orgID, start)
@@ -1104,7 +1104,7 @@ func (c *core) retireExpired(ctx context.Context, expired []Session) {
 	}
 }
 
-// reconcile 关闭容器内非 active 会话的孤儿热态, 并将热态丢失且空闲早于 idleBefore 的 active 会话交由 drop 置为 hibernated.
+// reconcile 关闭容器内非 active 会话的孤儿热态，并将热态丢失且空闲早于 idleBefore 的 active 会话交由 drop 置为 hibernated。
 func (c *core) reconcile(ctx context.Context, idleBefore time.Time, drop func(ctx context.Context, loaded, skip []int64, idleBefore time.Time)) {
 	loaded, unknown := c.pool.sweep(ctx)
 	var all []int64

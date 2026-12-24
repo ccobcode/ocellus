@@ -1,4 +1,4 @@
-// Package probe 管理资源驱动的探针作业 (probes), 探针规则库 (probe_rules) 及探针策略配置 (probe_settings).
+// Package probe 管理资源驱动的探针作业（probes），探针规则库（probe_rules）及探针策略配置（probe_settings）。
 package probe
 
 import (
@@ -58,14 +58,14 @@ func (LeaseLostError) HTTPStatus() int { return http.StatusConflict }
 
 const publicNetID int64 = 1
 
-// RoutePlan 封装网桥领域为单条资源计算的选路计划.
-// Route 已脱敏并落库比对; Raw 保留原始代理口令, 仅在进程内领取装配时传回 Routes.Assemble.
+// RoutePlan 封装网桥领域为单条资源计算的选路计划。
+// Route 已脱敏并落库比对；Raw 保留原始代理口令，仅在进程内领取装配时传回 Routes.Assemble。
 type RoutePlan struct {
 	Reachable  bool   `json:"reachable"`
 	Mode       string `json:"mode"`
 	BridgeID   *int64 `json:"bridge_id,omitempty"`
 	BridgeName string `json:"bridge_name,omitempty"`
-	// BridgeGeneration 记录选路时的网桥代次, 领取时用于校验路线是否过期.
+	// BridgeGeneration 记录选路时的网桥代次，领取时用于校验路线是否过期。
 	BridgeGeneration int64           `json:"bridge_generation,omitempty"`
 	TargetHostID     int64           `json:"target_host_id,omitempty"`
 	TargetHost       string          `json:"target_host,omitempty"`
@@ -81,11 +81,11 @@ type RoutePlan struct {
 	Reason           string          `json:"reason,omitempty"`
 
 	Raw json.RawMessage `json:"-"`
-	// Lifted 为 true 表示入口节点为抬升分配的公网节点, 领取时原节点仍在线则保持不变.
+	// Lifted 为 true 表示入口节点为抬升分配的公网节点，领取时原节点仍在线则保持不变。
 	Lifted bool `json:"-"`
 }
 
-// Probe 表示 probes 表中的一条探针作业 (不含口令或私钥明文).
+// Probe 表示 probes 表中的一条探针作业（不含口令或私钥明文）。
 type Probe struct {
 	ID                int64  `json:"id"`
 	Key               string `json:"key,omitempty"`
@@ -100,11 +100,11 @@ type Probe struct {
 	BridgeGeneration  *int64 `json:"bridge_generation,omitempty"`
 	RequestedBridgeID *int64 `json:"requested_bridge_id,omitempty"`
 	CauseJournalID    *int64 `json:"cause_journal_id,omitempty"`
-	// TargetHostID 与 TargetNetworkID 限定回填时未绑定资源的锚定平面.
+	// TargetHostID 与 TargetNetworkID 限定回填时未绑定资源的锚定平面。
 	TargetHostID    *int64     `json:"target_host_id,omitempty"`
 	TargetNetworkID *int64     `json:"target_network_id,omitempty"`
 	ClaimedAt       *time.Time `json:"claimed_at,omitempty"`
-	// resourceFingerprint 记录领取时的资源指纹, 结算时用于检测资源是否被并发修改.
+	// resourceFingerprint 记录领取时的资源指纹，结算时用于检测资源是否被并发修改。
 	resourceFingerprint string
 	Route               json.RawMessage `json:"route"`
 	AssignedNodeID      *int64          `json:"assigned_node_id,omitempty"`
@@ -215,7 +215,7 @@ type ResourceSecret struct {
 	Password string
 }
 
-// Topology 提供探针所需的跨领域只读视图 (不含选路, 选路经 Routes).
+// Topology 提供探针所需的跨领域只读视图（不含选路，选路经 Routes）。
 type Topology interface {
 	GetResource(ctx context.Context, id int64) (ResourceMeta, error)
 	GetResourceSecret(ctx context.Context, id int64) (ResourceSecret, error)

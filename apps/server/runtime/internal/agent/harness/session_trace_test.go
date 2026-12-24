@@ -90,7 +90,7 @@ func TestSessionTraceReadsStoredMessagesInPagesWithinTheWorkspace(t *testing.T) 
 	if out := sessionTraceDef().Call(ctx, env, json.RawMessage(fmt.Sprintf(`{"session_id":"%d"}`, other.ID))); !out.IsError || strings.Contains(out.Output, "another workspace") {
 		t.Fatalf("a session of another workspace should be rejected: %s", out.Output)
 	}
-	// offset 与 limit 的范围由 schema 管, loop 在执行之前按它校验.
+	// offset 与 limit 的范围由 schema 管，loop 在执行之前按它校验。
 	schema, err := loop.CompileInputSchema(sessionTraceDef().Schema)
 	if err != nil {
 		t.Fatal(err)

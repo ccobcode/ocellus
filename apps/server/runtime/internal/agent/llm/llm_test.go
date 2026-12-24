@@ -38,7 +38,7 @@ func TestAnthropicMessagesPreserveToolAndThinking(t *testing.T) {
 	}
 }
 
-// 历史只在最后一条消息的最后一块上打缓存断点; 那一块是思考块 (带不了断点) 时打在它前面最近的一块上.
+// 历史只在最后一条消息的最后一块上打缓存断点；那一块是思考块（带不了断点）时打在它前面最近的一块上。
 func TestAnthropicHistoryCacheBreakpointOnTheLastBlock(t *testing.T) {
 	msgs := []loop.Message{
 		{Role: "user", Parts: []loop.Part{{Type: "text", Text: "go"}}},
@@ -59,7 +59,7 @@ func TestAnthropicHistoryCacheBreakpointOnTheLastBlock(t *testing.T) {
 	}
 }
 
-// 图片与 PDF: Anthropic 用户消息里是 image / document 块, 工具结果里的图片放在结果块里; 没有内容的换成说明文字.
+// 图片与 PDF: Anthropic 用户消息里是 image / document 块，工具结果里的图片放在结果块里；没有内容的换成说明文字。
 func TestAnthropicMedia(t *testing.T) {
 	msgs := []loop.Message{
 		{Role: "user", Parts: []loop.Part{{Type: "text", Text: "看图"}, {Type: "media", Media: []loop.Media{
@@ -82,7 +82,7 @@ func TestAnthropicMedia(t *testing.T) {
 	}
 }
 
-// OpenAI: 图片是 data URL 的 image_url; tool 消息只能是文字, 结果附带的图片挪到随后的 user 消息里.
+// OpenAI：图片是 data URL 的 image_url；tool 消息只能是文字，结果附带的图片挪到随后的 user 消息里。
 func TestOpenAIMedia(t *testing.T) {
 	msgs := []loop.Message{
 		{Role: "assistant", Parts: []loop.Part{{Type: "tool_call", ToolUseID: "t1", Name: "Read", Input: json.RawMessage(`{}`)}}},
@@ -98,7 +98,7 @@ func TestOpenAIMedia(t *testing.T) {
 	}
 }
 
-// 失败现场里内嵌的图片内容换成占位.
+// 失败现场里内嵌的图片内容换成占位。
 func TestStripMedia(t *testing.T) {
 	data := strings.Repeat("A", 400)
 	body := []byte(`{"messages":[{"source":{"type":"base64","data":"` + data + `"}},{"image_url":{"url":"data:image/png;base64,` + data + `"}},` +
@@ -109,7 +109,7 @@ func TestStripMedia(t *testing.T) {
 	}
 }
 
-// system / developer 指令以消息的 system role 交给 Anthropic (它没有 developer, 两者是同一级的指令), 不并进 user.
+// system / developer 指令以消息的 system role 交给 Anthropic（它没有 developer，两者是同一级的指令），不并进 user。
 func TestAnthropicMessagesKeepInstructionRoles(t *testing.T) {
 	out := anthropicMessages([]loop.Message{
 		{Role: "system", Parts: []loop.Part{{Type: "text", Text: "范围"}}},
@@ -121,7 +121,7 @@ func TestAnthropicMessagesKeepInstructionRoles(t *testing.T) {
 	}
 }
 
-// 从 Anthropic 导入模型时带上 Models API 给的画像: 窗口, 输出上限, 图片与 PDF, 思考的开与关; 第三方供应商没给的项不填.
+// 从 Anthropic 导入模型时带上 Models API 给的画像：窗口、输出上限、图片与 PDF，思考的开与关；第三方供应商没给的项不填。
 func TestAnthropicModelsCarryTheProfile(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

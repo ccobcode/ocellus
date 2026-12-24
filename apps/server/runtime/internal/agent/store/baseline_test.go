@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// 数据库版本高于代码时拒绝打开, 不修改版本记录或业务数据.
+// 数据库版本高于代码时拒绝打开，不修改版本记录或业务数据。
 func TestMigrationsRefuseANewerDatabase(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()

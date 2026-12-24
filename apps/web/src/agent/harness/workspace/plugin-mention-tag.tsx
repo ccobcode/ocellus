@@ -10,7 +10,7 @@ import { mentionTab, registerMentionView } from "./mention-views";
 import { useOpenInWorkspace } from "@/window";
 import { useT } from "@/i18n";
 
-/** 已向 mention-views 注册的插件种类与视图键映射, 用于去重. */
+/** 已向 mention-views 注册的插件种类与视图键映射，用于去重。 */
 const registered = new Map<string, string>();
 
 function registerViews(kinds: readonly PluginMentionKindInfo[]) {
@@ -24,7 +24,7 @@ function registerViews(kinds: readonly PluginMentionKindInfo[]) {
     }
 }
 
-/** 获取插件引用种类并将其声明的视图同步注册到 mention-views. */
+/** 获取插件引用种类并将其声明的视图同步注册到 mention-views。 */
 export function useMentionViews(): readonly PluginMentionKindInfo[] {
     const kinds = usePluginMentionKinds();
     registerViews(kinds);
@@ -33,7 +33,7 @@ export function useMentionViews(): readonly PluginMentionKindInfo[] {
 
 export const pluginMarkSlotClass = "mr-[0.2em] inline-flex shrink-0 items-center self-center empty:hidden";
 
-/** 渲染插件自定义 Mark (异常由 PluginBoundary 兜底), 未提供时回退为种类图标. */
+/** 渲染插件自定义 Mark（异常由 PluginBoundary 兜底），未提供时回退为种类图标。 */
 export function PluginMark({
     kind,
     entryKey,
@@ -43,7 +43,7 @@ export function PluginMark({
     entryKey: string;
     entry: RefEntry | null;
 }) {
-    // 细粒度订阅, 插件前端加载后仅重渲对应种类的记号
+    // 细粒度订阅，插件前端加载后仅重渲对应种类的记号
     const renderer = useMentionRenderer(kind);
     const Mark = renderer?.Mark;
     if (Mark) {
@@ -57,7 +57,7 @@ export function PluginMark({
     return Icon ? <Icon aria-hidden className="mr-1 size-[0.95em] shrink-0 text-subtle-foreground" /> : null;
 }
 
-/** 插件条目引用标签 "@{plugin/kind:key}", 声明了视图时点击在右侧文件区打开. */
+/** 插件条目引用标签 "@{plugin/kind:key}"，声明了视图时点击在右侧文件区打开。 */
 export function PluginMentionTag({ kind, entryKey }: { kind: PluginMentionKind; entryKey: string }) {
     const workspaceID = React.useContext(FeedWorkspace);
     const t = useT();

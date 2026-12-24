@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// beforeCompact 截断至首条 /compact 输入, 保证 /compact 独立执行且其后输入顺延至下轮.
+// beforeCompact 截断至首条 /compact 输入，保证 /compact 独立执行且其后输入顺延至下轮。
 func beforeCompact(ins []*session.Input) []*session.Input {
 	for i, in := range ins {
 		if in.Kind == session.InputCompact {
@@ -22,8 +22,8 @@ func beforeCompact(ins []*session.Input) []*session.Input {
 	return ins
 }
 
-// compact 独立于轮执行手动 /compact: 占用执行名额并受轮超时约束; 完成后消费输入并结束压缩阶段 (失败则广播提示).
-// stop 中断由 stop 收尾, 进程关闭时保留输入由启动后重做.
+// compact 独立于轮执行手动 /compact：占用执行名额并受轮超时约束；完成后消费输入并结束压缩阶段（失败则广播提示）。
+// stop 中断由 stop 收尾，进程关闭时保留输入由启动后重做。
 func (u *unit) compact(s *session.Session, in *session.Input, r *role.Role) bool {
 	h := u.h
 	ctx, cancel := context.WithCancelCause(background())
@@ -64,7 +64,7 @@ func (u *unit) compact(s *session.Session, in *session.Input, r *role.Role) bool
 		return true
 	} else if err != nil {
 		slog.Error("mark the /compact input processed", "session", s.ID, "err", err)
-		u.fail(err) // 保持压缩阶段, 退避后重试
+		u.fail(err) // 保持压缩阶段，退避后重试
 		return false
 	}
 	if failure != nil {

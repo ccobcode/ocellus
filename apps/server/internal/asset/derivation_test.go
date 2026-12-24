@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// TestDerivationListsEveryWayInWithItsRelations: 一台主机的每条来路 (登记, 由哪台主机派生) 一条, 先进的在前, 派生的来路带着
-// 两台主机之间的关系 (不分方向); 只读给的组织.
+// TestDerivationListsEveryWayInWithItsRelations：一台主机的每条来路（登记，由哪台主机派生）一条，先进的在前，派生的来路带着
+// 两台主机之间的关系（不分方向）；只读给的组织。
 func TestDerivationListsEveryWayInWithItsRelations(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()

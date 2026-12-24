@@ -43,7 +43,7 @@ func TestTheReportSummarizesByBucketModelKindRoleWorkspaceAndSession(t *testing.
 		t.Fatalf("by_session: %+v", rep.BySession)
 	}
 
-	// 只列用量最多的 20 个会话.
+	// 只列用量最多的 20 个会话。
 	aggs = nil
 	for i := 1; i <= 25; i++ {
 		add("2026-10-01", "m", "turn", "agent", 1, int64(i), i, 0, 0, 0, 0, 1)
@@ -51,7 +51,7 @@ func TestTheReportSummarizesByBucketModelKindRoleWorkspaceAndSession(t *testing.
 	if rep := summarize(aggs); len(rep.BySession) != topSessions || rep.BySession[0].SessionID != 25 || rep.BySession[topSessions-1].SessionID != 6 {
 		t.Fatalf("top %d: %+v", topSessions, rep.BySession)
 	}
-	// 没有用量: 各分组是空数组, 不是 null.
+	// 没有用量：各分组是空数组，不是 null。
 	empty, _ := json.Marshal(summarize(nil))
 	for _, k := range []string{"by_bucket", "by_model", "by_kind", "by_role", "by_workspace", "by_session"} {
 		if !strings.Contains(string(empty), `"`+k+`":[]`) {

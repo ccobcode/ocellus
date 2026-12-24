@@ -30,7 +30,7 @@ func TestNewSessionIsStopped(t *testing.T) {
 	if s.Status != session.Stopped || cur.Status != session.Stopped || cur.Round != 0 {
 		t.Fatalf("刚创建的会话应是已停止: %+v / %+v", s, cur)
 	}
-	// 它生来就停着, 不是"进入"已停止, 所以没有 Stop; 创建时触发 SessionStart.
+	// 它生来就停着，不是"进入"已停止，所以没有 Stop；创建时触发 SessionStart。
 	if k := e.eventKinds(t, 0); strings.Join(k, ",") != "SessionStart" {
 		t.Fatalf("事件 = %v", k)
 	}
@@ -62,7 +62,7 @@ func TestDeleteOnlyTopLevelAndTheSubtreeGoesWithIt(t *testing.T) {
 	if _, err := e.h.Session(context.Background(), child); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("子树应随之删除: %v", err)
 	}
-	// 先 stop 再删数据: Stop / SubagentStop 照常触发, 没有删除专属的事件.
+	// 先 stop 再删数据：Stop / SubagentStop 照常触发，没有删除专属的事件。
 	k := e.eventKinds(t, 0)
 	if count(k, "SubagentStop:stop") != 1 {
 		t.Fatalf("删除前应先 stop 子树: %v", k)
@@ -74,7 +74,7 @@ func TestDeleteOnlyTopLevelAndTheSubtreeGoesWithIt(t *testing.T) {
 	}
 }
 
-// 普通 Stop (API) 与 Delete 同样退避重试到成功: 一次临时写库失败不会把会话留在停止中 (或没删完) 直到重启; 调用方的 ctx 只决定还等不等.
+// 普通 Stop（API）与 Delete 同样退避重试到成功：一次临时写库失败不会把会话留在停止中（或没删完）直到重启；调用方的 ctx 只决定还等不等。
 func TestStopAndDeleteRetryUntilTheyAreDone(t *testing.T) {
 	defer func(old backoff.Policy) { untilDone = old }(untilDone)
 	untilDone = backoff.Policy{Initial: time.Millisecond, Max: time.Millisecond}
@@ -96,7 +96,7 @@ func TestStopAndDeleteRetryUntilTheyAreDone(t *testing.T) {
 	if cur := mustSession(t, e, a.ID); cur.Status != session.Stopped || cur.Stopping() || faults.hits(rule) != 4 {
 		t.Fatalf("stop 应做完: %+v (故障命中 %d)", cur, faults.hits(rule))
 	}
-	// 调用方的 ctx 先结束只是不等了, 后台照常做完.
+	// 调用方的 ctx 先结束只是不等了，后台照常做完。
 	b, _ := e.h.CreateSession(ctx, CreateParams{WorkspaceID: 1, Role: "chat", Input: "go"})
 	waitCh(t, started)
 	faults.clear()
@@ -108,7 +108,7 @@ func TestStopAndDeleteRetryUntilTheyAreDone(t *testing.T) {
 		t.Log("ctx 到期之前已经做完了")
 	}
 	waitFor(t, "后台把 stop 做完", func() bool { cur, _ := e.h.Session(ctx, b.ID); return cur.Status == session.Stopped && !cur.Stopping() })
-	// Delete: 删除这一步临时失败.
+	// Delete：删除这一步临时失败。
 	faults.clear()
 	rule = faults.fail("DELETE FROM agent_sessions", 3)
 	if err := e.h.Delete(ctx, b.ID); err != nil {
@@ -119,7 +119,7 @@ func TestStopAndDeleteRetryUntilTheyAreDone(t *testing.T) {
 	}
 }
 
-// 两种只读标记都有的会话 —— 编排的一方回来了而 Role 仍缺, 原因跟着换成 role_gone; retired 为 nil 时一律不清标记.
+// 两种只读标记都有的会话 —— 编排的一方回来了而 Role 仍缺，原因跟着换成 role_gone；retired 为 nil 时一律不清标记。
 func TestReadOnlyReasonFollowsWhatIsStillMissing(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -134,7 +134,7 @@ func TestReadOnlyReasonFollowsWhatIsStillMissing(t *testing.T) {
 	}
 	e1.h.Close(ctx)
 
-	// Automator 回来了 (不在 Retired 里), 而 chat 这个 Role 没了: 原因换成 Role 已不存在.
+	// Automator 回来了（不在 Retired 里），而 chat 这个 Role 没了：原因换成 Role 已不存在。
 	e2, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("other"))
 	if err := e2.h.Recover(ctx, Retired{}); err != nil {
 		t.Fatal(err)
@@ -148,7 +148,7 @@ func TestReadOnlyReasonFollowsWhatIsStillMissing(t *testing.T) {
 	}
 	e2.h.Close(ctx)
 
-	// Role 回来了, 但这次 retired 为 nil: 只写不清, 标记原样保留.
+	// Role 回来了，但这次 retired 为 nil：只写不清，标记原样保留。
 	e3, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
 	if err := e3.h.Recover(ctx, nil); err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestReadOnlyReasonFollowsWhatIsStillMissing(t *testing.T) {
 	if got := mustSession(t, e3, s.ID).ReadOnlyReason; got != want {
 		t.Fatalf("没给全貌不清标记: %q", got)
 	}
-	// 给了全貌: 都回来了, 清掉.
+	// 给了全貌：都回来了，清掉。
 	if err := e3.h.Recover(ctx, Retired{}); err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestReadOnlyReasonFollowsWhatIsStillMissing(t *testing.T) {
 	}
 }
 
-// 一遍做成就返回, 不再多扫一遍 (再扫会把 stop 做完之后合法到达的新输入再停一次): 一次 Stop 只读一次子树快照.
+// 一遍做成就返回，不再多扫一遍（再扫会把 stop 做完之后合法到达的新输入再停一次）：一次 Stop 只读一次子树快照。
 func TestStopReturnsAfterOneSuccessfulPass(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("parent", "SessionSpawn(child)"), mkRole("child"))
@@ -180,7 +180,7 @@ func TestStopReturnsAfterOneSuccessfulPass(t *testing.T) {
 	if _, err := db.Exec(`UPDATE agent_sessions SET status='running' WHERE id=$1`, p.ID); err != nil {
 		t.Fatal(err)
 	}
-	snapshots := faults.watch("WITH RECURSIVE tree") // Descendants: 每一遍读一次子树快照
+	snapshots := faults.watch("WITH RECURSIVE tree") // Descendants：每一遍读一次子树快照
 	if err := e.h.Stop(ctx, p.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestStopReturnsAfterOneSuccessfulPass(t *testing.T) {
 	}
 }
 
-// API 的 Stop 按子树根去重: 同一棵树同时只有一个重试者, 后来的等同一个结果 (而不是各起一个永不放弃的协程).
+// API 的 Stop 按子树根去重：同一棵树同时只有一个重试者，后来的等同一个结果（而不是各起一个永不放弃的协程）。
 func TestConcurrentStopsOfTheSameTreeShareOneRetrier(t *testing.T) {
 	defer func(old backoff.Policy) { untilDone = old }(untilDone)
 	untilDone = backoff.Policy{Initial: 50 * time.Millisecond, Max: 5 * time.Second}
@@ -219,7 +219,7 @@ func TestConcurrentStopsOfTheSameTreeShareOneRetrier(t *testing.T) {
 	for i := 0; i < 6; i++ {
 		<-errs
 	}
-	// 一个重试者 0.9 秒里按退避 (50ms 起, 翻倍) 最多试 5 次左右; 六个各起一个就是 30 次上下.
+	// 一个重试者 0.9 秒里按退避（50ms 起、翻倍）最多试 5 次左右；六个各起一个就是 30 次上下。
 	if n := faults.hits(rule); n > 12 {
 		t.Fatalf("同一棵树同时只有一个重试者: 收尾被试了 %d 次", n)
 	}
@@ -232,7 +232,7 @@ func TestConcurrentStopsOfTheSameTreeShareOneRetrier(t *testing.T) {
 	})
 }
 
-// 对一个本来就停着的会话再 stop 什么也不做: 不重新广播状态, 不刷新也不叫醒父会话. 提交之后的对外动作只在重试里补 (见 wait_test.go 的 TestRetryOfACommittedStopStillWakesTheWaitingParent).
+// 对一个本来就停着的会话再 stop 什么也不做：不重新广播状态，不刷新也不叫醒父会话。提交之后的对外动作只在重试里补（见 wait_test.go 的 TestRetryOfACommittedStopStillWakesTheWaitingParent）。
 func TestStoppingAnAlreadyStoppedSessionAgainIsASilentNoOp(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -247,7 +247,7 @@ func TestStoppingAnAlreadyStoppedSessionAgainIsASilentNoOp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fb := waitCh(t, feed) // 订阅先给一份快照, 会话行在最后
+	fb := waitCh(t, feed) // 订阅先给一份快照，会话行在最后
 	for fb.Kind != "session" {
 		fb = waitCh(t, feed)
 	}
@@ -266,8 +266,8 @@ func TestStoppingAnAlreadyStoppedSessionAgainIsASilentNoOp(t *testing.T) {
 
 // ---- 结果内容 ----
 
-// stop 的收尾按会话此刻的阶段: 没有进行中的轮 (空闲) 不计轮, 不动上一轮的结束原因; 中断了在执行的轮, 这一轮以 stop 结束;
-// 排队的轮 (还没开跑) 被打断也占一个序号, 记一轮没开跑的; 停在压缩里不计轮 (压缩不是轮).
+// stop 的收尾按会话此刻的阶段：没有进行中的轮（空闲）不计轮，不动上一轮的结束原因；中断了在执行的轮，这一轮以 stop 结束；
+// 排队的轮（还没开跑）被打断也占一个序号，记一轮没开跑的；停在压缩里不计轮（压缩不是轮）。
 func TestFinishStopCountsTheRoundItInterrupts(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -303,8 +303,8 @@ func TestFinishStopCountsTheRoundItInterrupts(t *testing.T) {
 
 // ---- 两个 stop 并发 ----
 
-// stopTree 读完子树快照到标记停止中之间, 另一个 stop 已经把会话停完: 不能把已停止的会话重新标成停止中再收尾一遍
-// (第二次 Stop hook, 第二条事件, 父会话再收到一份"已停止"). seams.afterStopSnapshot 把窗口撑开.
+// stopTree 读完子树快照到标记停止中之间，另一个 stop 已经把会话停完：不能把已停止的会话重新标成停止中再收尾一遍
+// （第二次 Stop hook，第二条事件，父会话再收到一份"已停止"）。seams.afterStopSnapshot 把窗口撑开。
 func TestTwoConcurrentStopsDoNotStopTheSameSessionTwice(t *testing.T) {
 	db := openDB(t)
 	e, parent, child, stops := stopTreeEnv(t, db)
@@ -318,9 +318,9 @@ func TestTwoConcurrentStopsDoNotStopTheSameSessionTwice(t *testing.T) {
 		}
 	}
 	errB := make(chan error, 1)
-	go func() { errB <- e.h.Stop(ctx, child) }() // 读完快照 (子会话还在跑), 停在窗口里
+	go func() { errB <- e.h.Stop(ctx, child) }() // 读完快照（子会话还在跑），停在窗口里
 	waitCh(t, arrived)
-	// 另一个 stop 把它停完. 指向同一个会话的 Stop 同时只有一个重试者 (后来的等同一个结果), 所以这里直接走 stopTree 制造 stopTree 层面的并发.
+	// 另一个 stop 把它停完。指向同一个会话的 Stop 同时只有一个重试者（后来的等同一个结果），所以这里直接走 stopTree 制造 stopTree 层面的并发。
 	if err := e.h.stopTree(ctx, stopCmd{root: child, run: stopRun(session.StopKindStop, loop.EndStop)}); err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +331,7 @@ func TestTwoConcurrentStopsDoNotStopTheSameSessionTwice(t *testing.T) {
 	assertStoppedOnce(t, e, db, parent, child, stops)
 }
 
-// 同一时刻多个 stop 指向同一个子会话: 每个会话只收尾一次.-race 下反复跑.
+// 同一时刻多个 stop 指向同一个子会话：每个会话只收尾一次.-race 下反复跑。
 func TestManyConcurrentStopsStopEachSessionOnce(t *testing.T) {
 	for i := 0; i < 4; i++ {
 		db := openDB(t)
@@ -347,14 +347,14 @@ func TestManyConcurrentStopsStopEachSessionOnce(t *testing.T) {
 		}
 		wg.Wait()
 		assertStoppedOnce(t, e, db, parent, child, stops)
-		// 这一圈的 Harness 先关掉: 它的后台活动 (叫醒父会话的单元, 事件定序) 不带进下一圈.
+		// 这一圈的 Harness 先关掉：它的后台活动（叫醒父会话的单元，事件定序）不带进下一圈。
 		e.h.Close(ctx)
 	}
 }
 
 // ---- closeBatchForStop 写库失败要重试 ----
 
-// stop 打断了一批带等待点的工具调用: 已跑完的结果写进历史. 写库失败只记日志的话这一批结果就丢了 —— 和别处持久化一样退避重试.
+// stop 打断了一批带等待点的工具调用：已跑完的结果写进历史。写库失败只记日志的话这一批结果就丢了 —— 和别处持久化一样退避重试。
 func TestSettleForStopRetriesAFailedWrite(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -382,7 +382,7 @@ func TestSettleForStopRetriesAFailedWrite(t *testing.T) {
 
 // ---- closeBatchForStop 的重试幂等 ----
 
-// 提交成功但回包丢了: 重试时上一次其实已经写下了这批工具结果, 不能再写一遍.
+// 提交成功但回包丢了：重试时上一次其实已经写下了这批工具结果，不能再写一遍。
 func TestSettleForStopIsIdempotentWhenTheCommitReplyIsLost(t *testing.T) {
 	db, faults := openFaultDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -407,8 +407,8 @@ func TestSettleForStopIsIdempotentWhenTheCommitReplyIsLost(t *testing.T) {
 
 // ---- stopOne 在锁住会话行之后重算 ----
 
-// stopOne 在事务外读会话 (决定这次 stop 是否中断了一轮), 单元的收尾恰好在读之后, 收尾事务之前提交: 以锁住会话行之后的状态为准 ——
-// 否则多记一轮. seams.beforeStopTx 把这个窗口撑开.
+// stopOne 在事务外读会话（决定这次 stop 是否中断了一轮），单元的收尾恰好在读之后，收尾事务之前提交：以锁住会话行之后的状态为准 ——
+// 否则多记一轮。seams.beforeStopTx 把这个窗口撑开。
 func TestStopRecomputesUnderTheRowLockWhenTheRoundEndedJustBefore(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{})
@@ -433,7 +433,7 @@ func TestStopRecomputesUnderTheRowLockWhenTheRoundEndedJustBefore(t *testing.T) 
 		if id != s.ID {
 			return
 		}
-		once2.Do(func() { // 这一轮恰好在 stopOne 读完会话之后自己结束了 (运行超时)
+		once2.Do(func() { // 这一轮恰好在 stopOne 读完会话之后自己结束了（运行超时）
 			cur, _ := e.h.Session(ctx, s.ID)
 			var batch []loop.BatchCall
 			_ = json.Unmarshal(cur.Batch, &batch)
@@ -455,8 +455,8 @@ func TestStopRecomputesUnderTheRowLockWhenTheRoundEndedJustBefore(t *testing.T) 
 	}
 }
 
-// stop 把子树标为停止中并落库之后, 子树里活着的单元见到标记就不再继续 (@docs/runtime/harness.md): 不必等自下而上轮到父会话.
-// 子会话的 Stop hook 慢的时候, 父会话标记之后最多把在途的那次模型调用做完, 不再发起新的调用; 事件顺序不变, 子会话先于父会话.
+// stop 把子树标为停止中并落库之后，子树里活着的单元见到标记就不再继续（@docs/runtime/harness.md）：不必等自下而上轮到父会话。
+// 子会话的 Stop hook 慢的时候，父会话标记之后最多把在途的那次模型调用做完，不再发起新的调用；事件顺序不变，子会话先于父会话。
 func TestAMarkedParentStopsCallingTheModelWhileAChildsStopHookIsSlow(t *testing.T) {
 	db := openDB(t)
 	started := make(chan struct{})
@@ -483,7 +483,7 @@ func TestAMarkedParentStopsCallingTheModelWhileAChildsStopHookIsSlow(t *testing.
 		return hook.Output{}, nil
 	}})
 	var parentStops atomic.Int32
-	// 父会话一直在调工具, 它的一轮只会被 stop 结束: Stop 每触发一次都是 stop 的
+	// 父会话一直在调工具，它的一轮只会被 stop 结束：Stop 每触发一次都是 stop 的
 	e.h.RegisterHook(hook.Hook{Name: "parent-stop", Event: hook.Stop, Handle: func(context.Context, hook.Input) (hook.Output, error) {
 		parentStops.Add(1)
 		return hook.Output{}, nil
@@ -496,7 +496,7 @@ func TestAMarkedParentStopsCallingTheModelWhileAChildsStopHookIsSlow(t *testing.
 
 	stopErr := make(chan error, 1)
 	go func() { stopErr <- e.h.Stop(ctx, s.ID) }()
-	waitCh(t, entered) // 子会话已被中断, 它的 Stop hook 卡着: 父会话还没轮到, 但停止标记早已落库
+	waitCh(t, entered) // 子会话已被中断，它的 Stop hook 卡着：父会话还没轮到，但停止标记早已落库
 	atMark := calls.Load()
 	time.Sleep(500 * time.Millisecond)
 	if n := calls.Load(); n > atMark+1 {
@@ -538,7 +538,7 @@ func TestAMarkedParentStopsCallingTheModelWhileAChildsStopHookIsSlow(t *testing.
 
 // ---- stop 在有限时间内结束 ----
 
-// stuckModel 的第一次模型调用不理会 ctx, 一直卡到 gate 关上, 回 "late reply"; 之后的调用回 "fresh reply".
+// stuckModel 的第一次模型调用不理会 ctx，一直卡到 gate 关上，回 "late reply"；之后的调用回 "fresh reply"。
 func stuckModel(gate, started chan struct{}) *scriptModel {
 	var calls atomic.Int32
 	return &scriptModel{handler: func(string, loop.Request, int) (loop.Reply, error) {
@@ -551,15 +551,15 @@ func stuckModel(gate, started chan struct{}) *scriptModel {
 	}}
 }
 
-// usedSlots 是此刻占着的执行名额数.
+// usedSlots 是此刻占着的执行名额数。
 func usedSlots(h *Harness) int {
 	h.sem.mu.Lock()
 	defer h.sem.mu.Unlock()
 	return h.sem.used
 }
 
-// 执行单元在 StopExitWait 内不退出 (模型调用不理会 ctx): stop 放弃它照样收尾, 这一轮以 stop 结束, Stop hook 触发一次; 它的执行名额还回来,
-// 只有一个名额时新的输入也能在新的单元里开下一轮; 它之后的写库作废, 卡住它的调用返回后它就退出, 名额不会多还.
+// 执行单元在 StopExitWait 内不退出（模型调用不理会 ctx）：stop 放弃它照样收尾，这一轮以 stop 结束，Stop hook 触发一次；它的执行名额还回来，
+// 只有一个名额时新的输入也能在新的单元里开下一轮；它之后的写库作废，卡住它的调用返回后它就退出，名额不会多还。
 func TestStopEndsTheRoundWhenTheUnitDoesNotExit(t *testing.T) {
 	db := openDB(t)
 	gate, started := make(chan struct{}), make(chan struct{})
@@ -601,7 +601,7 @@ func TestStopEndsTheRoundWhenTheUnitDoesNotExit(t *testing.T) {
 		t.Fatalf("one Stop event for the stopped round: %v", k)
 	}
 
-	// 卡住的单元还在, 唯一的名额已还回: 新的输入在新的单元里开下一轮.
+	// 卡住的单元还在，唯一的名额已还回：新的输入在新的单元里开下一轮。
 	if err := e.h.Send(ctx, s.ID, SendParams{Text: "again"}); err != nil {
 		t.Fatal(err)
 	}
@@ -632,8 +632,8 @@ func TestStopEndsTheRoundWhenTheUnitDoesNotExit(t *testing.T) {
 	waitFor(t, "every slot is given back exactly once", func() bool { return usedSlots(e.h) == 0 })
 }
 
-// 同上, 跨重启: 放弃卡住的单元之后进程重启 (关闭不等被放弃的单元), 新的 Harness 看到的仍是以 stop 结束的一轮与已停止的会话;
-// 旧单元之后返回, 它的写库作废; 新的输入照常开下一轮.
+// 同上，跨重启：放弃卡住的单元之后进程重启（关闭不等被放弃的单元），新的 Harness 看到的仍是以 stop 结束的一轮与已停止的会话；
+// 旧单元之后返回，它的写库作废；新的输入照常开下一轮。
 func TestStopEndsTheRoundWhenTheUnitDoesNotExitAcrossARestart(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, openDB(t))
@@ -701,8 +701,8 @@ func TestStopEndsTheRoundWhenTheUnitDoesNotExitAcrossARestart(t *testing.T) {
 	}
 }
 
-// 单元卡在 loop 想结束时当场触发的 Stop hook 里 (hook 不理会 ctx, 比 StopExitWait 慢): stop 放弃它, 这一轮以 stop 结束,
-// 正在触发的那一次就是这一轮的 Stop hook, 收尾只写事件不再触发; hook 返回之后单元的结束 (natural) 作废.
+// 单元卡在 loop 想结束时当场触发的 Stop hook 里（hook 不理会 ctx，比 StopExitWait 慢）：stop 放弃它，这一轮以 stop 结束，
+// 正在触发的那一次就是这一轮的 Stop hook，收尾只写事件不再触发；hook 返回之后单元的结束（natural）作废。
 func TestStopFiresTheStopHookOnceWhenTheUnitIsStuckInIt(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{StopExitWait: 200 * time.Millisecond, DefaultHookTimeout: time.Minute}, nil, mkRole("chat"))

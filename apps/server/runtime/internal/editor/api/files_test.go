@@ -19,9 +19,9 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// 文件区的接口 (@docs/runtime/workspace.md): 经 fsx 浏览与编辑文件, 路径规则同文件工具; 工作空间不存在是 404, 只是查看不会建出目录.
+// 文件区的接口（@docs/runtime/workspace.md）：经 fsx 浏览与编辑文件，路径规则同文件工具；工作空间不存在是 404，只是查看不会建出目录。
 
-// filesFixture 是工作空间 1 存在 (工作空间 99 不存在) 的文件区: Workspace 根目录在临时目录里, 工作空间 1 的目录还没建出来.
+// filesFixture 是工作空间 1 存在（工作空间 99 不存在）的文件区：Workspace 根目录在临时目录里，工作空间 1 的目录还没建出来。
 type filesFixture struct {
 	h    *Handler
 	prov *workspace.Provider
@@ -87,7 +87,7 @@ func (f *filesFixture) req(method, target string, body any) *httptest.ResponseRe
 	return w
 }
 
-// data 取成功响应的 data.
+// data 取成功响应的 data。
 func data[T any](t *testing.T, w *httptest.ResponseRecorder) T {
 	t.Helper()
 	var out struct {
@@ -132,7 +132,7 @@ func q(path string) string { return url.QueryEscape(path) }
 func TestFileAreaLifecycle(t *testing.T) {
 	f := newFilesFixture(t)
 
-	// 工作空间存在但目录还没建出来: 列根目录是空的, 读和删什么都没有; 只是查看不建出目录.
+	// 工作空间存在但目录还没建出来：列根目录是空的，读和删什么都没有；只是查看不建出目录。
 	w := f.req("GET", "/workspaces/1/files", nil)
 	want(t, w, 200)
 	if entries := data[[]fsx.Entry](t, w); entries == nil || len(entries) != 0 || !strings.Contains(w.Body.String(), `"data":[]`) {
@@ -147,7 +147,7 @@ func TestFileAreaLifecycle(t *testing.T) {
 		t.Fatalf("只是查看不该建出目录: %v", err)
 	}
 
-	// 新建目录与文件; 名字已经存在是 409.
+	// 新建目录与文件；名字已经存在是 409。
 	want(t, f.req("POST", "/workspaces/1/files", map[string]string{"path": "docs", "kind": "dir"}), 201)
 	w = f.req("POST", "/workspaces/1/files", map[string]string{"path": "docs/a.md", "kind": "file"})
 	want(t, w, 201)
@@ -158,7 +158,7 @@ func TestFileAreaLifecycle(t *testing.T) {
 		t.Fatalf("目录按 Workspace 的惯例初始化: %v", err)
 	}
 
-	// 写与读.
+	// 写与读。
 	want(t, f.req("PUT", "/workspaces/1/file", map[string]string{"path": "docs/a.md", "content": "# 标题\n正文"}), 200)
 	read := data[struct {
 		Path    string  `json:"path"`
@@ -174,7 +174,7 @@ func TestFileAreaLifecycle(t *testing.T) {
 	big := strings.Repeat("a", fsx.MaxPreview+1)
 	want(t, f.req("PUT", "/workspaces/1/file", map[string]string{"path": "big.txt", "content": big}), 413)
 
-	// 列目录: 目录在前; 路径是相对根目录的.
+	// 列目录：目录在前；路径是相对根目录的。
 	entries := data[[]fsx.Entry](t, f.req("GET", "/workspaces/1/files?path=docs", nil))
 	if len(entries) != 1 || entries[0].Name != "a.md" || entries[0].Path != "docs/a.md" || entries[0].Kind != "file" {
 		t.Fatalf("docs 里的: %+v", entries)
@@ -189,7 +189,7 @@ func TestFileAreaLifecycle(t *testing.T) {
 		}
 	}
 
-	// 上传: dir 是目标目录; 文件名只取最后一段; 二进制的内容预览是 null; 同名覆盖.
+	// 上传：dir 是目标目录；文件名只取最后一段；二进制的内容预览是 null；同名覆盖。
 	png := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{0}, 64)...)
 	w = f.upload(t, "up", map[string][]byte{"pic.png": png, `..\..\evil.txt`: []byte("evil")})
 	want(t, w, 200)
@@ -236,7 +236,7 @@ func TestFileAreaLifecycle(t *testing.T) {
 		want(t, w, 400)
 	}
 
-	// raw: 图片按扩展名给类型, 其余一律 octet-stream; 禁止嗅探, 沙箱化.
+	// raw：图片按扩展名给类型，其余一律 octet-stream；禁止嗅探，沙箱化。
 	want(t, f.req("PUT", "/workspaces/1/file", map[string]string{"path": "page.html", "content": "<script>alert(1)</script>"}), 200)
 	w = f.req("GET", "/workspaces/1/raw?path=up/pic.png", nil)
 	want(t, w, 200)
@@ -254,7 +254,7 @@ func TestFileAreaLifecycle(t *testing.T) {
 	want(t, f.req("GET", "/workspaces/1/raw?path=huge.png", nil), 413)
 	want(t, f.req("GET", "/workspaces/1/raw?path=docs", nil), 400)
 
-	// download: 比 raw 的上限大, 当附件交出 (文件名照原样, 非 ASCII 的按 RFC 2231), 同样禁止嗅探与沙箱化; 目录不能下载.
+	// download：比 raw 的上限大，当附件交出（文件名照原样，非 ASCII 的按 RFC 2231），同样禁止嗅探与沙箱化；目录不能下载。
 	if err := os.WriteFile(filepath.Join(f.dir(), "报告 1.html"), []byte("<b>x</b>"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -274,21 +274,21 @@ func TestFileAreaLifecycle(t *testing.T) {
 	want(t, f.req("GET", "/workspaces/1/download?path=docs", nil), 400)
 	want(t, f.req("GET", "/workspaces/1/download?path=none.bin", nil), 404)
 
-	// 移动 / 重命名: 目标已经存在是 409, 源不存在是 404.
+	// 移动 / 重命名：目标已经存在是 409，源不存在是 404。
 	want(t, f.req("POST", "/workspaces/1/move", map[string]string{"from": "docs/a.md", "to": "docs/b.md"}), 200)
 	want(t, f.req("GET", "/workspaces/1/file?path=docs/a.md", nil), 404)
 	want(t, f.req("GET", "/workspaces/1/file?path=docs/b.md", nil), 200)
 	want(t, f.req("POST", "/workspaces/1/move", map[string]string{"from": "docs/b.md", "to": "page.html"}), 409)
 	want(t, f.req("POST", "/workspaces/1/move", map[string]string{"from": "docs/none.md", "to": "x.md"}), 404)
 
-	// 删除: 目录连同里面的内容; 不存在不算错.
+	// 删除：目录连同里面的内容；不存在不算错。
 	want(t, f.req("DELETE", "/workspaces/1/file?path=docs", nil), 200)
 	want(t, f.req("GET", "/workspaces/1/files?path=docs", nil), 404)
 	want(t, f.req("DELETE", "/workspaces/1/file?path=docs", nil), 200)
 	want(t, f.req("DELETE", "/workspaces/1/file?path=", nil), 400) // 不能删根目录
 }
 
-// 工作空间不存在: 每个接口都是 404, 而且不会因为这次请求建出它的目录 (写入类的也一样).
+// 工作空间不存在：每个接口都是 404，而且不会因为这次请求建出它的目录（写入类的也一样）。
 func TestFileAreaOfAMissingWorkspaceIsNotFoundAndCreatesNothing(t *testing.T) {
 	f := newFilesFixture(t)
 	reqs := []struct {
@@ -325,17 +325,17 @@ func TestFileAreaOfAMissingWorkspaceIsNotFoundAndCreatesNothing(t *testing.T) {
 	for _, bad := range []string{"abc", "0", "-1"} {
 		want(t, f.req("GET", "/workspaces/"+bad+"/files", nil), 400)
 	}
-	// 工作空间是否存在查不出来是 500, 不当成不存在.
+	// 工作空间是否存在查不出来是 500，不当成不存在。
 	f.h.LookupWorkspace = func(context.Context, int64) (bool, error) { return false, fmt.Errorf("内核暂时不可用") }
 	want(t, f.req("GET", "/workspaces/1/files", nil), 500)
 }
 
-// 文件区的路径规则和文件工具是同一条 (fsx.Reach): 工作空间里的用工作空间的根, 别处的按文件系统里的实际位置, 结果写成绝对路径;
-// 符号链接先解开. 删除与移动操作的是链接本身. 工作空间的 .git 同别的目录一样能改.
+// 文件区的路径规则和文件工具是同一条（fsx.Reach）：工作空间里的用工作空间的根，别处的按文件系统里的实际位置，结果写成绝对路径；
+// 符号链接先解开。删除与移动操作的是链接本身。工作空间的 .git 同别的目录一样能改。
 func TestFileAreaReachesPathsLikeTheFileTools(t *testing.T) {
 	f := newFilesFixture(t)
 	want(t, f.req("POST", "/workspaces/1/files", map[string]string{"path": "inside", "kind": "dir"}), 201)
-	other, err := filepath.EvalSymlinks(t.TempDir()) // macOS 的临时目录在 /private 下, 结果里是解开之后的写法
+	other, err := filepath.EvalSymlinks(t.TempDir()) // macOS 的临时目录在 /private 下，结果里是解开之后的写法
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ func TestFileAreaReachesPathsLikeTheFileTools(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 读: 绝对路径, .. 出去的, 经符号链接的, 都读到外面的文件, 路径写成绝对路径.
+	// 读：绝对路径，.. 出去的，经符号链接的，都读到外面的文件，路径写成绝对路径。
 	for _, p := range []string{note, "dirlink/note.txt", "link.txt", "inside/../dirlink/note.txt"} {
 		w := f.req("GET", "/workspaces/1/file?path="+q(p), nil)
 		want(t, w, 200)
@@ -364,13 +364,13 @@ func TestFileAreaReachesPathsLikeTheFileTools(t *testing.T) {
 	}
 	want(t, f.req("GET", "/workspaces/1/raw?path="+q(note), nil), 200)
 
-	// 列外面的目录: 每项的路径是绝对路径, 接着点进去仍到得了.
+	// 列外面的目录：每项的路径是绝对路径，接着点进去仍到得了。
 	entries := data[[]fsx.Entry](t, f.req("GET", "/workspaces/1/files?path="+q(other), nil))
 	if len(entries) != 1 || entries[0].Path != note {
 		t.Fatalf("列 %s = %+v, 想要 %s", other, entries, note)
 	}
 
-	// 写, 新建, 上传, 移动 (同一边), 删除: 落在外面的真实位置.
+	// 写，新建，上传，移动（同一边），删除：落在外面的真实位置。
 	want(t, f.req("PUT", "/workspaces/1/file", map[string]string{"path": note, "content": "beta"}), 200)
 	if b, _ := os.ReadFile(note); string(b) != "beta" {
 		t.Fatalf("写外面的文件 = %q", b)
@@ -384,10 +384,10 @@ func TestFileAreaReachesPathsLikeTheFileTools(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(other, "moved.txt")); err != nil {
 		t.Fatalf("外面的移动没有落地: %v", err)
 	}
-	// 跨工作空间内外移动要拆成复制再删除, 不在这里做.
+	// 跨工作空间内外移动要拆成复制再删除，不在这里做。
 	want(t, f.req("POST", "/workspaces/1/move", map[string]string{"from": "inside", "to": filepath.Join(other, "inside")}), 400)
 
-	// 删除一个符号链接删的是链接本身, 不碰它指向的东西.
+	// 删除一个符号链接删的是链接本身，不碰它指向的东西。
 	want(t, f.req("DELETE", "/workspaces/1/file?path=link.txt", nil), 200)
 	want(t, f.req("DELETE", "/workspaces/1/file?path=dirlink", nil), 200)
 	if b, _ := os.ReadFile(note); string(b) != "beta" {
@@ -401,7 +401,7 @@ func TestFileAreaReachesPathsLikeTheFileTools(t *testing.T) {
 		t.Fatal("外面的文件没有删掉")
 	}
 
-	// 工作空间自己的 .git 照常能改.
+	// 工作空间自己的 .git 照常能改。
 	if err := os.MkdirAll(filepath.Join(f.dir(), ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}

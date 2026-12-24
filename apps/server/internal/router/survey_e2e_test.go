@@ -20,7 +20,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/wiring"
 )
 
-// fakeNode 是进程内的节点: 经 Service 的节点接口领取任务并回报结果, 不经 HTTP.
+// fakeNode 是进程内的节点：经 Service 的节点接口领取任务并回报结果，不经 HTTP。
 type fakeNode struct {
 	t   *testing.T
 	svc *survey.Service
@@ -39,7 +39,7 @@ func newFakeNode(t *testing.T, e *e2e, name string) *fakeNode {
 	return &fakeNode{t: t, svc: e.svc.Surveys, id: id}
 }
 
-// claim 领取全部排队中的任务, 按键索引.
+// claim 领取全部排队中的任务，按键索引。
 func (n *fakeNode) claim() map[string]survey.Task {
 	n.t.Helper()
 	tasks, err := n.svc.Claim(context.Background(), n.id, 1, 50)
@@ -58,9 +58,9 @@ func obs(fields map[string]any) json.RawMessage {
 	return raw
 }
 
-// TestSurveyEndToEndWithFakeNode 走一遍主机登记, 域名与 IP 任务编排, 派生溯源与防环自动测绘:
-// 域名任务回报站点与派生主机 (DNS IP, CNAME, 证书同根域子域及异根域域名), CDN IP 不扫描不入组织, 新建同根域子域与源站 IP
-// 记录派生方法/来源主机/来源测绘并自动派生后续测绘作业; 重复发现已有主机不再派生新作业; 租约续约, 过期接管, 重试失败与级联移出组织.
+// TestSurveyEndToEndWithFakeNode 走一遍主机登记，域名与 IP 任务编排，派生溯源与防环自动测绘：
+// 域名任务回报站点与派生主机（DNS IP，CNAME，证书同根域子域及异根域域名），CDN IP 不扫描不入组织，新建同根域子域与源站 IP
+// 记录派生方法/来源主机/来源测绘并自动派生后续测绘作业；重复发现已有主机不再派生新作业；租约续约，过期接管，重试失败与级联移出组织。
 func TestSurveyEndToEndWithFakeNode(t *testing.T) {
 	ctx := context.Background()
 	n := time.Now().UnixNano()
@@ -68,7 +68,7 @@ func TestSurveyEndToEndWithFakeNode(t *testing.T) {
 	subDomain := fmt.Sprintf("static.survey-%d.test", n)
 	otherDomain := fmt.Sprintf("shared.other-%d.test", n)
 	cdnName := fmt.Sprintf("edge-%d.cdn.test", n)
-	// 主机按地址全局唯一, 各包测试并行共用测试库: 随机地址取 .101 以上, 避开别处写死的 .100 以内文档地址.
+	// 主机按地址全局唯一，各包测试并行共用测试库：随机地址取 .101 以上，避开别处写死的 .100 以内文档地址。
 	ip1 := fmt.Sprintf("203.0.113.%d", n%150+101)
 	edgeIP := fmt.Sprintf("198.51.100.%d", n%150+101)
 	ip2 := fmt.Sprintf("192.0.2.%d", n%150+101)
@@ -372,7 +372,7 @@ func TestSurveyEndToEndWithFakeNode(t *testing.T) {
 	if _, err := e.db.ExecContext(ctx, `UPDATE node_tasks SET lease_expires_at = now() - interval '1 second' WHERE id = $1`, first.ID); err != nil {
 		t.Fatal(err)
 	}
-	// 领取至多每 2 秒处理一次过期租约, 刚领过一次: 直接处理
+	// 领取至多每 2 秒处理一次过期租约，刚领过一次：直接处理
 	if err := e.svc.Surveys.Sweep(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -424,8 +424,8 @@ func TestSurveyEndToEndWithFakeNode(t *testing.T) {
 	}
 }
 
-// TestStandaloneSurveyWithoutOrganization 验证不绑定任何组织的独立测绘创建 (POST /api/v1/surveys):
-// 自动在全局主机库建主机但不产生任何 scopes 关联, 派生出的新主机同样保持无组织状态并自动创建子测绘作业, 全程不触发图谱同步.
+// TestStandaloneSurveyWithoutOrganization 验证不绑定任何组织的独立测绘创建（POST /api/v1/surveys）：
+// 自动在全局主机库建主机但不产生任何 scopes 关联，派生出的新主机同样保持无组织状态并自动创建子测绘作业，全程不触发图谱同步。
 func TestStandaloneSurveyWithoutOrganization(t *testing.T) {
 	e := newE2E(t)
 	clearNodeQueue(t, e)
@@ -501,9 +501,9 @@ func TestStandaloneSurveyWithoutOrganization(t *testing.T) {
 	}
 }
 
-// TestSurveyBatchPerOrganization: 三个作业共用一个任务 (两个组织各一个, 一个不绑定组织): 带来改动的一次回报为每个组织记一条
-// survey.reported, Motive 各收到一条 survey.batch (列本组织的作业, 以作业发起人的名义); 不绑定组织的作业没有; 拥有主机却没有作业的
-// 组织只收到主机的投影; 什么也没带来的完成不报 survey.batch.
+// TestSurveyBatchPerOrganization：三个作业共用一个任务（两个组织各一个，一个不绑定组织）：带来改动的一次回报为每个组织记一条
+// survey.reported，Motive 各收到一条 survey.batch（列本组织的作业，以作业发起人的名义）；不绑定组织的作业没有；拥有主机却没有作业的
+// 组织只收到主机的投影；什么也没带来的完成不报 survey.batch。
 func TestSurveyBatchPerOrganization(t *testing.T) {
 	e := newE2E(t)
 	clearNodeQueue(t, e)
@@ -582,7 +582,7 @@ func TestSurveyBatchPerOrganization(t *testing.T) {
 	}
 }
 
-// batchReport 是 survey.batch 信号带的回报内容.
+// batchReport 是 survey.batch 信号带的回报内容。
 type batchReport struct {
 	TaskID       int64           `json:"task_id"`
 	Surveys      []int64         `json:"surveys"`
@@ -613,7 +613,7 @@ type batchSignal struct {
 	Report batchReport
 }
 
-// batchesOf 是组织收到的任务 taskID 的 survey.batch 信号 (按投递的顺序).
+// batchesOf 是组织收到的任务 taskID 的 survey.batch 信号（按投递的顺序）。
 func (e *e2e) batchesOf(t *testing.T, org, taskID int64) []batchSignal {
 	t.Helper()
 	var out []batchSignal
@@ -629,7 +629,7 @@ func (e *e2e) batchesOf(t *testing.T, org, taskID int64) []batchSignal {
 	return out
 }
 
-// reportedOf 是流水里组织的作业 surveyID 的 survey.reported 的 detail (按编号): 只有派生作业的回报不发信号, 从流水读.
+// reportedOf 是流水里组织的作业 surveyID 的 survey.reported 的 detail（按编号）：只有派生作业的回报不发信号，从流水读。
 func (e *e2e) reportedOf(t *testing.T, org, surveyID int64) []batchReport {
 	t.Helper()
 	var out []batchReport
@@ -668,7 +668,7 @@ func keys(m map[string]survey.Task) []string {
 	return out
 }
 
-// register 以控制台用户批量登记主机, 返回各项的结果.
+// register 以控制台用户批量登记主机，返回各项的结果。
 func (e *e2e) register(t *testing.T, organizationID int64, items ...map[string]any) []hostRegistration {
 	t.Helper()
 	var out struct {
@@ -684,8 +684,8 @@ func (e *e2e) register(t *testing.T, organizationID int64, items ...map[string]a
 	return out.Items
 }
 
-// TestRegisterHostsInOneBatch 批量登记: 结果按项的顺序一项一个, 坏的项在自己的位置报错而其余照常登记, 已登记项不重复建测绘,
-// 不传 organization_id 时独立登记进全局主机库; 请求体不合法时整体 400.
+// TestRegisterHostsInOneBatch 批量登记：结果按项的顺序一项一个，坏的项在自己的位置报错而其余照常登记，已登记项不重复建测绘，
+// 不传 organization_id 时独立登记进全局主机库；请求体不合法时整体 400。
 func TestRegisterHostsInOneBatch(t *testing.T) {
 	e := newE2E(t)
 	n := time.Now().UnixNano()

@@ -47,7 +47,7 @@ function Choice({
     );
 }
 
-/** AskUserQuestion 工具卡片: 展示各题选项与已提交回答 (待答表单位于时间线末尾). */
+/** AskUserQuestion 工具卡片：展示各题选项与已提交回答（待答表单位于时间线末尾）。 */
 export function QuestionCard({ entry: e }: { entry: ToolUse }) {
     const t = useT();
     const asked = (Array.isArray(e.use.input.questions) ? e.use.input.questions : []) as Asked[];

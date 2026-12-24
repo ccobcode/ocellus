@@ -4,7 +4,7 @@ import { isValidElement } from "react";
 import type * as React from "react";
 import { cn } from "../utils.js";
 
-/** 全站统一的五档状态色调. */
+/** 全站统一的五档状态色调。 */
 export type StatusTone = "neutral" | "live" | "success" | "warning" | "danger";
 
 export const TONE_TEXT: Record<StatusTone, string> = {
@@ -15,7 +15,7 @@ export const TONE_TEXT: Record<StatusTone, string> = {
     danger: "text-danger",
 };
 
-/** 胶囊标签样式: 彩色变体仅用于 StatusTone, 描述性标签用 outline; 纯数字计数见 CountBadge. */
+/** 胶囊标签样式：彩色变体仅用于 StatusTone，描述性标签用 outline；纯数字计数见 CountBadge。 */
 const BASE =
     "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 text-xs leading-none font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3 [&>svg]:shrink-0";
 
@@ -66,7 +66,7 @@ function Badge({
     );
 }
 
-/** 无图标的等宽数字计数徽标. */
+/** 无图标的等宽数字计数徽标。 */
 function CountBadge({
     className,
     variant = "outline",

@@ -26,7 +26,7 @@ export interface Column {
     srLabel?: string;
     width?: number;
     align?: "left" | "right" | "center";
-    /** 排序键 (见 ListState.sort), 需列表提供 setSort 时生效. */
+    /** 排序键（见 ListState.sort），需列表提供 setSort 时生效。 */
     sort?: string;
 }
 
@@ -177,7 +177,7 @@ export function SimpleTable({
     children: React.ReactNode;
 }) {
     const minWidth = columns.reduce((sum, c) => sum + (c.width ?? MIN_FLEX), 0);
-    // 全定宽列时固定总宽, 含弹性列时铺满容器
+    // 全定宽列时固定总宽，含弹性列时铺满容器
     const fixed = columns.every((c) => c.width);
     return (
         <div data-table="" className={cn("-mx-2 overflow-x-auto scroll-y", className)}>
@@ -208,7 +208,7 @@ export function SimpleTable({
     );
 }
 
-/** 台账行 (整行不可点, 跳转走 TitleCell 或行尾操作). */
+/** 台账行（整行不可点，跳转走 TitleCell 或行尾操作）。 */
 export function DataRow(props: Omit<React.ComponentProps<"tr">, "onClick">) {
     return <TableRow {...props} />;
 }
@@ -216,7 +216,7 @@ export function DataRow(props: Omit<React.ComponentProps<"tr">, "onClick">) {
 const TITLE = "block max-w-full truncate text-left text-sm text-foreground";
 const TITLE_LINK = cn(TITLE, titleLink);
 
-/** 表格主列; lead 放定宽图标以对齐标题, facts 合并进 title 悬停提示. */
+/** 表格主列；lead 放定宽图标以对齐标题，facts 合并进 title 悬停提示。 */
 export function TitleCell({
     lead,
     fresh,
@@ -296,13 +296,13 @@ export function TimeCell({ at }: { at?: string | null }) {
     );
 }
 
-/** 菜单/行尾操作项: href 走链接 (外链新标签打开), 否则走 onSelect; danger 分组排末尾. */
+/** 菜单/行尾操作项：href 走链接（外链新标签打开），否则走 onSelect；danger 分组排末尾。 */
 export interface RowAction {
     label: string;
     icon?: LucideIcon;
     onSelect?: () => void;
     href?: string;
-    /** 复制这段文本: 行尾按钮就地换成 "已复制" (宽度不变), 菜单项复制后随菜单收起; 成功不弹通知. */
+    /** 复制这段文本：行尾按钮就地换成 "已复制"（宽度不变），菜单项复制后随菜单收起；成功不弹通知。 */
     copy?: string;
     danger?: boolean;
     disabled?: boolean;
@@ -371,7 +371,7 @@ function CopyRowButton({ label, value, disabled }: { label: string; value: strin
     );
 }
 
-/** 行尾操作列: 主操作按钮 + 更多菜单 (无菜单项时保留等宽占位以对齐各行); 阻止冒泡避免触发行点击. */
+/** 行尾操作列：主操作按钮 + 更多菜单（无菜单项时保留等宽占位以对齐各行）；阻止冒泡避免触发行点击。 */
 export function ActionsCell({ primary, more = [] }: { primary?: MaybeAction; more?: MaybeAction[] }) {
     const t = useDesignT();
     const items = more.filter((a): a is RowAction => !!a);

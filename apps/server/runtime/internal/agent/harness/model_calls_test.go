@@ -10,7 +10,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// 配置没变时, 按现状重建的请求就是模型当时收到的那份: 同一轮里接着工具结果的调用, 下一轮的调用, 一项一项对得上; 一次回复里的两个工具调用是同一项.
+// 配置没变时，按现状重建的请求就是模型当时收到的那份：同一轮里接着工具结果的调用，下一轮的调用，一项一项对得上；一次回复里的两个工具调用是同一项。
 func TestModelRequestRebuildsWhatTheModelReceived(t *testing.T) {
 	db := openDB(t)
 	var mu sync.Mutex
@@ -57,7 +57,7 @@ func TestModelRequestRebuildsWhatTheModelReceived(t *testing.T) {
 	}
 }
 
-// canonRequest 把请求写成可比较的文本: 工具入参按 JSON 的值比 (空白与键序不论), 消息的展示元信息不比.
+// canonRequest 把请求写成可比较的文本：工具入参按 JSON 的值比（空白与键序不论），消息的展示元信息不比。
 func canonRequest(t *testing.T, req loop.Request) string {
 	t.Helper()
 	req.Messages = slices.Clone(req.Messages)

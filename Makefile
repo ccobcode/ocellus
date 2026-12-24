@@ -1,10 +1,10 @@
-# Ocellus 顶层编排; deploy/ 是开发时的安装根, 与发布包同一布局.
-#   make dev [hot]           构建并启动 PostgreSQL, motive, 沙箱镜像, 后端与 Vite 控制台; hot 热重载后端与 motive
-#   make test                全部测试, 架构守卫, 浏览器检查, 标点, 文档与代码检查; make format-check 查格式
+# Ocellus 顶层编排；deploy/ 是开发时的安装根，与发布包同一布局。
+#   make dev [hot]           构建并启动 PostgreSQL，motive，沙箱镜像，后端与 Vite 控制台；hot 热重载后端与 motive
+#   make test                全部测试，架构守卫，浏览器检查，标点，文档与代码检查；make format-check 查格式
 #   make release             打包 dist/ocellus_<版本>_<os>_<arch>.tar.gz 与 dist/SHA256SUMS
-#   make db-up | db-down     启停本地 PostgreSQL (数据在 deploy/data); make test-db 建测试库 ocellus_test
+#   make db-up | db-down     启停本地 PostgreSQL（数据在 deploy/data）；make test-db 建测试库 ocellus_test
 #   make db-stats            累计耗时最多的 20 条 SQL
-#   make clean               删除构建产物, 保留 deploy/{runtime,data,.env}
+#   make clean               删除构建产物，保留 deploy/{runtime,data,.env}
 
 SOURCE_VERSION := $(shell sed -n 's/^ *"version": *"\(.*\)",$$/\1/p' package.json | head -1)
 VERSION        ?= $(SOURCE_VERSION)
@@ -14,7 +14,7 @@ HOT            := $(filter hot,$(MAKECMDGOALS))
 COMPOSE        := docker compose -f deploy/compose.yaml
 EXE            := $(if $(filter Windows_NT,$(OS)),.exe)
 SHA256SUM       = $(if $(shell command -v sha256sum),sha256sum,shasum -a 256)
-# 发布包条目的属主写成 0:0; GNU tar 与 bsdtar (macOS) 的参数不同.
+# 发布包条目的属主写成 0:0；GNU tar 与 bsdtar（macOS）的参数不同。
 TAR_OWNER       = $(if $(shell tar --version 2>/dev/null | grep 'GNU tar'),--owner=0 --group=0 --numeric-owner,--uid 0 --gid 0)
 
 DEPLOY         := $(CURDIR)/deploy
@@ -22,7 +22,7 @@ MOTIVE_DIR     := $(CURDIR)/plugins/motive
 BROWSER_SRC     = $(filter-out %.test.mjs,$(wildcard apps/browser/*.mjs))
 PLATFORMS      := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
 
-# init-env.sh 生成 .env 并补齐缺的密钥.
+# init-env.sh 生成 .env 并补齐缺的密钥。
 INIT_ENV       := sh deploy/init-env.sh deploy
 
 ifneq ($(filter-out hooks clean release,$(or $(MAKECMDGOALS),all)),)
@@ -31,14 +31,14 @@ deploy/.env:
 	@$(INIT_ENV)
 endif
 
-# 开发态的后端接 Vite 控制台, 打开开发者模式与插件热重载.
+# 开发态的后端接 Vite 控制台，打开开发者模式与插件热重载。
 dev-backend: export OCELLUS_CONSOLE_URL  := http://127.0.0.1:10603
 dev-backend: export OCELLUS_DEVELOPER    := 1
 dev-backend: export OCELLUS_PLUGIN_WATCH := 1
 
 DEV_PROCS = dev-backend dev-console $(if $(HOT),dev-motive)
 
-# 发布的服务端与节点程序同一个版本号, 节点据此自行更新 (见 @docs/internals/node.md#自动更新).
+# 发布的服务端与节点程序同一个版本号，节点据此自行更新（见 @docs/internals/node.md#自动更新）。
 GO_RELEASE      = CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch $(GO) build -trimpath -ldflags "-X main.version=$(VERSION)"
 
 TEST_DB           := ocellus_test
@@ -58,7 +58,7 @@ workspace-helper:
 motive-ready: node_modules
 	@cd "$(MOTIVE_DIR)" && node dev.mjs --once --out "$(DEPLOY)/plugins/motive"
 
-# 每个组织的浏览器容器只读挂载 deploy/browser (/opt/ocellus-browser).
+# 每个组织的浏览器容器只读挂载 deploy/browser（/opt/ocellus-browser）。
 browser-ready:
 	@rm -rf "$(DEPLOY)/browser" && mkdir -p "$(DEPLOY)/browser" && cp $(BROWSER_SRC) "$(DEPLOY)/browser/"
 
@@ -68,7 +68,7 @@ sandbox-image: deploy/.env
 runtime-ready: workspace-helper
 	@docker image inspect ocellus-sandbox:latest >/dev/null 2>&1 || $(COMPOSE) build sandbox-image
 
-# 镜像只在初始化数据目录时设口令, 所以每次把角色口令改成 .env 的 POSTGRES_PASSWORD.
+# 镜像只在初始化数据目录时设口令，所以每次把角色口令改成 .env 的 POSTGRES_PASSWORD。
 db-up: deploy/.env
 	@$(INIT_ENV)
 	$(COMPOSE) up -d --wait postgres
@@ -80,7 +80,7 @@ db-down: deploy/.env
 db-stats: db-up
 	@$(COMPOSE) exec -T postgres sh -c 'psql -qX -P pager=off -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < scripts/db-stats.sql
 
-# pg_trgm 由两份迁移链各自按需安装, 并行的测试包会同时抢装, 这里先装好.
+# pg_trgm 由两份迁移链各自按需安装，并行的测试包会同时抢装，这里先装好。
 test-db: db-up
 	@$(COMPOSE) exec -T postgres sh -c 'psql -U "$$POSTGRES_USER" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '\''$(TEST_DB)'\''" | grep -q 1 || createdb -U "$$POSTGRES_USER" $(TEST_DB)'
 	@$(COMPOSE) exec -T postgres sh -c 'psql -qX -U "$$POSTGRES_USER" -d $(TEST_DB) -c "SET client_min_messages = warning" -c "CREATE EXTENSION IF NOT EXISTS pg_trgm"'
@@ -105,7 +105,7 @@ dev-motive:
 
 # ---- 发布 ----
 
-# 每个平台一个与 deploy/ 同布局的安装根 (不含 runtime/, data/, .env); bin/nodes/ 带齐各平台的节点程序.
+# 每个平台一个与 deploy/ 同布局的安装根（不含 runtime/，data/、.env）；bin/nodes/ 带齐各平台的节点程序。
 release: workspace-helper motive-ready browser-ready node_modules
 	pnpm -C apps/web build
 	@rm -rf dist && mkdir -p dist/.nodes
@@ -140,13 +140,13 @@ test: node_modules test-db
 test-motive: node_modules test-db
 	@if [ -d "$(MOTIVE_DIR)/test" ]; then pnpm -C "$(MOTIVE_DIR)" test; fi
 
-# 控制台的版面, 超长内容与交互: 无头 Chrome 打开构建好的控制台, 后端用 mock.
+# 控制台的版面，超长内容与交互：无头 Chrome 打开构建好的控制台，后端用 mock。
 test-browser: node_modules
 	pnpm -C apps/web build
 	pnpm -C $(MOTIVE_DIR) build:web
 	node scripts/console-browser/run.mjs
 
-# 浏览器服务的纯逻辑.
+# 浏览器服务的纯逻辑。
 test-browser-service:
 	node --test apps/browser/
 
@@ -193,18 +193,17 @@ test-client: node_modules
 		packages/design/src/graph3d/graph3d.test.mjs \
 		packages/design/src/markdown-pipeline.test.mjs \
 		packages/design/src/truncated-title.test.mjs \
-		scripts/plugin-styles.test.mjs
+		scripts/plugin-styles.test.mjs \
+		scripts/punctuation.test.mjs
 
 check-punct: node_modules
-	node scripts/fullwidth.mjs
-	node scripts/copy-spacing.mjs
+	node scripts/punctuation.mjs
 
 check-docs:
 	node scripts/docs-check.mjs
 
 fix-punct: node_modules
-	node scripts/fullwidth.mjs --fix
-	node scripts/copy-spacing.mjs --fix
+	node scripts/punctuation.mjs --fix
 
 format: node_modules
 	gofmt -s -w apps/server

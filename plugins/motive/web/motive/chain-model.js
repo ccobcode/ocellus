@@ -1,16 +1,16 @@
-// Graph 的读模型 (列表, 视角与节点详情用): 把 graph 接口的节点与连接读成一张关系表, 每个节点归属的目标, 视角与事件流.
-// 纯函数, 不依赖 React / three, 在 node 里直接单测. 3D 视图的主图在 graph-model.js.
+// Graph 的读模型（列表、视角与节点详情用）：把 graph 接口的节点与连接读成一张关系表，每个节点归属的目标，视角与事件流。
+// 纯函数，不依赖 React / three，在 node 里直接单测。3D 视图的主图在 graph-model.js。
 import { nodeContent } from "../../src/content.js";
 import { FINDING_REFUTED } from "../../src/model.js";
 import { MAIN_NODE_KINDS } from "./graph-model.js";
 import { REL_LABEL } from "./kind-meta.js";
 import { labels, t } from "./i18n.js";
 
-/** 无归属目标时的车道占位键. */
+/** 无归属目标时的车道占位键。 */
 export const NONE = "~none";
 
 export const relName = (rel) => REL_LABEL[rel.kind] ?? rel.kind;
-/** 事件流展示的关系种类 (produces 与节点创建重合, 省略). */
+/** 事件流展示的关系种类（produces 与节点创建重合，省略）。 */
 const CONNECTIONS = new Set(["verifies", "concludes", "refutes", "supersedes"]);
 
 export const seconds = (value) => Number(value) || 0;
@@ -79,7 +79,7 @@ function readNode(raw, displayState) {
     return node;
 }
 
-/** 将 graph 接口数据装配为读模型 (含节点索引, 关系表与目标车道归属). */
+/** 将 graph 接口数据装配为读模型（含节点索引，关系表与目标车道归属）。 */
 export function readGraph(data, { displayState = (raw) => raw.state, now = Date.now() / 1000 } = {}) {
     const nodes = new Map();
     for (const raw of data?.nodes ?? []) nodes.set(raw.id, readNode(raw, displayState));
@@ -182,7 +182,7 @@ export function modelOf(nodes, rels) {
     return m;
 }
 
-/** 按目标关系与多数投票推导各节点所属车道 (目标 -> 关联节点 -> 日志/审查/摘要). */
+/** 按目标关系与多数投票推导各节点所属车道（目标 -> 关联节点 -> 日志/审查/摘要）。 */
 function assignLanes(m) {
     const { nodes } = m;
     const goalOr = (id) => (id && nodes.has(id) && nodes.get(id).kind === "goal" ? id : NONE);
@@ -239,7 +239,7 @@ function assignLanes(m) {
     }
 }
 
-/** 3D 各团排序: 进行中目标优先 (含活跃节点置顶), 其次达成与其他目标, 无归属殿后; 同档按最近活动倒序. */
+/** 3D 各团排序：进行中目标优先（含活跃节点置顶），其次达成与其他目标，无归属殿后；同档按最近活动倒序。 */
 export function laneOrder(m, ids) {
     const lanes = new Map();
     for (const id of ids) {
@@ -297,7 +297,7 @@ export function duration(s) {
     return t("duration.hours", { h: Math.floor(v / 3600), m: Math.floor((v % 3600) / 60) });
 }
 
-// ---------- 视角: 现在 / 已排除 / 定论 (3D 与列表视图共用) ----------
+// ---------- 视角：现在 / 已排除 / 定论（3D 与列表视图共用）----------
 const RUNNING = new Set(["running", "ready", "paused", "unsynced"]);
 export function isNow(m, n) {
     switch (n.kind) {
@@ -384,7 +384,7 @@ export const CATS = {
         cat("known", "relied", (m, n) => n.kind === "library" && isKnown(m, n)),
     ],
 };
-/** 视角仅统计主图默认展示的节点种类 (MAIN_NODE_KINDS). */
+/** 视角仅统计主图默认展示的节点种类（MAIN_NODE_KINDS）。 */
 export function lensCards(m, lensID) {
     const lens = lensOf(lensID);
     if (!lens.test) return null;
@@ -397,7 +397,7 @@ export const catCards = (m, cat) =>
 
 // ---------- 列表 ----------
 const VERB = labels("verb", ["goal", "hypothesis", "task", "library", "finding", "resource", "goal_review"]);
-/** 按时间倒序组装事件流 (同秒下连接事件排在节点创建前). */
+/** 按时间倒序组装事件流（同秒下连接事件排在节点创建前）。 */
 export function listEvents(m) {
     const events = [];
     for (const n of m.nodes.values()) {

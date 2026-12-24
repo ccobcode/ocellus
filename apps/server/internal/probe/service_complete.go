@@ -15,8 +15,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// backfill 协调探针结算时的跨领域幂等回填, 写入均以 system:probe:<id> 署名.
-// 每次写入前校验并续期租约; 4xx 领域拒绝记入 skipped 继续执行, 5xx 或租约丢失则中止以供节点重试或放弃.
+// backfill 协调探针结算时的跨领域幂等回填，写入均以 system:probe:<id> 署名。
+// 每次写入前校验并续期租约；4xx 领域拒绝记入 skipped 继续执行，5xx 或租约丢失则中止以供节点重试或放弃。
 type backfill struct {
 	s        *Service
 	p        Probe
@@ -83,7 +83,7 @@ func (b *backfill) ensured(key string) {
 	}
 }
 
-// reportItems 限制 probe.finished 流水 detail 中各类列表的条目上限, 超出部分记入 *_omitted.
+// reportItems 限制 probe.finished 流水 detail 中各类列表的条目上限，超出部分记入 *_omitted。
 const reportItems = 25
 
 func (b *backfill) report(summary string, d map[string]any) {
@@ -140,8 +140,8 @@ func (b *backfill) report(summary string, d map[string]any) {
 	}
 }
 
-// Complete 结算探针并执行标准回填 (锚定主机 -> 写入资源结论 -> 物化平面 -> 发现主机 -> 端点观测 -> 次生资源 -> 结单).
-// 回填步骤以 system:probe:<id> 署名, probe.finished 流水保留原发起人; 任意非领域错误中止结算以供节点重试.
+// Complete 结算探针并执行标准回填（锚定主机 -> 写入资源结论 -> 物化平面 -> 发现主机 -> 端点观测 -> 次生资源 -> 结单）。
+// 回填步骤以 system:probe:<id> 署名，probe.finished 流水保留原发起人；任意非领域错误中止结算以供节点重试。
 func (s *Service) Complete(ctx context.Context, nodeID, probeID int64, res nodeapi.ProbeResult) error {
 	p, err := s.store.hold(ctx, nodeID, probeID, nil)
 	if err != nil {
@@ -158,7 +158,7 @@ func (s *Service) Complete(ctx context.Context, nodeID, probeID int64, res nodea
 	}
 	b := &backfill{s: s, p: p, resource: resource, by: Attribution{Actor: BackfillActor(p.ID), Executor: journal.ID(nodeID)}, executor: nodeID,
 		netIDByKey: map[string]int64{"": publicNetID, "public": publicNetID}, unavailable: map[string]string{}}
-	// 预检指纹: 资源在领取后被修改时跳过锚定准入, RecordProbeOutcome 事务内会再次校验.
+	// 预检指纹：资源在领取后被修改时跳过锚定准入，RecordProbeOutcome 事务内会再次校验。
 	stale := false
 	if p.resourceFingerprint != "" {
 		if fp, err := s.resources.Fingerprint(ctx, resource.ID); err == nil && fp != p.resourceFingerprint {
@@ -239,7 +239,7 @@ func (s *Service) Complete(ctx context.Context, nodeID, probeID int64, res nodea
 	})
 }
 
-// anchorHost 在探针计划的目标平面内解析待测资源的锚定主机 (私网地址禁止落入公网); 有效时准入组织, 无效时仅查找既有主机.
+// anchorHost 在探针计划的目标平面内解析待测资源的锚定主机（私网地址禁止落入公网）；有效时准入组织，无效时仅查找既有主机。
 func (b *backfill) anchorHost(ctx context.Context, valid bool) {
 	s, resource, p := b.s, b.resource, b.p
 	if resource.HostID != nil && *resource.HostID > 0 {
@@ -338,7 +338,7 @@ func (b *backfill) hostNetwork(ctx context.Context, hostID, networkID int64, loc
 	}
 }
 
-// planes 物化探测发现的局部平面, 宿主机私网 (优先复用已有 VPC) 及云 VPC.
+// planes 物化探测发现的局部平面，宿主机私网（优先复用已有 VPC）及云 VPC。
 func (b *backfill) planes(ctx context.Context, found []nodeapi.DiscoveredNetwork) {
 	s, anchor := b.s, b.anchor
 	if anchor != nil {
@@ -428,7 +428,7 @@ func (b *backfill) netFor(ctx context.Context, rawKey, target string) int64 {
 	return publicNetID
 }
 
-// discovered 按 auto_survey_scope 登记或触发测绘发现主机, 并在发现云 VPC 归属时将同主机的孤立 lan:host:<id> 归并进 VPC.
+// discovered 按 auto_survey_scope 登记或触发测绘发现主机，并在发现云 VPC 归属时将同主机的孤立 lan:host:<id> 归并进 VPC。
 func (b *backfill) discovered(ctx context.Context, hosts []nodeapi.DiscoveredHost, scope string) {
 	s, org := b.s, b.p.OrganizationID
 	var srcHostID int64
@@ -537,7 +537,7 @@ func (b *backfill) observe(ctx context.Context, eps []nodeapi.DiscoveredEndpoint
 	}
 }
 
-// extracted 写入次生资源并显式传递已确认的 (network_id, host_id); source_host_id/source_resource_id 仅记录派生血缘.
+// extracted 写入次生资源并显式传递已确认的（network_id、host_id）；source_host_id/source_resource_id 仅记录派生血缘。
 func (b *backfill) extracted(ctx context.Context, res nodeapi.ProbeResult) {
 	s, p, resource, anchor := b.s, b.p, b.resource, b.anchor
 	var srcHostID int64
@@ -560,7 +560,7 @@ func (b *backfill) extracted(ctx context.Context, res nodeapi.ProbeResult) {
 			hostScoped := (host == "" && ec.Kind == "ssh") || dialer.HostScopedAddress(host)
 			switch {
 			case hostScoped:
-				// 本机地址仅在目标环境内读取 (含 source_path) 时锚定至被探测主机及其局部平面, 否则留空等待手动绑定.
+				// 本机地址仅在目标环境内读取（含 source_path）时锚定至被探测主机及其局部平面，否则留空等待手动绑定。
 				if anchor != nil && readInsideTarget(ec) {
 					id := anchor.ID
 					hostID = &id
@@ -610,7 +610,7 @@ func (b *backfill) extracted(ctx context.Context, res nodeapi.ProbeResult) {
 	}
 }
 
-// extractedNet 推导次生资源地址所属平面: 目标环境内读取时按锚定主机网络翻译, 否则仅确定公网 IP (其余交由资源入口推算).
+// extractedNet 推导次生资源地址所属平面：目标环境内读取时按锚定主机网络翻译，否则仅确定公网 IP（其余交由资源入口推算）。
 func (b *backfill) extractedNet(ctx context.Context, ec rule.ExtractedResource, host string) (int64, string) {
 	ip, err := netip.ParseAddr(host)
 	if !readInsideTarget(ec) {
@@ -629,7 +629,7 @@ func (b *backfill) extractedNet(ctx context.Context, ec rule.ExtractedResource, 
 	return b.netFor(ctx, key, host), key
 }
 
-// readInsideTarget 依据 SourcePath 非空判断次生资源是否提取自被探测目标的本机环境.
+// readInsideTarget 依据 SourcePath 非空判断次生资源是否提取自被探测目标的本机环境。
 func readInsideTarget(ec rule.ExtractedResource) bool {
 	return strings.TrimSpace(ec.SourcePath) != ""
 }

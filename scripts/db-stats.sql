@@ -1,4 +1,4 @@
--- 累计耗时最多的 20 条 SQL (make db-stats); 统计自上次重置或数据库异常退出起累计, 清零执行 SELECT pg_stat_statements_reset().
+-- 累计耗时最多的 20 条 SQL（make db-stats）；统计自上次重置或数据库异常退出起累计，清零执行 SELECT pg_stat_statements_reset()。
 SET client_min_messages = warning;
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
 SELECT calls,

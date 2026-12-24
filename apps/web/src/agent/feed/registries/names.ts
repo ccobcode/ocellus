@@ -1,4 +1,4 @@
-// 后端的领域名 (片段的 origin.source) 与输入种类 (消息的 meta.input), 由 internal/agent/sources_test.go 按后端写出, 不手改.
+// 后端的领域名（片段的 origin.source）与输入种类（消息的 meta.input），由 internal/agent/sources_test.go 按后端写出，不手改。
 
 export const SOURCES = [
     "children",

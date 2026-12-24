@@ -42,7 +42,7 @@ import {
 
 export { StatusBadge };
 
-/** 业务状态到视觉态的映射: run 仅用于进行中作业, 活跃/开启态归为 done. */
+/** 业务状态到视觉态的映射：run 仅用于进行中作业，活跃/开启态归为 done。 */
 export function statusToVisual(status: string): Status {
     switch (status) {
         case "running":
@@ -67,7 +67,7 @@ export function statusToVisual(status: string): Status {
             return "done";
         case "failed":
             return "fail";
-        // 已确认的漏洞是待处置的事项, 不是失败: 红色只留给严重度与故障
+        // 已确认的漏洞是待处置的事项，不是失败：红色只留给严重度与故障
         case "confirmed":
             return "todo";
         case "abandoned":
@@ -95,7 +95,7 @@ export function browserStatusVisual(status: string): Status {
     }
 }
 
-/** 运行中容器按开启态 (done) 渲染, 其余同 statusToVisual. */
+/** 运行中容器按开启态（done）渲染，其余同 statusToVisual。 */
 export const containerStatusVisual = (state: string): Status => (state === "running" ? "done" : statusToVisual(state));
 
 export type NodeState = "online" | "offline" | "waiting" | "upgrade" | "revoked";
@@ -219,7 +219,7 @@ export function AssetKindBadge({ kind, even = false }: { kind: "endpoint" | "sit
     );
 }
 
-/** 网桥跳数: 首跳为执行节点本身, 不计入. */
+/** 网桥跳数：首跳为执行节点本身，不计入。 */
 export const routeHops = (route: readonly BridgeHop[]) => route.length - (route[0]?.kind === "node" ? 1 : 0);
 
 export function RouteTag({ route }: { route: readonly BridgeHop[] }) {
@@ -261,7 +261,7 @@ export function routePointText(point: BridgeHop): string {
     );
 }
 
-// 系统写入的派生/提取方法键 (hosts.source_method, resources.source_method); 会话写入的自由文本原样显示.
+// 系统写入的派生/提取方法键（hosts.source_method、resources.source_method）；会话写入的自由文本原样显示。
 const SOURCE_METHODS: Readonly<Record<string, MessageKey>> = {
     dns: "sourceMethod.dns",
     cname: "sourceMethod.cname",
@@ -283,7 +283,7 @@ export const sourceMethodText = (t: T, method: string) => {
 
 const known = <K extends string>(list: readonly K[], v: string): v is K => (list as readonly string[]).includes(v);
 
-/** 资源种类, 探针规则种类与类别的界面名; 未知取值原样显示. */
+/** 资源种类，探针规则种类与类别的界面名；未知取值原样显示。 */
 export const resourceKindLabel = (t: T, kind: string) =>
     known(RESOURCE_KINDS, kind) ? t(`resources.kind.${kind}`) : kind;
 export const probeRuleKindLabel = (t: T, kind: string) =>

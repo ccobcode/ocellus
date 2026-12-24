@@ -184,7 +184,7 @@ func TestFullStackAssemblyWithRealMotiveSidecarAndGraphStubs(t *testing.T) {
 		t.Fatalf("register host = %d: %s", code, string(raw))
 	}
 
-	// 写入经流水投给 Motive: 等这个组织的投递清空再读图.
+	// 写入经流水投给 Motive：等这个组织的投递清空再读图。
 	st.deliverer.AwaitMotive(ctx, orgID, 10*time.Second)
 
 	// 4. Query Motive's real graph endpoint for this workspace: native goal plus asset, host, resource and finding stubs exist and the secret is absent.
@@ -240,8 +240,8 @@ func TestFullStackAssemblyWithRealMotiveSidecarAndGraphStubs(t *testing.T) {
 	}
 }
 
-// freshDatabase 在 dsn 所在的实例上建一个这个测试独占的空库 (Ocellus 领域, 运行时与 motive 的 schema 都建在里面), 返回它的连接串;
-// 测试结束时删掉它.
+// freshDatabase 在 dsn 所在的实例上建一个这个测试独占的空库（Ocellus 领域，运行时与 motive 的 schema 都建在里面），返回它的连接串；
+// 测试结束时删掉它。
 func freshDatabase(t *testing.T, dsn string) string {
 	t.Helper()
 	u, err := url.Parse(dsn)
@@ -272,7 +272,7 @@ func freshDatabase(t *testing.T, dsn string) string {
 	return u.String()
 }
 
-// liveStack 按组装根的写法装配整个进程 (真实的运行时与 cfg.PluginsDirs 里的插件) 并启动后台循环, 测试结束时停下并关掉运行时.
+// liveStack 按组装根的写法装配整个进程（真实的运行时与 cfg.PluginsDirs 里的插件）并启动后台循环，测试结束时停下并关掉运行时。
 func liveStack(t *testing.T, ctx context.Context, cfg config.Config, pgDB *sql.DB) *stack {
 	t.Helper()
 	hub := rt.NewChangesHub()

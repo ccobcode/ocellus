@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// hostItem 是测试用的表单项: 一个主机, target 标识它.
+// hostItem 是测试用的表单项：一个主机，target 标识它。
 var hostItem = json.RawMessage(`{"type":"object","properties":{"target":{"type":"string","minLength":1},"remark":{"type":"string"}},"required":["target"],"additionalProperties":false}`)
 
 func formRole(name string, tools ...string) *role.Role {
@@ -31,7 +31,7 @@ func toolNames(h *Harness, r *role.Role) []string {
 	return out
 }
 
-// FormAdd 与 FormDone 只给表单 Role 的会话: 别的 Role 显式写了也没有, ocellus.* 里也没有; FormAdd 的说明带上表单项的 schema 与 Key.
+// FormAdd 与 FormDone 只给表单 Role 的会话：别的 Role 显式写了也没有，ocellus.* 里也没有；FormAdd 的说明带上表单项的 schema 与 Key。
 func TestFormToolsComeOnlyWithAFormRole(t *testing.T) {
 	e := newEnv(t, openDB(t), okModel("ok"))
 	form := toolNames(e.h, formRole("recon", "Read"))
@@ -50,8 +50,8 @@ func TestFormToolsComeOnlyWithAFormRole(t *testing.T) {
 	}
 }
 
-// 表单会话: FormAdd 逐项校验 (不合格的按下标退回, 其余照收), FormDone 之后这一轮自然结束, 不再调模型, 会话停下.
-// 表单是历史里 FormAdd 的折叠: 收下的项按顺序, Key 相同的后一项替换前一项 (留在前一项的位置), 退回的项不在里面.
+// 表单会话：FormAdd 逐项校验（不合格的按下标退回，其余照收），FormDone 之后这一轮自然结束，不再调模型，会话停下。
+// 表单是历史里 FormAdd 的折叠：收下的项按顺序，Key 相同的后一项替换前一项（留在前一项的位置），退回的项不在里面。
 func TestFormDoneEndsTheSessionAndTheFormFoldsTheAdds(t *testing.T) {
 	var calls atomic.Int32
 	var mu sync.Mutex
@@ -129,7 +129,7 @@ func TestFormDoneEndsTheSessionAndTheFormFoldsTheAdds(t *testing.T) {
 	}
 }
 
-// 不是表单 Role 的会话没有表单.
+// 不是表单 Role 的会话没有表单。
 func TestAPlainSessionHasNoForm(t *testing.T) {
 	e := newEnv(t, openDB(t), okModel("ok"), mkRole("plain"))
 	s, err := e.h.CreateSession(context.Background(), CreateParams{WorkspaceID: 1, Role: "plain"})
@@ -141,7 +141,7 @@ func TestAPlainSessionHasNoForm(t *testing.T) {
 	}
 }
 
-// Alone: 同一工作空间里同一 Role 已有没停下的顶层会话时不建; 停下的, 别的工作空间的与别的 Role 的不算.
+// Alone：同一工作空间里同一 Role 已有没停下的顶层会话时不建；停下的，别的工作空间的与别的 Role 的不算。
 func TestAnAloneSessionRefusesASecondRunningOne(t *testing.T) {
 	e := newEnv(t, openDB(t), okModel("ok"), formRole("recon"), mkRole("plain"))
 	ctx := context.Background()
@@ -159,7 +159,7 @@ func TestAnAloneSessionRefusesASecondRunningOne(t *testing.T) {
 	}
 }
 
-// Form.Validate 回调在 JSON Schema 通过后运行: 返回错误时拒绝该项并把错误原因回给模型, 合法项正常收下.
+// Form.Validate 回调在 JSON Schema 通过后运行：返回错误时拒绝该项并把错误原因回给模型，合法项正常收下。
 func TestFormValidateCallbackRejectsInvalidItems(t *testing.T) {
 	r := formRole("validated")
 	r.Form.Validate = func(_ context.Context, item json.RawMessage) error {

@@ -10,8 +10,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// UserPromptSubmit 的结果记在输入上, 不在执行单元里: 输入过了 hook, 这一轮还没开出来进程就关了; 重启之后 (同一个库上的新 Harness)
-// 这条输入照常开跑, hook 不再触发, 它补的上下文照样交给模型.
+// UserPromptSubmit 的结果记在输入上，不在执行单元里：输入过了 hook，这一轮还没开出来进程就关了；重启之后（同一个库上的新 Harness）
+// 这条输入照常开跑，hook 不再触发，它补的上下文照样交给模型。
 func TestUserPromptSubmitDoesNotFireAgainAfterARestart(t *testing.T) {
 	ctx := context.Background()
 	st, err := store.Open(ctx, openDB(t))
@@ -31,7 +31,7 @@ func TestUserPromptSubmitDoesNotFireAgainAfterARestart(t *testing.T) {
 	if err := first.RegisterHook(submit); err != nil {
 		t.Fatal(err)
 	}
-	first.seams.beforeBegin = func(int64) { // 过完 hook, 开跑之前进程关闭: 输入留在队列里
+	first.seams.beforeBegin = func(int64) { // 过完 hook，开跑之前进程关闭：输入留在队列里
 		go first.Close(ctx)
 		waitFor(t, "the harness is closing", first.isClosed)
 	}

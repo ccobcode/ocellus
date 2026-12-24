@@ -29,7 +29,7 @@ import { NODE_TYPES } from "../src/graph-contract.js";
 
 const PLANNER = 10;
 const PLANNER_ACTOR = { kind: "session", id: PLANNER, role: "planner" };
-/** Automator 名下会话调工具时宿主给的 env. */
+/** Automator 名下会话调工具时宿主给的 env。 */
 const envOf = (sessionID, label) => ({
     workspace_id: 1,
     session_id: sessionID,
@@ -38,10 +38,10 @@ const envOf = (sessionID, label) => ({
     label,
 });
 
-/** 一组会话工具, 按名字取. */
+/** 一组会话工具，按名字取。 */
 const toolTable = (factory, store) =>
     Object.fromEntries(factory({ for: () => store }).map((tool) => [tool.name, tool]));
-/** planner 调 hypothesis_create (理由与推翻条件固定), 返回工具的回执文字. */
+/** planner 调 hypothesis_create（理由与推翻条件固定），返回工具的回执文字。 */
 const hypothesisCreator = (store) => async (claim) =>
     await toolTable(planningTools, store).hypothesis_create.call(
         {},
@@ -49,8 +49,8 @@ const hypothesisCreator = (store) => async (claim) =>
         envOf(PLANNER, "planner"),
     );
 /**
- * 一个工作空间: planner 会话 10, 用户在宿主建的目标 (宿主目标 1, 镜像登记为目标节点, 那条触发项已处理),
- * 以及按需派出的任务: 宿主建成 running, Automator 开了第一轮, 执行会话从 40 起.
+ * 一个工作空间：planner 会话 10，用户在宿主建的目标（宿主目标 1，镜像登记为目标节点，那条触发项已处理），
+ * 以及按需派出的任务：宿主建成 running，Automator 开了第一轮，执行会话从 40 起。
  */
 async function fixture(t) {
     const store = await freshStore();
@@ -102,7 +102,7 @@ async function fixture(t) {
         });
     return { store, goalID, dispatch, hypothesis };
 }
-/** 宿主的工具调用记录: 执行会话里的一次调用 (默认 Bash) 与它的输出. */
+/** 宿主的工具调用记录：执行会话里的一次调用（默认 Bash）与它的输出。 */
 const callOf = (session, output, extra = {}) => ({
     tool_use_id: `tu-${session}-${output.length}`,
     provider_id: `call_${session}_${output.length}`,
@@ -117,7 +117,7 @@ const callOf = (session, output, extra = {}) => ({
     cursor: "1",
     ...extra,
 });
-/** 工具调用期间的宿主能力: 执行会话的工具调用记录 (tool_call.list, 按会话与 cursor 过滤). */
+/** 工具调用期间的宿主能力：执行会话的工具调用记录（tool_call.list，按会话与 cursor 过滤）。 */
 const hostCtx = (records = []) => {
     return {
         call: async (name, args) => {
@@ -130,7 +130,7 @@ const hostCtx = (records = []) => {
         },
     };
 };
-/** 归并一笔提交. */
+/** 归并一笔提交。 */
 const submit = async (store, work, submission) =>
     await store.reduceSubmission({ ...work.identity, submissionID: submission.submission_id }, submission);
 const count = async (store, table) => (await store._get(`SELECT COUNT(*) n FROM ${table} WHERE workspace_id=$ws`)).n;
@@ -183,7 +183,7 @@ test("relations: only registered kinds and endpoints are accepted; a relation is
         reason: "再写一次",
     });
     assert.equal((await store.relations({ kind: "verifies" })).length, 1);
-    // 节点详情只分两块: 它依赖 (或针对) 的与依赖 (或针对) 它的; 依据的建立者省略时是引用者自己的产生者
+    // 节点详情只分两块：它依赖（或针对）的与依赖（或针对）它的；依据的建立者省略时是引用者自己的产生者
     const detail = async (id) => await store.nodeDetails(id);
     assert.deepEqual(
         (await detail(libraryEntry)).dependsOn.map((entry) => [entry.rel, entry.nodeID, entry.nodeType, entry.reason]),
@@ -245,8 +245,8 @@ test("the graph read summary carries no body; node details and relation directio
 });
 
 /**
- * 一个大的工作空间: 任务 (针对一个假设) 与它的派发产出的三条知识库先写, 之后又写了 150 条长知识库. 返回读图工具 (检查输出不超过
- * 上限) 与这些节点.
+ * 一个大的工作空间：任务（针对一个假设）与它的派发产出的三条知识库先写，之后又写了 150 条长知识库。返回读图工具（检查输出不超过
+ * 上限）与这些节点。
  */
 async function largeChain(t) {
     const { store, goalID, dispatch, hypothesis } = await fixture(t);
@@ -276,7 +276,7 @@ async function largeChain(t) {
         async (n) => await store.createLibrary({ claim: `第 ${n} 条别的观察: ${filler}`, createdBy: by }),
     );
     const tools = toolTable(readTools, store);
-    // 读图写的是短编号, 换回内部 id 再和库里的比
+    // 读图写的是短编号，换回内部 id 再和库里的比
     const read = async (input) => {
         const text = await tools.graph_chain.call({}, input, envOf(PLANNER, "planner"));
         assert.ok(text.length <= CHAIN_BUDGET, `输出 ${text.length} 字, 超过上限 ${CHAIN_BUDGET}`);
@@ -419,7 +419,7 @@ test("hypothesis: in exam 3 the planner created several for the same statement a
         [[h, "valid"]],
         "没有新建假设",
     );
-    // planner 拿返回的假设派复核: 派发不改它的状态
+    // planner 拿返回的假设派复核：派发不改它的状态
     await dispatch({ subject: "复核第 14 条", hypothesisID: h });
     assert.equal((await store.hypothesisByID(h)).status, "valid");
     assert.equal((await store.hypothesisBasis(h)).length, 1);
@@ -472,7 +472,7 @@ test("task input carries content (in exam 3, 58% of single nodes assignee read w
         new RegExp(`相关日志|${log}|\uff08verified\uff09|\uff08declared\uff09`),
         "不列日志, 不带状态",
     );
-    // 超出上限: 前 15 条带说法, 其余只列条数与 id
+    // 超出上限：前 15 条带说法，其余只列条数与 id
     const many = await Array.fromAsync(
         Array.from({ length: 17 }, (_, n) => n),
         async (n) => await libraryEntry(`第 ${n} 条观察`),
@@ -942,7 +942,7 @@ test("redispatching the same subject: the receipt states the existing task's tit
         "再派之后也幂等",
     );
 
-    // 改了内容再派: 上一次还没结束 (在跑, 失败可重试) 时不改写, 报错写明先撤回
+    // 改了内容再派：上一次还没结束（在跑，失败可重试）时不改写，报错写明先撤回
     for (const [subject, state] of [
         ["失败的", "failed"],
         ["已取消的", "ready"],
@@ -954,7 +954,7 @@ test("redispatching the same subject: the receipt states the existing task's tit
             ),
             subject,
         );
-    // 上一次已有结局 (做成了): 是新的工作, 登记为新的任务, 标题相同; 之后同样的内容再派幂等, 认最近的那个
+    // 上一次已有结局（做成了）：是新的工作，登记为新的任务，标题相同；之后同样的内容再派幂等，认最近的那个
     const again = await send("已完成的", "换一种做法");
     assert.deepEqual([again.duplicate, again.title, again.task_key], [false, "已完成的", `task:${again.task_id}:1`]);
     assert.notEqual(again.task_id, first.已完成的.task_id, "新的任务");
@@ -1152,9 +1152,9 @@ test("hypotheses follow library entries: agreeing or undetermined ones update di
         [[n3, "看错了分支"]],
     );
     const [n5] = (await send("s7", [{ claim: "发布版里 X 为 1", stance: "supports" }])).ids.library;
-    // 现在的依据由检验关系推出: 有效且表态和状态一致的都算, 先前支持它的 n1, n2 仍有效
+    // 现在的依据由检验关系推出：有效且表态和状态一致的都算，先前支持它的 n1，n2 仍有效
     assert.deepEqual(await state(), ["valid", [n1, n2, n5]]);
-    // 每次状态变化记一条事件 (不叫醒 planner, 跟着下一次送达), 带上变成的状态; 事件对象写那一刻的状态与现在的依据
+    // 每次状态变化记一条事件（不叫醒 planner，跟着下一次送达），带上变成的状态；事件对象写那一刻的状态与现在的依据
     const changes = (await store.pendingTriggers())
         .filter((trigger) => trigger.triggerKind === "hypothesis.changed")
         .map((trigger) => [trigger.triggerNodeID, trigger.payload.status]);
@@ -1314,7 +1314,7 @@ test("event content (what the planner reads with event_list, one JSON object per
         ],
         remaining: ["核对 B 模块"],
     });
-    // event_list 读到的是同样的内容, 前面多序号, 时间与写入者 (任务完成记交回执的执行会话)
+    // event_list 读到的是同样的内容，前面多序号，时间与写入者（任务完成记交回执的执行会话）
     const listed = (await eventPage(store)).events.find((item) => item.event === "task.completed");
     assert.deepEqual(listed, {
         seq: triggers[0].seq,
@@ -1322,7 +1322,7 @@ test("event content (what the planner reads with event_list, one JSON object per
         actor: `@{session:${work.sessionID}}`,
         ...event,
     });
-    // 产物事件与任务结束事件各自投递.
+    // 产物事件与任务结束事件各自投递。
     assert.deepEqual((await kinds(store)).filter((kind) => kind !== "task.completed").sort(), [
         "artifacts.recorded",
         "finding.created",
@@ -1352,7 +1352,7 @@ test("event content (what the planner reads with event_list, one JSON object per
         kind: "ssh",
         summary: "读 B",
     });
-    // 漏洞状态同步为误报 (false_positive) 时记一条 finding.refuted 事件
+    // 漏洞状态同步为误报（false_positive）时记一条 finding.refuted 事件
     await store.syncOcellus({
         items: [
             {
@@ -1398,7 +1398,7 @@ test("changed files are artifacts: the program takes file_path of successful fil
     assert.deepEqual(changedFiles(null), []);
 });
 
-/** 执行工具 (按名字取) 与它们在任务执行会话里的 env. */
+/** 执行工具（按名字取）与它们在任务执行会话里的 env。 */
 const toolsOf = (store) => toolTable(executionTools, store);
 const dispatchEnv = (work) => ({
     workspace_id: 1,
@@ -1406,7 +1406,7 @@ const dispatchEnv = (work) => ({
     automator: "motive:automator",
     label: work.key,
 });
-/** 记下每次宿主能力调用 (名字) 的 hostCtx. */
+/** 记下每次宿主能力调用（名字）的 hostCtx。 */
 const countingCtx = (records, extra = {}) => {
     const base = hostCtx(records);
     const seen = [];
@@ -1435,7 +1435,7 @@ test("typed writes return stable codes, logs are referenced across calls, unknow
     assert.equal(log.wake, "automator");
     const [logID] = log.reply.ids.logs;
     const input = { claim: "Configured value observed", log_refs: [logID] };
-    // 认不出的引用去掉, 写进 notes, 条目照记
+    // 认不出的引用去掉，写进 notes，条目照记
     const loose = await read("library_create", {
         claim: "Another value observed",
         log_refs: ["missing"],
@@ -1494,7 +1494,7 @@ test("library entry supersession forms a two-way version chain, notifying the pl
     });
     const original = await store.libraryByID(first);
     assert.equal(original.revision, 1);
-    // 版本链只在图上: 取代关系 新 → 旧
+    // 版本链只在图上：取代关系 新 → 旧
     const supersedes = async (id) =>
         (await store.relations({ source: id, kind: "supersedes" })).map((edge) => edge.targetNodeID);
     const supersededBy = async (id) =>
@@ -1580,7 +1580,7 @@ test("write-back tools resending the same write (model retry after timeout): the
 test("the event list is append-only: sequence numbers increase, each thing recorded once; a batch is a sequence range, the cursor advances on completion and stays on void, and cutting into a running round only extends the range", async (t) => {
     const store = await freshStore();
     t.after(async () => await store.close());
-    // 收进宿主目标时记下 goal.created, 是第 1 个事件
+    // 收进宿主目标时记下 goal.created，是第 1 个事件
     const goal = await adoptGoal(store, "游标");
     assert.equal(await store.emit("goal.decided", goal, "a"), true);
     assert.equal(await store.emit("goal.decided", goal, "a"), false, "同一件事只记一次");
@@ -1632,7 +1632,7 @@ test("the event list is append-only: sequence numbers increase, each thing recor
 test("event push: at most EVENT_PUSH_MAX per batch, the rest go with the next; a cursor-only batch (start) merges no new events and leaves the cursor on completion; what the planner reads from the cursor advances it", async (t) => {
     const store = await freshStore();
     t.after(async () => await store.close());
-    // 收进宿主目标时记下的 goal.created 连同用户决定事件, 一共 EVENT_PUSH_MAX + 15 个事件
+    // 收进宿主目标时记下的 goal.created 连同用户决定事件，一共 EVENT_PUSH_MAX + 15 个事件
     const goal = await adoptGoal(store, "推送");
     for (let i = 0; i < EVENT_PUSH_MAX + 14; i++) await store.emit("goal.decided", goal, `s${i}`);
     const notice = await store.deliverReasoning({ plannerLabel: "planner", kind: "start" });

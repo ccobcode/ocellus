@@ -46,7 +46,7 @@ func TestInitializeWorkspaceDirectoryUsesTheWorkspaceProvider(t *testing.T) {
 	}
 }
 
-// 工作空间的目录: 读实际用的目录与它在不在; 定目录不合规 400, 有人在干活 409, 不存在的工作空间 404; 校验接口只校验不改.
+// 工作空间的目录：读实际用的目录与它在不在；定目录不合规 400，有人在干活 409，不存在的工作空间 404；校验接口只校验不改。
 func TestWorkspaceDirectoryRoutes(t *testing.T) {
 	chosen := map[int64][]string{}
 	gone := map[int64]bool{}
@@ -119,9 +119,9 @@ func TestWorkspaceDirectoryRoutes(t *testing.T) {
 	}
 }
 
-// 网页里选目录: 手写的路径怎么写都认. 以分隔符结尾 (或不写, 即主目录) 列它的子目录; 不以分隔符结尾列上一级里以最后一段开头的 (不分大小写, 像按 Tab).
-// 不含文件, 指向目录的符号链接算, 按名字排; 点开头的要 hidden 才列 (写的最后一段以点开头时也列); ~ 展开成用户主目录;
-// Target 是写的路径本身, Usable 与 Reason 说它此刻能不能选 (同校验); 要列的目录不存在, 不是目录, 读不了都 400.
+// 网页里选目录：手写的路径怎么写都认。以分隔符结尾（或不写，即主目录）列它的子目录；不以分隔符结尾列上一级里以最后一段开头的（不分大小写，像按 Tab）。
+// 不含文件，指向目录的符号链接算，按名字排；点开头的要 hidden 才列（写的最后一段以点开头时也列）；~ 展开成用户主目录；
+// Target 是写的路径本身，Usable 与 Reason 说它此刻能不能选（同校验）；要列的目录不存在，不是目录，读不了都 400。
 func TestListDirectories(t *testing.T) {
 	root := t.TempDir()
 	for _, d := range []string{"beta", "Alpha", ".hidden", "locked"} {

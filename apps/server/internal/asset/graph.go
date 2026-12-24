@@ -9,7 +9,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/pgdb"
 )
 
-// 资产 Graph 的边名 (parent -> child); 主机关系边名同 Relation* 常量.
+// 资产 Graph 的边名（parent -> child）；主机关系边名同 Relation* 常量。
 const (
 	GraphMember   = "member"
 	GraphOwns     = "owns"
@@ -18,7 +18,7 @@ const (
 	GraphNetworks = "has_network"
 )
 
-// GraphLinks 执行资产 Graph 邻接查询; OrganizationID > 0 时按 visibleToOrganization 过滤平面, 且公网主机限本组织成员.
+// GraphLinks 执行资产 Graph 邻接查询；OrganizationID > 0 时按 visibleToOrganization 过滤平面，且公网主机限本组织成员。
 func (s *store) GraphLinks(ctx context.Context, edge string, q pgdb.LinkQuery) (pgdb.Links, error) {
 	e, err := graphEdges(edge, q.OrganizationID)
 	if err != nil {

@@ -25,15 +25,15 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 )
 
-// Protocol 为宿主要求的插件协议版本 (plugin.json 的 protocol 须匹配).
+// Protocol 为宿主要求的插件协议版本（plugin.json 的 protocol 须匹配）。
 const Protocol = 8
 
-// Sidecar 表示常驻 Node.js 边车插件; 装卸与热重载经 Manager 替换实例, 清单变更经 Refresh 在原进程内重读.
+// Sidecar 表示常驻 Node.js 边车插件；装卸与热重载经 Manager 替换实例，清单变更经 Refresh 在原进程内重读。
 type Sidecar struct {
 	cfg      Config
 	dir      string
-	skills   string // Skill 暂存目录 (<SkillsRoot>/<id>), 未声明 skills 时为空
-	restore  func() // 新实例未能接管时换回上一份 Skill 暂存, 由 discard 调用
+	skills   string // Skill 暂存目录（<SkillsRoot>/<id>），未声明 skills 时为空
+	restore  func() // 新实例未能接管时换回上一份 Skill 暂存，由 discard 调用
 	proc     *process
 	mu       sync.RWMutex // 保护 manifest
 	manifest Manifest
@@ -42,7 +42,7 @@ type Sidecar struct {
 	enabled  atomic.Bool
 }
 
-// 管理接口与前端产物占用 /plugins/ 下的保留 id 与首段路径, 加载时拒绝冲突插件.
+// 管理接口与前端产物占用 /plugins/ 下的保留 id 与首段路径，加载时拒绝冲突插件。
 var (
 	reservedIDs           = []string{"install", "installed"}
 	reservedRouteSegments = map[string]string{
@@ -53,7 +53,7 @@ var (
 	}
 )
 
-// checkRoutes 校验插件路由: 拒绝保留首段, 约束 {id} 仅紧跟 workspaces/, 并在空 ServeMux 试注册以提前捕获 panic.
+// checkRoutes 校验插件路由：拒绝保留首段，约束 {id} 仅紧跟 workspaces/，并在空 ServeMux 试注册以提前捕获 panic。
 func checkRoutes(id string, routes []Route) error {
 	mux := http.NewServeMux()
 	for _, rt := range routes {
@@ -62,7 +62,7 @@ func checkRoutes(id string, routes []Route) error {
 			return fmt.Errorf("plugin %s route %s (%s): the first segment %q is reserved for the host's %s (reserved: %s); use another path",
 				id, rt.Name, rt.Path, first, strings.ReplaceAll(endpoint, "<id>", id), strings.Join(slices.Sorted(maps.Keys(reservedRouteSegments)), ", "))
 		}
-		// 工作空间作用域由 workspaces/{id} 派生, 禁止其他位置使用 {id}
+		// 工作空间作用域由 workspaces/{id} 派生，禁止其他位置使用 {id}
 		segs := strings.Split(strings.TrimPrefix(rt.Path, "/"), "/")
 		for i, seg := range segs {
 			if (seg == "{id}" || seg == "{id...}") && (i == 0 || segs[i-1] != "workspaces") {
@@ -86,7 +86,7 @@ func routeMethod(rt Route) string {
 // 剥离 ServeMux panic 信息中的宿主源码位置
 var registeredAt = regexp.MustCompile(` \(registered at [^)]*\)`)
 
-// tryHandle 将 ServeMux.HandleFunc 的 panic 转为错误.
+// tryHandle 将 ServeMux.HandleFunc 的 panic 转为错误。
 func tryHandle(mux *http.ServeMux, pattern string) (err error) {
 	defer func() {
 		if v := recover(); v != nil {
@@ -97,7 +97,7 @@ func tryHandle(mux *http.ServeMux, pattern string) (err error) {
 	return nil
 }
 
-// ReadConfig 仅读取并校验 plugin.json, 不启动边车进程.
+// ReadConfig 仅读取并校验 plugin.json，不启动边车进程。
 func ReadConfig(dir string) (Config, error) {
 	raw, err := os.ReadFile(filepath.Join(dir, "plugin.json"))
 	if err != nil {
@@ -113,8 +113,8 @@ func ReadConfig(dir string) (Config, error) {
 	return cfg, nil
 }
 
-// pluginPath 将 plugin.json 声明的相对路径解析为插件目录内的路径: 拒绝绝对路径与 "..",
-// 已存在的路径再经符号链接解析后仍须落在插件目录内; 尚不存在的路径原样返回, 由调用方按缺失处理.
+// pluginPath 将 plugin.json 声明的相对路径解析为插件目录内的路径：拒绝绝对路径与 ".."，
+// 已存在的路径再经符号链接解析后仍须落在插件目录内；尚不存在的路径原样返回，由调用方按缺失处理。
 func pluginPath(dir, rel string) (string, error) {
 	if !filepath.IsLocal(rel) {
 		return "", fmt.Errorf("%q is not a path inside the plugin directory", rel)
@@ -137,7 +137,7 @@ func pluginPath(dir, rel string) (string, error) {
 	return full, nil
 }
 
-// Load 校验 plugin.json 与协议版本, 执行迁移 (若声明) 并启动边车; Skill 暂存由 Manager.load 完成.
+// Load 校验 plugin.json 与协议版本，执行迁移（若声明）并启动边车；Skill 暂存由 Manager.load 完成。
 func Load(ctx context.Context, dir string, launch *Launch) (*Sidecar, error) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
@@ -206,10 +206,10 @@ func (p *Sidecar) start(ctx context.Context) error {
 	return nil
 }
 
-// manifestWait 为读取 plugin.manifest 的超时上限 (测试可覆写).
+// manifestWait 为读取 plugin.manifest 的超时上限（测试可覆写）。
 var manifestWait = 10 * time.Second
 
-// readManifest 请求并校验插件清单 (仅允许 agent/window 顶层键, 路由, 工具 schema, Automator 与 toolContracts).
+// readManifest 请求并校验插件清单（仅允许 agent/window 顶层键，路由，工具 schema，Automator 与 toolContracts）。
 func readManifest(ctx context.Context, cfg Config, proc *process) (Manifest, error) {
 	id := cfg.ID
 	ctx, cancel := context.WithTimeout(ctx, manifestWait)
@@ -256,7 +256,7 @@ func readManifest(ctx context.Context, cfg Config, proc *process) (Manifest, err
 	return manifest, nil
 }
 
-// checkSchema 校验工具参数 schema 须为可编译的 object JSON Schema (缺省时宿主补为 {"type":"object"}).
+// checkSchema 校验工具参数 schema 须为可编译的 object JSON Schema（缺省时宿主补为 {"type":"object"}）。
 func checkSchema(raw json.RawMessage) error {
 	if !present(raw) {
 		return nil
@@ -274,7 +274,7 @@ func checkSchema(raw json.RawMessage) error {
 	return err
 }
 
-// Refresh 向存活边车重读清单并执行 apply 重装配, 失败时回滚旧清单; 调用方须串行调用且未占用该边车槽位.
+// Refresh 向存活边车重读清单并执行 apply 重装配，失败时回滚旧清单；调用方须串行调用且未占用该边车槽位。
 func (p *Sidecar) Refresh(ctx context.Context, apply func() error) error {
 	if !p.enabled.Load() {
 		return fmt.Errorf("plugin %s was unloaded", p.cfg.ID)
@@ -432,7 +432,7 @@ func (p *Sidecar) mentionSearch(ctx context.Context, r *Registrar, kind string, 
 	return out.Items, nil
 }
 
-// mentionResolve 按键批量解析引用条目, 忽略未请求的键; 字符串 content 原样透传, 其余保留 JSON.
+// mentionResolve 按键批量解析引用条目，忽略未请求的键；字符串 content 原样透传，其余保留 JSON。
 func (p *Sidecar) mentionResolve(ctx context.Context, r *Registrar, kind string, workspaceID int64, keys []string) (map[string]*contrib.MentionEntry, error) {
 	if !p.enabled.Load() {
 		return nil, fmt.Errorf("plugin %s was unloaded", p.cfg.ID)
@@ -470,7 +470,7 @@ func (p *Sidecar) mentionResolve(ctx context.Context, r *Registrar, kind string,
 	return entries, nil
 }
 
-// team 构造团队模板端口 (team.templates, team.skills, team.template.*).
+// team 构造团队模板端口（team.templates、team.skills、team.template.*）。
 func (p *Sidecar) team(r *Registrar, automatorID string) *contrib.TeamPort {
 	call := func(ctx context.Context, method string, params map[string]any, out any) error {
 		if !p.enabled.Load() {
@@ -504,7 +504,7 @@ func (p *Sidecar) team(r *Registrar, automatorID string) *contrib.TeamPort {
 	}
 }
 
-// afterChange 在插件返回 manifest_changed: true 时触发 Refresh 重装配, 失败时附加 refresh_error.
+// afterChange 在插件返回 manifest_changed: true 时触发 Refresh 重装配，失败时附加 refresh_error。
 func (p *Sidecar) afterChange(ctx context.Context, r *Registrar, out json.RawMessage) json.RawMessage {
 	var flag struct {
 		ManifestChanged bool `json:"manifest_changed"`
@@ -526,7 +526,7 @@ func (p *Sidecar) afterChange(ctx context.Context, r *Registrar, out json.RawMes
 	return raw
 }
 
-// roleLayers 调用插件 role.layers 并校验分层键按 pluginLayerKeys 顺序且至多出现一次.
+// roleLayers 调用插件 role.layers 并校验分层键按 pluginLayerKeys 顺序且至多出现一次。
 func (p *Sidecar) roleLayers(ctx context.Context, r *Registrar, workspaceID int64, template, role string) ([]contrib.PromptLayer, error) {
 	if !p.enabled.Load() {
 		return nil, fmt.Errorf("plugin %s was unloaded", p.cfg.ID)
@@ -555,7 +555,7 @@ func (p *Sidecar) roleLayers(ctx context.Context, r *Registrar, workspaceID int6
 
 func present(raw json.RawMessage) bool { return len(raw) > 0 && string(raw) != "null" }
 
-// checkAutomators 校验 Automator 规则订阅, when 过滤条件与 hook 事件名.
+// checkAutomators 校验 Automator 规则订阅，when 过滤条件与 hook 事件名。
 func checkAutomators(automators []Automator) error {
 	for _, a := range automators {
 		for _, rule := range a.Rules {
@@ -579,7 +579,7 @@ func checkAutomators(automators []Automator) error {
 	return nil
 }
 
-// triggerOf 将清单 Trigger 转为 contrib.Trigger, 要求五种订阅恰选其一.
+// triggerOf 将清单 Trigger 转为 contrib.Trigger，要求五种订阅恰选其一。
 func triggerOf(t Trigger) (contrib.Trigger, error) {
 	var out []contrib.Trigger
 	if t.Automator != "" {
@@ -611,7 +611,7 @@ func triggerOf(t Trigger) (contrib.Trigger, error) {
 	return contrib.Trigger{}, fmt.Errorf("a rule subscribes to exactly one kind (hook, domain, every, wake, automator), got %d", len(out))
 }
 
-// whenOf 解析规则 when 条件 (仅 hook 订阅可用, 仅支持 {"role": "<角色>"}).
+// whenOf 解析规则 when 条件（仅 hook 订阅可用，仅支持 {"role": "<角色>"}）。
 func whenOf(rule Rule) (func(contrib.AutomatorEvent) bool, error) {
 	if !present(rule.When) {
 		return nil, nil
@@ -676,7 +676,7 @@ func (p *Sidecar) rpcCall(ctx context.Context, r *Registrar, method, name string
 	return result
 }
 
-// envInfo 组装工具调用的会话, 工作空间与归属团队上下文.
+// envInfo 组装工具调用的会话，工作空间与归属团队上下文。
 func envInfo(ctx context.Context, r *Registrar, env contrib.ToolEnv) (map[string]any, *contrib.Owner, error) {
 	if env == nil {
 		return map[string]any{}, nil, nil
@@ -698,7 +698,7 @@ func envInfo(ctx context.Context, r *Registrar, env contrib.ToolEnv) (map[string
 	return out, owner, nil
 }
 
-// automatorCall 调插件 automator.invoke, 在取槽后再拍 Scope 快照以反映前序写调用状态.
+// automatorCall 调插件 automator.invoke，在取槽后再拍 Scope 快照以反映前序写调用状态。
 func (p *Sidecar) automatorCall(ctx context.Context, r *Registrar, automatorID, rule string, s *contrib.AutomatorScope, ev contrib.AutomatorEvent) ([]contrib.Action, error) {
 	if !p.enabled.Load() {
 		// 返回 ErrUnloaded 使引擎重试时按当前配置取新进程规则
@@ -738,7 +738,7 @@ func (p *Sidecar) automatorCall(ctx context.Context, r *Registrar, automatorID, 
 	return out.Actions, nil
 }
 
-// hookCall 转发 hook.invoke, 能力作用域绑定会话所属团队的工作空间.
+// hookCall 转发 hook.invoke，能力作用域绑定会话所属团队的工作空间。
 func (p *Sidecar) hookCall(ctx context.Context, r *Registrar, automatorID, name string, in contrib.HookInput) (contrib.HookOutput, error) {
 	if !p.enabled.Load() {
 		return contrib.HookOutput{}, nil
@@ -756,7 +756,7 @@ func (p *Sidecar) hookCall(ctx context.Context, r *Registrar, automatorID, name 
 	return out, err
 }
 
-// httpCall 转发 HTTP 请求至插件 http.handle (请求体上限 32 MB).
+// httpCall 转发 HTTP 请求至插件 http.handle（请求体上限 32 MB）。
 func (p *Sidecar) httpCall(w http.ResponseWriter, req *http.Request, r *Registrar, name string, names []string) {
 	if !p.enabled.Load() {
 		httpx.Fail(w, http.StatusNotFound, "plugin.gone", "the plugin was uninstalled", nil)
@@ -791,7 +791,7 @@ func (p *Sidecar) httpCall(w http.ResponseWriter, req *http.Request, r *Registra
 	if l := contrib.RequestLocale(req); l != "" {
 		params["locale"] = l
 	}
-	// 工作空间作用域严格由 workspaces/{id} 路径参数派生, 不存在时返回 404
+	// 工作空间作用域严格由 workspaces/{id} 路径参数派生，不存在时返回 404
 	var workspaceID int64
 	if v := req.PathValue("id"); v != "" {
 		workspaceID, _ = strconv.ParseInt(v, 10, 64)
@@ -852,21 +852,21 @@ func pathValues(req *http.Request, names []string) map[string]string {
 
 var ErrUnloaded = errors.New("the plugin was unloaded")
 
-// Drain 等待在途调用完成 (至多 drainWait) 并阻塞后续调用, 供重载切换前收口.
+// Drain 等待在途调用完成（至多 drainWait）并阻塞后续调用，供重载切换前收口。
 func (p *Sidecar) Drain() { p.proc.drain(drainWait) }
 
-// Undrain 撤销收口 (重装配失败时恢复旧进程服务).
+// Undrain 撤销收口（重装配失败时恢复旧进程服务）。
 func (p *Sidecar) Undrain() { p.proc.undrain() }
 
 func (p *Sidecar) State() (state string, err error, since time.Time) { return p.proc.state() }
 
-// Close 收口并退出边车进程, 后续规则调用返回 ErrUnloaded.
+// Close 收口并退出边车进程，后续规则调用返回 ErrUnloaded。
 func (p *Sidecar) Close() {
 	p.proc.close()
 	p.enabled.Store(false)
 }
 
-// discard 关闭未能接管的新实例, 并把 Skill 暂存换回上一份 (仍在运行的旧实例读取同一路径).
+// discard 关闭未能接管的新实例，并把 Skill 暂存换回上一份（仍在运行的旧实例读取同一路径）。
 func (p *Sidecar) discard() {
 	p.Close()
 	if p.restore != nil {
@@ -874,7 +874,7 @@ func (p *Sidecar) discard() {
 	}
 }
 
-// contractsOf 校验并合成 Role 的工具说明重写 (仅限本插件且在 Role 工具集内的工具).
+// contractsOf 校验并合成 Role 的工具说明重写（仅限本插件且在 Role 工具集内的工具）。
 func contractsOf(id string, tools []Tool, role Role) ([]contrib.ToolContract, error) {
 	if len(role.ToolContracts) == 0 {
 		return nil, nil
@@ -903,7 +903,7 @@ func contractsOf(id string, tools []Tool, role Role) ([]contrib.ToolContract, er
 	return out, nil
 }
 
-// withParamDescriptions 按 . 分隔路径 (遇 array 进 items) 重写 schema 参数说明, 路径缺失时报错.
+// withParamDescriptions 按 . 分隔路径（遇 array 进 items）重写 schema 参数说明，路径缺失时报错。
 func withParamDescriptions(raw json.RawMessage, params map[string]string) (json.RawMessage, error) {
 	var schema map[string]any
 	if present(raw) {

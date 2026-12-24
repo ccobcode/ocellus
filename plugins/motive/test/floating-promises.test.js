@@ -1,7 +1,7 @@
-// 异步调用不漏 await: src/ 里对异步函数与异步方法的调用, 要么 await, 要么 return, void 或作箭头函数的返回值交出去.
-// 异步的集合按运行时取, 不靠猜: Store (连同混入的 store-*.js 方法), 各模块导出的类与方法表里的 async 方法, 各模块导出的 async 函数.
-// 方法调用只看 Store 一类的接收者 (this, scope, *store, *stores), 免得同名的同步方法 (如 Hash.update) 误报.
-// biome 的 noFloatingPromises 看不到 Object.assign 混入 Store 的方法, 所以在这里查.
+// 异步调用不漏 await: src/ 里对异步函数与异步方法的调用，要么 await，要么 return、void 或作箭头函数的返回值交出去。
+// 异步的集合按运行时取，不靠猜：Store（连同混入的 store-*.js 方法），各模块导出的类与方法表里的 async 方法，各模块导出的 async 函数。
+// 方法调用只看 Store 一类的接收者（this、scope、*store、*stores），免得同名的同步方法（如 Hash.update）误报。
+// biome 的 noFloatingPromises 看不到 Object.assign 混入 Store 的方法，所以在这里查。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
-/** 入口 (index.js) 一导入就起边车, 不在导入之列; 它的调用照样查. */
+/** 入口（index.js）一导入就起边车，不在导入之列；它的调用照样查。 */
 const ENTRY = "index.js";
 const HANDLED = /(?:^|[^\w$])(?:await|return|void|yield)$|=>$/;
 const STORE_RECEIVER = /^(?:this|scope|\w*[sS]tores?)$/;
@@ -29,7 +29,7 @@ const sources = () => {
 
 const isAsync = (value) => typeof value === "function" && value.constructor.name === "AsyncFunction";
 
-/** 异步方法名与异步函数名. */
+/** 异步方法名与异步函数名。 */
 async function asyncNames(files) {
     const methods = new Set();
     const functions = new Set();
@@ -55,7 +55,7 @@ async function asyncNames(files) {
     return { methods, functions };
 }
 
-/** 源码去掉注释与字符串的内容 (换成空格, 行号不变); 模板字符串里的 ${...} 表达式保留. */
+/** 源码去掉注释与字符串的内容（换成空格，行号不变）；模板字符串里的 ${...} 表达式保留。 */
 export function code(source) {
     let out = "";
     const blank = (text) => text.replace(/[^\n]/g, " ");
@@ -123,7 +123,7 @@ export function code(source) {
     return out;
 }
 
-/** 方法调用 .name( 的接收者从哪开始 (往回跨过标识符, 点, ?. 与成对的括号). */
+/** 方法调用 .name( 的接收者从哪开始（往回跨过标识符，点，?。与成对的括号）。 */
 function receiverStart(text, i) {
     for (;;) {
         while (i >= 0 && /[\w$?.]/.test(text[i])) i--;
@@ -145,7 +145,7 @@ const before = (text, i) => {
     return text.slice(Math.max(0, i - 8), i + 1);
 };
 
-/** 一份源码里没交出去的异步调用: [{line, call}]. */
+/** 一份源码里没交出去的异步调用：[{line, call}]。 */
 export function floatingCalls(source, { methods, functions }) {
     const text = code(source);
     const lineOf = (index) => text.slice(0, index).split("\n").length;
@@ -163,7 +163,7 @@ export function floatingCalls(source, { methods, functions }) {
     for (const match of text.matchAll(/(?<![\w$.])([\w$]+)\s*\(/g)) {
         if (!functions.has(match[1])) continue;
         const prev = before(text, match.index - 1);
-        if (/(?:^|[^\w$])(?:function\*?|async)$/.test(prev)) continue; // 定义, 不是调用
+        if (/(?:^|[^\w$])(?:function\*?|async)$/.test(prev)) continue; // 定义，不是调用
         if (!HANDLED.test(prev)) found.push({ line: lineOf(match.index), call: `${match[1]}()` });
     }
     return found;

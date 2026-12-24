@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
-// UpsertPath 按键幂等写入组织路径, 返回路径与是否新建. host 仅作文本记录, 跳过入组织闸门; 空的 description 与 remark 保持原值, 字段无变化时跳过落库与流水.
+// UpsertPath 按键幂等写入组织路径，返回路径与是否新建。host 仅作文本记录，跳过入组织闸门；空的 description 与 remark 保持原值，字段无变化时跳过落库与流水。
 func (s *Service) UpsertPath(ctx context.Context, by journal.Actor, in PathInput) (Path, bool, error) {
 	if in.OrganizationID == nil || *in.OrganizationID <= 0 {
 		return Path{}, false, InvalidError{Msg: "a path belongs to an organization: organization_id is required", Key: "path.organizationRequired"}
@@ -91,7 +91,7 @@ func (s *Service) SearchPaths(ctx context.Context, f PathFilter) (httpx.Page[Pat
 	return s.store.ListPaths(ctx, f)
 }
 
-// GetPath 读取单条路径; orgID > 0 时限制路径属于该组织, 否则返回 NotFoundError.
+// GetPath 读取单条路径；orgID > 0 时限制路径属于该组织，否则返回 NotFoundError。
 func (s *Service) GetPath(ctx context.Context, id, orgID int64) (Path, error) {
 	p, err := s.store.GetPath(ctx, id)
 	if err != nil {

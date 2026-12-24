@@ -1,15 +1,15 @@
 /**
- * 被截断的文字 (单行省略号或行数截断) 悬停时补上全文的原生提示, 截断处各自不必再写 title.
- * 作者写的提示保留: 已含全文的不动, 不含的把全文放在前面; 自己补的提示在不再截断时撤掉.
+ * 被截断的文字（单行省略号或行数截断）悬停时补上全文的原生提示，截断处各自不必再写 title。
+ * 作者写的提示保留：已含全文的不动，不含的把全文放在前面；自己补的提示在不再截断时撤掉。
  */
 
-/** 要显示的提示; null 表示不必改. existing 为元素自身或最近祖先上作者写的提示. */
+/** 要显示的提示；null 表示不必改。existing 为元素自身或最近祖先上作者写的提示。 */
 export function fullTextTitle(text: string, existing: string | null): string | null {
     if (!text || existing?.includes(text)) return null;
     return existing ? `${text}\n${existing}` : text;
 }
 
-/** 从悬停处向上找省略号或行数截断的元素, 至多看这么多层. */
+/** 从悬停处向上找省略号或行数截断的元素，至多看这么多层。 */
 const MAX_DEPTH = 4;
 
 function clipped(el: HTMLElement): "truncated" | "fits" | null {
@@ -20,7 +20,7 @@ function clipped(el: HTMLElement): "truncated" | "fits" | null {
     return null;
 }
 
-/** 在文档上监听悬停; 返回撤销函数. */
+/** 在文档上监听悬停；返回撤销函数。 */
 export function watchTruncatedTitles(doc: Document): () => void {
     const ours = new WeakMap<Element, { title: string; base: string | null }>();
 

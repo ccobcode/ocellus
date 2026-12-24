@@ -18,7 +18,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/workspace"
 )
 
-// 目录保留测试没有启动容器: 用隔离接口表达容器不存在, 不依赖或删除开发机的同名容器.
+// 目录保留测试没有启动容器：用隔离接口表达容器不存在，不依赖或删除开发机的同名容器。
 func absentContainers(t *testing.T, db *sql.DB) {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "ocellus-docker-")
@@ -48,7 +48,7 @@ func absentContainers(t *testing.T, db *sql.DB) {
 	}
 }
 
-// userDir 在临时目录里造一个用户自己的目录 (里面有文件), 当作新建工作空间时选的目录; 不碰用户真实的目录.
+// userDir 在临时目录里造一个用户自己的目录（里面有文件），当作新建工作空间时选的目录；不碰用户真实的目录。
 func userDir(t *testing.T, name string) string {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), name)
@@ -61,7 +61,7 @@ func userDir(t *testing.T, name string) string {
 	return dir
 }
 
-// canonical 是路径解开符号链接之后的样子 (macOS 上临时目录在 /private 下).
+// canonical 是路径解开符号链接之后的样子（macOS 上临时目录在 /private 下）。
 func canonical(path string) string {
 	if p, err := filepath.EvalSymlinks(path); err == nil {
 		return filepath.Clean(p)
@@ -69,14 +69,14 @@ func canonical(path string) string {
 	return filepath.Clean(path)
 }
 
-// intact 报告用户目录与里面的文件都原样在.
+// intact 报告用户目录与里面的文件都原样在。
 func intact(dir string) bool {
 	b, err := os.ReadFile(filepath.Join(dir, "keep.txt"))
 	return err == nil && string(b) == "mine"
 }
 
-// 选作工作目录的路径: 校验只认系统能定的 (存在, 是目录, 进程能读写进入) 与不和运行时目录重叠 (它本身, 它里面的, 包着它的),
-// 拒绝的原因写进错误, 合规的返回解开符号链接之后的路径; 别的目录 (根, 整个主目录), 与别的工作空间的目录是否相同或相套, 都不另设限制.
+// 选作工作目录的路径：校验只认系统能定的（存在，是目录，进程能读写进入）与不和运行时目录重叠（它本身、它里面的、包着它的），
+// 拒绝的原因写进错误，合规的返回解开符号链接之后的路径；别的目录（根、整个主目录），与别的工作空间的目录是否相同或相套，都不另设限制。
 func TestWorkspaceDirectoriesAreOnlyHeldToWhatTheSystemDecides(t *testing.T) {
 	tmp := t.TempDir()
 	home := filepath.Join(tmp, "ocellus-home")
@@ -123,7 +123,7 @@ func TestWorkspaceDirectoriesAreOnlyHeldToWhatTheSystemDecides(t *testing.T) {
 			t.Errorf("没有写权限的目录要拒绝: %v", err)
 		}
 	}
-	// 不设限制的: 整个主目录 (不包着运行时目录时), 别的工作空间选过的目录 (相同, 链接过去的, 里面的)
+	// 不设限制的：整个主目录（不包着运行时目录时），别的工作空间选过的目录（相同，链接过去的，里面的）
 	for _, free := range []string{
 		fakeHome, filepath.Join(tmp, "taken"), filepath.Join(tmp, "taken-link"), filepath.Join(tmp, "taken", "inner"),
 	} {
@@ -150,8 +150,8 @@ func TestWorkspaceDirectoriesAreOnlyHeldToWhatTheSystemDecides(t *testing.T) {
 	}
 }
 
-// 工作空间的目录新建时选, 之后也能加目录, 换顺序 (第一个是默认的); 运行时目录下的那个也能列进去; 系统工作空间不能改;
-// 选的目录随库重启后还在.
+// 工作空间的目录新建时选，之后也能加目录，换顺序（第一个是默认的）；运行时目录下的那个也能列进去；系统工作空间不能改；
+// 选的目录随库重启后还在。
 func TestWorkspaceDirectoriesCanBeAddedAndReordered(t *testing.T) {
 	db := openTestDB(t)
 	home := t.TempDir()
@@ -192,7 +192,7 @@ func TestWorkspaceDirectoriesCanBeAddedAndReordered(t *testing.T) {
 	}
 }
 
-// 选的目录被用户挪走或删掉时, 读到的目录 exists 为 false (控制台据此提示), 关联照旧记着; 挪回来又是 true.
+// 选的目录被用户挪走或删掉时，读到的目录 exists 为 false（控制台据此提示），关联照旧记着；挪回来又是 true。
 func TestAMovedChosenDirectoryReadsAsMissing(t *testing.T) {
 	db := openTestDB(t)
 	m := newModule(t, db, t.TempDir(), nil)
@@ -220,7 +220,7 @@ func TestAMovedChosenDirectoryReadsAsMissing(t *testing.T) {
 	}
 }
 
-// 删除工作空间: 会话照常清掉, 选的目录与里面的文件原样留着, 不进回收站; 只删记着它的那一行.
+// 删除工作空间：会话照常清掉，选的目录与里面的文件原样留着，不进回收站；只删记着它的那一行。
 func TestDeletingAWorkspaceKeepsItsChosenDirectory(t *testing.T) {
 	db := openTestDB(t)
 	absentContainers(t, db)
@@ -232,7 +232,7 @@ func TestDeletingAWorkspaceKeepsItsChosenDirectory(t *testing.T) {
 	if _, err := m.Editor.SetDirs(ctx, 7, []string{dir}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Workspaces.Files(ctx, 7, true); err != nil { // 用过: 建出工作空间目录
+	if _, err := m.Workspaces.Files(ctx, 7, true); err != nil { // 用过：建出工作空间目录
 		t.Fatal(err)
 	}
 	addSession(t, m, 7)
@@ -253,7 +253,7 @@ func TestDeletingAWorkspaceKeepsItsChosenDirectory(t *testing.T) {
 	}
 }
 
-// 启动矫正: 库里已经没有这个工作空间, 选的目录照样只解除关联, 不挪; 换了库 (库里没有关联) 时只认运行时目录下的, 选的目录同样不碰.
+// 启动矫正：库里已经没有这个工作空间，选的目录照样只解除关联，不挪；换了库（库里没有关联）时只认运行时目录下的，选的目录同样不碰。
 func TestStartupNeverMovesAChosenDirectory(t *testing.T) {
 	db := openTestDB(t)
 	absentContainers(t, db)
@@ -264,7 +264,7 @@ func TestStartupNeverMovesAChosenDirectory(t *testing.T) {
 	if _, err := m1.Editor.SetDirs(ctx, 8, []string{gone8}); err != nil { // 工作空间 8 已删
 		t.Fatal(err)
 	}
-	if _, err := m1.Editor.SetDirs(ctx, 9, []string{other}); err != nil { // 9 还在, 但换了库之后库里没有它的关联
+	if _, err := m1.Editor.SetDirs(ctx, 9, []string{other}); err != nil { // 9 还在，但换了库之后库里没有它的关联
 		t.Fatal(err)
 	}
 	addSession(t, m1, 7)
@@ -286,7 +286,7 @@ func TestStartupNeverMovesAChosenDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := db.Exec(`DELETE FROM agent_workspaces`); err != nil { // 换了库: 库里没有任何关联
+	if _, err := db.Exec(`DELETE FROM agent_workspaces`); err != nil { // 换了库：库里没有任何关联
 		t.Fatal(err)
 	}
 	m3 := newModule(t, db, home, func(_ context.Context, id int64) (bool, error) { return id == 7, nil })
@@ -297,7 +297,7 @@ func TestStartupNeverMovesAChosenDirectory(t *testing.T) {
 	}
 }
 
-// 删除工作空间时先拆沙箱, 拆不干净 (运行时目录下的目录处置不了) 就留着这个工作空间的配置那一行, 下次清理再来; 拆干净了才删.
+// 删除工作空间时先拆沙箱，拆不干净（运行时目录下的目录处置不了）就留着这个工作空间的配置那一行，下次清理再来；拆干净了才删。
 func TestForgetKeepsTheConfigWhenTheSandboxIsNotRemoved(t *testing.T) {
 	db := openTestDB(t)
 	absentContainers(t, db)
@@ -308,7 +308,7 @@ func TestForgetKeepsTheConfigWhenTheSandboxIsNotRemoved(t *testing.T) {
 	if err := m.Editor.SaveEnv(ctx, 7, &env); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Workspaces.Files(ctx, 7, true); err != nil { // 用过: 建出运行时目录下的目录
+	if _, err := m.Workspaces.Files(ctx, 7, true); err != nil { // 用过：建出运行时目录下的目录
 		t.Fatal(err)
 	}
 	if err := m.Editor.Forget(ctx, 7, func(string) error { return errors.New("busy") }); err == nil {

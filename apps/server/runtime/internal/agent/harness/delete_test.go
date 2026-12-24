@@ -11,7 +11,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 彻底删除: 装配方的 OnDelete 在删除的同一个事务里拿到整棵树 (顶层会话在前) 与工作空间, 它出错则删除回滚, 之后再删一次照常删掉.
+// 彻底删除：装配方的 OnDelete 在删除的同一个事务里拿到整棵树（顶层会话在前）与工作空间，它出错则删除回滚，之后再删一次照常删掉。
 func TestDeleteRunsTheAssemblersWorkInTheSameTransaction(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("worker"))
@@ -44,7 +44,7 @@ func TestDeleteRunsTheAssemblersWorkInTheSameTransaction(t *testing.T) {
 		mu.Unlock()
 		return nil
 	}
-	// 失败的尝试由 once 退避重试, 调用方不等它: 只看失败过一次之后库里还在
+	// 失败的尝试由 once 退避重试，调用方不等它：只看失败过一次之后库里还在
 	deleteCtx, cancel := context.WithCancel(ctx)
 	go func() { _ = e.h.Delete(deleteCtx, root.ID) }()
 	waitFor(t, "OnDelete failed once", func() bool { return tried.Load() > 0 })

@@ -10,15 +10,15 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 规则返回的动作由引擎按顺序执行: start_session 同一开关同一标签只建一次, send 带 key 时只执行一次, stop_session 幂等;
-// 永久错误跳过那一个动作, 接着执行后面的; 瞬时错误重新调用规则 (按当时的事实重新判定).
+// 规则返回的动作由引擎按顺序执行：start_session 同一开关同一标签只建一次，send 带 key 时只执行一次，stop_session 幂等；
+// 永久错误跳过那一个动作，接着执行后面的；瞬时错误重新调用规则（按当时的事实重新判定）。
 
 func inputs(t *testing.T, sessionID int64, text string) int {
 	t.Helper()
 	return countRows(t, rawDB(t), `SELECT count(*) FROM agent_inputs WHERE session_id=$1 AND kind='external' AND text=$2`, sessionID, text)
 }
 
-// 同一开关同一标签只建一次 (同一次的两个动作, 两条事件都一样); 建会话的 source 是 automator:<id>#<switch id>:<label>; 别的工作空间是另一个开关.
+// 同一开关同一标签只建一次（同一次的两个动作，两条事件都一样）；建会话的 source 是 automator:<id>#<switch id>:<label>；别的工作空间是另一个开关。
 func TestStartSessionCreatesOneSessionPerLabelOfASwitch(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var calls atomic.Int32
@@ -58,8 +58,8 @@ func TestStartSessionCreatesOneSessionPerLabelOfASwitch(t *testing.T) {
 	}
 }
 
-// 永久错误只跳过那一个动作: Role 不是本插件的, 标签对应的会话已被删除 (不为它再建一个), 标签不存在, 未知的动作 ——
-// 后面的动作照常执行, 规则不重试.
+// 永久错误只跳过那一个动作：Role 不是本插件的，标签对应的会话已被删除（不为它再建一个），标签不存在，未知的动作 ——
+// 后面的动作照常执行，规则不重试。
 func TestAPermanentActionErrorSkipsOnlyThatAction(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var calls atomic.Int32
@@ -99,8 +99,8 @@ func TestAPermanentActionErrorSkipsOnlyThatAction(t *testing.T) {
 	}
 }
 
-// send: 发给开关名下标签对应的会话, 输入种类记为 automator; 带 key 时同一开关同一 key 只执行一次 (两条事件, 同一次的两个动作都一样),
-// 不带 key 时每次都发.
+// send：发给开关名下标签对应的会话，输入种类记为 automator；带 key 时同一开关同一 key 只执行一次（两条事件，同一次的两个动作都一样），
+// 不带 key 时每次都发。
 func TestSendWithAKeyIsDeliveredOnce(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var calls atomic.Int32
@@ -141,7 +141,7 @@ func TestSendWithAKeyIsDeliveredOnce(t *testing.T) {
 	}
 }
 
-// 瞬时错误 (写输入时数据库短暂不可用): 整条重做, 规则重新判定; 带 key 的发送记录与输入同一个事务, 不会记了没发.
+// 瞬时错误（写输入时数据库短暂不可用）：整条重做，规则重新判定；带 key 的发送记录与输入同一个事务，不会记了没发。
 func TestATransientActionErrorReinvokesTheRule(t *testing.T) {
 	defer automator.SetRetry(3, 5*time.Millisecond)()
 	st, db, faults := openFaultStore(t)
@@ -174,7 +174,7 @@ func TestATransientActionErrorReinvokesTheRule(t *testing.T) {
 	}
 }
 
-// stop_session 停止标签对应的会话 (连同子树), 幂等: 已经停了的再停, 会话已被删除, 都算做成了.
+// stop_session 停止标签对应的会话（连同子树），幂等：已经停了的再停，会话已被删除，都算做成了。
 func TestStopSessionIsIdempotent(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var calls atomic.Int32

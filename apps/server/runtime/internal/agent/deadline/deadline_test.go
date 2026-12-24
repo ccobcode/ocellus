@@ -16,7 +16,7 @@ func TestRunReturnsWhatFnReturnsInTime(t *testing.T) {
 	}
 }
 
-// 晚到的返回交给 late; Run 在 wait 结束时就返回 ErrExpired, 并带着 wait 的结束原因.
+// 晚到的返回交给 late；Run 在 wait 结束时就返回 ErrExpired，并带着 wait 的结束原因。
 func TestALateReturnGoesToLate(t *testing.T) {
 	wait, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
@@ -47,7 +47,7 @@ func TestAPanicBecomesAnError(t *testing.T) {
 	}
 }
 
-// 返回与截止同时就绪: 取返回值. readyCtx 的 Done 等 fn 返回之后才交出已关闭的通道, 两边都就绪时 Run 才开始挑.
+// 返回与截止同时就绪：取返回值。readyCtx 的 Done 等 fn 返回之后才交出已关闭的通道，两边都就绪时 Run 才开始挑。
 func TestAReturnReadyWithTheDeadlineWins(t *testing.T) {
 	for range 100 {
 		returned := make(chan struct{})

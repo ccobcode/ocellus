@@ -18,7 +18,7 @@ func (h *Handler) decider(ctx context.Context) string {
 	return "user"
 }
 
-// answerUserQuestion 提交会话提问答复; 缺项返回 400, 会话未等待该提问返回 409.
+// answerUserQuestion 提交会话提问答复；缺项返回 400，会话未等待该提问返回 409。
 func (h *Handler) answerUserQuestion(w http.ResponseWriter, r *http.Request) {
 	id, good := httpx.PathID(w, r, "questionID")
 	if !good {

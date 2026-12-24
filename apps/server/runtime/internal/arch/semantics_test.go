@@ -10,26 +10,26 @@ import (
 	"unicode"
 )
 
-// Harness 一层 (harness, loop, session, tool, hook) 不认识编排它的领域: 标识符与 SQL 里不出现 automator, goal, task (import 由
-// TestAgentLayering 守着, 这里查语义). 编排方投来的输入是 external, 退役是 retired, 订阅是生命周期事件的种类.
+// Harness 一层（harness、loop、session、tool、hook）不认识编排它的领域：标识符与 SQL 里不出现 automator，goal、task（import 由
+// TestAgentLayering 守着，这里查语义）。编排方投来的输入是 external，退役是 retired，订阅是生命周期事件的种类。
 //
-// claudeCodeTask 是例外: Claude Code 的后台任务契约 (<task-notification>, <task-id>, <task-type>, TaskStop, task id) 用 task 这个词,
-// 指子会话与后台 shell, 不是目标领域的任务.
+// claudeCodeTask 是例外：Claude Code 的后台任务契约（<task-notification>、<task-id>、<task-type>、TaskStop、task id）用 task 这个词，
+// 指子会话与后台 shell，不是目标领域的任务。
 var claudeCodeTask = map[string]bool{
 	"taskNotification": true, "TaskID": true, "TaskType": true, "taskState": true, "ocellusScheduledTask": true,
 	"taskRef": true, "parseTaskRef": true, "childTask": true, "shellTask": true, "taskStopDef": true, "stopShellTask": true, "stopChildTask": true,
 	"BackgroundTask": true, "BackgroundTasks": true, "backgroundTasks": true, "taskList": true,
 }
 
-// orchestrationWords 是 Harness 一层不说的词 (标识符按驼峰拆开后的一个词, 不分大小写, 含复数).
+// orchestrationWords 是 Harness 一层不说的词（标识符按驼峰拆开后的一个词，不分大小写，含复数）。
 var orchestrationWords = map[string]bool{
 	"automator": true, "automators": true, "goal": true, "goals": true, "task": true, "tasks": true, "team": true, "teams": true,
 }
 
-// sqlLiteral 认出写着 SQL 的字符串字面量.
+// sqlLiteral 认出写着 SQL 的字符串字面量。
 var sqlLiteral = regexp.MustCompile(`(?is)\b(select|insert\s+into|update|delete\s+from)\b.*\b(from|values|set|where)\b`)
 
-// identWords 把驼峰 (与下划线) 写的标识符拆成小写的词.
+// identWords 把驼峰（与下划线）写的标识符拆成小写的词。
 func identWords(name string) []string {
 	var out []string
 	var cur []rune
@@ -54,7 +54,7 @@ func identWords(name string) []string {
 	return out
 }
 
-// orchestrationIn 返回标识符里 Harness 一层不说的词 (没有时为空).
+// orchestrationIn 返回标识符里 Harness 一层不说的词（没有时为空）。
 func orchestrationIn(name string) string {
 	if claudeCodeTask[name] {
 		return ""
@@ -96,7 +96,7 @@ func TestHarnessLayersSpeakNoOrchestrationVocabulary(t *testing.T) {
 	}
 }
 
-// 守卫本身: 驼峰拆词认得出带这些词的标识符, 只按整词认 (goalkeeper 不算), 放过 Claude Code 的后台任务契约; SQL 字面量认得出, 英文说明不算.
+// 守卫本身：驼峰拆词认得出带这些词的标识符，只按整词认（goalkeeper 不算），放过 Claude Code 的后台任务契约；SQL 字面量认得出，英文说明不算。
 func TestOrchestrationVocabularyDetection(t *testing.T) {
 	for name, want := range map[string]string{
 		"InputAutomator": "automator", "EndAutomatorGone": "automator", "UsageGoalDraft": "goal", "GoalID": "goal", "taskID": "task",

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { emitter } from "@/lib/emitter";
 import { recall, remember } from "./local-memory";
 
-/** 界面与代码字体设置 (经 local-memory 持久化; 键名需与 themeInitScript 保持同步). */
+/** 界面与代码字体设置（经 local-memory 持久化；键名需与 themeInitScript 保持同步）。 */
 export interface Typography {
     uiFont: "system" | "inter";
     uiSize: 12 | 13 | 14;

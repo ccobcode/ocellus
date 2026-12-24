@@ -18,8 +18,8 @@ import (
 	"github.com/ccobcode/ocellus/internal/docker"
 )
 
-// fakeEngine 是假的 Docker: 每个容器背后是一个假的浏览器服务, dial 连到它. shared 不为空时所有容器都连这一个 (单组织的测试用,
-// 它认最近一个容器的令牌).
+// fakeEngine 是假的 Docker：每个容器背后是一个假的浏览器服务，dial 连到它。shared 不为空时所有容器都连这一个（单组织的测试用，
+// 它认最近一个容器的令牌）。
 type fakeEngine struct {
 	mu       sync.Mutex
 	imageErr error
@@ -31,7 +31,7 @@ type fakeEngine struct {
 	runs     []docker.ServiceSpec
 	blocks   []fakeBlock
 	removed  []string
-	// runGate 不为空时, RunService 先等它关闭 (模拟启动中).
+	// runGate 不为空时，RunService 先等它关闭（模拟启动中）。
 	runGate chan struct{}
 }
 
@@ -155,7 +155,7 @@ func (e *fakeEngine) removeLocked(id string) {
 	}
 }
 
-// container 是组织 orgID 在假 Docker 里的容器 (没有时为 nil).
+// container 是组织 orgID 在假 Docker 里的容器（没有时为 nil）。
 func (e *fakeEngine) container(orgID int64) *fakeCtr {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -167,7 +167,7 @@ func (e *fakeEngine) container(orgID int64) *fakeCtr {
 	return nil
 }
 
-// kill 模拟组织 orgID 的容器崩溃: 它停了, 连进去的执行连接断了, 里面的热态没了.
+// kill 模拟组织 orgID 的容器崩溃：它停了，连进去的执行连接断了，里面的热态没了。
 func (e *fakeEngine) kill(orgID int64) {
 	c := e.container(orgID)
 	e.mu.Lock()
@@ -179,7 +179,7 @@ func (e *fakeEngine) kill(orgID int64) {
 	c.server.mu.Unlock()
 }
 
-// die 模拟组织 orgID 的容器崩溃而宿主连进去的连接还开着: 新连接拨不进去, 留着的连接上的请求被直接断开.
+// die 模拟组织 orgID 的容器崩溃而宿主连进去的连接还开着：新连接拨不进去，留着的连接上的请求被直接断开。
 func (e *fakeEngine) die(orgID int64) {
 	c := e.container(orgID)
 	e.mu.Lock()
@@ -214,7 +214,7 @@ func envValue(env []string, key string) string {
 	return ""
 }
 
-// testConfig 是测试用的容器配置: 浏览器服务代码在一个临时目录里.
+// testConfig 是测试用的容器配置：浏览器服务代码在一个临时目录里。
 func testConfig(t *testing.T) Config {
 	t.Helper()
 	dir := t.TempDir()
@@ -251,8 +251,8 @@ func mustAcquire(t *testing.T, p *pool, orgID int64) *orgContainer {
 	return c
 }
 
-// 第一次需要时拉起组织容器 (镜像, 标签, 配额, 只读代码挂载, 隔离网络, 不发布端口, 随机令牌, 启动后以特权执行断开宿主机),
-// 之后复用它; 只查看的调用不拉起容器; 同一组织并发拉起只起一个.
+// 第一次需要时拉起组织容器（镜像，标签，配额，只读代码挂载，隔离网络，不发布端口，随机令牌，启动后以特权执行断开宿主机），
+// 之后复用它；只查看的调用不拉起容器；同一组织并发拉起只起一个。
 func TestPoolStartsOnDemandAndReuses(t *testing.T) {
 	p, eng := newTestPool(t)
 	ctx := context.Background()
@@ -307,7 +307,7 @@ func TestPoolStartsOnDemandAndReuses(t *testing.T) {
 	}
 }
 
-// 运行中的容器数到了上限时拉起新组织的容器返回 ErrBusy, 已有的组织照常; 删掉一个 (组织删除) 之后就能拉起.
+// 运行中的容器数到了上限时拉起新组织的容器返回 ErrBusy，已有的组织照常；删掉一个（组织删除）之后就能拉起。
 func TestPoolCapsContainers(t *testing.T) {
 	p, eng := newTestPool(t)
 	mustAcquire(t, p, 1)
@@ -326,7 +326,7 @@ func TestPoolCapsContainers(t *testing.T) {
 	}
 }
 
-// 没有热态会话, 没人在用的容器持续 IdleStop 后删掉; 有热态会话或正在用的不删.
+// 没有热态会话，没人在用的容器持续 IdleStop 后删掉；有热态会话或正在用的不删。
 func TestPoolStopsIdleContainers(t *testing.T) {
 	p, eng := newTestPool(t)
 	p.cfg.IdleStop = 20 * time.Millisecond
@@ -364,7 +364,7 @@ func TestPoolStopsIdleContainers(t *testing.T) {
 	}
 }
 
-// 启动对账: 运行中的, 同一份代码建的容器 (读回的令牌认得) 接手; 代码换过的, 停了的删掉; 别的实例的不动.
+// 启动对账：运行中的，同一份代码建的容器（读回的令牌认得）接手；代码换过的，停了的删掉；别的实例的不动。
 func TestPoolReconcileAdoptsOrRemovesStrays(t *testing.T) {
 	cfg := testConfig(t)
 	eng := newFakeEngine()
@@ -376,7 +376,7 @@ func TestPoolReconcileAdoptsOrRemovesStrays(t *testing.T) {
 	other := newPool(eng, Config{Home: t.TempDir(), ServiceDir: cfg.ServiceDir, MaxContainers: 1, Helper: cfg.Helper})
 	mustAcquire(t, other, 5)
 
-	// 进程重启: 新的 pool 不认识这些容器.
+	// 进程重启：新的 pool 不认识这些容器。
 	after := newPool(eng, cfg)
 	after.sweep(context.Background())
 	if !after.hasContainer(1) || eng.container(1) == nil || eng.runCount() != 3 {
@@ -399,7 +399,7 @@ func TestPoolReconcileAdoptsOrRemovesStrays(t *testing.T) {
 	}
 }
 
-// 组织网桥策略在进程停机期间改成 strict: 重启对账不接管按旧策略 (有网络) 建的容器, 删掉它.
+// 组织网桥策略在进程停机期间改成 strict：重启对账不接管按旧策略（有网络）建的容器，删掉它。
 func TestPoolReconcileSkipsContainersOfAnotherBridgePolicy(t *testing.T) {
 	cfg := testConfig(t)
 	eng := newFakeEngine()
@@ -418,7 +418,7 @@ func TestPoolReconcileSkipsContainersOfAnotherBridgePolicy(t *testing.T) {
 	}
 }
 
-// 删除时组织容器还在启动: 等它启动完再删, 它不留在池里.
+// 删除时组织容器还在启动：等它启动完再删，它不留在池里。
 func TestPoolRemoveWaitsForAStartingContainer(t *testing.T) {
 	p, eng := newTestPool(t)
 	gate := make(chan struct{})
@@ -462,7 +462,7 @@ func TestPoolRemoveWaitsForAStartingContainer(t *testing.T) {
 	}
 }
 
-// 容器崩溃: 宿主连不进去时记下它没了, 不拉起的调用得到 errNoContainer, 拉起的调用换一个新容器.
+// 容器崩溃：宿主连不进去时记下它没了，不拉起的调用得到 errNoContainer，拉起的调用换一个新容器。
 func TestPoolReplacesCrashedContainer(t *testing.T) {
 	p, eng := newTestPool(t)
 	first := mustAcquire(t, p, 1)
@@ -478,7 +478,7 @@ func TestPoolReplacesCrashedContainer(t *testing.T) {
 	}
 }
 
-// 拉不起容器 (镜像不在, 断开宿主机失败, 代码不在) 是 ErrUnavailable, 半路建出的容器随之删掉; 健康说明原因.
+// 拉不起容器（镜像不在，断开宿主机失败，代码不在）是 ErrUnavailable，半路建出的容器随之删掉；健康说明原因。
 func TestPoolStartFailures(t *testing.T) {
 	p, eng := newTestPool(t)
 	ctx := context.Background()

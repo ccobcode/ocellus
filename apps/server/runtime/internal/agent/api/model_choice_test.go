@@ -11,8 +11,8 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// choiceHarness 记下建会话的参数, 认得 known 里的模型, 改模型与推理时什么也不做. 会话 7 是顶层的 Agent 会话, 8 是它的子会话,
-// 9 是 Automator 拉起的插件 Role 的顶层会话.
+// choiceHarness 记下建会话的参数、认得 known 里的模型、改模型与推理时什么也不做。会话 7 是顶层的 Agent 会话，8 是它的子会话，
+// 9 是 Automator 拉起的插件 Role 的顶层会话。
 type choiceHarness struct {
 	harnessAPI
 	known   map[string]bool
@@ -43,8 +43,8 @@ func (c *choiceHarness) SetModel(context.Context, int64, string) error    { retu
 func (c *choiceHarness) SetThinking(context.Context, int64, string) error { return nil }
 func (c *choiceHarness) SetEffort(context.Context, int64, string) error   { return nil }
 
-// 新建会话的模型与推理一项一项定: 这次在新会话里选的 > 偏好里上次选的 > 跟随 Role. 这次选的 (含空串, 选了跟随 Role) 与改顶层 Agent 会话时选的
-// 都记进偏好; 记下的模型已不在时不用; 这次选的模型不在时 400, 不建会话.
+// 新建会话的模型与推理一项一项定：这次在新会话里选的 > 偏好里上次选的 > 跟随 Role。这次选的（含空串、选了跟随 Role）与改顶层 Agent 会话时选的
+// 都记进偏好；记下的模型已不在时不用；这次选的模型不在时 400，不建会话。
 func TestNewSessionsTakeTheModelTheUserLastChose(t *testing.T) {
 	hs := &choiceHarness{known: map[string]bool{"m2": true, "m3": true}}
 	prefs := &memConfig{}
@@ -97,7 +97,7 @@ func TestNewSessionsTakeTheModelTheUserLastChose(t *testing.T) {
 	}
 }
 
-// 偏好只记顶层的 Agent 会话: 改子会话或 Automator 拉起的插件 Role 会话的模型与推理照常生效, 不改偏好.
+// 偏好只记顶层的 Agent 会话：改子会话或 Automator 拉起的插件 Role 会话的模型与推理照常生效，不改偏好。
 func TestOnlyTopLevelAgentSessionsRecordTheChoice(t *testing.T) {
 	hs := &choiceHarness{known: map[string]bool{"m2": true}}
 	prefs := &memConfig{}

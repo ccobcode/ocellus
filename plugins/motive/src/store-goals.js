@@ -1,4 +1,4 @@
-// 目标与 Ocellus 投影 (Store 混入): 目标作为 Motive 原生节点存在 goals 表; Ocellus 主机/资产/资源/漏洞经 syncOcellus (ocellus-batch) 投影为 graph_nodes 桩节点; 整合, 审查与删节点也在这里.
+// 目标与 Ocellus 投影（Store 混入）：目标作为 Motive 原生节点存在 goals 表；Ocellus 主机/资产/资源/漏洞经 syncOcellus（ocellus-batch）投影为 graph_nodes 桩节点；整合、审查与删节点也在这里。
 import { fromModel } from "./codes.js";
 import {
     ACTOR_KINDS,
@@ -45,7 +45,7 @@ function hostAssetEntry(raw) {
     };
 }
 const REMOVABLE = new Set(["hypothesis", "task"]);
-/** 整合会话启动宽限秒数: 超时仍未出现在快照或未跑满一轮即停时释放占用. */
+/** 整合会话启动宽限秒数：超时仍未出现在快照或未跑满一轮即停时释放占用。 */
 const CONSOLIDATION_START_GRACE = 600;
 export const consolidationLabel = (goalID, round = 1) =>
     round === 1 ? `consolidate:${goalID}` : `consolidate:${goalID}:${round}`;
@@ -159,7 +159,7 @@ function projectionProblem(item) {
     }
     return null;
 }
-/** 将 Ocellus 发起人归一化为 Motive actor, 缺失时回退为 OCELLUS_ACTOR. */
+/** 将 Ocellus 发起人归一化为 Motive actor，缺失时回退为 OCELLUS_ACTOR。 */
 function ocellusActor(raw) {
     const kind = ACTOR_KINDS.includes(raw?.kind) ? raw.kind : null;
     const id = str(raw?.id || (Number(raw?.session_id) > 0 ? raw.session_id : "")).trim();
@@ -180,7 +180,7 @@ export const goalMethods = {
     async goalByID(id) {
         return await this._typedNode("goal", id);
     },
-    /** onlyOpen: Automator 与 planner 要推进的本团队目标: 进行中且尚未收尾. */
+    /** onlyOpen: Automator 与 planner 要推进的本团队目标：进行中且尚未收尾。 */
     async goals(onlyOpen = false) {
         return (await this._typedNodes("goal", "ORDER BY d.created_at,d.rowid")).filter(
             (goal) => !onlyOpen || (workable(goal) && (!this.teamID || !goal.teamID || goal.teamID === this.teamID)),
@@ -210,7 +210,7 @@ export const goalMethods = {
         const goal = await this.goalByID(goalID);
         return goal ? await this._goalRecordView(goal) : null;
     },
-    /** 创建 Motive 原生目标并写入 goals 表, 非静默时投递 goal.created 唤醒对应团队. */
+    /** 创建 Motive 原生目标并写入 goals 表，非静默时投递 goal.created 唤醒对应团队。 */
     async createGoal({
         title,
         remark = "",
@@ -284,7 +284,7 @@ export const goalMethods = {
             };
         });
     },
-    /** 更新目标标题, 备注或状态; 终态级联收口派发并通知跨团队源团队, 改动/放弃/重开经 goal.decided 通知本团队 planner. */
+    /** 更新目标标题，备注或状态；终态级联收口派发并通知跨团队源团队，改动/放弃/重开经 goal.decided 通知本团队 planner。 */
     async updateGoal(goalID, { title, remark, status, reason = "", createdBy = USER_ACTOR, silent = false } = {}) {
         const by =
             createdBy && ACTOR_KINDS.includes(createdBy.kind) && str(createdBy.id)
@@ -372,7 +372,7 @@ export const goalMethods = {
             };
         });
     },
-    /** 提交目标收尾结论并标为 met, 建立 library -concludes(holds)-> goal 边并级联收口未完成派发. */
+    /** 提交目标收尾结论并标为 met，建立 library -concludes(holds)-> goal 边并级联收口未完成派发。 */
     async finishGoal(goalID, { summary, libraryIDs = [], createdBy = USER_ACTOR, silent = false } = {}) {
         const cleanSummary = str(summary).trim();
         if (!cleanSummary) throw Object.assign(new Error("summary cannot be empty"), { status: 400 });
@@ -456,8 +456,8 @@ export const goalMethods = {
         });
     },
     /**
-     * 执行 Ocellus 投影与信号批次 (单事务, 非法条目入 rejected): 依次 merge, upsert/refresh, delete, 补齐声明边,
-     * 回收孤立资产桩, 按 keep 裁剪并入队信号; wake 在有新信号或删除漏洞草稿时为真.
+     * 执行 Ocellus 投影与信号批次（单事务、非法条目入 rejected）：依次 merge，upsert/refresh、delete，补齐声明边，
+     * 回收孤立资产桩，按 keep 裁剪并入队信号；wake 在有新信号或删除漏洞草稿时为真。
      */
     async syncOcellus(batch = {}) {
         const items = batch?.items ?? [];
@@ -554,8 +554,8 @@ export const goalMethods = {
         });
     },
     /**
-     * 投影单条 upsert/refresh: 缺失桩在 refresh 时跳过; origin 的建桩者, produces, has_host 与 finding concludes 仅建桩时生效,
-     * 已有桩仅幂等追加 origin.refs.basis.
+     * 投影单条 upsert/refresh：缺失桩在 refresh 时跳过；origin 的建桩者、produces、has_host 与 finding concludes 仅建桩时生效，
+     * 已有桩仅幂等追加 origin.refs.basis。
      */
     async _projectStub(item, affected) {
         const nodeID = item.node_id;
@@ -600,7 +600,7 @@ export const goalMethods = {
         ];
         if (basisList.length > 0) {
             const refBy = origin ? by : ocellusActor(rawOrigin.actor);
-            // 会话依据: 资源仅可引用日志 (资源间依据走投影); 已有桩幂等补齐 basis 边, 保持原归因与 produces/has_host.
+            // 会话依据：资源仅可引用日志（资源间依据走投影）；已有桩幂等补齐 basis 边，保持原归因与 produces/has_host。
             const rules = nodeType === "resource" ? [["resource", "log"]] : RELATION_RULES.basis;
             for (const [position, ref] of basisList.entries()) {
                 const s = str(ref).trim();
@@ -639,7 +639,7 @@ export const goalMethods = {
             );
         return true;
     },
-    /** 同步 owner 声明的投影边集合: 新增边两端就绪时以 OCELLUS_ACTOR 落边, 移除无任何 owner 声明的 OCELLUS_ACTOR 边并记录受影响端点. */
+    /** 同步 owner 声明的投影边集合：新增边两端就绪时以 OCELLUS_ACTOR 落边，移除无任何 owner 声明的 OCELLUS_ACTOR 边并记录受影响端点。 */
     async _reconcileLinks(owner, links, affected) {
         const key = (link) => `${link.kind} ${link.source} ${link.target}`;
         const next = new Map(links.map((link) => [key(link), link]));
@@ -682,7 +682,7 @@ export const goalMethods = {
             await this._materialize(link);
         }
     },
-    /** 声明投影边两端节点存在且符合 RELATION_RULES 时以 OCELLUS_ACTOR 落边. */
+    /** 声明投影边两端节点存在且符合 RELATION_RULES 时以 OCELLUS_ACTOR 落边。 */
     async _materialize({ kind, source, target }) {
         if (source === target) return false;
         const types = new Map(
@@ -696,7 +696,7 @@ export const goalMethods = {
         if (!RELATION_RULES[kind]?.some(([s, d]) => s === types.get(source) && d === types.get(target))) return false;
         return await this.relate({ sourceNodeID: source, kind, targetNodeID: target, createdBy: OCELLUS_ACTOR });
     },
-    /** 删除桩节点 (主机连带无其他引用的资产桩) 并记录邻居至 affected; 删除漏洞草稿时返回 true. */
+    /** 删除桩节点（主机连带无其他引用的资产桩）并记录邻居至 affected；删除漏洞草稿时返回 true。 */
     async _dropStub(nodeID, affected) {
         const existing = await this._get(
             "SELECT node_type,status FROM graph_nodes WHERE workspace_id=$ws AND node_id=?",
@@ -714,7 +714,7 @@ export const goalMethods = {
         });
         return existing.node_type === "finding" && existing.status === "draft";
     },
-    /** 回收 affected 中除 has_asset 外无任何关系的资产桩 (资产仅在被引用时成节点). */
+    /** 回收 affected 中除 has_asset 外无任何关系的资产桩（资产仅在被引用时成节点）。 */
     async _dropLooseAssets(affected) {
         if (!affected.size) return;
         const loose = await this._list(
@@ -725,7 +725,7 @@ export const goalMethods = {
         );
         if (loose.length) await this.remove(loose, { by: OCELLUS_ACTOR });
     },
-    /** 按去重键入队 Ocellus 信号; survey.batch 与 probe.finished 经 ocellusReportFacts 提取回报事实. */
+    /** 按去重键入队 Ocellus 信号；survey.batch 与 probe.finished 经 ocellusReportFacts 提取回报事实。 */
     async _ocellusSignal(signal) {
         const nodeID = str(signal.node_id).trim() || null;
         const content = str(signal.content).trim();
@@ -753,7 +753,7 @@ export const goalMethods = {
         }
         return await this.emit(signal.kind, nodeID, str(signal.key).trim(), payload, ocellusActor(signal.actor));
     },
-    /** 解析 Ocellus 写操作 actor 关联的派发 (先匹配 task_label, 再按 session_id 优先取 running). */
+    /** 解析 Ocellus 写操作 actor 关联的派发（先匹配 task_label，再按 session_id 优先取 running）。 */
     async _actorDispatch(actor) {
         const taskLabel = str(actor?.task_label).trim();
         if (taskLabel) {
@@ -773,7 +773,7 @@ export const goalMethods = {
         );
         return row ? await this.dispatchByID(row.node_id) : null;
     },
-    /** 主机名下只连着这台主机的资产节点 (has_asset 之外没有别的关系): 主机移出组织时一并删去. */
+    /** 主机名下只连着这台主机的资产节点（has_asset 之外没有别的关系）：主机移出组织时一并删去。 */
     async _looseAssetsOf(hostID) {
         return await this._list(
             `SELECT a.node_id FROM relations h JOIN graph_nodes a ON a.workspace_id=$ws AND a.node_id=h.target_node_id AND a.node_type='asset'
@@ -783,7 +783,7 @@ export const goalMethods = {
             str(hostID),
         );
     },
-    /** 目标状态级联: 达成时放弃 ready/paused/failed 的派发 (进行中的由 Automator 催其收尾), 放弃时放弃全部未结束派发并返回需停止的运行会话. */
+    /** 目标状态级联：达成时放弃 ready/paused/failed 的派发（进行中的由 Automator 催其收尾），放弃时放弃全部未结束派发并返回需停止的运行会话。 */
     async _cascadeGoalClosed(goalID, nextState, reason) {
         const stoppedSessions = [];
         const targets =
@@ -801,7 +801,7 @@ export const goalMethods = {
         }
         return unique(stoppedSessions);
     },
-    /** 跨团队委派目标状态流转时, 向发起团队的 planner 发出目标级通知. */
+    /** 跨团队委派目标状态流转时，向发起团队的 planner 发出目标级通知。 */
     async _notifyDelegatedGoalTransition(goal, nextTitle, nextState, reason, at) {
         if (!goal || !(goal.sourceTeamID > 0) || goal.sourceTeamID === goal.teamID) return;
         const why = str(reason).trim();
@@ -829,7 +829,7 @@ export const goalMethods = {
             ),
         );
     },
-    /** 返回阻碍发起整合的原因 (工作空间同一时间仅运行一次整合, 且团队须配置 curator); 可发起时返回空串. */
+    /** 返回阻碍发起整合的原因（工作空间同一时间仅运行一次整合，且团队须配置 curator）；可发起时返回空串。 */
     async consolidationBlocker(goalID) {
         const pending = await this.pendingConsolidation();
         if (pending) {
@@ -853,9 +853,9 @@ export const goalMethods = {
         return await this.consolidationOf(goalID);
     },
     /**
-     * Automator 整合调度: 活跃整合会话结束后释放占用, 空闲时取最早请求并分配未冲突的轮次标签, 返回 {goalID, label} 或 null.
-     * 整合按目标归属团队执行: 只有目标所属团队 (无归属目标任一团队) 能判定并释放占用或认领请求, 工作空间同时仅一项整合;
-     * 占用超过 curator 单轮超时仍未被所属团队释放 (团队不再对账) 时, 任一团队都可释放.
+     * Automator 整合调度：活跃整合会话结束后释放占用，空闲时取最早请求并分配未冲突的轮次标签，返回 {goalID, label} 或 null。
+     * 整合按目标归属团队执行：只有目标所属团队（无归属目标任一团队）能判定并释放占用或认领请求，工作空间同时仅一项整合；
+     * 占用超过 curator 单轮超时仍未被所属团队释放（团队不再对账）时，任一团队都可释放。
      */
     async nextConsolidation(sessions = new Map()) {
         const ours = (goal) => !this.teamID || !goal?.teamID || goal.teamID === this.teamID;
@@ -864,7 +864,7 @@ export const goalMethods = {
                 "SELECT * FROM goal_consolidations WHERE workspace_id=$ws AND active_label IS NOT NULL LIMIT 1",
             );
             if (active) {
-                // 其他团队的整合会话不在本团队会话快照里, 由其所属团队判定结束.
+                // 其他团队的整合会话不在本团队会话快照里，由其所属团队判定结束。
                 const abandoned = now() - Number(active.started_at ?? 0) > ROUND_TIMEOUT.curator;
                 if (!abandoned && !ours(await this.goalByID(active.goal_id))) return null;
                 const session = sessions.get(active.active_label);
@@ -898,7 +898,7 @@ export const goalMethods = {
             return null;
         });
     },
-    /** 删除假设或任务节点 (node_remove), 产出链折叠至目标并写入 node.removed 事件. */
+    /** 删除假设或任务节点（node_remove），产出链折叠至目标并写入 node.removed 事件。 */
     async removeNodes({ nodeIDs, reason = "", createdBy }) {
         return await this._transaction(async () => {
             const ids = unique(nodeIDs.map(str));
@@ -937,7 +937,7 @@ export const goalMethods = {
             return result;
         });
     },
-    /** 返回目标及其名下任务产出的全部有效知识库 (按创建时间倒序). */
+    /** 返回目标及其名下任务产出的全部有效知识库（按创建时间倒序）。 */
     async goalLibrary(goalID) {
         return await Array.fromAsync(
             await this._all(
@@ -951,7 +951,7 @@ export const goalMethods = {
             async (row) => await this.libraryByID(row.node_id),
         );
     },
-    /** 目标已进入收尾或终态: 阻断新派发启动并催促进行中派发提交结果. */
+    /** 目标已进入收尾或终态：阻断新派发启动并催促进行中派发提交结果。 */
     async goalWrappingUp(goalID) {
         const goal = await this.goalByID(goalID);
         if (!goal) return false;
@@ -968,7 +968,7 @@ export const goalMethods = {
             .sort((a, b) => a.position - b.position)
             .map((relation) => relation.sourceNodeID);
     },
-    /** 记录目标审查节点 (仅留档, 保持目标原状态). */
+    /** 记录目标审查节点（仅留档，保持目标原状态）。 */
     async _createGoalReview({
         goalID,
         dispatchID,

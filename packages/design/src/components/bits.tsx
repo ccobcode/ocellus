@@ -10,18 +10,18 @@ import { LiveEye } from "./eye.js";
 export const listItem =
     "flex min-w-0 max-w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-fill hover:text-foreground active:bg-fill-strong focus-ring focus-visible:ring-inset";
 export const listItemOn = "bg-fill-strong text-foreground hover:bg-fill-strong";
-/** 左栏导航项只有三态: 平常淡墨字; 悬停浅底正墨 (按下同悬停); 当前页品牌色淡底与字, 悬停按下不变, 字重不变. */
+/** 左栏导航项只有三态：平常淡墨字；悬停浅底正墨（按下同悬停）；当前页品牌色淡底与字，悬停按下不变，字重不变。 */
 export const navItem =
     "flex min-w-0 max-w-full items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none transition-colors focus-ring focus-visible:ring-inset";
 export const navItemIdle = "text-muted-foreground hover:bg-fill hover:text-foreground";
 export const navItemOn = "bg-brand-subtle text-brand-text";
 export const itemHover = "transition-colors hover:bg-fill active:bg-fill-strong";
-/** 可点击主标题样式 (台账标题格, 详情入口). */
+/** 可点击主标题样式（台账标题格，详情入口）。 */
 export const titleLink = "rounded-xs text-foreground underline-offset-3 hover:underline focus-ring";
-/** 文内次级对象引用链接样式. */
+/** 文内次级对象引用链接样式。 */
 export const textLink =
     "rounded-sm text-link underline-offset-3 transition-colors hover:text-foreground hover:underline focus-ring";
-/** 页头搜索框的宽度 (台账 FilterBar 与插件页头共用): 宽 20rem, 不超过父宽, 窄屏占满一行. */
+/** 页头搜索框的宽度（台账 FilterBar 与插件页头共用）：宽 20rem，不超过父宽，窄屏占满一行。 */
 export const searchWidth = "w-80 max-w-full max-md:w-full";
 export const navLabel = "px-2.5 pb-1 text-xs font-medium text-subtle-foreground";
 export const listItemAction =
@@ -57,7 +57,7 @@ const STATUS_TONE: Record<Status, StatusTone> = {
     todo: "neutral",
 };
 
-/** 将闭集词组隐形叠放于同一网格以锁定最大词宽, 对齐后续列. */
+/** 将闭集词组隐形叠放于同一网格以锁定最大词宽，对齐后续列。 */
 export function WidestOf({ of, children }: { of: readonly string[]; children: React.ReactNode }) {
     return (
         <span className="inline-grid justify-items-center">
@@ -101,7 +101,7 @@ export function StatusGlyph({ status, open, className }: { status: Status; open?
         }
         return <LiveEye size={14} className={cn("size-3.5", className)} />;
     }
-    // 虚线圈与中性徽标的文字同色: 图形对底色须有 3:1 以上的对比, 不能只靠颜色深浅区分 (色弱同样看得见)
+    // 虚线圈与中性徽标的文字同色：图形对底色须有 3:1 以上的对比，不能只靠颜色深浅区分（色弱同样看得见）
     if (status === "todo" || status === "idle") {
         return (
             <span
@@ -254,7 +254,7 @@ export function Fold({
 export const page =
     "@container flex h-full min-h-0 flex-col gap-4 [&>*:not(header)]:mx-5 [&>:first-child:not(header)]:mt-5";
 export const pageScroll = `${page} pb-5 scroll-y [&>*]:shrink-0`;
-/** 台账主体的滚动区: 左右各让出 8px 再抵回, 列表行与表格向两侧外扩 8px 的悬停底色不被滚动区裁掉. */
+/** 台账主体的滚动区：左右各让出 8px 再抵回，列表行与表格向两侧外扩 8px 的悬停底色不被滚动区裁掉。 */
 export const ledgerScroll = "-mx-2 min-h-0 flex-1 scroll-y px-2";
 export const card = "rounded-xl bg-muted";
 export const initialTile = "flex size-8 shrink-0 items-center justify-center rounded-md bg-fill text-sm font-semibold";

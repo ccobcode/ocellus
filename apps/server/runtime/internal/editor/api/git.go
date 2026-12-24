@@ -14,14 +14,14 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
 )
 
-// 源代码管理接口: 仅操作工作空间目录对应的 git 仓库, 在工作空间执行环境中运行 git (无 git 返回 503).
+// 源代码管理接口：仅操作工作空间目录对应的 git 仓库，在工作空间执行环境中运行 git（无 git 返回 503）。
 
 type gitRepo struct {
 	Root string `json:"root"`
 	Name string `json:"name"`
 }
 
-// git 返回工作空间用于执行 git 的命令入口 (沙箱模式在容器内运行, 无沙箱时走宿主机).
+// git 返回工作空间用于执行 git 的命令入口（沙箱模式在容器内运行，无沙箱时走宿主机）。
 func (h *Handler) git(id int64) gitx.Exec {
 	box, err := h.Workspace.Box(id)
 	switch {
@@ -33,7 +33,7 @@ func (h *Handler) git(id int64) gitx.Exec {
 	return box.Exec
 }
 
-// gitRepos 按工作空间目录顺序解析去重后的仓库根列表.
+// gitRepos 按工作空间目录顺序解析去重后的仓库根列表。
 func (h *Handler) gitRepos(ctx context.Context, workspaceID int64) []gitRepo {
 	paths, _, _ := h.WorkspaceDirectory(workspaceID)
 	x := h.git(workspaceID)
@@ -48,7 +48,7 @@ func (h *Handler) gitRepos(ctx context.Context, workspaceID int64) []gitRepo {
 	return repos
 }
 
-// repo 校验工作空间与仓库归属, 失败时写出错误响应.
+// repo 校验工作空间与仓库归属，失败时写出错误响应。
 func (h *Handler) repo(w http.ResponseWriter, r *http.Request, root string) (int64, string, bool) {
 	id, good := h.workspaceID(w, r)
 	if !good {
@@ -64,8 +64,8 @@ func (h *Handler) repo(w http.ResponseWriter, r *http.Request, root string) (int
 	return 0, "", false
 }
 
-// gitPaths 校验相对仓库根的路径参数 (命令中置于 -- 之后按字面解析): 拒绝绝对路径与 "..",
-// 免得 untracked=1 的 diff --no-index 读到仓库外文件.
+// gitPaths 校验相对仓库根的路径参数（命令中置于 -- 之后按字面解析）：拒绝绝对路径与 ".."，
+// 免得 untracked=1 的 diff --no-index 读到仓库外文件。
 func gitPaths(w http.ResponseWriter, paths []string) bool {
 	for _, p := range paths {
 		if strings.TrimSpace(p) == "" || !filepath.IsLocal(p) {
@@ -101,7 +101,7 @@ func (h *Handler) writeGitStatus(w http.ResponseWriter, r *http.Request, id int6
 	httpx.OK(w, s)
 }
 
-// gitDiff 返回文件统一差异: staged=1 对比暂存区与 HEAD, untracked=1 对比空文件, 缺省对比工作区与暂存区.
+// gitDiff 返回文件统一差异：staged=1 对比暂存区与 HEAD，untracked=1 对比空文件，缺省对比工作区与暂存区。
 func (h *Handler) gitDiff(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	id, root, good := h.repo(w, r, q.Get("repo"))
@@ -116,10 +116,10 @@ func (h *Handler) gitDiff(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"diff": diff, "truncated": truncated})
 }
 
-// gitBaseLimit 为编辑器行级改动标记的基准文件大小上限.
+// gitBaseLimit 为编辑器行级改动标记的基准文件大小上限。
 const gitBaseLimit = 2 << 20
 
-// gitBase 返回编辑器改动标记基准: 定位最深匹配仓库, 返回暂存区内容 (超限时 Content 为 nil), 跟踪状态与忽略状态.
+// gitBase 返回编辑器改动标记基准：定位最深匹配仓库，返回暂存区内容（超限时 Content 为 nil），跟踪状态与忽略状态。
 func (h *Handler) gitBase(w http.ResponseWriter, r *http.Request) {
 	id, good := h.workspaceID(w, r)
 	if !good {
@@ -204,7 +204,7 @@ func (h *Handler) gitWrite(w http.ResponseWriter, r *http.Request, fn func(ctx c
 		return
 	}
 	err := fn(r.Context(), h.git(id), root, in)
-	h.Workspace.FilesChanged(id) // 失败的操作可能已部分修改工作区, 统一通知变更
+	h.Workspace.FilesChanged(id) // 失败的操作可能已部分修改工作区，统一通知变更
 	if err != nil {
 		editorErrors.Fail(w, err)
 		return
@@ -219,7 +219,7 @@ func (h *Handler) gitStage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// gitUnstage 取消暂存: 存在 HEAD 时用 git restore --staged, 尚无提交时回退 git rm --cached.
+// gitUnstage 取消暂存：存在 HEAD 时用 git restore --staged，尚无提交时回退 git rm --cached。
 func (h *Handler) gitUnstage(w http.ResponseWriter, r *http.Request) {
 	h.gitWrite(w, r, func(ctx context.Context, x gitx.Exec, root string, in gitAction) error {
 		paths := in.Paths
@@ -235,7 +235,7 @@ func (h *Handler) gitUnstage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// gitDiscard 丢弃工作区改动: 已跟踪文件恢复工作树, 未跟踪文件经 git clean 删除.
+// gitDiscard 丢弃工作区改动：已跟踪文件恢复工作树，未跟踪文件经 git clean 删除。
 func (h *Handler) gitDiscard(w http.ResponseWriter, r *http.Request) {
 	h.gitWrite(w, r, func(ctx context.Context, x gitx.Exec, root string, in gitAction) error {
 		if len(in.Paths) > 0 {
@@ -274,7 +274,7 @@ func (h *Handler) gitCheckout(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// gitSync 执行 fetch/pull/push; 无上游分支的 push 自动将 origin 设为上游.
+// gitSync 执行 fetch/pull/push；无上游分支的 push 自动将 origin 设为上游。
 func (h *Handler) gitSync(w http.ResponseWriter, r *http.Request) {
 	h.gitWrite(w, r, func(ctx context.Context, x gitx.Exec, root string, in gitAction) error {
 		var args []string

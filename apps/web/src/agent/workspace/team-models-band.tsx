@@ -12,7 +12,7 @@ import { roleLabel } from "@/agent/lib/meta";
 import type { AgentProvider, AgentRole, RoleOverride, WorkspaceTeam } from "@/agent/lib/types";
 import { useT } from "@/i18n";
 
-/** 工作空间团队模型与推理预设段 (role_overrides), 仅对后续新建团队会话生效. */
+/** 工作空间团队模型与推理预设段（role_overrides），仅对后续新建团队会话生效。 */
 export function TeamModelsBand({ workspaceID }: { workspaceID: number }) {
     const teams = useWorkspaceTeams(workspaceID);
     const roles = useRoles();
@@ -46,7 +46,7 @@ function TeamModels({
     providers: AgentProvider[];
 }) {
     const t = useT();
-    // 乐观更新本地预设, 服务端回写刷新或保存失败后复位
+    // 乐观更新本地预设，服务端回写刷新或保存失败后复位
     const [local, setLocal] = React.useState<Record<string, RoleOverride> | null>(null);
     // biome-ignore lint/correctness/useExhaustiveDependencies: 团队上的预设变了才丢掉本地的
     React.useEffect(() => setLocal(null), [team.role_overrides]);

@@ -41,8 +41,8 @@ func TestAlwaysOnWorkspaceTeamsAreAutoMaterialized(t *testing.T) {
 	}
 }
 
-// 宿主重启: 团队保持稳定记录; 重启时 Harness 为被中断的轮补发的 Stop (结束原因 restart) 不派给规则,
-// 被打断的轮由 Automator 按事实处理.
+// 宿主重启：团队保持稳定记录；重启时 Harness 为被中断的轮补发的 Stop（结束原因 restart）不派给规则，
+// 被打断的轮由 Automator 按事实处理。
 func TestTeamsSurviveRestartAndRestartStopIsNotDelivered(t *testing.T) {
 	st, db, ctx := setup(t), rawDB(t), context.Background()
 	var stops, wakes atomic.Int32
@@ -86,7 +86,7 @@ func TestTeamsSurviveRestartAndRestartStopIsNotDelivered(t *testing.T) {
 	waitFor(t, "重启后照常投递", func() bool { return wakes.Load() == 2 })
 }
 
-// 工作空间不存在时不返回团队; 存在的工作空间照常收到唤醒事件.
+// 工作空间不存在时不返回团队；存在的工作空间照常收到唤醒事件。
 func TestWorkspaceValidation(t *testing.T) {
 	st, ctx := setup(t), context.Background()
 	var delivered atomic.Int32
@@ -106,7 +106,7 @@ func TestWorkspaceValidation(t *testing.T) {
 	waitFor(t, "工作空间照常收到唤醒事件", func() bool { return delivered.Load() == 1 })
 }
 
-// listPlugin 声明两个 Automator (带描述与 roles).
+// listPlugin 声明两个 Automator（带描述与 roles）。
 type listPlugin struct{}
 
 func (listPlugin) ID() string { return "lst" }

@@ -14,7 +14,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/store"
 )
 
-// 排队等执行名额的会话: stop 让它停下, stop 返回之后这一轮不开跑.
+// 排队等执行名额的会话：stop 让它停下，stop 返回之后这一轮不开跑。
 func TestStopCancelsSessionQueuedForASlot(t *testing.T) {
 	db := openDB(t)
 	started, gate := make(chan struct{}), make(chan struct{})
@@ -50,8 +50,8 @@ func TestStopCancelsSessionQueuedForASlot(t *testing.T) {
 
 // ---- 建会话与派生子会话是一个事务 ----
 
-// 会话一旦存在就带着第一条输入: 调用方的 ctx 在 SessionStart hook 期间被取消 (客户端断开, 关闭), 会话照样跑起来;
-// OnCreate 失败则整体回滚, 不留会话.
+// 会话一旦存在就带着第一条输入：调用方的 ctx 在 SessionStart hook 期间被取消（客户端断开、关闭），会话照样跑起来；
+// OnCreate 失败则整体回滚，不留会话。
 func TestCreateSessionIsAtomicAndSurvivesCallerCancel(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("done"), Config{}, nil, mkRole("chat"))
@@ -82,7 +82,7 @@ func TestCreateSessionIsAtomicAndSurvivesCallerCancel(t *testing.T) {
 	}
 }
 
-// 登记等待点的同时运行超时恰好到了: 这一轮不能就这样挂起, 按超时结束.
+// 登记等待点的同时运行超时恰好到了：这一轮不能就这样挂起，按超时结束。
 func TestSuspendDoesNotSwallowATimeoutThatArrivedWhileRegisteringTheWaitPoint(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -101,7 +101,7 @@ func TestSuspendDoesNotSwallowATimeoutThatArrivedWhileRegisteringTheWaitPoint(t 
 	}
 }
 
-// "挂起"的窗口里到的取消原因: 关闭什么也不写, stop 先把这一批的结果写进历史, 运行超时按 timeout 结束.
+// "挂起"的窗口里到的取消原因：关闭什么也不写，stop 先把这一批的结果写进历史，运行超时按 timeout 结束。
 func TestSuspendHonoursWhyTheContextWasCancelled(t *testing.T) {
 	db := openDB(t)
 	e, _ := newEnvFull(t, db, okModel("x"), Config{}, nil, mkRole("chat"))
@@ -126,13 +126,13 @@ func TestSuspendHonoursWhyTheContextWasCancelled(t *testing.T) {
 		u.suspend(cctx, s, loop.Result{End: loop.EndSuspended, Batch: batch})
 	}
 
-	// 关闭: 什么也不写 (现场留给重启矫正).
+	// 关闭：什么也不写（现场留给重启矫正）。
 	s1, b1 := mk()
 	run(errShutdown, s1, b1)
 	if cur := mustSession(t, e, s1.ID); roundsDone(cur) != 0 || cur.EndReason != "" || len(cur.Batch) != 0 {
 		t.Fatalf("关闭不写任何记录: %+v", cur)
 	}
-	// stop: 这一批已跑完的结果写进历史, 其余交给 stopOne.
+	// stop：这一批已跑完的结果写进历史，其余交给 stopOne。
 	s2, b2 := mk()
 	run(loop.ErrStop, s2, b2)
 	if h := e.historyText(t, s2.ID); !strings.Contains(h, "result READ-OK") {
@@ -141,7 +141,7 @@ func TestSuspendHonoursWhyTheContextWasCancelled(t *testing.T) {
 	if cur := mustSession(t, e, s2.ID); roundsDone(cur) != 0 {
 		t.Fatalf("结束这一轮归 stopOne: %+v", cur)
 	}
-	// 运行超时: 按 timeout 结束, 这一批已跑完的结果写进历史.
+	// 运行超时：按 timeout 结束，这一批已跑完的结果写进历史。
 	s3, b3 := mk()
 	run(context.DeadlineExceeded, s3, b3)
 	if cur := mustSession(t, e, s3.ID); cur.EndReason != "timeout" || roundsDone(cur) != 1 {

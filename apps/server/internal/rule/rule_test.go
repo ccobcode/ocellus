@@ -17,13 +17,13 @@ func TestRuleSetBucketsAndTwoStageChaining(t *testing.T) {
 	if set.Len() != 4 || set.Revision() == "" {
 		t.Fatalf("compiled set len=%d rev=%q", set.Len(), set.Revision())
 	}
-	// Revision 与输入顺序无关.
+	// Revision 与输入顺序无关。
 	rev2 := Revision([]Rule{rules[3], rules[1], rules[0], rules[2]})
 	if rev2 != set.Revision() {
 		t.Fatalf("revision depends on slice order: %q vs %q", rev2, set.Revision())
 	}
 
-	// 1. Redis 命中端口分桶 (6379), HTTP/TLS 规则全部跳过.
+	// 1. Redis 命中端口分桶（6379），HTTP/TLS 规则全部跳过。
 	redisSub := &Subject{
 		IP:        "192.0.2.10",
 		Port:      6379,
@@ -34,7 +34,7 @@ func TestRuleSetBucketsAndTwoStageChaining(t *testing.T) {
 		t.Fatalf("redis match = %v, want [Redis]", got)
 	}
 
-	// 2. 两阶段联动: 阶段一命中 Nginx, 阶段二依赖 service.app=="Nginx" 命中 Spring-Behind-Nginx, 同时命中 TLS 证书通配.
+	// 2. 两阶段联动：阶段一命中 Nginx，阶段二依赖 service.app=="Nginx" 命中 Spring-Behind-Nginx，同时命中 TLS 证书通配。
 	code := 500
 	webSub := &Subject{
 		Hostname:        "api.corp.test",

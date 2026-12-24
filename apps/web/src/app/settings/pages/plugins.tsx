@@ -12,7 +12,7 @@ import { Button } from "@ocellus/design";
 import { type MessageKey, useT } from "@/i18n";
 import { SettingsActions } from "../settings-layout";
 
-/** 异常状态插件不自动重启, 需手动重载. */
+/** 异常状态插件不自动重启，需手动重载。 */
 const STATE: Record<PluginState, { label: MessageKey; status: Status }> = {
     running: { label: "settings.plugins.state.running", status: "done" },
     disabled: { label: "settings.plugins.disabled", status: "stop" },
@@ -44,7 +44,7 @@ export default function PluginsPage() {
     const act = async (id: string, action: "enable" | "reload") => {
         const res = await pluginAction(id, action);
         if (!res.ok) return toast.error(res.message);
-        // 重载无列表状态变化, 额外提示完成
+        // 重载无列表状态变化，额外提示完成
         if (action === "reload") toast.success(t("settings.plugins.reloaded"));
         plugins.reload();
     };

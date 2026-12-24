@@ -12,7 +12,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 )
 
-// chunks 是一条覆盖正文/跨分片工具调用/用量的标准流; 第一帧带的 reasoning_content 不是标准字段, 必须被忽略.
+// chunks 是一条覆盖正文/跨分片工具调用/用量的标准流；第一帧带的 reasoning_content 不是标准字段，必须被忽略。
 var chunks = []string{
 	`{"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"先看看"}}]}`,
 	`{"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"content":"结论"}}]}`,
@@ -117,8 +117,8 @@ func TestOpenAIMessagesToolResult(t *testing.T) {
 	}
 }
 
-// 同一条 user 消息里既有工具结果又有文字 (附在结果后面的内容, PostToolBatch 追加的上下文): tool 消息紧跟带调用的助手消息,
-// 文字在它们之后, 几段合成一条, 段间空一行.
+// 同一条 user 消息里既有工具结果又有文字（附在结果后面的内容，PostToolBatch 追加的上下文）：tool 消息紧跟带调用的助手消息，
+// 文字在它们之后，几段合成一条，段间空一行。
 func TestOpenAIPutsToolMessagesBeforeTheUserTextOfTheSameMessage(t *testing.T) {
 	out := openAIMessages(nil, []loop.Message{
 		{Role: "user", Parts: []loop.Part{{Type: "text", Text: "go"}}},
@@ -152,7 +152,7 @@ func TestOpenAIPutsToolMessagesBeforeTheUserTextOfTheSameMessage(t *testing.T) {
 	}
 }
 
-// 测试连接失败时, 服务端给的原因要能出现在错误里; SDK 自己的 Error() 只有状态行.
+// 测试连接失败时，服务端给的原因要能出现在错误里；SDK 自己的 Error() 只有状态行。
 func TestOpenAIErrorKeepsServerDetail(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -175,13 +175,13 @@ func TestOpenAICompactionBecomesText(t *testing.T) {
 		{Role: "user", Parts: []loop.Part{{Type: "compaction", Summary: "摘要"}}},
 	})
 	raw, _ := json.Marshal(out)
-	// json.Marshal 会把尖括号转义成 \u003c, 只看标签名与正文.
+	// json.Marshal 会把尖括号转义成 \u003c，只看标签名与正文。
 	if !strings.Contains(string(raw), "This session is being continued from a previous conversation") || !strings.Contains(string(raw), "Summary:\\n摘要") {
 		t.Errorf("compaction = %s", raw)
 	}
 }
 
-// system / developer 指令按原 role 交给 OpenAI, 多段文字合成一条.
+// system / developer 指令按原 role 交给 OpenAI，多段文字合成一条。
 func TestOpenAIMessagesKeepInstructionRoles(t *testing.T) {
 	out := openAIMessages([]string{"sys"}, []loop.Message{
 		{Role: "developer", Parts: []loop.Part{{Type: "text", Text: "a"}, {Type: "text", Text: "b"}}},

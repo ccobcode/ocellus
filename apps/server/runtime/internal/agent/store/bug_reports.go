@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Bug 报告分类: behavior 为模型行为问题, product 为工具或运行时缺陷.
+// Bug 报告分类：behavior 为模型行为问题，product 为工具或运行时缺陷。
 const (
 	BugBehavior = "behavior"
 	BugProduct  = "product"
@@ -35,7 +35,7 @@ type BugReport struct {
 	WorkspaceID   int64  `json:"workspace_id"`
 	Role          string `json:"role"`
 	Model         string `json:"model"`
-	// Reporter 默认为 ReporterModel.
+	// Reporter 默认为 ReporterModel。
 	Reporter     string     `json:"reporter"`
 	Category     string     `json:"category"`
 	Title        string     `json:"title"`
@@ -57,7 +57,7 @@ func scanBugReport(r Scanner) (BugReport, error) {
 	return b, err
 }
 
-// CreateBugReport 按 (session_id, title) 幂等记录报告 (冲突时返回已有记录且 created 为 false); ReporterModel 额外要求 user_said 与 repro 非空.
+// CreateBugReport 按（session_id、title）幂等记录报告（冲突时返回已有记录且 created 为 false）；ReporterModel 额外要求 user_said 与 repro 非空。
 func (s *Store) CreateBugReport(ctx context.Context, b BugReport) (*BugReport, bool, error) {
 	if b.Reporter == "" {
 		b.Reporter = ReporterModel
@@ -111,7 +111,7 @@ RETURNING `+bugReportCols,
 	return &existing, false, nil
 }
 
-// BugReportQuery 定义报告分页查询 (默认 Limit 200, 上限 MaxListLimit).
+// BugReportQuery 定义报告分页查询（默认 Limit 200、上限 MaxListLimit）。
 type BugReportQuery struct {
 	Archived bool
 	Limit    int
@@ -134,7 +134,7 @@ FROM agent_bug_reports`).Scan(&open, &archived)
 	return open, archived, err
 }
 
-// SetBugReportArchived 设置或清除 archived_at (已归档时保留已有时间戳); 不存在返回 ErrNotFound.
+// SetBugReportArchived 设置或清除 archived_at（已归档时保留已有时间戳）；不存在返回 ErrNotFound。
 func (s *Store) SetBugReportArchived(ctx context.Context, id int64, archived bool) error {
 	res, err := s.q.ExecContext(ctx, `UPDATE agent_bug_reports SET archived_at = CASE WHEN $2 THEN COALESCE(archived_at, now()) ELSE NULL END, updated_at = now() WHERE id = $1`, id, archived)
 	if err != nil {

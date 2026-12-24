@@ -20,7 +20,7 @@ func (f *toolCallHarness) ToolCallReport(_ context.Context, q harness.ToolCallQu
 	return &harness.ToolCallReport{Tools: []harness.ToolUsage{}, Skills: []harness.SkillUsage{}}, nil
 }
 
-// 调用统计的参数同用量 (days, workspace_id, session_id, role); 给了 automator 就只看它名下的会话 (名下没有会话时就是一个都没有).
+// 调用统计的参数同用量（days、workspace_id、session_id、role）；给了 automator 就只看它名下的会话（名下没有会话时就是一个都没有）。
 func TestToolCallsEndpointPassesTheScope(t *testing.T) {
 	f := &toolCallHarness{}
 	h := newHandler(t, Deps{Harness: f})
