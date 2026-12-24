@@ -87,7 +87,9 @@ export const server = http.createServer(async (req, res) => {
             "/api/v1/plugins/motive/workspaces/101/config": motiveConfig,
         }[url.pathname];
         if (req.method === "PUT" && kept) {
-            Object.assign(kept, JSON.parse(body));
+            // Texts of an organization are stored without the blanks around them
+            const trimmed = kept === organization ? (_, v) => (typeof v === "string" ? v.trim() : v) : undefined;
+            Object.assign(kept, JSON.parse(body, trimmed));
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify({ code: 200, data: kept }));
             return;

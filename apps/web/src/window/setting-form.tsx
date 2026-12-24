@@ -2,6 +2,7 @@ import { Button, cn } from "@ocellus/design";
 import * as React from "react";
 import { useT } from "@/i18n";
 import { submitOnShortcut } from "@/keyboard";
+import { useExitGuard } from "@/lib/exit-guard";
 
 /** 设置行：左侧名称（带旁注）与说明，右侧控件贴段的右缘；段窄时控件折到名称下方（外层须为 @container）。 */
 export function SettingRow({
@@ -53,7 +54,7 @@ export function useSettingDraft<T extends object>(saved: T) {
     };
 }
 
-/** 一段设置的表单：有改动时段尾出现放弃与保存；onSave 返回出错说明，没出错不返回。 */
+/** 一段设置的表单：有改动时段尾出现放弃与保存，刷新或关闭页面前由浏览器提醒；onSave 返回出错说明，没出错不返回。 */
 export function SettingForm({
     dirty,
     canSave = true,
@@ -72,6 +73,7 @@ export function SettingForm({
     const t = useT();
     const [saving, setSaving] = React.useState(false);
     const [error, setError] = React.useState<string>();
+    useExitGuard(dirty);
     const save = async () => {
         setSaving(true);
         setError(await onSave());

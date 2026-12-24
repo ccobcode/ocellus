@@ -234,8 +234,13 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     expect(!(await canSave("Name")), "an organization without a name cannot be saved");
     await evaluate(`${saveRow("Name")}.querySelector('[type="button"]').click()`);
     await wait(`${control("Name")}.value==="Workspace A"&&!${saveRow("Name")}`, "Discard puts the name back");
-    await type("Name", "Workspace B");
+    // Leaving the page with a change not saved is asked about by the browser; nothing to save, nothing asked
+    const asks = `!window.dispatchEvent(new Event("beforeunload",{cancelable:true}))`;
+    expect(!(await evaluate(asks)), "with everything saved the page closes without a question");
+    // The blanks around a name are not part of it: once saved it counts as saved
+    await type("Name", "Workspace B ");
     await wait(`!!${saveRow("Name")}`, "a new name offers Save");
+    expect(await evaluate(asks), "closing the page over an unsaved change is asked about");
     await save("Name");
     await wait(
         `!${saveRow("Name")}&&document.querySelector('[data-breadcrumb]').textContent.includes("Workspace B")&&document.querySelector('[data-organization-links]').textContent.includes("Workspace B")`,

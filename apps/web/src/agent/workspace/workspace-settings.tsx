@@ -39,7 +39,10 @@ export function WorkspaceProfileBand({ detail, onSaved }: { detail: Organization
                 canSave={form.name.trim() !== ""}
                 onDiscard={discard}
                 onSave={async () => {
-                    const res = await updateWorkspace(detail.id, form);
+                    // 服务端存的是去掉首尾空白的值，草稿先对齐，存好后才认得出已保存
+                    const next = { name: form.name.trim(), description: form.description.trim() };
+                    edit(next);
+                    const res = await updateWorkspace(detail.id, next);
                     if (!res.ok) return res.message;
                     onSaved?.();
                     return undefined;
