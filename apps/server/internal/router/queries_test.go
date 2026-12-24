@@ -91,11 +91,17 @@ func TestListsRunAFixedNumberOfQueries(t *testing.T) {
 	}
 	const rows = 5
 	n := time.Now().UnixNano() % 1e9
+	// 只删自己登记的主机：按地址前缀删会带上别的测试的主机，其中一台被平面引用（RESTRICT）就整条失败，留下的资产影响后面的测试。
+	var hostIDs []int64
+	t.Cleanup(func() {
+		_, _ = e.db.ExecContext(ctx, `DELETE FROM hosts WHERE id = ANY($1)`, hostIDs)
+	})
 	for i := range rows {
 		ip := fmt.Sprintf("198.51.100.%d", 100+i)
 		h := e.member(t, org.ID, 1, ip)
 		e.org(t, fmt.Sprintf("Queries %d", i))
-		e.member(t, org.ID, 1, fmt.Sprintf("www.queries-%d-%d.com", n, i))
+		site := e.member(t, org.ID, 1, fmt.Sprintf("www.queries-%d-%d.com", n, i))
+		hostIDs = append(hostIDs, h.ID, site.ID)
 		if _, err := e.db.ExecContext(ctx, `INSERT INTO endpoints (ip, port, transport, host_id) VALUES ($1, $2, 'tcp', $3) ON CONFLICT DO NOTHING`, ip, 8000+i, h.ID); err != nil {
 			t.Fatal(err)
 		}
@@ -108,9 +114,6 @@ func TestListsRunAFixedNumberOfQueries(t *testing.T) {
 		post("/api/v1/bridges", map[string]any{"organization_id": org.ID, "name": fmt.Sprintf("exit-%d", i),
 			"hops": []map[string]any{{"kind": "proxy", "proxy_url": fmt.Sprintf("socks5://203.0.113.%d:1080", 10+i)}}})
 	}
-	t.Cleanup(func() {
-		_, _ = e.db.ExecContext(ctx, `DELETE FROM hosts WHERE key LIKE '198.51.100.1%' OR key LIKE 'www.queries-%'`)
-	})
 	scope := fmt.Sprintf("organization_id=%d", org.ID)
 	for _, path := range []string{
 		"/api/v1/organizations?", "/api/v1/hosts?" + scope, "/api/v1/hosts?", "/api/v1/hosts/groups?" + scope, "/api/v1/assets?" + scope,
