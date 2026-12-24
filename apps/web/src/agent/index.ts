@@ -1,6 +1,5 @@
 // agent 领域门面（会话，团队，Automator，引用，见 @docs/architecture.md）：跨领域仅从此处导入。
 export { ArticleMarkdown } from "./harness/workspace/chat-markdown";
-export { useOpenRef } from "./harness/workspace/ref-deep-link";
 export {
     pluginPath,
     type PluginState,
@@ -17,7 +16,10 @@ export {
     type MentionRenderer,
     paneIcon,
     PluginBoundary,
+    PluginPaneFrame,
+    type PluginPaneFrameProps,
     type PluginPaneRef,
+    PluginTab,
     type PluginTabRef,
     providePluginHost,
 } from "./plugin-port";

@@ -3,7 +3,7 @@
 //   asset, resource, finding and bridge ledgers (root on all organizations, an organization on itself) and from a record's
 //   detail on that record (a resource's from its More menu or reachability card); clicking a node highlights its live
 //   reachable route and separates discovery provenance in the card, clicking a ring expands more linked items in place,
-//   and inside an organization every entry lands in its one Graph tab;
+//   and each graph has its own address: an organization's under the organization, selecting a node replaces it;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { errors } from "../chrome.mjs";
@@ -15,18 +15,6 @@ export default async function ({ evaluate, wait, open }) {
         const card = `${graph}?.querySelector('[data-asset-graph-card]')`;
         const cardKind = `${card}?.getAttribute('data-asset-graph-card')`;
         const node = (key) => `${graph}.querySelector('[data-graph-node="${key}"]')`;
-        const graphTabs = `[...document.querySelectorAll('[data-window-titlebar] .window-tab')].filter((e)=>e.textContent.trim()==="Asset Graph").length`;
-        const pill = "[data-main-surface] header button:has(.lucide-arrow-left)";
-        const windowTabs = `[...document.querySelectorAll('[data-window-titlebar] .window-tab')].map((e)=>e.textContent.trim())`;
-        const graphTab = `[...document.querySelectorAll('[data-window-titlebar] .window-tab')].find((e)=>e.textContent.trim()==="Asset Graph")?.querySelector('button:not([role=tab])')`;
-        const closeGraphTab = async (what) => {
-            await wait(
-                `!!${graphTab}`,
-                `${what}: the Graph tab can close (${JSON.stringify(await evaluate(windowTabs))})`,
-            );
-            await evaluate(`${graphTab}.click()`);
-            await wait(`${graphTabs}===0`, `${what}: closing the Graph tab`);
-        };
         const errorsBefore = errors.length;
         for (const route of [
             "/networks",
@@ -54,38 +42,43 @@ export default async function ({ evaluate, wait, open }) {
                 `${route}: Graph sits at the top right (${JSON.stringify(placed)})`,
             );
             await evaluate(`${entry}.click()`);
-            if (route.startsWith("/organizations/")) {
-                await wait(
-                    `${cardKind}==="organization"&&!!${graph}.querySelector('[data-asset-graph-canvas] canvas')&&location.pathname==="${route}"&&${graphTabs}===1`,
-                    `${route}: the organization's one Graph tab on the organization, the view back on the ledger`,
-                );
-                await closeGraphTab(route);
-            } else {
-                await wait(
-                    `location.pathname==="/graph"&&${cardKind}==="all"&&!!${graph}.querySelector('[data-asset-graph-canvas] canvas')`,
-                    `${route}: the graph page on all organizations`,
-                );
-                const box = await evaluate(
-                    `(()=>{const c=${graph}.querySelector('canvas').getBoundingClientRect();const m=document.querySelector('[data-main-surface]').getBoundingClientRect();return {cw:Math.round(c.width),ch:Math.round(c.height),mw:Math.round(m.width),mh:Math.round(m.height)}})()`,
-                );
-                assert.ok(
-                    box.cw > box.mw - 80 && box.ch > box.mh / 2,
-                    `${route}: the canvas fills the page (${JSON.stringify(box)})`,
-                );
-                await evaluate(`history.back()`);
-                await wait(`location.pathname==="${route}"`, `${route}: Back returns to the ledger`);
-            }
+            const within = route.startsWith("/organizations/");
+            const at = within ? "/organizations/101/graph" : "/graph";
+            await wait(
+                `location.pathname==="${at}"&&${cardKind}==="${within ? "organization" : "all"}"&&!!${graph}.querySelector('[data-asset-graph-canvas] canvas')`,
+                `${route}: the graph page on ${within ? "the organization" : "all organizations"}`,
+            );
+            const box = await evaluate(
+                `(()=>{const c=${graph}.querySelector('canvas').getBoundingClientRect();const m=document.querySelector('[data-main-surface]').getBoundingClientRect();return {cw:Math.round(c.width),ch:Math.round(c.height),mw:Math.round(m.width),mh:Math.round(m.height),bottom:Math.round(c.bottom),scroll:document.scrollingElement.scrollHeight-innerHeight}})()`,
+            );
+            assert.ok(
+                box.cw > box.mw - 80 && box.ch > box.mh / 2 && box.bottom <= 900 && box.scroll <= 0,
+                `${route}: the canvas fills the window and the page does not scroll (${JSON.stringify(box)})`,
+            );
+            await evaluate(`history.back()`);
+            await wait(`location.pathname==="${route}"`, `${route}: Back returns to the ledger`);
         }
 
-        // Opening from a host's detail focuses that host inside the unified topology: all network planes, nodes,
-        // bridges, hosts, resources and findings are drawn together; clicking a node switches focus in place without
-        // growing browser history, separates live reachability from discovery provenance, and clicking a ring expands
-        // the rest of its group in place.
-        await open("/hosts/203.0.113.10");
+        // Opening from a host's detail focuses that host in its organization's graph
+        await open("/organizations/101/hosts/203.0.113.10");
         await evaluate(
             `[...document.querySelectorAll('[data-main-surface] header a')].find((b)=>b.getClientRects().length>0&&b.textContent.trim()==="Graph").click()`,
         );
-        await wait(`location.pathname==="/graph/host/912"&&${cardKind}==="host"`, "a host's detail opening its graph");
+        await wait(
+            `location.pathname==="/organizations/101/graph/host/912"&&${cardKind}==="host"`,
+            "a host's detail opening its graph",
+        );
+        await evaluate(`history.back()`);
+        await wait(
+            `location.pathname==="/organizations/101/hosts/203.0.113.10"`,
+            "Back returns from the graph to the host's detail",
+        );
+
+        // The unified topology: all network planes, nodes, bridges, hosts, resources and findings are drawn together;
+        // clicking a node switches focus in place without growing browser history, separates live reachability from
+        // discovery provenance, and clicking a ring expands the rest of its group in place.
+        await open("/graph/host/912");
+        await wait(`${cardKind}==="host"`, "the host's graph across organizations");
         const host = await evaluate(
             `(()=>{const c=${card};return {href:c.querySelector('footer a')?.getAttribute('href'),hasRoute:!!c.querySelector('[data-graph-route-section]'),nodes:[...${graph}.querySelectorAll('[data-graph-node]')].map((b)=>b.getAttribute('data-graph-node'))}})()`,
         );
@@ -138,8 +131,6 @@ export default async function ({ evaluate, wait, open }) {
             `${cardKind}==="all"&&location.pathname==="/graph"`,
             "Overview returns to the topology overview card",
         );
-        await evaluate(`document.querySelector('${pill}').click()`);
-        await wait(`location.pathname==="/hosts/203.0.113.10"`, "the back pill returns to the host's detail");
 
         // A finding card states its severity once and opens its detail
         await open("/graph/finding/8");
@@ -156,7 +147,7 @@ export default async function ({ evaluate, wait, open }) {
         );
 
         // A resource's detail keeps one action in its header: View in Graph is in its More menu
-        await open("/resources/701");
+        await open("/organizations/101/resources/701");
         await wait(
             `!!document.querySelector('[data-main-surface] header button[aria-label="More"]')`,
             "the resource's More menu",
@@ -172,23 +163,22 @@ export default async function ({ evaluate, wait, open }) {
             `[...document.querySelectorAll('[role=menu] [role=menuitem]')].find((e)=>e.textContent.trim()==="View in Graph").click()`,
         );
         await wait(
-            `location.pathname==="/graph/resource/701"&&${cardKind}==="resource"`,
+            `location.pathname==="/organizations/101/graph/resource/701"&&${cardKind}==="resource"`,
             "the resource's menu opening its graph",
         );
 
-        // In an organization every entry lands in the one Graph tab: selecting updates the tab in place, the view stays
-        // put, topology fetches stay scoped to the organization, and the card opens the record within the organization
-        await open("/organizations/101/networks");
+        // An organization's graph: selecting updates the address in place, topology fetches stay scoped to the
+        // organization, and the card opens the record within the organization
         const readsBefore = graphReads.length;
-        await evaluate(
-            `[...document.querySelectorAll('[data-main-surface] a,[data-main-surface] button')].find((b)=>b.getClientRects().length>0&&b.textContent.trim()==="Graph").click()`,
-        );
-        await wait(`${cardKind}==="organization"&&${graphTabs}===1`, "the organization's Graph tab");
+        await open("/organizations/101/graph");
+        await wait(`${cardKind}==="organization"`, "the organization's graph");
+        const orgDepth = await evaluate(`history.length`);
         await evaluate(`${node("host:912")}.click()`);
         await wait(
-            `${cardKind}==="host"&&location.pathname==="/organizations/101/networks"&&${graphTabs}===1`,
-            "selecting inside the organization updates the tab in place",
+            `${cardKind}==="host"&&location.pathname==="/organizations/101/graph/host/912"`,
+            "selecting inside the organization updates the address in place",
         );
+        assert.equal(await evaluate(`history.length`), orgDepth, "selecting nodes adds no step to go back through");
         assert.ok(
             graphReads.slice(readsBefore).every((r) => new URLSearchParams(r.q).get("organization_id") === "101"),
             "inside the organization the topology fetch is scoped to the organization",
@@ -198,7 +188,6 @@ export default async function ({ evaluate, wait, open }) {
             "/organizations/101/hosts/203.0.113.10",
             "the card opens the host within the organization",
         );
-        await closeGraphTab("the organization's topology");
         assert.deepEqual(errors.slice(errorsBefore), [], "the graph throws nothing");
     }
 
@@ -207,7 +196,7 @@ export default async function ({ evaluate, wait, open }) {
     {
         const errorsBefore = errors.length;
         fixture.realMotive = true;
-        await open("/organizations/101?tab=motive/graph");
+        await open("/organizations/101/plugins/motive/graph");
         await wait(
             `!!document.querySelector('[data-main-surface] canvas[role="img"]')`,
             "Motive's Graph canvas from the shared engine",

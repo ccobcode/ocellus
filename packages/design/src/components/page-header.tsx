@@ -1,76 +1,19 @@
-import { ArrowLeft, type LucideIcon, MoreHorizontal } from "lucide-react";
+import { type LucideIcon, MoreHorizontal } from "lucide-react";
 import * as React from "react";
 import { DesignLink, useDesign } from "../provider.js";
 import { Button } from "../ui/button.js";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu.js";
 import { cn } from "../utils.js";
-import { chromeSurface } from "./bits.js";
+import { pageTitle } from "./bits.js";
 import { type MaybeAction, MoreMenuItems, type RowAction } from "./data-table.js";
 
 export interface PageHeaderProps {
     title: React.ReactNode;
     actions?: React.ReactNode;
-    leading?: React.ReactNode;
     children?: React.ReactNode;
-    /** true 回退历史（兜底 "/"），字符串指定兜底地址，函数自定义处理。 */
-    back?: boolean | string | (() => void);
-    backLabel?: React.ReactNode;
-    /** 替代标题位置的标签组（SectionTabs），原 title 转为 sr-only。 */
-    sections?: React.ReactNode;
-    /** 根页面标题下方副说明（窄屏隐藏）。 */
+    /** 标题下的一句说明：这一页管什么（窄屏隐藏）；分区页都写，换页时正文起点不变。 */
     description?: React.ReactNode;
     className?: string;
-}
-
-function BackPill({ back, label }: { back: true | string | (() => void); label?: React.ReactNode }) {
-    const { t } = useDesign();
-    return (
-        <BackButton
-            fallback={typeof back === "string" ? back : undefined}
-            onClick={typeof back === "function" ? back : undefined}
-            label={label ?? t("common.back")}
-            className={chromeSurface}
-        />
-    );
-}
-
-export function BackButton({
-    fallback,
-    label,
-    className,
-    onClick,
-    ...props
-}: {
-    fallback?: string;
-    label?: React.ReactNode;
-    className?: string;
-    onClick?: () => void;
-} & Omit<React.ComponentProps<typeof Button>, "onClick" | "children" | "variant" | "size">) {
-    const { router, t } = useDesign();
-    const ref = React.useRef<HTMLButtonElement>(null);
-
-    const back = onClick ?? (() => router.back(fallback || "/"));
-
-    return (
-        <Button
-            ref={ref}
-            variant="ghost"
-            size={label ? "sm" : "icon-xs"}
-            onClick={back}
-            aria-label={typeof label === "string" ? label : t("common.back.label")}
-            title={t("common.back")}
-            className={cn(
-                label
-                    ? "h-8 shrink-0 gap-1.5 rounded-full px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
-                    : "-ml-1 size-7 shrink-0 text-muted-foreground hover:text-foreground",
-                className,
-            )}
-            {...props}
-        >
-            <ArrowLeft className="size-3.5 shrink-0" />
-            {label}
-        </Button>
-    );
 }
 
 export function HeaderAction({
@@ -131,56 +74,34 @@ export function HeaderMenu({ items }: { items: MaybeAction[] }) {
     );
 }
 
-/** 页头；窄屏吸顶并带底边，紧邻 Bands 时隐藏底边避免双线。 */
-export function PageHeader({
-    title,
-    actions,
-    leading,
-    children,
-    back,
-    backLabel,
-    sections,
-    description,
-    className,
-}: PageHeaderProps) {
+/** 同组页面的链接行（SectionTabs），由外框按地址给出；有它时页头以它为标题，页名不再另写一遍。 */
+export const PageSections = React.createContext<React.ReactNode>(null);
+
+/** 页头：标题与操作一行，说明在标题下方；随整页滚动。放不进一行时操作整组落到下一行。 */
+export function PageHeader({ title, actions, children, description, className }: PageHeaderProps) {
+    const sections = React.useContext(PageSections);
     return (
-        <header
-            data-page-header=""
-            className={cn(
-                "sticky top-0 z-10 flex shrink-0 flex-col gap-2 border-b border-border-subtle bg-background px-5 py-3.5 md:static md:z-auto md:gap-3 md:border-0 md:pt-5 md:pb-0",
-                "[&:has(+[data-bands])]:border-b-transparent",
-                className,
-            )}
-        >
-            <div className="flex min-h-8 min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2 md:flex-nowrap md:items-center md:gap-2.5">
-                <div className="flex min-w-0 flex-1 basis-80 flex-col gap-0.5 md:basis-auto md:flex-row md:items-baseline md:gap-2.5">
-                    <div className="flex min-w-0 items-center gap-2 md:max-w-[60%] md:shrink-0 md:gap-2.5">
-                        {leading}
-                        {back ? <BackPill back={back} label={backLabel} /> : null}
-                        {sections ? (
-                            <>
-                                {sections}
-                                <h1 className="sr-only">{title}</h1>
-                            </>
-                        ) : (
-                            <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight text-foreground">
-                                {title}
-                            </h1>
-                        )}
-                    </div>
+        <header data-page-header="" className={cn("flex shrink-0 flex-col gap-3", className)}>
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div className={cn("min-w-0 flex-1", sections ? "basis-auto" : "basis-48")}>
+                    {sections}
+                    <h1 className={sections ? "sr-only" : cn(pageTitle, "truncate text-foreground")}>{title}</h1>
+                    {/* 说明不参与定宽，长短不影响操作是否换行 */}
+                    {description ? (
+                        <p
+                            data-page-description=""
+                            className="mt-1 w-0 min-w-full truncate text-sm text-muted-foreground max-md:hidden"
+                        >
+                            {description}
+                        </p>
+                    ) : null}
                 </div>
-                {/* 为标题预留 12rem 后其余宽度归操作区, 避免不同系统字体下过早折行 */}
                 {actions && (
-                    <div className="flex max-w-full flex-wrap items-center gap-2 md:max-w-[calc(100%-12rem)] md:shrink-0 md:justify-end [&>*]:max-w-full">
+                    <div className="flex max-w-full flex-wrap items-center gap-2 max-md:has-[input]:w-full [&>*]:max-w-full">
                         {actions}
                     </div>
                 )}
             </div>
-            {description ? (
-                <p data-page-description="" className="-mt-1.5 truncate text-sm text-muted-foreground max-md:hidden">
-                    {description}
-                </p>
-            ) : null}
             {children}
         </header>
     );

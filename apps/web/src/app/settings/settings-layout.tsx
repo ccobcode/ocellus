@@ -1,8 +1,7 @@
-import { usePathname } from "@/navigation";
 import * as React from "react";
-import { LedgerLayout, type LedgerLayoutProps, ledgerScroll } from "@ocellus/design";
+import { LedgerLayout, type LedgerLayoutProps } from "@ocellus/design";
 import { useT } from "@/i18n";
-import { navText, settingsSections } from "@/window/sidebar/sidebar-items";
+import { type NavItem, navText } from "@/window/sidebar/sidebar-items";
 
 type Toolbar = Pick<LedgerLayoutProps, "refresh" | "actions" | "create">;
 
@@ -16,21 +15,21 @@ export function SettingsActions({ refresh, actions, create }: Toolbar) {
     return null;
 }
 
-/** 设置分区外壳：配置页包裹页头与单列容器（左对齐，与整页分区的页头同一横向位置），整页分区（active.page）自行渲染外壳。 */
-export default function SettingsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-    const pathname = usePathname();
+/** 设置页的正文：配置页包裹页头与单列容器，整页分区（page）自行渲染页头与列表。 */
+export default function SettingsLayout({ page, children }: { page: NavItem; children: React.ReactNode }) {
     const t = useT();
     const [toolbar, setToolbar] = React.useState<Toolbar | null>(null);
-    const sections = settingsSections.flatMap((g) => g.items);
-    const active = sections.find((s) => pathname === s.url || pathname.startsWith(`${s.url}/`)) ?? sections[0];
-    if (active.page) return children;
-
+    if (page.page) return children;
     return (
-        <LedgerLayout className="w-full max-w-3xl" title={navText(active, t)} {...toolbar}>
-            <div key={active.id} className={ledgerScroll}>
-                <div className="flex flex-col gap-10 pb-16">
-                    <SetToolbar.Provider value={setToolbar}>{children}</SetToolbar.Provider>
-                </div>
+        <LedgerLayout
+            key={page.id}
+            className="w-full max-w-3xl"
+            title={navText(page, t)}
+            description={page.description && t(page.description)}
+            {...toolbar}
+        >
+            <div className="flex flex-col gap-10">
+                <SetToolbar.Provider value={setToolbar}>{children}</SetToolbar.Provider>
             </div>
         </LedgerLayout>
     );

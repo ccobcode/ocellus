@@ -2,6 +2,7 @@ import * as React from "react";
 import { useDesignT } from "../provider.js";
 import { Skeleton } from "../ui/skeleton.js";
 import { cn } from "../utils.js";
+import { fillPage } from "./bits.js";
 import type { MaybeAction } from "./data-table.js";
 import { LedgerFilterRow, ledgerHeadActions } from "./ledger-layout.js";
 import { PageHeader } from "./page-header.js";
@@ -18,6 +19,7 @@ export function GraphFrame({
             data-graph-frame=""
             className={cn(
                 "@container flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden outline-none",
+                fillPage,
                 className,
             )}
             {...props}
@@ -73,7 +75,7 @@ export function GraphHead({ floating = true, children }: { floating?: boolean; c
 /** 关系图页头与筛选行，复用台账栏位次序（ledgerHeadActions / LedgerFilterRow）。 */
 export function GraphHeadRow({
     title,
-    leading,
+    description,
     search,
     actions,
     menu,
@@ -83,7 +85,7 @@ export function GraphHeadRow({
     filters,
 }: {
     title: React.ReactNode;
-    leading?: React.ReactNode;
+    description: React.ReactNode;
     search?: React.ReactNode;
     actions?: React.ReactNode;
     menu?: MaybeAction[];
@@ -96,9 +98,9 @@ export function GraphHeadRow({
     return (
         <>
             <PageHeader
-                className="static z-auto border-0 bg-transparent"
-                leading={leading}
+                className="px-5 pt-5"
                 title={title}
+                description={description}
                 actions={ledgerHeadActions({ search, actions, menu, create, refreshLabel: t("common.refresh") })}
             />
             {tabs || organizationFilter || filters ? (
@@ -164,12 +166,20 @@ export function GraphToolButton({
     );
 }
 
-export function GraphSkeleton({ title, footer }: { title: React.ReactNode; footer?: React.ReactNode }) {
+export function GraphSkeleton({
+    title,
+    description,
+    footer,
+}: {
+    title: React.ReactNode;
+    description: React.ReactNode;
+    footer?: React.ReactNode;
+}) {
     return (
         <GraphFrame aria-busy="true" footer={footer}>
             <Skeleton className="absolute inset-0 rounded-none" />
             <GraphHead>
-                <GraphHeadRow title={title} />
+                <GraphHeadRow title={title} description={description} />
             </GraphHead>
         </GraphFrame>
     );

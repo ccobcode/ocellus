@@ -15,6 +15,7 @@ export const zhCN: ZhMessages<typeof en> = {
     "composer.send": "发送",
 
     "common.close": "关闭",
+    "common.copyLink": "复制链接",
 
     "common.cancel": "取消",
     "common.listSeparator": "、",
@@ -39,7 +40,6 @@ export const zhCN: ZhMessages<typeof en> = {
     // 公共件与 lib
     "common.loading": "加载中…",
     "common.undo": "撤销",
-    "common.back": "返回",
     "common.back.label": "返回上一页",
     "time.justNow": "刚刚",
     "time.ago.seconds.other": "{count} 秒前",
@@ -115,12 +115,10 @@ export const zhCN: ZhMessages<typeof en> = {
     "shortcut.nav.close": "关闭导航抽屉（窄屏）",
     "shortcut.selection.exit": "退出多选",
     "shortcut.workspace.pick": "选择工作空间",
-    "shortcut.page.back": "回到上次打开的页",
-    "shortcut.page.return": "返回（同这一页的返回键）",
     "shortcut.terminal.toggle": "显示或隐藏终端",
     "shortcut.files.toggle": "显示或隐藏文件栏",
     "shortcut.files.goTo": "前往文件或文件夹",
-    "shortcut.pane.toggle": "显示或隐藏主体副栏",
+    "shortcut.pane.toggle": "显示或隐藏会话副栏",
     "shortcut.split.left": "分隔线左移",
     "shortcut.split.right": "分隔线右移",
     "shortcut.turn.previous": "这一轮的开头，再按到上一轮，第一轮之前是会话开头",

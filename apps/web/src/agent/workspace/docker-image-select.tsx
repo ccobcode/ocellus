@@ -124,6 +124,7 @@ export function DockerImageSelect({
                 <Button
                     variant="ghost"
                     size="xs"
+                    className="-ml-1.5"
                     busy={!current}
                     onClick={() => {
                         setOpen(false);

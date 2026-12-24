@@ -5,18 +5,12 @@ import type { LucideIcon } from "lucide-react";
 import * as React from "react";
 import * as ReactJsxRuntime from "react/jsx-runtime";
 import * as Sonner from "sonner";
-import {
-    ArticleMarkdown,
-    type MentionRenderer,
-    pluginPath,
-    useOpenRef,
-    useWorkspaceTeamOptions,
-    useWorkspaceTeams,
-} from "@/agent";
+import { ArticleMarkdown, type MentionRenderer, pluginPath, useWorkspaceTeamOptions, useWorkspaceTeams } from "@/agent";
 import { useLocale } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import { touches, useFact } from "@/lib/changes";
 import { emitter } from "@/lib/emitter";
+import { pluginHref } from "@/lib/plugin-address";
 import { useFetch } from "@/lib/use-fetch";
 import { saveRow } from "@/lib/use-list";
 import { useOptionLabel, useOptionSearch } from "@/lib/use-options";
@@ -29,7 +23,7 @@ import type {
     PaneModule,
     ToolModule,
 } from "@/plugins/plugin-panes";
-import { useWorkspaceNav } from "@/window";
+import { usePageTitle, useWorkspaceNav } from "@/window";
 import { loadPluginStyles } from "./styles";
 
 const PluginRuntime = {
@@ -46,7 +40,8 @@ const PluginRuntime = {
     useWorkspaceTeamOptions,
     useOptionSearch,
     useOptionLabel,
-    useOpenRef,
+    pluginHref,
+    usePageTitle,
 };
 
 (window as unknown as { __OCELLUS_SHARED__: Record<string, unknown> }).__OCELLUS_SHARED__ = {

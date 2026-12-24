@@ -3,7 +3,6 @@ import {
     BandAside,
     Bands,
     CategoryTag,
-    cn,
     ConfirmDialog,
     CopyAction,
     formatRelative,
@@ -14,7 +13,7 @@ import {
     ListEmpty,
     ListLine,
     ListLineRow,
-    pageScroll,
+    page,
     SeverityBadge,
     SkeletonLines,
     useNow,
@@ -27,7 +26,8 @@ import type { Organization } from "@/lib/types";
 import { useRouter } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { FindingEditDialog, findingCategoryLabel, findingStatusLabel } from "@/ocellus/app/pages/findings";
-import { detailBackHref, detailBackLabel, organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { organizationHref, recordListHref, withinOrganization } from "@/ocellus/app/places";
+import { useRecordAddress } from "@/ocellus/app/record-address";
 import {
     DetailFacts,
     DetailHeader,
@@ -72,10 +72,11 @@ export function FindingDetailPage({
     organizations: Organization[];
 }) {
     const t = useT();
-    const listHref = detailBackHref("finding", organizationID);
+    const listHref = recordListHref("finding", organizationID);
     const router = useRouter();
     const now = useNow();
     const { data: f, loading, error, failure, reload } = useFinding(findingID);
+    useRecordAddress("finding", findingID, organizationID, f?.organization_id);
     const [edit, setEdit] = React.useState({ open: false, key: 0 });
     const [confirmDelete, setConfirmDelete] = React.useState(false);
 
@@ -97,10 +98,8 @@ export function FindingDetailPage({
     const hosts = f?.hosts ?? [];
 
     return (
-        <div className={cn(pageScroll, "@container")}>
+        <div className={page}>
             <DetailHeader
-                back={listHref}
-                backLabel={t(detailBackLabel("finding"))}
                 title={f?.title}
                 mark={f ? <DetailMark icon={ShieldAlert} /> : null}
                 actions={

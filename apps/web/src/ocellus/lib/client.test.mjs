@@ -1,5 +1,5 @@
 // Ocellus 的接口函数与变更的种类（client.ts、api.ts）：node --test 直接跑（Node 去掉类型）。不渲染组件，读缓存直接用 QueryClient。
-// @/ 别名解析到 apps/web/src；词表与运行时的 @/agent 换成替身（只用到它们的名字）。
+// @/ 别名解析到 apps/web/src；词表，组件库与运行时的 @/agent 换成替身（只用到它们的名字）。
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { after, beforeEach, test } from "node:test";
@@ -7,6 +7,7 @@ import { after, beforeEach, test } from "node:test";
 const SRC = new URL("../../", import.meta.url);
 const stubs = {
     "@/i18n": "export const tNow = (key) => key;",
+    "@ocellus/design": "export const useDesign = () => ({}); export const useKeptState = () => [];",
     "@/agent":
         "export const pluginPath = () => ''; export const useFormSession = () => ({}); export const useFormSessionByID = () => ({});",
 };

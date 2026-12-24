@@ -59,13 +59,11 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
-import { Link, useRouter } from "@/navigation";
+import { Link, useRouter, useSearchParam, useSearchQuery } from "@/navigation";
 import { FP_CATEGORY_KEYS, fingerprintCategoryLabel } from "@/ocellus/app/pages/fingerprints";
 import { KindIcon, targetOf } from "@/ocellus/components/asset-kit";
 import { computeLineDiff, HighlightedCodeBlock, HighlightedDiffBlock } from "@/ocellus/components/code-view";
 import { IntakeEmpty } from "@/ocellus/components/intake-empty";
-import { MobileNavButton } from "@/ocellus/components/page-header";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 import { AssetMatchTag, ProtocolBadge, StatusBadge, statusToVisual } from "@/ocellus/components/status";
 import {
     approveFingerprintIntake,
@@ -84,11 +82,9 @@ import { useDeveloper } from "@/window";
 
 export function FingerprintIntakesPage() {
     const t = useT();
-    const sections = useSectionTabs("fingerprint-intakes");
     const router = useRouter();
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [filter, setFilter] = React.useState<IntakeScope>("open");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [filter, setFilter] = useSearchParam<IntakeScope>("scope", "open");
     const [review, setReview] = React.useState<FingerprintIntake | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
 
@@ -106,10 +102,8 @@ export function FingerprintIntakesPage() {
     return (
         <LedgerLayout
             data-fingerprints-view="intakes"
-            leading={<MobileNavButton />}
             title={t("fingerprints.intake.title")}
             description={t("fingerprints.intake.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={t("fingerprints.intake.searchPlaceholder")}
@@ -168,7 +162,7 @@ export function FingerprintIntakesPage() {
                     { key: "name", header: t("fingerprints.intake.col.name"), width: 220 },
                     { key: "category", header: t("fingerprints.col.category"), width: 130 },
                     { key: "rationale", header: t("fingerprints.intake.col.rationale") },
-                    { key: "status", header: t("fingerprints.intake.col.status"), width: 120 },
+                    { key: "status", header: t("fingerprints.intake.col.status"), width: 155 },
                     { key: "source", header: t("fingerprints.intake.col.source"), width: 120 },
                     { key: "updated", header: t("fingerprints.intake.col.updated"), width: 120 },
                     { key: "action", header: t("common.actions"), width: 124, align: "right" },

@@ -34,7 +34,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
         <div
             data-slot="alert-description"
             className={cn(
-                "col-start-2 grid min-w-0 justify-items-start gap-1 text-sm wrap-anywhere text-muted-foreground [&_p]:leading-relaxed [&>*]:max-w-full",
+                "col-start-2 grid min-w-0 grid-cols-[minmax(0,1fr)] justify-items-start gap-1 text-sm wrap-anywhere text-muted-foreground [&_p]:leading-relaxed [&>*]:max-w-full",
                 className,
             )}
             {...props}

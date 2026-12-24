@@ -29,15 +29,13 @@ import { ExternalLink, Plus, Route, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useSearchParam } from "@/navigation";
+import { useSearchParam, useSearchQuery } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
-import { withinOrganization } from "@/ocellus/app/places";
-import { CopyValue, hostHref, hostPort, webURL } from "@/ocellus/components/asset-kit";
-import { MobileNavButton } from "@/ocellus/components/page-header";
+import { recordHref } from "@/ocellus/app/places";
+import { CopyValue, hostPort, webURL } from "@/ocellus/components/asset-kit";
 import { HttpMethodBadge } from "@/ocellus/components/status";
 import { createPath, deletePath, type PathRecord, usePathsList } from "@/ocellus/lib/client";
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"] as const;
 
@@ -52,11 +50,9 @@ export function PathsPage({
     organizationID?: number;
 }) {
     const t = useT();
-    const sections = useSectionTabs("paths", scopedID);
     const scoped = scopedID > 0;
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [method, setMethod] = React.useState("");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [method, setMethod] = useSearchParam("method");
     const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
     const [pendingDelete, setPendingDelete] = React.useState<PathRecord | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
@@ -110,10 +106,8 @@ export function PathsPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("paths.title")}
             description={t("paths.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={t("paths.searchPlaceholder")}
@@ -166,7 +160,7 @@ export function PathsPage({
                         <TableCell className="max-w-0">
                             <CopyValue
                                 value={p.port > 0 ? hostPort(p.host, p.port) : p.host}
-                                href={withinOrganization(scopedID, hostHref(p.host))}
+                                href={recordHref("host", p.host, p.organization_id)}
                                 className="font-mono text-xs"
                             />
                         </TableCell>

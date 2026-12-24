@@ -1,11 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import * as React from "react";
 import { ListEmpty } from "@ocellus/design";
-import { useOpenInWorkspace } from "@/window";
 import { useT } from "@/i18n";
 import {
     type MentionRenderer,
-    type PluginPaneRef,
+    type PluginPaneFrameProps,
     type PluginTabRef,
     PluginBoundary,
     type PluginState,
@@ -28,11 +27,8 @@ import { cn } from "@ocellus/design";
 
 /** 插件分区与视图挂载层：运行时按需加载插件前端产物并提供故障边界。 */
 
-export type OpenTab = (tab: PluginTabRef) => void;
-
 export type PaneComponent = React.ComponentType<{
     workspaceID?: number;
-    openTab?: OpenTab;
     id?: string;
 }>;
 
@@ -104,37 +100,21 @@ function PluginSurface({
     );
 }
 
-function PluginPane({ pane, workspaceID }: { pane: PluginPaneRef; workspaceID: number }) {
+export const PluginPaneFrame = React.memo(function PluginPaneFrame({ pane, workspaceID }: PluginPaneFrameProps) {
     const t = useT();
-    const open = useOpenInWorkspace();
-    const openTab = React.useMemo<OpenTab | undefined>(
-        () => (open ? (tab) => open({ ...tab, kind: "plugin" }) : undefined),
-        [open],
-    );
-    return (
-        <PluginSurface
-            plugin={pane.plugin}
-            entryKey={pane.key}
-            workspaceID={workspaceID}
-            openTab={openTab}
-            noun={t("plugin.pane.noun")}
-        />
-    );
-}
-
-export const PluginPaneFrame = React.memo(function PluginPaneFrame({
-    pane,
-    workspaceID,
-}: {
-    pane: PluginPaneRef;
-    workspaceID: number;
-}) {
     // 产物就绪前跳过边距猜测。
     const entry = usePaneEntry(pane.plugin, pane.key);
-    const flush = entry ? Boolean(entry.flush) : undefined;
     return (
-        <div className={cn("@container flex min-h-0 min-w-0 flex-1 flex-col", flush === false && "p-5")}>
-            <PluginPane pane={pane} workspaceID={workspaceID} />
+        <div
+            data-plugin-pane={pane.key}
+            className={cn("@container flex min-w-0 flex-1 flex-col", entry && !entry.flush && "p-5")}
+        >
+            <PluginSurface
+                plugin={pane.plugin}
+                entryKey={pane.key}
+                workspaceID={workspaceID}
+                noun={t("plugin.pane.noun")}
+            />
         </div>
     );
 });
@@ -142,7 +122,7 @@ export const PluginPaneFrame = React.memo(function PluginPaneFrame({
 export function PluginTab({ tab, workspaceID }: { tab: PluginTabRef; workspaceID: number }) {
     const t = useT();
     return (
-        <section data-domain-view className="relative flex min-h-0 flex-1 flex-col">
+        <section data-domain-view className="relative flex min-w-0 flex-1 flex-col">
             <PluginSurface
                 plugin={tab.plugin}
                 entryKey={tab.view}

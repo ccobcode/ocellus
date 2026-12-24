@@ -2,8 +2,9 @@
 //   row and the organization select on its right; its organization column links the organization; a row offers only what
 //   it can take (a closed session neither opens nor acts, a hibernated one has no Hibernate); an open session reads done; the
 //   open button says it opens a browser session and neither its dialog nor the service health shows a Playwright option name
-//   or a memory figure. A takeover (/browser-sessions/<id>) is its own frame, not a dialog: Back and the browser's tabs in
-//   the window titlebar, the address bar with the session's facts (who is in control among them) behind its info button and
+//   or a memory figure. A takeover (/organizations/<id>/browser-sessions/<id>) is a page of the organization that fills the
+//   window: the browser's tabs, its address bar with the session's facts (who is in control among them) behind its info
+//   button, and the screen;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { browserReads } from "../fixtures/ocellus.mjs";
@@ -23,7 +24,7 @@ export default async function ({ evaluate, wait, open, press }) {
         const rows = await evaluate(`(async()=>{
             const out={};
             for(const row of ${main}.querySelectorAll('[data-table] tbody tr')){
-                const id=row.querySelector('a[href^="/browser-sessions/"]')?.getAttribute("href")??row.textContent.match(/#(\\d+)/)?.[1];
+                const id=row.querySelector('a[href*="/browser-sessions/"]')?.getAttribute("href")??row.textContent.match(/#(\\d+)/)?.[1];
                 const cell=row.querySelector('[data-row-actions]');
                 const inline=cell?[...cell.querySelectorAll('a,button:not([aria-label="More"])')].map((b)=>b.textContent.trim()):[];
                 const more=cell?.querySelector('button[aria-label="More"]');
@@ -46,13 +47,13 @@ export default async function ({ evaluate, wait, open, press }) {
         assert.deepEqual(
             rows,
             {
-                "/browser-sessions/41": {
+                "/organizations/101/browser-sessions/41": {
                     organization: "/organizations/101/browser-sessions",
                     done: true,
                     inline: ["Take Over"],
                     menu: ["Hibernate", "Close"],
                 },
-                "/browser-sessions/42": {
+                "/organizations/101/browser-sessions/42": {
                     organization: "/organizations/101/browser-sessions",
                     done: false,
                     inline: ["Take Over"],
@@ -84,26 +85,26 @@ export default async function ({ evaluate, wait, open, press }) {
         await wait(`!document.querySelector('[role=dialog]')`, "the open dialog closes");
     }
 
-    // Taking over a browser session is its own frame, not a dialog: its title in the ledger opens it, and the whole page is a
-    // browser: Back and the browser's tabs in the window titlebar (the organization frame's tabs), the address bar (the
-    // session's facts behind its info button), the screen. The page takes the takeover lease and draws the live stream (no
+    // Taking over a browser session is a page, not a dialog: its title in the ledger opens it under its organization, and the
+    // page fills the window as a browser: its tabs, the address bar (the session's facts behind its info button), the
+    // screen, the site's sidebar and breadcrumb around it. The page takes the takeover lease and draws the live stream (no
     // single-frame polling). On the screen a press, a drag and a release go out as three steps (moves queued behind a step
     // collapse into the latest), the wheel goes to the page, and the keyboard lands in the page once the screen was clicked:
-    // text as text, keys and combos as presses. Back gives the lease back.
+    // text as text, keys and combos as presses. Leaving gives the lease back.
     {
         const main = `([...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0))`;
         await open("/browser-sessions");
         await wait(
-            `!!${main}?.querySelector('tbody a[href="/browser-sessions/41"]')`,
+            `!!${main}?.querySelector('tbody a[href="/organizations/101/browser-sessions/41"]')`,
             "the browser sessions ledger links a session's takeover",
         );
         writes.length = 0;
         browserReads.screens = 0;
         browserReads.streams = 0;
-        await evaluate(`${main}.querySelector('tbody a[href="/browser-sessions/41"]').click()`);
+        await evaluate(`${main}.querySelector('tbody a[href="/organizations/101/browser-sessions/41"]').click()`);
         await wait(
-            `location.pathname === "/browser-sessions/41" && !!document.querySelector('[data-browser-detail="41"] [data-browser-screen]') && !document.querySelector('[role=dialog]')`,
-            "the takeover opens in its own frame with its screen, not in a dialog",
+            `location.pathname === "/organizations/101/browser-sessions/41" && !!document.querySelector('[data-browser-detail="41"] [data-browser-screen]') && !document.querySelector('[role=dialog]')`,
+            "the takeover opens on its own page with its screen, not in a dialog",
         );
         await sleep(1500);
         assert.deepEqual(
@@ -119,23 +120,23 @@ export default async function ({ evaluate, wait, open, press }) {
         );
         assert.deepEqual(
             await evaluate(`(()=>{const m=${main};return {
-                header:!!m.querySelector('[data-page-header]'),
-                back:!!document.querySelector('[data-window-titlebar] [data-browser-back]'),
-                tabs:[...document.querySelectorAll('[data-window-titlebar] [data-browser-tab]')].map((t)=>[t.textContent.trim(),t.querySelector('[role=tab]').getAttribute('aria-selected')]),
+                tabs:[...m.querySelectorAll('[data-browser-tab]')].map((t)=>[t.textContent.trim(),t.querySelector('[role=tab]').getAttribute('aria-selected')]),
                 address:m.querySelector('[data-browser-address]').value,
+                crumbs:[...document.querySelectorAll('[data-breadcrumb] li')].slice(-2).map((li)=>li.querySelector('a,[aria-current]').textContent.trim()),
                 sidebar:[...document.querySelectorAll('[data-left-sidebar]')].some((e)=>e.getClientRects().length>0),
+                fills:Math.round(m.getBoundingClientRect().bottom)===innerHeight&&document.scrollingElement.scrollHeight<=innerHeight,
             }})()`),
             {
-                header: false,
-                back: true,
                 tabs: [
                     ["portal.example.test", "false"],
                     ["Portal sign-in", "true"],
                 ],
                 address: "https://portal.example.test/login",
-                sidebar: false,
+                crumbs: ["Browsers", "#41"],
+                sidebar: true,
+                fills: true,
             },
-            "the takeover is a browser in its own frame: Back and its tabs in the window titlebar (the organization frame's tabs), its address, no page header or console sidebar",
+            "the takeover is a browser that fills the window under the site's frame: its tabs, its address and its breadcrumb",
         );
         await evaluate(`${main}.querySelector('[data-browser-info]').click()`);
         await wait(
@@ -195,7 +196,7 @@ export default async function ({ evaluate, wait, open, press }) {
             `typed text goes in as text, keys and combos as presses, the wheel scrolls the page (${JSON.stringify(typed)})`,
         );
         writes.length = 0;
-        await evaluate(`document.querySelector('[data-window-titlebar] [data-browser-tab="t1"] [role=tab]').click()`);
+        await evaluate(`document.querySelector('[data-browser-tab="t1"] [role=tab]').click()`);
         await evaluate(`(()=>{const a=${main}.querySelector('[data-browser-address]');a.focus();
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(a,'https://portal.example.test/admin');
             a.dispatchEvent(new Event('input',{bubbles:true}));a.form.requestSubmit();})()`);
@@ -209,7 +210,7 @@ export default async function ({ evaluate, wait, open, press }) {
             "a tab switches to it and the address bar navigates",
         );
         writes.length = 0;
-        await evaluate(`document.querySelector('[data-window-titlebar] [data-browser-back]').click()`);
+        await evaluate(`history.back()`);
         await wait(`location.pathname === "/browser-sessions"`, "Back leaves the takeover for the ledger");
         await sleep(300);
         assert.ok(

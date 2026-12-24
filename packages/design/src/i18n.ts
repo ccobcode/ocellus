@@ -4,8 +4,6 @@ export type DesignVars = Record<string, string | number>;
 export type DesignT = { bivarianceHack(key: string, vars?: DesignVars): string }["bivarianceHack"];
 
 const EN: Record<string, string> = {
-    "app.brand": "Ocellus",
-    "common.back": "Back",
     "common.back.label": "Go back",
     "common.cancel": "Cancel",
     "common.close": "Close",
@@ -29,6 +27,7 @@ const EN: Record<string, string> = {
     "filter.allOf": "All {label}",
     "filter.clear": "Clear search",
     "filter.noMatch": "No matches",
+    "filter.more": "First {shown} of {total}",
     "filter.pick": "Select {label}",
     "filter.searchOf": "Search {label}",
     "filter.searching": "Searching",
@@ -92,8 +91,6 @@ const EN: Record<string, string> = {
 };
 
 const ZH_CN: Record<string, string> = {
-    "app.brand": "Ocellus",
-    "common.back": "返回",
     "common.back.label": "返回上一页",
     "common.cancel": "取消",
     "common.close": "关闭",
@@ -117,6 +114,7 @@ const ZH_CN: Record<string, string> = {
     "filter.allOf": "全部 {label}",
     "filter.clear": "清除搜索",
     "filter.noMatch": "没有匹配项",
+    "filter.more": "仅列前 {shown} 个，共 {total} 个",
     "filter.pick": "选择 {label}",
     "filter.searchOf": "搜索 {label}",
     "filter.searching": "正在搜索",

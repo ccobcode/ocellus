@@ -27,20 +27,11 @@ import * as React from "react";
 import { toast } from "sonner";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
-import {
-    CopyValue,
-    HttpStatus,
-    hostHref,
-    KindIcon,
-    TechList,
-    targetOf,
-    webURLOf,
-} from "@/ocellus/components/asset-kit";
+import { CopyValue, HttpStatus, KindIcon, TechList, targetOf, webURLOf } from "@/ocellus/components/asset-kit";
 import { ProtocolBadge, TransportBadge } from "@/ocellus/components/status";
 import { DSLHelpPopover } from "@/ocellus/components/dsl-reference";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { useT } from "@/i18n";
 import {
     type Asset,
@@ -54,9 +45,8 @@ import {
 } from "@/ocellus/lib/client";
 import type { Organization } from "@/lib/types";
 import { Link, usePathname, useRouter, useSearchParams } from "@/navigation";
-import { organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { organizationHref, recordHref, soleOrganization, withinOrganization } from "@/ocellus/app/places";
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 import { parseTargets } from "@/ocellus/app/pages/hosts";
 
 type KindFilter = "all" | AssetKind;
@@ -79,7 +69,6 @@ export function AssetsPage({
     organizationID?: number;
 }) {
     const t = useT();
-    const sections = useSectionTabs("assets", scopedID);
     const scoped = scopedID > 0;
     const router = useRouter();
     const pathname = usePathname();
@@ -141,9 +130,9 @@ export function AssetsPage({
     const columns: Column[] = [
         { key: "target", header: t("assets.col.target") },
         ...(scoped ? [] : [{ key: "org", header: t("assets.col.organization"), width: 170 }]),
-        { key: "transport", header: t("assets.col.transport"), width: 90 },
+        { key: "transport", header: t("assets.col.transport"), width: 80 },
         { key: "protocol", header: t("assets.col.protocol"), width: 110 },
-        { key: "ip", header: t("assets.col.ip"), width: 130 },
+        { key: "ip", header: t("assets.col.ip"), width: 140 },
         { key: "code", header: t("detail.kv.statusCode"), width: 90 },
         { key: "title", header: t("assets.col.title") },
         { key: "tech", header: t("assets.col.tech"), width: 170 },
@@ -183,14 +172,11 @@ export function AssetsPage({
             </HeaderAction>
         </>
     );
-    const at = (href: string) => withinOrganization(scopedID, href);
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("assets.title")}
             description={t("assets.subtitle")}
-            sections={sections}
             search={search}
             refresh={list}
             graph={<AssetGraphButton organizationID={organizationID} scoped={scoped} />}
@@ -286,6 +272,7 @@ export function AssetsPage({
             >
                 {list.items.map((row) => {
                     const target = targetOf(row);
+                    const owner = scopedID || Number(orgFilter) || soleOrganization(row.organizations);
                     const webURL = webURLOf(row);
                     return (
                         <DataRow key={`${row.kind}-${row.id}`}>
@@ -294,7 +281,7 @@ export function AssetsPage({
                                     <KindIcon kind={row.kind} />
                                     <CopyValue
                                         value={target.label}
-                                        href={at(target.href)}
+                                        href={recordHref("asset", row.id, owner)}
                                         asTitle
                                         className="font-mono text-xs"
                                     />
@@ -322,7 +309,7 @@ export function AssetsPage({
                                 {row.kind === "site" && row.ip ? (
                                     <CopyValue
                                         value={row.ip}
-                                        href={at(hostHref(row.ip))}
+                                        href={recordHref("host", row.ip, owner)}
                                         className="font-mono text-xs"
                                     />
                                 ) : (
@@ -342,7 +329,7 @@ export function AssetsPage({
                                 </span>
                             </TableCell>
                             <TableCell className="max-w-0">
-                                <TechList items={row.technologies} at={at} />
+                                <TechList items={row.technologies} at={(href) => withinOrganization(scopedID, href)} />
                             </TableCell>
                             <TimeCell at={row.last_seen_at} />
                             <ActionsCell

@@ -9,6 +9,7 @@ export const en = {
     "assets.actions": "Actions",
 
     "graph.title": "Graph",
+    "graph.subtitle": "How goals, tasks, hypotheses and findings relate",
     "graph.kindCount": "{label} {count}",
     "graph.expandAll": "Expand all",
     "graph.foldCold": "Fold ended goals",
@@ -173,6 +174,7 @@ export const en = {
     "detail.outcome.supports": "Supports",
     "detail.outcome.refutes": "Refutes",
     "detail.tested": "Test result: {outcome}",
+    "detail.openPage": "Open as a page",
     "detail.openSession": "Open this session",
     "detail.none": "None",
     "detail.proof.noneGoal": "No closing basis yet",
@@ -207,6 +209,7 @@ export const en = {
     "hypothesis.filter.contested": "Contested",
     "board.search": "Search the blackboard",
     "board.label": "Blackboard",
+    "board.subtitle": "What the team knows, assumes and has tried",
     "board.category": "Category",
     "board.all": "All",
     "board.nodes": "nodes",
@@ -330,6 +333,7 @@ export const en = {
 
     // 目标分区
     "goals.title": "Goals",
+    "goals.subtitle": "What the team is set to achieve and how far it is",
     "goals.nouns": "goals",
     "goals.search": "Search goals",
     "goals.searchPlaceholder": "Search goal titles, codes or summaries",

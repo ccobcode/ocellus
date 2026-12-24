@@ -31,7 +31,7 @@ import { CircleCheck, CircleSlash, Plus, ScanSearch, Trash2 } from "lucide-react
 import * as React from "react";
 import { useT } from "@/i18n";
 import { LedgerLayout } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
+import { useSearchParam, useSearchQuery } from "@/navigation";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import {
     ProbeCategoryTag,
@@ -48,7 +48,6 @@ import {
     saveProbeRule,
     useProbeRulesList,
 } from "@/ocellus/lib/client";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 type EnabledFilter = "all" | "enabled" | "disabled";
 
@@ -83,11 +82,9 @@ function toggleProbeRule(t: ReturnType<typeof useT>, r: ProbeRule) {
 /** 全局探针规则台账（/probe-rules），变更随节点心跳同步。 */
 export function ProbeRulesPage() {
     const t = useT();
-    const sections = useSectionTabs("probe-rules");
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [kind, setKind] = React.useState("");
-    const [enabled, setEnabled] = React.useState<EnabledFilter>("all");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [kind, setKind] = useSearchParam("kind");
+    const [enabled, setEnabled] = useSearchParam<EnabledFilter>("enabled", "all");
     const [formOpen, setFormOpen] = React.useState(false);
     const [editingID, setEditingID] = React.useState<number | null>(null);
     const [form, setForm] = React.useState(EMPTY_RULE_FORM);
@@ -119,7 +116,7 @@ export function ProbeRulesPage() {
 
     const columns: Column[] = [
         { key: "name", header: t("probes.rules.col.name"), width: 220 },
-        { key: "kind", header: t("probes.rules.col.kind"), width: 140 },
+        { key: "kind", header: t("probes.rules.col.kind"), width: 160 },
         { key: "category", header: t("probes.rules.col.category"), width: 120 },
         { key: "pattern", header: t("probes.rules.col.pattern") },
         { key: "status", header: t("probes.rules.col.status"), width: 110 },
@@ -129,10 +126,8 @@ export function ProbeRulesPage() {
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("nav.probeRules")}
             description={t("probeRules.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={t("probes.rules.searchPlaceholder")}

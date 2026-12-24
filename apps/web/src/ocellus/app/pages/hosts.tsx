@@ -21,7 +21,7 @@ import {
     ListLine,
     ListLineFacts,
     ListLineRow,
-    pageScroll,
+    page,
     SearchSelect,
     Segmented,
     SimpleTable,
@@ -40,13 +40,21 @@ import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { isNotFound } from "@/lib/use-fetch";
-import { Link, useRouter, useSearchParam, useSearchParams } from "@/navigation";
+import { Link, useRouter, useSearchParam, useSearchQuery } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { DerivationSkeleton, HostDerivation } from "@/ocellus/app/host-derivation";
 import { AffectedFindings } from "@/ocellus/app/pages/findings";
 import { ResourceLine } from "@/ocellus/app/pages/resources";
 import { OrganizationCell } from "@/ocellus/app/cells";
-import { detailBackHref, detailBackLabel, graphHref, organizationHref, withinOrganization } from "@/ocellus/app/places";
+import {
+    graphHref,
+    organizationHref,
+    recordHref,
+    recordListHref,
+    soleOrganization,
+    withinOrganization,
+} from "@/ocellus/app/places";
+import { useRecordAddress } from "@/ocellus/app/record-address";
 import {
     asnText,
     BannerBlock,
@@ -55,7 +63,6 @@ import {
     HttpStatus,
     hasHTTP,
     hasTLS,
-    hostHref,
     hostPort,
     type KV,
     RelatedBlock,
@@ -74,7 +81,6 @@ import {
 } from "@/ocellus/components/detail";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import {
     CDNBadge,
     HostKindBadge,
@@ -127,9 +133,6 @@ export function parseTargets(raw: string): string[] {
     }
     return out;
 }
-
-const hostDetailHref = (host: string, organizationID: number) =>
-    organizationID > 0 ? `${hostHref(host)}?organization_id=${organizationID}` : hostHref(host);
 
 const dash = <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
 
@@ -225,22 +228,15 @@ export function HostsPage({
     const [viewParam, setViewParam] = useSearchParam("view");
     const view = viewParam === "derivation" ? "derivation" : "list";
     const setView = (next: "list" | "derivation") => setViewParam(next === "derivation" ? next : "");
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
     const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
     const [netFilter, setNetFilter] = useSearchParam("network_id");
-    const [kind, setKind] = React.useState<"all" | HostKind>("all");
-    const [source, setSource] = React.useState<"" | HostSource>("");
-
-    React.useEffect(() => {
-        if (!orgFilter) setSource("");
-    }, [orgFilter]);
+    const [kind, setKind] = useSearchParam<"all" | HostKind>("kind", "all");
+    const [source, setSource] = useSearchParam<"" | HostSource>("source");
 
     const scoped = scopedID > 0;
     const organizationID = scoped ? scopedID : orgFilter ? Number(orgFilter) : 0;
     const { many: severalNetworks, ...networkOptions } = useNetworkOptions(organizationID, { value: netFilter });
-    const detailHref = (host: string) =>
-        scoped ? withinOrganization(scopedID, hostHref(host)) : hostDetailHref(host, organizationID);
     const list = useHostsList(
         organizationID,
         query,
@@ -272,7 +268,7 @@ export function HostsPage({
         { key: "host", header: t("hosts.col.host") },
         ...(scoped ? [] : [{ key: "org", header: t("hosts.col.organization"), width: 170 }]),
         { key: "kind", header: t("hosts.col.kind"), width: 100 },
-        ...(showSource ? [{ key: "source", header: t("hosts.col.source"), width: 110 }] : []),
+        ...(showSource ? [{ key: "source", header: t("hosts.col.source"), width: 130 }] : []),
         ...(showSources ? [{ key: "sources", header: t("hosts.col.sources"), width: 150 }] : []),
         ...(showCDN ? [{ key: "cdn", header: t("hosts.col.cdn"), width: 140 }] : []),
         ...(showRelated
@@ -304,7 +300,6 @@ export function HostsPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("hosts.title")}
             description={t("hosts.subtitle")}
             search={search}
@@ -434,7 +429,9 @@ export function HostsPage({
                     }
                 >
                     {list.items.map((h) => {
-                        const href = detailHref(h.key);
+                        const hrefOf = (key: string) =>
+                            recordHref("host", key, organizationID || soleOrganization(h.organizations));
+                        const href = hrefOf(h.key);
                         return (
                             <DataRow key={h.id}>
                                 <TableCell className="max-w-0">
@@ -474,7 +471,7 @@ export function HostsPage({
                                             {h.relations[0] ? <RelationKindTag kind={h.relations[0].kind} /> : dash}
                                         </TableCell>
                                         <TableCell className="max-w-0" title={relationsHint(h)}>
-                                            <RelatedHostCell row={h} hrefOf={detailHref} />
+                                            <RelatedHostCell row={h} hrefOf={hrefOf} />
                                         </TableCell>
                                     </>
                                 ) : null}
@@ -708,24 +705,23 @@ function EndpointExpanded({ ep }: { ep: EndpointDetail }) {
     );
 }
 
-/** 主机详情页；within 指定组织上下文，否则按 ?organization_id= 加载该组织的归属来历。 */
+/** 主机详情页；organizationID 为所在的组织页，缺省时是跨组织的全局视图。 */
 export function HostDetailPage({
     host,
-    within,
+    organizationID = 0,
     organizations,
 }: {
     host: string;
-    within?: number;
+    organizationID?: number;
     organizations: Organization[];
 }) {
     const t = useT();
-    const params = useSearchParams();
     const router = useRouter();
-    const organizationID = within ?? (Number(params.get("organization_id")) || 0);
-    const listHref = detailBackHref("host", within);
-    const at = (href: string) => withinOrganization(within, href);
-    const hostLink = (key: string) => (within ? at(hostHref(key)) : hostDetailHref(key, organizationID));
+    const listHref = recordListHref("host", organizationID);
+    const at = (href: string) => withinOrganization(organizationID, href);
+    const hostLink = (key: string) => recordHref("host", key, organizationID);
     const { data: detail, loading, error, failure, reload } = useHostDetail(host, organizationID);
+    useRecordAddress("host", host, organizationID, detail && soleOrganization(detail.host.organizations));
     const now = useNow();
     // host= 同时命中主机级漏洞与该主机全部资产上的漏洞
     const findings = useFindingsList(detail ? { host: detail.host.key } : null, 200);
@@ -771,7 +767,7 @@ export function HostDetailPage({
     if (!detail && !loading) {
         if (isNotFound(failure)) {
             return (
-                <div className={cn(pageScroll, "@container")}>
+                <div className={page}>
                     <ListEmpty
                         kind="missing"
                         noun={t("detail.host.missing")}
@@ -786,7 +782,7 @@ export function HostDetailPage({
             );
         }
         return (
-            <div className={cn(pageScroll, "@container")}>
+            <div className={page}>
                 <ListEmpty kind="error" message={error ?? ""} onRetry={reload} />
             </div>
         );
@@ -1003,7 +999,7 @@ export function HostDetailPage({
                       count: findings.total,
                       body: (
                           <>
-                              <AffectedFindings items={findings.items} organizationID={within} />
+                              <AffectedFindings items={findings.items} />
                           </>
                       ),
                   },
@@ -1020,7 +1016,7 @@ export function HostDetailPage({
                                       </span>
                                       <ListLine>
                                           {anchoredResources.map((c) => (
-                                              <ResourceLine key={c.id} resource={c} href={at(`/resources/${c.id}`)} />
+                                              <ResourceLine key={c.id} resource={c} />
                                           ))}
                                       </ListLine>
                                   </div>
@@ -1032,7 +1028,7 @@ export function HostDetailPage({
                                       </span>
                                       <ListLine>
                                           {extractedResources.map((c) => (
-                                              <ResourceLine key={c.id} resource={c} href={at(`/resources/${c.id}`)} />
+                                              <ResourceLine key={c.id} resource={c} />
                                           ))}
                                       </ListLine>
                                   </div>
@@ -1176,10 +1172,8 @@ export function HostDetailPage({
             : [];
 
     return (
-        <div className={cn(pageScroll, "@container")}>
+        <div className={page}>
             <DetailHeader
-                back={listHref}
-                backLabel={t(detailBackLabel("host"))}
                 title={h?.key ?? host}
                 mark={h ? <DetailMark icon={h.kind === "ip" ? Server : Globe} /> : null}
                 actions={
@@ -1187,7 +1181,7 @@ export function HostDetailPage({
                         {h ? (
                             <AssetGraphButton
                                 organizationID={organizationID}
-                                scoped={Boolean(within)}
+                                scoped={organizationID > 0}
                                 focus={`host:${h.id}`}
                             />
                         ) : null}
@@ -1236,7 +1230,7 @@ export function HostDetailPage({
                         ) : null}
                         {h.source_survey_id ? (
                             <Fact label={t("detail.kv.sourceSurvey")}>
-                                <FactLink href={withinOrganization(within, `/surveys/${h.source_survey_id}`)}>
+                                <FactLink href={withinOrganization(organizationID, `/surveys/${h.source_survey_id}`)}>
                                     #{h.source_survey_id}
                                 </FactLink>
                             </Fact>
@@ -1260,7 +1254,7 @@ export function HostDetailPage({
                 organizationID={organizationID}
                 organizationName={organizationName}
                 onClose={() => setPendingRemove(null)}
-                onRemoved={within ? () => router.replace(listHref) : reload}
+                onRemoved={organizationID > 0 ? () => router.replace(listHref) : reload}
             />
         </div>
     );

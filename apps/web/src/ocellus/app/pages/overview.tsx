@@ -14,7 +14,8 @@ import {
     ListEmpty,
     ListLineFacts,
     LiveEye,
-    pageScroll,
+    PageHeader,
+    page,
     Readout,
 } from "@ocellus/design";
 import { Boxes, Building2, Coins, Plus, SquareTerminal } from "lucide-react";
@@ -25,8 +26,8 @@ import { TokenUsageBody } from "@/agent/token-usage-chart";
 import { useLocale, useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
 import type { Organization } from "@/lib/types";
+import { recordHref } from "@/ocellus/app/places";
 import { dslQuote } from "@/ocellus/components/asset-kit";
-import { PageHeader } from "@/ocellus/components/page-header";
 import { RiskBand } from "@/ocellus/components/risk-band";
 import { type OverviewData, useFindingSummary } from "@/ocellus/lib/client";
 
@@ -105,7 +106,7 @@ export function OverviewPage({
               : undefined;
 
     return (
-        <div className={cn(pageScroll, "gap-8")}>
+        <div className={cn(page, "gap-8")}>
             <PageHeader
                 title={t("overview.title")}
                 description={t("overview.subtitle")}
@@ -177,7 +178,7 @@ export function OverviewPage({
 
                 <RiskBand
                     organizationName={organizationName}
-                    findingHref={(f) => `/findings/${f.id}`}
+                    findingHref={(f) => recordHref("finding", f.id, f.organization_id)}
                     latestHref="/findings"
                     emptyAction={
                         organizationCount === 0 ? (
@@ -201,7 +202,7 @@ export function OverviewPage({
                                           aria-pressed={active}
                                           onClick={() => setWindowDays(w.days)}
                                           className={cn(
-                                              "focus-ring cursor-pointer rounded-xs px-1 text-xs leading-none tabular-nums transition-colors",
+                                              "focus-ring cursor-pointer rounded-xs px-1 text-xs leading-none tabular-nums transition-colors last:-mr-1",
                                               active
                                                   ? "font-medium text-foreground underline decoration-foreground/60 underline-offset-4"
                                                   : "text-muted-foreground hover:text-foreground",

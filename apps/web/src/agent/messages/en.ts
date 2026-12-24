@@ -69,7 +69,6 @@ export const agentEn = {
     "session.action.delete": "Delete",
 
     "workspace.untitled": "Workspace #{id}",
-    "workspace.panes": "Workspace panes",
     "workspace.sessions": "Sessions",
 
     "pane.overview": "Overview",
@@ -245,6 +244,7 @@ export const agentEn = {
     "session.stopFailed": "Stop failed: {error}",
     "session.noun": "Session",
     "session.parent": "Parent session",
+    "session.list": "Sessions",
     "workspace.welcome": "What do you want to do in {name}?",
     "workspace.fallbackName": "this workspace",
     "nav.open": "Open navigation",
@@ -511,12 +511,19 @@ export const agentEn = {
     // 工作空间，概览与首页（agent/workspace 与对应页面）
     "workspace.noun": "workspace",
     "workspace.field.name.placeholder": "A short name shown in lists and tabs",
-    "workspace.field.paths": "Working directories",
-    "workspace.dir.cwd": "Default working directory",
-    "workspace.dir.order":
-        "The first directory is the default one: file tools, the terminal and the sandbox start there",
-    "workspace.field.dir": "Directory",
     "workspace.env": "Environment",
+    "workspace.profile.title": "Basics",
+    "sandbox.mode.docker": "Docker container",
+    "sandbox.mode.local": "Host machine",
+    "workspace.env.follow": "Follow Settings ({value})",
+    "workspace.env.note":
+        "Whatever is not set here follows Settings. The run mode and image apply to the next sandbox, or rebuild it now.",
+    "workspace.env.image.note": "An image in the local Docker",
+    "workspace.sandbox.rebuildNote":
+        "The current sandbox is destroyed and the next command builds a new one with the saved run mode and image. Commands running in it stop, workspace files are kept.",
+    "workspace.team.title": "Team",
+    "workspace.team.note":
+        "The model and reasoning of each expert, for sessions opened from now on. Without one they follow the Role.",
     "workspace.env.mode": "Run mode",
     "workspace.env.image": "Image",
     "workspace.env.instructions": "Workspace instructions",
@@ -544,11 +551,9 @@ export const agentEn = {
     "workspace.sandbox.rebuildFailed": "Couldn't rebuild: {error}",
     "workspace.edit.varsFailed": "Environment variables: {error}",
     "workspace.edit.envFailed": "Environment: {error}",
-    "workspace.edit.title": "Edit Organization",
     "workspace.create.title": "New Organization",
     "workspace.create.desc": "Its workspace is created with it",
     "workspace.create.submit": "Create",
-    "workspace.edit.save": "Save",
     "workspace.edit.tab.workspace": "Workspace",
     "workspace.edit.custom": "Custom",
     "workspace.edit.tabs": "Workspace settings",
@@ -559,19 +564,16 @@ export const agentEn = {
     "workspace.env.vars.loadFailed": "Couldn't load the environment variables: {error}",
     "workspace.edit.envNote":
         "Overrides this workspace's environment. Empty items follow Settings. Changes apply to the next container (instructions apply from the next round).",
-    "workspace.dir.chosen": "Chosen directories, kept when the workspace is deleted",
-    "workspace.dir.runtime": "Inside the runtime directory",
+    "workspace.dir.chosenNote":
+        "File tools, the terminal and the sandbox start in the first directory. Chosen directories are kept when the workspace is deleted.",
+    "workspace.dir.runtimeNote":
+        "File tools, the terminal and the sandbox start in the first directory. The default one is inside the runtime directory.",
     "workspace.env.loadEnvFailed": "Couldn't load the environment: {error}",
-    "workspace.sandbox.rebuildNote":
-        "After changing the image or mode, rebuild to apply it now (otherwise the next new container uses it). Workspace files are kept.",
     "workspace.sandbox.rebuild": "Rebuild sandbox",
-    "workspace.team.title": "Team",
     "workspace.team.running": "{count} running",
     "nav.badge.sessions.one": "1 session working",
     "nav.badge.sessions.other": "{count} sessions working",
     "workspace.templates.default": "Default",
-    "workspace.settings.title": "Organization",
-    "workspace.settings.edit": "Edit organization",
     "workspace.dir.title": "Directory",
     "workspace.dir.up": "Move up",
     "workspace.dir.down": "Move down",
@@ -580,9 +582,6 @@ export const agentEn = {
     "workspace.dir.missing": "Directory not found",
     "overview.dirMissing": "Directory not found:",
     "workspace.skills.overrides": "Overrides global",
-    "workspace.teamModels.title": "{team} models",
-    "workspace.teamModels.preset.one": "{count} expert preset",
-    "workspace.teamModels.preset.other": "{count} experts preset",
     "workspace.teamModels.hint":
         "New sessions the team opens for {name} use this model and reasoning, and existing sessions keep theirs. Unset items follow the Role.",
     "workspace.teamModels.aria": "{name} model and reasoning: {model}",

@@ -2,6 +2,7 @@ import { nodeContent } from "../../src/content.js";
 import * as React from "react";
 import {
     pluginPath as hostPluginPath,
+    pluginHref,
     saveRow,
     useFetch,
     useOptionLabel,
@@ -195,16 +196,12 @@ export function requestGraphLocate(id) {
     locate.pending = id;
     return false;
 }
-/** 节点详情跳转联动：Graph 已打开时同步高亮但不切换当前视图模式。 */
-export const requestGraphGo = (id) => Boolean(locate.handler?.(id, { switchView: false }));
+/** 节点自己的页面地址；在会话侧栏里点开时由宿主就地换到该节点。 */
+export const nodeHref = (workspaceID, id) => pluginHref(workspaceID, PLUGIN, "node", id);
 
-export function openNode(openTab, node) {
+/** 页面与标签的名字：种类与标题。 */
+export function nodeTitle(node) {
     const content = nodeContent(node);
     const title = content.title || content.description;
-    openTab?.({
-        plugin: "motive",
-        view: "node",
-        id: node.id,
-        title: `${kindLabel(node.kind)} · ${title.length > 22 ? `${title.slice(0, 21)}…` : title}`,
-    });
+    return `${kindLabel(node.kind)} · ${title.length > 60 ? `${title.slice(0, 59)}…` : title}`;
 }

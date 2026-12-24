@@ -108,14 +108,14 @@ export default async function ({ evaluate, wait, open, press }) {
         { page: "/settings/failed-requests", label: "Role", path: "/api/v1/agent/roles" },
         { page: "/resources", label: "Organization", path: "/api/v1/organizations" },
         {
-            page: `${ORG}?tab=motive/goals`,
+            page: `${ORG}/plugins/motive/goals`,
             motive: true,
             button: "New goal",
             label: "Team",
             path: "/api/v1/agent/workspaces/101/teams",
         },
         {
-            page: `${ORG}?tab=motive/goals`,
+            page: `${ORG}/plugins/motive/goals`,
             motive: true,
             button: "New goal",
             label: "Parent goal",

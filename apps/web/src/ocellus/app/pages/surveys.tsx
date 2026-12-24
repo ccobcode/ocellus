@@ -23,15 +23,14 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useSearchParam } from "@/navigation";
+import { useSearchParam, useSearchQuery } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
-import { organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { organizationHref, recordHref } from "@/ocellus/app/places";
 import { parseTargets } from "@/ocellus/app/pages/hosts";
-import { CopyValue, hostHref, hostPort } from "@/ocellus/components/asset-kit";
+import { CopyValue, hostPort } from "@/ocellus/components/asset-kit";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { StatusBadge, statusToVisual, TallyTags } from "@/ocellus/components/status";
 import { SurveyDerivationDialog } from "@/ocellus/components/survey-derivation-dialog";
 import { createSurveys, type HostRegisterItem, surveyActive, useSurveysList } from "@/ocellus/lib/client";
@@ -42,13 +41,6 @@ type SurveyStage = "all" | "queued" | "running" | "succeeded" | "failed";
 const EMPTY_SURVEY_FORM = { organization_id: "0", target: "", origin_of: "", remark: "" };
 
 /** 生成测绘目标主机链接：组织内留在组织前缀下，全局台账附加 ?organization_id= 携带归属来历。 */
-export const surveyHostHref = (host: string, organizationID: number, within: boolean) =>
-    within
-        ? withinOrganization(organizationID, hostHref(host))
-        : organizationID > 0
-          ? `${hostHref(host)}?organization_id=${organizationID}`
-          : hostHref(host);
-
 export function SurveyStatus({ status, title }: { status: string; title?: string }) {
     const t = useT();
     return (
@@ -70,13 +62,9 @@ export function SurveysPage({
 }) {
     const t = useT();
     const scoped = scopedID > 0;
-    const [query, setQuery] = useSearchParam("q");
-    const [draft, setDraft] = React.useState(query);
-    React.useEffect(() => {
-        setDraft(query);
-    }, [query]);
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
     const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
-    const [stage, setStage] = React.useState<SurveyStage>("all");
+    const [stage, setStage] = useSearchParam<SurveyStage>("stage", "all");
     const [createOpen, setCreateOpen] = React.useState(false);
     const [settingsOpen, setSettingsOpen] = React.useState(false);
     const [pendingCancel, setPendingCancel] = React.useState<JobToCancel | null>(null);
@@ -88,11 +76,11 @@ export function SurveysPage({
 
     const columns: Column[] = (
         [
-            { key: "host", header: t("surveys.col.host"), width: 240 },
+            { key: "host", header: t("surveys.col.host") },
             { key: "organization", header: t("surveys.col.organization"), width: 150 },
             { key: "createdBy", header: t("surveys.col.createdBy"), width: 130 },
-            { key: "status", header: t("surveys.col.status"), width: 110 },
-            { key: "summary", header: t("surveys.col.summary") },
+            { key: "status", header: t("surveys.col.status"), width: 130 },
+            { key: "summary", header: t("surveys.col.summary"), width: 270 },
             { key: "tasks", header: t("surveys.col.tasks"), width: 150 },
             { key: "created", header: t("surveys.col.created"), width: 110, sort: "created_at" },
             { key: "finished", header: t("surveys.col.finished"), width: 110, sort: "finished_at" },
@@ -119,7 +107,6 @@ export function SurveysPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("surveys.title")}
             description={t("surveys.subtitle")}
             search={search}
@@ -199,7 +186,7 @@ export function SurveysPage({
                             <TableCell className="max-w-0">
                                 <CopyValue
                                     value={item.port ? hostPort(item.host, item.port) : item.host}
-                                    href={withinOrganization(scopedID, `/surveys/${item.id}`)}
+                                    href={recordHref("survey", item.id, item.organization_id)}
                                     asTitle
                                     facts={[item.remark]}
                                     className="font-mono text-xs"
@@ -273,7 +260,7 @@ export function SurveysPage({
                             <ActionsCell
                                 primary={{
                                     label: t("surveys.detail.openHost"),
-                                    href: surveyHostHref(item.host, orgID, scoped),
+                                    href: recordHref("host", item.host, item.organization_id),
                                 }}
                                 more={[
                                     surveyActive(item) && {

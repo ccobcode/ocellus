@@ -4,14 +4,6 @@ import type * as React from "react";
 import { DesignLink } from "../provider.js";
 import { cn } from "../utils.js";
 
-export const BAND_GRID = "grid gap-x-10 gap-y-6 @5xl:grid-cols-9";
-export const BAND_ROW = cn(
-    BAND_GRID,
-    "border-t border-border pt-7",
-    "@5xl:[&>*+*]:relative @5xl:[&>*+*]:before:absolute @5xl:[&>*+*]:before:-top-7 @5xl:[&>*+*]:before:-bottom-4 @5xl:[&>*+*]:before:-left-5 @5xl:[&>*+*]:before:w-px @5xl:[&>*+*]:before:bg-border",
-    "@max-5xl:[&>*+*]:border-t @max-5xl:[&>*+*]:border-border @max-5xl:[&>*+*]:pt-6",
-);
-
 /** 页面分区容器：ruled（顶部分隔线），cards（卡片），plain（留白分隔）；尺寸见 styles/base.css 的 Bands 节。 */
 export function Bands({
     variant = "ruled",
@@ -49,49 +41,70 @@ export function BandColumns({
     );
 }
 
+/**
+ * 一段：段头（标题、旁注与右侧操作）、标题下的说明 note 与段身。段身为空时只留段头与说明；
+ * 页内唯一一段与页头同名时省略标题，说明顶替标题的位置。
+ */
 export function Band({
     title,
     icon,
     aside,
+    note,
     href,
     actions,
     className,
     children,
+    ...rest
 }: {
-    title: string;
+    title?: string;
     icon?: React.ReactNode;
     aside?: React.ReactNode;
+    note?: React.ReactNode;
     href?: string;
     actions?: React.ReactNode;
     className?: string;
-    children: React.ReactNode;
-}) {
+    children?: React.ReactNode;
+} & Omit<React.HTMLAttributes<HTMLElement>, "title">) {
+    const about = note ? (
+        <p data-band-note="" className={cn("min-w-0 text-xs text-muted-foreground", title && "-mt-2")}>
+            {note}
+        </p>
+    ) : null;
     return (
-        <section data-band="" className={cn("flex min-w-0 flex-col gap-3", className)}>
-            <header data-band-head="" className="flex min-h-7 items-center gap-3">
-                {icon}
-                <h2 className="flex min-w-0 items-baseline gap-2.5 text-sm font-medium text-foreground">
-                    {href ? (
-                        <DesignLink
-                            href={href}
-                            className="group/title focus-ring -mx-1 inline-flex items-center gap-0.5 rounded-sm px-1"
-                        >
-                            {title}
-                            <ChevronRight
-                                aria-hidden
-                                className="size-3.5 text-subtle-foreground transition-transform group-hover/title:translate-x-0.5 group-hover/title:text-foreground"
-                            />
-                        </DesignLink>
+        <section data-band="" className={cn("flex min-w-0 flex-col gap-3", className)} {...rest}>
+            {title || actions ? (
+                <header data-band-head="" className="flex min-h-7 items-center gap-3">
+                    {icon}
+                    {title ? (
+                        <h2 className="flex min-w-0 items-baseline gap-2.5 text-sm font-medium text-foreground">
+                            {href ? (
+                                <DesignLink
+                                    href={href}
+                                    className="group/title focus-ring -mx-1 inline-flex items-center gap-0.5 rounded-sm px-1"
+                                >
+                                    {title}
+                                    <ChevronRight
+                                        aria-hidden
+                                        className="size-3.5 text-subtle-foreground transition-transform group-hover/title:translate-x-0.5 group-hover/title:text-foreground"
+                                    />
+                                </DesignLink>
+                            ) : (
+                                title
+                            )}
+                            {aside}
+                        </h2>
                     ) : (
-                        title
+                        about
                     )}
-                    {aside}
-                </h2>
-                {actions && <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>}
-            </header>
-            <div data-band-body="" className="flex min-w-0 flex-col gap-3">
-                {children}
-            </div>
+                    {actions && <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>}
+                </header>
+            ) : null}
+            {title || !actions ? about : null}
+            {children ? (
+                <div data-band-body="" className="flex min-w-0 flex-col gap-3">
+                    {children}
+                </div>
+            ) : null}
         </section>
     );
 }

@@ -23,7 +23,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { Link, useSearchParam } from "@/navigation";
+import { Link, useSearchParam, useSearchQuery } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { graphHref, organizationHref } from "@/ocellus/app/places";
@@ -31,7 +31,6 @@ import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { CreatePrivateNetworkDialog, MergeNetworksDialog } from "@/ocellus/app/pages/organization-networks";
 import { CapNotice } from "@/ocellus/components/cap-notice";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { NetworkKindBadge, StatusBadge } from "@/ocellus/components/status";
 import {
     assignNetwork,
@@ -61,9 +60,8 @@ export function NetworksPage({
     const orgFilter = scoped ? String(organizationID) : orgParam;
 
     const filterOrgID = Number(orgFilter) || 0;
-    const [kind, setKind] = React.useState<KindFilter>("all");
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
+    const [kind, setKind] = useSearchParam<KindFilter>("kind", "all");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
     const rows = useNetworksList(filterOrgID, kind === "all" ? "" : kind, query.trim());
     const privates = usePrivateNetworks(filterOrgID);
     const [pendingDelete, setPendingDelete] = React.useState<Network | null>(null);
@@ -105,7 +103,6 @@ export function NetworksPage({
     );
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("networks.title")}
             description={t("networks.subtitle")}
             search={search}

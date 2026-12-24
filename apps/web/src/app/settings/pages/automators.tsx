@@ -1,8 +1,7 @@
 import { Users } from "lucide-react";
 import { useCatalogTeams } from "@/agent/lib/client";
 import type { CatalogTeam } from "@/agent/lib/types";
-import { pageScroll } from "@ocellus/design";
-import { SkeletonLines } from "@ocellus/design";
+import { page, SkeletonLines } from "@ocellus/design";
 import { ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineRow } from "@ocellus/design";
 import { PageHeader } from "@ocellus/design";
@@ -15,8 +14,8 @@ export default function AutomatorsPage() {
     const list = teams.data ?? [];
 
     return (
-        <div className={pageScroll}>
-            <PageHeader title={t("settings.automators")} />
+        <div className={page}>
+            <PageHeader title={t("settings.automators")} description={t("settings.automators.description")} />
             {teams.error && !teams.data ? (
                 <ListEmpty kind="error" message={teams.error} onRetry={teams.reload} />
             ) : teams.loading && !teams.data ? (

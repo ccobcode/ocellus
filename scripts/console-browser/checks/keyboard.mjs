@@ -14,12 +14,11 @@ export default async function ({ sessionId, evaluate, wait, open, WS, box, feed,
         `(()=>{const e=${feed};return e.scrollHeight-e.clientHeight-e.scrollTop<=8})()`,
         "the feed at its bottom",
     );
-    assert.notEqual(
+    assert.ok(
         await evaluate(
-            `(()=>{const h=[...document.querySelectorAll('[data-main-surface] header')].find(e=>e.getClientRects().length>0);return h?getComputedStyle(h).backgroundColor:"rgba(0, 0, 0, 0)"})()`,
+            `document.querySelector('[data-session-header]').getBoundingClientRect().bottom<=${feed}.getBoundingClientRect().top+0.5`,
         ),
-        "rgba(0, 0, 0, 0)",
-        "session header has an opaque background so scrolled messages never bleed behind the title",
+        "the feed starts under the session header, so scrolled messages never pass behind the title",
     );
     const turnAt = `(()=>{const e=${feed};const line=e.getBoundingClientRect().top+(parseFloat(getComputedStyle(e).scrollPaddingTop)||0);
         const at=[...e.querySelectorAll('[data-user-turn]')].find(r=>Math.abs(r.getBoundingClientRect().top-line)<=6);

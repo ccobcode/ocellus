@@ -208,28 +208,11 @@ test("find bar, rename box and divider keys come from the table and stay out of 
     assert.equal(can("split.right", "arrowright", { terminal: true }), false);
 });
 
-test("⌃- goes back on the Mac and leaves the terminal its undo", () => {
-    const back = eventCombo(press("-", "Minus", { ctrlKey: true }));
-    assert.equal(back, "ctrl+-");
-    assert.ok(can("page.back", back, { workspace: false }));
-    assert.ok(can("page.back", back, { textInput: true }));
-    assert.equal(can("page.back", back, { terminal: true }), false);
-    // 其余平台的 Ctrl+- 是缩小
-    assert.equal(can("page.back", back, {}, false), false);
-    assert.equal(keysLabel(usableKeys("page.back", true)[0], true), "⌃-");
-});
-
-test("Esc returns like the back button, after inputs and overlays have had it", () => {
-    assert.ok(can("page.return", "escape", { workspace: false }));
-    for (const busy of ["textInput", "dialog", "terminal", "editor", "files"])
-        assert.equal(can("page.return", "escape", { [busy]: true }), false, busy);
-});
-
 test("Esc folds an open navigation layer first: the page's own Esc routes wait, an open dialog keeps it", () => {
     assert.ok(can("nav.close", "escape", { drawer: true }));
     assert.equal(can("nav.close", "escape"), false, "no layer open");
     assert.equal(can("nav.close", "escape", { drawer: true, dialog: true }), false, "a dialog takes it first");
-    for (const id of ["page.return", "session.stop", "selection.exit"]) {
+    for (const id of ["session.stop", "selection.exit"]) {
         assert.ok(can(id, "escape", { workspace: id === "session.stop" }), `${id} answers Esc with no layer open`);
         assert.equal(can(id, "escape", { drawer: true }), false, `${id} waits while the layer is open`);
     }

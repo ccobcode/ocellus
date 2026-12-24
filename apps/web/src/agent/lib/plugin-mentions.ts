@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import { apiJSON, ok } from "@/lib/api";
+import { pluginHref } from "@/lib/plugin-address";
 import { fetchQuery } from "@/lib/use-fetch";
 import { useEnsurePlugins } from "@/agent/plugin-port";
 import { isPluginKind, MENTION, mentionToken, type PluginMentionKind } from "./mentions";
@@ -28,6 +29,17 @@ const KINDS_STALE_MS = 60_000;
 const NO_KINDS: PluginMentionKindInfo[] = [];
 export const MENTION_KINDS = `${AGENT}/mention-kinds`;
 const kindsQuery = { ...fetchQuery(MENTION_KINDS), staleTime: KINDS_STALE_MS };
+
+/** 引用条目自己的页面地址；种类没有声明视图时没有页面。 */
+export function mentionHref(
+    kinds: readonly PluginMentionKindInfo[],
+    workspaceID: number,
+    kind: string,
+    key: string,
+): string | null {
+    const known = kinds.find((k) => k.kind === kind);
+    return known?.view && workspaceID > 0 ? pluginHref(workspaceID, known.plugin, known.view, key) : null;
+}
 
 export function usePluginMentionKinds(): PluginMentionKindInfo[] {
     const value = (useQuery(kindsQuery).data?.data as PluginMentionKindInfo[] | null | undefined) ?? NO_KINDS;

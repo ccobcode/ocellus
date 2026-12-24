@@ -1,193 +1,131 @@
+import { Maximize2, Minimize2, X } from "lucide-react";
 import * as React from "react";
-import { ContextMenuItem, ContextMenuSeparator, useCopied } from "@ocellus/design";
+import { Button, ContextMenuItem, ContextMenuSeparator, Tip, useCopied } from "@ocellus/design";
 import { useT } from "@/i18n";
-import { useShortcut } from "@/keyboard";
+import { KeyHint, useShortcut } from "@/keyboard";
 import { cn } from "@ocellus/design";
 import { recallFor, rememberFor } from "@/window/lib/local-memory";
-import { forgetTabs, hasWantedTab, notePlace, onWantedTab, takeWantedTab } from "@/window/lib/places";
-import { keyOfTab, type OpenInWorkspace, tabKind, tabMenuGroups, type WorkspaceTab } from "@/window/tab-host";
-import { TitlebarNewTab, TitlebarTabs } from "@/window/titlebar-status";
-import { wantsOwnTab } from "@/window/own-tab";
+import { PageTitle } from "@/window/page-title";
+import {
+    hrefOfTab,
+    keyOfTab,
+    type OpenInWorkspace,
+    tabKind,
+    tabMenuGroups,
+    tabOfHref,
+    type WorkspaceTab,
+} from "@/window/tab-host";
 import { NewWindowTabButton } from "@/window/window-tab";
-import { TAB_DRAG, type TabItem, WorkspaceTabItems } from "@/window/workspace-tab-items";
+import { type TabItem, WorkspaceTabItems } from "@/window/workspace-tab-items";
 
 export interface WorkspaceTabs {
     tabs: WorkspaceTab[];
+    /** 侧栏正在展示的标签；侧栏收起时为空。 */
     activeKey: string | null;
     active: WorkspaceTab | null;
     open: OpenInWorkspace;
     close: (which: (tab: WorkspaceTab) => boolean) => void;
-    strip: React.ReactNode;
-    panes: React.ReactNode;
-    main: React.ReactNode;
-    /** 主体当前展示独立内容标签（隐藏工作空间主视图）。 */
-    mainActive: boolean;
-    dropZone: React.HTMLAttributes<HTMLElement>;
-    dropHint: React.ReactNode;
+    /** 开合侧栏：再打开时回到上次的标签，一个标签也没有时开新标签。 */
+    toggle: () => void;
+    full: boolean;
+    pane: React.ReactNode;
 }
-
-export interface WorkspaceViews {
-    location: string;
-    focusSeq?: number;
-    describe: (location: string) => { title: string; icon: React.ReactNode };
-}
-
-const VIEW = "view";
 
 interface RememberedTabs {
     tabs: WorkspaceTab[];
-    own: number[];
-    main: number | null;
-    side: number | null;
-    hidden: boolean;
+    last: string | null;
 }
 
-function restoreTabs(workspaceID: number) {
+function restoreTabs(workspaceID: number): RememberedTabs {
     const saved = recallFor("content-tabs", workspaceID) as Partial<RememberedTabs> | undefined;
     const tabs = (Array.isArray(saved?.tabs) ? saved.tabs : []).filter(
-        (tab): tab is WorkspaceTab => Boolean(tab) && typeof (tab as { kind?: unknown }).kind === "string",
+        (tab): tab is WorkspaceTab =>
+            Boolean(tab) &&
+            typeof (tab as { kind?: unknown }).kind === "string" &&
+            tabKind(tab as WorkspaceTab) !== undefined,
     );
-    const keyAt = (i: unknown) => (typeof i === "number" && tabs[i] ? keyOfTab(tabs[i]) : null);
-    return {
-        tabs,
-        own: new Set((Array.isArray(saved?.own) ? saved.own : []).flatMap((i) => keyAt(i) ?? [])),
-        main: keyAt(saved?.main),
-        side: keyAt(saved?.side),
-        hidden: saved?.hidden === true,
-    };
+    return { tabs, last: typeof saved?.last === "string" ? saved.last : null };
 }
 
 /**
- * 工作空间内容标签管理：维护独立标签（主区）与副栏标签（分栏），经 local-memory 按工作空间持久化。
- * 支持 pane.toggle (⌘\) 收展副栏，拖拽分组及历史标签恢复。
+ * 会话侧栏的标签：打开哪一个由地址的 ?side= 决定（side 传入，onSide 写回），故后退即收起，链接可直接分享；
+ * 标签清单按工作空间存于本机。看过的标签在侧栏收起后仍挂载，未保存的改动不丢。
  */
 export function useWorkspaceTabs(
     workspaceID: number,
-    { dir, blank, views }: { dir: { path: string; home?: string }; blank: () => WorkspaceTab; views: WorkspaceViews },
+    {
+        dir,
+        blank,
+        side,
+        onSide,
+    }: {
+        dir: { path: string; home?: string };
+        blank: () => WorkspaceTab;
+        side: string | null;
+        onSide: (key: string | null, history: "push" | "replace") => void;
+    },
 ): WorkspaceTabs {
     const t = useT();
     const { copy } = useCopied();
     const [restored] = React.useState(() => restoreTabs(workspaceID));
+    // 有页面地址的标签以地址作参数值，链接换一台机器也能还原；其余以标签键作值
+    const sideOf = React.useCallback(
+        (tab: WorkspaceTab) => hrefOfTab(tab, workspaceID) ?? keyOfTab(tab),
+        [workspaceID],
+    );
     const [tabs, setTabs] = React.useState<WorkspaceTab[]>(restored.tabs);
-    const [own, setOwn] = React.useState<ReadonlySet<string>>(restored.own);
-    const [activeSide, setActiveSide] = React.useState<string | null>(restored.side);
-    const [activeMain, setActiveMain] = React.useState<string | null>(restored.main);
     const [dirty, setDirtyMap] = React.useState<Record<string, boolean>>({});
-    const [hidden, setHidden] = React.useState(restored.hidden);
-    const [place, setPlace] = React.useState({ location: views.location, tab: restored.main ?? VIEW });
-    const setCurrent = React.useCallback(
-        (next: string | ((tab: string) => string)) =>
-            setPlace((p) => {
-                const tab = typeof next === "function" ? next(p.tab) : next;
-                return tab === p.tab ? p : { ...p, tab };
-            }),
-        [],
-    );
-    const showMain = React.useCallback(
-        (key: string | null) => {
-            setActiveMain(key);
-            setCurrent(key ?? VIEW);
-        },
-        [setCurrent],
-    );
-    const showSide = React.useCallback(
-        (key: string) => {
-            setActiveSide(key);
-            setHidden(false);
-            setCurrent(key);
-        },
-        [setCurrent],
-    );
-    const latest = React.useRef({ tabs, own });
-    latest.current = { tabs, own };
-    const showTab = React.useCallback(
-        (key: string) => {
-            const { tabs: now, own: owned } = latest.current;
-            if (key === VIEW) showMain(null);
-            else if (!now.some((x) => keyOfTab(x) === key)) return false;
-            else if (owned.has(key)) showMain(key);
-            else showSide(key);
-            return true;
-        },
-        [showMain, showSide],
-    );
-    // 须置于下方 takeWantedTab effect 之前（按声明顺序执行），并在等待切签期间跳过记录。
+    const [full, setFull] = React.useState(false);
+    const last = React.useRef(restored.last);
+    if (side) last.current = side;
+
+    const active = (side && tabs.find((tab) => sideOf(tab) === side)) || null;
+    const activeKey = active ? keyOfTab(active) : null;
+    const latest = React.useRef({ tabs, onSide, side });
+    latest.current = { tabs, onSide, side };
+
+    // biome-ignore lint/correctness/useExhaustiveDependencies: side 变化时记下最近看的标签
     React.useEffect(() => {
-        if (hasWantedTab(workspaceID)) return;
-        const href = place.location.startsWith("/")
-            ? place.location
-            : `${window.location.pathname}${place.location ? `?${place.location}` : ""}`;
-        notePlace({
-            href,
-            workspaceID,
-            tab: place.tab,
-        });
-    }, [workspaceID, place]);
-    const shownLocation = React.useRef(views.location);
-    React.useEffect(() => {
-        const wanted = takeWantedTab(workspaceID);
-        if (shownLocation.current === views.location && wanted === null) return;
-        shownLocation.current = views.location;
-        if (wanted === null || !showTab(wanted)) showMain(null);
-        setPlace((p) => (p.location === views.location ? p : { ...p, location: views.location }));
-    }, [workspaceID, views.location, showTab, showMain]);
-    // 重复点击当前会话/分区时通过递增 focusSeq 显式退回主视图。
-    const shownFocusSeq = React.useRef(views.focusSeq);
-    React.useEffect(() => {
-        if (shownFocusSeq.current === views.focusSeq) return;
-        shownFocusSeq.current = views.focusSeq;
-        showMain(null);
-    }, [views.focusSeq, showMain]);
-    React.useEffect(
-        () =>
-            onWantedTab(() => {
-                const wanted = takeWantedTab(workspaceID);
-                if (wanted !== null) showTab(wanted);
-            }),
-        [workspaceID, showTab],
-    );
-    React.useEffect(() => {
-        const keys = tabs.map(keyOfTab);
-        const at = (key: string | null) => (key === null || !keys.includes(key) ? null : keys.indexOf(key));
         rememberFor("content-tabs", workspaceID, {
             tabs,
-            own: keys.flatMap((key, i) => (own.has(key) ? [i] : [])),
-            main: at(activeMain),
-            side: at(activeSide),
-            hidden,
+            last: last.current,
         } satisfies RememberedTabs);
-    }, [workspaceID, tabs, own, activeMain, activeSide, hidden]);
-    const setDirty = React.useCallback((key: string, value: boolean) => {
-        setDirtyMap((prev) => (Boolean(prev[key]) === value ? prev : { ...prev, [key]: value }));
-    }, []);
+    }, [workspaceID, tabs, side]);
+
     const { path, home } = dir;
     const normalize = React.useCallback(
         (tab: WorkspaceTab): WorkspaceTab =>
             (tabKind(tab)?.normalize?.(tab as never, { path, home }) as WorkspaceTab | undefined) ?? tab,
         [path, home],
     );
+    const put = React.useCallback((tab: WorkspaceTab) => {
+        const key = keyOfTab(tab);
+        setTabs((prev) => {
+            const i = prev.findIndex((x) => keyOfTab(x) === key);
+            if (i === -1) return [...prev, tab];
+            const next = prev.slice();
+            next[i] = tab;
+            return next;
+        });
+    }, []);
+    // 地址指向的标签不在清单里（他人分享的链接，后退到已关闭或已换内容的标签）时按地址还原，还原不出的去掉该参数
+    React.useEffect(() => {
+        if (!side || latest.current.tabs.some((tab) => sideOf(tab) === side)) return;
+        const tab = tabOfHref(side);
+        if (tab) put(normalize(tab));
+        else latest.current.onSide(null, "replace");
+    }, [side, sideOf, normalize, put]);
     const open = React.useCallback(
-        (tab: WorkspaceTab, own?: boolean) => {
-            tab = normalize(tab);
-            const key = keyOfTab(tab);
-            const { tabs: now, own: owned } = latest.current;
-            const exists = now.some((x) => keyOfTab(x) === key);
-            setTabs((prev) => {
-                const i = prev.findIndex((x) => keyOfTab(x) === key);
-                if (i === -1) return [...prev, tab];
-                const next = prev.slice();
-                next[i] = tab;
-                return next;
-            });
-            const independent = exists ? owned.has(key) : (own ?? wantsOwnTab());
-            if (independent) {
-                if (!exists) setOwn((prev) => new Set(prev).add(key));
-                showMain(key);
-            } else showSide(key);
+        (asked: WorkspaceTab) => {
+            const tab = normalize(asked);
+            put(tab);
+            const at = sideOf(tab);
+            if (latest.current.side !== at) latest.current.onSide(at, "push");
         },
-        [normalize, showMain, showSide],
+        [normalize, put, sideOf],
     );
-    const retitle = (key: string, title: string) =>
+    const retitle = React.useCallback((key: string, title: string) => {
+        if (!title) return;
         setTabs((prev) => {
             const i = prev.findIndex((x) => keyOfTab(x) === key);
             const tab = prev[i];
@@ -196,74 +134,41 @@ export function useWorkspaceTabs(
             next[i] = { ...tab, title } as WorkspaceTab;
             return next;
         });
-    const replace = (key: string, tab: WorkspaceTab) => {
-        tab = normalize(tab);
+    }, []);
+    const setDirty = React.useCallback((key: string, value: boolean) => {
+        setDirtyMap((prev) => (Boolean(prev[key]) === value ? prev : { ...prev, [key]: value }));
+    }, []);
+    const replace = (key: string, asked: WorkspaceTab) => {
+        const tab = normalize(asked);
         const nextKey = keyOfTab(tab);
-        const existing = tabs.find((x) => keyOfTab(x) === nextKey);
+        const shown = tabs.find((x) => keyOfTab(x) === key);
         setTabs((prev) => {
             const at = prev.findIndex((x) => keyOfTab(x) === key);
             if (at === -1) return prev;
-            if (prev.some((x) => keyOfTab(x) === nextKey)) return prev.filter((_, i) => i !== at);
+            if (nextKey !== key && prev.some((x) => keyOfTab(x) === nextKey)) return prev.filter((_, i) => i !== at);
             const next = prev.slice();
             next[at] = tab;
             return next;
         });
-        const independent = existing ? own.has(nextKey) : own.has(key);
-        setOwn((prev) => {
-            const next = new Set(prev);
-            next.delete(key);
-            if (independent) next.add(nextKey);
-            return next;
-        });
-        if (independent) setActiveMain(nextKey);
-        else setActiveSide(nextKey);
-        setCurrent((c) => (c === key ? nextKey : c));
-        forgetTabs(workspaceID, new Set([key]));
+        if (shown && side === sideOf(shown)) onSide(sideOf(tab), "replace");
     };
-    const keys = tabs.map(keyOfTab);
-    const mainKeys = keys.filter((k) => own.has(k));
-    const sideKeys = keys.filter((k) => !own.has(k));
     const closeTabs = (drop: ReadonlySet<string>) => {
-        const neighbor = (list: string[], current: string | null) => {
-            if (!current || !drop.has(current)) return current;
-            const at = list.indexOf(current);
-            return (
-                list.slice(at + 1).find((k) => !drop.has(k)) ?? list.slice(0, at).findLast((k) => !drop.has(k)) ?? null
-            );
-        };
-        const nextMain = neighbor(mainKeys, activeMain);
-        const nextSide = neighbor(sideKeys, activeSide);
-        setActiveMain(nextMain);
-        setActiveSide(nextSide);
-        setCurrent((c) => (!drop.has(c) ? c : own.has(c) ? (nextMain ?? VIEW) : (nextSide ?? nextMain ?? VIEW)));
-        forgetTabs(workspaceID, drop);
-        setTabs(tabs.filter((x) => !drop.has(keyOfTab(x))));
-        setOwn(new Set([...own].filter((k) => !drop.has(k))));
-        setDirtyMap((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !drop.has(key))));
+        const keys = tabs.map(keyOfTab);
+        // 与地址同在一次过渡里生效，避免侧栏先空一帧再换成相邻标签
+        React.startTransition(() => {
+            setTabs(tabs.filter((x) => !drop.has(keyOfTab(x))));
+            setDirtyMap((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !drop.has(key))));
+        });
+        if (!activeKey || !drop.has(activeKey)) return;
+        const at = keys.indexOf(activeKey);
+        const next =
+            tabs.slice(at + 1).find((x) => !drop.has(keyOfTab(x))) ??
+            tabs.slice(0, at).findLast((x) => !drop.has(keyOfTab(x)));
+        last.current = next ? sideOf(next) : null;
+        onSide(last.current, "replace");
     };
     const closeTab = (key: string) => closeTabs(new Set([key]));
-    /** 在主区与副栏间迁移标签；含未保存改动时跳过以防重挂载丢失状态。 */
-    const move = (key: string, independent: boolean) => {
-        if (dirty[key]) return;
-        setOwn((prev) => {
-            const next = new Set(prev);
-            if (independent) next.add(key);
-            else next.delete(key);
-            return next;
-        });
-        if (independent) {
-            showMain(key);
-            if (activeSide === key) setActiveSide(sideKeys.find((k) => k !== key) ?? null);
-        } else {
-            showSide(key);
-            if (activeMain === key) setActiveMain(null);
-        }
-    };
-    const onMove = (key: string, target: string, after: boolean) => {
-        if (key === VIEW) return;
-        const independent = target === VIEW || own.has(target);
-        if (independent !== own.has(key) && !dirty[key]) move(key, independent);
-        if (target === VIEW) return;
+    const onMove = (key: string, target: string, after: boolean) =>
         setTabs((prev) => {
             const tab = prev.find((x) => keyOfTab(x) === key);
             if (!tab) return prev;
@@ -273,191 +178,167 @@ export function useWorkspaceTabs(
             rest.splice(after ? at + 1 : at, 0, tab);
             return rest;
         });
-    };
-    const [dropHalf, setDropHalf] = React.useState<"left" | "right" | null>(null);
-    const dropZone: React.HTMLAttributes<HTMLElement> = {
-        onDragOver: (e) => {
-            if (!e.dataTransfer.types.includes(TAB_DRAG)) return;
-            e.preventDefault();
-            e.dataTransfer.dropEffect = "move";
-            const box = e.currentTarget.getBoundingClientRect();
-            const half = e.clientX > box.left + box.width / 2 ? "right" : "left";
-            if (half !== dropHalf) setDropHalf(half);
-        },
-        onDragLeave: (e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHalf(null);
-        },
-        onDrop: (e) => {
-            const key = e.dataTransfer.getData(TAB_DRAG);
-            const half = dropHalf;
-            setDropHalf(null);
-            if (!key || key === VIEW || !half) return;
-            e.preventDefault();
-            move(key, half === "left");
-        },
-    };
-    const dropHint = dropHalf ? (
-        <div
-            aria-hidden
-            className={cn(
-                "pointer-events-none absolute inset-y-0 z-40 w-1/2 bg-brand/5 ring-2 ring-brand/40 ring-inset",
-                dropHalf === "right" ? "right-0" : "left-0",
-            )}
-        />
-    ) : null;
-    // 保持 close 引用稳定供外部句柄调用。
+    // 保持 close 引用稳定供外部句柄调用
     const closeRef = React.useRef<(which: (tab: WorkspaceTab) => boolean) => void>(() => {});
     closeRef.current = (which) => {
         const drop = tabs.filter(which).map(keyOfTab);
         if (drop.length) closeTabs(new Set(drop));
     };
     const close = React.useCallback((which: (tab: WorkspaceTab) => boolean) => closeRef.current(which), []);
-    useShortcut("pane.toggle", () => {
-        if (sideKeys.length === 0) open(blank());
-        else {
-            if (!hidden && place.tab !== VIEW && !own.has(place.tab)) setCurrent(activeMain ?? VIEW);
-            setHidden(!hidden);
-        }
-    });
+    const toggle = () => {
+        if (side) onSide(null, "replace");
+        else if (tabs.length === 0) open(blank());
+        else onSide(sideOf(tabs.find((x) => sideOf(x) === last.current) ?? tabs[tabs.length - 1]), "push");
+    };
+    useShortcut("pane.toggle", toggle);
 
-    const byKey = new Map(tabs.map((tab) => [keyOfTab(tab), tab]));
-    const labels = new Map(
-        tabs.flatMap((tab) => {
-            const kind = tabKind(tab);
-            return kind ? [[keyOfTab(tab), kind.title(tab as never, t)] as const] : [];
-        }),
+    const keys = tabs.map(keyOfTab);
+    const labels = new Map(tabs.map((tab) => [keyOfTab(tab), tabKind(tab)?.title(tab as never, t) ?? ""] as const));
+    const item = (label: string, onSelect: () => void, disabled = false) => (
+        <ContextMenuItem key={label} disabled={disabled} onSelect={onSelect}>
+            {label}
+        </ContextMenuItem>
     );
-    const contentItem = (key: string): TabItem | null => {
-        const tab = byKey.get(key);
-        const kind = tab && tabKind(tab);
-        if (!tab || !kind) return null;
+    const items = tabs.flatMap((tab): TabItem[] => {
+        const kind = tabKind(tab);
+        if (!kind) return [];
+        const key = keyOfTab(tab);
         const label = labels.get(key) ?? "";
         const same = [...labels.values()].filter((l) => l === label).length > 1;
         const detail = same ? kind.detail?.(tab as never, label) : "";
-        const independent = own.has(key);
-        const order = [...mainKeys, ...sideKeys];
-        const others = order.filter((k) => k !== key);
-        const right = order.slice(order.indexOf(key) + 1);
-        const item = (label: string, onSelect: () => void, disabled = false) => (
-            <ContextMenuItem key={label} disabled={disabled} onSelect={onSelect}>
-                {label}
-            </ContextMenuItem>
-        );
-        return {
-            key,
-            label: `${label}${detail ? ` (${detail})` : ""}`,
-            hint: kind.hint?.(tab as never) ?? label,
-            lead: kind.icon(tab as never, label),
-            active: independent ? activeMain === key : activeSide === key && !hidden,
-            dirty: Boolean(dirty[key]),
-            side: !independent,
-            shared: Boolean(kind.shared?.(tab as never)),
-            onSelect: independent ? () => showMain(key) : () => showSide(key),
-            onClose: () => closeTab(key),
-            menu: (
-                <>
-                    {item(t("tabs.menu.close"), () => closeTab(key))}
-                    {item(t("tabs.menu.closeOthers"), () => closeTabs(new Set(others)), others.length === 0)}
-                    {item(t("tabs.menu.closeRight"), () => closeTabs(new Set(right)), right.length === 0)}
-                    {item(t("tabs.menu.closeAll"), () => closeTabs(new Set(order)))}
-                    <ContextMenuSeparator />
-                    {independent
-                        ? item(t("tabs.menu.toSide"), () => move(key, false), Boolean(dirty[key]))
-                        : item(t("tabs.menu.toOwn"), () => move(key, true), Boolean(dirty[key]))}
-                    {tabMenuGroups(tab, { workspaceID, dir, t, copy }).map((group, i) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: 登记的组按 order 排，次序即身份
-                        <React.Fragment key={i}>
-                            <ContextMenuSeparator />
-                            {group.map((g) => item(g.label, g.onSelect, g.disabled))}
-                        </React.Fragment>
-                    ))}
-                </>
-            ),
-        };
-    };
-    const viewItem = (): TabItem => {
-        const { title, icon } = views.describe(views.location);
-        return {
-            key: VIEW,
-            label: title,
-            hint: title,
-            lead: icon,
-            active: activeMain === null,
-            shared: true,
-            onSelect: () => showMain(null),
-        };
-    };
-    const contentItems = [...mainKeys, ...sideKeys].flatMap((key) => {
-        const item = contentItem(key);
-        return item ? [item] : [];
+        const others = keys.filter((k) => k !== key);
+        const right = keys.slice(keys.indexOf(key) + 1);
+        const href = hrefOfTab(tab, workspaceID);
+        const groups = tabMenuGroups(tab, { workspaceID, dir, t, copy });
+        return [
+            {
+                key,
+                label: `${label}${detail ? ` (${detail})` : ""}`,
+                hint: kind.hint?.(tab as never) ?? label,
+                lead: kind.icon(tab as never, label),
+                active: activeKey === key,
+                dirty: Boolean(dirty[key]),
+                shared: Boolean(kind.shared?.(tab as never)),
+                onSelect: () => (activeKey === key ? undefined : onSide(sideOf(tab), "replace")),
+                onClose: () => closeTab(key),
+                menu: (
+                    <>
+                        {item(t("tabs.menu.close"), () => closeTab(key))}
+                        {item(t("tabs.menu.closeOthers"), () => closeTabs(new Set(others)), others.length === 0)}
+                        {item(t("tabs.menu.closeRight"), () => closeTabs(new Set(right)), right.length === 0)}
+                        {item(t("tabs.menu.closeAll"), () => closeTabs(new Set(keys)))}
+                        {href ? (
+                            <>
+                                <ContextMenuSeparator />
+                                {item(t("tabs.menu.newWindow"), () => void window.open(href, "_blank", "noopener"))}
+                                {item(
+                                    t("common.copyLink"),
+                                    () => void copy(new URL(href, window.location.origin).href),
+                                )}
+                            </>
+                        ) : null}
+                        {groups.map((group, i) => (
+                            // biome-ignore lint/suspicious/noArrayIndexKey: 登记的组按 order 排，次序即身份
+                            <React.Fragment key={i}>
+                                <ContextMenuSeparator />
+                                {group.map((g) => item(g.label, g.onSelect, g.disabled))}
+                            </React.Fragment>
+                        ))}
+                    </>
+                ),
+            },
+        ];
     });
-    const items = () => [viewItem(), ...contentItems];
-    const strip = (
+
+    const seen = React.useRef(new Set<string>());
+    if (activeKey) seen.current.add(activeKey);
+    const Resize = full ? Minimize2 : Maximize2;
+    const control = "text-subtle-foreground hover:text-foreground";
+    const pane = (
         <>
-            <TitlebarTabs>
-                <WorkspaceTabItems items={items} onMove={onMove} />
-            </TitlebarTabs>
-            <TitlebarNewTab>
-                <NewWindowTabButton onClick={() => open(blank())} />
-            </TitlebarNewTab>
+            <div className="flex h-11 shrink-0 items-center gap-0.5 border-b border-border-subtle px-2">
+                <div
+                    role="tablist"
+                    aria-label={t("window.paneTabs")}
+                    className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                    <WorkspaceTabItems items={items} onMove={onMove} />
+                    <NewWindowTabButton onClick={() => open(blank())} />
+                </div>
+                <Tip label={t(full ? "pane.restore" : "pane.expand")}>
+                    <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t(full ? "pane.restore" : "pane.expand")}
+                        aria-pressed={full}
+                        onClick={() => setFull(!full)}
+                        className={cn(control, "@max-[40rem]/split:hidden")}
+                    >
+                        <Resize aria-hidden className="size-3.5" />
+                    </Button>
+                </Tip>
+                <Tip
+                    label={
+                        <>
+                            {t("pane.close")} <KeyHint id="pane.toggle" />
+                        </>
+                    }
+                >
+                    <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t("pane.close")}
+                        onClick={() => onSide(null, "replace")}
+                        className={control}
+                    >
+                        <X aria-hidden className="size-4" />
+                    </Button>
+                </Tip>
+            </div>
+            {tabs.map((tab) => {
+                const key = keyOfTab(tab);
+                if (!seen.current.has(key)) return null;
+                const visible = key === activeKey;
+                return (
+                    <div
+                        key={key}
+                        role="tabpanel"
+                        data-area="editor"
+                        hidden={!visible}
+                        className={cn(
+                            "flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [--page-h:100%] [--topbar:0px]",
+                            !visible && "hidden",
+                        )}
+                    >
+                        <TabTitle tab={key} retitle={retitle}>
+                            {tabKind(tab)?.render(tab as never, {
+                                workspaceID,
+                                key,
+                                active: visible,
+                                retitle: (title) => retitle(key, title),
+                                replace: (next) => replace(key, next),
+                                close: () => closeTab(key),
+                                setDirty: (value) => setDirty(key, value),
+                            })}
+                        </TabTitle>
+                    </div>
+                );
+            })}
         </>
     );
+    return { tabs, activeKey, active, open, close, toggle, full, pane };
+}
 
-    const render = (tab: WorkspaceTab, visible: boolean) => {
-        const key = keyOfTab(tab);
-        return (
-            <div
-                key={key}
-                role="tabpanel"
-                hidden={!visible}
-                className={cn("flex min-h-0 flex-1 flex-col", !visible && "hidden")}
-            >
-                {tabKind(tab)?.render(tab as never, {
-                    workspaceID,
-                    key,
-                    active: visible,
-                    retitle: (title) => retitle(key, title),
-                    replace: (next) => replace(key, next),
-                    close: () => closeTab(key),
-                    setDirty: (value) => setDirty(key, value),
-                })}
-            </div>
-        );
-    };
-    const sideTabs = tabs.filter((tab) => !own.has(keyOfTab(tab)));
-    const mainTabs = tabs.filter((tab) => own.has(keyOfTab(tab)));
-    const panes =
-        sideTabs.length > 0 && !hidden ? (
-            <div data-area="editor" className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-                {sideTabs.map((tab) => render(tab, keyOfTab(tab) === activeSide))}
-            </div>
-        ) : null;
-    const main =
-        mainTabs.length > 0 ? (
-            <div
-                data-area="editor"
-                hidden={activeMain === null}
-                className={cn(
-                    "flex min-h-0 flex-1 flex-col overflow-hidden bg-background",
-                    activeMain === null && "hidden",
-                )}
-            >
-                {mainTabs.map((tab) => render(tab, keyOfTab(tab) === activeMain))}
-            </div>
-        ) : null;
-    const activeKey = activeMain ?? activeSide;
-    const active = tabs.find((tab) => keyOfTab(tab) === activeKey) ?? null;
-    return {
-        tabs,
-        activeKey,
-        active,
-        open,
-        close,
-        strip,
-        panes,
-        main,
-        mainActive: activeMain !== null,
-        dropZone,
-        dropHint,
-    };
+/** 标签内页面回报的标题即标签名。 */
+function TabTitle({
+    tab,
+    retitle,
+    children,
+}: {
+    tab: string;
+    retitle: (key: string, title: string) => void;
+    children: React.ReactNode;
+}) {
+    const set = React.useCallback((title: string) => retitle(tab, title), [tab, retitle]);
+    return <PageTitle.Provider value={set}>{children}</PageTitle.Provider>;
 }

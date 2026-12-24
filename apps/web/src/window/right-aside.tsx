@@ -8,7 +8,7 @@ const FilesRegion = React.createContext<{
     anyOpen: boolean;
 } | null>(null);
 
-export function RightRegion({ children, notices }: { children: React.ReactNode; notices: React.ReactNode }) {
+export function RightRegion({ children }: { children: React.ReactNode }) {
     const [target, setTarget] = React.useState<HTMLDivElement | null>(null);
     const [opened, setOpened] = React.useState<string[]>([]);
     const setOpen = React.useCallback((id: string, open: boolean) => {
@@ -27,8 +27,8 @@ export function RightRegion({ children, notices }: { children: React.ReactNode; 
                     data-layout-region="right"
                     data-open={filesOpen || undefined}
                     className={cn(
-                        "relative flex min-h-0 w-0 shrink-0 transition-[width] duration-500 ease-spring-soft motion-reduce:transition-none",
-                        filesOpen && "lg:w-(--right-width)",
+                        "relative flex min-h-0 w-0 shrink-0 overflow-hidden",
+                        filesOpen && "border-border lg:w-(--right-width) lg:border-l",
                     )}
                 >
                     <div
@@ -38,9 +38,6 @@ export function RightRegion({ children, notices }: { children: React.ReactNode; 
                         )}
                     >
                         <div ref={setTarget} className="flex min-h-0 flex-1 flex-col" />
-                    </div>
-                    <div className="pointer-events-none absolute top-2 right-2 z-50 flex max-h-[calc(100%-1rem)] w-[320px] max-w-[calc(100vw-16px)] flex-col">
-                        {notices}
                     </div>
                 </aside>
             </div>

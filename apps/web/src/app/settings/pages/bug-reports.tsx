@@ -12,7 +12,7 @@ import {
     User,
     Wrench,
 } from "lucide-react";
-import { Link } from "@/navigation";
+import { Link, useSearchParam } from "@/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 import { textLink } from "@ocellus/design";
@@ -21,7 +21,7 @@ import { EmptyState, ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineAction, ListLineFacts, ListLineRow } from "@ocellus/design";
 import { useWide } from "@/window";
 import { KeyHints } from "@/window/key-hints";
-import { LedgerLayout, ledgerScroll } from "@ocellus/design";
+import { LedgerLayout } from "@ocellus/design";
 import { CardRowsSkeleton } from "@ocellus/design";
 import { RelTime } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
@@ -58,7 +58,7 @@ export default function BugReportsPage() {
     const t = useT();
     // 键位提示窄屏不显示（KeyHints），此时不把它交给筛选位，免得窄屏出一个展开后空无一物的筛选键
     const wide = useWide();
-    const [tab, setTab] = React.useState<Tab>("open");
+    const [tab, setTab] = useSearchParam<Tab>("tab", "open");
     const page = useBugReports(tab === "archived");
     const counts = useBugReportCounts();
     const { loading, error } = page;
@@ -192,6 +192,7 @@ export default function BugReportsPage() {
             ref={scope}
             className="w-full max-w-4xl"
             title={t("settings.bugs.title")}
+            description={t("settings.bugReports.description")}
             refresh={{ loading, reload: refresh }}
             tabs={
                 <Segmented
@@ -217,7 +218,7 @@ export default function BugReportsPage() {
                 ) : undefined
             }
         >
-            <div className={cn(ledgerScroll, "pb-5")}>
+            <div className="min-w-0">
                 {error ? (
                     <Alert variant="destructive">
                         <AlertDescription>{error}</AlertDescription>

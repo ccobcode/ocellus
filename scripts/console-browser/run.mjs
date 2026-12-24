@@ -40,6 +40,7 @@ import modelFallback from "./checks/model-fallback.mjs";
 import documents from "./checks/documents.mjs";
 import sidebar from "./checks/sidebar.mjs";
 import settings from "./checks/settings.mjs";
+import settingsEdges from "./checks/settings-edges.mjs";
 import teamSessions from "./checks/team-sessions.mjs";
 import recon from "./checks/recon.mjs";
 import expkit from "./checks/expkit.mjs";
@@ -76,6 +77,7 @@ const checks = {
     documents,
     sidebar,
     settings,
+    "settings-edges": settingsEdges,
     "team-sessions": teamSessions,
     recon,
     expkit,

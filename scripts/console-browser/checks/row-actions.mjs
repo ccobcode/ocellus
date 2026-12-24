@@ -160,7 +160,7 @@ export default async function ({ evaluate, wait, open }) {
         JSON.stringify(surveyRowActions) ===
             JSON.stringify([
                 {
-                    inline: [{ text: "Open Host", href: "/hosts/shop.example.test?organization_id=101", blank: false }],
+                    inline: [{ text: "Open Host", href: "/organizations/101/hosts/shop.example.test", blank: false }],
                     menu: [],
                 },
             ]),
@@ -173,7 +173,7 @@ export default async function ({ evaluate, wait, open }) {
         JSON.stringify(probeRowActions) === JSON.stringify([{ inline: [], menu: ["Probe Again", "Open Resource"] }]),
         `/probes: a finished probe is run again or opens its resource from the More menu (${JSON.stringify(probeRowActions)})`,
     );
-    // The probes page is the jobs ledger only; the probe rules are their own ledger, a tab of the sidebar's Rules
+    // The probes page is the jobs ledger only; the probe rules are their own ledger, a page of the sidebar's Jobs
     const probeTabs = await evaluate(
         `[...document.querySelectorAll('[data-main-surface] [data-filter-row] fieldset button')].filter((b)=>b.getClientRects().length>0).map((b)=>b.textContent.trim())`,
     );
@@ -184,14 +184,14 @@ export default async function ({ evaluate, wait, open }) {
     await open("/probe-rules");
     await show("User tables", "the probe rules");
     const probeRuleRowActions = await rowActionsOf();
-    // The sidebar highlights Rules (its first page is the exclusions), the page header's tabs the probe rules
+    // The sidebar highlights Rules (its first page is the fingerprints), the page header's links the probe rules
     const probeRulesNav = await evaluate(
         `[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"], [data-main-surface] [data-section-tabs] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href'))`,
     );
     expect(
         JSON.stringify(probeRuleRowActions) ===
             JSON.stringify([{ inline: [{ text: "Edit", href: "", blank: false }], menu: ["Disable", "Delete"] }]) &&
-            JSON.stringify(probeRulesNav) === JSON.stringify(["/exclusions", "/probe-rules"]),
+            JSON.stringify(probeRulesNav) === JSON.stringify(["/fingerprints", "/probe-rules"]),
         `/probe-rules: the rules ledger, each rule edited inline and disabled or deleted from its More menu (${JSON.stringify(probeRuleRowActions)}, ${JSON.stringify(probeRulesNav)})`,
     );
     await open("/nodes");

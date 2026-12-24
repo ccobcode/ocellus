@@ -14,5 +14,6 @@ export const {
     useWorkspaceTeamOptions,
     useOptionSearch,
     useOptionLabel,
-    useOpenRef,
+    pluginHref,
+    usePageTitle,
 } = m;

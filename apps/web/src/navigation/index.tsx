@@ -1,3 +1,4 @@
+import { entries } from "./entries";
 import * as React from "react";
 import {
     UNSAFE_createBrowserHistory as createBrowserHistory,
@@ -6,126 +7,91 @@ import {
     Link as RouterLink,
     useLocation,
     useNavigate,
+    useNavigationType,
     useSearchParams as useRouteSearchParams,
 } from "react-router";
 
-/** 路由层级过渡类型（传入 React.addTransitionType，供 window/page-motion 选择动画）。 */
-export type Relation = "drill-in" | "drill-out" | "layer-open" | "layer-close";
-
-/** relation 覆盖自动推导的过渡类型；null 跳过过渡。 */
-export type NavigationOptions = { relation?: Relation | null };
-
-/** 路由层级坐标：layer 区分独立层（如设置），depth 为嵌套深度，view 区分同深度视图。 */
-export interface Place {
-    layer: boolean;
-    depth: number;
-    view: string;
-}
-
-let placeOf = (url: URL): Place => ({ layer: false, depth: 0, view: url.pathname });
-
-export function definePlaces(fn: (url: URL) => Place) {
-    placeOf = fn;
-}
-
-const urlOf = (href: string) => new URL(href, window.location.href);
-
-function relationOf(from: string, to: string): Relation | null {
-    const a = placeOf(urlOf(from));
-    const b = placeOf(urlOf(to));
-    if (a.layer !== b.layer) return b.layer ? "layer-open" : "layer-close";
-    if (a.depth !== b.depth) return b.depth > a.depth ? "drill-in" : "drill-out";
-    return null;
-}
+const history = createBrowserHistory({ v5Compat: true });
 
 function historyIdx(): number {
     const idx = (window.history.state as { idx?: unknown } | null)?.idx;
     return typeof idx === "number" && Number.isFinite(idx) ? idx : 0;
 }
 
-const visited: string[] = [];
-
-/** 仅当上一条历史为同层父级或更浅页面时允许退回历史（跳过同级切换与独立层）。 */
-function upIsBack(parent: string): boolean {
-    const before = visited[historyIdx() - 1];
-    if (!before) return false;
-    const from = placeOf(urlOf(before));
-    const to = placeOf(urlOf(parent));
-    if (from.layer) return false;
-    return from.depth <= to.depth && (from.view === to.view || from.depth < placeOf(urlOf(window.location.href)).depth);
-}
-
-/** 上一条可退回历史并非 parent 本身时返回 true（用于显示通用 "返回" 文案）。 */
-export function upLeavesForElsewhere(parent: string): boolean {
-    if (!upIsBack(parent)) return false;
-    const from = placeOf(urlOf(visited[historyIdx() - 1]));
-    const to = placeOf(urlOf(parent));
-    return from.depth !== to.depth || from.view !== to.view;
-}
-
-/** 打开层前的历史索引，关闭层时直接回退至此以跳过层内子切换。 */
-let layerEntry: number | null = null;
-let popping: { relation?: Relation | null } | null = null;
-
-const hrefOf = (at: { pathname: string; search: string }) => at.pathname + at.search;
-
-function noteLayer(relation: Relation | null, fromIdx: number) {
-    if (relation === "layer-open") layerEntry = fromIdx;
-    else if (relation === "layer-close") layerEntry = null;
-}
-
-function go(navigate: NavigateFunction, href: string, replace: boolean, options?: NavigationOptions) {
-    const relation = options?.relation !== undefined ? options.relation : relationOf(hrefOf(window.location), href);
-    noteLayer(relation, historyIdx());
-    popping = null;
-    if (!relation) {
-        void navigate(href, { replace });
-        return;
-    }
-    React.startTransition(() => {
-        React.addTransitionType(relation);
-        void navigate(href, { replace });
-    });
-}
-
-function goDelta(navigate: NavigateFunction, delta: number, relation?: Relation | null) {
-    popping = { relation };
-    void navigate(delta);
-}
-
-/** 浏览器原生后退同步提交；应用内历史回退延后至下一任务并以带 relation 的 Transition 提交以播放过渡。 */
-const history = createBrowserHistory({ v5Compat: true });
-let here = hrefOf(history.location);
-visited[historyIdx()] = here;
+// 新开的历史条目不继承同一位置上旧条目的记录；须早于新页面首次渲染，故挂在 history 而非副作用里
 const listen = history.listen.bind(history);
 history.listen = (listener) =>
     listen((update) => {
-        const from = here;
-        here = hrefOf(update.location);
-        if (update.action === "PUSH") visited.length = historyIdx();
-        visited[historyIdx()] = here;
-        if (update.action !== "POP") return listener(update);
-        const inApp = popping;
-        popping = null;
-        const relation = inApp?.relation !== undefined ? inApp.relation : relationOf(from, here);
-        const toIdx = historyIdx();
-        noteLayer(relation, update.delta === null ? toIdx : toIdx - update.delta);
-        if (!inApp || !relation) return listener(update);
-        setTimeout(() =>
-            React.startTransition(() => {
-                React.addTransitionType(relation);
-                listener(update);
-            }),
-        );
+        if (update.action === "PUSH") entries.forget(historyIdx());
+        listener(update);
     });
 
-export function NavigationRouter({ children }: { children: React.ReactNode }) {
-    return <HistoryRouter history={history}>{children}</HistoryRouter>;
+window.history.scrollRestoration = "manual";
+window.addEventListener("pagehide", () => entries.save());
+
+/** 内容晚到时等页面长够再滚的最长时间；读者自己先动了就不再滚。 */
+const RESTORE_MS = 5000;
+const READER_MOVES = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+
+function restoreScroll(top: number): () => void {
+    const reach = () => document.documentElement.scrollHeight - window.innerHeight >= top;
+    window.scrollTo(0, top);
+    if (reach()) return () => {};
+    const stop = () => {
+        observer.disconnect();
+        clearTimeout(timer);
+        for (const type of READER_MOVES) window.removeEventListener(type, stop, true);
+    };
+    const observer = new ResizeObserver(() => {
+        window.scrollTo(0, top);
+        if (reach()) stop();
+    });
+    const timer = setTimeout(stop, RESTORE_MS);
+    observer.observe(document.body);
+    for (const type of READER_MOVES) window.addEventListener(type, stop, { capture: true, passive: true });
+    return stop;
 }
 
-/** 站内链接统一在应用内跳转（含修饰键点击，供分栏接管），外链保持原生 <a>。 */
+/** 整页滚动位置随历史条目走：打开新地址从头开始，后退与前进回到离开时的位置，同一路径只换查询参数时不动。 */
+function ScrollKeeper() {
+    const location = useLocation();
+    const { pathname } = location;
+    const type = useNavigationType();
+    const at = React.useRef(-1);
+    const shown = React.useRef("");
+    // biome-ignore lint/correctness/useExhaustiveDependencies: 同一路径换历史条目时也要记下新条目
+    React.useLayoutEffect(() => {
+        at.current = historyIdx();
+        const samePath = shown.current === pathname;
+        shown.current = pathname;
+        if (type === "POP") return restoreScroll(entries.at(at.current).top ?? 0);
+        if (!samePath) window.scrollTo(0, 0);
+    }, [location, pathname, type]);
+    React.useEffect(() => {
+        const note = () => {
+            entries.at(at.current).top = window.scrollY;
+        };
+        window.addEventListener("scroll", note, { passive: true });
+        return () => window.removeEventListener("scroll", note);
+    }, []);
+    return null;
+}
+
+export function NavigationRouter({ children }: { children: React.ReactNode }) {
+    return (
+        <HistoryRouter history={history}>
+            <ScrollKeeper />
+            {children}
+        </HistoryRouter>
+    );
+}
+
+/** 就地打开站内链接的接管者（会话页的侧栏）；返回 false 表示不接管，照常跳转。 */
+export const LinkTarget = React.createContext<((href: string) => boolean) | null>(null);
+
+/** 站内链接：普通点击在应用内跳转，带修饰键与中键的点击交给浏览器（新标签页，新窗口）；外链保持原生 <a>。 */
 export function Link({ href, onClick, ...props }: React.ComponentProps<"a"> & { href: string }) {
-    const navigate = useNavigate();
+    const openHere = React.useContext(LinkTarget);
     if (/^https?:\/\//.test(href)) return <a href={href} onClick={onClick} {...props} />;
     return (
         <RouterLink
@@ -133,11 +99,9 @@ export function Link({ href, onClick, ...props }: React.ComponentProps<"a"> & { 
             {...props}
             onClick={(e) => {
                 onClick?.(e);
-                if (e.defaultPrevented || e.button !== 0) return;
-                const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
-                if (!modified && !relationOf(hrefOf(window.location), href)) return;
-                e.preventDefault();
-                go(navigate, href, false);
+                if (e.defaultPrevented || e.button !== 0 || props.target) return;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (openHere?.(href)) e.preventDefault();
             }}
         />
     );
@@ -145,30 +109,13 @@ export function Link({ href, onClick, ...props }: React.ComponentProps<"a"> & { 
 
 export function useRouter() {
     const current = useNavigate();
-    const navigate = React.useRef(current);
+    const navigate = React.useRef<NavigateFunction>(current);
     navigate.current = current;
     return React.useMemo(
         () => ({
-            push: (href: string, options?: NavigationOptions) => go(navigate.current, href, false, options),
-            replace: (href: string, options?: NavigationOptions) => go(navigate.current, href, true, options),
-            back: (delta = -1) => goDelta(navigate.current, delta),
-            /** 回到 href：上一条历史正是 href 时后退一步（不留重复条目），否则替换当前条目。 */
-            backTo: (href: string) => {
-                if (visited[historyIdx() - 1] === href) goDelta(navigate.current, -1);
-                else go(navigate.current, href, true);
-            },
-            /** 返回上级（drill-out）：上一条历史来自父级或更浅页时直接后退以保留状态，否则跳转至 parent。 */
-            up: (parent: string) => {
-                if (upIsBack(parent)) goDelta(navigate.current, -1, "drill-out");
-                else go(navigate.current, parent, false, { relation: "drill-out" });
-            },
-            /** 关闭层并一次回退至入层前的历史条目；缺失入口记录时替换至 fallback。 */
-            closeLayer: (fallback: string) => {
-                const current = historyIdx();
-                if (layerEntry !== null && current > layerEntry)
-                    goDelta(navigate.current, layerEntry - current, "layer-close");
-                else go(navigate.current, fallback || "/", true, { relation: "layer-close" });
-            },
+            push: (href: string) => void navigate.current(href),
+            replace: (href: string) => void navigate.current(href, { replace: true }),
+            back: () => void navigate.current(-1),
         }),
         [],
     );
@@ -177,21 +124,59 @@ export function useRouter() {
 export const usePathname = () => useLocation().pathname;
 export const useSearchParams = () => useRouteSearchParams()[0];
 
-/** 以查询参数为唯一来源的筛选值：读取 URL，写入时替换当前历史条目，空值删除该参数。
+/** 以查询参数为唯一来源的筛选值：读取 URL，写入时替换当前历史条目，取缺省值时删除该参数。
  * 写入基于调用时的地址，同一处理函数内连续写多个参数互不覆盖。 */
-export function useSearchParam(name: string): [string, (next: string) => void] {
+export function useSearchParam<T extends string = string>(name: string, initial = "" as T): [T, (next: T) => void] {
     const router = useRouter();
     const params = useSearchParams();
     const set = React.useCallback(
-        (next: string) => {
+        (next: T) => {
             const sp = new URLSearchParams(window.location.search);
-            if (next) sp.set(name, next);
-            else sp.delete(name);
+            if (next === initial) sp.delete(name);
+            else sp.set(name, next);
             const qs = sp.toString();
             const path = window.location.pathname;
             router.replace(qs ? `${path}?${qs}` : path);
         },
-        [name, router],
+        [name, initial, router],
     );
-    return [params.get(name) ?? "", set];
+    return [(params.get(name) as T | null) ?? initial, set];
 }
+
+/** 检索框的一对值：draft 是正在输入的字，query 是已生效并写进地址的词。 */
+export function useSearchQuery(name = "q") {
+    const [query, setQuery] = useSearchParam(name);
+    const [draft, setDraft] = React.useState(query);
+    React.useEffect(() => setDraft(query), [query]);
+    return { draft, setDraft, query, setQuery };
+}
+
+/** 边输入边筛选的检索词：输入即时生效并同步进地址，后退回来时还在。 */
+export function useLiveSearch(name = "q"): [string, (next: string) => void] {
+    const [query, setQuery] = useSearchParam(name);
+    const [text, setText] = React.useState(query);
+    const written = React.useRef(query);
+    // 只在地址被别处改动（后退、点链接）时跟随，自己写回的旧值不覆盖正在输入的字。
+    React.useEffect(() => {
+        if (query === written.current) return;
+        written.current = query;
+        setText(query);
+    }, [query]);
+    const set = React.useCallback(
+        (next: string) => {
+            written.current = next;
+            setText(next);
+            setQuery(next);
+        },
+        [setQuery],
+    );
+    return [text, set];
+}
+
+/** 不进地址的页面状态（列表的页码与排序）按历史条目存取，后退回来时还在（见 @ocellus/design 的 useKeptState）。 */
+export const keptState = {
+    read: (name: string): unknown => entries.at(historyIdx()).values[name],
+    write: (name: string, value: unknown) => {
+        entries.at(historyIdx()).values[name] = value;
+    },
+};

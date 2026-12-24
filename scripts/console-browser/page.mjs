@@ -4,16 +4,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { errors, send } from "./chrome.mjs";
 import { origin } from "./server.mjs";
 
-// Measure rendered boxes, not class names. Hidden layers (a workspace kept alive, settings) stay mounted, so only inspect the
+// Measure rendered boxes, not class names. Hidden screens (a session kept alive) stay mounted, so only inspect the
 // visible main surface.
 const sampleLayout = `(()=>{
     const rect=(el)=>{if(!el)return null;const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
     const shown=(el)=>el.getBoundingClientRect().height>0&&el.getBoundingClientRect().width>0;
     const mains=[...document.querySelectorAll('[data-main-surface]')].filter(shown);
     const right=[...document.querySelectorAll('#right-region')].find(shown)??null;
-    return {viewport:{width:innerWidth,height:innerHeight},
+    return {viewport:{width:document.documentElement.clientWidth,height:innerHeight},
         pageOverflow:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth,
-        main:rect(mains[0]),mainCount:mains.length,right:rect(right)};
+        main:rect(mains[0]),mainCount:mains.length,right:rect(right?.dataset.open===undefined?null:right)};
 })()`;
 
 /** Opens the page every check drives and returns the helpers they share. */
@@ -27,8 +27,14 @@ export async function openPage() {
         { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false },
         sessionId,
     );
+    // A click made here counts as the reader's: Chrome drops the pages a script left by itself first when a tab's history
+    // is full, and Back would then skip them
     const evaluate = async (expression) => {
-        const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId);
+        const r = await send(
+            "Runtime.evaluate",
+            { expression, returnByValue: true, awaitPromise: true, userGesture: true },
+            sessionId,
+        );
         if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
         return r.result.value;
     };
@@ -67,7 +73,6 @@ export async function openPage() {
         await send("Input.dispatchKeyEvent", { type: "keyUp", ...base }, sessionId);
         await sleep(300);
     };
-    const contentTabs = `document.querySelectorAll("[data-window-titlebar] [role=tab]").length`;
     const near = (actual, expected, label) =>
         assert.ok(
             Number.isFinite(actual) && Math.abs(actual - expected) <= 0.5,
@@ -160,56 +165,19 @@ export async function openPage() {
             );
         }
     };
-    const checkTitles = async (page) => {
-        const titles = await evaluate(`(()=>{
-            const bar=document.querySelector('[data-window-titlebar]');
-            const tabs=[...bar.querySelectorAll('[role=tab]')].map((tab)=>{
-                const icon=tab.querySelector('[data-tab-icon]');
-                const walker=document.createTreeWalker(tab.querySelector('[data-tab-label]'),NodeFilter.SHOW_TEXT);let text;
-                while((text=walker.nextNode())&&!text.textContent.trim()){}
-                const range=document.createRange();if(text)range.selectNodeContents(text);
-                const box=tab.parentElement,r=box.getBoundingClientRect(),b=bar.getBoundingClientRect();
-                return {label:tab.textContent.trim(),icon:!!icon?.firstElementChild,align:getComputedStyle(tab).textAlign,
-                    iconWidth:icon?.getBoundingClientRect().width,
-                    width:r.width,
-                    inset:text?range.getBoundingClientRect().left-tab.getBoundingClientRect().left:null,
-                    height:r.height,middle:(r.top+r.bottom)/2,headerMiddle:(b.top+b.bottom)/2,
-                    radius:parseFloat(getComputedStyle(box).borderTopLeftRadius),
-                    selected:tab.getAttribute('aria-selected')==='true',
-                    filled:getComputedStyle(box).backgroundColor!=='rgba(0, 0, 0, 0)'};
-            });
-            return {tabs};
-        })()`);
-        for (const tab of titles.tabs) {
-            assert.ok(tab.label, `${page}: tab title is not empty`);
-            assert.ok(tab.icon, `${page}: ${tab.label} restores its tab icon`);
-            near(tab.iconWidth, 16, `${page}: ${tab.label} keeps a fixed icon slot`);
-            assert.ok(tab.width <= 240.5, `${page}: ${tab.label} never exceeds the 240px maximum`);
-            assert.equal(tab.align, "left", `${page}: ${tab.label} text is left-aligned`);
-            near(
-                tab.inset,
-                36,
-                `${page}: ${tab.label} text follows 10px padding, a 16px icon and a 10px gap, as a sidebar item`,
-            );
-            near(tab.height, 32, `${page}: ${tab.label} is as tall as a sidebar item`);
-            near(tab.middle, tab.headerMiddle, `${page}: ${tab.label} sits on the titlebar's center line`);
-            assert.ok(tab.radius > 0, `${page}: ${tab.label} has rounded corners`);
-            if (tab.selected)
-                assert.ok(tab.filled, `${page}: the selected tab ${tab.label} wears the sidebar's selected fill`);
-        }
-    };
-    const checkLayout = async (page, { rightOpen = false } = {}) => {
+    // A page is as tall as its content and scrolls as a whole; one that fills the window (fill) ends with it
+    const checkLayout = async (page, { rightOpen = false, fill = false } = {}) => {
         // Allow the right-region transition (500ms) to finish before measuring
         await sleep(600);
         const g = await evaluate(sampleLayout);
         assert.equal(g.mainCount, 1, `${page}: exactly one main surface is visible`);
         assert.ok(g.main.width > 0 && g.main.height > 0, `${page}: main has usable space`);
-        near(g.main.bottom, g.viewport.height, `${page}: main meets the window bottom`);
+        if (fill) near(g.main.bottom, g.viewport.height, `${page}: main ends at the window bottom`);
+        else assert.ok(g.main.bottom >= g.viewport.height - 0.5, `${page}: main reaches the window bottom`);
         assert.ok(g.pageOverflow <= 1, `${page}: no horizontal page overflow (${g.pageOverflow}px)`);
         if (rightOpen) {
             near(g.right?.width ?? 0, 320, `${page}: right region width`);
             near(g.right.right, g.viewport.width, `${page}: right region meets the window edge`);
-            near(g.main.right, g.right.left, `${page}: main meets the right region`);
         } else if (g.right) {
             near(g.right.width, 0, `${page}: right region closed`);
         }
@@ -217,6 +185,7 @@ export async function openPage() {
     // keymap.ts + workspace-panels.tsx: files.toggle is mod+shift+e
     const toggleFiles = () => mod("E", "KeyE", 69, true);
     const WS = "/organizations/101";
+    // the workspace is the one page that fills the window
     const routes = [
         ["overview", "/overview"],
         ["workspace", `${WS}/sessions/1011`],
@@ -251,10 +220,8 @@ export async function openPage() {
         resize,
         mod,
         press,
-        contentTabs,
         near,
         checkMarkdownTables,
-        checkTitles,
         checkLayout,
         toggleFiles,
         WS,

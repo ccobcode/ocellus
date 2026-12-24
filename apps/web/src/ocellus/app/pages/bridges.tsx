@@ -58,14 +58,13 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useRouter, useSearchParam } from "@/navigation";
+import { useRouter, useSearchParam, useSearchQuery } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { resourceLabel } from "@/ocellus/app/pages/resources";
 import { graphHref } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { BridgeHopBadge, BridgeStatusBadge, NetworkKeyTag, nodeState, StatusBadge } from "@/ocellus/components/status";
 import {
@@ -88,7 +87,6 @@ import {
     useNodeOptions,
 } from "@/ocellus/lib/client";
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 type EnabledFilter = "all" | "enabled" | "disabled";
 
@@ -171,12 +169,10 @@ export function BridgesPage({
 }) {
     const t = useT();
     const router = useRouter();
-    const sections = useSectionTabs("bridges", organizationID);
     const scoped = organizationID > 0;
     const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
-    const [enabledFilter, setEnabledFilter] = React.useState<EnabledFilter>("all");
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
+    const [enabledFilter, setEnabledFilter] = useSearchParam<EnabledFilter>("enabled", "all");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
 
     const [formOpen, setFormOpen] = React.useState(false);
     const [editing, setEditing] = React.useState<Bridge | null>(null);
@@ -339,10 +335,8 @@ export function BridgesPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("nav.bridges")}
             description={t("bridges.subtitle")}
-            sections={sections}
             search={search}
             graph={<AssetGraphButton organizationID={scoped ? organizationID : 0} scoped={scoped} />}
             refresh={{ loading: list.loading, reload: list.reload }}

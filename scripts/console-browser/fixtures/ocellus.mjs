@@ -540,6 +540,8 @@ export const fixture = {
     empty: false,
     // The server holds more than the 200 a one-page list takes (organizations, active nodes, private networks)
     capped: false,
+    // Organizations besides 101, for the lists that have to cope with many
+    organizations: [],
     hold: false,
     noOrgHosts: false,
     developer: false,
@@ -592,13 +594,15 @@ export const findingsWhere = (q) => {
             (!host || (host === "none" ? !findingHosts(f).length : findingHosts(f).includes(host))),
     );
 };
-// Resources as the API filters them: organization_id, host_id, source_host_id, source_resource_id, type and status
+// Resources as the API filters them: q, organization_id, host_id, source_host_id, source_resource_id, type and status
 export const resourcesWhere = (q) =>
     (q.has("organization_id") ? resources : [...resources, ...resourceRows]).filter(
         (c) =>
             (!q.has("organization_id") || String(c.organization_id) === q.get("organization_id")) &&
             (!q.has("host_id") || String(c.host_id ?? "") === q.get("host_id")) &&
             (!q.has("source_host_id") || String(c.source_host_id ?? "") === q.get("source_host_id")) &&
+            (!q.get("q") ||
+                [c.username, c.title, c.address].join(" ").toLowerCase().includes(q.get("q").toLowerCase())) &&
             (!q.has("source_resource_id") || String(c.source_resource_id ?? "") === q.get("source_resource_id")) &&
             (!q.has("kind") || c.kind === q.get("kind")) &&
             (!q.has("status") || c.status === q.get("status")),

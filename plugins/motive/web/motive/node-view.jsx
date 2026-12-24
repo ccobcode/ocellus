@@ -1,11 +1,7 @@
-import * as React from "react";
-import { requestGraphGo } from "./data";
 import { NodeDetail, NodeDetailSkeleton } from "./node-detail";
 
 function DetailFrame({ children }) {
-    return (
-        <div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-8">{children}</div>
-    );
+    return <div className="@container flex min-w-0 flex-col px-5 pt-5 pb-8">{children}</div>;
 }
 
 export function NodeViewLoading() {
@@ -16,17 +12,11 @@ export function NodeViewLoading() {
     );
 }
 
+/** 节点详情：单独成页时关联节点是链接，浮在 Graph 上时（onNavigate）就地换到该节点。 */
 export function NodeView({ workspaceID, id, onNavigate }) {
-    const [current, setCurrent] = React.useState(id);
-    React.useEffect(() => setCurrent(id), [id]);
-    const go = (nodeID) => {
-        if (onNavigate) return onNavigate(nodeID);
-        requestGraphGo(nodeID);
-        setCurrent(nodeID);
-    };
     return (
         <DetailFrame>
-            <NodeDetail workspaceID={workspaceID} id={current} onNavigate={go} />
+            <NodeDetail workspaceID={workspaceID} id={id} onNavigate={onNavigate} />
         </DetailFrame>
     );
 }

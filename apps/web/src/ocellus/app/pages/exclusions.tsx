@@ -57,9 +57,8 @@ import {
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
-import { useSearchParam } from "@/navigation";
+import { useSearchParam, useSearchQuery } from "@/navigation";
 import { LedgerLayout } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { StatusBadge } from "@/ocellus/components/status";
 import {
@@ -79,7 +78,6 @@ import {
     useExclusionsList,
 } from "@/ocellus/lib/client";
 import { WorkspaceFilter } from "@/window/workspace-filter";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 type EnabledFilter = "all" | "enabled" | "disabled";
 
@@ -143,17 +141,15 @@ function toggleExclusion(t: ReturnType<typeof useT>, row: Exclusion) {
 /** 排除规则台账；organizationID 为 0 时支持在全局默认与各组织间切换作用域。 */
 export function ExclusionsPage({ organizationID: scopedID = 0 }: { organizationID?: number }) {
     const t = useT();
-    const sections = useSectionTabs("exclusions", scopedID);
     const scoped = scopedID > 0;
     const [pickedOrg, setPickedOrg] = useSearchParam("organization_id");
     const scopeOrgID = scoped ? scopedID : Number(pickedOrg) || 0;
 
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [kind, setKind] = React.useState("");
-    const [category, setCategory] = React.useState("");
-    const [action, setAction] = React.useState("");
-    const [enabled, setEnabled] = React.useState<EnabledFilter>("all");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [kind, setKind] = useSearchParam("kind");
+    const [category, setCategory] = useSearchParam("category");
+    const [action, setAction] = useSearchParam("action");
+    const [enabled, setEnabled] = useSearchParam<EnabledFilter>("enabled", "all");
 
     const [formOpen, setFormOpen] = React.useState(false);
     const [editing, setEditing] = React.useState<Exclusion | null>(null);
@@ -212,10 +208,8 @@ export function ExclusionsPage({ organizationID: scopedID = 0 }: { organizationI
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("exclusions.title")}
             description={t("exclusions.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={t("exclusions.searchPlaceholder")}

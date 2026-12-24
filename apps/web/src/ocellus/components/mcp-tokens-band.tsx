@@ -37,26 +37,27 @@ export function MCPTokensBand({ organizationID }: { organizationID: number }) {
     const items = tokens.data?.items ?? [];
 
     return (
-        <Band
-            title={t("mcpTokens.title")}
-            actions={
-                <Button type="button" variant="outline" size="xs" onClick={() => setCreating(true)}>
-                    <Plus className="size-3.5" />
-                    {t("mcpTokens.create")}
-                </Button>
-            }
-        >
-            <div className="flex flex-col gap-2">
+        <>
+            <Band
+                title={t("mcpTokens.title")}
+                note={t("mcpTokens.hint")}
+                actions={
+                    <Button type="button" variant="outline" size="xs" onClick={() => setCreating(true)}>
+                        <Plus className="size-3.5" />
+                        {t("mcpTokens.create")}
+                    </Button>
+                }
+            >
                 {tokens.error && !tokens.data ? (
                     <ListEmpty kind="error" size="sm" message={tokens.error} onRetry={tokens.reload} />
                 ) : !tokens.data ? (
                     <SkeletonLines lines={2} />
                 ) : items.length > 0 ? (
-                    <ListLine>
+                    <ListLine topBorder>
                         {items.map((token) => (
                             <ListLineRow
                                 key={token.id}
-                                lead={<KeyRound aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+                                lead={<KeyRound aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
                                 title={<span className="truncate">{token.name}</span>}
                                 meta={
                                     <span className="text-xs text-muted-foreground tabular-nums">
@@ -75,9 +76,7 @@ export function MCPTokensBand({ organizationID }: { organizationID: number }) {
                         ))}
                     </ListLine>
                 ) : null}
-                <p className="text-xs text-muted-foreground">{t("mcpTokens.hint")}</p>
-            </div>
-
+            </Band>
             <CreateTokenDialog
                 open={creating}
                 onOpenChange={setCreating}
@@ -98,7 +97,7 @@ export function MCPTokensBand({ organizationID }: { organizationID: number }) {
             >
                 {pendingDelete ? t("mcpTokens.delete.desc", { name: pendingDelete.name }) : null}
             </ConfirmDialog>
-        </Band>
+        </>
     );
 }
 

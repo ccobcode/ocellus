@@ -19,7 +19,7 @@ export default async function ({ evaluate, wait, open }) {
     );
     assert.equal(
         await evaluate(
-            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/exclusions"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
+            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
         ),
         true,
         "fingerprint detail subpage keeps Rules highlighted in the left sidebar",
@@ -28,25 +28,25 @@ export default async function ({ evaluate, wait, open }) {
         `!!${main}?.querySelector('[data-fingerprint-dsl] [data-highlighted="true"] span[class*="text-syn-"]')`,
         "fingerprint rule DSL renders syntax-highlighted tokens on the detail subpage",
     );
-    await evaluate(`${main}?.querySelector('header button:has(.lucide-arrow-left)')?.click()`);
+    await evaluate(`document.querySelector('[data-breadcrumb] a[href="/fingerprints"]').click()`);
     await wait(
         `location.pathname === "/fingerprints" && !!${main}?.querySelector('[data-fingerprints-view="rules"]')`,
-        "fingerprint detail back button returns to /fingerprints",
+        "the breadcrumb returns to /fingerprints",
     );
 
-    // Open the fingerprint intakes from the Fingerprints header, approve intake #901, verify highlighted diff & collision
+    // Open the fingerprint intakes from the link row of the Fingerprints page, approve intake #901, verify highlighted diff & collision
     // guard, allow the override and install the reviewed sha256
-    await evaluate(`${main}?.querySelector('header a[href="/learning/fingerprints"]')?.click()`);
+    await evaluate(`${main}?.querySelector('[data-section-tabs] a[href="/learning/fingerprints"]')?.click()`);
     await wait(
         `location.pathname === "/learning/fingerprints" && ${main}?.querySelector('[data-fingerprints-view]')?.getAttribute('data-fingerprints-view') === 'intakes' && ${main}?.querySelectorAll('[data-fp-intake-row]').length === 1`,
-        "Fingerprints header entry opens /learning/fingerprints with the pending intake",
+        "the link row opens /learning/fingerprints with the pending intake",
     );
     assert.equal(
         await evaluate(
-            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/learning/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page") && !${main}?.querySelector('header button:has(.lucide-arrow-left)')`,
+            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
         ),
         true,
-        "/learning/fingerprints is the first page of the sidebar's Learning: Learning highlighted, no back pill",
+        "/learning/fingerprints is a page of the sidebar's Rules: Rules highlighted",
     );
     // The ledger's search and tab counts are the server's: a keyword nothing matches empties the list (the open tab asked with
     // that keyword), and searching again for one the row matches brings it back

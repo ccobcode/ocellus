@@ -23,6 +23,8 @@ export const textLink =
     "rounded-sm text-link underline-offset-3 transition-colors hover:text-foreground hover:underline focus-ring";
 /** 页头搜索框的宽度（台账 FilterBar 与插件页头共用）：宽 20rem，不超过父宽，窄屏占满一行。 */
 export const searchWidth = "w-80 max-w-full max-md:w-full";
+/** 页面标题：单页的标题与同组页面的链接行同一样式。 */
+export const pageTitle = "text-lg leading-8 font-semibold tracking-tight";
 export const navLabel = "px-2.5 pb-1 text-xs font-medium text-subtle-foreground";
 export const listItemAction =
     "grid size-6 shrink-0 place-items-center rounded-md text-subtle-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground focus-ring";
@@ -251,14 +253,14 @@ export function Fold({
     );
 }
 
-export const page =
-    "@container flex h-full min-h-0 flex-col gap-4 [&>*:not(header)]:mx-5 [&>:first-child:not(header)]:mt-5";
-export const pageScroll = `${page} pb-5 scroll-y [&>*]:shrink-0`;
-/** 台账主体的滚动区：左右各让出 8px 再抵回，列表行与表格向两侧外扩 8px 的悬停底色不被滚动区裁掉。 */
-export const ledgerScroll = "-mx-2 min-h-0 flex-1 scroll-y px-2";
+/** 页面正文：随整页滚动，不自带滚动区。 */
+export const page = "@container flex min-w-0 flex-col gap-4 px-5 pt-5 pb-8";
+/** 占满可视区余下高度的页面（图谱，会话）；--page-h 由外框给出，侧栏内缺省为容器高度。 */
+export const fillPage = "h-(--page-h,100%) min-h-0";
+/** 左列表右内容的双栏页面：宽屏占满可视区，两栏各自滚动；窄屏上下排列，随整页滚动。 */
+export const panePage = "lg:h-(--page-h) lg:min-h-0";
 export const card = "rounded-xl bg-muted";
 export const initialTile = "flex size-8 shrink-0 items-center justify-center rounded-md bg-fill text-sm font-semibold";
-export const chromeSurface = "bg-muted";
 export const composerSurface = "min-w-0 max-w-full rounded-xl border border-input bg-background";
 export const pane = "flex min-h-0 flex-col overflow-hidden";
 export const paneList = `${pane} w-[320px] shrink-0 border-border @3xl:border-r @max-3xl:max-h-64 @max-3xl:w-auto @max-3xl:border-b`;
@@ -301,5 +303,3 @@ export function Kbd({ children }: { children: React.ReactNode }) {
         </kbd>
     );
 }
-
-export const mainSurface = "overflow-hidden bg-background";

@@ -1,7 +1,7 @@
 import { Copy, Pencil, Pin, Star, Trash2, Users, Workflow, Zap } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { CategoryTag, CopyTitle, itemHover, pane, paneHead, paneList, SourceTag } from "@ocellus/design";
+import { CategoryTag, CopyTitle, itemHover, pane, paneHead, paneList, panePage, SourceTag } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { LedgerLayout } from "@ocellus/design";
@@ -69,7 +69,9 @@ export default function TeamsPage() {
 
     return (
         <LedgerLayout
+            className={panePage}
             title={t("settings.teams.title")}
+            description={t("settings.teams.description")}
             filters={
                 teams.length > 1 ? (
                     <FilterSearchSelect

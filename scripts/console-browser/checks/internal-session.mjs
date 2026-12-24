@@ -1,11 +1,11 @@
-// An internal session: the composer turns it on and off (a PATCH of internal), and the session's row in the sidebar carries the mark.
+// An internal session: the composer turns it on and off (a PATCH of internal), and the session's row in the list carries the mark.
 // The mock server pushes no live frames, so the page is reopened to read the row as the server now sends it.
 import assert from "node:assert/strict";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open, WS }) {
     const toggle = `document.querySelector('button[aria-label="Internal session"]')`;
-    const mark = `document.querySelector('[data-left-sidebar] [data-session-row] [aria-label="Internal session"]')`;
+    const mark = `document.querySelector('[data-session-list] [data-session-row] [aria-label="Internal session"]')`;
     const flip = async (on) => {
         await evaluate(`${toggle}.click()`);
         await wait(

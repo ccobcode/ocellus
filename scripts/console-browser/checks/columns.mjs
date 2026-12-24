@@ -61,7 +61,7 @@ export default async function ({ sessionId, evaluate, wait, open }) {
                 return {orgs:[...body.querySelectorAll('[data-organization-cell]')].map((a)=>a.getAttribute('href')),
                     rows:body.querySelectorAll('tr').length,clickable:body.querySelectorAll('tr.cursor-pointer').length,
                     titles:body.querySelectorAll('a[data-title]').length,
-                    hosts:body.querySelectorAll('a[href^="/hosts/"]').length}})()`);
+                    hosts:body.querySelectorAll('a[href*="/hosts/"]').length}})()`);
     const resourceLedger = await ledger();
     const resourceHeads = await evaluate(
         `[...[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0).querySelectorAll('[data-table] thead th')].map((h)=>h.textContent.trim())`,

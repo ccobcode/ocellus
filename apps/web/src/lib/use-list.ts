@@ -1,4 +1,4 @@
-import type { ListState } from "@ocellus/design";
+import { type ListState, useDesign, useKeptState } from "@ocellus/design";
 import * as React from "react";
 import { type TKey, tNow } from "@/i18n";
 import { apiSend, created, ok } from "@/lib/api";
@@ -12,17 +12,28 @@ import {
     useAsync,
 } from "@/lib/use-fetch";
 
-/** 服务端分页列表 hook：自动拼接 limit/offset/sort，筛选或排序变更时归零到第 1 页。 */
+/** 服务端分页列表 hook：自动拼接 limit/offset/sort，筛选或排序变更时归零到第 1 页，后退回来时停在离开的那一页。 */
 export function useList<T>(
     path: string | null,
     opts?: { pageSize?: number; refetchInterval?: FetchOptions<T[]>["refetchInterval"] },
 ): ListState<T> {
-    const [pageSize, setPageSize] = React.useState(opts?.pageSize ?? 20);
-    const [sort, setSort] = React.useState("");
+    const { kept } = useDesign();
+    const base = `list|${path?.split("?")[0]}`;
+    const [pageSize, setPageSize] = useKeptState(`${base}|size`, opts?.pageSize ?? 20);
+    const [sort, setSort] = useKeptState(`${base}|sort`, "");
     const key = `${path}|${sort}`;
-    const [pageState, setPageState] = React.useState({ key, page: 1 });
+    const [pageState, setPageState] = React.useState(() => ({
+        key,
+        page: (kept.read(`list.page|${key}`) as number | undefined) ?? 1,
+    }));
     const page = pageState.key === key ? pageState.page : 1;
-    const setPage = React.useCallback((p: number) => setPageState({ key, page: p }), [key]);
+    const setPage = React.useCallback(
+        (p: number) => {
+            kept.write(`list.page|${key}`, p);
+            setPageState({ key, page: p });
+        },
+        [kept, key],
+    );
     const sep = path?.includes("?") ? "&" : "?";
     const sortParam = sort ? `sort=${encodeURIComponent(sort)}&` : "";
     const res = useAsync<T[]>(

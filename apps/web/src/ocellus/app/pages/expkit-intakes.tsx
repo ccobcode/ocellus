@@ -57,12 +57,11 @@ import { toast } from "sonner";
 import { FileIcon } from "@/components/file-icon";
 import { useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
-import { Link, useRouter } from "@/navigation";
+import { Link, useRouter, useSearchParam, useSearchQuery } from "@/navigation";
 import { findingCategoryLabel } from "@/ocellus/app/pages/findings";
+import { recordHref } from "@/ocellus/app/places";
 import { computeLineDiff, HighlightedCodeBlock, HighlightedDiffBlock } from "@/ocellus/components/code-view";
 import { IntakeEmpty } from "@/ocellus/components/intake-empty";
-import { MobileNavButton } from "@/ocellus/components/page-header";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 import { AssetMatchTag, DraftDigestTag, ExecutableTag, StatusBadge, statusToVisual } from "@/ocellus/components/status";
 import {
     approveExpkitIntake,
@@ -81,11 +80,9 @@ import { useDeveloper } from "@/window";
 
 export function ExpkitIntakesPage() {
     const t = useT();
-    const sections = useSectionTabs("expkit-intakes");
     const router = useRouter();
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [filter, setFilter] = React.useState<IntakeScope>("open");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [filter, setFilter] = useSearchParam<IntakeScope>("scope", "open");
     const [review, setReview] = React.useState<ExpkitIntake | null>(null);
     const [createOpen, setCreateOpen] = React.useState(false);
 
@@ -103,10 +100,8 @@ export function ExpkitIntakesPage() {
     return (
         <LedgerLayout
             data-expkit-view="intakes"
-            leading={<MobileNavButton />}
             title={t("expkit.intake.title")}
             description={t("expkit.intake.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={t("expkit.intake.searchPlaceholder")}
@@ -164,9 +159,9 @@ export function ExpkitIntakesPage() {
                 columns={[
                     { key: "expkit_rule_id", header: t("expkit.intake.col.ruleId"), width: 220 },
                     { key: "title", header: t("expkit.intake.col.title") },
-                    { key: "status", header: t("expkit.intake.col.status"), width: 120 },
+                    { key: "status", header: t("expkit.intake.col.status"), width: 155 },
                     { key: "source", header: t("expkit.intake.col.source"), width: 120 },
-                    { key: "finding", header: t("expkit.intake.col.finding"), width: 110 },
+                    { key: "finding", header: t("expkit.intake.col.finding"), width: 130 },
                     { key: "updated", header: t("expkit.intake.col.updated"), width: 120 },
                     { key: "action", header: t("common.actions"), width: 124, align: "right" },
                 ]}
@@ -225,7 +220,7 @@ export function ExpkitIntakesPage() {
                         <TableCell>
                             {r.source_finding_id > 0 ? (
                                 <Link
-                                    href={`/findings/${r.source_finding_id}`}
+                                    href={recordHref("finding", r.source_finding_id, r.source_organization_id)}
                                     className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
                                 >
                                     {t("expkit.intake.origin.finding", { id: r.source_finding_id })}
@@ -654,7 +649,7 @@ function ExpkitIntakeReviewDialog({
                         ) : null}
                         {intake.source_finding_id > 0 ? (
                             <Link
-                                href={`/findings/${intake.source_finding_id}`}
+                                href={recordHref("finding", intake.source_finding_id, intake.source_organization_id)}
                                 onClick={() => onOpenChange(false)}
                                 className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
                             >

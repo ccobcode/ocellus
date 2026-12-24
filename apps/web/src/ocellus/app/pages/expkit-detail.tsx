@@ -5,12 +5,11 @@ import {
     BandColumns,
     Bands,
     CategoryTag,
-    cn,
     CopyButton,
     HeaderAction,
     InlineError,
     ListEmpty,
-    pageScroll,
+    page,
     SeverityBadge,
     SkeletonLines,
     SourceTag,
@@ -77,7 +76,7 @@ export function ExpkitDetailPage({ ruleID }: { ruleID: string }) {
 
     if (!d && !detailRes.loading) {
         return (
-            <div className={cn(pageScroll, "@container")}>
+            <div className={page}>
                 {isNotFound(detailRes.failure) ? (
                     <ListEmpty
                         kind="missing"
@@ -138,10 +137,8 @@ export function ExpkitDetailPage({ ruleID }: { ruleID: string }) {
         ) : null;
 
     return (
-        <div className={cn(pageScroll, "@container")} data-expkit-detail={ruleID}>
+        <div className={page} data-expkit-detail={ruleID}>
             <DetailHeader
-                back="/expkit"
-                backLabel={t("expkit.title")}
                 title={d ? d.name || d.id : ruleID}
                 mark={d ? <DetailMark icon={FlaskConical} /> : null}
                 actions={

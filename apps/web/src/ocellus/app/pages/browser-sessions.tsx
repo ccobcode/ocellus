@@ -25,9 +25,9 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useRouter, useSearchParam } from "@/navigation";
+import { useRouter, useSearchParam, useSearchQuery } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
-import { MobileNavButton } from "@/ocellus/components/page-header";
+import { recordHref } from "@/ocellus/app/places";
 import { bridgeOption, browserStatusVisual, StatusBadge } from "@/ocellus/components/status";
 import {
     type BrowserContextOptions,
@@ -39,15 +39,11 @@ import {
     useBrowserHealth,
     useBrowserSessionsList,
 } from "@/ocellus/lib/client";
-import { useOpenInWorkspace } from "@/window";
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 const SESSION_STATUSES = ["active", "hibernated", "closed"] as const;
 
 const COOKIES_SHOWN = 3;
-
-export const browserSessionHref = (id: number) => `/browser-sessions/${id}`;
 
 /** 格式化为紧凑的 host+path，解析失败时原样返回。 */
 export function shortURL(raw: string): string {
@@ -90,14 +86,11 @@ export function BrowserSessionsPage({
     organizationID?: number;
 }) {
     const t = useT();
-    const sections = useSectionTabs("browser-sessions", scopedID);
     const router = useRouter();
-    const openTab = useOpenInWorkspace();
     const scoped = scopedID > 0;
     const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
-    const [status, setStatus] = React.useState("all");
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
+    const [status, setStatus] = useSearchParam<"all" | BrowserSession["status"]>("status", "all");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
     const [openDialog, setOpenDialog] = React.useState(false);
     const [pendingClose, setPendingClose] = React.useState<BrowserSession | null>(null);
 
@@ -125,24 +118,10 @@ export function BrowserSessionsPage({
     const health = healthRes.data;
     const filtered = Boolean(orgFilter || status !== "all" || query);
     const canOpen = scoped || organizations.length > 0;
-    // 组织内以工作空间标签打开接管，全局台账跳转独立接管页
-    const takeover = (
-        sess: Pick<BrowserSession, "id" | "name" | "origin" | "current_url">,
-        own?: boolean,
-    ): { href?: string; onSelect?: () => void } =>
-        scoped && openTab
-            ? {
-                  onSelect: () =>
-                      openTab({ kind: "browser-session", sessionID: sess.id, title: browserSessionLabel(sess) }, own),
-              }
-            : { href: browserSessionHref(sess.id) };
-
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("browsers.title")}
             description={t("browsers.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={t("browsers.searchPlaceholder")}
@@ -252,13 +231,12 @@ export function BrowserSessionsPage({
                     const operable = browserSessionOperable(sess);
                     const sessionHolds = sess.controller !== "operator";
                     const title = sess.name ? `${sess.name} (#${sess.id})` : `#${sess.id}`;
-                    const open = takeover(sess);
+                    const href = recordHref("browser", sess.id, sess.organization_id);
                     return (
                         <DataRow key={sess.id}>
                             <TitleCell
                                 title={title}
-                                href={operable && !open.onSelect ? open.href : undefined}
-                                onOpen={operable ? open.onSelect : undefined}
+                                href={operable ? href : undefined}
                                 hint={sess.origin}
                                 facts={[
                                     sess.origin,
@@ -301,7 +279,7 @@ export function BrowserSessionsPage({
                             </TextCell>
                             <TimeCell at={sess.last_active_at} />
                             <ActionsCell
-                                primary={operable ? { label: t("browsers.action.takeover"), ...open } : null}
+                                primary={operable ? { label: t("browsers.action.takeover"), href } : null}
                                 more={[
                                     ...(sess.status === "active" && sessionHolds
                                         ? [
@@ -337,11 +315,7 @@ export function BrowserSessionsPage({
                 organizations={organizations}
                 defaultOrgID={orgFilter ? Number(orgFilter) : (organizations[0]?.id ?? 0)}
                 fixedOrgID={scoped ? scopedID : undefined}
-                onOpened={(created) => {
-                    const open = takeover(created, true);
-                    if (open.onSelect) open.onSelect();
-                    else if (open.href) router.push(open.href);
-                }}
+                onOpened={(created) => router.push(recordHref("browser", created.id, created.organization_id))}
             />
 
             <ConfirmDialog

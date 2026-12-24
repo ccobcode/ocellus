@@ -5,11 +5,11 @@ import { page, pane, paneHead, paneList } from "./bits.js";
 import { ListLine } from "./list-line.js";
 import { PageHeader } from "./page-header.js";
 
-function HeaderSkeleton({ actions = 1, back }: { actions?: number; back?: boolean }) {
+function HeaderSkeleton({ actions = 1 }: { actions?: number }) {
     return (
         <PageHeader
-            back={back}
             title={<Skeleton className="inline-block h-3 w-28 align-middle" />}
+            description={<Skeleton className="inline-block h-3 w-48 align-middle" />}
             actions={
                 actions > 0
                     ? slots(actions).map(({ key }) => <Skeleton key={key} className="h-8 w-16 rounded-md" />)
@@ -19,12 +19,12 @@ function HeaderSkeleton({ actions = 1, back }: { actions?: number; back?: boolea
     );
 }
 
-export function PageLoading({ actions = 0, back }: { actions?: number; back?: boolean }) {
+export function PageLoading({ actions = 0 }: { actions?: number }) {
     const t = useDesignT();
     return (
         <div className={page} aria-busy="true">
             <span className="sr-only">{t("common.loading")}</span>
-            <HeaderSkeleton actions={actions} back={back} />
+            <HeaderSkeleton actions={actions} />
         </div>
     );
 }

@@ -2,13 +2,12 @@ import {
     Band,
     BandAside,
     Bands,
-    cn,
     formatDuration,
     formatRelative,
     formatTimeTZ,
     HeaderAction,
     InlineError,
-    pageScroll,
+    page,
     SimpleTable,
     SkeletonLines,
     TableRow,
@@ -24,7 +23,8 @@ import type { Organization } from "@/lib/types";
 import { Link } from "@/navigation";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
 import { formatProbeSummary } from "@/ocellus/app/pages/probes";
-import { detailBackHref, detailBackLabel, organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { organizationHref, recordListHref, withinOrganization } from "@/ocellus/app/places";
+import { useRecordAddress } from "@/ocellus/app/record-address";
 import { KeyValueGrid } from "@/ocellus/components/asset-kit";
 import {
     DetailFacts,
@@ -93,6 +93,7 @@ export function ProbeDetailPage({
     const t = useT();
     const now = useNow();
     const { data: p, loading, error, failure, reload } = useProbe(probeID);
+    useRecordAddress("probe", probeID, organizationID, p?.organization_id);
     const [pendingCancel, setPendingCancel] = React.useState<JobToCancel | null>(null);
 
     if (!p && !loading) {
@@ -103,7 +104,11 @@ export function ProbeDetailPage({
                 onRetry={reload}
                 noun={t("probes.missing")}
                 id={probeID}
-                list={{ href: detailBackHref("probe", organizationID), label: t("probes.title"), icon: Radar }}
+                list={{
+                    href: recordListHref("probe", organizationID),
+                    label: t("probes.title"),
+                    icon: Radar,
+                }}
             />
         );
     }
@@ -125,10 +130,8 @@ export function ProbeDetailPage({
     const organization = p ? organizations.find((o) => o.id === p.organization_id) : undefined;
 
     return (
-        <div className={cn(pageScroll, "@container")} data-probe-detail={probeID}>
+        <div className={page} data-probe-detail={probeID}>
             <DetailHeader
-                back={detailBackHref("probe", organizationID)}
-                backLabel={t(detailBackLabel("probe"))}
                 title={p ? formatProbeSummary(p) : undefined}
                 mark={p ? <DetailMark icon={Radar} /> : null}
                 actions={

@@ -1,5 +1,6 @@
 import { type PluginMentionKindInfo, type PluginTabRef, type PluginViewInfo, paneIcon, pluginViews } from "@/agent";
-import { defineTabKind, screenTitle } from "@/window";
+import { pluginHref, pluginRouteOf } from "@/lib/plugin-address";
+import { defineTabKind, defineTabLink, screenTitle } from "@/window";
 import { PluginTab } from "./plugin-panes";
 import { pluginTabKey, withShared } from "./tab-identity";
 
@@ -27,7 +28,9 @@ export function contributePluginTabs() {
         shared: (tab) => Boolean(tab.shared),
         // 打开时固化 shared 标记随标签持久，避免重载前身份漂移。
         normalize: (tab) => withShared(tab, pluginViews()),
-        title: (tab) => tab.title,
+        href: (tab, workspaceID) =>
+            tab.id && workspaceID > 0 ? pluginHref(workspaceID, tab.plugin, tab.view, tab.id) : null,
+        title: (tab) => tab.title || tab.id,
         icon: (tab) => {
             const Icon = paneIcon({ plugin: tab.plugin, key: tab.view });
             return <Icon className="size-4" />;
@@ -42,5 +45,17 @@ export function contributePluginTabs() {
             // i18n-allow: 给模型看的屏幕文字不译（见 @docs/internals/i18n.md）
             return `- 插件 ${tab.plugin} 的${label}${screenTitle(tab.title)}${tab.id ? `（id ${tab.id}）` : ""}`;
         },
+    });
+    defineTabLink("plugin", (href) => {
+        const route = pluginRouteOf(href.split("?")[0]);
+        return route?.node
+            ? {
+                  kind: "plugin",
+                  plugin: route.plugin,
+                  view: route.key,
+                  id: route.node,
+                  title: "",
+              }
+            : null;
     });
 }

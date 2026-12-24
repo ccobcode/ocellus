@@ -14,6 +14,7 @@ import {
     browserSessions,
     fixture,
     optionSearches,
+    organization,
     overviewRead,
     recon,
     reconForm,
@@ -43,7 +44,9 @@ import {
     runtimeSettings,
     faultProviders,
     session,
-    workspace,
+    motiveConfig,
+    workspaceEnv,
+    workspaceEnvironment,
 } from "./fixtures/runtime.mjs";
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "deploy", "web");
@@ -76,11 +79,17 @@ export const server = http.createServer(async (req, res) => {
             ...(url.search && { search: url.search }),
             body: body ? JSON.parse(body) : null,
         });
-        // Saving workspace 101 changes the fixture, as the server does: later reads carry its name and description
-        if (req.method === "PUT" && url.pathname === "/api/v1/workspaces/101") {
-            Object.assign(workspace, JSON.parse(body));
+        // What an organization's settings page saves is kept, as the server does: later reads carry it
+        const kept = {
+            "/api/v1/organizations/101": organization,
+            "/api/v1/editor/workspaces/101/env": workspaceEnv,
+            "/api/v1/editor/workspaces/101/environment": workspaceEnvironment.environment,
+            "/api/v1/plugins/motive/workspaces/101/config": motiveConfig,
+        }[url.pathname];
+        if (req.method === "PUT" && kept) {
+            Object.assign(kept, JSON.parse(body));
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ code: 200, data: workspace }));
+            res.end(JSON.stringify({ code: 200, data: kept }));
             return;
         }
         // An organization's description draft takes a moment, as a model call does; each draft is numbered, the organization stays as it was

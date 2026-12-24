@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Check, Copy, Folder, FolderPlus, Star, X } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { BAND_ROW, Band, CategoryTag } from "@ocellus/design";
+import { Band, CategoryTag } from "@ocellus/design";
 import { SkeletonLines } from "@ocellus/design";
 import { ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineAction, ListLineRow } from "@ocellus/design";
@@ -30,10 +30,12 @@ export function DirectoryBand({ workspaceID }: { workspaceID: number }) {
     };
     const { copied, copy: copyPath } = useCopied();
     return (
-        <div className={BAND_ROW}>
-            <CopiedStatus copied={copied !== null} />
+        <>
             <Band
                 title={t("workspace.dir.title")}
+                note={
+                    dir.data ? t(dir.data.chosen ? "workspace.dir.chosenNote" : "workspace.dir.runtimeNote") : undefined
+                }
                 actions={
                     dir.data ? (
                         <Button
@@ -48,22 +50,22 @@ export function DirectoryBand({ workspaceID }: { workspaceID: number }) {
                         </Button>
                     ) : null
                 }
-                className="@5xl:col-span-9"
             >
+                <CopiedStatus copied={copied !== null} />
                 {dir.error && !dir.data ? (
                     <ListEmpty kind="error" size="sm" message={dir.error} onRetry={dir.reload} />
                 ) : !dir.data ? (
                     <SkeletonLines lines={2} />
                 ) : (
                     <div className="flex flex-col gap-2">
-                        <ListLine>
+                        <ListLine topBorder>
                             {paths.map((path, i) => (
                                 <ListLineRow
                                     key={path}
                                     disabled={saving}
                                     onClick={() => void copyPath(path)}
                                     hint={t("workspace.dir.copy")}
-                                    lead={<Folder aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+                                    lead={<Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
                                     title={
                                         <code className="block break-all font-mono text-sm font-normal select-text">
                                             {path}
@@ -111,10 +113,6 @@ export function DirectoryBand({ workspaceID }: { workspaceID: number }) {
                                 />
                             ))}
                         </ListLine>
-                        <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-                            <p>{dir.data.chosen ? t("workspace.dir.chosen") : t("workspace.dir.runtime")}</p>
-                            <p>{t("workspace.dir.order")}</p>
-                        </div>
                         {dir.data.chosen && !dir.data.exists ? (
                             <p className="text-xs text-warning">{t("workspace.dir.missing")}</p>
                         ) : null}
@@ -130,6 +128,6 @@ export function DirectoryBand({ workspaceID }: { workspaceID: number }) {
                     void save([...paths, path]);
                 }}
             />
-        </div>
+        </>
     );
 }

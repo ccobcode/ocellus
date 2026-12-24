@@ -18,7 +18,7 @@ import {
     useLocalList,
 } from "@ocellus/design";
 import { CATEGORIES, kindLabel, shortID } from "./kind-meta";
-import { openNode, useTeamState, useSinceLast, useWorkbench } from "./data";
+import { nodeHref, useTeamState, useSinceLast, useWorkbench } from "./data";
 import { filterBoard, searchQuery } from "./search-model";
 import { SearchField } from "./search-field";
 import { Shape, StatusCell, kindIcon } from "./node-mark";
@@ -93,7 +93,7 @@ function boardColumns(tab) {
 }
 
 /** 黑板一级分区：跨分类检索与分表浏览任务，假设，知识库与日志。 */
-export function WorkbenchPane({ workspaceID, openTab }) {
+export function WorkbenchPane({ workspaceID }) {
     const { data, error, reload } = useWorkbench(workspaceID);
     const [kind, setKind] = React.useState("all");
     const byKind = React.useMemo(() => {
@@ -153,7 +153,6 @@ export function WorkbenchPane({ workspaceID, openTab }) {
     });
     const base = useSinceLast("board", workspaceID).base;
     const off = automatorOff(useTeamState(workspaceID));
-    const open = (node) => openNode(openTab, node);
     const onKeyDown = (event) => {
         const typing = event.target.closest?.("input, textarea, [contenteditable], [role='dialog']");
         if (event.key === "/" && !typing) {
@@ -192,7 +191,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
                 lead={<Shape node={displayNode} />}
                 fresh={fresh}
                 title={primary}
-                onOpen={() => open(node)}
+                href={nodeHref(workspaceID, node.id)}
                 facts={[
                     { text: node.short_id ?? `#${shortID(node.id)}`, className: "font-mono" },
                     task?.dispatches > 1 ? t("task.dispatches", { n: task.dispatches }) : "",
@@ -301,6 +300,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
     const frame = ({ sub = null, create = null, body }) => (
         <LedgerLayout
             title={t("board.label")}
+            description={t("board.subtitle")}
             tabs={
                 <>
                     {categoryBar}
@@ -310,7 +310,7 @@ export function WorkbenchPane({ workspaceID, openTab }) {
             search={searchField}
             create={create}
         >
-            <section aria-label={t("board.label")} className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <section aria-label={t("board.label")} className="flex min-w-0 flex-col">
                 {body}
             </section>
         </LedgerLayout>
@@ -318,11 +318,10 @@ export function WorkbenchPane({ workspaceID, openTab }) {
 
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键（如 / 聚焦搜索）从里面的控件冒泡上来处理，这一块本身不可聚焦
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col outline-none" onKeyDown={onKeyDown}>
+        <div className="flex min-w-0 flex-1 flex-col outline-none" onKeyDown={onKeyDown}>
             {tab === "task" ? (
                 <TasksBoardSection
                     workspaceID={workspaceID}
-                    openTab={openTab}
                     query={query}
                     onClearSearch={() => search("")}
                     onChanged={reload}

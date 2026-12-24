@@ -7,7 +7,6 @@ import { Button } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { matchesShortcut } from "@/keyboard";
 import { cn } from "@ocellus/design";
-import { useWide } from "@/window";
 
 const OPEN = "ocellus:feed-find";
 
@@ -68,7 +67,6 @@ export function FeedFind({
     jump: (seq: number) => void;
 }) {
     const t = useT();
-    const docked = useWide();
     const [open, setOpen] = React.useState(false);
     const [query, setQuery] = React.useState("");
     const [matches, setMatches] = React.useState<MessageMatch[] | null>(null);
@@ -138,9 +136,7 @@ export function FeedFind({
     if (!open) return null;
     const total = matches?.length ?? 0;
     return (
-        <div
-            className={cn("pointer-events-none absolute inset-x-3 z-30 flex justify-end", docked ? "top-2" : "top-14")}
-        >
+        <div className={cn("pointer-events-none absolute inset-x-3 top-2 z-30 flex justify-end")}>
             <search className="pointer-events-auto flex h-9 max-w-full items-center" aria-label={t("feed.find.label")}>
                 <div className="flex h-8 w-80 max-w-full items-center gap-1 rounded-lg border border-border bg-background pr-1 pl-2.5">
                     <Search aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />

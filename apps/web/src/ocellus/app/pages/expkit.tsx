@@ -8,7 +8,6 @@ import {
     DataTable,
     FilterBar,
     FilterSelect,
-    HeaderAction,
     InlineError,
     LedgerLayout,
     ListEmpty,
@@ -22,15 +21,14 @@ import {
 } from "@ocellus/design";
 import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { AlertTriangle, Box, FlaskConical, GitPullRequestDraft, Trash2, User } from "lucide-react";
+import { AlertTriangle, Box, FlaskConical, Trash2, User } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
+import { useLiveSearch, useSearchParam } from "@/navigation";
 import { findingCategoryLabel } from "@/ocellus/app/pages/findings";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { StatusBadge } from "@/ocellus/components/status";
 import { deleteExpkitRule, useExpkit } from "@/ocellus/lib/client";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 type SourceFilter = "all" | "builtin" | "user";
 
@@ -70,7 +68,6 @@ export function ExpkitDeleteDialog({
 
 export function ExpkitPage() {
     const t = useT();
-    const sections = useSectionTabs("expkit");
     const res = useExpkit();
     const entries = res.data?.items ?? [];
     const broken = res.data?.broken ?? [];
@@ -78,11 +75,14 @@ export function ExpkitPage() {
     const error = res.error;
     const onReload = () => res.reload();
 
-    const [query, setQuery] = React.useState("");
-    const [pendingDelete, setPendingDelete] = React.useState<{ id: string; name?: string } | null>(null);
-    const [source, setSource] = React.useState<SourceFilter>("all");
-    const [severity, setSeverity] = React.useState("");
-    const [category, setCategory] = React.useState("");
+    const [query, setQuery] = useLiveSearch();
+    const [pendingDelete, setPendingDelete] = React.useState<{
+        id: string;
+        name?: string;
+    } | null>(null);
+    const [source, setSource] = useSearchParam<SourceFilter>("source", "all");
+    const [severity, setSeverity] = useSearchParam("severity");
+    const [category, setCategory] = useSearchParam("category");
 
     const builtinCount = React.useMemo(() => entries.filter((e) => e.builtin).length, [entries]);
     const userCount = entries.length - builtinCount;
@@ -157,10 +157,8 @@ export function ExpkitPage() {
     return (
         <LedgerLayout
             data-expkit-view="rules"
-            leading={<MobileNavButton />}
             title={t("expkit.title")}
             description={t("expkit.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={t("expkit.searchPlaceholder")}
@@ -171,11 +169,6 @@ export function ExpkitPage() {
                 />
             }
             refresh={{ loading, reload: onReload }}
-            actions={
-                <HeaderAction icon={GitPullRequestDraft} href="/learning/expkit">
-                    {t("expkit.intake.title")}
-                </HeaderAction>
-            }
             tabs={
                 <Segmented
                     value={source}
@@ -230,7 +223,7 @@ export function ExpkitPage() {
                     <AlertDescription>
                         <ul className="flex w-full flex-col gap-0.5 font-mono text-xs">
                             {broken.map((b) => (
-                                <li key={b.id} className="truncate" title={`${b.id}: ${b.error}`}>
+                                <li key={b.id} className="line-clamp-2" title={`${b.id}: ${b.error}`}>
                                     <span className="font-medium text-foreground">{b.id}</span>: {b.error}
                                 </li>
                             ))}

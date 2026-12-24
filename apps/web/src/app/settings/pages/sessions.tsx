@@ -17,6 +17,7 @@ import { formatRelative } from "@ocellus/design";
 import type { Outcome } from "@/lib/use-list";
 import { useSpotGuard } from "@/lib/use-spot-guard";
 import { useUndo } from "@/lib/use-triage";
+import { useSearchParam } from "@/navigation";
 import { openHref } from "@/window/lib/quick-open";
 import { useWorkspaceNames } from "@/window/lib/workspace-list";
 import { useNow } from "@ocellus/design";
@@ -58,7 +59,7 @@ type Move = keyof typeof MOVES;
 export default function SessionsPage() {
     const t = useT();
     const now = useNow();
-    const [tab, setTab] = React.useState<Tab>("archived");
+    const [tab, setTab] = useSearchParam<Tab>("tab", "archived");
     const archived = useSessions({ archived: true, top_level: true, limit: 500 });
     const trash = useSessions({ deleted: true, top_level: true, limit: 500 });
     const list = tab === "archived" ? archived : trash;
@@ -142,6 +143,7 @@ export default function SessionsPage() {
     return (
         <LedgerLayout
             title={t("settings.sessions.title")}
+            description={t("settings.sessions.description")}
             tabs={
                 <Segmented
                     value={tab}
@@ -191,64 +193,68 @@ export default function SessionsPage() {
                     title={tab === "archived" ? t("settings.sessions.noArchived") : t("settings.sessions.trashEmpty")}
                 />
             ) : (
-                <ListLine topBorder className="min-h-0 overflow-y-auto px-2 -mx-2">
-                    {rows.map((s) => {
-                        const picked = selection.picked.has(s.id);
-                        return (
-                            <ListLineRow
-                                key={s.id}
-                                href={selection.selecting ? undefined : hrefOf(s)}
-                                selected={selection.selecting ? picked : undefined}
-                                onSelect={selection.selecting ? () => selection.toggle(s.id) : undefined}
-                                selectLabel={titleOf(s)}
-                                lead={
-                                    selection.selecting ? (
-                                        <SelectMark picked={picked} />
-                                    ) : (
-                                        <MessageSquare
-                                            aria-hidden
-                                            className="size-3.5 shrink-0 text-muted-foreground"
-                                        />
-                                    )
-                                }
-                                title={<span className="truncate">{titleOf(s)}</span>}
-                                sub={<ListLineFacts facts={[whereOf(s), roleLabel(s.role)]} />}
-                                meta={<ListLineFacts inline facts={whenOf(s)} />}
-                                actions={
-                                    selection.selecting ? undefined : (
-                                        <>
-                                            <ListLineAction
-                                                icon={ArchiveRestore}
-                                                label={t("settings.sessions.restore")}
-                                                ariaLabel={t("settings.sessions.restoreOne", { title: titleOf(s) })}
-                                                onClick={(e) => {
-                                                    if (!guard(e))
-                                                        void move(tab === "archived" ? "unarchive" : "restore", [s]);
-                                                }}
+                <div className="min-w-0">
+                    <ListLine topBorder>
+                        {rows.map((s) => {
+                            const picked = selection.picked.has(s.id);
+                            return (
+                                <ListLineRow
+                                    key={s.id}
+                                    href={selection.selecting ? undefined : hrefOf(s)}
+                                    selected={selection.selecting ? picked : undefined}
+                                    onSelect={selection.selecting ? () => selection.toggle(s.id) : undefined}
+                                    selectLabel={titleOf(s)}
+                                    lead={
+                                        selection.selecting ? (
+                                            <SelectMark picked={picked} />
+                                        ) : (
+                                            <MessageSquare
+                                                aria-hidden
+                                                className="size-3.5 shrink-0 text-muted-foreground"
                                             />
-                                            {!isTeamSession(s) ? (
+                                        )
+                                    }
+                                    title={<span className="truncate">{titleOf(s)}</span>}
+                                    sub={<ListLineFacts facts={[whereOf(s), roleLabel(s.role)]} />}
+                                    meta={<ListLineFacts inline facts={whenOf(s)} />}
+                                    actions={
+                                        selection.selecting ? undefined : (
+                                            <>
                                                 <ListLineAction
-                                                    icon={Trash2}
-                                                    label={deleteLabel}
-                                                    ariaLabel={t(
-                                                        tab === "archived"
-                                                            ? "settings.sessions.deleteOne"
-                                                            : "settings.sessions.purgeOne",
-                                                        { title: titleOf(s) },
-                                                    )}
-                                                    danger
+                                                    icon={ArchiveRestore}
+                                                    label={t("settings.sessions.restore")}
+                                                    ariaLabel={t("settings.sessions.restoreOne", { title: titleOf(s) })}
                                                     onClick={(e) => {
-                                                        if (!guard(e)) remove([s]);
+                                                        if (!guard(e))
+                                                            void move(tab === "archived" ? "unarchive" : "restore", [
+                                                                s,
+                                                            ]);
                                                     }}
                                                 />
-                                            ) : null}
-                                        </>
-                                    )
-                                }
-                            />
-                        );
-                    })}
-                </ListLine>
+                                                {!isTeamSession(s) ? (
+                                                    <ListLineAction
+                                                        icon={Trash2}
+                                                        label={deleteLabel}
+                                                        ariaLabel={t(
+                                                            tab === "archived"
+                                                                ? "settings.sessions.deleteOne"
+                                                                : "settings.sessions.purgeOne",
+                                                            { title: titleOf(s) },
+                                                        )}
+                                                        danger
+                                                        onClick={(e) => {
+                                                            if (!guard(e)) remove([s]);
+                                                        }}
+                                                    />
+                                                ) : null}
+                                            </>
+                                        )
+                                    }
+                                />
+                            );
+                        })}
+                    </ListLine>
+                </div>
             )}
             <ConfirmDialog
                 open={purging !== null}

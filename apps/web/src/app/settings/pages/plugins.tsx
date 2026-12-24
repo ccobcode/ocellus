@@ -153,7 +153,7 @@ export default function PluginsPage() {
                                                     size="xs"
                                                     variant="ghost"
                                                     muted
-                                                    className="ml-auto hover:text-danger"
+                                                    className="-mr-1.5 ml-auto hover:text-danger"
                                                     onClick={() => setUninstalling(p.id)}
                                                 >
                                                     <Trash2 className="size-3.5" />

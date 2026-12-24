@@ -1,5 +1,5 @@
 import { CircleCheck } from "lucide-react";
-import { useSearchParams } from "@/navigation";
+import { useSearchParam, useSearchParams } from "@/navigation";
 import * as React from "react";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
@@ -7,7 +7,7 @@ import { FilterSearchSelect } from "@ocellus/design";
 import { ListLine, ListLineRow } from "@ocellus/design";
 import { FailedRequestDialog, failureCause } from "@/agent/harness/failed-request-dialog";
 import { useT } from "@/i18n";
-import { LedgerLayout, ledgerScroll } from "@ocellus/design";
+import { LedgerLayout } from "@ocellus/design";
 import { DividedRowsSkeleton } from "@ocellus/design";
 import { RelTime } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
@@ -24,7 +24,7 @@ const ALL = "0";
 export default function FailedRequestsPage() {
     const t = useT();
     const search = useSearchParams();
-    const [range, setRange] = React.useState<UsageRange>("7d");
+    const [range, setRange] = useSearchParam<UsageRange>("range", "7d");
     const [workspace, setWorkspace] = React.useState(search.get("workspace_id") || ALL);
     const [role, setRole] = React.useState(search.get("role") || ALL);
     const [open, setOpen] = React.useState<number | null>(null);
@@ -42,6 +42,7 @@ export default function FailedRequestsPage() {
         <LedgerLayout
             className="w-full max-w-5xl"
             title={t("settings.failedRequests.title")}
+            description={t("settings.failedRequests.description")}
             refresh={failed}
             tabs={
                 <Segmented
@@ -68,7 +69,7 @@ export default function FailedRequestsPage() {
                 />
             }
         >
-            <div className={cn(ledgerScroll, "pb-5")}>
+            <div className="min-w-0">
                 {failed.error && rows.length === 0 ? (
                     <ListEmpty kind="error" message={failed.error} onRetry={failed.reload} />
                 ) : failed.loading && rows.length === 0 ? (

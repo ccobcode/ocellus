@@ -15,7 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { useExitGuard } from "@/lib/exit-guard";
 import { toast } from "sonner";
-import { CopyTitle, itemHover, pane, paneHead, paneList, Tip } from "@ocellus/design";
+import { CopyTitle, itemHover, pane, paneHead, paneList, panePage, Tip } from "@ocellus/design";
 import { searchKeywords } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { EmptyState, InlineError, ListEmpty } from "@ocellus/design";
@@ -39,6 +39,7 @@ import { splitFrontmatter } from "@ocellus/design";
 import { useLocalList } from "@ocellus/design";
 import { cn } from "@ocellus/design";
 import { PaneFacts } from "../pane-facts";
+import { useLiveSearch, useSearchParam } from "@/navigation";
 import { WorkspaceFilter } from "@/window/workspace-filter";
 
 const INDEX = "MEMORY.md";
@@ -59,8 +60,8 @@ export default function MemoriesPage() {
     const t = useT();
     const [workspace, setWorkspace] = useState(0);
     const memories = useMemories(workspace);
-    const [query, setQuery] = useState("");
-    const [type, setType] = useState<MemoryType | "">("");
+    const [query, setQuery] = useLiveSearch();
+    const [type, setType] = useSearchParam<MemoryType | "">("type");
     const [selected, setSelected] = useState(INDEX);
     const [mode, setMode] = useState<"preview" | "edit">("preview");
     const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -188,7 +189,9 @@ export default function MemoriesPage() {
 
     return (
         <LedgerLayout
+            className={panePage}
             title={t("settings.memories")}
+            description={t("settings.memories.description")}
             search={
                 <FilterBar
                     placeholder={t("memory.search")}

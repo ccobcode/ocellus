@@ -1,5 +1,4 @@
-import { useSearchParams } from "@/navigation";
-import * as React from "react";
+import type * as React from "react";
 import { Activity, DatabaseBackup, DatabaseZap, LogIn, LogOut } from "lucide-react";
 import { Band, BandAside, BandColumns, Bands, Readout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
@@ -17,6 +16,7 @@ import type { AgentUsageSummary } from "@/agent/lib/types";
 import { formatCompact, formatPercent } from "@ocellus/design";
 import { cn } from "@ocellus/design";
 import { type CallView, callSourceOptions, ToolCallsView } from "./tool-calls";
+import { useSearchParam } from "@/navigation";
 import { WorkspaceFilter } from "@/window";
 
 const ALL = "0";
@@ -29,17 +29,15 @@ const VIEWS: { value: View; label: MessageKey }[] = [
 ];
 
 /** 模型，工具与 Skills 用量统计视图；传入 workspaceID 时作为工作空间内分区并隐藏工作空间筛选。 */
-export function UsageView({ workspaceID, leading }: { workspaceID?: number; leading?: React.ReactNode }) {
+export function UsageView({ workspaceID }: { workspaceID?: number }) {
     const t = useT();
-    const search = useSearchParams();
-    const initialWorkspace = workspaceID ? String(workspaceID) : search.get("workspace_id") || ALL;
-    const initialView = VIEWS.find((v) => v.value === search.get("view"))?.value ?? "model";
-    const [view, setView] = React.useState<View>(initialView);
-    const [range, setRange] = React.useState<UsageRange>("24h");
-    const [workspace, setWorkspace] = React.useState(initialWorkspace);
-    const [role, setRole] = React.useState(search.get("role") || ALL);
-    const [automator, setAutomator] = React.useState(ALL);
-    const [source, setSource] = React.useState("*");
+    const [view, setView] = useSearchParam<View>("view", "model");
+    const [range, setRange] = useSearchParam<UsageRange>("range", "24h");
+    const [picked, setWorkspace] = useSearchParam<string>("workspace_id", ALL);
+    const workspace = workspaceID ? String(workspaceID) : picked;
+    const [role, setRole] = useSearchParam<string>("role", ALL);
+    const [automator, setAutomator] = useSearchParam<string>("automator", ALL);
+    const [source, setSource] = useSearchParam<string>("source", "*");
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     const spec = USAGE_RANGES.find((r) => r.value === range) ?? USAGE_RANGES[0];
@@ -60,8 +58,6 @@ export function UsageView({ workspaceID, leading }: { workspaceID?: number; lead
     const loading = view === "model" ? usage.loading : calls.loading;
     return (
         <LedgerLayout
-            scroll
-            leading={leading}
             title={t("usage.title")}
             description={t("usage.subtitle")}
             refresh={{ loading, reload }}

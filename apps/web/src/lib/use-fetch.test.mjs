@@ -1,15 +1,18 @@
 // 读缓存，写后失效与定时重取（use-fetch.ts、use-list.ts）：node --test 直接跑（Node 去掉类型）。
-// 直接用缓存（QueryClient）与 observer 测，不渲染组件。@/ 别名解析到 apps/web/src，词表换成替身：只认 errors.auth.badCaptcha，别的原样给 key。
+// 直接用缓存（QueryClient）与 observer 测，不渲染组件。@/ 别名解析到 apps/web/src，词表换成替身（只认 errors.auth.badCaptcha，别的原样给 key），组件库也是（这里不渲染，只用到名字）。
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { after, afterEach, beforeEach, mock, test } from "node:test";
 
 const SRC = new URL("../", import.meta.url);
+const stubs = {
+    "@/i18n": 'export const tNow = (key) => (key === "errors.auth.badCaptcha" ? "localized" : key);',
+    "@ocellus/design": "export const useDesign = () => ({}); export const useKeptState = () => [];",
+};
 registerHooks({
     resolve(specifier, context, next) {
-        if (specifier === "@/i18n") {
-            const stub = 'export const tNow = (key) => (key === "errors.auth.badCaptcha" ? "localized" : key);';
-            return { url: `data:text/javascript,${encodeURIComponent(stub)}`, shortCircuit: true };
+        if (specifier in stubs) {
+            return { url: `data:text/javascript,${encodeURIComponent(stubs[specifier])}`, shortCircuit: true };
         }
         if (specifier.startsWith("@/")) return next(new URL(`${specifier.slice(2)}.ts`, SRC).href, context);
         if (specifier.startsWith(".") && !/\.\w+$/.test(specifier)) return next(`${specifier}.ts`, context);

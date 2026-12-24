@@ -1,81 +1,147 @@
-// - page hierarchy: the sidebar header is one band with the workspace's tab strip and one spec in every frame (the first entry
-//   at one height); details, back buttons, the workspace and settings each carry their relation's transition, sidebar switches
-//   within one level none; input that arrives while a page transition has yet to run its update lands on the updated page;
-//   a back pill goes up to its page's parent and names it, never sideways back to the page before;
+// - the site's frame is one and the same on every page: ten sidebar items at one place, the item the page belongs to lit
+//   (an organization lights its own row under Organizations), a top bar with the page's breadcrumb, and on an organization's
+//   pages and in Settings a row of tabs under it; the tab title names the page, its organization and the site;
+// - a page has one address: a record belongs under its organization, an address outside moves there without a step to go
+//   back through; Back returns to the list as it was left, its filter and its place; a link can open in a new tab;
+// - input that arrives while a page is opening goes on to where it leads; an address with no page says so; opening a dialog
+//   on a scrolled page moves nothing;
 // - the organizations ledger says per organization whether it is working (sessions or jobs running) and its last
 //   activity, the working ones first;
 import assert from "node:assert/strict";
-import { navigation, recordTransitions } from "../navigation.mjs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { findings } from "../fixtures/ocellus.mjs";
+import { navigation } from "../navigation.mjs";
 
-export default async function ({ sessionId, evaluate, wait, open, mod, contentTabs, WS, routes }) {
-    // Page hierarchy（@docs/internals/console.md#页面层级）：the sidebar header is one band with the workspace's tab strip
-    // （its pill and title on the tab labels' center line），one spec in every frame with the first entry at one height，and
-    // every relation between two levels carries its own transition type, a switch within one level none. Misses are collected
-    // and reported together.
+export default async function ({ evaluate, wait, open, press, resize, WS }) {
+    // Misses are collected and reported together
     const misses = [];
     const expect = (ok, message) => ok || misses.push(message);
-    const { relation, click } = navigation({ evaluate, wait }, expect);
-    const frameTop = `(()=>{
-            const shown=(el)=>!!el&&el.getClientRects().length>0&&el.getBoundingClientRect().width>0;
-            const mid=(r)=>(r.top+r.bottom)/2;
-            const textMid=(node)=>{const range=document.createRange();range.selectNodeContents(node);return mid(range.getBoundingClientRect())};
-            const header=[...document.querySelectorAll('[data-sidebar-header]')].find(shown);
-            const s=header&&getComputedStyle(header);
-            const title=header&&header.querySelector('[data-sidebar-title]');
-            const pill=header&&header.querySelector('[data-slot=button]');
-            const item=[...document.querySelectorAll('[data-left-sidebar] nav :is(a,button)')].find(shown);
-            const label=[...document.querySelectorAll('[data-window-titlebar] [role=tab] [data-tab-label]')].find(shown);
-            const left=document.querySelector('[data-titlebar-region="left"]');
-            let name=null;
-            if(shown(left)){const walker=document.createTreeWalker(left,NodeFilter.SHOW_TEXT);for(let n;(n=walker.nextNode());)if(n.textContent.trim()&&!n.parentElement.closest('button'))name=n}
-            const back=document.querySelector('[data-workspace-back]');
+    const { go, click } = navigation({ evaluate, wait });
+    const frame = `(()=>{
+            const shown=(e)=>e.getClientRects().length>0;
+            const side=[...document.querySelectorAll('[data-left-sidebar]')].find(shown),bar=document.querySelector('[data-topbar]');
+            const items=[...side.querySelectorAll('nav > section a')].filter((a)=>!a.closest('ul'));
+            const link=(a)=>a.textContent.trim();
             return {
-                header:header?{height:header.getBoundingClientRect().height,top:parseFloat(s.paddingTop),left:parseFloat(s.paddingLeft),
-                    title:title?getComputedStyle(title).fontSize:null,
-                    pill:pill?pill.getBoundingClientRect().height+'px '+getComputedStyle(pill).fontSize:null}:null,
-                item:item?item.getBoundingClientRect().top:null,
-                label:label?textMid(label):null,back:shown(back)?mid(back.getBoundingClientRect()):null,name:name?textMid(name):null,
+                items:items.map((a)=>[a.querySelector('.truncate').textContent.trim(),a.getAttribute('href'),Math.round(a.getBoundingClientRect().top)]),
+                on:[...side.querySelectorAll('a[aria-current="page"]')].map((a)=>a.getAttribute('href')),
+                box:[side,bar].map((e)=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width]}),
+                crumbs:[...bar.querySelectorAll('[data-breadcrumb] li')].map((li)=>li.querySelector('a,button,[aria-current]')).map((e)=>[link(e),e.getAttribute('href')]),
+                tabs:[...bar.querySelectorAll('[data-frame-tabs] a')].map((a)=>[a.firstChild.textContent,a.getAttribute('aria-current')==='page']),
+                title:document.title,
             };
         })()`;
-    const tops = {};
-    for (const [page, route] of routes) {
+    const ITEMS = [
+        ["Overview", "/overview"],
+        ["Organizations", "/organizations"],
+        ["Sessions", "/sessions"],
+        ["Findings", "/findings"],
+        ["Assets", "/hosts"],
+        ["Jobs", "/surveys"],
+        ["Rules", "/fingerprints"],
+        ["Infrastructure", "/nodes"],
+        ["Usage", "/usage"],
+        ["Settings", "/settings"],
+    ];
+    const NAME = "Workspace A";
+    const inOrganization = [
+        ["Organizations", "/organizations"],
+        [NAME, null],
+    ];
+    const finding = findings[0].title.trim();
+    // [address, what the page shows once it is there, the lit sidebar link, the breadcrumb, the lit organization tab, title]
+    const pages = [
+        ["/overview", "", "/overview", [["Overview", null]], null, "Overview · Ocellus"],
+        ["/organizations", "table", "/organizations", [["Organizations", null]], null, "Organizations · Ocellus"],
+        [WS, "[data-organization-profile]", WS, inOrganization, "Overview", `${NAME} · Ocellus`],
+        [
+            `${WS}/findings`,
+            "table",
+            WS,
+            [...inOrganization, ["Findings", null]],
+            "Findings",
+            `Findings · ${NAME} · Ocellus`,
+        ],
+        [
+            `${WS}/findings/501`,
+            "[data-detail-facts]",
+            WS,
+            [...inOrganization, ["Findings", `${WS}/findings`], ["#501", null]],
+            "Findings",
+            `${finding} · ${NAME} · Ocellus`,
+        ],
+        [
+            `${WS}/sessions/1011`,
+            "[data-feed-scroll]",
+            WS,
+            [...inOrganization, ["Sessions", `${WS}/sessions`], ["Console checks", null]],
+            "Sessions",
+            `Console checks · ${NAME} · Ocellus`,
+        ],
+        ["/hosts", "table", "/hosts", [["Hosts", null]], null, "Hosts · Ocellus"],
+        ["/graph", "canvas", "/hosts", [["Asset Graph", null]], null, "Asset Graph · Ocellus"],
+        ["/probe-rules", "table", "/fingerprints", [["Probe Rules", null]], null, "Probe Rules · Ocellus"],
+        ["/docker", "[data-section-tabs]", "/nodes", [["Docker", null]], null, "Docker · Ocellus"],
+        [
+            "/settings/appearance",
+            "[data-section-tabs]",
+            "/settings",
+            [
+                ["Settings", "/settings"],
+                ["Appearance", null],
+            ],
+            "General",
+            "Appearance · Ocellus",
+        ],
+        ["/no-such-page", "[data-page-missing]", null, [["Page not found", null]], null, "Page not found · Ocellus"],
+    ];
+    let first = null;
+    for (const [route, shows, lit, crumbs, tab, title] of pages) {
         await open(route);
-        if (page === "workspace") await wait(`${contentTabs}>0`, "the workspace tab title");
-        tops[page] = await evaluate(frameTop);
-    }
-    const ws = tops.workspace;
-    expect(
-        Number.isFinite(ws.back) && Number.isFinite(ws.label) && Math.abs(ws.back - ws.label) <= 1,
-        `workspace: the sidebar header's back pill sits on the tab labels' center line (${ws.back} vs ${ws.label})`,
-    );
-    expect(ws.name === null, `workspace: the sidebar header omits a duplicate organization title (${ws.name})`);
-    expect(
-        new Set(Object.values(tops).map((top) => top.item)).size === 1,
-        `the first sidebar entry starts at one height in every frame (${JSON.stringify(Object.fromEntries(Object.entries(tops).map(([page, top]) => [page, top.item])))})`,
-    );
-    const heads = Object.entries(tops).map(([page, top]) => [page, top.header]);
-    expect(
-        heads.every(([, head]) => head),
-        `every frame draws its sidebar header with the shared band (${heads.filter(([, head]) => !head).map(([page]) => page)} lack it)`,
-    );
-    for (const key of ["height", "top", "left", "title", "pill"]) {
-        const values = new Set(heads.map(([, head]) => head?.[key]).filter((value) => value != null));
+        await wait(
+            `document.title===${JSON.stringify(title)}&&${shows ? `!!document.querySelector(${JSON.stringify(`[data-main-surface] ${shows}`)})` : "true"}`,
+            `${route} titled ${title}`,
+        );
+        const got = await evaluate(frame);
+        first ??= got;
         expect(
-            values.size <= 1,
-            `the sidebar header's ${key} is one spec across frames (${JSON.stringify(Object.fromEntries(heads.map(([page, head]) => [page, head?.[key]])))})`,
+            JSON.stringify(got.items.map(([label, href]) => [label, href])) === JSON.stringify(ITEMS) &&
+                JSON.stringify(got.items.slice(0, 2)) === JSON.stringify(first.items.slice(0, 2)) &&
+                JSON.stringify(got.items) === JSON.stringify(first.items) &&
+                JSON.stringify(got.box) === JSON.stringify(first.box),
+            `${route}: the sidebar's nine items and the top bar keep their place (${JSON.stringify([got.items, got.box])})`,
+        );
+        expect(
+            JSON.stringify(got.on) === JSON.stringify(lit ? [lit] : []),
+            `${route}: the sidebar lights ${lit ?? "nothing"} (got ${JSON.stringify(got.on)})`,
+        );
+        expect(
+            JSON.stringify(got.crumbs) === JSON.stringify(crumbs),
+            `${route}: the breadcrumb (got ${JSON.stringify(got.crumbs)})`,
+        );
+        expect(
+            JSON.stringify(got.tabs.filter(([, on]) => on).map(([label]) => label)) ===
+                JSON.stringify(tab ? [tab] : []) && got.tabs.length > 0 === (tab !== null),
+            `${route}: the organization's tabs light ${tab ?? "nothing"} (got ${JSON.stringify(got.tabs)})`,
         );
     }
-    await recordTransitions(sessionId);
+    expect(
+        await evaluate(`document.querySelector('[data-main-surface]').textContent.includes("Page not found")`),
+        "an address with no page says the page was not found",
+    );
     await open("/overview");
-    await relation(
-        "switching top-level pages in the sidebar",
+    await go(
+        "a sidebar item",
         click('[data-left-sidebar] a[href="/organizations"]'),
         `location.pathname==="/organizations"&&!!document.querySelector('[data-main-surface] a[href="/organizations/101"]')`,
-        null,
     );
     // The organizations ledger gives the description its own column; the title cell is the name alone, with no line under it.
     // Each organization says whether it is working (sessions or jobs running) and when it last had activity; rows keep the
     // catalog order and only the cells change.
+    await wait(
+        `!!document.querySelector('[data-main-surface] [data-organization-status="working"]')`,
+        "the organization at work",
+    );
     const organizationsLedger =
         await evaluate(`(()=>{const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
             return {heads:[...main.querySelectorAll('[data-table] thead th')].map((h)=>h.textContent.trim()),
@@ -97,55 +163,119 @@ export default async function ({ sessionId, evaluate, wait, open, mod, contentTa
         organizationsLedger.centred.length > 0 && organizationsLedger.centred.every((d) => d <= 1),
         `/organizations: each name centres on its mark (${JSON.stringify(organizationsLedger.centred)})`,
     );
-    await relation(
-        "entering an organization's sub-frame",
+    await go(
+        "an organization from the ledger",
         click('[data-main-surface] a[href="/organizations/101"]'),
-        `location.pathname==="${WS}"&&!!document.querySelector('[data-workspace-back]')`,
-        "drill-in",
+        `location.pathname==="${WS}"&&!!document.querySelector('[data-frame-tabs]')`,
     );
-    await relation(
-        "the organization sub-frame's back pill",
-        click("[data-workspace-back]"),
-        `location.pathname==="/organizations"`,
-        "drill-out",
+    await go(
+        "the organization's findings tab",
+        click(`[data-frame-tabs] a[href="${WS}/findings"]`),
+        `location.pathname==="${WS}/findings"&&!!document.querySelector('[data-organization-tab="findings"] a[href="${WS}/findings/501"]')`,
     );
-    await relation(
-        "opening settings",
-        () => mod(",", "Comma", 188),
-        `location.pathname.startsWith("/settings/")`,
-        "layer-open",
+    await go(
+        "a finding from the list",
+        click(`[data-main-surface] a[href="${WS}/findings/501"]`),
+        `location.pathname==="${WS}/findings/501"&&!!document.querySelector('[data-detail-facts]')`,
     );
-    await relation(
-        "closing settings",
-        click('[data-left-sidebar] button[aria-label="Back"]'),
-        `location.pathname==="/organizations"`,
-        "layer-close",
+    await go(
+        "the finding's list in the breadcrumb",
+        click(`[data-breadcrumb] a[href="${WS}/findings"]`),
+        `location.pathname==="${WS}/findings"&&!!document.querySelector('[data-organization-tab="findings"] a[href="${WS}/findings/501"]')`,
     );
-    await open("/findings");
-    await wait(`!!document.querySelector('[data-main-surface] a[href="/findings/501"]')`, "the findings list");
-    await relation(
-        "opening a finding from the findings list",
-        click('[data-main-surface] a[href="/findings/501"]'),
-        `location.pathname==="/findings/501"&&!!document.querySelector('[data-detail-facts]')`,
-        "drill-in",
+
+    // Back returns to the list as it was left: the filter in the address, the rows it kept and the place in the page
+    await resize(1440, 420);
+    await open("/findings?q=a");
+    const row = `[...document.querySelectorAll('[data-main-surface] tbody a[href*="/findings/50"]')].at(-1)`;
+    await wait(`!!${row}`, "the findings under a filter");
+    const rows = `document.querySelectorAll('[data-main-surface] tbody tr').length`;
+    const kept = await evaluate(rows);
+    await evaluate(`${row}.scrollIntoView({block:"center"})`);
+    await sleep(200);
+    const at = await evaluate(`Math.round(window.scrollY)`);
+    expect(at > 0, `the list scrolls with the page (${at})`);
+    await evaluate(`${row}.click()`);
+    await wait(
+        `/^\\/organizations\\/101\\/findings\\/50\\d$/.test(location.pathname)&&!!document.querySelector('[data-detail-facts]')`,
+        "a finding below the fold",
     );
-    await relation(
-        "the finding page's back button",
-        click("[data-main-surface] header button:has(.lucide-arrow-left)"),
-        `location.pathname==="/findings"`,
-        "drill-out",
+    expect((await evaluate(`window.scrollY`)) === 0, "a page opens at its top");
+    await evaluate(`history.back()`);
+    await wait(`location.pathname==="/findings"&&${rows}===${kept}`, "Back returns to the filtered list");
+    await wait(`Math.abs(window.scrollY-${at})<=2`, `Back returns to the place in the list (${at}px)`);
+    expect(
+        (await evaluate(
+            `location.search+" "+document.querySelector('[data-main-surface] [data-page-header] input').value`,
+        )) === "?q=a a",
+        "Back restores the list's filter",
     );
-    // A sidebar click the moment opening a finding starts its page transition (the console has committed, the browser has
-    // yet to run the update) goes on to that sidebar page in the same document
-    await evaluate(`(window.__sameDocument=true,window.__onTransition=()=>{
-        [...document.querySelectorAll('[data-left-sidebar] a[href="/hosts"]')].find(e=>e.getClientRects().length>0).click();
-    },0)`);
+
+    // Opening a dialog on a scrolled page: the page behind keeps its place, its width and its frame
+    await open("/organizations/101/findings");
+    await wait(`${rows}>3`, "the findings list");
+    await evaluate(`window.scrollTo(0,60)`);
+    const still = `JSON.stringify([window.scrollY,document.documentElement.clientWidth,...['[data-left-sidebar]','[data-topbar]','[data-main-surface] table'].map((s)=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width]})])`;
+    const before = await evaluate(still);
     await evaluate(
-        `[...document.querySelectorAll('[data-main-surface] a[href="/findings/501"]')].find(e=>e.getClientRects().length>0).click()`,
+        `document.querySelector('[data-main-surface] tbody [data-row-actions] button[aria-label="More"]').dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0,pointerType:"mouse"}))`,
+    );
+    await wait(`!!document.querySelector('[role=menu]')`, "a row's menu");
+    const underMenu = await evaluate(still);
+    await evaluate(
+        `[...document.querySelectorAll('[role=menu] [role=menuitem]')].find((e)=>e.textContent.trim()==="Delete").click()`,
+    );
+    await wait(`!!document.querySelector('[role="alertdialog"],[role="dialog"]')`, "a dialog on the scrolled page");
+    await sleep(300);
+    const underDialog = await evaluate(still);
+    await press("Escape", "Escape", 27);
+    await wait(`!document.querySelector('[role="alertdialog"],[role="dialog"]')`, "the dialog closes");
+    const after = await evaluate(still);
+    expect(
+        [underMenu, underDialog, after].every((s) => s === before),
+        `a menu and a dialog on a scrolled page move nothing (${JSON.stringify([before, underMenu, underDialog, after])})`,
+    );
+    await resize(1440, 900);
+
+    // A record's old address, and one outside its organization, moves to its own, and Back does not come round to it
+    await open("/overview");
+    await evaluate(
+        `(history.pushState(null,"","/findings/501"),window.dispatchEvent(new PopStateEvent("popstate")),0)`,
     );
     await wait(
-        `location.pathname==="/hosts"&&window.__sameDocument===true`,
-        "a sidebar click during the finding's page transition goes on to /hosts in the same document",
+        `location.pathname==="${WS}/findings/501"&&!!document.querySelector('[data-detail-facts]')`,
+        "a finding's address outside its organization moves under it",
+    );
+    await evaluate(`history.back()`);
+    await wait(`location.pathname==="/overview"`, "Back from a moved address goes to the page before");
+
+    // A link is the browser's to open: with ⌘ or Ctrl held, or the middle button, the page stays
+    const left = await evaluate(`(()=>{
+            const link=[...document.querySelectorAll('[data-left-sidebar] a[href="/hosts"]')].find((e)=>e.getClientRects().length>0);
+            const out=[];
+            const stop=(e)=>{out.push(e.defaultPrevented);e.preventDefault()};
+            window.addEventListener("click",stop);
+            for(const held of [{metaKey:true},{ctrlKey:true},{shiftKey:true}])
+                link.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,button:0,...held}));
+            window.removeEventListener("click",stop);
+            return [out,location.pathname];
+        })()`);
+    expect(
+        JSON.stringify(left) === JSON.stringify([[false, false, false], "/overview"]),
+        `a link clicked with ⌘, Ctrl or Shift is left to the browser (${JSON.stringify(left)})`,
+    );
+
+    // A click elsewhere the moment a finding opens goes on to that page in the same document
+    await open("/findings");
+    await wait(`!!document.querySelector('[data-main-surface] a[href="${WS}/findings/501"]')`, "the findings list");
+    await go(
+        "a sidebar click while a finding opens",
+        () =>
+            evaluate(`(()=>{const visible=(s)=>[...document.querySelectorAll(s)].find((e)=>e.getClientRects().length>0);
+                visible('[data-main-surface] a[href="${WS}/findings/501"]').click();
+                visible('[data-left-sidebar] a[href="/hosts"]').click();
+            })()`),
+        `location.pathname==="/hosts"&&!!document.querySelector('[data-main-surface] table')`,
     );
     assert.deepEqual(misses, [], "page hierarchy: frames");
 }

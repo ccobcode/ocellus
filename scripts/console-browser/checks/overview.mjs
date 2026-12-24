@@ -18,19 +18,19 @@ export default async function ({ evaluate, wait, open, resize }) {
     // the token usage band has the whole row (the overview lists no sessions), as wide as the asset surface below it
     await open("/overview");
     await wait(
-        `!!document.querySelector('[data-main-surface] [data-list-line] a[href^="/findings/"]')`,
+        `!!document.querySelector('[data-main-surface] [data-list-line] a[href*="/findings/"]')`,
         "the overview's latest findings",
     );
     const overview = await evaluate(`(()=>{
         const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
         const hrefs=(sel)=>[...main.querySelectorAll(sel)].map((a)=>a.getAttribute('href')).sort();
         const width=(title)=>Math.round([...main.querySelectorAll('[data-band]')].find((b)=>b.querySelector('[data-band-head] h2')?.textContent.startsWith(title))?.getBoundingClientRect().width??-1);
-        return {ticks:hrefs('svg a'),latest:hrefs('[data-list-line] a[href^="/findings/"]'),
+        return {ticks:hrefs('svg a'),latest:hrefs('[data-list-line] a[href*="/findings/"]'),
             sessions:[...main.querySelectorAll('a[href*="/sessions/"]')].filter((a)=>!a.closest('[data-readout]')).length,
             running:[...main.querySelectorAll('a[data-readout][href*="/sessions"]')].map((a)=>a.getAttribute('href')),
             usageSpansRow:width("Token Usage")>0&&width("Token Usage")===width("Asset Surface")};
     })()`);
-    const openFindings = ["/findings/501", "/findings/502", "/findings/503", "/findings/504", "/findings/505"];
+    const openFindings = [501, 502, 503, 504, 505].map((id) => `/organizations/101/findings/${id}`);
     assert.deepEqual(
         overview,
         { ticks: openFindings, latest: openFindings, sessions: 0, running: ["/sessions/1016"], usageSpansRow: true },
@@ -326,7 +326,7 @@ export default async function ({ evaluate, wait, open, resize }) {
             fixture.empty = false;
             await open("/overview");
             await wait(
-                `!!document.querySelector('[data-main-surface] [data-list-line] a[href^="/findings/"]')`,
+                `!!document.querySelector('[data-main-surface] [data-list-line] a[href*="/findings/"]')`,
                 "the overview's latest findings",
             );
             const full = await evaluate(measureBands);

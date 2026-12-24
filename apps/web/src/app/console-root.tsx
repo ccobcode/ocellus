@@ -7,7 +7,7 @@ import { FileIcon } from "@/components/file-icon";
 import { I18nProvider, type Locale, type TKey, useLocale, useT } from "@/i18n";
 import { exactLocale, LOCALE_COOKIE, resolveLocale } from "@/i18n/locale";
 import { useHighlight } from "@/lib/use-highlight";
-import { Link, NavigationRouter, useRouter } from "@/navigation";
+import { keptState, Link, NavigationRouter, useRouter } from "@/navigation";
 import { ConsoleErrorBoundary } from "@/window/console-error";
 import "@/window/lib/theme";
 import "@/window/lib/typography";
@@ -39,15 +39,6 @@ function DesignBridge({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const dark = useDark();
 
-    // 设计系统的返回键按层级上钻（navigation.up）
-    const designRouter = React.useMemo(
-        () => ({
-            push: (href: string) => router.push(href),
-            back: (fallback: string) => router.up(fallback),
-        }),
-        [router],
-    );
-
     const designT = React.useCallback(
         (key: string, vars?: Record<string, string | number>) => {
             const text = consoleT(key as TKey, vars);
@@ -68,7 +59,8 @@ function DesignBridge({ children }: { children: React.ReactNode }) {
             locale={locale}
             t={designT}
             Link={Link}
-            router={designRouter}
+            router={router}
+            kept={keptState}
             useCodeHighlight={useHighlight}
             renderCodeIcon={renderCodeIcon}
         >

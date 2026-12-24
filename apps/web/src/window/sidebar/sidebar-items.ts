@@ -34,14 +34,13 @@ export interface NavItem {
     text?: string;
     url: string;
     icon: LucideIcon;
+    /** 设置页标题下的说明；整页分区（page）写在自己的页头里。 */
     description?: MessageKey;
     /** 设置内全页布局分区（跳过居中单栏容器）。 */
     page?: boolean;
     badge?: NavBadge;
-    /** 下钻替换整个左栏的入口（行尾显示 ›）。 */
-    drill?: boolean;
     match?: (pathname: string) => boolean;
-    /** 合并展示的子页面组（页头渲染 SectionTabs，命令面板独立列出）。 */
+    /** 合并展示的子页面组（页头排成链接行，命令面板独立列出）。 */
     sections?: NavItem[];
 }
 
@@ -62,12 +61,13 @@ export const settingsItem: NavItem = {
     title: "nav.settings",
     url: "/settings",
     icon: Settings,
-    drill: true,
 };
 
-export const settingsSections: NavGroup[] = [
+/** 设置的分组（顶栏下的标签），组内各页在页头排成链接行；目录按用途分，每组不超过四页，一行放得下。 */
+export const settingsSections: (NavGroup & { label: MessageKey })[] = [
     {
         id: 1,
+        label: "settings.group.general",
         items: [
             {
                 id: "settings-appearance",
@@ -88,6 +88,7 @@ export const settingsSections: NavGroup[] = [
                 title: "settings.shortcuts",
                 url: SHORTCUTS_URL,
                 icon: Keyboard,
+                description: "settings.shortcuts.composer",
             },
             {
                 id: "settings-sessions",
@@ -100,47 +101,56 @@ export const settingsSections: NavGroup[] = [
     },
     {
         id: 2,
-        label: "settings.group.harness",
+        label: "settings.group.runtime",
         items: [
             {
                 id: "settings-providers",
                 title: "settings.providers",
                 url: "/settings/providers",
                 icon: Server,
+                description: "settings.providers.description",
             },
             {
                 id: "settings-runtime",
                 title: "settings.runtime",
                 url: "/settings/runtime",
                 icon: Settings2,
+                description: "settings.runtime.description",
             },
             {
                 id: "settings-sandbox",
                 title: "settings.sandbox",
                 url: "/settings/sandbox",
                 icon: Container,
+                description: "settings.sandbox.description",
             },
+        ],
+    },
+    {
+        id: 3,
+        label: "settings.group.extensions",
+        items: [
             {
                 id: "settings-mcp-servers",
                 title: "settings.mcpServers",
                 url: "/settings/mcp-servers",
                 icon: Cable,
+                description: "settings.mcpServers.description",
             },
             {
                 id: "settings-plugins",
                 title: "settings.plugins",
                 url: "/settings/plugins",
                 icon: Puzzle,
+                description: "settings.plugins.description",
             },
             {
-                id: "settings-automators",
-                title: "settings.automators",
-                url: "/settings/automators",
-                icon: AutomatorIcon,
+                id: "settings-skills",
+                title: "settings.skills",
+                url: "/settings/skills",
+                icon: BookOpen,
                 page: true,
             },
-            { id: "settings-teams", title: "settings.teams", url: "/settings/teams", icon: Users, page: true },
-            { id: "settings-roles", title: "settings.roles", url: "/settings/roles", icon: BrainCircuit, page: true },
             {
                 id: "settings-memories",
                 title: "settings.memories",
@@ -148,11 +158,25 @@ export const settingsSections: NavGroup[] = [
                 icon: BrainCircuit,
                 page: true,
             },
-            { id: "settings-skills", title: "settings.skills", url: "/settings/skills", icon: BookOpen, page: true },
         ],
     },
     {
-        id: 3,
+        id: 4,
+        label: "settings.group.teams",
+        items: [
+            { id: "settings-teams", title: "settings.teams", url: "/settings/teams", icon: Users, page: true },
+            { id: "settings-roles", title: "settings.roles", url: "/settings/roles", icon: BrainCircuit, page: true },
+            {
+                id: "settings-automators",
+                title: "settings.automators",
+                url: "/settings/automators",
+                icon: AutomatorIcon,
+                page: true,
+            },
+        ],
+    },
+    {
+        id: 5,
         label: "settings.group.diagnostics",
         items: [
             {
@@ -172,3 +196,8 @@ export const settingsSections: NavGroup[] = [
         ],
     },
 ];
+
+const SETTINGS_PAGES = settingsSections.flatMap((group) => group.items);
+
+export const settingsPageOf = (pathname: string): NavItem | undefined =>
+    SETTINGS_PAGES.find((page) => pathname === page.url || pathname.startsWith(`${page.url}/`));

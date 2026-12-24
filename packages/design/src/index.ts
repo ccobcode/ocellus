@@ -1,7 +1,7 @@
 // @ocellus/design: the shared paper-and-ink etched design system of Ocellus.
 
 // Provider
-export { DesignProvider, type CodeHighlightToken } from "./provider.js";
+export { DesignLink, DesignProvider, type CodeHighlightToken, useDesign, useKeptState } from "./provider.js";
 
 // Theme store
 export {
@@ -107,7 +107,15 @@ export {
 } from "./ui/input.js";
 export { Label } from "./ui/label.js";
 export { Popover, PopoverContent, PopoverTrigger } from "./ui/popover.js";
-export { SELECT_EMPTY_VALUE, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.js";
+export {
+    SELECT_EMPTY_VALUE,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+    selectTrigger,
+} from "./ui/select.js";
 export { Skeleton } from "./ui/skeleton.js";
 export { Toaster } from "./ui/sonner.js";
 export { Switch } from "./ui/switch.js";
@@ -117,13 +125,15 @@ export { Textarea } from "./ui/textarea.js";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip.js";
 
 // Etched visual primitives & composite components
-export { BAND_GRID, BAND_ROW, Band, BandAside, BandColumns, Bands, Readout } from "./components/band.js";
+export { Band, BandAside, BandColumns, Bands, Readout } from "./components/band.js";
 export { BarList, type DistributionItem } from "./components/bar-list.js";
 export {
+    fillPage,
     FOLD_LINES,
     Fold,
     FreshDot,
     Kbd,
+    panePage,
     StatusBadge,
     StatusGlyph,
     Tip,
@@ -131,7 +141,6 @@ export {
     chipButton,
     chipOn,
     choiceCard,
-    chromeSurface,
     composerSurface,
     initialTile,
     itemHover,
@@ -141,11 +150,8 @@ export {
     navItem,
     navItemIdle,
     navItemOn,
-    mainSurface,
     navLabel,
     page,
-    ledgerScroll,
-    pageScroll,
     pane,
     paneHead,
     paneList,
@@ -160,7 +166,6 @@ export {
     WidestOf,
     type Status,
 } from "./components/bits.js";
-export { Brand } from "./components/brand.js";
 export { CodeBlock } from "./components/code-block.js";
 export { CodeFrame, type CodeFrameFile } from "./components/code-frame.js";
 export { ConfirmDialog } from "./components/confirm-dialog.js";
@@ -170,6 +175,7 @@ export {
     ActionsCell,
     DataRow,
     DataTable,
+    type MaybeAction,
     SimpleTable,
     TextCell,
     TimeCell,
@@ -205,7 +211,7 @@ export {
 export { LogoMark } from "./components/logo.js";
 export { Markdown, MarkdownBody, codeOf, type MdSize } from "./components/markdown.js";
 export { OverflowText } from "./components/overflow-text.js";
-export { BackButton, HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps } from "./components/page-header.js";
+export { HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps, PageSections } from "./components/page-header.js";
 export { CardRowsSkeleton, DividedRowsSkeleton, PageLoading, PaneSkeleton } from "./components/page-skeleton.js";
 export { type SectionTab, SectionTabs } from "./components/section-tabs.js";
 export { RelTime } from "./components/rel-time.js";

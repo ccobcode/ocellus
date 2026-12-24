@@ -9,6 +9,7 @@ export const zhCN = {
     "assets.actions": "操作",
 
     "graph.title": "Graph",
+    "graph.subtitle": "目标、任务、假设与漏洞之间的关系",
     "graph.kindCount": "{label} {count}",
     "graph.expandAll": "展开全部",
     "graph.foldCold": "折叠已终结目标",
@@ -172,6 +173,7 @@ export const zhCN = {
     "detail.outcome.supports": "支持",
     "detail.outcome.refutes": "反驳",
     "detail.tested": "检验：{outcome}",
+    "detail.openPage": "单独打开",
     "detail.openSession": "打开这个会话",
     "detail.none": "无",
     "detail.proof.noneGoal": "还没有收尾依据",
@@ -206,6 +208,7 @@ export const zhCN = {
     "hypothesis.filter.contested": "有分歧",
     "board.search": "搜索黑板",
     "board.label": "黑板",
+    "board.subtitle": "团队共享的知识、假设与尝试",
     "board.category": "分类",
     "board.all": "全部",
     "board.nodes": "节点",
@@ -329,6 +332,7 @@ export const zhCN = {
 
     // 目标分区
     "goals.title": "目标",
+    "goals.subtitle": "工作团队要达成的目标与进展",
     "goals.nouns": "目标",
     "goals.search": "搜索目标",
     "goals.searchPlaceholder": "搜索目标标题、编号或摘要",

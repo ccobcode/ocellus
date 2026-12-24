@@ -26,7 +26,7 @@ import {
     searchWidth,
     useLocalList,
 } from "@ocellus/design";
-import { openNode, post, put, useGoalOptions, useMotiveGoals, useTeamOptions, useTeamState } from "./data";
+import { nodeHref, post, put, useGoalOptions, useMotiveGoals, useTeamOptions, useTeamState } from "./data";
 import { useResetOnOpen } from "./dialog-reset";
 import { SearchField } from "./search-field";
 import { NewTaskDialog } from "./tasks-pane";
@@ -302,7 +302,7 @@ export function GoalAbandonDialog({ workspaceID, goal, open, onOpenChange, onSav
 }
 
 /** 目标一级分区：展示与管理当前工作空间 Motive 目标。 */
-export function GoalsPane({ workspaceID, openTab }) {
+export function GoalsPane({ workspaceID }) {
     const resource = useMotiveGoals(workspaceID);
     const { teams } = useTeamState(workspaceID);
     const teamNames = React.useMemo(() => new Map((teams ?? []).map((tm) => [tm.id, tm.name])), [teams]);
@@ -379,9 +379,10 @@ export function GoalsPane({ workspaceID, openTab }) {
 
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键（如 / 聚焦搜索）从里面的控件冒泡上来处理，这一块本身不可聚焦
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col outline-none" onKeyDown={onKeyDown}>
+        <div className="flex min-w-0 flex-1 flex-col outline-none" onKeyDown={onKeyDown}>
             <LedgerLayout
                 title={t("goals.title")}
+                description={t("goals.subtitle")}
                 tabs={
                     <Segmented
                         ariaLabel={t("goals.filter")}
@@ -435,7 +436,7 @@ export function GoalsPane({ workspaceID, openTab }) {
                     />
                 }
             >
-                <section aria-label={t("goals.title")} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <section aria-label={t("goals.title")} className="flex min-w-0 flex-col">
                     <DataTable
                         columns={columns}
                         list={{
@@ -471,15 +472,6 @@ export function GoalsPane({ workspaceID, openTab }) {
                     >
                         {paged.items.map((goal) => {
                             const node = { kind: "goal", state: goal.status };
-                            const open = openTab
-                                ? () =>
-                                      openNode(openTab, {
-                                          kind: "goal",
-                                          id: goal.id,
-                                          title: goal.title,
-                                          short_id: goal.code,
-                                      })
-                                : undefined;
                             const teamLabel = goal.team_id ? teamNames.get(goal.team_id) : "";
                             const detailText = goal.finish_summary || goal.closed_reason || goal.remark || "";
                             const busy = busyID === goal.id;
@@ -488,7 +480,7 @@ export function GoalsPane({ workspaceID, openTab }) {
                                     <TitleCell
                                         lead={<Shape node={node} />}
                                         title={goal.title}
-                                        onOpen={open}
+                                        href={nodeHref(workspaceID, goal.id)}
                                         facts={[
                                             goal.code ? { text: goal.code, className: "font-mono" } : "",
                                             teamLabel || "",

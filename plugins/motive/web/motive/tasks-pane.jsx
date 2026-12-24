@@ -12,7 +12,6 @@ import {
     ListEmpty,
     SearchSelect,
     Segmented,
-    SimpleTable,
     Textarea,
     TimeCell,
     TitleCell,
@@ -20,7 +19,7 @@ import {
     useLocalList,
 } from "@ocellus/design";
 import { useWorkspaceNav } from "@ocellus/runtime";
-import { openNode, post, useMotiveTasks, useTeamOptions, useTeamState } from "./data";
+import { nodeHref, post, useMotiveTasks, useTeamOptions, useTeamState } from "./data";
 import { KIND_ICON, Shape, StatusCell } from "./node-mark";
 import { PAGE_SIZE, automatorOff, taskStatus } from "./workbench-model";
 import { useResetOnOpen } from "./dialog-reset";
@@ -111,19 +110,16 @@ export function NewTaskDialog({ workspaceID, open, onOpenChange, goalID = null, 
     );
 }
 
-/** 可复用的任务表格：黑板"任务"分类页用分页 DataTable，目标详情内嵌用 SimpleTable（embedded）。 */
-export function TaskListTable({
+/** 任务表格。 */
+function TaskListTable({
     workspaceID,
     items,
     loading = false,
     error = "",
     reload,
-    openTab,
     teamNames,
     off = false,
-    showGoal = true,
     empty,
-    embedded = false,
     listKey = "",
 }) {
     const nav = useWorkspaceNav();
@@ -154,15 +150,6 @@ export function TaskListTable({
         list.map((task) => {
             const shown = taskStatus(task, task.status, off);
             const taskNode = { kind: "task", state: shown.status };
-            const open = openTab
-                ? () =>
-                      openNode(openTab, {
-                          kind: "task",
-                          id: task.id,
-                          title: task.title,
-                          short_id: task.code,
-                      })
-                : undefined;
             const teamLabel = task.team_id ? teamNames?.get(task.team_id) : "";
             const summary = task.error || task.result || task.summary || "";
             const busy = busyID === task.id;
@@ -172,11 +159,11 @@ export function TaskListTable({
                     <TitleCell
                         lead={<Shape node={taskNode} />}
                         title={task.title}
-                        onOpen={open}
+                        href={nodeHref(workspaceID, task.id)}
                         facts={[
                             task.code ? { text: task.code, className: "font-mono" } : "",
                             teamLabel || "",
-                            showGoal && task.goal_title ? task.goal_title : "",
+                            task.goal_title || "",
                             task.dispatches > 1 ? t("task.dispatches", { n: task.dispatches }) : "",
                             summary
                                 ? {
@@ -238,17 +225,9 @@ export function TaskListTable({
 
     return (
         <>
-            {embedded ? (
-                items.length > 0 ? (
-                    <SimpleTable columns={columns}>{renderRows(items)}</SimpleTable>
-                ) : (
-                    empty
-                )
-            ) : (
-                <DataTable columns={columns} list={{ ...paged, loading, error, reload }} empty={empty}>
-                    {renderRows(paged.items)}
-                </DataTable>
-            )}
+            <DataTable columns={columns} list={{ ...paged, loading, error, reload }} empty={empty}>
+                {renderRows(paged.items)}
+            </DataTable>
             {prompt ? (
                 <FormDialog
                     open
@@ -287,7 +266,7 @@ export function TaskListTable({
 }
 
 /** 黑板任务分类页（由 WorkbenchPane 的 frame 承载页头与筛选行）。 */
-export function TasksBoardSection({ workspaceID, openTab, query = "", onClearSearch, onChanged, frame }) {
+export function TasksBoardSection({ workspaceID, query = "", onClearSearch, onChanged, frame }) {
     const resource = useMotiveTasks(workspaceID);
     const teamState = useTeamState(workspaceID);
     const off = automatorOff(teamState);
@@ -362,7 +341,6 @@ export function TasksBoardSection({ workspaceID, openTab, query = "", onClearSea
                     loading={resource.loading}
                     error={resource.error}
                     reload={refresh}
-                    openTab={openTab}
                     teamNames={teamNames}
                     off={off}
                     listKey={`${statusTab}|${query}`}

@@ -1,7 +1,5 @@
 import {
-    BackButton,
     CategoryTag,
-    chromeSurface,
     cn,
     GraphFrame,
     GraphHead,
@@ -30,9 +28,8 @@ import { useT } from "@/i18n";
 import { errText } from "@/lib/use-fetch";
 import { Link, useRouter } from "@/navigation";
 import { findingCategoryLabel, findingStatusLabel } from "@/ocellus/app/pages/findings";
-import { graphHref, organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { graphHref, organizationHref, organizationRouteOf, withinOrganization } from "@/ocellus/app/places";
 import { hostHref, StatusDot } from "@/ocellus/components/asset-kit";
-import { backPillLabel, MobileNavButton, OwnTab } from "@/ocellus/components/page-header";
 import {
     AssetKindBadge,
     BridgeHopBadge,
@@ -71,9 +68,7 @@ import {
     useAssetTopology,
     useProbeRoutePreview,
 } from "@/ocellus/lib/client";
-import { defineTabKind, keyOfTab, useOpenInWorkspace, type WorkspaceTab } from "@/window";
-import { wantTab } from "@/window/lib/places";
-import type { TabOf } from "@/window/tab-host";
+import { defineTabKind, defineTabLink } from "@/window";
 import { WorkspaceFilter } from "@/window/workspace-filter";
 
 declare module "@/window/tab-host" {
@@ -931,17 +926,13 @@ const EMPTY_EXPANDED = emptyExpanded(0);
 export function AssetGraph({
     organizationID,
     node,
-    leading,
     orgFilter,
     onCenter,
-    onBackTarget,
 }: {
     organizationID: number;
     node: string;
-    leading?: React.ReactNode;
     orgFilter?: React.ReactNode;
     onCenter: (key: string) => void;
-    onBackTarget?: (target: { href: string; label: string }) => void;
 }) {
     const t = useT();
     const router = useRouter();
@@ -994,11 +985,6 @@ export function AssetGraph({
     }, [nodeFocus, scene, activeFocus, organizationID]);
 
     const selectedItem = selectedKey && scene ? (scene.items.get(selectedKey) ?? null) : null;
-    React.useEffect(() => {
-        if (selectedItem && onBackTarget) {
-            onBackTarget({ href: hrefOf(selectedItem, organizationID), label: selectedItem.title });
-        }
-    }, [selectedItem, organizationID, onBackTarget]);
     const previewResourceID =
         selectedItem?.kind === "resource" &&
         selectedItem.resource &&
@@ -1107,8 +1093,8 @@ export function AssetGraph({
             )}
             <GraphHead>
                 <GraphHeadRow
-                    leading={leading}
                     title={t("graph.title")}
+                    description={t("graph.subtitle")}
                     actions={<Legend />}
                     tabs={
                         <KindToggles
@@ -1129,114 +1115,58 @@ export function AssetGraph({
     );
 }
 
-export function AssetGraphPage({ node }: { node: string }) {
+/** 资产 Graph 页；organizationID 缺省时为全局视图，可按组织收窄。 */
+export function AssetGraphPage({ node, organizationID }: { node: string; organizationID?: number }) {
     const t = useT();
     const router = useRouter();
-    const orgMatch = /^organization:(\d+)$/.exec(node);
-    const [scopedOrg, setScopedOrg] = React.useState<number>(() => (orgMatch ? Number(orgMatch[1]) : 0));
-    const [backTarget, setBackTarget] = React.useState<{ href: string; label: string } | null>(null);
-
-    React.useEffect(() => {
-        if (orgMatch) {
-            setScopedOrg(Number(orgMatch[1]));
-            setBackTarget(null);
-        } else if (node === "all:0") {
-            setScopedOrg(0);
-        }
-    }, [node, orgMatch?.[1]]);
-
-    const onBackTarget = React.useCallback((target: { href: string; label: string }) => {
-        setBackTarget((prev) => (prev && prev.href === target.href && prev.label === target.label ? prev : target));
-    }, []);
-
-    const back = backTarget ? backTarget.href : scopedOrg > 0 ? organizationHref(scopedOrg) : "/organizations";
-    const backLabel = backTarget ? backTarget.label : t("nav.organizations");
-
+    const picked = Number(/^organization:(\d+)$/.exec(node)?.[1]) || 0;
+    const [scoped, setScoped] = React.useState(picked);
+    // 换到组织节点或全部时随之收窄或放开，聚焦组织内的其他节点时保持
+    const [seen, setSeen] = React.useState(node);
+    if (seen !== node) {
+        setSeen(node);
+        if (picked || node === "all:0") setScoped(picked);
+    }
     return (
-        <div className="flex h-full min-h-0 flex-col">
-            <AssetGraph
-                organizationID={scopedOrg}
-                node={node}
-                leading={
-                    <>
-                        <MobileNavButton />
-                        <BackButton
-                            fallback={back}
-                            label={backPillLabel(t, back, backLabel)}
-                            className={chromeSurface}
-                        />
-                    </>
-                }
-                orgFilter={
+        <AssetGraph
+            organizationID={organizationID ?? scoped}
+            node={node}
+            orgFilter={
+                organizationID ? undefined : (
                     <WorkspaceFilter
                         label={t("graph.kind.organization")}
-                        value={scopedOrg > 0 ? String(scopedOrg) : ""}
+                        value={scoped > 0 ? String(scoped) : ""}
                         onChange={(v) => {
                             const id = Number(v) || 0;
-                            setScopedOrg(id);
-                            setBackTarget(null);
+                            setScoped(id);
                             router.replace(graphHref(undefined, id > 0 ? `organization:${id}` : "all:0"));
                         }}
                     />
-                }
-                onBackTarget={onBackTarget}
-                onCenter={(key) => router.replace(graphHref(undefined, key))}
-            />
-        </div>
-    );
-}
-
-function AssetGraphTabPage({ tab }: { tab: TabOf<"asset-graph"> }) {
-    const open = useOpenInWorkspace();
-    return (
-        <OwnTab.Provider value={true}>
-            <div className="flex h-full min-h-0 flex-col">
-                <AssetGraph
-                    organizationID={tab.organization}
-                    node={tab.node}
-                    leading={<MobileNavButton />}
-                    onCenter={(key) => open?.({ ...tab, node: key }, true)}
-                />
-            </div>
-        </OwnTab.Provider>
+                )
+            }
+            onCenter={(key) => router.replace(graphHref(organizationID, key))}
+        />
     );
 }
 
 defineTabKind("asset-graph", {
     key: (tab) => `asset-graph:${tab.organization}`,
     shared: () => true,
+    href: (tab) => graphHref(tab.organization, tab.node),
     title: (_tab, t) => t("graph.title"),
     icon: () => <Waypoints className="size-4" />,
-    render: (tab) => <AssetGraphTabPage tab={tab} />,
+    render: (tab, ctx) => (
+        <AssetGraph
+            organizationID={tab.organization}
+            node={tab.node}
+            onCenter={(key) => ctx.replace({ ...tab, node: key })}
+        />
+    ),
     // i18n-allow: 给模型看的屏幕文字不译
     screen: (tab) => `- 资产 Graph，聚焦：${tab.node}`,
 });
 
-/** 组织内访问 Graph 路由时打开或聚焦组织 Graph 标签，并将视图地址回退至 viewPath。 */
-export function OpenGraphTab({
-    organizationID,
-    node,
-    viewPath,
-}: {
-    organizationID: number;
-    node: string;
-    viewPath: string;
-}) {
-    const open = useOpenInWorkspace();
-    const router = useRouter();
-    React.useEffect(() => {
-        if (!open) return undefined;
-        const timer = setTimeout(() => {
-            const tab: WorkspaceTab = {
-                kind: "asset-graph",
-                organization: organizationID,
-                node,
-            };
-            open(tab, true);
-            wantTab(organizationID, keyOfTab(tab));
-            router.backTo(viewPath);
-        });
-        return () => clearTimeout(timer);
-    }, [open, router, organizationID, node, viewPath]);
-    return null;
-}
+defineTabLink("asset-graph", (href) => {
+    const route = organizationRouteOf(href.split("?")[0]);
+    return route?.kind === "graph" ? { kind: "asset-graph", organization: route.id, node: route.node } : null;
+});

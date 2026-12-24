@@ -17,6 +17,7 @@ import {
 import { Input } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { matchesShortcut } from "@/keyboard";
+import { Link, useRouter } from "@/navigation";
 import { formatAgo, formatRelative } from "@ocellus/design";
 import { useNow } from "@ocellus/design";
 import { cn } from "@ocellus/design";
@@ -27,7 +28,8 @@ export function SessionRow({
     icon,
     identity,
     statusOverride,
-    onSelect,
+    href,
+    onNavigate,
     onChanged,
     onRun,
 }: {
@@ -36,11 +38,13 @@ export function SessionRow({
     icon?: React.ReactNode;
     identity?: string;
     statusOverride?: Status;
-    onSelect: (session: AgentSession) => void;
+    href: (sessionID: number) => string;
+    onNavigate?: () => void;
     onChanged: () => void;
     onRun: (key: SessionKey, session: AgentSession, event?: React.MouseEvent) => void;
 }) {
     const t = useT();
+    const router = useRouter();
     const now = useNow();
     const [editing, setEditing] = React.useState(false);
     const [draft, setDraft] = React.useState("");
@@ -71,7 +75,7 @@ export function SessionRow({
             return;
         }
         onChanged();
-        onSelect(result.data);
+        router.push(href(result.data.id));
     };
     const title = sessionName(t, s);
     const editable = !isTeamSession(s);
@@ -116,9 +120,10 @@ export function SessionRow({
                 selected ? listItemOn : "data-[state=open]:bg-fill",
             )}
         >
-            <button
-                type="button"
-                onClick={() => onSelect(s)}
+            <Link
+                href={href(s.id)}
+                onClick={onNavigate}
+                draggable={false}
                 aria-current={selected ? "page" : undefined}
                 title={hint}
                 onDoubleClick={editable ? startEdit : undefined}
@@ -154,7 +159,7 @@ export function SessionRow({
                         <StatusGlyph status={state} />
                     )}
                 </span>
-            </button>
+            </Link>
             <SessionKeys session={s} keys={rowKeys} onRun={onRun} />
         </div>
     );

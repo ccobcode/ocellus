@@ -14,12 +14,12 @@ export function SkillsBand({ workspaceID, className }: { workspaceID: number; cl
     if (project.length === 0) return null;
     return (
         <Band title={t("settings.skills")} aside={<BandAside>{project.length}</BandAside>} className={className}>
-            <ListLine>
+            <ListLine topBorder>
                 {project.map((s) => (
                     <ListLineRow
                         key={s.name}
                         chevron={Boolean(s.path && openFile)}
-                        lead={<BookOpen aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+                        lead={<BookOpen aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
                         title={
                             <span className="flex min-w-0 items-center gap-2">
                                 <span className="truncate">{s.name}</span>

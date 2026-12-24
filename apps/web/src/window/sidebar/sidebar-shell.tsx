@@ -9,7 +9,7 @@ const PANEL = "flex min-h-0 flex-1 flex-col p-2";
 
 export const sidebarScroll = "-mx-2 flex min-h-0 flex-1 flex-col scroll-y-center";
 
-export const sidebarHeaderBand = "flex h-11 shrink-0 items-center gap-1.5 px-2 [&_[data-slot=button]]:h-6";
+const sidebarHeaderBand = "flex h-12 shrink-0 items-center gap-1.5 px-2 [&_[data-slot=button]]:h-6";
 
 export function SidebarHeader({ action, children }: { action?: React.ReactNode; children: React.ReactNode }) {
     return (
@@ -28,17 +28,16 @@ export function SidebarTitle({ children }: { children: React.ReactNode }) {
     );
 }
 
+/** 常驻左栏：整页滚动时停在原处。 */
 export function SidebarPanel({ header, children }: { header?: React.ReactNode; children: React.ReactNode }) {
     return (
-        <div
+        <aside
             data-left-sidebar
-            className="hidden w-(--sidebar-width) shrink-0 overflow-hidden border-r border-border md:flex"
+            className="app-bg sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col border-r border-border md:flex"
         >
-            <aside className="app-bg flex w-[calc(var(--sidebar-width)-1px)] shrink-0 flex-col">
-                {header}
-                <div className={PANEL}>{children}</div>
-            </aside>
-        </div>
+            {header}
+            <div className={PANEL}>{children}</div>
+        </aside>
     );
 }
 

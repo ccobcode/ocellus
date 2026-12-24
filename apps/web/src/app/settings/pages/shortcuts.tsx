@@ -1,8 +1,7 @@
-import { Kbd } from "@ocellus/design";
+import { Band, Kbd } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { KEYMAP, keyLabels, SCOPES, type ShortcutId, scopeLabelKey, shortcutLabelKey } from "@/keyboard";
 import { isMac } from "@/lib/os";
-import { SettingsHead } from "../settings-head";
 
 const IDS = Object.keys(KEYMAP) as ShortcutId[];
 
@@ -19,8 +18,7 @@ export default function ShortcutsPage() {
     return (
         <>
             {groups.map((g) => (
-                <section key={g.scope} className="flex flex-col gap-3">
-                    <SettingsHead title={t(scopeLabelKey(g.scope))} />
+                <Band key={g.scope} title={t(scopeLabelKey(g.scope))}>
                     <dl className="flex flex-col border-t border-border">
                         {g.rows.map((row) => (
                             <div
@@ -36,9 +34,8 @@ export default function ShortcutsPage() {
                             </div>
                         ))}
                     </dl>
-                </section>
+                </Band>
             ))}
-            <p className="text-xs text-muted-foreground">{t("settings.shortcuts.composer")}</p>
         </>
     );
 }

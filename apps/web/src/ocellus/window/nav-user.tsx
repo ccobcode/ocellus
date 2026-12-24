@@ -16,7 +16,11 @@ import {
 import { Check, ChevronsUpDown, Globe, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import * as React from "react";
 import { setLocalePref, useLocale, useT } from "@/i18n";
-import { useWindowState } from "./window-state";
+
+export interface Account {
+    username: string;
+    onLogout: () => void;
+}
 
 function usePicked() {
     const picked = React.useRef(false);
@@ -27,11 +31,18 @@ function usePicked() {
     return { picked, onCloseAutoFocus };
 }
 
-function UserMenuItems({ onNavigate, picked }: { onNavigate?: () => void; picked: React.RefObject<boolean> }) {
+function UserMenuItems({
+    onLogout,
+    onNavigate,
+    picked,
+}: {
+    onLogout: () => void;
+    onNavigate?: () => void;
+    picked: React.RefObject<boolean>;
+}) {
     const locale = useLocale();
     const t = useT();
     const themePref = useThemePref();
-    const { onLogout } = useWindowState();
 
     const pickTheme = (next: ThemePref) => {
         picked.current = true;
@@ -82,30 +93,25 @@ function UserMenuItems({ onNavigate, picked }: { onNavigate?: () => void; picked
                 <span className="flex-1 truncate">{t("lang.en")}</span>
                 {locale === "en" ? <Check className="size-3.5 text-foreground" /> : null}
             </DropdownMenuItem>
-            {onLogout ? (
-                <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={() => {
-                            picked.current = true;
-                            onNavigate?.();
-                            onLogout();
-                        }}
-                    >
-                        <LogOut className="size-3.5" />
-                        <span className="flex-1 truncate">{t("user.logout")}</span>
-                    </DropdownMenuItem>
-                </>
-            ) : null}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => {
+                    picked.current = true;
+                    onNavigate?.();
+                    onLogout();
+                }}
+            >
+                <LogOut className="size-3.5" />
+                <span className="flex-1 truncate">{t("user.logout")}</span>
+            </DropdownMenuItem>
         </>
     );
 }
 
-export function NavUser({ onNavigate }: { onNavigate?: () => void }) {
+export function NavUser({ account, onNavigate }: { account: Account; onNavigate?: () => void }) {
     const t = useT();
-    const { username } = useWindowState();
-    const name = username || t("user.operator");
+    const name = account.username || t("user.operator");
     const initial = (name.trim()[0] || "A").toUpperCase();
     const { picked, onCloseAutoFocus } = usePicked();
     return (
@@ -134,7 +140,7 @@ export function NavUser({ onNavigate }: { onNavigate?: () => void }) {
                     className="w-(--radix-dropdown-menu-trigger-width)"
                     onCloseAutoFocus={onCloseAutoFocus}
                 >
-                    <UserMenuItems onNavigate={onNavigate} picked={picked} />
+                    <UserMenuItems onLogout={account.onLogout} onNavigate={onNavigate} picked={picked} />
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

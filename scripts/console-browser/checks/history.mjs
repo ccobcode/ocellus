@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { history, historyMessages, historyTurn } from "../fixtures/runtime.mjs";
 
-export default async function ({ evaluate, wait, open, contentTabs, WS, feed, settle }) {
+export default async function ({ evaluate, wait, open, WS, feed, settle }) {
     // History is read in pieces by cursor. The rail jumps straight to an unloaded turn (one page after it, not every page in
     // between); the hole between that piece and the latest one shows a loading row and fills from the bottom up while the
     // turn stays where it was put. A hole scrolled into view fills from its top, the row above it holding still. A reconnect
@@ -44,7 +44,7 @@ export default async function ({ evaluate, wait, open, contentTabs, WS, feed, se
     await wait(hole, "the loading row of the hole");
     await settle();
     const pinned = await rowTop(20);
-    assert.ok(Math.abs(pinned - 64) <= 3, `the turn sits at the top of the view: ${pinned}`);
+    assert.ok(Math.abs(pinned - 24) <= 3, `the turn sits at the top of the view: ${pinned}`);
     assert.ok((await driftUntilFilled(20, pinned)) < 2, "the turn holds still while the hole fills");
     const fills = history.asked.slice(asked + 1);
     assert.ok(
@@ -77,13 +77,6 @@ export default async function ({ evaluate, wait, open, contentTabs, WS, feed, se
         `(()=>{const e=${feed};return e.scrollHeight-e.clientHeight-e.scrollTop<=8})()`,
         "the feed at its bottom",
     );
-    assert.notEqual(
-        await evaluate(
-            `(()=>{const h=[...document.querySelectorAll('[data-main-surface] header')].find(e=>e.getClientRects().length>0);return h?getComputedStyle(h).backgroundColor:"rgba(0, 0, 0, 0)"})()`,
-        ),
-        "rgba(0, 0, 0, 0)",
-        "session header has an opaque background so scrolled messages never bleed behind the title",
-    );
     const opened = history.opened.length;
     for (let i = 80; i < 100; i++) historyMessages.push(...historyTurn(i));
     for (const res of history.streams) res.end();
@@ -115,5 +108,4 @@ export default async function ({ evaluate, wait, open, contentTabs, WS, feed, se
     history.sessionDelay = 0;
 
     await open(`${WS}/sessions/1011`);
-    await wait(`${contentTabs}>0`, "the workspace tab title");
 }

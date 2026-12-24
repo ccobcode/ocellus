@@ -33,6 +33,8 @@ export interface TabKind<K extends keyof WorkspaceTabMap> {
     key: (tab: TabOf<K>) => string;
     /** 多实例是否共用同一标签（切内容时标题原位淡入）。 */
     shared?: (tab: TabOf<K>) => boolean;
+    /** 内容自己的页面地址；有地址的标签可在新标签页打开，也可由 defineTabLink 从地址还原。 */
+    href?: (tab: TabOf<K>, workspaceID: number) => string | null;
     title: (tab: TabOf<K>, t: T) => string;
     /** 同名标签的括号区分后缀。 */
     detail?: (tab: TabOf<K>, label: string) => string;
@@ -55,6 +57,25 @@ export function defineTabKind<K extends keyof WorkspaceTabMap>(kind: K, def: Tab
 export const tabKind = (tab: WorkspaceTab): AnyKind | undefined => kinds.get(tab.kind);
 
 export const keyOfTab = (tab: WorkspaceTab): string => tabKind(tab)?.key(tab as never) ?? `${tab.kind}:`;
+
+type LinkTab = (href: string) => WorkspaceTab | null;
+const links = new Map<string, LinkTab>();
+
+/** 登记某类页面地址对应的侧栏标签：会话内点到这类链接时就地在侧栏打开，而不离开会话。 */
+export function defineTabLink(id: string, link: LinkTab) {
+    links.set(id, link);
+}
+
+export function tabOfHref(href: string): WorkspaceTab | null {
+    for (const link of links.values()) {
+        const tab = link(href);
+        if (tab) return tab;
+    }
+    return null;
+}
+
+export const hrefOfTab = (tab: WorkspaceTab, workspaceID: number): string | null =>
+    tabKind(tab)?.href?.(tab as never, workspaceID) ?? null;
 
 export interface TabMenuItem {
     label: string;
@@ -87,8 +108,8 @@ export const tabMenuGroups = (tab: WorkspaceTab, ctx: TabMenuContext): TabMenuIt
         .map((group) => group.items(tab, ctx))
         .filter((items) => items.length > 0);
 
-/** 打开工作空间标签；省略 own 时点击开独立标签，修饰键或程序调用并入副栏。 */
-export type OpenInWorkspace = (tab: WorkspaceTab, own?: boolean) => void;
+/** 在会话侧栏打开标签；仅会话页提供，其余页面各有地址，直接跳转。 */
+export type OpenInWorkspace = (tab: WorkspaceTab) => void;
 
 export const WorkspaceOpen = React.createContext<OpenInWorkspace | null>(null);
 

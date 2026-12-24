@@ -229,6 +229,7 @@ export function ProbeSettingsDialog({
                                                     type="button"
                                                     variant="ghost"
                                                     size="sm"
+                                                    className="-ml-3"
                                                     onClick={() => setForm((prev) => ({ ...prev, auto_kinds: [] }))}
                                                 >
                                                     {t("probes.settings.autoKindsClear")}

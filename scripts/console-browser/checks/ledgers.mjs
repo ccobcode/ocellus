@@ -36,10 +36,10 @@ export default async function ({ evaluate, wait, open, resize }) {
         "/surveys": "search refresh actions create | tabs | organization",
         "/probes": "search refresh actions | tabs | organization filters",
         "/exclusions": "search refresh actions menu create | tabs | organization filters",
-        "/fingerprints": "search refresh actions create | tabs | filters",
+        "/fingerprints": "search refresh create | tabs | filters",
         "/learning/fingerprints": "search refresh create | tabs |",
         "/probe-rules": "search refresh create | tabs | filters",
-        "/expkit": "search refresh actions | tabs | filters?",
+        "/expkit": "search refresh | tabs | filters?",
         "/learning/expkit": "search refresh create | tabs |",
         "/nodes": "refresh create",
         "/bridges": "search graph refresh create | tabs | organization",
@@ -62,9 +62,9 @@ export default async function ({ evaluate, wait, open, resize }) {
         [`${ORG}/bridges`]: "search graph refresh create | tabs |",
         [`${ORG}/browser-sessions`]: "search refresh create | tabs | filters?",
         [`${ORG}/settings`]: null,
-        [`${ORG}?tab=motive/goals`]: "search create | tabs | filters?",
-        [`${ORG}?tab=motive/workbench`]: "search create? | tabs |",
-        [`${ORG}?tab=motive/graph`]: "search actions menu | tabs | filters?",
+        [`${ORG}/plugins/motive/goals`]: "search create | tabs | filters?",
+        [`${ORG}/plugins/motive/workbench`]: "search create? | tabs |",
+        [`${ORG}/plugins/motive/graph`]: "search actions menu | tabs | filters?",
         "/settings": null,
         "/settings/appearance": null,
         "/settings/notifications": null,
@@ -97,9 +97,17 @@ export default async function ({ evaluate, wait, open, resize }) {
     };
     const linked = new Set();
     for (const [at, links] of [
-        ["/hosts", `[data-left-sidebar] a[href]`],
-        [ORG, `[data-left-sidebar] a[href^="${ORG}"]`],
-        ["/settings/appearance", `a[href^="/settings/"]`],
+        ["/hosts", `[data-left-sidebar] a[href], [data-section-tabs] a[href]`],
+        ["/surveys", `[data-section-tabs] a[href]`],
+        ["/fingerprints", `[data-section-tabs] a[href]`],
+        ["/nodes", `[data-section-tabs] a[href]`],
+        [`${ORG}/hosts`, `[data-frame-tabs] a[href], [data-section-tabs] a[href]`],
+        [`${ORG}/recon`, `[data-section-tabs] a[href]`],
+        [`${ORG}/bridges`, `[data-section-tabs] a[href]`],
+        ...["appearance", "providers", "mcp-servers", "teams", "failed-requests"].map((page) => [
+            `/settings/${page}`,
+            `[data-frame-tabs] a[href], [data-section-tabs] a[href]`,
+        ]),
     ]) {
         await open(at);
         await wait(`[...document.querySelectorAll('${links}')].some(${visible})`, `the sidebar of ${at}`);
@@ -132,8 +140,10 @@ export default async function ({ evaluate, wait, open, resize }) {
                     if(!el.matches('fieldset')&&el.closest('fieldset'))continue;
                     if(!el.matches('[data-slot=select-trigger],[role=combobox]')&&el.closest('[data-slot=select-trigger],[role=combobox]'))continue;
                     if(el.matches('button')&&el.closest('form'))continue;
-                    // what comes before a header's title (the menu button, the back pill) is not the toolbar's
+                    // what comes before a header's title is not the toolbar's
                     if(title&&title.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_PRECEDING)continue;
+                    // nor are the links to the pages beside this one
+                    if(el.closest('[data-section-tabs]'))continue;
                     const slot=el.closest('[data-ledger-slot]')?.dataset.ledgerSlot??'';
                     const kind=el.matches('input')?'search':el.matches('fieldset')?'switch':el.matches('[data-slot=select-trigger],[role=combobox]')?'select':el.getAttribute('data-variant')==='default'?'solid':'action';
                     const ok={search:['search'],switch:['tabs'],select:['organization','filters'],solid:['create','selection']}[kind]?.includes(slot)??slot!=='';
@@ -166,7 +176,7 @@ export default async function ({ evaluate, wait, open, resize }) {
     const wrong = [];
     for (const [path, spec] of Object.entries(toolbars)) {
         if (spec === null) continue;
-        fixture.realMotive = path.includes("tab=motive/");
+        fixture.realMotive = path.includes("/plugins/motive/");
         await open(path);
         const [head = "", start = "", end = ""] = spec.split("|");
         const fits = (seen) => {
@@ -203,7 +213,7 @@ export default async function ({ evaluate, wait, open, resize }) {
     const exclusionsHead = await evaluate(`(()=>{
             const shown=${visible};
             const head=[...document.querySelectorAll('[data-main-surface] [data-page-header]')].find(shown);
-            const mids=[head.querySelector('h1'),...head.querySelectorAll('input,button,a')].filter((e)=>e&&shown(e))
+            const mids=[head.querySelector('[data-section-tabs]'),...head.querySelectorAll('input,button,a')].filter((e)=>shown(e)&&!e.closest('[data-section-tabs] a'))
                 .map((e)=>{const r=e.getBoundingClientRect();return (r.top+r.bottom)/2;});
             return {
                 spread:Math.round(Math.max(...mids)-Math.min(...mids)),
@@ -214,6 +224,75 @@ export default async function ({ evaluate, wait, open, resize }) {
         exclusionsHead.spread <= 4 && JSON.stringify(exclusionsHead.actions) === JSON.stringify(["Test Target"]),
         `the exclusions header fits one line at 1440px, one secondary action out and the rest in More (${JSON.stringify(exclusionsHead)})`,
     );
+
+    // Every page is named once: the lit link of its group's row is the title, on the left edge of the text under it, and
+    // going between the group's pages moves neither the row nor the list below it. All of them, and the pages that stand
+    // alone, write their title in one style on one line and a line under it, so the content starts at one height
+    const heads = new Map();
+    const headOf = async (page) => {
+        const head = await evaluate(`(()=>{
+            const head=document.querySelector('[data-main-surface] [data-page-header]'),row=head.querySelector('[data-section-tabs]');
+            const title=row?.querySelector('[aria-current]')??head.querySelector('h1'),s=getComputedStyle(title),box=title.getBoundingClientRect();
+            const note=head.querySelector('[data-page-description]'),bar=document.querySelector('[data-topbar]').getBoundingClientRect().bottom;
+            return [s.fontSize,s.fontWeight,Math.round((row??title).getBoundingClientRect().left),Math.round((box.top+box.bottom)/2-bar),note?.textContent.trim()?note.offsetHeight:0,Math.round(head.getBoundingClientRect().bottom-bar)].join(" ")})()`);
+        heads.set(head, [...(heads.get(head) ?? []), page]);
+    };
+    for (const group of [
+        "/hosts",
+        "/surveys",
+        "/fingerprints",
+        "/nodes",
+        "/settings/appearance",
+        "/settings/providers",
+        "/settings/mcp-servers",
+        "/settings/teams",
+        "/settings/failed-requests",
+        "/organizations/101/hosts",
+        "/organizations/101/recon",
+        "/organizations/101/bridges",
+    ]) {
+        await open(group);
+        await wait(`!!document.querySelector('[data-section-tabs]')`, `${group}: the group's links`);
+        const pages = await evaluate(
+            `[...document.querySelectorAll('[data-section-tabs] a')].map((a)=>a.getAttribute('href'))`,
+        );
+        const tops = [];
+        for (const page of pages) {
+            await evaluate(`document.querySelector('[data-section-tabs] a[href="${page}"]').click()`);
+            await wait(
+                `location.pathname==="${page}"&&!!document.querySelector('[data-page-header] [data-section-tabs] a[aria-current="page"][href="${page}"]')`,
+                `${page} from its group's row`,
+            );
+            const got = await evaluate(`(()=>{
+                const head=document.querySelector('[data-page-header]'),row=head.querySelector('[data-section-tabs]');
+                const name=row.querySelector('[aria-current]').firstChild.textContent;
+                return {named:[...document.querySelectorAll('[data-main-surface] h1,[data-main-surface] h2')].filter((h)=>h.getClientRects().length>0&&h.offsetWidth>1&&h.textContent.trim()===name).length,
+                    left:row.getBoundingClientRect().left-head.getBoundingClientRect().left,top:Math.round(row.getBoundingClientRect().top),height:head.offsetHeight}})()`);
+            assert.deepEqual(
+                [got.named, got.left],
+                [0, 0],
+                `${page} is named by its link alone, on the text's left edge`,
+            );
+            tops.push(`${got.top} ${got.height}`);
+            await headOf(page);
+        }
+        assert.equal(new Set(tops).size, 1, `${group}: the header keeps its place and height (${tops})`);
+    }
+    for (const page of [
+        "/organizations",
+        "/findings",
+        "/usage",
+        "/graph",
+        "/organizations/101/findings",
+        "/organizations/101/usage",
+        "/organizations/101/settings",
+        "/organizations/101/graph",
+    ]) {
+        await open(page);
+        await wait(`!!document.querySelector('[data-main-surface] [data-page-header] h1')`, `${page}: its header`);
+        await headOf(page);
+    }
+    assert.equal(heads.size, 1, `every page has one kind of title row (${JSON.stringify([...heads])})`);
 
     // A list taken as one page of 200 (the organizations ledger, the private networks behind the merge entries, the active
     // nodes behind the sidebar badge) says so when the server holds more: the ledgers name how many they list of how

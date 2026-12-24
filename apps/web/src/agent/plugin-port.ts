@@ -11,6 +11,11 @@ export interface PluginPaneRef {
     label: string;
 }
 
+export interface PluginPaneFrameProps {
+    pane: PluginPaneRef;
+    workspaceID: number;
+}
+
 /** 插件视图标签实例引用；shared 标记所有实例复用同一标签页（对应清单 views[].sharedTab）。 */
 export interface PluginTabRef {
     plugin: string;
@@ -36,7 +41,7 @@ export interface PluginHost {
     icon: (plugin: string, name: string) => LucideIcon | undefined;
     mentionRenderer: (kind: string) => MentionRenderer | undefined;
     tools: (plugin: string) => PluginTools | undefined;
-    PaneFrame: React.ComponentType<{ pane: PluginPaneRef; workspaceID: number }>;
+    PaneFrame: React.ComponentType<PluginPaneFrameProps>;
     ViewTab: React.ComponentType<{ tab: PluginTabRef; workspaceID: number }>;
     Action: React.ComponentType<{ plugin: string; name: string; workspaceID: number }>;
 }
@@ -64,10 +69,7 @@ export function providePluginHost(next: PluginHost): () => void {
     };
 }
 
-export const paneKey = (p: Pick<PluginPaneRef, "plugin" | "key">): string => `${p.plugin}/${p.key}`;
-
-export const findPane = (panes: PluginPaneRef[], pane: string): PluginPaneRef | undefined =>
-    panes.find((p) => paneKey(p) === pane);
+const paneKey = (p: Pick<PluginPaneRef, "plugin" | "key">): string => `${p.plugin}/${p.key}`;
 
 export const useEnsurePlugins = (ids: readonly string[] | undefined): void => host.useEnsure(ids);
 
@@ -104,7 +106,7 @@ const mentionIcons = new Map<string, LucideIcon>();
 export const mentionIcon = (kind: string): LucideIcon =>
     subscribedIcon(kind, mentionIcons, () => useMentionRenderer(kind)?.icon ?? Puzzle);
 
-export function PluginPaneFrame(props: { pane: PluginPaneRef; workspaceID: number }) {
+export function PluginPaneFrame(props: PluginPaneFrameProps) {
     return React.createElement(host.PaneFrame, props);
 }
 

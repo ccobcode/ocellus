@@ -1,6 +1,6 @@
-import { Loader2, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import * as React from "react";
-import { formatDuration, Skeleton } from "@ocellus/design";
+import { Band, formatDuration, Skeleton } from "@ocellus/design";
 import { Alert, AlertDescription } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@ocellus/design";
@@ -9,10 +9,9 @@ import { Textarea } from "@ocellus/design";
 import { DockerImageSelect } from "@/agent/workspace/docker-image-select";
 import { useT } from "@/i18n";
 import type { MessageKey, T } from "@/i18n";
-import { submitOnShortcut } from "@/keyboard";
 import { patchRuntimeSettings, useRuntimeSettings } from "@/agent/lib/client";
 import { cn } from "@ocellus/design";
-import { SettingsHead } from "./settings-head";
+import { SettingForm, SettingRow } from "@/window";
 
 /** 一节设置的值表；时长字段为 Go duration 字符串（如 30s，15m）。 */
 type Values = Record<string, string | number>;
@@ -195,8 +194,8 @@ const SECTIONS: { id: SectionId; title: MessageKey; note?: MessageKey; rows: Row
                 hint: "settings.runtime.sandbox.mode.hint",
                 keys: ["mode"],
                 select: {
-                    docker: "settings.runtime.sandbox.mode.docker",
-                    local: "settings.runtime.sandbox.mode.local",
+                    docker: "sandbox.mode.docker",
+                    local: "sandbox.mode.local",
                 },
             },
             {
@@ -238,19 +237,21 @@ export function RuntimeSettings({ ids }: { ids: SectionId[] }) {
         return (
             <>
                 {SECTIONS.filter((sec) => ids.includes(sec.id)).map((sec) => (
-                    <section key={sec.id} className="@container" aria-busy="true">
-                        <SettingsHead
-                            title={ids.length > 1 ? t(sec.title) : undefined}
-                            note={sec.note && t(sec.note)}
-                            actions={
-                                <Button variant="ghost" size="sm" disabled>
-                                    <RotateCcw /> {t("settings.runtime.restoreDefaults")}
-                                </Button>
-                            }
-                        />
-                        <div className="mt-4 border-t border-border">
+                    <Band
+                        key={sec.id}
+                        className="@container"
+                        aria-busy="true"
+                        title={ids.length > 1 ? t(sec.title) : undefined}
+                        note={sec.note && t(sec.note)}
+                        actions={
+                            <Button variant="outline" size="xs" disabled>
+                                <RotateCcw /> {t("settings.runtime.restoreDefaults")}
+                            </Button>
+                        }
+                    >
+                        <div className="border-t border-border">
                             {sec.rows.map((row) => (
-                                <SettingRow
+                                <RuntimeRow
                                     key={row.keys[0]}
                                     row={row}
                                     form={{}}
@@ -260,7 +261,7 @@ export function RuntimeSettings({ ids }: { ids: SectionId[] }) {
                                 />
                             ))}
                         </div>
-                    </section>
+                    </Band>
                 ))}
             </>
         );
@@ -301,78 +302,50 @@ function SettingsSection({
     const initial = asForm(values);
     const fallback = asForm(defaults);
     const [form, setForm] = React.useState(initial);
-    const [saving, setSaving] = React.useState(false);
-    const [err, setErr] = React.useState<string | null>(null);
-    const dirty = !same(form, initial);
-    const set = (k: string, v: string) => {
-        setForm((f) => ({ ...f, [k]: v }));
-        setErr(null);
-    };
     const save = async () => {
-        setSaving(true);
         // 按默认值类型将数值字段转回 number
         const body = Object.fromEntries(
             Object.entries(form).map(([k, v]) => [k, typeof defaults[k] === "number" ? Number(v) : v]),
         );
         const res = await patchRuntimeSettings<SettingsView>({ [def.id]: body });
-        setSaving(false);
-        if (res.ok && res.data) onSaved(res.data);
-        else if (!res.ok) setErr(res.message);
+        if (!res.ok) return res.message;
+        if (res.data) onSaved(res.data);
+        return undefined;
     };
     return (
-        <section id={def.id} className="@container scroll-mt-4">
-            <SettingsHead
-                title={solo ? undefined : t(def.title)}
-                note={def.note && t(def.note)}
-                actions={
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={saving || same(form, fallback)}
-                        onClick={() => setForm(fallback)}
-                        title={t("settings.runtime.fillDefaults")}
-                    >
-                        <RotateCcw /> {t("settings.runtime.restoreDefaults")}
-                    </Button>
-                }
-            />
-            <form
-                className="mt-4 border-t border-border"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    if (dirty && !saving) void save();
-                }}
-                onKeyDown={submitOnShortcut}
-            >
+        <Band
+            id={def.id}
+            className="@container scroll-mt-4"
+            title={solo ? undefined : t(def.title)}
+            note={def.note && t(def.note)}
+            actions={
+                <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={same(form, fallback)}
+                    onClick={() => setForm(fallback)}
+                    title={t("settings.runtime.fillDefaults")}
+                >
+                    <RotateCcw /> {t("settings.runtime.restoreDefaults")}
+                </Button>
+            }
+        >
+            <SettingForm dirty={!same(form, initial)} onDiscard={() => setForm(initial)} onSave={save}>
                 {def.rows.map((row) => (
-                    <SettingRow key={row.keys[0]} row={row} form={form} defaults={fallback} onChange={set} />
+                    <RuntimeRow
+                        key={row.keys[0]}
+                        row={row}
+                        form={form}
+                        defaults={fallback}
+                        onChange={(k, v) => setForm((f) => ({ ...f, [k]: v }))}
+                    />
                 ))}
-                {(dirty || saving) && (
-                    <div className="flex animate-in items-center gap-2 border-t border-border-subtle py-2.5 duration-300 fade-in-0">
-                        <span className={cn("flex-1 text-xs", err ? "text-danger" : "text-subtle-foreground")}>
-                            {err ?? t("settings.runtime.unsaved")}
-                        </span>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={saving}
-                            onClick={() => setForm(initial)}
-                        >
-                            {t("settings.runtime.discard")}
-                        </Button>
-                        <Button type="submit" size="sm" disabled={saving}>
-                            {saving && <Loader2 className="animate-spin" />}
-                            {t("settings.runtime.save")}
-                        </Button>
-                    </div>
-                )}
-            </form>
-        </section>
+            </SettingForm>
+        </Band>
     );
 }
 
-function SettingRow({
+function RuntimeRow({
     row,
     form,
     defaults,
@@ -391,89 +364,82 @@ function SettingRow({
     const unit = row.unit ? t(row.unit) : "";
     const fallback = row.keys.map((k) => (k in defaults ? shownValue(t, row, defaults[k]) : "")).join(" / ");
     return (
-        <div
-            className={cn(
-                "flex min-h-13 gap-4 border-t border-border-subtle py-2.5 first:border-t-0 @max-xl:flex-col @max-xl:items-stretch @max-xl:gap-1.5",
-                row.textarea ? "items-start" : "items-center",
-            )}
+        <SettingRow
+            label={label}
+            aside={
+                !row.textarea && (loading || fallback !== "") ? (
+                    <span className="min-w-0 font-mono text-xs font-normal break-all text-subtle-foreground">
+                        {loading ? (
+                            <Skeleton className="inline-block h-2.5 w-20 align-middle" />
+                        ) : (
+                            t("settings.runtime.defaultValue", { value: fallback })
+                        )}
+                    </span>
+                ) : null
+            }
+            hint={t(row.hint)}
+            top={Boolean(row.textarea)}
         >
-            <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
-                    {label}
-                    {!row.textarea && (loading || fallback !== "") && (
-                        <span className="min-w-0 font-mono text-xs font-normal break-all text-subtle-foreground">
-                            {loading ? (
-                                <Skeleton className="inline-block h-2.5 w-20 align-middle" />
-                            ) : (
-                                t("settings.runtime.defaultValue", { value: fallback })
-                            )}
-                        </span>
-                    )}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{t(row.hint)}</p>
-            </div>
-            <div className="w-full max-w-sm shrink-0 text-sm">
-                {loading ? (
-                    <Skeleton className={cn("block w-full rounded-lg", row.textarea ? "min-h-16" : "h-8")} />
-                ) : row.keys[0] === "image" ? (
-                    <DockerImageSelect
-                        key={form.docker_socket.trim()}
-                        label={label}
-                        socket={form.docker_socket.trim()}
-                        value={form.image}
-                        onChange={(image) => onChange("image", image)}
-                    />
-                ) : row.select ? (
-                    <Select value={form[row.keys[0]]} onValueChange={(v) => onChange(row.keys[0], v)}>
-                        <SelectTrigger aria-label={label} className="w-full">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {Object.entries(row.select).map(([opt, key]) => (
-                                <SelectItem key={opt} value={opt}>
-                                    {t(key)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                ) : row.textarea ? (
-                    <Textarea
-                        aria-label={label}
-                        value={form[row.keys[0]]}
-                        onChange={(e) => onChange(row.keys[0], e.target.value)}
-                        placeholder={t(row.textarea)}
-                        spellCheck={false}
-                        rows={5}
-                        className="w-full font-mono text-xs"
-                    />
-                ) : (
-                    <div className="flex gap-1.5">
-                        {row.keys.map((k, i) => (
-                            <InputGroup key={k} className="min-w-0 flex-1">
-                                {pair && (
-                                    <InputGroupAddon>
-                                        {i === 0 ? t("settings.runtime.default") : t("settings.runtime.cap")}
-                                    </InputGroupAddon>
-                                )}
-                                <InputGroupInput
-                                    aria-label={
-                                        pair
-                                            ? t(i === 0 ? "settings.runtime.ariaDefault" : "settings.runtime.ariaCap", {
-                                                  label,
-                                              })
-                                            : label
-                                    }
-                                    value={form[k]}
-                                    onChange={(e) => onChange(k, e.target.value)}
-                                    inputMode={row.unit ? "numeric" : undefined}
-                                    className="text-xs tabular-nums"
-                                />
-                                {unit && <InputGroupAddon>{unit}</InputGroupAddon>}
-                            </InputGroup>
+            {loading ? (
+                <Skeleton className={cn("block w-full rounded-lg", row.textarea ? "min-h-16" : "h-8")} />
+            ) : row.keys[0] === "image" ? (
+                <DockerImageSelect
+                    key={form.docker_socket.trim()}
+                    label={label}
+                    socket={form.docker_socket.trim()}
+                    value={form.image}
+                    onChange={(image) => onChange("image", image)}
+                />
+            ) : row.select ? (
+                <Select value={form[row.keys[0]]} onValueChange={(v) => onChange(row.keys[0], v)}>
+                    <SelectTrigger aria-label={label} className="w-full">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {Object.entries(row.select).map(([opt, key]) => (
+                            <SelectItem key={opt} value={opt}>
+                                {t(key)}
+                            </SelectItem>
                         ))}
-                    </div>
-                )}
-            </div>
-        </div>
+                    </SelectContent>
+                </Select>
+            ) : row.textarea ? (
+                <Textarea
+                    aria-label={label}
+                    value={form[row.keys[0]]}
+                    onChange={(e) => onChange(row.keys[0], e.target.value)}
+                    placeholder={t(row.textarea)}
+                    spellCheck={false}
+                    rows={5}
+                    className="w-full font-mono text-xs"
+                />
+            ) : (
+                <div className="flex gap-1.5">
+                    {row.keys.map((k, i) => (
+                        <InputGroup key={k} className="min-w-0 flex-1">
+                            {pair && (
+                                <InputGroupAddon>
+                                    {i === 0 ? t("settings.runtime.default") : t("settings.runtime.cap")}
+                                </InputGroupAddon>
+                            )}
+                            <InputGroupInput
+                                aria-label={
+                                    pair
+                                        ? t(i === 0 ? "settings.runtime.ariaDefault" : "settings.runtime.ariaCap", {
+                                              label,
+                                          })
+                                        : label
+                                }
+                                value={form[k]}
+                                onChange={(e) => onChange(k, e.target.value)}
+                                inputMode={row.unit ? "numeric" : undefined}
+                                className="text-xs tabular-nums"
+                            />
+                            {unit && <InputGroupAddon>{unit}</InputGroupAddon>}
+                        </InputGroup>
+                    ))}
+                </div>
+            )}
+        </SettingRow>
     );
 }

@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import {
     Button,
+    DesignLink,
+    fillPage,
     GraphFrame,
     GraphHead,
     GraphHeadRow,
@@ -59,7 +61,7 @@ import {
 import { kindLabel, shortID } from "./kind-meta";
 import {
     hasPendingGraphLocate,
-    openNode,
+    nodeHref,
     provideGraphLocate,
     provideGraphTrace,
     publishGraphTrace,
@@ -565,6 +567,7 @@ export function RelationChainSkeleton() {
     return (
         <GraphSkeleton
             title={t("graph.title")}
+            description={t("graph.subtitle")}
             footer={
                 <div className="flex h-11 shrink-0 items-center gap-2.5 border-t border-border @2xl:px-4 @max-2xl:px-3">
                     <Skeleton className="size-7 shrink-0" />
@@ -575,7 +578,7 @@ export function RelationChainSkeleton() {
     );
 }
 
-export function RelationChainPane({ workspaceID, openTab }) {
+export function RelationChainPane({ workspaceID }) {
     const [detailID, setDetailID] = React.useState(null);
     const [cold, setCold] = React.useState(false);
     const [expandedDigests, setExpandedDigests] = React.useState([]);
@@ -788,8 +791,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
     const select = (id) => {
         const raw = focusOn(id);
         if (!raw) return false;
-        if (openTab) openNode(openTab, raw);
-        else setDetailID(raw.id);
+        setDetailID(raw.id);
         return true;
     };
     const clearFocus = () => {
@@ -825,10 +827,10 @@ export function RelationChainPane({ workspaceID, openTab }) {
     React.useEffect(() => publishGraphTrace(traceID), [traceID]);
     // 读到图数据后注册定位处理器，立即承接打开分区前积压的定位请求。
     const locateRef = React.useRef(null);
-    locateRef.current = (id, { switchView = true } = {}) => {
-        if (switchView) setView("3d");
+    locateRef.current = (id) => {
+        setView("3d");
         if (!focusOn(id)) return false;
-        reveal(id, { go: switchView || view === "3d" });
+        reveal(id);
         return true;
     };
     const loaded = Boolean(data);
@@ -842,10 +844,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
         const id = defaultFocusGoal(m);
         if (id && focusOn(id)) reveal(id);
     }, [loaded, workspaceID]);
-    React.useEffect(
-        () => (loaded ? provideGraphLocate((id, options) => locateRef.current(id, options)) : undefined),
-        [loaded],
-    );
+    React.useEffect(() => (loaded ? provideGraphLocate((id) => locateRef.current(id)) : undefined), [loaded]);
 
     // 追踪增量变化（ChangePill）与 30s 新节点高亮（含上次离开后新增节点）。
     const left = useSinceLast("graph", workspaceID).left;
@@ -926,11 +925,11 @@ export function RelationChainPane({ workspaceID, openTab }) {
     const frame = (body) => (
         // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键（如 / 聚焦搜索）从里面的控件冒泡上来处理，这一块本身不可聚焦
         <div
-            className="@container flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden outline-none"
+            className={cn("@container flex min-w-0 flex-col overflow-hidden outline-none", fillPage)}
             onKeyDown={onKeyDown}
         >
             <GraphHead floating={false}>
-                <GraphHeadRow title={t("graph.title")} />
+                <GraphHeadRow title={t("graph.title")} description={t("graph.subtitle")} />
             </GraphHead>
             {body}
         </div>
@@ -1155,6 +1154,7 @@ export function RelationChainPane({ workspaceID, openTab }) {
             <GraphHead floating={view === "3d"}>
                 <GraphHeadRow
                     title={t("graph.title")}
+                    description={t("graph.subtitle")}
                     search={
                         <GraphSearch
                             data={data}
@@ -1226,7 +1226,16 @@ export function RelationChainPane({ workspaceID, openTab }) {
             ) : null}
             {selectedRaw ? (
                 <aside aria-label={t("graph.nodeDetails")} className={cn(graphCard, "w-[min(28rem,calc(100%-24px))]")}>
-                    <div className="flex shrink-0 justify-end px-2 pt-2">
+                    <div className="flex shrink-0 justify-end gap-0.5 px-2 pt-2">
+                        <Button variant="ghost" size="icon-xs" asChild>
+                            <DesignLink
+                                href={nodeHref(workspaceID, selectedRaw.id)}
+                                aria-label={t("detail.openPage")}
+                                title={t("detail.openPage")}
+                            >
+                                <Maximize2 />
+                            </DesignLink>
+                        </Button>
                         <Button
                             variant="ghost"
                             size="icon-xs"

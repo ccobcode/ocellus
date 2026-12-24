@@ -71,6 +71,9 @@ import {
     workerSessionA,
     workerSessionB,
     workspace,
+    motiveConfig,
+    workspaceEnv,
+    workspaceEnvironment,
 } from "./runtime.mjs";
 
 export const api = (p, q) => {
@@ -206,10 +209,9 @@ export const api = (p, q) => {
             chosen: true,
             exists: true,
         };
-    // The workspace edit dialog's environment variables and sandbox overrides: none, following the settings
-    if (p === "/api/v1/editor/workspaces/101/env") return { env: null, global: "" };
-    if (p === "/api/v1/editor/workspaces/101/environment")
-        return { environment: { mode: null, image: null, prompt: null }, global_mode: "local", global_image: "" };
+    if (p === "/api/v1/editor/workspaces/101/env") return workspaceEnv;
+    if (p === "/api/v1/editor/workspaces/101/environment") return workspaceEnvironment;
+    if (p === "/api/v1/plugins/motive/workspaces/101/config") return motiveConfig;
     // The sessions frame's sidebar (/sessions): the top-level sessions outside the host's workspaces (unlisted: the Rule Lab's,
     // none of an organization), each with its workspace's name, paged by limit and offset (sixty more after the author's, so the
     // sidebar loads them in batches as it scrolls)
@@ -269,6 +271,13 @@ export const api = (p, q) => {
                       teamSession,
                       completedTeamSession,
                   ];
+            return { items, total: items.length };
+        }
+        // The sessions of one status (an organization's live badge counts the running ones): the two workers while advancing
+        if (q.has("status")) {
+            const items = [session, teamSession, ...(fixture.advancing ? [workerSessionA, workerSessionB] : [])].filter(
+                (s) => q.get("status").split(",").includes(s.status),
+            );
             return { items, total: items.length };
         }
         // Return both user and background team sessions to prove the sidebar filters out team sessions client-side too

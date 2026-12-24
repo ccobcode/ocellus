@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown, type LucideIcon, MoreHorizontal } from "lucide-react";
-import type * as React from "react";
+import * as React from "react";
 import { DesignLink, useDesignT } from "../provider.js";
 import { Button } from "../ui/button.js";
 import {
@@ -64,6 +64,26 @@ const ariaSort = (sort: string | undefined, key: string | undefined) =>
 
 const MIN_FLEX = 200;
 
+/** 表格外框：列总宽放得下时不成滚动区，表头随整页吸附在顶栏下；放不下时才横向滚动。 */
+function TableFrame({ minWidth, children }: { minWidth: number; children: React.ReactNode }) {
+    const ref = React.useRef<HTMLDivElement>(null);
+    const [wide, setWide] = React.useState(false);
+    React.useLayoutEffect(() => {
+        const box = ref.current;
+        if (!box) return undefined;
+        const sync = () => setWide(box.clientWidth > 0 && box.clientWidth < minWidth);
+        sync();
+        const seen = new ResizeObserver(sync);
+        seen.observe(box);
+        return () => seen.disconnect();
+    }, [minWidth]);
+    return (
+        <div ref={ref} data-table-frame="" className={cn("relative min-w-0", wide && "overflow-x-auto [--topbar:0px]")}>
+            {children}
+        </div>
+    );
+}
+
 export function DataTable({
     columns,
     list,
@@ -91,9 +111,9 @@ export function DataTable({
         ) : null;
 
     return (
-        <div data-table="" className={cn("-mx-2 flex min-h-0 flex-1 flex-col overflow-hidden", className)}>
-            <div className="flex min-h-0 flex-1 flex-col overflow-auto scroll-y">
-                <Table style={{ minWidth }} className="shrink-0">
+        <div data-table="" className={cn("-mx-2 flex min-w-0 flex-col", className)}>
+            <TableFrame minWidth={minWidth}>
+                <Table style={{ minWidth }}>
                     <colgroup>
                         {columns.map((c) => (
                             <col key={c.key} style={c.width ? { width: c.width } : undefined} />
@@ -149,20 +169,21 @@ export function DataTable({
                     </TableBody>
                 </Table>
                 {status ? (
-                    <div className="sticky left-0 flex min-h-60 w-full flex-1 items-center justify-center">
-                        {status}
-                    </div>
+                    <div className="sticky left-0 flex min-h-60 w-full items-center justify-center">{status}</div>
                 ) : null}
-            </div>
-            <TablePagination
-                page={list.page}
-                pageSize={list.pageSize}
-                total={list.total}
-                onPageChange={list.setPage}
-                onPageSizeChange={list.setPageSize}
-                loading={skeleton}
-                className="bg-transparent px-2"
-            />
+            </TableFrame>
+            {/* 空表已有说明，不再写一行 “共 0 条”；末行自带底线，分页不再画线 */}
+            {list.total > 0 || skeleton ? (
+                <TablePagination
+                    page={list.page}
+                    pageSize={list.pageSize}
+                    total={list.total}
+                    onPageChange={list.setPage}
+                    onPageSizeChange={list.setPageSize}
+                    loading={skeleton}
+                    className="border-t-0 bg-transparent px-2"
+                />
+            ) : null}
         </div>
     );
 }
@@ -180,30 +201,32 @@ export function SimpleTable({
     // 全定宽列时固定总宽，含弹性列时铺满容器
     const fixed = columns.every((c) => c.width);
     return (
-        <div data-table="" className={cn("-mx-2 overflow-x-auto scroll-y", className)}>
-            <Table style={fixed ? { width: minWidth } : { minWidth }}>
-                <colgroup>
-                    {columns.map((c) => (
-                        <col key={c.key} style={c.width ? { width: c.width } : undefined} />
-                    ))}
-                </colgroup>
-                <TableHeader>
-                    <TableRow className="h-8">
+        <div data-table="" className={cn("-mx-2", className)}>
+            <TableFrame minWidth={minWidth}>
+                <Table style={fixed ? { width: minWidth } : { minWidth }}>
+                    <colgroup>
                         {columns.map((c) => (
-                            <TableHead
-                                key={c.key}
-                                className={cn(
-                                    c.align === "right" && "text-right",
-                                    c.align === "center" && "text-center",
-                                )}
-                            >
-                                {c.header ?? (c.srLabel ? <span className="sr-only">{c.srLabel}</span> : null)}
-                            </TableHead>
+                            <col key={c.key} style={c.width ? { width: c.width } : undefined} />
                         ))}
-                    </TableRow>
-                </TableHeader>
-                <TableBody>{children}</TableBody>
-            </Table>
+                    </colgroup>
+                    <TableHeader>
+                        <TableRow className="h-8">
+                            {columns.map((c) => (
+                                <TableHead
+                                    key={c.key}
+                                    className={cn(
+                                        c.align === "right" && "text-right",
+                                        c.align === "center" && "text-center",
+                                    )}
+                                >
+                                    {c.header ?? (c.srLabel ? <span className="sr-only">{c.srLabel}</span> : null)}
+                                </TableHead>
+                            ))}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>{children}</TableBody>
+                </Table>
+            </TableFrame>
         </div>
     );
 }

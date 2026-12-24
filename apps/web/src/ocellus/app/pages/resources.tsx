@@ -44,13 +44,12 @@ import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { errText } from "@/lib/use-fetch";
-import { useSearchParam } from "@/navigation";
+import { useSearchParam, useSearchQuery } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
-import { withinOrganization } from "@/ocellus/app/places";
+import { recordHref } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { warnSkipped } from "@/ocellus/components/write-skips";
 import {
@@ -107,10 +106,9 @@ export function ResourcesPage({
 }) {
     const t = useT();
     const [orgFilter, setOrgFilter] = useSearchParam("organization_id");
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [status, setStatus] = React.useState<ResourceStatusFilter>("all");
-    const [resourceKind, setResourceKind] = React.useState("");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [status, setStatus] = useSearchParam<ResourceStatusFilter>("status", "all");
+    const [resourceKind, setResourceKind] = useSearchParam("kind");
     const [createOpen, setCreateOpen] = React.useState(false);
 
     const [revealed, setRevealed] = React.useState<RevealedSecret | null>(null);
@@ -220,7 +218,6 @@ export function ResourcesPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("resources.title")}
             description={t("resources.subtitle")}
             search={search}
@@ -304,9 +301,7 @@ export function ResourcesPage({
                 empty={emptyView}
             >
                 {list.items.map((c) => {
-                    const href = scoped
-                        ? withinOrganization(organizationID, `/resources/${c.id}`)
-                        : `/resources/${c.id}`;
+                    const href = recordHref("resource", c.id, c.organization_id);
                     const probeable = isProbeableResourceKind(c.kind);
                     return (
                         <DataRow key={c.id}>
@@ -908,11 +903,11 @@ export function ResourceSecretDialog({ revealed, onClose }: { revealed: Revealed
     );
 }
 
-export function ResourceLine({ resource: c, href }: { resource: Resource; href?: string }) {
+export function ResourceLine({ resource: c }: { resource: Resource }) {
     const t = useT();
     return (
         <ListLineRow
-            href={href ?? `/resources/${c.id}`}
+            href={recordHref("resource", c.id, c.organization_id)}
             triggerClassName="py-2"
             title={<span className="block truncate font-normal">{resourceLabel(c)}</span>}
             meta={

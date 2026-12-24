@@ -5,7 +5,6 @@
 export interface Shortcut {
     keys: string | readonly string[];
     scope: Scope;
-    platform?: "mac";
     when?: (context: ShortcutContext) => boolean;
     handledLocally?: boolean;
 }
@@ -65,15 +64,15 @@ export const KEYMAP = {
     },
     "settings.open": { keys: "mod+,", scope: "global" },
     "shortcuts.show": { keys: "?", scope: "global" },
-    "nav.close": { keys: "escape", scope: "global", when: (c) => c.drawer && !c.dialog },
-    "selection.exit": { keys: "escape", scope: "global", when: (c) => !c.dialog && !c.drawer },
-    // 仅 Mac 生效（其余平台 Ctrl+- 为页面缩放，终端内留给 shell 撤销）。
-    "page.back": { keys: "ctrl+-", scope: "global", platform: "mac", when: (c) => !c.dialog && !c.terminal },
-    // 触发页头返回键；存在未保存守卫时由返回键自身跳过（见 lib/exit-guard）。
-    "page.return": {
+    "nav.close": {
         keys: "escape",
         scope: "global",
-        when: (c) => !c.dialog && !c.drawer && !c.textInput && !c.terminal && !c.editor && !c.files,
+        when: (c) => c.drawer && !c.dialog,
+    },
+    "selection.exit": {
+        keys: "escape",
+        scope: "global",
+        when: (c) => !c.dialog && !c.drawer,
     },
 
     "terminal.toggle": { keys: "ctrl+`", scope: "workspace" },
@@ -211,7 +210,6 @@ export const LINE_KEYS: Readonly<Record<string, string>> = { arrowup: "ctrl+p", 
 
 export function usableKeys(id: ShortcutId, mac: boolean): readonly string[] {
     const def = shortcut(id);
-    if (def.platform === "mac" && !mac) return [];
     const listed = typeof def.keys === "string" ? [def.keys] : def.keys;
     const raw = mac ? listed.flatMap((k) => (LINE_KEYS[k] ? [k, LINE_KEYS[k]] : [k])) : listed;
     return [

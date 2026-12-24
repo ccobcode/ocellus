@@ -4,13 +4,12 @@ import {
     BandEmpty,
     Bands,
     type Column,
-    cn,
     formatDuration,
     formatRelative,
     formatTimeTZ,
     HeaderAction,
     InlineError,
-    pageScroll,
+    page,
     SimpleTable,
     SkeletonLines,
     TableCell,
@@ -24,9 +23,10 @@ import * as React from "react";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
-import { SurveyStatus, surveyHostHref } from "@/ocellus/app/pages/surveys";
+import { SurveyStatus } from "@/ocellus/app/pages/surveys";
 import { sessionHref } from "@/lib/console";
-import { detailBackHref, detailBackLabel, organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { organizationHref, recordHref, recordListHref } from "@/ocellus/app/places";
+import { useRecordAddress } from "@/ocellus/app/record-address";
 import { hostPort, KeyValueGrid } from "@/ocellus/components/asset-kit";
 import {
     DetailFacts,
@@ -70,6 +70,7 @@ export function SurveyDetailPage({
     const t = useT();
     const now = useNow();
     const { data, loading, error, failure, reload } = useSurveyDetail(surveyID);
+    useRecordAddress("survey", surveyID, organizationID, data?.survey.organization_id);
     const [pendingCancel, setPendingCancel] = React.useState<JobToCancel | null>(null);
 
     if (!data && !loading) {
@@ -80,7 +81,11 @@ export function SurveyDetailPage({
                 onRetry={reload}
                 noun={t("surveys.missing")}
                 id={surveyID}
-                list={{ href: detailBackHref("survey", organizationID), label: t("surveys.title"), icon: Compass }}
+                list={{
+                    href: recordListHref("survey", organizationID),
+                    label: t("surveys.title"),
+                    icon: Compass,
+                }}
             />
         );
     }
@@ -89,7 +94,7 @@ export function SurveyDetailPage({
     const tasks = data?.tasks ?? [];
     const orgID = s?.organization_id ?? 0;
     const organization = organizations.find((o) => o.id === orgID);
-    const hostLink = s ? surveyHostHref(s.host, orgID, Boolean(organizationID)) : "";
+    const hostLink = s ? recordHref("host", s.host, s.organization_id) : "";
     const createdBy = s
         ? t(s.created_by_kind === "session" ? "surveys.createdBy.session" : "surveys.createdBy.user", {
               id: s.created_by_id,
@@ -107,7 +112,7 @@ export function SurveyDetailPage({
         { key: "kind", header: t("surveys.task.kind"), width: 110 },
         { key: "target", header: t("surveys.task.target") },
         { key: "route", header: t("surveys.task.route"), width: 220 },
-        { key: "status", header: t("surveys.col.status"), width: 110 },
+        { key: "status", header: t("surveys.col.status"), width: 130 },
         { key: "attempts", header: t("surveys.task.attempts"), width: 80 },
         { key: "node", header: t("surveys.task.node"), width: 140 },
         { key: "lease", header: t("surveys.task.lease"), width: 170 },
@@ -115,10 +120,8 @@ export function SurveyDetailPage({
     ];
 
     return (
-        <div className={cn(pageScroll, "@container")} data-survey-detail={surveyID}>
+        <div className={page} data-survey-detail={surveyID}>
             <DetailHeader
-                back={detailBackHref("survey", organizationID)}
-                backLabel={t(detailBackLabel("survey"))}
                 title={s ? (s.port ? hostPort(s.host, s.port) : s.host) : undefined}
                 mark={s ? <DetailMark icon={Compass} /> : null}
                 actions={
@@ -173,7 +176,7 @@ export function SurveyDetailPage({
                         </Fact>
                         {s.source_survey_id ? (
                             <Fact label={t("surveys.detail.source")}>
-                                <FactLink href={withinOrganization(organizationID, `/surveys/${s.source_survey_id}`)}>
+                                <FactLink href={recordHref("survey", s.source_survey_id, s.organization_id)}>
                                     #{s.source_survey_id}
                                 </FactLink>
                             </Fact>

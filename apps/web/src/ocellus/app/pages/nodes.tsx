@@ -29,7 +29,6 @@ import type { Organization } from "@/lib/types";
 import { Link, useRouter } from "@/navigation";
 import { CreatePrivateNetworkDialog } from "@/ocellus/app/pages/organization-networks";
 import { graphHref } from "@/ocellus/app/places";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { NetworkKeyTag, NODE_VISUAL, nodeState, StatusBadge } from "@/ocellus/components/status";
 import {
     createNode,
@@ -44,12 +43,10 @@ import {
     useNetworksByID,
     useNodesList,
 } from "@/ocellus/lib/client";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 export function NodesPage({ organizations = [] }: { organizations?: Organization[] }) {
     const t = useT();
     const router = useRouter();
-    const sections = useSectionTabs("nodes");
     const rows = useNodesList();
     const orgByID = React.useMemo(() => new Map(organizations.map((o) => [o.id, o])), [organizations]);
 
@@ -63,10 +60,8 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("nodes.title")}
             description={t("nodes.subtitle")}
-            sections={sections}
             refresh={rows}
             create={
                 <HeaderAction icon={Plus} primary onClick={() => setCreateOpen(true)}>

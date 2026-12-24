@@ -38,6 +38,7 @@ export function WorkspaceSelect({
     leading,
     placeholder,
     disabled,
+    className,
 }: {
     id?: string;
     label: string;
@@ -46,6 +47,7 @@ export function WorkspaceSelect({
     leading?: SearchOption[];
     placeholder?: string;
     disabled?: boolean;
+    className?: string;
 }) {
     const options = useWorkspaceOptions(value);
     return (
@@ -57,6 +59,7 @@ export function WorkspaceSelect({
             leading={leading}
             placeholder={placeholder}
             disabled={disabled}
+            className={className}
             {...options}
         />
     );

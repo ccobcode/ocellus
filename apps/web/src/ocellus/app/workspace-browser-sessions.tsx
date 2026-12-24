@@ -13,17 +13,19 @@ import {
     Tip,
     useNow,
 } from "@ocellus/design";
-import { Columns2, Globe, Moon, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ExternalLink, Globe, Moon, Plus, RefreshCw, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
-import { EmbeddedBrowserSession } from "@/ocellus/app/pages/browser-session-detail";
+import { useRouter } from "@/navigation";
+import { BrowserSessionView } from "@/ocellus/app/pages/browser-session-detail";
 import {
     BrowserSessionStatus,
     browserSessionLabel,
     browserSessionOperable,
     OpenBrowserSessionDialog,
 } from "@/ocellus/app/pages/browser-sessions";
+import { organizationRouteOf, recordHref } from "@/ocellus/app/places";
 import {
     type BrowserSession,
     closeBrowserSession,
@@ -33,6 +35,7 @@ import {
 } from "@/ocellus/lib/client";
 import {
     defineTabKind,
+    defineTabLink,
     defineWorkspaceRightView,
     RightAside,
     RightAsideHeader,
@@ -49,25 +52,33 @@ declare module "@/window/tab-host" {
     }
 }
 
-function BrowserSessionTabPane({
+function BrowserSessionTab({
     sessionID,
+    workspaceID,
     active,
-    onTitle,
     onClosed,
 }: {
     sessionID: number;
+    workspaceID: number;
     active: boolean;
-    onTitle: (title: string) => void;
     onClosed: () => void;
 }) {
-    const organizations = useWorkspaces().data ?? [];
+    const t = useT();
+    const router = useRouter();
     return (
-        <EmbeddedBrowserSession
+        <BrowserSessionView
             sessionID={sessionID}
+            organizationID={workspaceID}
             active={active}
-            organizations={organizations}
-            onTitle={onTitle}
-            onClosed={onClosed}
+            organizations={useWorkspaces().data ?? []}
+            onLeft={(hibernated) => !hibernated && onClosed()}
+            menu={[
+                {
+                    icon: ExternalLink,
+                    label: t("browsers.panel.openFull"),
+                    onSelect: () => router.push(recordHref("browser", sessionID, workspaceID)),
+                },
+            ]}
         />
     );
 }
@@ -85,8 +96,8 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
     const health = useBrowserHealth(enabled);
     const list = useBrowserSessionsList(enabled ? { organizationID: workspaceID } : null, 50);
 
-    const openSession = (sess: BrowserSession, own?: boolean) => {
-        openTab?.({ kind: "browser-session", sessionID: sess.id, title: browserSessionLabel(sess) }, own);
+    const openSession = (sess: BrowserSession) => {
+        openTab?.({ kind: "browser-session", sessionID: sess.id, title: browserSessionLabel(sess) });
     };
 
     const handleHibernate = async (sess: BrowserSession) => {
@@ -232,19 +243,6 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
                                             rowAction,
                                         )}
                                     >
-                                        <Tip label={t("browsers.panel.openSide")}>
-                                            <button
-                                                type="button"
-                                                aria-label={t("browsers.panel.openSide")}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    openSession(sess, false);
-                                                }}
-                                                className={listItemAction}
-                                            >
-                                                <Columns2 className="size-3.5" />
-                                            </button>
-                                        </Tip>
                                         {sess.status === "active" && sessionHolds ? (
                                             <Tip label={t("browsers.action.hibernate")}>
                                                 <button
@@ -289,7 +287,7 @@ function BrowserRightPanel({ workspaceID, open }: { workspaceID: number; open: b
                 organizations={organizations}
                 defaultOrgID={workspaceID}
                 fixedOrgID={workspaceID}
-                onOpened={(created) => openSession(created, true)}
+                onOpened={openSession}
             />
 
             <ConfirmDialog
@@ -316,16 +314,24 @@ defineTabKind("browser-session", {
     title: (tab) => tab.title || `#${tab.sessionID}`,
     hint: (tab) => (tab.title ? `#${tab.sessionID} ${tab.title}` : `#${tab.sessionID}`),
     icon: () => <Globe className="size-4" />,
+    href: (tab, workspaceID) => (workspaceID > 0 ? recordHref("browser", tab.sessionID, workspaceID) : null),
     render: (tab, ctx) => (
-        <BrowserSessionTabPane
+        <BrowserSessionTab
             sessionID={tab.sessionID}
+            workspaceID={ctx.workspaceID}
             active={ctx.active}
-            onTitle={ctx.retitle}
             onClosed={ctx.close}
         />
     ),
     // i18n-allow: 给模型看的屏幕文字不译
     screen: (tab) => `- 浏览器会话 #${tab.sessionID}${screenTitle(tab.title)}`,
+});
+
+defineTabLink("browser-session", (href) => {
+    const route = organizationRouteOf(href.split("?")[0]);
+    return route?.kind === "detail" && route.detail.kind === "browser"
+        ? { kind: "browser-session", sessionID: route.detail.id }
+        : null;
 });
 
 defineWorkspaceRightView("browsers", {

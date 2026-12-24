@@ -1,30 +1,34 @@
 import { sessionsFrameOf, workspaceIDOf } from "@/lib/console";
-import type { Place } from "@/navigation";
-import { normalizeSettingsSection } from "@/ocellus/app/pages/workspace";
-import { inSettings } from "@/window/settings-layer";
+import type { PluginRoute } from "@/lib/plugin-address";
+import { pluginRouteOf } from "@/lib/plugin-address";
 
-/** 组织左栏分区表，沿用 CONSOLE_NAV 的分组与次序，仅保留组织相关项与组织专属分区。 */
-export const ORGANIZATION_TOP_SECTIONS = ["findings", "usage"] as const;
-export const ORGANIZATION_ASSET_SECTIONS = ["networks", "hosts", "assets", "paths", "resources"] as const;
-export const ORGANIZATION_JOB_SECTIONS = ["recon", "surveys", "probes", "exclusions"] as const;
-export const ORGANIZATION_INFRASTRUCTURE_SECTIONS = ["bridges", "browser-sessions", "settings"] as const;
-export const ORGANIZATION_OWN_SECTIONS = ["recon", "settings"] as const;
+/** 组织页的分区（各有地址 /organizations/<id>/<section>），按所在标签分组。 */
+export const ORGANIZATION_GROUPS = {
+    inventory: ["networks", "hosts", "assets", "paths", "resources"],
+    jobs: ["recon", "surveys", "probes", "exclusions"],
+    infrastructure: ["bridges", "browser-sessions"],
+} as const;
 export const ORGANIZATION_SECTIONS = [
-    ...ORGANIZATION_TOP_SECTIONS,
-    ...ORGANIZATION_ASSET_SECTIONS,
-    ...ORGANIZATION_JOB_SECTIONS,
-    ...ORGANIZATION_INFRASTRUCTURE_SECTIONS,
+    "findings",
+    ...ORGANIZATION_GROUPS.inventory,
+    ...ORGANIZATION_GROUPS.jobs,
+    ...ORGANIZATION_GROUPS.infrastructure,
+    "usage",
+    "settings",
 ] as const;
 export type OrganizationSection = (typeof ORGANIZATION_SECTIONS)[number];
+export type OrganizationGroup = keyof typeof ORGANIZATION_GROUPS;
 
-export const ORGANIZATION_TABS = ["overview", ...ORGANIZATION_SECTIONS] as const;
-export type OrganizationTab = (typeof ORGANIZATION_TABS)[number];
+export const organizationGroupOf = (section: OrganizationSection): OrganizationGroup | null =>
+    (Object.keys(ORGANIZATION_GROUPS) as OrganizationGroup[]).find((group) =>
+        (ORGANIZATION_GROUPS[group] as readonly string[]).includes(section),
+    ) ?? null;
 
-export const organizationHref = (organizationID: number, tab: OrganizationTab = "overview") =>
-    tab === "overview" ? `/organizations/${organizationID}` : `/organizations/${organizationID}/${tab}`;
+export const organizationHref = (organizationID: number, section?: OrganizationSection) =>
+    section ? `/organizations/${organizationID}/${section}` : `/organizations/${organizationID}`;
 
 /** 将全局路径挂至组织前缀下；organizationID 为空或 0 时原样返回。 */
-export const withinOrganization = (organizationID: number | undefined, href: string) =>
+export const withinOrganization = (organizationID: number | null | undefined, href: string) =>
     organizationID ? `/organizations/${organizationID}${href}` : href;
 
 /** 生成资产 Graph 地址；根节点（all:0 或当前组织）映射至 /graph。 */
@@ -42,60 +46,63 @@ function graphNodeOf(path: string, root: string): string | null {
 
 export const graphOf = (pathname: string) => (workspaceIDOf(pathname) ? null : graphNodeOf(pathname, "all:0"));
 
-const DETAIL_TAB = {
+const RECORD_SECTION = {
     finding: "findings",
     resource: "resources",
     host: "hosts",
     asset: "assets",
     survey: "surveys",
     probe: "probes",
+    browser: "browser-sessions",
 } as const satisfies Record<string, OrganizationSection>;
+export type RecordKind = keyof typeof RECORD_SECTION;
 
-export const detailBackHref = (kind: keyof typeof DETAIL_TAB, organizationID?: number) =>
-    organizationID ? organizationHref(organizationID, DETAIL_TAB[kind]) : `/${kind}s`;
+/** 主机与资产可同时属于多个组织；恰好一个时以它为归属，否则记录只在全局地址下完整可见。 */
+export const soleOrganization = (organizations: readonly number[]): number =>
+    organizations.length === 1 ? organizations[0] : 0;
 
-export const detailBackLabel = (kind: keyof typeof DETAIL_TAB): `nav.${keyof typeof DETAIL_TAB}s` => `nav.${kind}s`;
+/** 记录所在的列表页（记录已删除时的去处）。 */
+export const recordListHref = (kind: RecordKind, organizationID?: number) =>
+    withinOrganization(organizationID, `/${RECORD_SECTION[kind]}`);
 
-export type OrganizationDetail =
-    | { kind: "host"; host: string; organization?: number }
-    | { kind: "asset"; id: number; organization?: number }
-    | { kind: "finding"; id: number; organization?: number }
-    | { kind: "resource"; id: number; organization?: number }
-    | { kind: "survey"; id: number; organization?: number }
-    | { kind: "probe"; id: number; organization?: number };
+/** 记录自己的页面地址：归属组织的记录以组织地址为准。 */
+export const recordHref = (kind: RecordKind, id: number | string, organizationID?: number | null) =>
+    withinOrganization(organizationID, `/${RECORD_SECTION[kind]}/${encodeURIComponent(id)}`);
 
-/** 全局（组织外）路由解析出的详情目标；浏览器会话接管渲染为独立外框。 */
-export type Detail =
-    | OrganizationDetail
-    | { kind: "expkit"; id: string }
-    | { kind: "fingerprint"; id: number }
-    | { kind: "browser"; id: number };
+export type RecordRef = { kind: "host"; host: string } | { kind: Exclude<RecordKind, "host">; id: number };
 
 export type OrganizationRoute =
     | { id: number; kind: "root" }
     | { id: number; kind: "sessions"; session: number }
     | { id: number; kind: "section"; tab: OrganizationSection }
-    | { id: number; kind: "detail"; detail: OrganizationDetail; section: OrganizationSection }
-    | { id: number; kind: "graph"; node: string };
+    | {
+          id: number;
+          kind: "detail";
+          detail: RecordRef;
+          section: OrganizationSection;
+      }
+    | { id: number; kind: "graph"; node: string }
+    | { id: number; kind: "plugin"; route: PluginRoute }
+    | { id: number; kind: "missing" };
 
-function entityOf(path: string, organization?: number): OrganizationDetail | null {
+const RECORD_KIND = {
+    assets: "asset",
+    findings: "finding",
+    resources: "resource",
+    surveys: "survey",
+    probes: "probe",
+    "browser-sessions": "browser",
+} as const;
+
+function recordOf(path: string): RecordRef | null {
     const host = /^\/hosts\/(.+)$/.exec(path);
-    if (host) return { kind: "host", host: decodeURIComponent(host[1]), organization };
-    const m = /^\/(assets|findings|resources|surveys|probes)\/(\d+)$/.exec(path);
-    if (!m) return null;
-    const kind = (
-        {
-            assets: "asset",
-            findings: "finding",
-            resources: "resource",
-            surveys: "survey",
-            probes: "probe",
-        } as const
-    )[m[1] as "assets"];
-    return { kind, id: Number(m[2]), organization };
+    if (host) return { kind: "host", host: decodeURIComponent(host[1]) };
+    const m = /^\/([a-z-]+)\/(\d+)$/.exec(path);
+    const kind = m && RECORD_KIND[m[1] as keyof typeof RECORD_KIND];
+    return kind ? { kind, id: Number(m[2]) } : null;
 }
 
-/** 解析 /organizations/<id>... 下的路由形态。 */
+/** 解析 /organizations/<id>… 下的路由形态；不是组织地址时返回 null。 */
 export function organizationRouteOf(pathname: string): OrganizationRoute | null {
     const org = /^\/organizations\/(\d+)(\/[^?#]*)?$/.exec(pathname);
     if (!org) return null;
@@ -104,63 +111,28 @@ export function organizationRouteOf(pathname: string): OrganizationRoute | null 
     if (!rest) return { id, kind: "root" };
     const sessions = sessionsFrameOf(pathname);
     if (sessions) return { id, kind: "sessions", session: sessions.sessionID };
-    const nested = entityOf(rest, id);
-    if (nested) return { id, kind: "detail", detail: nested, section: DETAIL_TAB[nested.kind] };
+    const plugin = pluginRouteOf(pathname);
+    if (plugin) return { id, kind: "plugin", route: plugin };
+    const detail = recordOf(rest);
+    if (detail) return { id, kind: "detail", detail, section: RECORD_SECTION[detail.kind] };
     const graph = graphNodeOf(rest, `organization:${id}`);
     if (graph) return { id, kind: "graph", node: graph };
     const tab = ORGANIZATION_SECTIONS.find((t) => `/${t}` === rest);
     if (tab) return { id, kind: "section", tab };
-    return { id, kind: "root" };
+    return { id, kind: "missing" };
 }
 
-export function detailOf(pathname: string): Detail | null {
+/** 组织外的详情地址：规则与指纹属于全局；其余记录在加载后转到所属组织下的地址。 */
+export type GlobalDetail = RecordRef | { kind: "expkit"; id: string } | { kind: "fingerprint"; id: number };
+
+export function detailOf(pathname: string): GlobalDetail | null {
     if (workspaceIDOf(pathname)) return null;
     const rule = /^\/expkit\/([^/?#]+)$/.exec(pathname);
     if (rule) return { kind: "expkit", id: decodeURIComponent(rule[1]) };
-    const browser = /^\/browser-sessions\/(\d+)$/.exec(pathname);
-    if (browser) return { kind: "browser", id: Number(browser[1]) };
     const fp = /^\/fingerprints\/(\d+)$/.exec(pathname);
     if (fp) return { kind: "fingerprint", id: Number(fp[1]) };
-    return entityOf(pathname);
+    return recordOf(pathname);
 }
 
-export const detailKeyOf = (detail: Detail) =>
-    detail.kind === "host" ? `host:${detail.host}` : `${detail.kind}:${detail.id}`;
-
-function workspaceView(query: URLSearchParams): string {
-    const tab = query.get("tab");
-    return tab ? `tab:${tab}` : "overview";
-}
-
-const sessionView = (session: number, query: URLSearchParams) => (query.get("draft") ? "draft" : `session:${session}`);
-
-/** 计算控制台页面层级供 navigation 过渡使用：设置为弹层，一级页深度 0，详情/会话/组织主视图深度 1，组织子页与 Graph 深度 2。 */
-export function placeOf(url: URL): Place {
-    const path = url.pathname;
-    if (inSettings(path)) {
-        return { layer: true, depth: 0, view: normalizeSettingsSection(path.split("/")[2]) };
-    }
-    const frame = sessionsFrameOf(path);
-    if (frame && !frame.workspaceID)
-        return { layer: false, depth: 1, view: sessionView(frame.sessionID, url.searchParams) };
-    const org = organizationRouteOf(path);
-    if (org) {
-        if (org.kind === "sessions") {
-            return { layer: false, depth: 2, view: `${org.id}:${sessionView(org.session, url.searchParams)}` };
-        }
-        if (org.kind === "detail") {
-            return { layer: false, depth: 2, view: `${org.id}:${detailKeyOf(org.detail)}` };
-        }
-        if (org.kind === "graph") return { layer: false, depth: 2, view: `${org.id}:graph` };
-        if (org.kind === "section") {
-            return { layer: false, depth: 1, view: `${org.id}:${org.tab}` };
-        }
-        return { layer: false, depth: 1, view: `${org.id}:${workspaceView(url.searchParams)}` };
-    }
-    if (graphOf(path)) return { layer: false, depth: 2, view: "graph" };
-    const detail = detailOf(path);
-    if (detail) {
-        return { layer: false, depth: 1, view: detailKeyOf(detail) };
-    }
-    return { layer: false, depth: 0, view: path === "/" ? "/overview" : path };
-}
+export const recordLabel = (detail: GlobalDetail): string =>
+    detail.kind === "host" ? detail.host : detail.kind === "expkit" ? detail.id : `#${detail.id}`;

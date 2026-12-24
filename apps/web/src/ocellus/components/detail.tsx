@@ -1,11 +1,9 @@
 import {
-    BackButton,
-    chromeSurface,
     cn,
     CopyTitle,
     HeaderAction,
     ListEmpty,
-    pageScroll,
+    page,
     Tabs,
     TabsContent,
     TabsList,
@@ -14,9 +12,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 import * as React from "react";
 import { isNotFound } from "@/lib/use-fetch";
-import { useT } from "@/i18n";
 import { Link } from "@/navigation";
-import { backPillLabel, MobileNavButton, OwnTab, RetitleTab } from "@/ocellus/components/page-header";
+import { usePageTitle } from "@/window";
 
 /** 详情分块定义；count 为 0 时省略。 */
 export interface DetailSection {
@@ -90,44 +87,28 @@ export function DetailMark({ icon: Icon, quiet = false }: { icon: LucideIcon; qu
     );
 }
 
+/** 记录页的页头：记号，标题与操作；标题同时回报为页名。 */
 export function DetailHeader({
-    back,
-    backLabel,
     title,
     mark,
     actions,
 }: {
-    back: string;
-    backLabel: string;
     title?: string;
     mark?: React.ReactNode;
     actions?: React.ReactNode;
 }) {
-    const t = useT();
-    const ownTab = React.useContext(OwnTab);
-    const retitle = React.useContext(RetitleTab);
-    React.useEffect(() => {
-        if (title) retitle?.(title);
-    }, [retitle, title]);
+    usePageTitle(title);
     return (
-        <header
-            data-page-header=""
-            className="sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-border-subtle bg-background px-5 py-3.5"
-        >
-            {/* 独立标签无返回按钮, 宽屏隐藏该格使记号与正文左对齐 */}
-            <div className={cn("flex shrink-0 items-center gap-2 empty:hidden", ownTab && "md:hidden")}>
-                <MobileNavButton />
-                {ownTab ? null : (
-                    <BackButton fallback={back} label={backPillLabel(t, back, backLabel)} className={chromeSurface} />
-                )}
-            </div>
-            <div className="flex min-w-0 flex-1 items-center gap-3.5 @max-[48rem]:order-last @max-[48rem]:basis-full">
+        <header data-page-header="" className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5 @max-[48rem]:basis-full">
                 {mark ? <div className="flex shrink-0">{mark}</div> : null}
-                <h1 className="flex min-w-0 flex-1 text-md font-medium text-foreground">
+                <h1 className="flex min-w-0 flex-1 text-lg font-semibold tracking-tight text-foreground">
                     {title ? <CopyTitle text={title} /> : null}
                 </h1>
             </div>
-            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 @min-[48rem]:ml-auto @min-[48rem]:shrink-0 @min-[48rem]:justify-end">
+                {actions}
+            </div>
         </header>
     );
 }
@@ -167,7 +148,7 @@ export function DetailUnavailable({
     list: { href: string; label: string; icon: LucideIcon };
 }) {
     return (
-        <div className={cn(pageScroll, "@container")}>
+        <div className={page}>
             {isNotFound(failure) ? (
                 <ListEmpty
                     kind="missing"

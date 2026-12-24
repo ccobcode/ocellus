@@ -1,5 +1,5 @@
 import { Container, Link2, Monitor } from "lucide-react";
-import { useT } from "@/i18n";
+import { type T, useT } from "@/i18n";
 import { Field } from "@ocellus/design";
 import { ChoiceGroup } from "@ocellus/design";
 import { Button } from "@ocellus/design";
@@ -36,6 +36,19 @@ export function parseEnv(text: string): { names: string[]; badLine: number } {
     return { names, badLine };
 }
 
+/** 运行模式的界面名。 */
+export const sandboxModeLabel = (t: T, mode: string) =>
+    mode === "docker" || mode === "local" ? t(`sandbox.mode.${mode}`) : mode;
+
+/** 环境变量现在用的是哪一份。 */
+export function envVarsState(t: T, own: boolean, global: string): string {
+    if (own) return t("workspace.env.vars.own");
+    const names = parseEnv(global).names;
+    return names.length > 0
+        ? t("workspace.env.vars.followNames", { names: names.join(t("common.listSeparator")) })
+        : t("workspace.env.vars.followEmpty");
+}
+
 export function EnvVarsFields({
     id,
     value,
@@ -48,17 +61,11 @@ export function EnvVarsFields({
     onChange: (patch: Partial<EnvForm>) => void;
 }) {
     const t = useT();
-    const globalNames = parseEnv(global).names;
-    const state = value.own
-        ? t("workspace.env.vars.own")
-        : globalNames.length > 0
-          ? t("workspace.env.vars.followNames", { names: globalNames.join(t("common.listSeparator")) })
-          : t("workspace.env.vars.followEmpty");
     return (
         <div className="flex flex-col gap-3">
             <SwitchField
                 label={t("workspace.env.vars.custom")}
-                hint={state}
+                hint={envVarsState(t, value.own, global)}
                 checked={value.own}
                 onCheckedChange={(own) => onChange({ own })}
             />
@@ -116,16 +123,23 @@ export function SandboxFields({
                         {
                             value: "",
                             label: t("workspace.env.followSettingsPage"),
-                            description: t("workspace.env.mode.follow", { mode: globalMode || "docker" }),
+                            description: t("workspace.env.mode.follow", {
+                                mode: sandboxModeLabel(t, globalMode || "docker"),
+                            }),
                             icon: Link2,
                         },
                         {
                             value: "docker",
-                            label: "docker",
+                            label: sandboxModeLabel(t, "docker"),
                             description: t("workspace.env.mode.docker"),
                             icon: Container,
                         },
-                        { value: "local", label: "local", description: t("workspace.env.mode.local"), icon: Monitor },
+                        {
+                            value: "local",
+                            label: sandboxModeLabel(t, "local"),
+                            description: t("workspace.env.mode.local"),
+                            icon: Monitor,
+                        },
                     ]}
                     onChange={(mode) => onChange({ mode })}
                     ariaLabel={t("workspace.env.mode")}

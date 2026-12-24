@@ -1,8 +1,7 @@
 import {
     ConfirmDialog,
+    page,
     TableCell,
-    pageScroll,
-    cn,
     type Column,
     DataRow,
     formatRelative,
@@ -48,7 +47,7 @@ import {
 } from "@/ocellus/components/status";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { AffectedFindings } from "@/ocellus/app/pages/findings";
-import { detailBackHref, detailBackLabel, withinOrganization } from "@/ocellus/app/places";
+import { recordListHref, withinOrganization } from "@/ocellus/app/places";
 import {
     DetailFacts,
     DetailHeader,
@@ -63,7 +62,7 @@ import { deleteAsset, useAssetDetail, useFindingsList, usePathsList } from "@/oc
 
 export function AssetDetailPage({ assetID, organizationID }: { assetID: number; organizationID?: number }) {
     const t = useT();
-    const listHref = detailBackHref("asset", organizationID);
+    const listHref = recordListHref("asset", organizationID);
     const at = (href: string) => withinOrganization(organizationID, href);
     const router = useRouter();
     const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -86,7 +85,7 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
     if (!detail && !loading) {
         if (isNotFound(failure)) {
             return (
-                <div className={cn(pageScroll, "@container")}>
+                <div className={page}>
                     <ListEmpty
                         kind="missing"
                         noun={t("detail.asset.missing")}
@@ -101,7 +100,7 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
             );
         }
         return (
-            <div className={cn(pageScroll, "@container")}>
+            <div className={page}>
                 <ListEmpty kind="error" message={error ?? ""} onRetry={reload} />
             </div>
         );
@@ -190,7 +189,7 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
                       count: findings.total,
                       body: (
                           <>
-                              <AffectedFindings items={findings.items} organizationID={organizationID} />
+                              <AffectedFindings items={findings.items} />
                           </>
                       ),
                   },
@@ -242,10 +241,8 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
             : [];
 
     return (
-        <div className={cn(pageScroll, "@container")}>
+        <div className={page}>
             <DetailHeader
-                back={listHref}
-                backLabel={t(detailBackLabel("asset"))}
                 title={a ? hostPort(a.host, a.port) : undefined}
                 mark={a ? <DetailMark icon={a.kind === "site" ? Globe : Radio} /> : null}
                 actions={

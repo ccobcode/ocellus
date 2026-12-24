@@ -1,58 +1,55 @@
-import { Band, Button, Input } from "@ocellus/design";
-import * as React from "react";
-import { toast } from "sonner";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { setWorkspaceConcurrency, useWorkspaceConcurrency } from "@/ocellus/lib/client";
+import { SettingForm, SettingRow, useSettingDraft } from "@/window";
+
+/** 未设置时的上限，与 Motive 的 maxTaskConcurrency 一致。 */
+const DEFAULT_LIMIT = 12;
 
 /** 组织工作空间的任务派发并发上限（0 表示不限，仅对后续派发生效）。 */
-export function TaskConcurrencyBand({ workspaceID }: { workspaceID: number }) {
+export function TaskConcurrencyForm({ workspaceID }: { workspaceID: number }) {
     const t = useT();
     const res = useWorkspaceConcurrency(workspaceID);
-    const [draft, setDraft] = React.useState<number | null>(null);
-    const [saving, setSaving] = React.useState(false);
-
-    const current = res.data?.max_task_concurrency ?? 12;
-    // biome-ignore lint/correctness/useExhaustiveDependencies: 服务端值变了才丢草稿
-    React.useEffect(() => setDraft(null), [current]);
-
-    if (!res.data && res.loading) return null;
+    const { form, dirty, edit, discard } = useSettingDraft({
+        limit: String(res.data?.max_task_concurrency ?? DEFAULT_LIMIT),
+    });
     if (!res.data) return null;
-
-    const shown = draft ?? current;
-    const dirty = draft !== null && draft !== current;
-
-    const save = async () => {
-        if (saving) return;
-        setSaving(true);
-        const out = await setWorkspaceConcurrency(workspaceID, shown);
-        setSaving(false);
-        if (!out.ok) {
-            toast.error(out.message);
-            return;
-        }
-        setDraft(null);
-        toast.success(t("organization.concurrency.saved"));
-    };
-
     return (
-        <Band title={t("organization.concurrency.title")}>
-            <div className="flex flex-wrap items-center gap-3">
-                <Input
-                    type="number"
-                    min={0}
-                    step={1}
-                    value={shown}
-                    onChange={(e) => setDraft(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
-                    className="w-24 font-mono"
-                    aria-label={t("organization.concurrency.title")}
-                />
-                <span className="text-xs text-muted-foreground">
-                    {shown > 0 ? t("organization.concurrency.hint") : t("organization.concurrency.unlimited")}
-                </span>
-                <Button type="button" size="sm" disabled={!dirty || saving} busy={saving} onClick={() => void save()}>
-                    {t("organization.concurrency.save")}
-                </Button>
-            </div>
-        </Band>
+        <SettingForm
+            className="border-border-subtle first:border-t-0"
+            dirty={dirty}
+            canSave={form.limit !== ""}
+            onDiscard={discard}
+            onSave={async () => {
+                const out = await setWorkspaceConcurrency(workspaceID, Number(form.limit));
+                return out.ok ? undefined : out.message;
+            }}
+        >
+            <SettingRow
+                label={t("organization.concurrency.title")}
+                hint={t("organization.concurrency.hint", { count: DEFAULT_LIMIT })}
+            >
+                <InputGroup data-task-concurrency="">
+                    <InputGroupInput
+                        inputMode="numeric"
+                        value={form.limit}
+                        // 去掉前导零：007 与 7 是同一个上限
+                        onChange={(e) =>
+                            edit({
+                                limit: e.target.value
+                                    .replace(/\D/g, "")
+                                    .replace(/^0+(?=\d)/, "")
+                                    .slice(0, 4),
+                            })
+                        }
+                        aria-label={t("organization.concurrency.title")}
+                        className="tabular-nums"
+                    />
+                    <InputGroupAddon>
+                        {t(form.limit === "0" ? "organization.concurrency.unlimited" : "organization.concurrency.unit")}
+                    </InputGroupAddon>
+                </InputGroup>
+            </SettingRow>
+        </SettingForm>
     );
 }

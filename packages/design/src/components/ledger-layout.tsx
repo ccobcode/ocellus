@@ -3,9 +3,9 @@ import * as React from "react";
 import { useDesignT } from "../provider.js";
 import { selectTrigger } from "../ui/select.js";
 import { cn } from "../utils.js";
-import { page, pageScroll } from "./bits.js";
+import { page } from "./bits.js";
 import type { MaybeAction } from "./data-table.js";
-import { HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps } from "./page-header.js";
+import { HeaderAction, HeaderMenu, PageHeader } from "./page-header.js";
 
 /** 台账工具栏 data-ledger-slot 名称，供浏览器布局测试校验控件顺序。 */
 export type LedgerSlot =
@@ -48,7 +48,7 @@ export function FilterRow({
             </div>
             <div
                 data-filter-row-end=""
-                className="group/filters contents md:ml-auto md:flex md:flex-wrap md:items-center md:gap-2"
+                className="group/filters contents md:flex md:flex-wrap md:items-center md:gap-2"
             >
                 {end ? (
                     <>
@@ -90,14 +90,9 @@ export function FilterRow({
 
 export interface LedgerLayoutProps extends Omit<React.ComponentProps<"div">, "title" | "children"> {
     title: React.ReactNode;
-    description?: React.ReactNode;
-    leading?: React.ReactNode;
-    back?: PageHeaderProps["back"];
-    backLabel?: React.ReactNode;
+    description: React.ReactNode;
     search?: React.ReactNode;
     graph?: React.ReactNode;
-    /** 页头多页标签（SectionTabs），传入时原 title 转为 sr-only。 */
-    sections?: React.ReactNode;
     refresh?: { loading: boolean; reload: () => void };
     /** 外露的单个次要操作；其余次要操作放入 menu。 */
     actions?: React.ReactNode;
@@ -112,8 +107,6 @@ export interface LedgerLayoutProps extends Omit<React.ComponentProps<"div">, "ti
     filters?: React.ReactNode;
     selection?: React.ReactNode;
     notice?: React.ReactNode;
-    /** 启用整页滚动（用于读数与分区页）。 */
-    scroll?: boolean;
     children: React.ReactNode;
 }
 
@@ -175,12 +168,8 @@ export function LedgerFilterRow({
 export function LedgerLayout({
     title,
     description,
-    leading,
-    back,
-    backLabel,
     search,
     graph,
-    sections,
     refresh,
     actions,
     menu,
@@ -190,21 +179,16 @@ export function LedgerLayout({
     filters,
     selection,
     notice,
-    scroll = false,
     className,
     children,
     ...rest
 }: LedgerLayoutProps) {
     const t = useDesignT();
     return (
-        <div className={cn(scroll ? pageScroll : page, className)} {...rest}>
+        <div className={cn(page, className)} {...rest}>
             <PageHeader
-                leading={leading}
-                back={back}
-                backLabel={backLabel}
                 title={title}
                 description={description}
-                sections={sections}
                 actions={ledgerHeadActions({
                     search,
                     graph,

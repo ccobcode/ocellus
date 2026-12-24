@@ -1,11 +1,15 @@
-import { draftHref } from "@/lib/console";
+import { draftHref, workspaceHref } from "@/lib/console";
 import { MessageSquare } from "lucide-react";
 import { scopeMeta } from "@/agent/harness/workspace/mention-menu";
-import { refHref } from "@/agent/harness/workspace/ref-deep-link";
 import { useRoles, useSessions } from "@/agent/lib/client";
 import type { PluginMentionKind } from "@/agent/lib/mentions";
 import { BASE_ROLE, roleLabel, sessionName } from "@/agent/lib/meta";
-import { type PluginMentionEntry, searchPluginMentions, usePluginMentionKinds } from "@/agent/lib/plugin-mentions";
+import {
+    mentionHref,
+    type PluginMentionEntry,
+    searchPluginMentions,
+    usePluginMentionKinds,
+} from "@/agent/lib/plugin-mentions";
 import type { AgentSession } from "@/agent/lib/types";
 import { useT } from "@/i18n";
 import { formatRelative } from "@ocellus/design";
@@ -85,7 +89,7 @@ function usePluginGroups(ctx: PaletteContext) {
                           icon: meta.icon,
                           title: h.label,
                           hint: [h.hint, ctx.where(h.workspaceID)],
-                          href: refHref(h.workspaceID, h.kind, h.key, h.label),
+                          href: mentionHref(kinds, h.workspaceID, h.kind, h.key) ?? workspaceHref(h.workspaceID),
                       }));
                   return {
                       heading: meta.label,

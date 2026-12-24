@@ -1,5 +1,6 @@
 import { Check, ChevronDownIcon } from "lucide-react";
 import * as React from "react";
+import { formatNumber } from "../i18n.js";
 import { useDesignT } from "../provider.js";
 import { Command, CommandInput, CommandItem, CommandList } from "../ui/command.js";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.js";
@@ -42,7 +43,18 @@ export function useSearchBox(onQueryChange?: (q: string) => void) {
     return { open, setOpen, query, changeQuery, changeOpen };
 }
 
-export function ListStatus({ error, empty, loading }: { error?: string | null; empty: boolean; loading?: boolean }) {
+/** 列表末尾的一行说明：出错，没有匹配，或远端总数多于列出的条数。 */
+export function ListStatus({
+    error,
+    shown,
+    total = 0,
+    loading,
+}: {
+    error?: string | null;
+    shown: number;
+    total?: number;
+    loading?: boolean;
+}) {
     const t = useDesignT();
     if (error)
         return (
@@ -50,10 +62,14 @@ export function ListStatus({ error, empty, loading }: { error?: string | null; e
                 {error}
             </p>
         );
-    if (!empty) return null;
+    if (shown > 0 && total <= shown) return null;
     return (
         <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
-            {loading ? t("filter.searching") : t("filter.noMatch")}
+            {shown > 0
+                ? t("filter.more", { shown, total: formatNumber(total) })
+                : loading
+                  ? t("filter.searching")
+                  : t("filter.noMatch")}
         </p>
     );
 }
@@ -69,6 +85,8 @@ interface SearchBaseProps {
     disabled?: boolean;
     /** 传入时交由调用方远端检索，缺省在本地按 label 与 notes 过滤。 */
     onQueryChange?: (q: string) => void;
+    /** 远端符合条件的总数；多于 options 时列表末尾说明还有多少。 */
+    total?: number;
     className?: string;
 }
 
@@ -93,6 +111,7 @@ export function SearchSelect({
     error,
     disabled,
     onQueryChange,
+    total,
     onChange,
     className,
 }: SearchBaseProps & {
@@ -144,7 +163,7 @@ export function SearchSelect({
             <SearchContent label={label} query={box.query} onQueryChange={box.changeQuery}>
                 {leading.map(item)}
                 {shown.map(item)}
-                <ListStatus error={error} empty={shown.length === 0} loading={loading} />
+                <ListStatus error={error} shown={shown.length} total={total} loading={loading} />
             </SearchContent>
         </Popover>
     );

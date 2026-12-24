@@ -3,22 +3,18 @@
 import assert from "node:assert/strict";
 import { send } from "../chrome.mjs";
 
-export default async function ({ sessionId, evaluate, wait, open, near, WS }) {
+export default async function ({ sessionId, evaluate, wait, open, near, mod, WS }) {
     // The document pipeline also renders sanitized HTML tables, including author-supplied geometry.
     const beforeDocument = await evaluate(`localStorage.getItem('ocellus-content-tabs')`);
     await evaluate(`localStorage.setItem('ocellus-content-tabs',JSON.stringify({101:{
-        tabs:[{kind:'file',path:'/project/tables.md'}],own:[0],main:null,side:null,hidden:false}}))`);
+        tabs:[{kind:'file',path:'/project/tables.md'}],last:null}}))`);
     await send(
         "Emulation.setDeviceMetricsOverride",
         { width: 900, height: 800, deviceScaleFactor: 1, mobile: false },
         sessionId,
     );
     await open(`${WS}/sessions/1011`);
-    await wait(
-        `[...document.querySelectorAll('[role=tab]')].some(t=>t.textContent.includes('tables.md'))`,
-        "the document tab",
-    );
-    await evaluate(`[...document.querySelectorAll('[role=tab]')].find(t=>t.textContent.includes('tables.md')).click()`);
+    await mod("\\", "Backslash", 220);
     await wait(
         `!!document.querySelector('.md[data-md-size=sm] table[aria-label="Authored table"]')`,
         "the HTML table preview",

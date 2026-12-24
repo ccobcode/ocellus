@@ -51,7 +51,7 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
                 code:md?md.querySelectorAll('pre').length:0,
                 measure:md?Math.round(r(md).width):0,
                 tableScroll:wrap?wrap.scrollWidth-wrap.clientWidth:null,
-                assets:[...main.querySelectorAll('[data-band] a[href^="/assets/"]')].map((a)=>a.getAttribute('href')),
+                assets:[...main.querySelectorAll('[data-band] a[href*="/assets/"]')].map((a)=>a.getAttribute('href')),
                 pageOverflow:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth,
             };
         })()`;
@@ -101,23 +101,21 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
             `${at}: the write-up fills the page width less its section gutter (${f.measure}px; paper ${f.paper?.width}px)`,
         );
         expect(
-            JSON.stringify(f.assets) === JSON.stringify(["/assets/9001", "/assets/9002"]),
+            JSON.stringify(f.assets) === JSON.stringify([9001, 9002].map((id) => `/organizations/101/assets/${id}`)),
             `${at}: each affected asset opens its asset (${JSON.stringify(f.assets)})`,
         );
         expect(f.pageOverflow <= 1, `${at}: no horizontal page overflow (${f.pageOverflow}px)`);
-        const pinned = await evaluate(`(()=>{
-                const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
-                const head=main.querySelector('[data-page-header]');
-                const scroller=head.parentElement;
-                scroller.scrollTop=600;
-                const offset=Math.round(head.getBoundingClientRect().top-scroller.getBoundingClientRect().top);
-                const scrolled=scroller.scrollTop>0;
-                scroller.scrollTop=0;
-                return {offset,scrolled};
+        // The page scrolls as a whole: the site's frame stays, the finding's header goes with the document
+        const scrolled = await evaluate(`(()=>{
+                window.scrollTo(0,600);
+                const top=(sel)=>[...document.querySelectorAll(sel)].filter((e)=>e.getClientRects().length>0).map((e)=>Math.round(e.getBoundingClientRect().top))[0];
+                const out={by:window.scrollY,bar:top('[data-topbar]'),header:top('[data-main-surface] [data-page-header]')};
+                window.scrollTo(0,0);
+                return out;
             })()`);
         expect(
-            pinned.scrolled && pinned.offset === 0,
-            `${at}: the page header stays pinned while the finding scrolls (${JSON.stringify(pinned)})`,
+            scrolled.by > 0 && scrolled.bar === 0 && scrolled.header < 100,
+            `${at}: the page scrolls under the top bar (${JSON.stringify(scrolled)})`,
         );
         if (mobile) {
             expect(f.tableScroll > 0, `${at}: the wide table scrolls inside its own box (${f.tableScroll}px)`);

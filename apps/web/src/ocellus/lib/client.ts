@@ -1204,7 +1204,7 @@ export function useRecordSearch(query: string, organizationID: number, limit: nu
     const at = (path: string) => (query ? withQuery(path, sp) : null);
     const findings = useFetch<Page<Finding>>(at("/api/v1/findings"), { keepPrevious: true });
     const hosts = useFetch<Page<HostRow>>(at("/api/v1/hosts"), { keepPrevious: true });
-    const assets = useFetch<Page<Asset>>(at("/api/v1/assets"), { keepPrevious: true });
+    const assets = useFetch<Page<AssetRow>>(at("/api/v1/assets"), { keepPrevious: true });
     return {
         findings: findings.data?.items ?? [],
         hosts: hosts.data?.items ?? [],

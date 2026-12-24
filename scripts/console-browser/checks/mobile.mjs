@@ -1,6 +1,8 @@
-// - on a phone (390px) the navigation opens as one layer over the whole viewport (not a half-width panel with a scrim); its
-//   close button and Esc both fold it, Esc closes a menu opened inside it first, and Esc in the settings layer folds the
-//   navigation instead of leaving the layer;
+// - on a phone (390px) no page is wider than the screen and the breadcrumb keeps its last two levels;
+// - its rows of links show the page they are on, however far along, and its search takes the full width;
+// - the navigation opens there as one layer over the whole viewport (not a half-width panel with a scrim); its
+//   close button and Esc both fold it, Esc closes a menu opened inside it first, and Esc on a settings page folds the
+//   navigation and stays on the page;
 // - a ledger's switches (its tabs) are always in view, each a full row; only its dropdown filters fold behind one Filters
 //   button (out of view by default) and, unfolded, take a full row each; a ledger without a dropdown filter has no Filters
 //   button, and no page has more than one;
@@ -24,6 +26,66 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     const folded = (what) => wait(`!${drawer}`, `the navigation folds (${what})`);
 
     await resize(390, 844, true);
+
+    // Every page fits the phone's width, and the breadcrumb keeps the last two levels with one slash between them
+    const spilling = [];
+    for (const route of [
+        "/overview",
+        "/organizations",
+        "/findings",
+        "/networks",
+        "/hosts",
+        "/assets",
+        "/paths",
+        "/resources",
+        "/surveys",
+        "/probes",
+        "/exclusions",
+        "/fingerprints",
+        "/probe-rules",
+        "/expkit",
+        "/learning/fingerprints",
+        "/learning/expkit",
+        "/nodes",
+        "/bridges",
+        "/browser-sessions",
+        "/docker",
+        "/usage",
+        "/settings/appearance",
+        "/settings/providers",
+        WS,
+        `${WS}/recon`,
+        `${WS}/settings`,
+        `${WS}/findings/501`,
+        `${WS}/hosts/203.0.113.10`,
+        `${WS}/resources/701`,
+        `${WS}/browser-sessions/41`,
+        `${WS}/sessions/1011`,
+        `${WS}/sessions/1011?side=${WS}/findings/501`,
+    ]) {
+        await open(route);
+        const got =
+            await evaluate(`(()=>{const d=document.scrollingElement;const li=[...document.querySelectorAll('[data-breadcrumb] li')].filter(${shown});
+                return {over:d.scrollWidth-d.clientWidth,levels:li.length,slashes:[...document.querySelectorAll('[data-breadcrumb] li > span[aria-hidden]')].filter(${shown}).map((e)=>li.indexOf(e.parentElement))}})()`);
+        if (got.over > 0 || got.levels > 2 || JSON.stringify(got.slashes) !== JSON.stringify(got.levels > 1 ? [1] : []))
+            spilling.push(`${route} ${JSON.stringify(got)}`);
+    }
+    assert.deepEqual(spilling, [], "every page fits a phone, its breadcrumb the last two levels");
+
+    // A row of links scrolls to the page it is on, also when the plugins' tabs arrive after the page; the search is as wide
+    // as the page's text
+    for (const route of [`${WS}/plugins/motive/goals`, `${WS}/settings`, `${WS}/hosts`, "/learning/expkit"]) {
+        await open(route);
+        await wait(
+            `(()=>{const on=[...document.querySelectorAll('[data-frame-tabs] a[aria-current="page"],[data-section-tabs] a[aria-current="page"]')].filter(${shown});
+                return on.length>0&&on.every((a)=>{const r=a.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})})()`,
+            `${route}: the current link is in view`,
+        );
+    }
+    const search = await evaluate(
+        `(()=>{const r=document.querySelector('[data-main-surface] [data-page-header] form').getBoundingClientRect();return [r.left,innerWidth-r.right]})()`,
+    );
+    assert.deepEqual(search, [20, 20], "a phone's search spans the page");
 
     // The navigation covers the viewport exactly, and its close button and Esc fold it
     await open("/overview");
@@ -215,6 +277,8 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     );
     await resize(390, 844, true);
     await wait(`!(${panelToggles}).some((l)=>${right}.test(l))`, "the right-hand toggles leave a phone");
+    // CSS hides the title bar a frame before React moves the terminal toggle into the phone's header
+    await wait(`(${panelToggles}).some((l)=>/terminal/i.test(l))`, "the terminal toggle in the phone's header");
     const narrow = await evaluate(panelToggles);
     assert.deepEqual(
         narrow.filter((l) => right.test(l)),

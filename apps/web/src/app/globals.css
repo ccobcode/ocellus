@@ -20,46 +20,6 @@
     unicode-range: U+0000-245F, U+2500-2775, U+2794-3250, U+3260-32B0, U+32C0-10FFFF;
 }
 
-/* 页面过渡类由 window/page-motion 按导航关系选定。 */
-::view-transition {
-    pointer-events: none;
-}
-::view-transition-group(.vt-swap),
-::view-transition-new(.vt-swap) {
-    animation: none;
-}
-::view-transition-old(.vt-swap) {
-    display: none;
-}
-::view-transition-old(.vt-page-parent),
-::view-transition-old(.vt-page-child) {
-    animation: 180ms ease-in both vt-page-out;
-}
-::view-transition-new(.vt-page-parent),
-::view-transition-new(.vt-page-child) {
-    animation: 300ms var(--ease-spring-soft) 60ms both vt-page-in;
-}
-::view-transition-old(.vt-page-parent),
-::view-transition-new(.vt-page-parent) {
-    --vt-shift: -24px;
-}
-::view-transition-old(.vt-page-child),
-::view-transition-new(.vt-page-child) {
-    --vt-shift: 24px;
-}
-@keyframes vt-page-out {
-    to {
-        translate: var(--vt-shift) 0;
-        opacity: 0;
-    }
-}
-@keyframes vt-page-in {
-    from {
-        translate: var(--vt-shift) 0;
-        opacity: 0;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     *:not(.animate-spin),
     ::before,
@@ -67,12 +27,6 @@
         animation-duration: 0.01ms;
         animation-iteration-count: 1;
         transition-duration: 0.01ms;
-    }
-    :root::view-transition-group(*),
-    :root::view-transition-old(*),
-    :root::view-transition-new(*) {
-        animation-duration: 0.01ms;
-        animation-delay: 0s;
     }
 }
 

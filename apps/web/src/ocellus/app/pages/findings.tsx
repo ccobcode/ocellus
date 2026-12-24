@@ -33,13 +33,12 @@ import * as React from "react";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { toast } from "sonner";
-import { useSearchParam } from "@/navigation";
+import { useSearchParam, useSearchQuery } from "@/navigation";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
-import { withinOrganization } from "@/ocellus/app/places";
+import { recordHref } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { warnSkipped } from "@/ocellus/components/write-skips";
 import { StatusBadge, statusToVisual } from "@/ocellus/components/status";
@@ -64,14 +63,14 @@ const parseAssetRefs = (raw: string) =>
         .map((s) => s.trim())
         .filter(Boolean);
 
-export function AffectedFindings({ items, organizationID }: { items: Finding[]; organizationID?: number }) {
+export function AffectedFindings({ items }: { items: Finding[] }) {
     const t = useT();
     return (
         <ListLine>
             {items.map((f) => (
                 <ListLineRow
                     key={f.id}
-                    href={withinOrganization(organizationID, `/findings/${f.id}`)}
+                    href={recordHref("finding", f.id, f.organization_id)}
                     triggerClassName="py-2"
                     lead={<SeverityBadge size="sm" even severity={f.severity} />}
                     title={<span className="block truncate font-normal">{f.title}</span>}
@@ -98,13 +97,11 @@ export const findingCategoryLabel = (t: ReturnType<typeof useT>, category: strin
 
 function FindingsRows({
     findings,
-    within,
     organizationName,
     onEdit,
     onDelete,
 }: {
     findings: Finding[];
-    within: number;
     organizationName?: (id: number) => string;
     onEdit: (f: Finding) => void;
     onDelete: (f: Finding) => void;
@@ -114,7 +111,7 @@ function FindingsRows({
         <>
             {findings.map((f) => (
                 <DataRow key={f.id}>
-                    <TitleCell title={f.title} href={withinOrganization(within, `/findings/${f.id}`)} />
+                    <TitleCell title={f.title} href={recordHref("finding", f.id, f.organization_id)} />
                     <TextCell>
                         <SeverityBadge size="sm" severity={f.severity} />
                     </TextCell>
@@ -362,11 +359,10 @@ export function FindingsPage({
     const orgFilter = scoped ? "" : orgParam;
     const orgID = scoped ? organizationID : Number(orgFilter) || 0;
 
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [sev, setSev] = React.useState<FindingSevFilter>("all");
-    const [category, setCategory] = React.useState("");
-    const [status, setStatus] = React.useState("");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [sev, setSev] = useSearchParam<FindingSevFilter>("severity", "all");
+    const [category, setCategory] = useSearchParam("category");
+    const [status, setStatus] = useSearchParam("status");
     const [createOpen, setCreateOpen] = React.useState(false);
     const [pendingDelete, setPendingDelete] = React.useState<Finding | null>(null);
     const [editingID, setEditingID] = React.useState(0);
@@ -417,7 +413,6 @@ export function FindingsPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("findings.title")}
             description={t("findings.subtitle")}
             search={search}
@@ -524,7 +519,6 @@ export function FindingsPage({
             >
                 <FindingsRows
                     findings={list.items}
-                    within={organizationID}
                     organizationName={orgID > 0 ? undefined : (id) => orgNames.get(id) ?? `#${id}`}
                     onEdit={(f) => setEditingID(f.id)}
                     onDelete={setPendingDelete}

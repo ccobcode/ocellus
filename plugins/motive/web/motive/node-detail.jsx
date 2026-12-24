@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
     Button,
     DataRow,
+    DesignLink,
     ListEmpty,
     ListLineFacts,
     SimpleTable,
@@ -14,9 +15,11 @@ import {
     SeverityBadge,
     cn,
 } from "@ocellus/design";
-import { ArticleMarkdown, useWorkspaceNav } from "@ocellus/runtime";
+import { ArticleMarkdown, usePageTitle, useWorkspaceNav } from "@ocellus/runtime";
 import { REL_LABEL, kindLabel, shortID } from "./kind-meta";
 import {
+    nodeHref,
+    nodeTitle,
     post,
     put,
     requestGraphLocate,
@@ -197,70 +200,52 @@ function SessionLink({ id, children }) {
             type="button"
             title={t("detail.openSession")}
             onClick={() => nav.openSession(Number(id))}
-            className="focus-ring rounded-sm text-left text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 transition-colors hover:decoration-foreground hover:decoration-solid"
+            className={inlineLink}
         >
             {children}
         </button>
     );
 }
 
-/** 解析 Ocellus 桩对应的控制台主界面路由，缺少有效编号或主机名时返回 null。 */
+/** Ocellus 桩在控制台里自己的页面地址，缺少有效编号或主机名时返回 null。 */
 export function ocellusHref(node, workspaceID) {
-    if (!node) return null;
-    const meta = node.meta;
     const ws = Number(workspaceID);
+    if (!node || !(ws > 0)) return null;
+    const meta = node.meta;
+    const at = (section, id) => (Number(id) > 0 ? `/organizations/${ws}/${section}/${Number(id)}` : null);
     switch (node.kind) {
-        case "finding": {
-            const id = Number(meta?.ocellusID);
-            return id > 0 ? `/findings/${id}` : null;
-        }
-        case "asset": {
-            const id = Number(meta?.assetID);
-            return id > 0 ? `/assets/${id}` : null;
-        }
+        case "finding":
+            return at("findings", meta?.ocellusID);
+        case "asset":
+            return at("assets", meta?.assetID);
         case "host": {
-            const host = typeof meta?.host === "string" ? meta.host.trim() : String(meta?.host ?? "").trim();
-            return host && ws > 0 ? `/hosts/${encodeURIComponent(host)}?organization_id=${ws}` : null;
+            const host = String(meta?.host ?? "").trim();
+            return host ? `/organizations/${ws}/hosts/${encodeURIComponent(host)}` : null;
         }
-        case "resource": {
-            const id = Number(meta?.ocellusID);
-            return id > 0 ? `/resources/${id}` : null;
-        }
+        case "resource":
+            return at("resources", meta?.ocellusID);
         default:
             return null;
     }
 }
 
-function openOcellusHref(event, href) {
-    if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-    ) {
-        return;
-    }
-    event.preventDefault();
-    window.history.pushState(null, "", href);
-    window.dispatchEvent(new PopStateEvent("popstate"));
-}
+const inlineLink =
+    "focus-ring rounded-sm text-left text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 transition-colors hover:decoration-foreground hover:decoration-solid";
 
-function OcellusLink({ href, children }) {
-    if (!href) return <>{children}</>;
-    return (
-        <a
-            href={href}
-            title={t("detail.openInOcellus")}
-            onClick={(event) => openOcellusHref(event, href)}
-            className="focus-ring rounded-sm text-left text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 transition-colors hover:decoration-foreground hover:decoration-solid"
-        >
-            {children}
-        </a>
+/** 关联节点的去处：{ workspaceID, select }；浮在 Graph 上时 select 就地换节点，否则链接到节点自己的页面。 */
+const NodeTarget = React.createContext({ workspaceID: 0, select: null });
+
+function NodeLink({ id, ...props }) {
+    const { workspaceID, select } = React.useContext(NodeTarget);
+    return select ? (
+        <button type="button" onClick={() => select(id)} {...props} />
+    ) : (
+        <DesignLink href={nodeHref(workspaceID, id)} {...props} />
     );
 }
-function RelSection({ m, off, title, hint, rows, onSelect, empty = t("detail.none") }) {
+
+function RelSection({ m, off, title, hint, rows, empty = t("detail.none") }) {
+    const { workspaceID, select } = React.useContext(NodeTarget);
     const columns = [
         { key: "node", header: t("board.col.node") },
         { key: "kind", header: t("list.col.kind"), width: 112 },
@@ -279,14 +264,14 @@ function RelSection({ m, off, title, hint, rows, onSelect, empty = t("detail.non
                             model.kind === "task" ? m.lastDispatch(model.id) : null,
                             off,
                         );
-                        const open = () => onSelect(node.id);
                         return (
                             // biome-ignore lint/suspicious/noArrayIndexKey: 同一个节点可以经不同的关系出现几次，位置区分它们
                             <DataRow key={`${node.id}-${i}`}>
                                 <TitleCell
                                     lead={<Shape node={shown} />}
                                     title={content.title || content.description || node.title}
-                                    onOpen={open}
+                                    href={select ? undefined : nodeHref(workspaceID, node.id)}
+                                    onOpen={select ? () => select(node.id) : undefined}
                                     facts={[
                                         node.short_id ? { text: node.short_id, className: "font-mono" } : "",
                                         content.title && content.description && content.description !== content.title
@@ -330,7 +315,7 @@ function sourcesOf(m, id) {
 }
 
 /** 依据树（至多 3 层，36 个节点，环路去重）。 */
-function ProofTree({ m, off, node, onSelect }) {
+function ProofTree({ m, off, node }) {
     const seen = new Set([node.id]);
     let budget = 36;
     let cut = false;
@@ -368,9 +353,8 @@ function ProofTree({ m, off, node, onSelect }) {
             const shown = displayNodeOf(target, dispatch, off);
             return (
                 <div key={target.id} className="flex flex-col">
-                    <button
-                        type="button"
-                        onClick={() => onSelect(target.id)}
+                    <NodeLink
+                        id={target.id}
                         className="grid grid-cols-[14px_minmax(0,1fr)] items-start gap-2 py-1.5 text-left"
                     >
                         <Shape node={shown} className="mt-[3px]" />
@@ -393,7 +377,7 @@ function ProofTree({ m, off, node, onSelect }) {
                                 </span>
                             ) : null}
                         </span>
-                    </button>
+                    </NodeLink>
                     {kids.length ? (
                         <div className="ml-1.5 border-l border-input pl-3.5">
                             <Branch rows={kids} />
@@ -433,10 +417,9 @@ function LogContent({ node }) {
     );
 }
 
-/** 节点详情内容（含图桩与推理节点）：数据与关系在这里，导航和滚动由承载它的页或侧栏负责。 */
+/** 节点详情内容（含图桩与推理节点）；onNavigate 见 NodeView。 */
 export function NodeDetail({ workspaceID, id, onNavigate }) {
     const current = id;
-    const go = onNavigate;
     const { data, error, reload } = useGraph(workspaceID);
     const [goalAction, setGoalAction] = React.useState(null); // "edit" | "finish" | "abandon" | "task" | null
     const [goalBusy, setGoalBusy] = React.useState(false);
@@ -454,6 +437,10 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
     const inGraph = byID.get(current);
     const single = useNode(workspaceID, data && !inGraph ? current : null);
     const resolvedKind = (inGraph ?? single.data)?.kind ?? "";
+    const named = inGraph ?? single.data;
+    // 浮在 Graph 上时页面仍是 Graph，不改页名
+    usePageTitle(named && !onNavigate ? nodeTitle(named) : "");
+    const target = React.useMemo(() => ({ workspaceID, select: onNavigate ?? null }), [workspaceID, onNavigate]);
     const consolidation = useGoalConsolidation(workspaceID, resolvedKind === "goal" ? current : null);
     if (error && !data) return <ListEmpty kind="error" message={error} onRetry={reload} />;
     if (!data) return <NodeDetailSkeleton />;
@@ -513,9 +500,9 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
             return [
                 t(label),
                 fieldHref ? (
-                    <OcellusLink key={key} href={fieldHref}>
+                    <DesignLink key={key} href={fieldHref} title={t("detail.openInOcellus")} className={inlineLink}>
                         {text}
-                    </OcellusLink>
+                    </DesignLink>
                 ) : (
                     text
                 ),
@@ -538,14 +525,9 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
                 : `#${shortID(node.meta.parentGoalID)}`;
             fields.push([
                 t("goals.field.parent"),
-                <button
-                    key="parent-goal"
-                    type="button"
-                    onClick={() => go(node.meta.parentGoalID)}
-                    className="focus-ring rounded-sm text-left text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 transition-colors hover:decoration-foreground hover:decoration-solid"
-                >
+                <NodeLink key="parent-goal" id={node.meta.parentGoalID} className={inlineLink}>
                     {label}
-                </button>,
+                </NodeLink>,
             ]);
         }
     }
@@ -644,317 +626,315 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
         single.reload();
     };
     const cons = consolidation.data;
+    const Heading = onNavigate ? "h2" : "h1";
     return (
-        <div className="flex min-w-0 flex-col wrap-anywhere">
-            <Section>
-                <div className="flex min-w-0 items-start gap-2">
-                    <Shape node={shown} size="lg" className="mt-[3px]" />
-                    <h2 className="min-w-0 select-text text-pretty break-words text-md font-medium text-foreground">
-                        {content.title || kindLabel(node.kind)}
-                    </h2>
-                </div>
-                {tracing !== null || nav || portalHref || goalTarget ? (
-                    <div className="flex flex-wrap gap-1.5">
-                        {goalTarget ? (
-                            goalTarget.status === "open" ? (
-                                <>
-                                    <Button size="xs" disabled={goalBusy} onClick={() => setGoalAction("finish")}>
-                                        {t("goals.action.finish")}
-                                    </Button>
+        <NodeTarget.Provider value={target}>
+            <div className="flex min-w-0 flex-col wrap-anywhere">
+                <Section>
+                    <div className="flex min-w-0 items-start gap-2">
+                        <Shape node={shown} size="lg" className="mt-[3px]" />
+                        <Heading className="min-w-0 select-text text-pretty break-words text-md font-medium text-foreground">
+                            {content.title || kindLabel(node.kind)}
+                        </Heading>
+                    </div>
+                    {tracing !== null || nav || portalHref || goalTarget ? (
+                        <div className="flex flex-wrap gap-1.5">
+                            {goalTarget ? (
+                                goalTarget.status === "open" ? (
+                                    <>
+                                        <Button size="xs" disabled={goalBusy} onClick={() => setGoalAction("finish")}>
+                                            {t("goals.action.finish")}
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="xs"
+                                            disabled={goalBusy}
+                                            onClick={() => setGoalAction("task")}
+                                        >
+                                            <Plus />
+                                            {t("tasks.new")}
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="xs"
+                                            disabled={goalBusy}
+                                            onClick={() => setGoalAction("abandon")}
+                                        >
+                                            {t("goals.action.abandon")}
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="xs"
+                                            disabled={goalBusy}
+                                            onClick={() => setGoalAction("edit")}
+                                        >
+                                            {t("goals.action.edit")}
+                                        </Button>
+                                    </>
+                                ) : (
                                     <Button
                                         variant="outline"
                                         size="xs"
                                         disabled={goalBusy}
-                                        onClick={() => setGoalAction("task")}
+                                        onClick={() => void reopenGoal()}
                                     >
-                                        <Plus />
-                                        {t("tasks.new")}
+                                        {t("goals.action.reopen")}
                                     </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="xs"
-                                        disabled={goalBusy}
-                                        onClick={() => setGoalAction("abandon")}
-                                    >
-                                        {t("goals.action.abandon")}
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="xs"
-                                        disabled={goalBusy}
-                                        onClick={() => setGoalAction("edit")}
-                                    >
-                                        {t("goals.action.edit")}
-                                    </Button>
-                                </>
-                            ) : (
+                                )
+                            ) : null}
+                            {goalTarget && cons ? (
                                 <Button
                                     variant="outline"
                                     size="xs"
-                                    disabled={goalBusy}
-                                    onClick={() => void reopenGoal()}
+                                    disabled={goalBusy || Boolean(cons.blocker) || cons.library === 0}
+                                    title={cons.blocker || undefined}
+                                    onClick={() => void consolidateGoal()}
                                 >
-                                    {t("goals.action.reopen")}
+                                    <Combine />
+                                    {cons.requested
+                                        ? t("goals.action.consolidating")
+                                        : cons.library > 0
+                                          ? `${t("goals.action.consolidate")} (${cons.library})`
+                                          : t("goals.action.consolidate")}
                                 </Button>
-                            )
-                        ) : null}
-                        {goalTarget && cons ? (
-                            <Button
-                                variant="outline"
-                                size="xs"
-                                disabled={goalBusy || Boolean(cons.blocker) || cons.library === 0}
-                                title={cons.blocker || undefined}
-                                onClick={() => void consolidateGoal()}
-                            >
-                                <Combine />
-                                {cons.requested
-                                    ? t("goals.action.consolidating")
-                                    : cons.library > 0
-                                      ? `${t("goals.action.consolidate")} (${cons.library})`
-                                      : t("goals.action.consolidate")}
-                            </Button>
-                        ) : null}
-                        {tracing !== null || nav ? (
-                            <Button
-                                variant="outline"
-                                size="xs"
-                                onClick={() => {
-                                    if (!requestGraphLocate(node.id)) nav?.openPane("motive/graph");
-                                }}
-                            >
-                                <LocateFixed />
-                                {t("detail.locate")}
-                            </Button>
-                        ) : null}
-                        {portalHref ? (
-                            <Button variant="outline" size="xs" asChild>
-                                <a href={portalHref} onClick={(event) => openOcellusHref(event, portalHref)}>
-                                    <ExternalLink />
-                                    <span className="min-w-0 truncate">{t("detail.openInOcellus")}</span>
-                                </a>
-                            </Button>
-                        ) : null}
-                        {tracing !== null ? (
-                            <TraceButton
-                                kind={node.kind}
-                                on={tracing === node.id}
-                                onClick={() => requestGraphTrace(node.id)}
-                            />
-                        ) : null}
-                        {nav ? (
-                            <Button
-                                variant="ghost"
-                                size="xs"
-                                className="text-muted-foreground"
-                                onClick={() => nav.openPane("overview")}
-                            >
-                                <LayoutDashboard />
-                                {t("detail.inOverview")}
-                            </Button>
-                        ) : null}
-                    </div>
-                ) : null}
-            </Section>
-            <Section>
-                <RecordFacts
-                    items={[
-                        content.title ? [t("list.col.kind"), kindLabel(node.kind)] : null,
-                        nodeStatus(shown)
-                            ? [
-                                  t("list.col.status"),
-                                  <span
-                                      key="status"
-                                      className={cn("font-medium", toneText(shown))}
-                                      title={state === PAUSED.status ? PAUSED.hint : undefined}
-                                  >
-                                      {nodeStatus(shown)}
-                                  </span>,
-                              ]
-                            : null,
-                        [
-                            t("detail.fact.id"),
-                            <span key="id" className="font-mono">
-                                {node.short_id ? <span className="mr-1.5">{node.short_id}</span> : null}
-                                <span className="text-muted-foreground">#{node.id}</span>
-                            </span>,
-                        ],
-                        model.by
-                            ? [
-                                  t("board.col.source"),
-                                  model.by === "session" ? (
-                                      <SessionLink key="by" id={model.byId}>
-                                          {whoLong(m, model.by, model.byId)}
-                                      </SessionLink>
-                                  ) : (
-                                      whoLong(m, model.by, model.byId)
-                                  ),
-                              ]
-                            : null,
-                        model.at ? [t("list.col.time"), stamp(model.at, m.now)] : null,
-                    ]}
-                />
-            </Section>
-            {content.description && content.description !== content.title ? (
-                <Section title={t("content.description")}>
-                    <ArticleMarkdown text={content.description} workspaceID={workspaceID} size="xs" />
+                            ) : null}
+                            {tracing !== null || nav ? (
+                                <Button
+                                    variant="outline"
+                                    size="xs"
+                                    onClick={() => {
+                                        if (!requestGraphLocate(node.id)) nav?.openPane("motive/graph");
+                                    }}
+                                >
+                                    <LocateFixed />
+                                    {t("detail.locate")}
+                                </Button>
+                            ) : null}
+                            {portalHref ? (
+                                <Button variant="outline" size="xs" asChild>
+                                    <DesignLink href={portalHref}>
+                                        <ExternalLink />
+                                        <span className="min-w-0 truncate">{t("detail.openInOcellus")}</span>
+                                    </DesignLink>
+                                </Button>
+                            ) : null}
+                            {tracing !== null ? (
+                                <TraceButton
+                                    kind={node.kind}
+                                    on={tracing === node.id}
+                                    onClick={() => requestGraphTrace(node.id)}
+                                />
+                            ) : null}
+                            {nav ? (
+                                <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    className="text-muted-foreground"
+                                    onClick={() => nav.openPane("overview")}
+                                >
+                                    <LayoutDashboard />
+                                    {t("detail.inOverview")}
+                                </Button>
+                            ) : null}
+                        </div>
+                    ) : null}
                 </Section>
-            ) : null}
-            {fields.length ? (
                 <Section>
-                    <Fields rows={fields} />
-                </Section>
-            ) : null}
-            {suggestions.length ? (
-                <Section title={t("detail.suggestions")}>
-                    <ul className="flex flex-col gap-2.5">
-                        {suggestions.map((item, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: 建议没有自己的键，位置就是先后
-                            <li key={i} className="flex flex-col gap-0.5 text-sm">
-                                <span className="select-text">{item.action}</span>
-                                <span className="text-xs text-muted-foreground">{item.reason}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </Section>
-            ) : null}
-            {attempts.length ? (
-                <Section title={t(attempts.length > 1 ? "detail.attempts" : "detail.dispatch")} hint={model.role}>
-                    <SimpleTable
-                        columns={[
-                            { key: "attempt", header: t("list.col.title") },
-                            { key: "state", header: t("list.col.status"), width: 112 },
-                            { key: "took", header: t("board.col.took"), width: 112 },
+                    <RecordFacts
+                        items={[
+                            content.title ? [t("list.col.kind"), kindLabel(node.kind)] : null,
+                            nodeStatus(shown)
+                                ? [
+                                      t("list.col.status"),
+                                      <span
+                                          key="status"
+                                          className={cn("font-medium", toneText(shown))}
+                                          title={state === PAUSED.status ? PAUSED.hint : undefined}
+                                      >
+                                          {nodeStatus(shown)}
+                                      </span>,
+                                  ]
+                                : null,
+                            [
+                                t("detail.fact.id"),
+                                <span key="id" className="font-mono">
+                                    {node.short_id ? <span className="mr-1.5">{node.short_id}</span> : null}
+                                    <span className="text-muted-foreground">#{node.id}</span>
+                                </span>,
+                            ],
+                            model.by
+                                ? [
+                                      t("board.col.source"),
+                                      model.by === "session" ? (
+                                          <SessionLink key="by" id={model.byId}>
+                                              {whoLong(m, model.by, model.byId)}
+                                          </SessionLink>
+                                      ) : (
+                                          whoLong(m, model.by, model.byId)
+                                      ),
+                                  ]
+                                : null,
+                            model.at ? [t("list.col.time"), stamp(model.at, m.now)] : null,
                         ]}
-                    >
-                        {attempts.map((dispatch, i) => {
-                            const session = Number(dispatch.session) > 0 && nav ? Number(dispatch.session) : 0;
-                            const open = session ? () => nav.openSession(session) : undefined;
-                            return (
-                                <DataRow key={dispatch.id}>
-                                    <TitleCell
-                                        lead={<Shape node={dispatch} />}
-                                        title={
-                                            attempts.length > 1
-                                                ? t("detail.attempt", { n: attempts.length - i })
-                                                : t("detail.dispatch")
-                                        }
-                                        onOpen={open}
-                                        facts={[
-                                            dispatch.error ? { text: dispatch.error, className: "text-warning" } : "",
-                                        ]}
-                                    />
-                                    <StatusCell node={dispatch} />
-                                    <TextCell>
-                                        {dispatch.started
-                                            ? dispatch.ended
-                                                ? t("detail.took", {
-                                                      duration: duration(dispatch.ended - dispatch.started),
-                                                  })
-                                                : t("detail.runningFor", {
-                                                      duration: duration(m.now - dispatch.started),
-                                                  })
-                                            : t("detail.notStarted")}
-                                    </TextCell>
-                                </DataRow>
-                            );
-                        })}
-                    </SimpleTable>
+                    />
                 </Section>
-            ) : null}
-            {node.kind !== "log" && content.body && content.body !== content.description ? (
-                <Section title={t("content.body")}>
-                    <ArticleMarkdown text={content.body} workspaceID={workspaceID} size="xs" />
-                </Section>
-            ) : null}
-            {["goal", "library", "hypothesis", "finding"].includes(node.kind) && m.nodes.has(node.id) ? (
-                <ProofTree m={m} off={off} node={model} onSelect={go} />
-            ) : null}
-            {node.kind === "goal" ? (
-                <RelSection
-                    m={m}
-                    off={off}
-                    title={t("detail.owned")}
-                    hint={<Tally items={[[t("detail.tasks"), owned.length], ...ownedCounts.values()]} />}
-                    rows={ownedRows}
-                    empty={owned.length ? null : t("detail.noTasks")}
-                    onSelect={go}
-                />
-            ) : null}
-            {node.kind === "log" ? <LogContent node={node} /> : null}
-            {node.kind === "digest" ? (
-                <Section title={t("detail.digestMembers")}>
-                    <div className="flex flex-wrap gap-2">
-                        {Object.keys(node.meta?.members ?? {}).map((id) => (
-                            <button key={id} type="button" className="underline" onClick={() => go(id)}>
-                                {m.nodes.get(id)?.short || id}
-                            </button>
-                        ))}
-                    </div>
-                </Section>
-            ) : null}
-            <RelSection m={m} off={off} title={t("detail.incoming")} rows={edgeRows(flow.sources)} onSelect={go} />
-            <RelSection m={m} off={off} title={t("detail.outgoing")} rows={edgeRows(flow.uses)} onSelect={go} />
-            <RelSection m={m} off={off} title={t("detail.references")} rows={edgeRows(flow.references)} onSelect={go} />
-            <RelSection
-                m={m}
-                off={off}
-                title={t("detail.referencedBy")}
-                rows={edgeRows(flow.referencedBy)}
-                onSelect={go}
-            />
-            {goalTarget ? (
-                <>
-                    <GoalEditDialog
-                        workspaceID={workspaceID}
-                        open={goalAction === "edit"}
-                        onOpenChange={(v) => {
-                            if (!v) setGoalAction(null);
-                        }}
-                        goal={goalTarget}
-                        onSaved={() => {
-                            reload();
-                            single.reload();
-                        }}
+                {content.description && content.description !== content.title ? (
+                    <Section title={t("content.description")}>
+                        <ArticleMarkdown text={content.description} workspaceID={workspaceID} size="xs" />
+                    </Section>
+                ) : null}
+                {fields.length ? (
+                    <Section>
+                        <Fields rows={fields} />
+                    </Section>
+                ) : null}
+                {suggestions.length ? (
+                    <Section title={t("detail.suggestions")}>
+                        <ul className="flex flex-col gap-2.5">
+                            {suggestions.map((item, i) => (
+                                // biome-ignore lint/suspicious/noArrayIndexKey: 建议没有自己的键，位置就是先后
+                                <li key={i} className="flex flex-col gap-0.5 text-sm">
+                                    <span className="select-text">{item.action}</span>
+                                    <span className="text-xs text-muted-foreground">{item.reason}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </Section>
+                ) : null}
+                {attempts.length ? (
+                    <Section title={t(attempts.length > 1 ? "detail.attempts" : "detail.dispatch")} hint={model.role}>
+                        <SimpleTable
+                            columns={[
+                                { key: "attempt", header: t("list.col.title") },
+                                { key: "state", header: t("list.col.status"), width: 112 },
+                                { key: "took", header: t("board.col.took"), width: 112 },
+                            ]}
+                        >
+                            {attempts.map((dispatch, i) => {
+                                const session = Number(dispatch.session) > 0 && nav ? Number(dispatch.session) : 0;
+                                const open = session ? () => nav.openSession(session) : undefined;
+                                return (
+                                    <DataRow key={dispatch.id}>
+                                        <TitleCell
+                                            lead={<Shape node={dispatch} />}
+                                            title={
+                                                attempts.length > 1
+                                                    ? t("detail.attempt", { n: attempts.length - i })
+                                                    : t("detail.dispatch")
+                                            }
+                                            onOpen={open}
+                                            facts={[
+                                                dispatch.error
+                                                    ? { text: dispatch.error, className: "text-warning" }
+                                                    : "",
+                                            ]}
+                                        />
+                                        <StatusCell node={dispatch} />
+                                        <TextCell>
+                                            {dispatch.started
+                                                ? dispatch.ended
+                                                    ? t("detail.took", {
+                                                          duration: duration(dispatch.ended - dispatch.started),
+                                                      })
+                                                    : t("detail.runningFor", {
+                                                          duration: duration(m.now - dispatch.started),
+                                                      })
+                                                : t("detail.notStarted")}
+                                        </TextCell>
+                                    </DataRow>
+                                );
+                            })}
+                        </SimpleTable>
+                    </Section>
+                ) : null}
+                {node.kind !== "log" && content.body && content.body !== content.description ? (
+                    <Section title={t("content.body")}>
+                        <ArticleMarkdown text={content.body} workspaceID={workspaceID} size="xs" />
+                    </Section>
+                ) : null}
+                {["goal", "library", "hypothesis", "finding"].includes(node.kind) && m.nodes.has(node.id) ? (
+                    <ProofTree m={m} off={off} node={model} />
+                ) : null}
+                {node.kind === "goal" ? (
+                    <RelSection
+                        m={m}
+                        off={off}
+                        title={t("detail.owned")}
+                        hint={<Tally items={[[t("detail.tasks"), owned.length], ...ownedCounts.values()]} />}
+                        rows={ownedRows}
+                        empty={owned.length ? null : t("detail.noTasks")}
                     />
-                    <GoalFinishDialog
-                        workspaceID={workspaceID}
-                        goal={goalTarget}
-                        open={goalAction === "finish"}
-                        onOpenChange={(v) => {
-                            if (!v) setGoalAction(null);
-                        }}
-                        onSaved={() => {
-                            reload();
-                            single.reload();
-                        }}
-                    />
-                    <GoalAbandonDialog
-                        workspaceID={workspaceID}
-                        goal={goalTarget}
-                        open={goalAction === "abandon"}
-                        onOpenChange={(v) => {
-                            if (!v) setGoalAction(null);
-                        }}
-                        onSaved={() => {
-                            reload();
-                            single.reload();
-                        }}
-                    />
-                    <NewTaskDialog
-                        workspaceID={workspaceID}
-                        open={goalAction === "task"}
-                        onOpenChange={(v) => {
-                            if (!v) setGoalAction(null);
-                        }}
-                        goalID={goalTarget.id}
-                        lockedTeamID={goalTarget.team_id}
-                        onCreated={() => {
-                            reload();
-                            single.reload();
-                        }}
-                    />
-                </>
-            ) : null}
-        </div>
+                ) : null}
+                {node.kind === "log" ? <LogContent node={node} /> : null}
+                {node.kind === "digest" ? (
+                    <Section title={t("detail.digestMembers")}>
+                        <div className="flex flex-wrap gap-2">
+                            {Object.keys(node.meta?.members ?? {}).map((id) => (
+                                <NodeLink key={id} id={id} className="underline">
+                                    {m.nodes.get(id)?.short || id}
+                                </NodeLink>
+                            ))}
+                        </div>
+                    </Section>
+                ) : null}
+                <RelSection m={m} off={off} title={t("detail.incoming")} rows={edgeRows(flow.sources)} />
+                <RelSection m={m} off={off} title={t("detail.outgoing")} rows={edgeRows(flow.uses)} />
+                <RelSection m={m} off={off} title={t("detail.references")} rows={edgeRows(flow.references)} />
+                <RelSection m={m} off={off} title={t("detail.referencedBy")} rows={edgeRows(flow.referencedBy)} />
+                {goalTarget ? (
+                    <>
+                        <GoalEditDialog
+                            workspaceID={workspaceID}
+                            open={goalAction === "edit"}
+                            onOpenChange={(v) => {
+                                if (!v) setGoalAction(null);
+                            }}
+                            goal={goalTarget}
+                            onSaved={() => {
+                                reload();
+                                single.reload();
+                            }}
+                        />
+                        <GoalFinishDialog
+                            workspaceID={workspaceID}
+                            goal={goalTarget}
+                            open={goalAction === "finish"}
+                            onOpenChange={(v) => {
+                                if (!v) setGoalAction(null);
+                            }}
+                            onSaved={() => {
+                                reload();
+                                single.reload();
+                            }}
+                        />
+                        <GoalAbandonDialog
+                            workspaceID={workspaceID}
+                            goal={goalTarget}
+                            open={goalAction === "abandon"}
+                            onOpenChange={(v) => {
+                                if (!v) setGoalAction(null);
+                            }}
+                            onSaved={() => {
+                                reload();
+                                single.reload();
+                            }}
+                        />
+                        <NewTaskDialog
+                            workspaceID={workspaceID}
+                            open={goalAction === "task"}
+                            onOpenChange={(v) => {
+                                if (!v) setGoalAction(null);
+                            }}
+                            goalID={goalTarget.id}
+                            lockedTeamID={goalTarget.team_id}
+                            onCreated={() => {
+                                reload();
+                                single.reload();
+                            }}
+                        />
+                    </>
+                ) : null}
+            </div>
+        </NodeTarget.Provider>
     );
 }

@@ -219,6 +219,8 @@
     }
     html {
         overscroll-behavior: none;
+        /* 整页滚动条的位置始终留着，长页与短页互换时正文不横移（自绘滚动条下根元素的 scrollbar-gutter 不生效） */
+        overflow-y: scroll;
     }
     body {
         @apply bg-background text-foreground font-sans font-normal wrap-break-word;
@@ -349,6 +351,11 @@
 ::-webkit-scrollbar-thumb:active {
     border-width: 1px;
     background-color: var(--scrollbar-thumb-active);
+}
+/* 对话框锁住整页滚动时滚动条的位置仍在，不再另补右边距；body 不得成为滚动容器，否则吸顶的外框会跳走 */
+html body[data-scroll-locked] {
+    overflow: visible !important;
+    margin-right: 0 !important;
 }
 @supports not selector(::-webkit-scrollbar) {
     * {

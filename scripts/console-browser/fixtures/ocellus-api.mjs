@@ -61,7 +61,7 @@ export const ocellusAPI = (p, q) => {
         // A page of organizations: a filter's options search them by name, the ledger pages them, the sidebar takes 200.
         organizationSearches.push(q.toString());
         const needle = (q.get("q") ?? "").toLowerCase();
-        const all = fixture.empty ? [] : [organization];
+        const all = fixture.empty ? [] : [organization, ...fixture.organizations];
         return capped(
             pageOf(
                 all.filter((o) => o.name.toLowerCase().includes(needle)),
@@ -74,6 +74,8 @@ export const ocellusAPI = (p, q) => {
     if (p === "/api/v1/organizations/activity")
         return fixture.empty ? [] : [{ organization_id: 101, running_jobs: 1, last_activity_at: iso }];
     if (p === "/api/v1/organizations/101") return organization;
+    const other = fixture.organizations.find((o) => p === `/api/v1/organizations/${o.id}`);
+    if (other) return other;
     if (p === "/api/v1/organizations/101/delete-preview") return organizationDeletePreview;
     if (p === "/api/v1/organizations/101/mcp-tokens")
         return listOf([{ id: 1, organization_id: 101, name: "claude-code", created_at: iso }]);

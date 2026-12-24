@@ -1,8 +1,8 @@
 import { BarChart3, BookOpen, FilePlus2, Plus, Save, Trash2 } from "lucide-react";
-import { Link, useSearchParams } from "@/navigation";
+import { Link, useLiveSearch, useSearchParam, useSearchParams } from "@/navigation";
 
 import * as React from "react";
-import { CopyTitle, itemHover, pane, paneHead, paneList, textLink } from "@ocellus/design";
+import { CopyTitle, itemHover, pane, paneHead, paneList, panePage, textLink } from "@ocellus/design";
 import { searchKeywords } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
@@ -44,8 +44,8 @@ const SKILL_MD = "SKILL.md";
 export default function SkillsPage() {
     const t = useT();
     const skills = useSkills();
-    const [filter, setFilter] = React.useState<Filter>("all");
-    const [query, setQuery] = React.useState("");
+    const [filter, setFilter] = useSearchParam<Filter>("source", "all");
+    const [query, setQuery] = useLiveSearch();
     const [selected, setSelected] = React.useState<string | null>(useSearchParams().get("name"));
     const [creating, setCreating] = React.useState(false);
     const list = skills.data ?? [];
@@ -68,7 +68,9 @@ export default function SkillsPage() {
 
     return (
         <LedgerLayout
+            className={panePage}
             title={t("settings.skills")}
+            description={t("settings.skills.description")}
             search={
                 <FilterBar
                     placeholder={t("settings.skills.searchPlaceholder")}

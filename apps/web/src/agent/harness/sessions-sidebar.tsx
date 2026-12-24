@@ -69,7 +69,7 @@ function SidebarSectionHead({
     );
 }
 
-/** 会话左栏（/sessions 与组织会话子页共用）：展示活跃团队组与用户会话组，多组时支持按工作空间折叠并保留当前选中行。 */
+/** 会话列表列（/sessions 与组织的会话页共用），每一行都是会话自己的链接：展示活跃团队组与用户会话组，多组时支持按工作空间折叠并保留当前选中行。 */
 export function SessionsSidebar({
     workspaceID = 0,
     items,
@@ -79,9 +79,8 @@ export function SessionsSidebar({
     activeSession = null,
     showWorkspace = false,
     activeRootSessionID,
-    covered = false,
     drafting,
-    onSelect,
+    hrefOf,
     onNewSession,
     onChanged,
     onDeleted,
@@ -96,10 +95,8 @@ export function SessionsSidebar({
     activeSession?: AgentSession | null;
     showWorkspace?: boolean;
     activeRootSessionID: number;
-    /** 主体被独立标签遮盖时取消行高亮。 */
-    covered?: boolean;
     drafting: boolean;
-    onSelect: (session: AgentSession) => void;
+    hrefOf: (sessionID: number) => string;
     onNewSession: () => void;
     onChanged: () => void;
     onDeleted?: (id: number) => void;
@@ -124,7 +121,7 @@ export function SessionsSidebar({
         rememberFor(COLLAPSED_GROUPS, workspaceID, next.size > 0 ? [...next] : undefined);
     };
     const isOpen = (key: string) => !foldable || !collapsed.has(key);
-    const current = (s: AgentSession) => !covered && !drafting && s.id === activeRootSessionID;
+    const current = (s: AgentSession) => !drafting && s.id === activeRootSessionID;
     const sessionsOpen = isOpen("sessions");
 
     // 末尾骨架进入视口前 200px 时触发翻页，每次加载后重新观察以适配高屏
@@ -164,10 +161,8 @@ export function SessionsSidebar({
                 s.role === BASE_ROLE && !s.archived_at ? undefined : <RoleMark role={s.role} icon={roleIcon(s.role)} />
             }
             statusOverride={statusOverride}
-            onSelect={(picked) => {
-                onSelect(picked);
-                onNavigate?.();
-            }}
+            href={hrefOf}
+            onNavigate={onNavigate}
             onChanged={onChanged}
             onRun={run}
         />
@@ -175,7 +170,7 @@ export function SessionsSidebar({
     const teamRow = ({ session, status }: TeamRosterItem) => row(session, status);
 
     return (
-        <nav aria-label={t("workspace.sessions")} className={cn(sidebarScroll, "gap-3 py-1")}>
+        <nav aria-label={t("workspace.sessions")} className={cn(sidebarScroll, "gap-3 pt-2.5 pb-1")}>
             {roster.groups.map((group) => {
                 const title = group.name || t("workspace.team.title");
                 const open = isOpen(group.key);
@@ -240,10 +235,7 @@ export function SessionsSidebar({
                     }
                 />
                 {drafting ? (
-                    <div
-                        aria-current={covered ? undefined : "page"}
-                        className={cn(listItem, !covered && listItemOn, "h-8 gap-2 pr-1")}
-                    >
+                    <div aria-current="page" className={cn(listItem, listItemOn, "h-8 gap-2 pr-1")}>
                         <span className="min-w-0 flex-1 truncate">{t("session.draft")}</span>
                     </div>
                 ) : items !== null && shown.length === 0 ? (

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useDesign, useKeptState } from "./provider.js";
 
 export interface ListState<T> {
     items: T[];
@@ -23,19 +24,29 @@ export type Paged<T> = Pick<
 /** 本地排序取值函数；null/undefined/NaN 恒排末尾。 */
 export type SortValue<T> = (item: T) => number | string | null | undefined;
 
-/** 全量本地列表的分页与可选列排序；变更排序或 resetKey 时回到第 1 页。 */
+/** 全量本地列表的分页与可选列排序；变更排序或 resetKey 时回到第 1 页，后退回来时停在离开的那一页。 */
 export function useLocalList<T>(
     all: T[],
     resetKey: string,
     opts?: { pageSize?: number; sorts?: Record<string, SortValue<T>> },
 ): Paged<T> {
-    const [pageSize, setPageSize] = React.useState(opts?.pageSize ?? 20);
-    const [sort, setSort] = React.useState("");
+    const { kept } = useDesign();
+    const [pageSize, setPageSize] = useKeptState("local.size", opts?.pageSize ?? 20);
+    const [sort, setSort] = useKeptState("local.sort", "");
     const key = `${resetKey}|${sort}`;
-    const [pageState, setPageState] = React.useState({ key, page: 1 });
+    const [pageState, setPageState] = React.useState(() => ({
+        key,
+        page: (kept.read(`local.page|${key}`) as number | undefined) ?? 1,
+    }));
     const pages = Math.max(1, Math.ceil(all.length / pageSize));
     const page = Math.min(pageState.key === key ? pageState.page : 1, pages);
-    const setPage = React.useCallback((p: number) => setPageState({ key, page: p }), [key]);
+    const setPage = React.useCallback(
+        (p: number) => {
+            kept.write(`local.page|${key}`, p);
+            setPageState({ key, page: p });
+        },
+        [kept, key],
+    );
     const by = opts?.sorts?.[sort.replace(/^-/, "")];
     const rows = by ? sortBy(all, by, sort.startsWith("-")) : all;
     return {

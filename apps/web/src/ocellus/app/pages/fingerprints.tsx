@@ -31,21 +31,13 @@ import {
     TitleCell,
 } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import {
-    CircleCheck,
-    CircleSlash,
-    Fingerprint as FingerprintIcon,
-    GitPullRequestDraft,
-    Pencil,
-    Plus,
-    Trash2,
-} from "lucide-react";
+import { CircleCheck, CircleSlash, Fingerprint as FingerprintIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { type TKey, useT } from "@/i18n";
 import { useDebounced } from "@/lib/use-debounced";
+import { useSearchParam } from "@/navigation";
 import { KindIcon, targetOf } from "@/ocellus/components/asset-kit";
 import { DSLHelpPopover } from "@/ocellus/components/dsl-reference";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { saveWithUndo } from "@/ocellus/components/save-with-undo";
 import { ProtocolBadge } from "@/ocellus/components/status";
 import {
@@ -55,7 +47,6 @@ import {
     useAssetMatchPreview,
     useFingerprintsList,
 } from "@/ocellus/lib/client";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
 
 export const FP_CATEGORY_KEYS: Array<{ key: string; labelKey: TKey }> = [
     { key: "protocol", labelKey: "fingerprints.cat.protocol" },
@@ -104,10 +95,9 @@ type EnabledFilter = "all" | "enabled" | "disabled";
 
 export function FingerprintsPage() {
     const t = useT();
-    const sections = useSectionTabs("fingerprints");
-    const [name, setName] = React.useState("");
-    const [category, setCategory] = React.useState("");
-    const [enabledFilter, setEnabledFilter] = React.useState<EnabledFilter>("all");
+    const [name, setName] = useSearchParam("q");
+    const [category, setCategory] = useSearchParam("category");
+    const [enabledFilter, setEnabledFilter] = useSearchParam<EnabledFilter>("enabled", "all");
 
     const list = useFingerprintsList(name, category, enabledFilter);
 
@@ -139,17 +129,10 @@ export function FingerprintsPage() {
     return (
         <LedgerLayout
             data-fingerprints-view="rules"
-            leading={<MobileNavButton />}
             title={t("fingerprints.title")}
             description={t("fingerprints.subtitle")}
-            sections={sections}
             search={<FilterBar placeholder={t("fingerprints.searchPlaceholder")} value={name} onSearch={setName} />}
             refresh={list}
-            actions={
-                <HeaderAction icon={GitPullRequestDraft} href="/learning/fingerprints">
-                    {t("fingerprints.intake.title")}
-                </HeaderAction>
-            }
             create={
                 <HeaderAction icon={Plus} primary onClick={openCreate}>
                     {t("fingerprints.create")}

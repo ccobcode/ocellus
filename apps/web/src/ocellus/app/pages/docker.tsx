@@ -27,10 +27,8 @@ import { toast } from "sonner";
 import { workspaceHref } from "@/lib/console";
 import { containerStatusVisual, StatusBadge } from "@/ocellus/components/status";
 import { useT } from "@/i18n";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { pullDockerImage, removeDockerImage, useDocker } from "@/ocellus/lib/client";
-import { usePathname, useRouter, useSearchParams } from "@/navigation";
-import { useSectionTabs } from "@/ocellus/app/section-tabs";
+import { useLiveSearch, usePathname, useRouter, useSearchParam, useSearchParams } from "@/navigation";
 
 type DockerTab = "images" | "containers";
 
@@ -49,15 +47,14 @@ function parseWorkspaceID(names: string[]): number | null {
 export function DockerPage() {
     const { data: snapshot, loading, error, reload: onReload } = useDocker();
     const t = useT();
-    const sections = useSectionTabs("docker");
     const router = useRouter();
     const pathname = usePathname();
     const params = useSearchParams();
 
     const tab: DockerTab = params.get("tab") === "containers" ? "containers" : "images";
     const [pullOpen, setPullOpen] = React.useState(false);
-    const [query, setQuery] = React.useState("");
-    const [stateFilter, setStateFilter] = React.useState("");
+    const [query, setQuery] = useLiveSearch();
+    const [stateFilter, setStateFilter] = useSearchParam("state");
     const [pendingRemove, setPendingRemove] = React.useState<string | null>(null);
 
     const selectTab = (next: DockerTab) => {
@@ -103,10 +100,8 @@ export function DockerPage() {
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("docker.title")}
             description={t("docker.subtitle")}
-            sections={sections}
             search={
                 <FilterBar
                     placeholder={

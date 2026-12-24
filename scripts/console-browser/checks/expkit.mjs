@@ -34,7 +34,7 @@ export default async function ({ evaluate, wait, open }) {
     );
     assert.equal(
         await evaluate(
-            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/exclusions"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
+            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
         ),
         true,
         "rule detail subpage keeps Rules highlighted in the left sidebar",
@@ -57,27 +57,27 @@ export default async function ({ evaluate, wait, open }) {
         `!!${main}?.querySelector('[data-rule-source] [data-highlighted="true"] .text-syn-keyword') && ${main}?.querySelector('[data-rule-source]')?.innerText.includes('+x')`,
         "switching to main.py renders Python keyword highlighting and executable badge",
     );
-    await evaluate(`${main}?.querySelector('header button:has(.lucide-arrow-left)')?.click()`);
+    await evaluate(`document.querySelector('[data-breadcrumb] a[href="/expkit"]').click()`);
     await wait(
         `location.pathname === "/expkit" && !!${main}?.querySelector('[data-expkit-view="rules"]')`,
-        "detail subpage back button returns to /expkit",
+        "the breadcrumb returns to /expkit",
     );
 
-    // Two-gate Expkit intake workflow: open the intakes from the Expkit header, approve intake #801, review
+    // Two-gate Expkit intake workflow: open the intakes from the link row of the Expkit page, approve intake #801, review
     // the server's snapshot (highlighted diff, built-in collision), allow the override and install the reviewed sha256; the
     // first install answers that the draft changed since review, so the console reads the snapshot again before the second
     // succeeds
-    await evaluate(`${main}?.querySelector('header a[href="/learning/expkit"]')?.click()`);
+    await evaluate(`${main}?.querySelector('[data-section-tabs] a[href="/learning/expkit"]')?.click()`);
     await wait(
         `location.pathname === "/learning/expkit" && ${main}?.querySelector('[data-expkit-view]')?.getAttribute('data-expkit-view') === 'intakes' && ${main}?.querySelectorAll('[data-intake-row]').length === 1`,
-        "Expkit header entry opens /learning/expkit with the pending intake",
+        "the link row opens /learning/expkit with the pending intake",
     );
     assert.equal(
         await evaluate(
-            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/learning/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page") && [...${main}.querySelectorAll('[data-section-tabs] a')].map((a)=>a.getAttribute('href')).join() === "/learning/fingerprints,/learning/expkit" && !${main}?.querySelector('header button:has(.lucide-arrow-left)')`,
+            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page") && [...${main}.querySelectorAll('[data-section-tabs] a')].map((a)=>a.getAttribute('href')).join().endsWith("/learning/fingerprints,/learning/expkit")`,
         ),
         true,
-        "/learning/expkit is a page of the sidebar's Learning: Learning highlighted, its two intakes the header's tabs, no back pill",
+        "/learning/expkit is a page of the sidebar's Rules: Rules highlighted, the two intakes last in the page's link row",
     );
     // The ledger's search and tab counts are the server's: a keyword nothing matches empties the list (the open tab asked with
     // that keyword), and searching again for one the row matches brings it back
@@ -167,55 +167,52 @@ export default async function ({ evaluate, wait, open }) {
     await evaluate(`${main}?.querySelector('[data-intake-row="801"] [data-title]')?.click()`);
     await wait(
         `!!document.querySelector('[role=dialog] a[data-intake-session][href="/sessions/1301"]')`,
-        "in developer mode the review links the author session into the sessions frame",
+        "in developer mode the review links the author session",
     );
     await evaluate(`document.querySelector('[role=dialog] a[data-intake-session]').click()`);
     const shown = (id, text) =>
-        `location.pathname === "/sessions/${id}" && document.querySelector('[data-sessions-shell] [data-session-id="${id}"] [data-feed-scroll]')?.innerText.includes(${JSON.stringify(text)})`;
-    await wait(shown(1301, "Drafted and validated"), "the sessions frame shows the author session's timeline");
-    const sidebarRows = `[...document.querySelectorAll('[data-sessions-shell] [data-left-sidebar] [data-session-row] button[title]')]`;
+        `location.pathname === "/sessions/${id}" && document.querySelector('[data-sessions-page] [data-session-id="${id}"] [data-feed-scroll]')?.innerText.includes(${JSON.stringify(text)})`;
+    await wait(shown(1301, "Drafted and validated"), "the sessions page shows the author session's timeline");
+    const sidebarRows = `[...document.querySelectorAll('[data-session-list] [data-session-row] a[title]')]`;
     assert.deepEqual(
         await evaluate(`${sidebarRows}.filter((b)=>!b.title.startsWith("Earlier"))
                 .map((b)=>[b.title.split("\\n")[0],b.title.split("\\n")[1].split(" · ")[1],b.getAttribute("aria-current")==="page"]).sort()`),
         [["Author sample-builtin-check", "Rule Lab", true]],
-        "the sessions sidebar lists the sessions outside organizations with their Role and workspace, the shown one current",
+        "the session list lists the sessions outside organizations with their Role and workspace, the shown one current",
     );
     // The sidebar is the workspace sidebar's sessions group: its head, then the rows, at the same sizes
     assert.deepEqual(
-        await evaluate(`(()=>{const nav=document.querySelector('[data-sessions-shell] [data-left-sidebar] nav');const sec=nav.querySelector('section');
+        await evaluate(`(()=>{const nav=document.querySelector('[data-session-list]');const sec=nav.querySelector('section');
                 const head=sec.firstElementChild;const row=sec.querySelector('[data-session-row]');
                 return {head:[head.getBoundingClientRect().height,getComputedStyle(head.firstElementChild).fontSize],row:row.getBoundingClientRect().height}})()`),
         { head: [24, "13px"], row: 32 },
-        "the sessions sidebar's group head and rows have the workspace sidebar's sizes",
+        "the session list's group head and rows keep one size everywhere",
     );
     // Fifty rows come first; scrolling to the end loads the rest
-    assert.equal(await evaluate(`${sidebarRows}.length`), 50, "the sessions sidebar loads its first batch of fifty");
-    await evaluate(`document.querySelector('[data-sessions-shell] [data-sessions-more]').scrollIntoView()`);
+    assert.equal(await evaluate(`${sidebarRows}.length`), 50, "the session list loads its first batch of fifty");
+    await evaluate(`document.querySelector('[data-session-list] [data-sessions-more]').scrollIntoView()`);
     await wait(
-        `${sidebarRows}.length === 61 && !document.querySelector('[data-sessions-shell] [data-sessions-more]')`,
-        "scrolling the sessions sidebar to its end loads the next batch until all are there",
+        `${sidebarRows}.length === 61 && !document.querySelector('[data-session-list] [data-sessions-more]')`,
+        "scrolling the session list to its end loads the next batch until all are there",
     );
     await evaluate(`${sidebarRows}.find((b)=>b.title.startsWith("Earlier session 1\\n")).click()`);
     await wait(
         `location.pathname === "/sessions/3001" && ${sidebarRows}.find((b)=>b.title.startsWith("Earlier session 1\\n"))?.getAttribute("aria-current") === "page"`,
-        "a sidebar row shows its session in place",
+        "a row of the list opens its session",
     );
-    await evaluate(`document.querySelector('[data-sessions-shell] [data-workspace-back]').click()`);
-    // The intakes it came from are a console page, shallower than the sessions frame: Back returns there
-    await wait(
-        `location.pathname === "/learning/expkit"`,
-        "the sessions frame's Back returns to the console page it came from",
-    );
+    await evaluate(`history.go(-2)`);
+    // Each session opened is its own step: two back is the page they were opened from
+    await wait(`location.pathname === "/learning/expkit"`, "Back returns to the intakes the session was opened from");
     await open("/sessions");
     await wait(
-        `/^\\/sessions\\/\\d+$/.test(location.pathname) && !!document.querySelector('[data-sessions-shell] [data-left-sidebar] [data-session-row] button[aria-current="page"]')`,
-        "/sessions opens the first session of its sidebar",
+        `/^\\/sessions\\/\\d+$/.test(location.pathname) && !!document.querySelector('[data-session-list] [data-session-row] a[aria-current="page"]')`,
+        "/sessions opens the first session of its list",
     );
-    // An organization's session is not looked at here: the frame hands it to its organization's sessions sub-page
+    // An organization's session is not looked at here: the page hands it to its organization's sessions
     await open("/sessions/1011");
     await wait(
         `location.pathname === "/organizations/101/sessions/1011" && location.search === ""`,
-        "an organization's session opened in the sessions frame moves to its organization's sessions sub-page",
+        "an organization's session opened under /sessions moves to its organization's address",
     );
     fixture.developer = false;
 }

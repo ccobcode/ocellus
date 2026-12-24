@@ -1,6 +1,15 @@
 // The runtime's fixture data: the workspace, sessions and their messages, teams, usage and settings.
 
 export const iso = new Date().toISOString();
+// The organization's settings page writes these and reads them back: environment variables and sandbox overrides (none:
+// they follow Settings) and Motive's task limit
+export const workspaceEnv = { env: null, global: "" };
+export const workspaceEnvironment = {
+    environment: { mode: null, image: null, prompt: null },
+    global_mode: "local",
+    global_image: "",
+};
+export const motiveConfig = { max_task_concurrency: 12 };
 export const workspace = { id: 101, name: "Workspace A", description: "", created_at: iso, updated_at: iso };
 export const session = {
     id: 1011,

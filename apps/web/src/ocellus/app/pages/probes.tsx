@@ -18,13 +18,12 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useSearchParam } from "@/navigation";
+import { useSearchParam, useSearchQuery } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
-import { organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { organizationHref, recordHref } from "@/ocellus/app/places";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { MobileNavButton } from "@/ocellus/components/page-header";
 import { ProbeSettingsDialog } from "@/ocellus/components/probe-settings-dialog";
 import {
     ResourceKindTag,
@@ -81,10 +80,9 @@ export function ProbesPage({
     const [resourceParam, setResourceParam] = useSearchParam("resource_id");
     const resourceFilter = Number(resourceParam) || 0;
 
-    const [draft, setDraft] = React.useState("");
-    const [query, setQuery] = React.useState("");
-    const [stage, setStage] = React.useState<ProbeStageFilter>("all");
-    const [resourceKind, setResourceKind] = React.useState("");
+    const { draft, setDraft, query, setQuery } = useSearchQuery();
+    const [stage, setStage] = useSearchParam<ProbeStageFilter>("stage", "all");
+    const [resourceKind, setResourceKind] = useSearchParam("kind");
     const [pendingCancel, setPendingCancel] = React.useState<JobToCancel | null>(null);
     const [settingsOpen, setSettingsOpen] = React.useState(false);
 
@@ -115,7 +113,6 @@ export function ProbesPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("probes.title")}
             description={t("probes.subtitle")}
             search={
@@ -207,7 +204,7 @@ export function ProbesPage({
                     <DataRow key={p.id}>
                         <TitleCell
                             title={formatProbeSummary(p)}
-                            href={withinOrganization(scopedID, `/probes/${p.id}`)}
+                            href={recordHref("probe", p.id, p.organization_id)}
                             facts={probeOutcomeFacts(p)}
                         />
                         <TextCell>
@@ -258,7 +255,7 @@ export function ProbesPage({
                                 {
                                     label: t("probes.detail.openResource"),
                                     icon: KeyRound,
-                                    href: withinOrganization(scopedID, `/resources/${p.resource_id}`),
+                                    href: recordHref("resource", p.resource_id, p.organization_id),
                                 },
                                 surveyActive(p) && {
                                     label: t("probes.cancel.action"),

@@ -16,7 +16,7 @@ import (
 // 3. 禁止原生 <select>。
 // 4. 禁止一排 Button 切 variant 充当单选。
 // 5. 底层 <Badge> 只允许出现在语义标签原语层。
-// 6. 子页左上返回统一使用胶囊样式 <BackButton label={...} className={...chromeSurface...} />，禁止手写 <ArrowLeft> 或无文案裸箭头。
+// 6. 页面不画返回箭头（<ArrowLeft>）：上一级在面包屑里，后退归浏览器。
 // 7. 底部账号卡片（<NavUser>）仅挂载在父级外壳 ConsoleLayout，子页面不挂底部账号卡片。
 
 // selectorSizeHomes 是可以写单选控件尺寸的地方：两个控件自己的定义，和写明理由的例外（分页条的每页条数随分页条用 h-7）。
@@ -32,11 +32,6 @@ var rawBadgeHomes = map[string]bool{
 	"packages/design/src/components/bits.tsx":    true,
 	"packages/design/src/components/status.tsx":  true,
 	"apps/web/src/ocellus/components/status.tsx": true,
-}
-
-// backButtonHomes 是 <BackButton> 自己的定义：只有它画 <ArrowLeft>。
-var backButtonHomes = map[string]bool{
-	"packages/design/src/components/page-header.tsx": true,
 }
 
 var navUserHomes = map[string]bool{
@@ -139,21 +134,13 @@ func selectorViolations(rel, src string) []string {
 			out = append(out, fmt.Sprintf("%s: raw <Badge> in page; use StatusBadge / EnabledBadge / SourceTag / CategoryTag / SeverityBadge / CountBadge or components/status.tsx", t[0]))
 		}
 	}
-	for _, t := range openTags(src, "BackButton") {
-		if !strings.Contains(t[1], "label=") || !strings.Contains(t[1], "chromeSurface") {
-			out = append(out, fmt.Sprintf("%s: <BackButton> must pass label and chromeSurface pill style", t[0]))
-		}
-	}
 	if !navUserHomes[rel] {
 		for _, t := range openTags(src, "NavUser") {
 			out = append(out, fmt.Sprintf("%s: <NavUser> is only allowed in parent ConsoleLayout, not in child pages", t[0]))
 		}
 	}
-	if backButtonHomes[rel] {
-		return out
-	}
 	for _, loc := range rawArrowLeft.FindAllStringIndex(src, -1) {
-		out = append(out, fmt.Sprintf("%d: raw <ArrowLeft>; use <BackButton label={...} className={chromeSurface} />", strings.Count(src[:loc[0]], "\n")+1))
+		out = append(out, fmt.Sprintf("%d: <ArrowLeft> back control in a page; the breadcrumb leads up and the browser goes back", strings.Count(src[:loc[0]], "\n")+1))
 	}
 	return out
 }
@@ -205,7 +192,6 @@ func TestSelectorGuardRecognisesTheForbiddenPatterns(t *testing.T) {
 		`<select id="x"><option value="1">One</option></select>`,
 		`<Button size="sm" variant={stage === "all" ? "secondary" : "ghost"} onClick={() => setStage("all")}>`,
 		`<Badge variant="outline">Custom</Badge>`,
-		`<BackButton fallback="/hosts" />`,
 		`<ArrowLeft className="size-4" />`,
 	} {
 		if len(selectorViolations(page, bad)) == 0 {

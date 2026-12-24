@@ -1,7 +1,7 @@
-// - settings is one layer: Back after switching sections returns to where it was opened in one jump; a switch between two
-//   whole-page sections (Automators, Role, Skills) shows the next section; the layer lists the runtime's sections only, and
-//   Ocellus's infrastructure pages (nodes, Docker) open from the Ocellus frame's left sidebar in that frame;
-// - list-line rows across Organization Settings (WorkspaceSettings) and Settings (Plugins, Teams, Providers) share one
+// - settings is laid out like an organization: its groups are the tabs under the top bar, a group's pages the link row that is
+//   the page's title, and each switch is one step of the browser's history; it lists the runtime's sections only, and Ocellus's infrastructure pages (nodes,
+//   Docker) are the sidebar's Infrastructure;
+// - list-line rows across an organization's settings and Settings (Plugins, Teams, Providers) share one
 //   primitive (data-list-line / data-list-line-row), whole-row interaction (data-list-line-trigger), and an 8px bleed that no
 //   scroller cuts;
 import assert from "node:assert/strict";
@@ -11,26 +11,55 @@ import { runtimeSettings } from "../fixtures/runtime.mjs";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open, mod, press, WS, settles }) {
-    // Exiting Settings after switching sections inside Settings pops the entire Settings layer in one jump.
-    const preSettingsIdx = await evaluate(`window.history.state?.idx ?? 0`);
+    // Settings is a page like the others: the sidebar stays, a tab opens the first page of its group and the link row the
+    // others, each switch is a step of the browser's history, and Back walks them down to the page it was opened from.
+    const visibleNav = `[...document.querySelectorAll('[data-left-sidebar] a[href]')].filter((e)=>e.getClientRects().length>0).map((a)=>a.getAttribute('href')).join()`;
+    await open(`${WS}/sessions/1011`);
+    const nav = await evaluate(visibleNav);
     await mod(",", "Comma", 188);
-    await wait(`location.pathname.startsWith("/settings/")`, "Settings overlay opened");
-    await evaluate(
-        `[...document.querySelectorAll('a[href="/settings/automators"]')].find(e=>e.getClientRects().length>0).click()`,
-    );
-    await wait(`location.pathname==="/settings/automators"`, "the switch to the Settings Teams section");
-    await evaluate(
-        `[...document.querySelectorAll('[data-left-sidebar] button[aria-label="Back"]')].find(e=>e.getClientRects().length>0).click()`,
-    );
     await wait(
-        `location.pathname==="/organizations/101/sessions/1011"&&location.search===""`,
-        "Settings Back after a section switch returns to originating session",
+        `location.pathname.startsWith("/settings/")&&!!document.querySelector('[data-section-tabs] a[aria-current="page"]')`,
+        "Settings opened with its shortcut",
     );
-    assert.equal(
-        await evaluate(`window.history.state?.idx ?? 0`),
-        preSettingsIdx,
-        "Settings Back pops all settings sub-routes without leaving history loops",
-    );
+    const opened = await evaluate(`location.pathname`);
+    assert.equal(await evaluate(visibleNav), nav, "the sidebar lists the same pages on Settings as on a session");
+    const GROUPS = {
+        appearance: ["appearance", "notifications", "shortcuts", "sessions"],
+        providers: ["providers", "runtime", "sandbox"],
+        "mcp-servers": ["mcp-servers", "plugins", "skills", "memories"],
+        teams: ["teams", "roles", "automators"],
+        "failed-requests": ["failed-requests", "bug-reports"],
+    };
+    const row = (kind) =>
+        `[...document.querySelectorAll('[data-${kind}-tabs] a')].filter((a)=>a.getClientRects().length>0).map((a)=>a.getAttribute('href').replace("/settings/",""))`;
+    for (const [group, page] of [
+        ["teams", "teams"],
+        ["teams", "automators"],
+        ["mcp-servers", "mcp-servers"],
+        ["mcp-servers", "skills"],
+    ]) {
+        const kind = group === page ? "frame" : "section";
+        await evaluate(`document.querySelector('[data-${kind}-tabs] a[href="/settings/${page}"]').click()`);
+        await wait(
+            `location.pathname==="/settings/${page}"&&["frame","section"].map((kind)=>document.querySelector('[data-'+kind+'-tabs] a[aria-current="page"]')?.getAttribute("href")).join()==="/settings/${group},/settings/${page}"`,
+            `${page} opens from its ${kind} link, its group lit`,
+        );
+        assert.deepEqual(
+            [await evaluate(row("frame")), await evaluate(row("section"))],
+            [Object.keys(GROUPS), GROUPS[group]],
+            `${page}: the tabs are the groups, the link row the group's pages`,
+        );
+    }
+    for (const at of [
+        "/settings/mcp-servers",
+        "/settings/automators",
+        "/settings/teams",
+        opened,
+        `${WS}/sessions/1011`,
+    ]) {
+        await evaluate(`history.back()`);
+        await wait(`location.pathname==="${at}"`, `Back returns to ${at}`);
+    }
 
     // 3. Unified list-line primitive on Organization Settings and Settings.
     const checkListBleed = async (selector, label) => {
@@ -114,71 +143,18 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
 
     await open(`${WS}/settings`);
     await wait(
-        `!!document.querySelector('[data-list-line][aria-label="Organization"]')`,
-        "Workspace settings list-line",
+        `!!document.querySelector('[data-organization-tab="settings"] [data-list-line]')`,
+        "the organization's directories",
     );
     const wsSettingsText = await evaluate(`document.body.textContent ?? ""`);
-    assert.ok(!wsSettingsText.includes("MCP access"), "Workspace settings omits removed outbound MCP access panel");
-    assert.ok(!wsSettingsText.includes("Add team"), "Workspace settings omits per-workspace team management");
-    assert.ok(wsSettingsText.includes("Delete Organization"), "Organization settings integrates Delete Organization");
-    await checkListBleed('[data-list-line][aria-label="Organization"]', "WorkspaceSettings list-line");
-    await evaluate(
-        `document.querySelector('[data-list-line][aria-label="Organization"] [data-list-line-trigger]').click()`,
-    );
-    await wait(
-        `!!document.querySelector('[role=dialog] #workspace-name')`,
-        "clicking the Edit workspace list-line opens the edit dialog",
-    );
-    // The dialog's pages are tabs (a tab list under the title, the body the chosen page's panel); the run mode is a choice
-    // whose options mean different things, so each card says what it does; the own environment variables are a switch.
-    // The box fits the tallest page: every page shows whole, and switching pages keeps the box
-    await wait(
-        `document.querySelectorAll('[role=dialog] [role=radio]').length===3&&!!document.querySelector('[role=dialog] [data-switch-field]')`,
-        "the edit dialog's pages loaded",
-    );
-    const editBox = `(()=>{const d=document.querySelector('[role=dialog]'),r=d.getBoundingClientRect();
-        const body=d.querySelector('[role=tabpanel][data-state=active]').closest('fieldset').parentElement;
-        return [r.width,r.height,body.scrollHeight<=body.clientHeight]})()`;
-    const editBoxes = [await evaluate(editBox)];
-    const editTabs = await evaluate(
-        `[...document.querySelectorAll('[role=dialog] [role=tablist] [role=tab]')].map((t)=>[t.textContent.trim(),t.getAttribute('aria-selected')])`,
-    );
-    assert.deepEqual(
-        editTabs.map(([, on]) => on),
-        ["true", "false", "false"],
-        `the workspace edit dialog's three pages are tabs, the first open (${JSON.stringify(editTabs)})`,
-    );
-    await evaluate(
-        `document.querySelectorAll('[role=dialog] [role=tablist] [role=tab]')[2].dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0}))`,
-    );
-    await wait(
-        `document.querySelector('[role=dialog] [role=tabpanel][data-state=active] [role=radiogroup]')?.querySelectorAll('[role=radio]').length===3`,
-        "the sandbox page's run mode as single-choice cards",
-    );
-    editBoxes.push(await evaluate(editBox));
-    assert.deepEqual(
-        await evaluate(
-            `[...document.querySelectorAll('[role=dialog] [role=radiogroup] [role=radio]')].map((r)=>r.querySelectorAll(':scope > span:last-child > span').length)`,
-        ),
-        [2, 2, 2],
-        "every run mode card says what the mode does",
-    );
-    await evaluate(
-        `document.querySelectorAll('[role=dialog] [role=tablist] [role=tab]')[1].dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0}))`,
-    );
-    await wait(
-        `!!document.querySelector('[role=dialog] [role=tabpanel][data-state=active] [data-switch-field] [role=switch]')`,
-        "the environment variables page's own copy as a switch field",
-    );
-    editBoxes.push(await evaluate(editBox));
-    assert.ok(
-        editBoxes.every((b) => JSON.stringify(b) === JSON.stringify([...editBoxes[0].slice(0, 2), true])),
-        `the edit dialog keeps one box that fits every page (${JSON.stringify(editBoxes)})`,
-    );
-    await press("Escape", "Escape", 27);
+    assert.ok(!wsSettingsText.includes("Add team"), "an organization's settings leave the teams to Settings");
+    assert.ok(wsSettingsText.includes("Delete Organization"), "an organization is deleted from its settings");
+    await checkListBleed('[data-organization-tab="settings"] [data-list-line]', "the directories");
 
-    // New Organization opens the same form: the same three pages, its sandbox page starting from Settings, without the
-    // workspace directory or the rebuild that only an existing workspace has.
+    // New Organization is the one dialog: an organization that exists is edited on its settings page. Its pages are tabs (a
+    // tab list under the title, the body the chosen page's panel), so the environment can be set before the first command;
+    // the run mode is a choice whose options mean different things, so each card says what it does; the own environment
+    // variables are a switch. The box fits the tallest page: every page shows whole, and switching pages keeps the box
     await open("/organizations");
     await wait(
         `[...document.querySelectorAll('button')].some((b)=>b.textContent.trim()==="New Organization")`,
@@ -191,41 +167,61 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         `!!document.querySelector('[role=dialog] #workspace-name')&&!!document.querySelector('[role=dialog] [data-switch-field]')`,
         "New Organization opens the workspace form",
     );
+    const editBox = `(()=>{const d=document.querySelector('[role=dialog]'),r=d.getBoundingClientRect();
+        const body=d.querySelector('[role=tabpanel][data-state=active]').closest('fieldset').parentElement;
+        return [r.width,r.height,body.scrollHeight<=body.clientHeight]})()`;
+    const showPage = (n) =>
+        evaluate(
+            `document.querySelectorAll('[role=dialog] [role=tablist] [role=tab]')[${n}].dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0}))`,
+        );
+    const editBoxes = [await evaluate(editBox)];
     assert.deepEqual(
         await evaluate(
-            `[...document.querySelectorAll('[role=dialog] [role=tablist] [role=tab]')].map((t)=>t.textContent.trim())`,
+            `[...document.querySelectorAll('[role=dialog] [role=tablist] [role=tab]')].map((t)=>[t.textContent.trim(),t.getAttribute('aria-selected')])`,
         ),
-        editTabs.map(([label]) => label),
-        "New Organization and Edit workspace share the form's pages",
+        [
+            ["Workspace", "true"],
+            ["Environment variables", "false"],
+            ["Environment", "false"],
+        ],
+        "the dialog's three pages are tabs, the first open",
     );
-    await evaluate(
-        `document.querySelectorAll('[role=dialog] [role=tablist] [role=tab]')[2].dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0}))`,
-    );
+    await showPage(2);
     await wait(
         `document.querySelector('[role=dialog] [role=tabpanel][data-state=active] [role=radiogroup]')?.querySelectorAll('[role=radio]').length===3`,
-        "the new organization's sandbox page",
+        "the environment page's run mode as single-choice cards",
     );
+    editBoxes.push(await evaluate(editBox));
     assert.deepEqual(
         await evaluate(
-            `(()=>{const p=document.querySelector('[role=dialog] [role=tabpanel][data-state=active]');return [!!p.querySelector('#workspace-directory'),[...p.querySelectorAll('button')].some((b)=>/Rebuild/.test(b.textContent))]})()`,
+            `[...document.querySelectorAll('[role=dialog] [role=radiogroup] [role=radio]')].map((r)=>r.querySelectorAll(':scope > span:last-child > span').length)`,
         ),
-        [false, false],
-        "a new organization's sandbox page has no directory and no rebuild",
+        [2, 2, 2],
+        "every run mode card says what the mode does",
+    );
+    await showPage(1);
+    await wait(
+        `!!document.querySelector('[role=dialog] [role=tabpanel][data-state=active] [data-switch-field] [role=switch]')`,
+        "the environment variables page's own copy as a switch field",
+    );
+    editBoxes.push(await evaluate(editBox));
+    assert.ok(
+        editBoxes.every((b) => JSON.stringify(b) === JSON.stringify([...editBoxes[0].slice(0, 2), true])),
+        `the dialog keeps one box that fits every page (${JSON.stringify(editBoxes)})`,
     );
     await press("Escape", "Escape", 27);
 
-    // Team role models in the organization's Settings: a band per team lists each of its roles with the model and reasoning in
-    // effect (the Role's, or the default model), in the muted ink; a preset is a PATCH of the team's role_overrides, kept
+    // Team role models in the organization's Settings: a row per role, naming its team when there are several, with the model
+    // and reasoning in effect (the Role's, or the default model), in the muted ink; a preset is a PATCH of the team's role_overrides, kept
     // across a reload and drawn in the foreground ink, and clearing it follows the Role again.
     fixture.teamModels = true;
     const rolePresets = (team) =>
         evaluate(`(()=>{
-            const band=[...document.querySelectorAll('section[data-band]')].find((s)=>s.getClientRects().length>0&&s.querySelector('[data-band-head] h2')?.firstChild?.textContent===${JSON.stringify(`${team} models`)});
-            if(!band)return null;
-            const head=band.querySelector('[data-band-head] h2');
-            const tone=(el)=>getComputedStyle(el).color===getComputedStyle(head).color?"ink":"muted";
-            return {aside:head.textContent.slice(head.firstChild.textContent.length).trim(),
-                rows:[...band.querySelectorAll('[data-role-preset]')].map((b)=>{
+            const rows=[...document.querySelectorAll('[data-setting-row]')].filter((r)=>r.getClientRects().length>0&&r.querySelector('[data-role-preset]')&&r.querySelector('p').lastElementChild?.textContent===${JSON.stringify(team)});
+            const tone=(el)=>getComputedStyle(el).color===getComputedStyle(el.closest('[data-setting-row]').querySelector('p')).color?"ink":"muted";
+            return {
+                rows:rows.map((r)=>{
+                    const b=r.querySelector('[data-role-preset]');
                     const [model,reasoning]=b.children;
                     return {label:b.getAttribute('aria-label'),model:tone(model),
                         reasoning:[...reasoning.firstElementChild.children].filter((s)=>!s.hasAttribute('aria-hidden')).map((s)=>s.textContent),
@@ -233,7 +229,6 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
                 })};
         })()`);
     const followingRoles = {
-        aside: "",
         rows: [
             {
                 label: "planner model and reasoning: Deep model",
@@ -259,7 +254,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     assert.deepEqual(
         (await rolePresets("Ops Runner"))?.rows.map((row) => row.label),
         ["worker model and reasoning: House model"],
-        "every team with roles has its own band",
+        "every team with roles lists them",
     );
     const plannerPreset = `[...document.querySelectorAll('[data-role-preset]')].find((b)=>b.getClientRects().length>0&&b.getAttribute('aria-label').startsWith("planner model"))`;
     const teamWrites = () =>
@@ -291,7 +286,6 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     );
     await press("Escape", "Escape", 27);
     const presetOnPlanner = {
-        aside: "1 expert preset",
         rows: [
             {
                 label: "planner model and reasoning: House model",
@@ -305,7 +299,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     await settles(
         () => rolePresets("Research Team"),
         presetOnPlanner,
-        "a role's preset shows in the foreground ink, the band counts it, the other roles keep following",
+        "a role's preset shows in the foreground ink, the other roles keep following",
     );
     await open(`${WS}/settings`);
     await wait(`!!document.querySelector('[data-role-preset]')`, "the team role models after a reload");
@@ -489,7 +483,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     }
     // A switch between two whole-page sections keeps one Suspense boundary on screen through the switch: it shows the next
     // section once that section has loaded.
-    for (const section of ["roles", "skills"]) {
+    for (const section of ["roles", "automators"]) {
         await evaluate(
             `[...document.querySelectorAll('a[href="/settings/${section}"]')].find(e=>e.getClientRects().length>0).click()`,
         );
@@ -498,20 +492,12 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
             `a switch between whole-page settings sections shows /settings/${section}`,
         );
     }
-    // Settings is the runtime's layer: none of its links lead to Ocellus's infrastructure pages, which open from the Ocellus
-    // frame's left sidebar in that frame.
-    assert.deepEqual(
-        await evaluate(
-            `[...document.querySelectorAll('a[href]')].filter(e=>e.getClientRects().length>0).map(e=>e.getAttribute("href")).filter(h=>/(nodes|docker)$/.test(h))`,
-        ),
-        [],
-        "the settings layer lists no Ocellus infrastructure pages",
-    );
-    // Probes and Infrastructure (its first page is the nodes) open from the sidebar, Docker from Infrastructure's tabs; the
-    // sidebar keeps Infrastructure highlighted on every one of its pages
+    // Jobs (its first page is the surveys) and Infrastructure (the nodes) open from the sidebar, their other pages from the
+    // page's link row; the sidebar keeps the item highlighted on every one of its pages
     await open("/overview");
     for (const [route, from, item] of [
-        ["/probes", "[data-left-sidebar]", "/probes"],
+        ["/surveys", "[data-left-sidebar]", "/surveys"],
+        ["/probes", "[data-main-surface] [data-section-tabs]", "/surveys"],
         ["/nodes", "[data-left-sidebar]", "/nodes"],
         ["/docker", "[data-main-surface] [data-section-tabs]", "/nodes"],
     ]) {
@@ -520,7 +506,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
         await evaluate(`${link}.click()`);
         await wait(
             `location.pathname==="${route}"&&[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"]')].some(e=>e.getClientRects().length>0&&e.getAttribute("href")==="${item}")`,
-            `the Ocellus frame opens ${route} in the frame, the sidebar on ${item}`,
+            `${route} opens, the sidebar on ${item}`,
         );
     }
 }

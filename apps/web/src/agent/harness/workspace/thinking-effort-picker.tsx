@@ -1,4 +1,5 @@
 import * as React from "react";
+import { cn } from "@ocellus/design";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@ocellus/design";
@@ -18,14 +19,14 @@ type Setting = "thinking" | "effort";
 const DEFAULT = "default";
 const THINKING_LABEL: Record<Exclude<Thinking, "">, TKey> = { enabled: "thinking.on", disabled: "thinking.off" };
 
-export function ChipLabel({ thinking, effort }: { thinking: Thinking; effort: Effort }) {
+export function ChipLabel({ thinking, effort, className }: { thinking: Thinking; effort: Effort; className?: string }) {
     const t = useT();
     const parts = [
         thinking === "enabled" ? t("thinking.chip.on") : thinking === "disabled" ? t("thinking.chip.off") : "",
         effortLabel(t, effort),
     ].filter(Boolean);
     return (
-        <span className="flex min-w-0 items-center gap-1.5 @max-sm:hidden">
+        <span className={cn("flex min-w-0 items-center gap-1.5", className)}>
             {parts.length ? (
                 parts.map((p, i) => (
                     <React.Fragment key={p}>
@@ -135,7 +136,7 @@ export function ThinkingEffortPicker({
                 className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground"
             >
                 <SlidersHorizontal className="size-3.5 shrink-0" />
-                <ChipLabel thinking={thinking} effort={effort} />
+                <ChipLabel thinking={thinking} effort={effort} className="@max-sm:hidden" />
             </span>
         );
     }
@@ -153,7 +154,7 @@ export function ThinkingEffortPicker({
                     className="h-7 min-w-0 shrink gap-1.5 rounded-full bg-muted pr-2 pl-2.5 text-xs font-medium text-muted-foreground hover:bg-fill-strong hover:text-foreground"
                 >
                     <SlidersHorizontal className="size-3.5 shrink-0" />
-                    <ChipLabel thinking={thinking} effort={effort} />
+                    <ChipLabel thinking={thinking} effort={effort} className="@max-sm:hidden" />
                     <ChevronDown className="size-3 shrink-0 opacity-60" />
                 </Button>
             </PopoverTrigger>

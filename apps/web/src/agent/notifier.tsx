@@ -1,11 +1,10 @@
 import { workspaceHref } from "@/lib/console";
 import { useRouter } from "@/navigation";
 import * as React from "react";
-import { refHref } from "@/agent/harness/workspace/ref-deep-link";
 import { type TKey, useT } from "@/i18n";
 import { useFindings } from "@/agent/lib/findings";
 import { useOverview } from "@/agent/lib/overview";
-import { usePluginMentionKinds } from "@/agent/lib/plugin-mentions";
+import { mentionHref, usePluginMentionKinds } from "@/agent/lib/plugin-mentions";
 import { useAutomatorList } from "@/agent/lib/team";
 import {
     deliverNotice,
@@ -71,9 +70,8 @@ export function Notifier({ enabled }: { enabled: boolean }) {
                 const refKind = kinds.find(
                     (k) => k.plugin === plugin && k.pattern && new RegExp(k.pattern).test(code),
                 )?.kind;
-                return refKind
-                    ? refHref(item.workspace ?? 0, refKind, code, item.title)
-                    : workspaceHref(item.workspace ?? 0);
+                const workspaceID = item.workspace ?? 0;
+                return (refKind && mentionHref(kinds, workspaceID, refKind, code)) || workspaceHref(workspaceID);
             },
             workspaceName: (id) => latest.current.names.get(id),
         };

@@ -200,6 +200,7 @@ export function FilterSearchSelect({
     error,
     disabled,
     onQueryChange,
+    total,
     onChange,
 }: {
     label: string;
@@ -212,6 +213,7 @@ export function FilterSearchSelect({
     noAll?: boolean;
     loading?: boolean;
     onQueryChange?: (q: string) => void;
+    total?: number;
     onChange: (v: string) => void;
 }) {
     const t = useDesignT();
@@ -267,7 +269,7 @@ export function FilterSearchSelect({
                 )}
                 {leading.map(item)}
                 {shown.map(item)}
-                <ListStatus error={error} empty={shown.length === 0} loading={loading} />
+                <ListStatus error={error} shown={shown.length} total={total} loading={loading} />
             </SearchContent>
         </Popover>
     );

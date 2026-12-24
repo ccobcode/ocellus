@@ -13,7 +13,7 @@ import {
     ListLine,
     ListLineFacts,
     ListLineRow,
-    pageScroll,
+    page,
     SearchSelect,
     SkeletonLines,
     textLink,
@@ -28,7 +28,8 @@ import type { Organization } from "@/lib/types";
 import { errText } from "@/lib/use-fetch";
 import { Link, useRouter } from "@/navigation";
 import { ResourceLine, resourceLabel, ProbeTriggerDialog, toggleStatusWithUndo } from "@/ocellus/app/pages/resources";
-import { detailBackHref, detailBackLabel, graphHref, organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { graphHref, organizationHref, recordListHref, withinOrganization } from "@/ocellus/app/places";
+import { useRecordAddress } from "@/ocellus/app/record-address";
 import { hostHref } from "@/ocellus/components/asset-kit";
 import {
     DetailFacts,
@@ -104,10 +105,11 @@ export function ResourceDetailPage({
     organizations: Organization[];
 }) {
     const t = useT();
-    const listHref = detailBackHref("resource", organizationID);
+    const listHref = recordListHref("resource", organizationID);
     const router = useRouter();
     const now = useNow();
     const { data: c, loading, error, failure, reload } = useResource(resourceID);
+    useRecordAddress("resource", resourceID, organizationID, c?.organization_id);
     const probesRes = useResourceProbes(resourceID);
     const probes = probesRes.data?.items ?? [];
     const derivedResourcesRes = useRelatedResources({ sourceResourceID: resourceID }, resourceID > 0);
@@ -207,11 +209,7 @@ export function ResourceDetailPage({
                                             </span>
                                             <ListLine>
                                                 {derivedResources.map((dc) => (
-                                                    <ResourceLine
-                                                        key={dc.id}
-                                                        resource={dc}
-                                                        href={withinOrganization(organizationID, `/resources/${dc.id}`)}
-                                                    />
+                                                    <ResourceLine key={dc.id} resource={dc} />
                                                 ))}
                                             </ListLine>
                                         </div>
@@ -258,10 +256,8 @@ export function ResourceDetailPage({
         : [];
 
     return (
-        <div className={cn(pageScroll, "@container")}>
+        <div className={page}>
             <DetailHeader
-                back={listHref}
-                backLabel={t(detailBackLabel("resource"))}
                 title={c ? resourceLabel(c) : undefined}
                 mark={c ? <DetailMark icon={KeyRound} quiet={c.status !== "valid"} /> : null}
                 actions={

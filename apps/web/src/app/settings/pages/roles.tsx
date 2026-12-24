@@ -1,8 +1,8 @@
 import { BarChart3, BookOpen, BrainCircuit, ScrollText, Wrench } from "lucide-react";
-import { Link, useSearchParams } from "@/navigation";
+import { Link, useLiveSearch, useSearchParam, useSearchParams } from "@/navigation";
 
 import * as React from "react";
-import { CopyTitle, Fold, itemHover, pane, paneHead, paneList } from "@ocellus/design";
+import { CopyTitle, Fold, itemHover, pane, paneHead, paneList, panePage } from "@ocellus/design";
 import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT, formatDuration } from "@ocellus/design";
 import { EmptyRow, EmptyState, ListEmpty } from "@ocellus/design";
@@ -32,8 +32,8 @@ export default function RolesPage() {
     const roles = useRoles();
     const skills = useSkills();
     const developer = useDeveloper();
-    const [filter, setFilter] = React.useState<Filter>("all");
-    const [query, setQuery] = React.useState("");
+    const [filter, setFilter] = useSearchParam<Filter>("source", "all");
+    const [query, setQuery] = useLiveSearch();
     const [selected, setSelected] = React.useState<string | null>(useSearchParams().get("name"));
     const list = roles.data ?? [];
     const plugins = list.filter((r) => pluginOf(r.name));
@@ -55,7 +55,9 @@ export default function RolesPage() {
 
     return (
         <LedgerLayout
+            className={panePage}
             title={t("settings.roles")}
+            description={t("settings.roles.description")}
             search={
                 <FilterBar
                     placeholder={t("settings.roles.searchPlaceholder")}

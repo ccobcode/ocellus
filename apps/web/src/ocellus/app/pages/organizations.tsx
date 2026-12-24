@@ -24,7 +24,8 @@ import {
     ListLineFacts,
     ListLineRow,
     LiveEye,
-    pageScroll,
+    page,
+    PageHeader,
     Readout,
     SeverityBadge,
     SkeletonLines,
@@ -58,17 +59,16 @@ import { UsageView } from "@/agent/usage/usage-view";
 import { DirectoryBand } from "@/agent/workspace/directory-band";
 import { WorkspaceAlerts } from "@/agent/workspace/overview-header";
 import { SkillsBand } from "@/agent/workspace/skills-band";
-import { TeamModelsBand } from "@/agent/workspace/team-models-band";
+import { TeamBand } from "@/agent/workspace/team-models-band";
 import { MCPTokensBand } from "@/ocellus/components/mcp-tokens-band";
-import { TaskConcurrencyBand } from "@/ocellus/components/task-concurrency-band";
-import { WorkspaceFormDialog } from "@/agent/workspace/workspace-form";
-import { WorkspaceSettings } from "@/agent/workspace/workspace-menu";
+import { TaskConcurrencyForm } from "@/ocellus/components/task-concurrency-band";
+import { WorkspaceEnvironmentBand, WorkspaceProfileBand } from "@/agent/workspace/workspace-settings";
 import { useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
 import type { Organization } from "@/lib/types";
-import { useRouter } from "@/navigation";
+import { useLiveSearch, useRouter } from "@/navigation";
 import { organizationSectionIcon, organizationSectionLabel } from "@/ocellus/app/section-tabs";
-import { type OrganizationSection, organizationHref, withinOrganization } from "@/ocellus/app/places";
+import { type OrganizationSection, organizationHref, recordHref, withinOrganization } from "@/ocellus/app/places";
 import { AssetRegisterDialog, AssetsPage } from "@/ocellus/app/pages/assets";
 import { OrganizationDescribeDialog } from "@/ocellus/app/pages/organization-describe";
 import { BridgesPage } from "@/ocellus/app/pages/bridges";
@@ -85,7 +85,6 @@ import { type Recon, ReconAction, ReconBand } from "@/ocellus/app/pages/recon";
 import { SurveyStatus, SurveysPage } from "@/ocellus/app/pages/surveys";
 import { hostHref } from "@/ocellus/components/asset-kit";
 import { CapNotice } from "@/ocellus/components/cap-notice";
-import { MobileNavButton, PageHeader } from "@/ocellus/components/page-header";
 import { RiskBand } from "@/ocellus/components/risk-band";
 import {
     CDNBadge,
@@ -140,8 +139,7 @@ export function OrganizationsPage({
     onOpenCreate: () => void;
 }) {
     const t = useT();
-    const [query, setQuery] = React.useState("");
-    const [editing, setEditing] = React.useState<Organization | null>(null);
+    const [query, setQuery] = useLiveSearch();
     const [deleting, setDeleting] = React.useState<Organization | null>(null);
     const [describing, setDescribing] = React.useState<Organization | null>(null);
     const findingsRes = useFindingGroups({ status: "open" }, "organization");
@@ -189,7 +187,6 @@ export function OrganizationsPage({
 
     return (
         <LedgerLayout
-            leading={<MobileNavButton />}
             title={t("organizations.title")}
             description={t("organizations.subtitle")}
             search={
@@ -319,7 +316,7 @@ export function OrganizationsPage({
                                     {
                                         label: t("common.edit"),
                                         icon: Pencil,
-                                        onSelect: () => setEditing(organization),
+                                        href: organizationHref(organization.id, "settings"),
                                     },
                                     {
                                         label: t("common.delete"),
@@ -334,14 +331,6 @@ export function OrganizationsPage({
                 })}
             </DataTable>
 
-            {editing ? (
-                <WorkspaceFormDialog
-                    open
-                    onOpenChange={(o) => !o && setEditing(null)}
-                    workspace={editing}
-                    onSaved={handleReload}
-                />
-            ) : null}
             <OrganizationDeleteDialog
                 organization={deleting}
                 onClose={() => setDeleting(null)}
@@ -527,10 +516,7 @@ export function OrganizationOverviewPane({
     const id = detail.id;
     const [registering, setRegistering] = React.useState(false);
     return (
-        <div
-            data-organization-tab="overview"
-            className="@container flex min-h-0 flex-1 flex-col gap-5 scroll-y px-5 pt-3.5 pb-5 [&>*]:shrink-0"
-        >
+        <div data-organization-tab="overview" className={cn(page, "gap-5")}>
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
                 <OrganizationProfile organizationID={id} organization={detail} />
                 <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -580,9 +566,10 @@ export function OrganizationSectionPane({
 
     if (tab === "recon" || tab === "settings")
         return (
-            <div data-organization-tab={tab} className={cn(pageScroll, "flex-1")}>
+            <div data-organization-tab={tab} className={page}>
                 <PageHeader
                     title={organizationSectionLabel(t, tab)}
+                    description={t(`organization.${tab}.subtitle`)}
                     actions={tab === "recon" ? <ReconAction recon={recon} organizationName={name} /> : undefined}
                 />
                 {tab === "recon" ? (
@@ -599,7 +586,7 @@ export function OrganizationSectionPane({
         );
     const ledger: Record<Exclude<OrganizationSection, "recon" | "settings">, React.ReactNode> = {
         findings: <FindingsPage organizationID={organizationID} organizations={organizations} />,
-        usage: <UsageView workspaceID={organizationID} leading={<MobileNavButton />} />,
+        usage: <UsageView workspaceID={organizationID} />,
         networks: <NetworksPage organizationID={organizationID} organizations={organizations} />,
         hosts: <HostsPage organizationID={organizationID} organizations={organizations} />,
         assets: <AssetsPage organizationID={organizationID} organizations={organizations} />,
@@ -635,21 +622,34 @@ function OrganizationSettingsBody({
 
     return (
         <>
-            <Bands>
+            {/* 与全局设置同一套：单列，说明在左，控件贴同一条右缘；改动在段尾保存 */}
+            <div className="flex max-w-3xl flex-col gap-10">
+                {organization ? <WorkspaceProfileBand detail={organization} onSaved={onChanged} /> : null}
+                <WorkspaceEnvironmentBand workspaceID={organizationID} />
                 <DirectoryBand workspaceID={organizationID} />
+                <TeamBand workspaceID={organizationID}>
+                    <TaskConcurrencyForm workspaceID={organizationID} />
+                </TeamBand>
                 <SkillsBand workspaceID={organizationID} />
-                <TeamModelsBand workspaceID={organizationID} />
-                <TaskConcurrencyBand workspaceID={organizationID} />
                 <MCPTokensBand organizationID={organizationID} />
                 {organization ? (
-                    <WorkspaceSettings
-                        detail={organization}
-                        onChanged={() => onChanged?.()}
-                        onDelete={() => setConfirmDelete(true)}
-                        deleteLabel={t("organization.delete.title")}
+                    <Band
+                        title={t("organization.delete.title")}
+                        note={t("organization.delete.note")}
+                        actions={
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                size="xs"
+                                onClick={() => setConfirmDelete(true)}
+                            >
+                                <Trash2 />
+                                {t("common.delete")}
+                            </Button>
+                        }
                     />
                 ) : null}
-            </Bands>
+            </div>
 
             <OrganizationDeleteDialog
                 organization={confirmDelete ? (organization ?? null) : null}
@@ -675,8 +675,8 @@ function OrganizationOverviewBands({ organizationID }: { organizationID: number 
             <OrganizationReadouts organizationID={organizationID} orgHosts={orgHosts} surveys={surveys} />
 
             <RiskBand
+                findingHref={(f) => recordHref("finding", f.id, f.organization_id)}
                 organizationID={organizationID}
-                findingHref={(f) => withinOrganization(organizationID, `/findings/${f.id}`)}
                 latestHref={organizationHref(organizationID, "findings")}
             />
 

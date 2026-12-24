@@ -125,7 +125,7 @@ export default async function ({ evaluate, wait, open, resize }) {
     );
     const scrolled = await evaluate(`(()=>{
             const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
-            const box=main.querySelector('[data-table] .overflow-auto');
+            const box=main.querySelector('[data-table-frame].overflow-x-auto');
             const path=[...main.querySelectorAll('[data-table] tbody *')].find((e)=>e.childElementCount===0&&e.textContent==="/api/v1/orders");
             const before=Math.round(path.getBoundingClientRect().left);
             box.scrollLeft=200;

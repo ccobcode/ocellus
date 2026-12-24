@@ -3,7 +3,6 @@ import {
     BandAside,
     Bands,
     CategoryTag,
-    cn,
     ConfirmDialog,
     CopyButton,
     EnabledBadge,
@@ -14,7 +13,7 @@ import {
     InlineError,
     ListLine,
     ListLineRow,
-    pageScroll,
+    page,
     SkeletonLines,
     useNow,
 } from "@ocellus/design";
@@ -67,10 +66,8 @@ export function FingerprintDetailPage({ fingerprintID }: { fingerprintID: number
     }
 
     return (
-        <div className={cn(pageScroll, "@container")} data-fingerprint-detail={fingerprintID}>
+        <div className={page} data-fingerprint-detail={fingerprintID}>
             <DetailHeader
-                back="/fingerprints"
-                backLabel={t("nav.fingerprints")}
                 title={fp?.name}
                 mark={fp ? <DetailMark icon={FingerprintIcon} quiet={!fp.enabled} /> : null}
                 actions={

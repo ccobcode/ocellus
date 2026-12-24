@@ -1,4 +1,4 @@
-// - the left sidebar's Team roster patrols between running team sessions (planner, resident, workers);
+// - the session list's Team roster patrols between running team sessions (planner, resident, workers);
 // - a failed team session's banner retries the round;
 // - deleting a team session purges it (the team replaces it), it never goes to the trash;
 import assert from "node:assert/strict";
@@ -6,17 +6,17 @@ import { fixture } from "../fixtures/ocellus.mjs";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open, press, WS }) {
-    // Running team sessions: the left sidebar Team roster patrols between planner, resident and workers.
+    // Running team sessions: the Team roster patrols between planner, resident and workers.
     fixture.advancing = true;
     await open(`${WS}/sessions/1098`);
-    // Left sidebar Team roster lists planner + resident + running workers for instant patrolling; StatusLine stays pure.
+    // The Team roster lists planner + resident + running workers for instant patrolling; StatusLine stays pure.
     await wait(
-        `document.querySelectorAll('[data-left-sidebar] [data-team-roster] [data-session-row]').length>=5 && !!document.querySelector('[data-session-id="1098"] [data-status-capsule]')`,
-        "Team roster lists standing members and running workers live in the sidebar and planner session renders StatusLine",
+        `document.querySelectorAll('[data-session-list] [data-team-roster] [data-session-row]').length>=5 && !!document.querySelector('[data-session-id="1098"] [data-status-capsule]')`,
+        "Team roster lists standing members and running workers live in the list and planner session renders StatusLine",
     );
     assert.deepEqual(
         await evaluate(
-            `[...document.querySelectorAll('[data-left-sidebar] [data-team-roster] [data-session-row] button[aria-label]')].map(b=>b.getAttribute('aria-label'))`,
+            `[...document.querySelectorAll('[data-session-list] [data-team-roster] [data-session-row] button[aria-label]')].map(b=>b.getAttribute('aria-label'))`,
         ),
         [
             "Delete Background task run",
@@ -51,20 +51,20 @@ export default async function ({ evaluate, wait, open, press, WS }) {
     await press("Escape", "Escape", 27);
     await wait(`!document.querySelector('[data-slot="popover-content"]')`, "StatusLine popover closes");
 
-    // Patrol directly between running workers from the left sidebar Team roster.
+    // Patrol directly between running workers from the Team roster.
     await evaluate(
-        `[...document.querySelectorAll('[data-left-sidebar] [data-team-roster] [data-session-row] button')].find(b=>b.textContent.includes("Worker A run"))?.click()`,
+        `[...document.querySelectorAll('[data-session-list] [data-team-roster] [data-session-row] a')].find(b=>b.textContent.includes("Worker A run"))?.click()`,
     );
     await wait(
         `location.pathname==="/organizations/101/sessions/1101"`,
-        "clicking Worker A in sidebar Team roster opens execution session 1101",
+        "clicking Worker A in the Team roster opens execution session 1101",
     );
     await evaluate(
-        `[...document.querySelectorAll('[data-left-sidebar] [data-team-roster] [data-session-row] button')].find(b=>b.textContent.includes("Worker B run"))?.click()`,
+        `[...document.querySelectorAll('[data-session-list] [data-team-roster] [data-session-row] a')].find(b=>b.textContent.includes("Worker B run"))?.click()`,
     );
     await wait(
         `location.pathname==="/organizations/101/sessions/1102"`,
-        "clicking Worker B in sidebar Team roster switches straight to sibling worker 1102",
+        "clicking Worker B in the Team roster switches straight to sibling worker 1102",
     );
     // Opening a failed team session lets FailureBanner retry the round directly via POST /sessions/1096/retry.
     writes.length = 0;

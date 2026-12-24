@@ -1,5 +1,6 @@
+import { SettingRow } from "@/window";
 import * as React from "react";
-import { ChoiceGroup } from "@ocellus/design";
+import { Band, ChoiceGroup } from "@ocellus/design";
 import { Input } from "@ocellus/design";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ocellus/design";
 import type { MessageKey } from "@/i18n";
@@ -18,7 +19,6 @@ import {
 } from "@ocellus/design";
 import { CODE_THEMES, type CodeThemePref, setCodeThemePref, useCodeThemePref } from "@/window/lib/theme";
 import { CODE_SIZES, setTypography, UI_SIZES, useTypography } from "@/window/lib/typography";
-import { SettingsHead } from "../settings-head";
 
 const THEME_NAME: Record<string, MessageKey> = {
     light: "theme.light",
@@ -43,60 +43,61 @@ export default function AppearancePage() {
     return (
         <>
             {THEME_PICKER_SHOWN && (
-                <section>
-                    <SettingsHead
-                        title={t("appearance.theme")}
-                        note={t("appearance.theme.note", {
-                            light: themeName(t, SYSTEM_THEMES.light),
-                            dark: themeName(t, SYSTEM_THEMES.dark),
-                        })}
-                    />
+                <Band
+                    title={t("appearance.theme")}
+                    note={t("appearance.theme.note", {
+                        light: themeName(t, SYSTEM_THEMES.light),
+                        dark: themeName(t, SYSTEM_THEMES.dark),
+                    })}
+                >
                     <ChoiceGroup<ThemePref>
                         layout="tiles"
                         columns={4}
                         value={pref}
                         onChange={setThemePref}
                         ariaLabel={t("appearance.theme")}
-                        className="mt-4 gap-3"
+                        className="gap-3"
                         options={options.map((o) => ({
                             value: o.value,
                             label: o.label,
                             preview: <ThemePreview ids={o.preview} />,
                         }))}
                     />
-                </section>
+                </Band>
             )}
-            <section>
-                <SettingsHead title={t("appearance.codeTheme")} note={t("appearance.codeTheme.note")} />
+            <Band title={t("appearance.codeTheme")} note={t("appearance.codeTheme.note")}>
                 <ChoiceGroup<CodeThemePref>
                     layout="tiles"
                     columns={4}
                     value={codePref}
                     onChange={setCodeThemePref}
                     ariaLabel={t("appearance.codeTheme")}
-                    className="mt-4 gap-3"
+                    className="gap-3"
                     options={codeOptions.map((o) => ({
                         value: o.value,
                         label: o.label,
                         preview: <CodePreview code={o.value} theme={current.id} />,
                     }))}
                 />
-            </section>
+            </Band>
             <Fonts />
-            <section>
-                <SettingsHead title={t("appearance.language")} note={t("appearance.language.note")} />
-                <Select value={lang} onValueChange={(next) => next !== lang && setLocalePref(next as LocalePref)}>
-                    <SelectTrigger aria-label={t("appearance.language")} className="mt-4 w-56">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="system">{t("appearance.followSystem")}</SelectItem>
-                        <SelectItem value="en">English</SelectItem>
-                        {/* i18n-allow: 语言的名字两种界面都写它自己的写法 */}
-                        <SelectItem value="zh-CN">简体中文</SelectItem>
-                    </SelectContent>
-                </Select>
-            </section>
+            <Band
+                title={t("appearance.language")}
+                note={t("appearance.language.note")}
+                actions={
+                    <Select value={lang} onValueChange={(next) => next !== lang && setLocalePref(next as LocalePref)}>
+                        <SelectTrigger aria-label={t("appearance.language")} className="w-56">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="system">{t("appearance.followSystem")}</SelectItem>
+                            <SelectItem value="en">English</SelectItem>
+                            {/* i18n-allow: 语言的名字两种界面都写它自己的写法 */}
+                            <SelectItem value="zh-CN">简体中文</SelectItem>
+                        </SelectContent>
+                    </Select>
+                }
+            />
         </>
     );
 }
@@ -169,12 +170,6 @@ function Fonts() {
     const installed = React.useMemo(() => new Map(CODE_FONTS.map((f) => [f, fontInstalled(f)])), []);
     const [other, setOther] = React.useState(() => type.codeFont !== "" && !isListedCodeFont(type.codeFont));
     const choice = other ? OTHER_CODE_FONT : type.codeFont || DEFAULT_CODE_FONT;
-    const field = (label: string, control: React.ReactNode) => (
-        <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">{label}</span>
-            {control}
-        </div>
-    );
     const sizes = (label: string, value: number, options: readonly number[], set: (n: number) => void) => (
         <Select value={String(value)} onValueChange={(v) => set(Number(v))}>
             <SelectTrigger aria-label={label} className="w-full">
@@ -190,11 +185,9 @@ function Fonts() {
         </Select>
     );
     return (
-        <section>
-            <SettingsHead title={t("appearance.fonts")} note={t("appearance.fonts.note")} />
-            <div className="mt-4 grid max-w-xl grid-cols-2 gap-x-4 gap-y-3">
-                {field(
-                    t("appearance.uiFont"),
+        <Band className="@container" title={t("appearance.fonts")} note={t("appearance.fonts.note")}>
+            <div className="border-t border-border">
+                <SettingRow label={t("appearance.uiFont")}>
                     <Select
                         value={type.uiFont}
                         onValueChange={(v) => setTypography({ uiFont: v === "inter" ? "inter" : "system" })}
@@ -206,17 +199,15 @@ function Fonts() {
                             <SelectItem value="system">{t("appearance.uiFont.system")}</SelectItem>
                             <SelectItem value="inter">Inter</SelectItem>
                         </SelectContent>
-                    </Select>,
-                )}
-                {field(
-                    t("appearance.uiSize"),
-                    sizes(t("appearance.uiSize"), type.uiSize, UI_SIZES, (n) =>
+                    </Select>
+                </SettingRow>
+                <SettingRow label={t("appearance.uiSize")}>
+                    {sizes(t("appearance.uiSize"), type.uiSize, UI_SIZES, (n) =>
                         setTypography({ uiSize: n as (typeof UI_SIZES)[number] }),
-                    ),
-                )}
-                {field(
-                    t("appearance.codeFont"),
-                    <>
+                    )}
+                </SettingRow>
+                <SettingRow label={t("appearance.codeFont")}>
+                    <div className="flex flex-col gap-1.5">
                         <Select
                             value={choice}
                             onValueChange={(v) => {
@@ -259,15 +250,14 @@ function Fonts() {
                                 className="font-mono"
                             />
                         ) : null}
-                    </>,
-                )}
-                {field(
-                    t("appearance.codeSize"),
-                    sizes(t("appearance.codeSize"), type.codeSize, CODE_SIZES, (n) =>
+                    </div>
+                </SettingRow>
+                <SettingRow label={t("appearance.codeSize")}>
+                    {sizes(t("appearance.codeSize"), type.codeSize, CODE_SIZES, (n) =>
                         setTypography({ codeSize: n as (typeof CODE_SIZES)[number] }),
-                    ),
-                )}
+                    )}
+                </SettingRow>
             </div>
-        </section>
+        </Band>
     );
 }

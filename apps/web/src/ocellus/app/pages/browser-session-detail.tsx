@@ -1,44 +1,26 @@
 import {
-    BackButton,
-    chromeSurface,
     cn,
     ConfirmDialog,
+    fillPage,
     formatRelative,
     formatTimeTZ,
     HeaderMenu,
     InlineError,
-    mainSurface,
+    type MaybeAction,
     Popover,
     PopoverContent,
     PopoverTrigger,
     useNow,
 } from "@ocellus/design";
-import {
-    ChevronLeft,
-    ChevronRight,
-    ExternalLink,
-    Globe,
-    Loader2,
-    Moon,
-    Pause,
-    RotateCw,
-    Trash2,
-    UserRound,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, Loader2, Moon, Pause, RotateCw, Trash2, UserRound } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { useRouter } from "@/navigation";
-import {
-    BrowserSessionStatus,
-    browserSessionHref,
-    browserSessionOperable,
-    shortURL,
-} from "@/ocellus/app/pages/browser-sessions";
-import { organizationHref } from "@/ocellus/app/places";
+import { BrowserSessionStatus, browserSessionOperable, shortURL } from "@/ocellus/app/pages/browser-sessions";
+import { organizationHref, recordListHref } from "@/ocellus/app/places";
+import { useRecordAddress } from "@/ocellus/app/record-address";
 import { DetailUnavailable, Fact, FactLink } from "@/ocellus/components/detail";
-import { backPillLabel } from "@/ocellus/components/page-header";
 import {
     acquireBrowserLease,
     type BrowserScreenFrame,
@@ -53,11 +35,8 @@ import {
     useBrowserScreen,
     useBrowserSession,
 } from "@/ocellus/lib/client";
-import { FrameMotion, useTitlebarTabsAnchor } from "@/window";
-import { RightRegion } from "@/window/right-aside";
-import { TitlebarNewTab, TitlebarTabs } from "@/window/titlebar-status";
+import { usePageTitle } from "@/window";
 import { NewWindowTabButton, WindowTab } from "@/window/window-tab";
-import { WindowTitlebar } from "@/window/window-titlebar";
 
 /** 格式化为 Playwright 组合键写法（如 Control+A）。 */
 function keyCombo(e: React.KeyboardEvent): string {
@@ -203,121 +182,6 @@ function TakeoverNotice({ session: s, takeover }: { session: BrowserSession | nu
 
 type Takeover = ReturnType<typeof useTakeover>;
 
-/** 浏览器会话独立接管页（/browser-sessions/<id>），页面打开期间持有接管租约并独占控制权。 */
-export function BrowserSessionDetailPage({
-    sessionID,
-    organizations,
-}: {
-    sessionID: number;
-    organizations: Organization[];
-}) {
-    const t = useT();
-    const router = useRouter();
-    const { data: s, loading, error, failure, reload } = useBrowserSession(sessionID);
-    const [live, setLive] = React.useState(true);
-    const [pendingClose, setPendingClose] = React.useState(false);
-    const takeover = useTakeover(sessionID, s ?? null, true, live, reload);
-
-    const leave = async (hibernate: boolean) => {
-        const res = await (hibernate ? hibernateBrowserSession(sessionID) : closeBrowserSession(sessionID));
-        if (!res.ok) return res.message;
-        toast.success(t(hibernate ? "browsers.hibernatedNotice" : "browsers.closedNotice", { id: sessionID }));
-        router.up("/browser-sessions");
-        return undefined;
-    };
-    const backLabel = backPillLabel(t, "/browser-sessions", t("nav.browsers"));
-    const back = (className?: string) => (
-        <BackButton
-            data-browser-back=""
-            label={backLabel}
-            onClick={() => router.up("/browser-sessions")}
-            className={cn(chromeSurface, className)}
-        />
-    );
-
-    return (
-        <FrameMotion name="browser">
-            <div
-                data-browser-detail={sessionID}
-                className="group/console app-bg relative flex h-dvh w-full flex-col overflow-clip [--rail-width:0px] [--sidebar-width:0px] [--right-width:320px]"
-            >
-                <WindowTitlebar leading={back()} />
-                <div className="flex min-h-0 flex-1">
-                    <RightRegion notices={null}>
-                        {!s && !loading ? (
-                            <div data-main-surface className={`flex min-h-0 min-w-0 flex-1 ${mainSurface}`}>
-                                <DetailUnavailable
-                                    failure={failure}
-                                    error={error}
-                                    onRetry={reload}
-                                    noun={t("browsers.noun")}
-                                    id={sessionID}
-                                    list={{ href: "/browser-sessions", label: t("browsers.title"), icon: Globe }}
-                                />
-                            </div>
-                        ) : (
-                            <BrowserViewer
-                                takeover={takeover}
-                                live={live}
-                                onLive={() => setLive((v) => !v)}
-                                ended={s ? !takeover.operable : false}
-                                back={back("md:hidden")}
-                                notice={<TakeoverNotice session={s ?? null} takeover={takeover} />}
-                                info={
-                                    s ? (
-                                        <SessionInfo
-                                            session={s}
-                                            organizations={organizations}
-                                            cookies={takeover.frame?.cookie_names}
-                                        />
-                                    ) : null
-                                }
-                                menu={
-                                    takeover.lease.held ? (
-                                        <HeaderMenu
-                                            items={[
-                                                {
-                                                    icon: Moon,
-                                                    label: t("browsers.action.hibernate"),
-                                                    onSelect: () =>
-                                                        void leave(true).then((msg) => msg && toast.error(msg)),
-                                                },
-                                                {
-                                                    icon: Trash2,
-                                                    label: t("browsers.action.close"),
-                                                    danger: true,
-                                                    onSelect: () => setPendingClose(true),
-                                                },
-                                            ]}
-                                        />
-                                    ) : null
-                                }
-                                error={
-                                    takeover.fallback.error && !takeover.frame ? (
-                                        <InlineError
-                                            message={takeover.fallback.error}
-                                            onRetry={takeover.fallback.reload}
-                                        />
-                                    ) : null
-                                }
-                            />
-                        )}
-                    </RightRegion>
-                </div>
-                <ConfirmDialog
-                    open={pendingClose}
-                    onOpenChange={setPendingClose}
-                    title={t("browsers.close.title")}
-                    confirmText={t("browsers.action.close")}
-                    onConfirm={() => leave(false)}
-                >
-                    {t("browsers.close.desc", { id: sessionID })}
-                </ConfirmDialog>
-            </div>
-        </FrameMotion>
-    );
-}
-
 function SessionInfo({
     session: s,
     organizations,
@@ -430,96 +294,95 @@ function useSteps(sessionID: number, enabled: boolean) {
     return { send, enabled, pending, frame, latency, tab };
 }
 
-/** 嵌入工作空间标签页的浏览器会话接管视图；仅在标签激活期间持有租约与画面流。 */
-export function EmbeddedBrowserSession({
+/** 浏览器会话接管（会话自己的页面与会话页侧栏共用）；仅在 active 期间持有租约与画面流，独占控制权。 */
+export function BrowserSessionView({
     sessionID,
-    active,
+    organizationID,
+    active = true,
     organizations,
-    onTitle,
-    onClosed,
+    onLeft,
+    menu = [],
 }: {
     sessionID: number;
-    active: boolean;
+    /** 所在的组织页；不在组织地址下打开时缺省，加载后转到会话所属组织的地址。 */
+    organizationID?: number;
+    active?: boolean;
     organizations: Organization[];
-    onTitle?: (title: string) => void;
-    onClosed?: () => void;
+    onLeft: (hibernated: boolean) => void;
+    menu?: MaybeAction[];
 }) {
     const t = useT();
-    const router = useRouter();
     const { data: s, loading, error, failure, reload } = useBrowserSession(sessionID);
+    const settled = useRecordAddress("browser", sessionID, organizationID, s?.organization_id);
     const [live, setLive] = React.useState(true);
     const [pendingClose, setPendingClose] = React.useState(false);
-    const takeover = useTakeover(sessionID, s ?? null, active, live, reload);
+    const takeover = useTakeover(sessionID, s ?? null, active && settled, live, reload);
     const frame = takeover.frame;
-
-    React.useEffect(() => {
-        if (!s || !onTitle) return;
-        const label = s.name?.trim() || frame?.title?.trim() || shortURL(frame?.url || s.current_url || s.origin);
-        if (label) onTitle(label);
-    }, [s, frame?.title, frame?.url, onTitle]);
+    usePageTitle(
+        s &&
+            (s.name?.trim() || frame?.title?.trim() || shortURL(frame?.url || s.current_url || s.origin) || `#${s.id}`),
+    );
 
     const leave = async (hibernate: boolean) => {
         const res = await (hibernate ? hibernateBrowserSession(sessionID) : closeBrowserSession(sessionID));
         if (!res.ok) return res.message;
         toast.success(t(hibernate ? "browsers.hibernatedNotice" : "browsers.closedNotice", { id: sessionID }));
         reload();
-        if (!hibernate) onClosed?.();
+        onLeft(hibernate);
         return undefined;
     };
 
     if (!s && !loading) {
         return (
-            <div className="flex min-h-0 min-w-0 flex-1 bg-background">
-                <DetailUnavailable
-                    failure={failure}
-                    error={error}
-                    onRetry={reload}
-                    noun={t("browsers.noun")}
-                    id={sessionID}
-                    list={{ href: "/browser-sessions", label: t("browsers.title"), icon: Globe }}
-                />
-            </div>
+            <DetailUnavailable
+                failure={failure}
+                error={error}
+                onRetry={reload}
+                noun={t("browsers.noun")}
+                id={sessionID}
+                list={{
+                    href: recordListHref("browser", organizationID),
+                    label: t("browsers.title"),
+                    icon: Globe,
+                }}
+            />
         );
     }
 
     return (
-        <div data-browser-embedded={sessionID} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        <div data-browser-detail={sessionID} className={cn("flex min-w-0 flex-col", fillPage)}>
             <BrowserViewer
-                embedded
                 takeover={takeover}
                 live={live}
                 onLive={() => setLive((v) => !v)}
                 ended={s ? !takeover.operable : false}
-                back={null}
                 notice={<TakeoverNotice session={s ?? null} takeover={takeover} />}
                 info={
                     s ? <SessionInfo session={s} organizations={organizations} cookies={frame?.cookie_names} /> : null
                 }
                 menu={
-                    <HeaderMenu
-                        items={[
-                            {
-                                icon: ExternalLink,
-                                label: t("browsers.panel.openFull"),
-                                onSelect: () => router.push(browserSessionHref(sessionID)),
-                            },
-                            ...(takeover.lease.held
-                                ? [
-                                      {
-                                          icon: Moon,
-                                          label: t("browsers.action.hibernate"),
-                                          onSelect: () => void leave(true).then((msg) => msg && toast.error(msg)),
-                                      },
-                                      {
-                                          icon: Trash2,
-                                          label: t("browsers.action.close"),
-                                          danger: true,
-                                          onSelect: () => setPendingClose(true),
-                                      },
-                                  ]
-                                : []),
-                        ]}
-                    />
+                    menu.length > 0 || takeover.lease.held ? (
+                        <HeaderMenu
+                            items={[
+                                ...menu,
+                                ...(takeover.lease.held
+                                    ? [
+                                          {
+                                              icon: Moon,
+                                              label: t("browsers.action.hibernate"),
+                                              onSelect: () => void leave(true).then((msg) => msg && toast.error(msg)),
+                                          },
+                                          {
+                                              icon: Trash2,
+                                              label: t("browsers.action.close"),
+                                              danger: true,
+                                              onSelect: () => setPendingClose(true),
+                                          },
+                                      ]
+                                    : []),
+                            ]}
+                        />
+                    ) : null
                 }
                 error={
                     takeover.fallback.error && !frame ? (
@@ -541,23 +404,19 @@ export function EmbeddedBrowserSession({
 }
 
 function BrowserViewer({
-    embedded = false,
     takeover,
     live,
     onLive,
     ended,
-    back,
     notice,
     info,
     menu,
     error,
 }: {
-    embedded?: boolean;
     takeover: Takeover;
     live: boolean;
     onLive: () => void;
     ended: boolean;
-    back: React.ReactNode;
     notice: React.ReactNode;
     info: React.ReactNode;
     menu: React.ReactNode;
@@ -572,8 +431,6 @@ function BrowserViewer({
     }, [frame?.tab_id, tab]);
     const tabs = ended ? [] : (frame?.tabs ?? []);
     const [address, setAddress] = React.useState<string | null>(null);
-    const paper = React.useRef<HTMLElement>(null);
-    useTitlebarTabsAnchor(paper, !embedded);
     const tool =
         "grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-fill hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-40";
 
@@ -603,28 +460,11 @@ function BrowserViewer({
     );
 
     return (
-        <main
-            ref={paper}
-            data-main-surface={embedded ? undefined : ""}
-            data-browser-viewer=""
-            className={cn("relative flex min-h-0 min-w-0 flex-1 flex-col", embedded ? "bg-background" : mainSurface)}
-        >
-            {embedded ? (
-                ended ? null : (
-                    <div className="flex h-10 min-w-0 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border bg-muted/20 px-2">
-                        {tabListNode}
-                        {readOnly ? null : <NewWindowTabButton onClick={() => send({ kind: "tab_new" })} />}
-                    </div>
-                )
-            ) : (
-                <div className="flex min-w-0 shrink-0 items-center gap-1 px-2 pt-2 md:contents">
-                    {back}
-                    <TitlebarTabs>{tabListNode}</TitlebarTabs>
-                    {readOnly ? null : (
-                        <TitlebarNewTab>
-                            <NewWindowTabButton onClick={() => send({ kind: "tab_new" })} />
-                        </TitlebarNewTab>
-                    )}
+        <div data-browser-viewer="" className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+            {ended ? null : (
+                <div className="flex h-10 min-w-0 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-border px-2">
+                    {tabListNode}
+                    {readOnly ? null : <NewWindowTabButton onClick={() => send({ kind: "tab_new" })} />}
                 </div>
             )}
 
@@ -711,7 +551,7 @@ function BrowserViewer({
             ) : (
                 <BrowserStage frame={frame} send={send} readOnly={readOnly} />
             )}
-        </main>
+        </div>
     );
 }
 

@@ -38,7 +38,7 @@ import {
 } from "@dnd-kit/sortable";
 import * as React from "react";
 import { toast } from "sonner";
-import { CategoryTag, initialTile, StatusBadge } from "@ocellus/design";
+import { Band, CategoryTag, initialTile, StatusBadge } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { InlineError, ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
@@ -75,7 +75,6 @@ import { ModelFaultBadge } from "@/agent/harness/workspace/model-picker";
 import { type ModelChoice, modelRef, orderModels } from "@/agent/lib/model-ref";
 import type { AgentModel, AgentProbeResult, AgentProvider } from "@/agent/lib/types";
 import { cn, isHttpUrl, listItemAction } from "@ocellus/design";
-import { SettingsHead } from "../settings-head";
 import { SettingsActions } from "../settings-layout";
 
 const KIND_LABEL: Record<string, MessageKey> = {
@@ -122,7 +121,7 @@ export default function ProvidersPage() {
     const list = providers.data ?? [];
 
     return (
-        <section>
+        <>
             <SettingsActions
                 refresh={providers}
                 create={
@@ -131,9 +130,7 @@ export default function ProvidersPage() {
                     </HeaderAction>
                 }
             />
-            <SettingsHead note={t("settings.providers.note")} />
-
-            <div className="mt-4">
+            <Band>
                 {providers.loading && !providers.data ? (
                     <CardRowsSkeleton rows={2} avatar />
                 ) : adding || list.length > 0 ? (
@@ -165,9 +162,9 @@ export default function ProvidersPage() {
                 {providers.data && !list.length && !adding ? (
                     <ListEmpty kind="never" icon={Server} noun={t("settings.providers.nouns")} />
                 ) : null}
-            </div>
+            </Band>
             {list.some((p) => p.models.length) ? <ModelPriority providers={list} saved={priority} /> : null}
-        </section>
+        </>
     );
 }
 
@@ -217,8 +214,7 @@ function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved
     };
 
     return (
-        <div className="mt-8">
-            <SettingsHead title={t("settings.providers.priority")} note={t("settings.providers.priorityNote")} />
+        <Band title={t("settings.providers.priority")} note={t("settings.providers.priorityNote")}>
             <DndContext
                 accessibility={accessibility}
                 sensors={sensors}
@@ -227,14 +223,14 @@ function ModelPriority({ providers, saved }: { providers: AgentProvider[]; saved
                 onDragEnd={(e) => void drop(e)}
             >
                 <SortableContext items={refs} strategy={verticalListSortingStrategy} disabled={Boolean(pending)}>
-                    <ListLine as="div" topBorder className="mt-3" data-model-priority="">
+                    <ListLine as="div" topBorder data-model-priority="">
                         {ordered.map((c, i) => (
                             <PriorityRow key={refs[i]} id={refs[i]} choice={c} rank={i + 1} />
                         ))}
                     </ListLine>
                 </SortableContext>
             </DndContext>
-        </div>
+        </Band>
     );
 }
 
@@ -589,9 +585,9 @@ function ProviderCard({
                         ))}
                     </div>
                     <Button
-                        variant="ghost"
+                        variant="outline"
                         size="xs"
-                        className="mt-1.5 -ml-1.5 text-muted-foreground"
+                        className="mt-2"
                         onClick={() => setModels((list) => [...list, { id: "", name: "", key: ++seq }])}
                     >
                         <Plus /> {t("settings.providers.addModel")}
@@ -605,7 +601,7 @@ function ProviderCard({
                     </Alert>
                 ) : null}
 
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                     {isNew ? (
                         <Button variant="ghost" size="sm" className="-ml-2.5" onClick={onClose}>
                             {t("settings.providers.cancel")}

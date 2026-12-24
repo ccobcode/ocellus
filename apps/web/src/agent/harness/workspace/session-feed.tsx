@@ -314,7 +314,7 @@ export function SessionFeed({
             <FeedOpenSession.Provider value={onOpenSession}>
                 <FeedEnvContext.Provider value={env}>
                     {error ? (
-                        <div className="shrink-0 px-6 pt-16">
+                        <div className="shrink-0 px-6 pt-6">
                             <div className="mx-auto max-w-[720px] whitespace-pre-wrap">
                                 <NoticeRow tone="danger">{t("feed.disconnected", { error })}</NoticeRow>
                             </div>
@@ -327,7 +327,7 @@ export function SessionFeed({
                         // biome-ignore lint/a11y/noNoninteractiveTabindex: 消息滚动区支持键盘翻页
                         tabIndex={0}
                         onScroll={onScroll}
-                        className="scroll-y-center min-h-0 flex-1 scroll-pt-16 px-6 pt-16 [overflow-anchor:none] @max-sm:pr-3 @max-sm:pl-6"
+                        className="scroll-y-center min-h-0 flex-1 scroll-pt-6 px-6 pt-6 [overflow-anchor:none] @max-sm:pr-3 @max-sm:pl-6"
                     >
                         <HoldContext.Provider value={hold}>
                             <LiveOutputs.Provider value={outputs}>

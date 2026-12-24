@@ -5,7 +5,7 @@
 //   organization, a bare one is its facts and its access, its header holds one action (copying its secret, the rest in
 //   its menu) and its secret shows in place only on Show; at 390 nothing overflows the page;
 // - a survey job and a probe job open their own detail from the list's title and no row expands in place; the detail's header
-//   holds the back pill and one action (to the job's host or resource), its bands are only what the job filled, and Back
+//   holds one action (to the job's host or resource), its bands are only what the job filled, and Back
 //   returns to the list;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -88,8 +88,8 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
             `[...document.querySelectorAll('[data-main-surface] header button:not(h1 button), [data-main-surface] header a:not(dl a)')].filter((b)=>b.getClientRects().length>0&&b.textContent.trim()).map((b)=>b.textContent.trim())`,
         );
         expect(
-            JSON.stringify(solid) === JSON.stringify(["Resources", "Copy secret"]),
-            `the resource's header holds its back pill and one action, the rest in its menu (${JSON.stringify(solid)})`,
+            JSON.stringify(solid) === JSON.stringify(["Copy secret"]),
+            `the resource's header holds one action, the rest in its menu (${JSON.stringify(solid)})`,
         );
         const toggleSecret = `[...document.querySelectorAll('[data-resource-access] button')].find((b)=>b.textContent.trim()==="Show"||b.textContent.trim()==="Hide").click()`;
         await evaluate(toggleSecret);
@@ -111,18 +111,18 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
         for (const [list, href, subject, bands, solid, text] of [
             [
                 "/surveys",
-                "/surveys/7101",
+                "/organizations/101/surveys/7101",
                 "data-survey-detail",
                 ["Result", "Node Tasks", "Remark"],
-                ["Surveys", "Open Host"],
+                ["Open Host"],
                 ["203.0.113.10 :443", "scanned=65535", "Quarterly sweep"],
             ],
             [
                 "/probes",
-                "/probes/7201",
+                "/organizations/101/probes/7201",
                 "data-probe-detail",
                 ["Route", "Collectors", "Sensitive Tables", "Buckets", "Backfill"],
-                ["Probes", "Open Resource"],
+                ["Open Resource"],
                 ["uid=0(root) on shop-1", "shop.users", "1287", "public-read-list"],
             ],
         ]) {
@@ -145,15 +145,15 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
             const d = await evaluate(`(()=>{const m=${main};return {
                 bands:[...m.querySelectorAll('[data-band-head] h2')].map((h)=>h.firstChild.textContent.trim()),
                 solid:[...m.querySelectorAll('header button:not(h1 button), header a:not(dl a)')].filter((b)=>b.getClientRects().length>0&&b.textContent.trim()).map((b)=>b.textContent.trim()),
-                nav:[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href')),
+                nav:[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"], [data-frame-tabs] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href')),
                 text:m.innerText,
             }})()`);
             assert.deepEqual(
                 { bands: d.bands, solid: d.solid, nav: d.nav, text: text.filter((x) => !d.text.includes(x)) },
-                { bands, solid, nav: [list], text: [] },
-                `${href}: the job's bands, its one action, the list kept highlighted and the job's values`,
+                { bands, solid, nav: ["/organizations/101", "/organizations/101/recon"], text: [] },
+                `${href}: the job's bands, its one action, its organization and the Jobs tab highlighted, and the job's values`,
             );
-            await evaluate(`${main}.querySelector('header button:has(.lucide-arrow-left)').click()`);
+            await evaluate(`history.back()`);
             await wait(`location.pathname==="${list}"`, `${href}: Back returns to ${list}`);
         }
     }

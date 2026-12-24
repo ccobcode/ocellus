@@ -1,25 +1,15 @@
-// - the console's pages (overview, an organization's workspace, settings) keep one main surface down to the window bottom and
-//   never overflow the page horizontally, at desktop, narrow and mobile widths; the workspace's right region opens at 320px,
+// - the console's pages (overview, an organization's workspace, settings) keep one main surface that reaches the window bottom (the
+//   workspace ends with it, the others scroll as a whole) and never overflow the page horizontally, at desktop, narrow and mobile widths; the workspace's right region opens at 320px,
 //   hides below lg without losing its open state and comes back;
 // - with nothing stored the console is in the ink theme with the system interface font, interface and code text at 14px, and
 //   Appearance offers the interface theme to pick;
 import assert from "node:assert/strict";
 
-export default async function ({
-    evaluate,
-    wait,
-    open,
-    resize,
-    contentTabs,
-    checkTitles,
-    checkLayout,
-    toggleFiles,
-    routes,
-}) {
+export default async function ({ evaluate, wait, open, resize, checkLayout, toggleFiles, routes }) {
     for (const [page, route] of routes) {
         await open(route);
-        if (page === "workspace") await wait(`${contentTabs}>0`, "the workspace tab title");
-        await checkLayout(page);
+        const fill = page === "workspace";
+        await checkLayout(page, { fill });
         if (page === "settings") {
             // A fresh browser (nothing stored) opens in ink, and Appearance offers the interface theme picker
             assert.deepEqual(
@@ -56,24 +46,23 @@ export default async function ({
             );
         }
         if (page !== "workspace") continue;
-        await checkTitles(page);
         await toggleFiles();
-        await checkLayout(`${page}, right region open`, { rightOpen: true });
+        await checkLayout(`${page}, right region open`, { rightOpen: true, fill });
         // Below lg the right pane disappears without losing its open state; growing back restores the 320px pane.
         await resize(900, 800);
-        await checkLayout(`narrow ${page}, right region hidden`);
+        await checkLayout(`narrow ${page}, right region hidden`, { fill });
         await resize(1440, 900);
-        await checkLayout(`${page}, right region restored after resize`, { rightOpen: true });
+        await checkLayout(`${page}, right region restored after resize`, { rightOpen: true, fill });
         await toggleFiles();
-        await checkLayout(`${page}, right region closed`);
+        await checkLayout(`${page}, right region closed`, { fill });
     }
     for (const [page, route] of routes) {
         await resize(900, 800);
         await open(route);
-        await checkLayout(`narrow ${page}`);
+        await checkLayout(`narrow ${page}`, { fill: page === "workspace" });
         await resize(390, 844, true);
         await open(route);
-        await checkLayout(`mobile ${page}`);
+        await checkLayout(`mobile ${page}`, { fill: page === "workspace" });
     }
     await resize(1440, 900);
 }

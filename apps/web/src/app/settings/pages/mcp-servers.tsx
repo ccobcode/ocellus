@@ -1,7 +1,7 @@
 import { Cable, OctagonX, Plus, RotateCw, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
-import { CategoryTag, initialTile, type Status, StatusBadge } from "@ocellus/design";
+import { Band, CategoryTag, initialTile, type Status, StatusBadge } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
 import { InlineError, ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineFacts, ListLineRow } from "@ocellus/design";
@@ -17,7 +17,6 @@ import type { MessageKey } from "@/i18n";
 import type { AgentMcpServer, McpState, McpTransport } from "@/agent/lib/types";
 import { deleteMcpServer, reconnectMcpServer, saveMcpServer, useMcpServers } from "@/agent/lib/client";
 import { cn, isHttpUrl } from "@ocellus/design";
-import { SettingsHead } from "../settings-head";
 import { SettingsActions } from "../settings-layout";
 
 const TRANSPORTS: { value: McpTransport; label: string }[] = [
@@ -63,7 +62,7 @@ export default function McpServersPage() {
     const { reload } = servers;
 
     return (
-        <section>
+        <>
             <SettingsActions
                 refresh={servers}
                 create={
@@ -72,9 +71,7 @@ export default function McpServersPage() {
                     </HeaderAction>
                 }
             />
-            <SettingsHead note={t("settings.mcp.note")} />
-
-            <div className="mt-4">
+            <Band>
                 {servers.loading && !servers.data ? (
                     <CardRowsSkeleton rows={2} avatar />
                 ) : adding || list.length > 0 ? (
@@ -93,8 +90,8 @@ export default function McpServersPage() {
                 {servers.data && !list.length && !adding ? (
                     <ListEmpty kind="never" icon={Cable} noun={t("settings.mcp.nouns")} />
                 ) : null}
-            </div>
-        </section>
+            </Band>
+        </>
     );
 }
 
@@ -379,7 +376,7 @@ function ServerCard({ server: s, isNew, onClose }: { server: AgentMcpServer; isN
                     </Alert>
                 ) : null}
 
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                     {isNew ? (
                         <Button variant="ghost" size="sm" className="-ml-2.5" onClick={onClose}>
                             {t("settings.mcp.cancel")}

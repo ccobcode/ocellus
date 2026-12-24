@@ -10,7 +10,6 @@ export interface TabItem {
     lead: React.ReactNode;
     active: boolean;
     dirty?: boolean;
-    side?: boolean;
     shared?: boolean;
     onSelect: () => void;
     onClose?: () => void;
@@ -18,13 +17,12 @@ export interface TabItem {
 }
 
 export function WorkspaceTabItems({
-    items: list,
+    items,
     onMove,
 }: {
-    items: () => TabItem[];
+    items: TabItem[];
     onMove: (key: string, target: string, after: boolean) => void;
 }) {
-    const items = list();
     const bar = React.useRef<HTMLDivElement>(null);
     const [dragging, setDragging] = React.useState<string | null>(null);
     const [over, setOver] = React.useState<{ key: string; after: boolean } | null>(null);
@@ -69,28 +67,23 @@ export function WorkspaceTabItems({
         },
     });
 
-    const firstSide = items.findIndex((item) => item.side);
     return (
-        <div ref={bar} data-panel-tabs data-area="editor" className="contents">
-            {items.map((item, i) => (
-                <React.Fragment key={item.key}>
-                    {i === firstSide && i > 0 ? (
-                        <span aria-hidden data-tab-group-rule className="mx-1 h-4 w-px shrink-0 bg-border" />
-                    ) : null}
-                    <WindowTab
-                        label={item.label}
-                        hint={item.hint}
-                        lead={item.lead}
-                        active={item.active}
-                        dirty={item.dirty}
-                        shared={item.shared}
-                        onSelect={item.onSelect}
-                        onClose={item.onClose}
-                        menu={item.menu}
-                        drop={over?.key === item.key ? (over.after ? "after" : "before") : undefined}
-                        dragProps={dragProps(item.key)}
-                    />
-                </React.Fragment>
+        <div ref={bar} data-panel-tabs className="contents">
+            {items.map((item) => (
+                <WindowTab
+                    key={item.key}
+                    label={item.label}
+                    hint={item.hint}
+                    lead={item.lead}
+                    active={item.active}
+                    dirty={item.dirty}
+                    shared={item.shared}
+                    onSelect={item.onSelect}
+                    onClose={item.onClose}
+                    menu={item.menu}
+                    drop={over?.key === item.key ? (over.after ? "after" : "before") : undefined}
+                    dragProps={dragProps(item.key)}
+                />
             ))}
         </div>
     );

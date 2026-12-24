@@ -130,7 +130,7 @@ export function TurnNavigation({
     if (!turns.length) return null;
     const attachment = t("feed.turnAttachment");
     return (
-        <div className="pointer-events-none absolute top-16 bottom-[calc(var(--feed-dock-height,0px)+1.5rem)] left-0 z-10 flex w-8 items-center">
+        <div className="pointer-events-none absolute top-6 bottom-[calc(var(--feed-dock-height,0px)+1.5rem)] left-0 z-10 flex w-8 items-center">
             <HoverCard
                 openDelay={150}
                 closeDelay={120}
