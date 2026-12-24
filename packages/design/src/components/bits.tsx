@@ -21,8 +21,8 @@ export const titleLink = "rounded-xs text-foreground underline-offset-3 hover:un
 /** 文内次级对象引用链接样式。 */
 export const textLink =
     "rounded-sm text-link underline-offset-3 transition-colors hover:text-foreground hover:underline focus-ring";
-/** 页头搜索框的宽度（台账 FilterBar 与插件页头共用）：宽 20rem，不超过父宽，窄屏占满一行。 */
-export const searchWidth = "w-80 max-w-full max-md:w-full";
+/** 页头搜索框的宽度（台账 FilterBar 与插件页头共用）：宽 20rem，与标题挤在一行时最多收窄到 10rem，窄屏占满一行。 */
+export const searchWidth = "max-md:w-full md:w-40 md:max-w-80 md:grow";
 /** 页面标题：单页的标题与同组页面的链接行同一样式。 */
 export const pageTitle = "text-lg leading-8 font-semibold tracking-tight";
 export const listItemAction =

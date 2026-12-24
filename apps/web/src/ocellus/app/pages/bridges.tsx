@@ -753,7 +753,7 @@ function BridgeFormDialog({
                                     >
                                         <SelectTrigger
                                             aria-label={t("bridges.form.hops")}
-                                            className={cn(hopSegment, "w-36 shrink-0")}
+                                            className={cn(hopSegment, "w-40 shrink-0")}
                                         >
                                             <SelectValue />
                                         </SelectTrigger>

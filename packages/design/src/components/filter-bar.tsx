@@ -44,7 +44,7 @@ export function FilterBar({
     }, [value]);
 
     return (
-        <div className="flex shrink-0 items-center max-md:w-full">
+        <div className={cn("flex items-center", searchWidth)}>
             {placeholder && onSearch ? (
                 <form
                     aria-label={placeholder}
@@ -52,7 +52,7 @@ export function FilterBar({
                         e.preventDefault();
                         onSearch(text.trim());
                     }}
-                    className={cn(control, "relative flex h-8 min-w-0 items-center px-2.5", searchWidth)}
+                    className={cn(control, "relative flex h-8 w-full min-w-0 items-center px-2.5")}
                 >
                     <Search className="size-3.5 shrink-0 text-subtle-foreground mr-2" aria-hidden />
                     <input

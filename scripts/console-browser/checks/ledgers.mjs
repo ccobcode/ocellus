@@ -278,6 +278,16 @@ export default async function ({ evaluate, wait, open, resize }) {
         }
         assert.equal(new Set(tops).size, 1, `${group}: the header keeps its place and height (${tops})`);
     }
+    // In a narrower window, or a wider font, the search box gives way before the actions leave the title's line
+    await resize(1366, 900);
+    const narrow = [];
+    for (const page of ["/networks", "/hosts", "/assets", "/paths", "/resources"]) {
+        await open(page);
+        await wait(`!!document.querySelector('[data-page-header] [data-section-tabs]')`, `${page} at 1366px`);
+        narrow.push(await evaluate(`document.querySelector('[data-page-header]').offsetHeight`));
+    }
+    assert.equal(new Set(narrow).size, 1, `the asset pages share one header height at 1366px (${narrow})`);
+    await resize(1440, 900);
     for (const page of [
         "/organizations",
         "/findings",
