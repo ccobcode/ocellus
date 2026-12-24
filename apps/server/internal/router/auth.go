@@ -167,7 +167,7 @@ func (a *authController) middleware(next http.Handler) http.Handler {
 			httpx.Fail(w, http.StatusForbidden, "auth.crossSite", "cross-site request refused", nil)
 			return
 		}
-		if authExempt[path] || nodeAPI(path) {
+		if authExempt[path] || nodeAPI(path) || path == mcpPath {
 			next.ServeHTTP(w, r)
 			return
 		}

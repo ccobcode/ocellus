@@ -21,6 +21,7 @@ type Kind string
 const (
 	KindOrganization      Kind = "organization"
 	KindExclusion         Kind = "exclusion"
+	KindMCPToken          Kind = "mcp_token"
 	KindNetwork           Kind = "network"
 	KindHost              Kind = "host"
 	KindAsset             Kind = "asset"
@@ -42,7 +43,7 @@ const (
 )
 
 var kinds = map[Kind]bool{
-	KindOrganization: true, KindExclusion: true, KindNetwork: true, KindHost: true, KindAsset: true, KindPath: true,
+	KindOrganization: true, KindExclusion: true, KindMCPToken: true, KindNetwork: true, KindHost: true, KindAsset: true, KindPath: true,
 	KindFingerprint: true, KindFingerprintIntake: true, KindSurvey: true, KindSurveyDerivation: true, KindNode: true,
 	KindProbe: true, KindProbeRule: true,
 	KindProbeSettings: true, KindBridge: true, KindResource: true, KindFinding: true, KindExpkitRule: true,

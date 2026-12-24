@@ -68,6 +68,8 @@ import type {
     HostRow,
     HostSource,
     HostTotals,
+    MCPToken,
+    MCPTokenCreated,
     Network,
     NetworkAssignResult,
     NetworkMergePreview,
@@ -203,6 +205,8 @@ export type {
     HostRow,
     HostSource,
     HostTotals,
+    MCPToken,
+    MCPTokenCreated,
     Network,
     NetworkAssignResult,
     NetworkKeyRewrite,
@@ -278,6 +282,7 @@ const REFETCH_PROBE_RULES = readsOf(["probe_rule"]);
 const REFETCH_PROBE_SETTINGS = readsOf(["probe_settings"]);
 const REFETCH_SURVEY_DERIVATION = readsOf(["survey_derivation"]);
 const REFETCH_EXCLUSIONS = readsOf(["exclusion"]);
+const REFETCH_MCP_TOKENS = readsOf(["mcp_token"]);
 const REFETCH_DOCKER: Refetch = ["/api/v1/docker", "/api/v1/overview"];
 const REFETCH_BROWSERS = readsOf(["browser_session"]);
 const REFETCH_EXPKIT = readsOf(["expkit_rule", "expkit_intake"]);
@@ -334,6 +339,44 @@ export const saveOrganizationDescription = (organizationID: number, description:
         {
             refetch: REFETCH_ORGANIZATIONS,
         },
+    );
+
+/** 组织的 MCP 令牌，取接口一页的上限（200 个）。 */
+export function useMCPTokens(organizationID: number) {
+    return useFetch<Page<MCPToken>>(`/api/v1/organizations/${organizationID}/mcp-tokens?limit=200`);
+}
+
+/** 新建 MCP 令牌，返回的明文仅展示一次。 */
+export const createMCPToken = (organizationID: number, name: string) =>
+    saveRow<MCPTokenCreated>(
+        `/api/v1/organizations/${organizationID}/mcp-tokens`,
+        "POST",
+        { name },
+        { refetch: REFETCH_MCP_TOKENS },
+    );
+
+export const deleteMCPToken = (organizationID: number, id: number) =>
+    deleteRow(`/api/v1/organizations/${organizationID}/mcp-tokens/${id}`, { refetch: REFETCH_MCP_TOKENS });
+
+const mcpEndpoint = (origin: string) => `${origin}/api/v1/mcp`;
+
+export const mcpAddCommand = (origin: string, token: string) =>
+    `claude mcp add --transport http ocellus ${mcpEndpoint(origin)} --header "Authorization: Bearer ${token}"`;
+
+/** 通用的 mcpServers 配置，供其余 MCP 客户端粘贴。 */
+export const mcpClientConfig = (origin: string, token: string) =>
+    JSON.stringify(
+        {
+            mcpServers: {
+                ocellus: {
+                    type: "http",
+                    url: mcpEndpoint(origin),
+                    headers: { Authorization: `Bearer ${token}` },
+                },
+            },
+        },
+        null,
+        2,
     );
 
 export function useOrganizationDeletePreview(organizationID: number) {

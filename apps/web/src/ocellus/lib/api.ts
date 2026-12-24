@@ -1439,6 +1439,18 @@ export interface NodeCreated {
     token: string;
 }
 
+export interface MCPToken {
+    id: number;
+    organization_id: number;
+    name: string;
+    created_at: string;
+}
+
+export interface MCPTokenCreated {
+    mcp_token: MCPToken;
+    token: string;
+}
+
 export type BrowserSessionStatus = "active" | "hibernated" | "closed";
 
 export interface BrowserViewportSize {
@@ -1543,6 +1555,7 @@ const READ = {
     deletePreview: "/api/v1/organizations/*/delete-preview",
     organizationProbeSettings: "/api/v1/organizations/*/probe-settings",
     organizationSurveyDerivation: "/api/v1/organizations/*/survey-derivation",
+    mcpTokens: "/api/v1/organizations/*/mcp-tokens",
     networks: "/api/v1/networks",
     bridges: "/api/v1/bridges",
     assets: "/api/v1/assets",
@@ -1592,6 +1605,7 @@ export const OCELLUS_READS: readonly string[] = [
 export const KIND_READS: Readonly<Record<string, readonly string[]>> = {
     organization: OCELLUS_READS,
     exclusion: [READ.exclusions, READ.hosts, READ.probes, READ.deletePreview],
+    mcp_token: [READ.mcpTokens],
     network: [
         READ.networks,
         READ.hosts,

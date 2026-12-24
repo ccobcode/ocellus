@@ -2,6 +2,9 @@ package runtime_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/ccobcode/ocellus/runtime"
@@ -18,6 +21,17 @@ func (stubPlugin) Register(r *runtime.Registrar) error {
 		ReadOnly:    true,
 	}, func(_ context.Context, _ runtime.ToolEnv, _ struct{}) runtime.ToolResult {
 		return runtime.TextResult("pong")
+	}))
+	r.AddTool("where", runtime.TypedTool(runtime.ToolDef{ReadOnly: true}, func(_ context.Context, env runtime.ToolEnv, in struct {
+		Panic bool `json:"panic,omitempty"`
+	}) runtime.ToolResult {
+		if in.Panic {
+			panic("boom")
+		}
+		return runtime.TextResult(fmt.Sprintf("%d %d %v", env.SessionID(), env.WorkspaceID(), env.Workspace().Root() == nil))
+	}))
+	r.AddTool("write", runtime.TypedTool(runtime.ToolDef{}, func(context.Context, runtime.ToolEnv, struct{}) runtime.ToolResult {
+		return runtime.TextResult("written")
 	}))
 	return nil
 }
@@ -46,5 +60,29 @@ func TestOpenRegistersBuiltinPluginAndServesHandlers(t *testing.T) {
 
 	if host.AgentHandler() == nil || host.EditorHandler() == nil || host.PluginsHandler() == nil {
 		t.Fatal("expected non-nil runtime HTTP handlers")
+	}
+
+	// 会话外只能调用插件的只读工具：内置工具与会写的工具不在其列，入参照样校验，工具崩溃只坏这一次调用
+	var names []string
+	for _, d := range host.ReadTools() {
+		names = append(names, d.Name)
+	}
+	if got := strings.Join(names, " "); got != "stub__ping stub__where" {
+		t.Fatalf("read tools = %q", got)
+	}
+	for _, c := range []struct {
+		tool, input, want string
+		failed            bool
+	}{
+		{"stub__where", `{}`, "0 7 true", false},
+		{"stub__where", ``, "0 7 true", false},
+		{"stub__where", `{"nope":1}`, "unexpected parameter `nope`", true},
+		{"stub__where", `{"panic":true}`, "failed internally: boom", true},
+		{"stub__write", `{}`, "No such tool", true},
+		{"Read", `{}`, "No such tool", true},
+	} {
+		if res := host.CallReadTool(ctx, 7, c.tool, json.RawMessage(c.input)); res.IsError != c.failed || !strings.Contains(res.Output, c.want) {
+			t.Errorf("%s %s = %+v, want %q", c.tool, c.input, res, c.want)
+		}
 	}
 }

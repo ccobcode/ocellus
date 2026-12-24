@@ -194,6 +194,13 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpValueRead || e.Actor != session {
 		t.Fatalf("resource_get journal = %+v, want value_read by the session", e)
 	}
+	// 会话外（MCP 服务）的读取记在 mcp 名下
+	if res := call(t, p.resourceGetTool(), &stubToolEnv{workspaceID: org.ID}, map[string]any{"id": resource.GraphNodeID}); res.IsError {
+		t.Fatalf("resource_get outside a session = %+v", res)
+	}
+	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpValueRead || e.Actor != journal.System("mcp") {
+		t.Fatalf("resource_get journal = %+v, want value_read by mcp", e)
+	}
 
 	// resource_route_set: pins a route through bridge domain, rejects self-loop, and clears with route: []
 	if res := call(t, p.resourceRouteSetTool(), env, map[string]any{

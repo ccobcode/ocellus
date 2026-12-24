@@ -59,6 +59,7 @@ import { DirectoryBand } from "@/agent/workspace/directory-band";
 import { WorkspaceAlerts } from "@/agent/workspace/overview-header";
 import { SkillsBand } from "@/agent/workspace/skills-band";
 import { TeamModelsBand } from "@/agent/workspace/team-models-band";
+import { MCPTokensBand } from "@/ocellus/components/mcp-tokens-band";
 import { TaskConcurrencyBand } from "@/ocellus/components/task-concurrency-band";
 import { WorkspaceFormDialog } from "@/agent/workspace/workspace-form";
 import { WorkspaceSettings } from "@/agent/workspace/workspace-menu";
@@ -639,6 +640,7 @@ function OrganizationSettingsBody({
                 <SkillsBand workspaceID={organizationID} />
                 <TeamModelsBand workspaceID={organizationID} />
                 <TaskConcurrencyBand workspaceID={organizationID} />
+                <MCPTokensBand organizationID={organizationID} />
                 {organization ? (
                     <WorkspaceSettings
                         detail={organization}

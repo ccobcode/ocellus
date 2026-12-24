@@ -18,6 +18,7 @@ import (
 
 	rt "github.com/ccobcode/ocellus/runtime"
 	"github.com/jackc/pgx/v5"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/ccobcode/ocellus/internal/auth"
 	"github.com/ccobcode/ocellus/internal/config"
@@ -238,6 +239,62 @@ func TestFullStackAssemblyWithRealMotiveSidecarAndGraphStubs(t *testing.T) {
 	if !hasHostAsset {
 		t.Fatalf("expected has_asset edge %s -> %s in Motive graph edges, got %+v", wantHost, wantAsset, graphResp.Data.Edges)
 	}
+
+	// 5. An external MCP client holding the organization's token lists the read-only tools of both plugins and reads the same work, outside any session.
+	code, raw = doReq("POST", fmt.Sprintf("/api/v1/organizations/%d/mcp-tokens", orgID), map[string]any{"name": "live"})
+	var tokenEnv struct {
+		Data struct {
+			Token string `json:"token"`
+		} `json:"data"`
+	}
+	_ = json.Unmarshal(raw, &tokenEnv)
+	if code != http.StatusCreated || tokenEnv.Data.Token == "" {
+		t.Fatalf("create MCP token = %d: %s", code, string(raw))
+	}
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	session, err := mcp.NewClient(&mcp.Implementation{Name: "live", Version: "1"}, nil).Connect(ctx, &mcp.StreamableClientTransport{
+		Endpoint: srv.URL + "/api/v1/mcp", HTTPClient: &http.Client{Transport: bearer(tokenEnv.Data.Token)},
+	}, nil)
+	if err != nil {
+		t.Fatalf("connect the MCP client: %v", err)
+	}
+	defer session.Close()
+	list, err := session.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatalf("list MCP tools: %v", err)
+	}
+	offered := map[string]bool{}
+	for _, tl := range list.Tools {
+		offered[tl.Name] = true
+	}
+	for name, want := range map[string]bool{
+		"ocellus__finding_search": true, "ocellus__resource_get": true, "motive__log_search": true, "motive__node_get": true,
+		"ocellus__finding_create": false, "ocellus__expkit_run": false, "motive__task_create": false, "Read": false, "SessionList": false,
+	} {
+		if offered[name] != want {
+			t.Errorf("MCP offers %s = %v, want %v", name, offered[name], want)
+		}
+	}
+	for name, want := range map[string]string{
+		"ocellus__organization_get": "app.target.test",
+		"ocellus__finding_search":   "Unauthenticated Admin Export",
+		"motive__goal_list":         "Audit app.target.test auth chain",
+	} {
+		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name})
+		if err != nil || res.IsError || !strings.Contains(res.Content[0].(*mcp.TextContent).Text, want) {
+			t.Errorf("MCP %s = %+v, %v; want %q", name, res, err, want)
+		}
+	}
+}
+
+// bearer 给 MCP 客户端的请求带上令牌。
+type bearer string
+
+func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("Authorization", "Bearer "+string(b))
+	return http.DefaultTransport.RoundTrip(r)
 }
 
 // freshDatabase 在 dsn 所在的实例上建一个这个测试独占的空库（Ocellus 领域，运行时与 motive 的 schema 都建在里面），返回它的连接串；

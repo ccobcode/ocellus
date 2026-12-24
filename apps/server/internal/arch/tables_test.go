@@ -36,6 +36,7 @@ var tableOwners = map[string]string{
 	"survey_node_tasks":      "internal/survey",
 	"survey_derivation":      "internal/survey",
 	"exclusions":             "internal/organization",
+	"mcp_tokens":             "internal/organization",
 	"probes":                 "internal/probe",
 	"probe_rules":            "internal/probe",
 	"probe_settings":         "internal/probe",

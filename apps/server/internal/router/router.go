@@ -39,9 +39,11 @@ type Deps struct {
 	Agent        http.Handler
 	// Completer 为组织说明草稿调用模型；为 nil 时该接口回答模型未配置。
 	Completer Completer
-	Editor    http.Handler
-	Plugins   http.Handler
-	Changes   http.Handler
+	// MCP 为 MCP 服务提供只读工具；为 nil 时不挂载该服务。
+	MCP     ReadTools
+	Editor  http.Handler
+	Plugins http.Handler
+	Changes http.Handler
 	// Closing 在中心停机时关闭，用于立即结束长轮询与 SSE 流。
 	Closing <-chan struct{}
 }
@@ -351,6 +353,7 @@ func New(d Deps) (http.Handler, error) {
 	mountOrganizationDescribe(mux, d)
 	mountHosts(mux, d)
 	mountExclusions(mux, d)
+	mountMCP(mux, d)
 	mountFindingGroups(mux, d)
 	mountGroups(mux, d)
 	mountNodes(mux, d)

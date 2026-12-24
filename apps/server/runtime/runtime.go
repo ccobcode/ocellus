@@ -236,6 +236,17 @@ func (h *Host) FormSnapshot(ctx context.Context, sessionID int64) ([]json.RawMes
 	return h.module.FormSnapshot(ctx, sessionID)
 }
 
+// ReadTools 返回可在会话外调用的插件只读工具（按名称序），供宿主对外提供检索。
+func (h *Host) ReadTools() []ToolDef { return h.module.Harness.ReadTools() }
+
+// CallReadTool 在会话外以指定工作空间调用 ReadTools 中的一个工具；停机后返回错误结果。
+func (h *Host) CallReadTool(ctx context.Context, workspaceID int64, name string, input json.RawMessage) ToolResult {
+	if h.closed.Load() {
+		return tool.Errorf("Ocellus is shutting down")
+	}
+	return h.module.Harness.CallReadTool(ctx, workspaceID, name, input)
+}
+
 // WorkspaceDeleted 在宿主删除工作空间后同步调用，异步清理其会话，团队与沙箱。
 func (h *Host) WorkspaceDeleted(workspaceID int64) { h.module.WorkspaceDeleted(workspaceID) }
 
