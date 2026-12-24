@@ -11,6 +11,9 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "settings.unsaved": "有未保存的修改",
     "settings.discard": "放弃",
     "settings.save": "保存",
+    "leave.title": "离开此页？",
+    "leave.body": "此页有未保存的修改，离开后不会保留。",
+    "leave.confirm": "放弃并离开",
 
     "settings.appearance": "外观",
     "settings.shortcuts": "快捷键",

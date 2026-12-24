@@ -8,6 +8,9 @@ export const windowEn = {
     "settings.unsaved": "Unsaved changes",
     "settings.discard": "Discard",
     "settings.save": "Save",
+    "leave.title": "Leave this page?",
+    "leave.body": "This page has unsaved changes. They are lost when you leave.",
+    "leave.confirm": "Discard and leave",
 
     "settings.appearance": "Appearance",
     "settings.shortcuts": "Shortcuts",

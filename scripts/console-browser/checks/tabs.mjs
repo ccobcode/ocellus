@@ -2,7 +2,8 @@
 //   record beside it without leaving the session, Back returns to the tab before and then folds the pane, a ⌘-click is
 //   left to the browser, and the pane, its tabs and what was read last survive a reload, on a session outside the
 //   organizations too; what only opens under its own organization is not opened under another; coming back to the
-//   sessions from another page returns to the session that was open and its pane;
+//   sessions from another page returns to the session that was open and its pane; a file changed there and not saved is
+//   kept meanwhile, and closing the browser's tab asks about it on whatever page;
 // - its tabs: the + and close actions survive tab styling, titles size the tabs (capped at 240px, shrinking under
 //   pressure) and selection or hover never changes a tab's width; where they do not all fit, the active one is in sight
 //   and a menu lists them all;
@@ -285,6 +286,25 @@ export default async function ({
     await evaluate(`${frameTab(`${WS}/sessions`)}.click()`);
     await at(null, "on the sessions page itself the tab starts over");
     assert.equal(await evaluate(`location.pathname`), session, "with the first session of the list");
+    // A file changed and not saved: other pages open without a question, the change waits in its tab
+    const asks = `!window.dispatchEvent(new Event("beforeunload",{cancelable:true}))`;
+    const unsaved = `document.querySelector('[data-side-pane] [aria-label="Close package.json (unsaved changes)"]')`;
+    await mod("E", "KeyE", 69, true);
+    await wait(`!!${row("package.json")}`, "the project's files again");
+    await evaluate(`${row("package.json")}.click()`);
+    await wait(`!!document.querySelector('[data-side-pane] .cm-content')`, "the file's editor");
+    await evaluate(
+        `document.querySelector('[data-side-pane] .cm-content').focus();document.execCommand("insertText",false,"x")`,
+    );
+    await wait(`!!${unsaved}`, "the change marks the file's tab");
+    await evaluate(`${frameTab(`${WS}/usage`)}.click()`);
+    await wait(`location.pathname==="${WS}/usage"`, "another page opens at once");
+    assert.ok(await evaluate(asks), "closing the browser's tab there asks about the file");
+    await evaluate(`${frameTab(`${WS}/sessions`)}.click()`);
+    await wait(`!!${unsaved}?.getClientRects().length`, "the change is still there");
+    await evaluate(`${unsaved}.click()`);
+    await wait(`!${unsaved}`, "the file's tab closes");
+    assert.ok(!(await evaluate(asks)), "with it closed there is nothing left to ask about");
     await evaluate(`localStorage.removeItem('ocellus-content-tabs')`);
 
     // Keep these extra sessions after the navigation checks so their saved tabs cannot affect those fixtures.

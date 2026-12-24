@@ -47,7 +47,7 @@ export function FileEditor({
     const [content, setContent] = React.useState<string>("");
     const [initialContent, setInitialContent] = React.useState<string>("");
     const [isDirty, setIsDirty] = React.useState(false);
-    useExitGuard(isDirty);
+    useExitGuard(isDirty, "tab");
     const [saving, setSaving] = React.useState(false);
     const [previewing, setPreviewing] = React.useState(isMarkdown(path) || isSvg(path));
     const [finding, setFinding] = React.useState(false);

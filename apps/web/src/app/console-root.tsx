@@ -9,6 +9,7 @@ import { exactLocale, LOCALE_COOKIE, resolveLocale } from "@/i18n/locale";
 import { useHighlight } from "@/lib/use-highlight";
 import { keptState, Link, NavigationRouter, useRouter } from "@/navigation";
 import { ConsoleErrorBoundary } from "@/window/console-error";
+import { LeaveDialog } from "@/window/leave-dialog";
 import "@/window/lib/theme";
 import "@/window/lib/typography";
 
@@ -101,6 +102,7 @@ export function ConsoleRoot({
                 <DesignBridge>
                     <Providers>
                         <ConsoleErrorBoundary>{children}</ConsoleErrorBoundary>
+                        <LeaveDialog />
                     </Providers>
                 </DesignBridge>
             </I18nProvider>

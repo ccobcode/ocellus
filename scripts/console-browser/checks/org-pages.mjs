@@ -1,6 +1,6 @@
 // - the networks section and the root networks ledger, the organization's profile, a ledger section's header, the
 //   organization's settings, filters that search as you type and clear at once, switching the organization from the
-//   breadcrumb, and an organization's sessions;
+//   breadcrumb, and an organization's sessions; settings not saved are asked about before any way off the page;
 import assert from "node:assert/strict";
 import { organization, organizationSearches } from "../fixtures/ocellus.mjs";
 import { motiveConfig, workspaceEnv, workspaceEnvironment } from "../fixtures/runtime.mjs";
@@ -192,7 +192,8 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await resize(1440, 900);
     // A section is edited in place: a change brings up Discard and Save under it, nothing above moves, and what the
     // server took is no longer a change
-    await open("/organizations/101/settings");
+    await open("/organizations/101/hosts");
+    await section("settings");
     await wait(loaded, "the organization's settings");
     const control = (name) => `document.querySelector('[data-organization-tab="settings"] [aria-label="${name}"]')`;
     const type = (name, value) =>
@@ -241,6 +242,34 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await type("Name", "Workspace B ");
     await wait(`!!${saveRow("Name")}`, "a new name offers Save");
     expect(await evaluate(asks), "closing the page over an unsaved change is asked about");
+    // Going to another page inside the console is asked about too, by a link or by the browser's Back: Cancel stays with
+    // the change, leaving drops it, and a page with nothing unsaved is left without a question
+    const question = `document.querySelector('[role=dialog]')`;
+    const answer = (text) =>
+        evaluate(
+            `[...${question}.querySelectorAll("button")].find((b)=>b.textContent.trim()===${JSON.stringify(text)}).click()`,
+        );
+    const kept = `location.pathname==="/organizations/101/settings"&&${control("Name")}.value==="Workspace B "`;
+    for (const [how, leave] of [
+        ["a link", click('[data-frame-tabs] a[href="/organizations/101/hosts"]')],
+        ["Back", () => evaluate("history.back()")],
+    ]) {
+        await leave();
+        await wait(`${question}?.textContent.includes("unsaved changes")&&${kept}`, `${how} stops at the question`);
+        await answer("Cancel");
+        await wait(`!${question}&&${kept}`, `Cancel keeps the page and the change after ${how}`);
+    }
+    await evaluate("history.back()");
+    await wait(`!!${question}`, "Back asks again");
+    await answer("Discard and leave");
+    await wait(
+        `!${question}&&location.pathname==="/organizations/101/hosts"&&!!document.querySelector('[data-organization-tab="hosts"]')`,
+        "leaving goes back to the page before",
+    );
+    await evaluate("history.forward()");
+    await wait(`${loaded}&&${control("Name")}?.value==="Workspace A"`, "the dropped change is gone");
+    await type("Name", "Workspace B ");
+    await wait(`!!${saveRow("Name")}`, "the new name offers Save again");
     await save("Name");
     await wait(
         `!${saveRow("Name")}&&document.querySelector('[data-breadcrumb]').textContent.includes("Workspace B")&&document.querySelector('[data-organization-links]').textContent.includes("Workspace B")`,

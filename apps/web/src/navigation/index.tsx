@@ -10,6 +10,8 @@ import {
     useNavigationType,
     useSearchParams as useRouteSearchParams,
 } from "react-router";
+import { emitter } from "@/lib/emitter";
+import { leavingLosesEdits } from "@/lib/exit-guard";
 
 const history = createBrowserHistory({ v5Compat: true });
 
@@ -18,11 +20,37 @@ function historyIdx(): number {
     return typeof idx === "number" && Number.isFinite(idx) ? idx : 0;
 }
 
-// 新开的历史条目不继承同一位置上旧条目的记录；须早于新页面首次渲染，故挂在 history 而非副作用里
+/** 会丢掉未保存改动的跳转停在这里等确认，值是照原样继续它的函数。替换地址是页面自己的重定向（已删除、退出登录），不问。 */
+export const leaving = emitter<() => void>();
+
+const here = () => ({ idx: historyIdx(), pathname: history.location.pathname });
+let shown = here();
+let agreed = false;
+const asks = (pathname: string) => !agreed && pathname !== shown.pathname && leavingLosesEdits();
+
+const push = history.push.bind(history);
+history.push = (to, state) => {
+    if (asks(history.encodeLocation(to).pathname)) leaving.emit(() => push(to, state));
+    else push(to, state);
+};
+
 const listen = history.listen.bind(history);
 history.listen = (listener) =>
     listen((update) => {
-        if (update.action === "PUSH") entries.forget(historyIdx());
+        // 后退与前进在地址变了之后才得知：先退回原处，确认后再走同样的步数
+        if (update.action === "POP" && asks(update.location.pathname)) {
+            const steps = historyIdx() - shown.idx;
+            history.go(-steps);
+            leaving.emit(() => {
+                agreed = true;
+                history.go(steps);
+            });
+            return;
+        }
+        agreed = false;
+        shown = here();
+        // 新开的历史条目不继承同一位置上旧条目的记录；须早于新页面首次渲染，故挂在 history 而非副作用里
+        if (update.action === "PUSH") entries.forget(shown.idx);
         listener(update);
     });
 

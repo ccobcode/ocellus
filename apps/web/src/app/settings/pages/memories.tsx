@@ -100,7 +100,7 @@ export default function MemoriesPage() {
         });
     }, [memories.data, workspace]);
 
-    useExitGuard(Boolean(unsaved));
+    useExitGuard(unsaved, "page");
 
     const refresh = () => {
         setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([, value]) => isDirty(value))));

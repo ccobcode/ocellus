@@ -54,7 +54,7 @@ export function useSettingDraft<T extends object>(saved: T) {
     };
 }
 
-/** 一段设置的表单：有改动时段尾出现放弃与保存，刷新或关闭页面前由浏览器提醒；onSave 返回出错说明，没出错不返回。 */
+/** 一段设置的表单：有改动时段尾出现放弃与保存，离开页面前先确认；onSave 返回出错说明，没出错不返回。 */
 export function SettingForm({
     dirty,
     canSave = true,
@@ -73,7 +73,7 @@ export function SettingForm({
     const t = useT();
     const [saving, setSaving] = React.useState(false);
     const [error, setError] = React.useState<string>();
-    useExitGuard(dirty);
+    useExitGuard(dirty, "page");
     const save = async () => {
         setSaving(true);
         setError(await onSave());
