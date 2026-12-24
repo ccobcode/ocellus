@@ -194,12 +194,17 @@ func TestSessionToolsWriteThroughTheServices(t *testing.T) {
 	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpValueRead || e.Actor != session {
 		t.Fatalf("resource_get journal = %+v, want value_read by the session", e)
 	}
-	// 会话外（MCP 服务）的读取记在 mcp 名下
-	if res := call(t, p.resourceGetTool(), &stubToolEnv{workspaceID: org.ID}, map[string]any{"id": resource.GraphNodeID}); res.IsError {
+	// 会话外（MCP 服务）的读取记在 ctx 写明的令牌名下，没有写明时读不到口令
+	outside, input := &stubToolEnv{workspaceID: org.ID}, json.RawMessage(fmt.Sprintf(`{"id":%q}`, resource.GraphNodeID))
+	if res := p.resourceGetTool().Call(ctx, outside, input); !res.IsError || strings.Contains(res.Output, "s3cret") {
+		t.Fatalf("resource_get by nobody = %+v, want refused", res)
+	}
+	token := journal.System("mcp:7")
+	if res := p.resourceGetTool().Call(journal.WithActor(ctx, token), outside, input); res.IsError || !strings.Contains(res.Output, "s3cret") {
 		t.Fatalf("resource_get outside a session = %+v", res)
 	}
-	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpValueRead || e.Actor != journal.System("mcp") {
-		t.Fatalf("resource_get journal = %+v, want value_read by mcp", e)
+	if e := h.lastEntry(t, org.ID, journal.KindResource, resource.Resource.ID); e.Op != journal.OpValueRead || e.Actor != token {
+		t.Fatalf("resource_get journal = %+v, want value_read by the token", e)
 	}
 
 	// resource_route_set: pins a route through bridge domain, rejects self-loop, and clears with route: []

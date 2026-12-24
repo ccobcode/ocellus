@@ -13,18 +13,19 @@ import (
 
 	rt "github.com/ccobcode/ocellus/runtime"
 
+	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/organization"
 )
 
-// stubTools 是运行时只读工具的替身：回答调用时的工作空间与入参。
+// stubTools 是运行时只读工具的替身：回答调用时的工作空间、入参与发起人。
 type stubTools struct{}
 
 func (stubTools) ReadTools() []rt.ToolDef {
 	return []rt.ToolDef{{Name: "stub__echo", Description: "Echo", Schema: json.RawMessage(`{"type":"object","properties":{"text":{"type":"string"}}}`), ReadOnly: true}}
 }
 
-func (stubTools) CallReadTool(_ context.Context, workspaceID int64, name string, input json.RawMessage) rt.ToolResult {
-	return rt.TextResult(fmt.Sprintf("%d %s %s", workspaceID, name, input))
+func (stubTools) CallReadTool(ctx context.Context, workspaceID int64, name string, input json.RawMessage) rt.ToolResult {
+	return rt.TextResult(fmt.Sprintf("%d %s %s by %s", workspaceID, name, input, journal.ActorFrom(ctx).ID))
 }
 
 // bearer 给 MCP 客户端的请求带上令牌，并用外部域名作 Host（反向代理后的样子）。
@@ -80,7 +81,7 @@ func TestMCPServesTheTokensOrganization(t *testing.T) {
 	if err != nil || res.IsError {
 		t.Fatalf("call = %+v, %v", res, err)
 	}
-	if got, want := res.Content[0].(*mcp.TextContent).Text, fmt.Sprintf(`%d stub__echo {"text":"hi"}`, org.ID); got != want {
+	if got, want := res.Content[0].(*mcp.TextContent).Text, fmt.Sprintf(`%d stub__echo {"text":"hi"} by mcp:%d`, org.ID, created.MCPToken.ID); got != want {
 		t.Fatalf("call output = %q, want %q", got, want)
 	}
 

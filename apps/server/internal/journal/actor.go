@@ -1,6 +1,7 @@
 package journal
 
 import (
+	"context"
 	"strconv"
 	"strings"
 )
@@ -40,6 +41,19 @@ func Automator(id string) Actor { return Actor{Kind: ActorAutomator, ID: id} }
 func Node(id int64) Actor { return Actor{Kind: ActorNode, ID: strconv.FormatInt(id, 10)} }
 
 func System(name string) Actor { return Actor{Kind: ActorSystem, ID: name} }
+
+type actorKey struct{}
+
+// WithActor 在 ctx 中写明会话外工具调用的发起人；会话内的发起人由会话推导。
+func WithActor(ctx context.Context, a Actor) context.Context {
+	return context.WithValue(ctx, actorKey{}, a)
+}
+
+// ActorFrom 取 WithActor 写明的发起人；未写明时为零值，以它署名的流水会被拒绝。
+func ActorFrom(ctx context.Context) Actor {
+	a, _ := ctx.Value(actorKey{}).(Actor)
+	return a
+}
 
 func (a Actor) Valid() bool {
 	switch a.Kind {

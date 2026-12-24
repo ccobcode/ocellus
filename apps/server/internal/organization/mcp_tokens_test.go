@@ -31,8 +31,8 @@ func TestMCPTokensAuthenticateTheirOrganization(t *testing.T) {
 	if err := db.QueryRowContext(ctx, `SELECT token_hash FROM mcp_tokens WHERE id = $1`, item.ID).Scan(&hash); err != nil || strings.Contains(token, hash) {
 		t.Fatalf("stored hash = %q, %v; the secret must not be stored", hash, err)
 	}
-	if got, err := svc.AuthenticateMCPToken(ctx, token); err != nil || got != org.ID {
-		t.Fatalf("authenticate = %d, %v; want %d", got, err, org.ID)
+	if got, err := svc.AuthenticateMCPToken(ctx, token); err != nil || got.ID != item.ID || got.OrganizationID != org.ID {
+		t.Fatalf("authenticate = %+v, %v; want %+v", got, err, item)
 	}
 	for _, bad := range []string{"", "ocm_", token[:len(token)-1], token + "0", strings.Replace(token, "ocm_", "ocn_", 1), "ocm_0_" + strings.Repeat("0", 64)} {
 		if _, err := svc.AuthenticateMCPToken(ctx, bad); !errors.Is(err, errBadMCPToken) {

@@ -46,11 +46,11 @@ const hostGetAssets = 200
 
 func (p *Plugin) ID() string { return "ocellus" }
 
-// actor 构造当前会话发起人，附带所属团队与任务派发标签；会话外的调用来自 MCP 服务。
+// actor 构造当前会话发起人，附带所属团队与任务派发标签；会话外的调用由调用方在 ctx 中写明。
 func (p *Plugin) actor(ctx context.Context, env rt.ToolEnv) journal.Actor {
 	sid := env.SessionID()
 	if sid <= 0 {
-		return journal.System("mcp")
+		return journal.ActorFrom(ctx)
 	}
 	var team int64
 	var label string

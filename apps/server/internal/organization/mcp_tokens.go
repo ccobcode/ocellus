@@ -32,6 +32,9 @@ type MCPToken struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
+// Actor 为持该令牌的客户端在流水中的署名 system:mcp:<令牌编号>；令牌删除后，名称见它的删除流水。
+func (t MCPToken) Actor() journal.Actor { return journal.System("mcp:" + journal.ID(t.ID)) }
+
 // AuthError 为 MCP 令牌鉴权失败。
 type AuthError struct{ Msg, Key string }
 
@@ -119,25 +122,25 @@ func (s *Service) DeleteMCPToken(ctx context.Context, by journal.Actor, orgID, i
 	})
 }
 
-// AuthenticateMCPToken 校验 MCP 令牌（常数时间比对密钥哈希）并返回它所属的组织编号。
-func (s *Service) AuthenticateMCPToken(ctx context.Context, token string) (int64, error) {
+// AuthenticateMCPToken 校验 MCP 令牌（常数时间比对密钥哈希）并返回该令牌。
+func (s *Service) AuthenticateMCPToken(ctx context.Context, token string) (MCPToken, error) {
 	rest, ok := strings.CutPrefix(strings.TrimSpace(token), mcpTokenPrefix)
 	idText, secret, found := strings.Cut(rest, "_")
 	id, err := strconv.ParseInt(idText, 10, 64)
 	if !ok || !found || err != nil {
-		return 0, errBadMCPToken
+		return MCPToken{}, errBadMCPToken
 	}
-	var orgID int64
 	var hash string
-	err = s.store.db.QueryRowContext(ctx, `SELECT organization_id, token_hash FROM mcp_tokens WHERE id = $1`, id).Scan(&orgID, &hash)
+	row := s.store.db.QueryRowContext(ctx, `SELECT `+mcpTokenCols+`, token_hash FROM mcp_tokens WHERE id = $1`, id)
+	item, err := scanMCPToken(func(dest ...any) error { return row.Scan(append(dest, &hash)...) })
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, errBadMCPToken
+		return MCPToken{}, errBadMCPToken
 	}
 	if err != nil {
-		return 0, err
+		return MCPToken{}, err
 	}
 	if subtle.ConstantTimeCompare([]byte(mcpSecretHash(secret)), []byte(hash)) != 1 {
-		return 0, errBadMCPToken
+		return MCPToken{}, errBadMCPToken
 	}
-	return orgID, nil
+	return item, nil
 }

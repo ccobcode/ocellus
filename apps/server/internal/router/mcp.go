@@ -10,6 +10,8 @@ import (
 	rt "github.com/ccobcode/ocellus/runtime"
 
 	"github.com/ccobcode/ocellus/internal/auth"
+	"github.com/ccobcode/ocellus/internal/journal"
+	"github.com/ccobcode/ocellus/internal/organization"
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
@@ -27,8 +29,8 @@ type ReadTools interface {
 	CallReadTool(ctx context.Context, workspaceID int64, name string, input json.RawMessage) rt.ToolResult
 }
 
-// mcpServer 为单次请求构造只读 MCP 服务，工具清单取插件的现行贡献。
-func mcpServer(tools ReadTools, organizationID int64) *mcp.Server {
+// mcpServer 为持 token 的单次请求构造只读 MCP 服务，工具清单取插件的现行贡献，调用以该令牌署名。
+func mcpServer(tools ReadTools, token organization.MCPToken) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "ocellus", Title: "Ocellus", Version: "1.0.0"}, &mcp.ServerOptions{
 		Instructions: mcpInstructions,
 		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
@@ -40,7 +42,7 @@ func mcpServer(tools ReadTools, organizationID int64) *mcp.Server {
 			InputSchema: def.Schema,
 			Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 		}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			res := tools.CallReadTool(ctx, organizationID, def.Name, req.Params.Arguments)
+			res := tools.CallReadTool(journal.WithActor(ctx, token.Actor()), token.OrganizationID, def.Name, req.Params.Arguments)
 			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: res.Output}}, IsError: res.IsError}, nil
 		})
 	}
@@ -50,12 +52,12 @@ func mcpServer(tools ReadTools, organizationID int64) *mcp.Server {
 func mountMCP(mux *http.ServeMux, d Deps) {
 	if d.MCP != nil {
 		mux.HandleFunc(mcpPath, func(w http.ResponseWriter, r *http.Request) {
-			organizationID, err := d.Organizations.AuthenticateMCPToken(r.Context(), auth.BearerFromHeader(r.Header))
+			token, err := d.Organizations.AuthenticateMCPToken(r.Context(), auth.BearerFromHeader(r.Header))
 			if err != nil {
 				ownStatus.Fail(w, err)
 				return
 			}
-			mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpServer(d.MCP, organizationID) }, &mcp.StreamableHTTPOptions{
+			mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpServer(d.MCP, token) }, &mcp.StreamableHTTPOptions{
 				Stateless:    true,
 				JSONResponse: true,
 				// 反向代理后服务监听回环而 Host 为外部域名；令牌鉴权已排除 DNS 重绑定。
