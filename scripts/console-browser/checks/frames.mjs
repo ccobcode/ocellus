@@ -99,7 +99,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     for (const [route, shows, lit, crumbs, tab, title] of pages) {
         await open(route);
         await wait(
-            `document.title===${JSON.stringify(title)}&&${shows ? `!!document.querySelector(${JSON.stringify(`[data-main-surface] ${shows}`)})` : "true"}`,
+            `document.title===${JSON.stringify(title)}&&!!document.querySelector('[data-organization-links] a')&&${shows ? `!!document.querySelector(${JSON.stringify(`[data-main-surface] ${shows}`)})` : "true"}`,
             `${route} titled ${title}`,
         );
         const got = await evaluate(frame);

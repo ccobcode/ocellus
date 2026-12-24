@@ -101,9 +101,17 @@ export default async function ({
         { width: 1920, height: 900, deviceScaleFactor: 1, mobile: false },
         sessionId,
     );
-    await sleep(300);
     const tabWidths = `Array.from(document.querySelectorAll('[data-side-pane] .window-tab'),e=>e.getBoundingClientRect().width)`;
-    const roomyWidths = await evaluate(tabWidths);
+    const steadyWidths = async () => {
+        for (let i = 0, last = ""; i < 40; i++) {
+            const widths = await evaluate(tabWidths);
+            if (widths[0] > 0 && widths.join() === last) return widths;
+            last = widths.join();
+            await sleep(150);
+        }
+        assert.fail("the tabs' widths come to rest");
+    };
+    const roomyWidths = await steadyWidths();
     assert.ok(
         roomyWidths[0] < roomyWidths[1],
         `a short file title produces a narrower tab than a medium title (${JSON.stringify(roomyWidths)})`,
@@ -125,8 +133,8 @@ export default async function ({
         { width: 1200, height: 800, deviceScaleFactor: 1, mobile: false },
         sessionId,
     );
-    await sleep(300);
-    const tightWidths = await evaluate(tabWidths);
+    await wait(`${tabWidths}.join()!=="${roomyWidths.join()}"`, "a narrower window resizes the tabs");
+    const tightWidths = await steadyWidths();
     assert.ok(
         tightWidths.some((width, i) => width < roomyWidths[i] - 1),
         `tabs shrink when the pane narrows (${JSON.stringify(tightWidths)})`,
@@ -282,7 +290,10 @@ export default async function ({
     await wait(`location.pathname==="${WS}/usage"`, "the organization's usage");
     await evaluate(`${frameTab(`${WS}/sessions`)}.click()`);
     await at({ tabs: 1, on: 0, side: finding, path: kept }, "the Sessions tab returns to that session and its pane");
-    await sleep(300);
+    await wait(
+        `!!document.querySelector('[data-breadcrumb] a[href="${WS}/sessions"]')`,
+        "the breadcrumb names the session",
+    );
     await evaluate(`${frameTab(`${WS}/sessions`)}.click()`);
     await at(null, "on the sessions page itself the tab starts over");
     assert.equal(await evaluate(`location.pathname`), session, "with the first session of the list");

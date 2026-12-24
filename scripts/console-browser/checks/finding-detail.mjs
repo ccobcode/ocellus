@@ -62,7 +62,10 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
     ]) {
         await resize(width, height, mobile);
         await open("/findings/501");
-        await wait(`!!document.querySelector('[data-band] .md table')`, "the finding's write-up");
+        await wait(
+            `!!document.querySelector('[data-band] .md table')&&!!document.querySelector('[data-band] a[href="/organizations/101/assets/9001"]')`,
+            "the finding's write-up and its assets in their organization",
+        );
         const f = await evaluate(readFinding);
         const at = `${width}px`;
         expect(
