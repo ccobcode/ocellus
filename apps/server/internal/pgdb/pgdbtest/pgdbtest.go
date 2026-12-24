@@ -61,6 +61,7 @@ func admin(dsn, stmt string) error {
 		return err
 	}
 	defer c.Close(context.Background())
-	_, err = c.Exec(ctx, stmt)
+	// DROP DATABASE 在 PostgreSQL 里会等在途的检查点落盘并再跑一次，并行测试期间可超过 30 秒。
+	_, err = c.Exec(context.Background(), stmt)
 	return err
 }
