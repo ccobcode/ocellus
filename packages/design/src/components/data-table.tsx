@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown, type LucideIcon, MoreHorizontal } from "lucide-react";
 import * as React from "react";
-import { DesignLink, useDesignT } from "../provider.js";
+import { DesignLink, useDesign, useDesignT } from "../provider.js";
 import { Button } from "../ui/button.js";
 import {
     DropdownMenu,
@@ -64,7 +64,7 @@ const ariaSort = (sort: string | undefined, key: string | undefined) =>
 
 const MIN_FLEX = 200;
 
-/** 表格外框：列总宽放得下时不成滚动区，表头随整页吸附在顶栏下；放不下时才横向滚动。 */
+/** 详情页内表格的外框：列总宽放得下时不成滚动区，表头随整页吸附在顶栏下；放不下时才横向滚动。 */
 function TableFrame({ minWidth, children }: { minWidth: number; children: React.ReactNode }) {
     const ref = React.useRef<HTMLDivElement>(null);
     const [wide, setWide] = React.useState(false);
@@ -84,6 +84,24 @@ function TableFrame({ minWidth, children }: { minWidth: number; children: React.
     );
 }
 
+/** 表体的滚动位置随历史条目保留：后退回来时，行到齐后滚回离开时的位置。 */
+function useKeptScroll(rows: number) {
+    const { kept } = useDesign();
+    const ref = React.useRef<HTMLDivElement>(null);
+    const left = React.useRef((kept.read("table.top") as number | undefined) ?? 0);
+    React.useLayoutEffect(() => {
+        if (!rows || !left.current || !ref.current) return;
+        ref.current.scrollTop = left.current;
+        left.current = 0;
+    }, [rows]);
+    const onScroll = (e: React.UIEvent<HTMLDivElement>) => kept.write("table.top", e.currentTarget.scrollTop);
+    return { ref, onScroll };
+}
+
+/**
+ * 台账表格：占满页面余下的高度，只有表体滚动（纵横同一个滚动区），表头吸在表体顶端，分页钉在页面底端。
+ * 外层的 LedgerLayout 见到 data-table="fill" 即占满视口；两者之间的容器须是 min-h-0 flex-1 的纵向 flex。
+ */
 export function DataTable({
     columns,
     list,
@@ -100,6 +118,7 @@ export function DataTable({
     className?: string;
 }) {
     const { loading, error } = list;
+    const frame = useKeptScroll(list.items.length);
     const isEmpty = list.items.length === 0;
     const minWidth = columns.reduce((sum, c) => sum + (c.width ?? MIN_FLEX), 0);
     const skeleton = loading && isEmpty && !error;
@@ -111,9 +130,13 @@ export function DataTable({
         ) : null;
 
     return (
-        <div data-table="" className={cn("-mx-2 flex min-w-0 flex-col", className)}>
-            <TableFrame minWidth={minWidth}>
-                <Table style={{ minWidth }}>
+        <div data-table="fill" className={cn("-mx-2 flex min-h-40 min-w-0 flex-1 flex-col", className)}>
+            <div
+                data-table-frame=""
+                {...frame}
+                className="relative flex min-h-0 flex-1 flex-col overflow-auto scroll-y [--topbar:0px]"
+            >
+                <Table style={{ minWidth }} className="shrink-0">
                     <colgroup>
                         {columns.map((c) => (
                             <col key={c.key} style={c.width ? { width: c.width } : undefined} />
@@ -169,10 +192,12 @@ export function DataTable({
                     </TableBody>
                 </Table>
                 {status ? (
-                    <div className="sticky left-0 flex min-h-60 w-full items-center justify-center">{status}</div>
+                    <div className="sticky left-0 flex min-h-60 w-full flex-1 items-center justify-center">
+                        {status}
+                    </div>
                 ) : null}
-            </TableFrame>
-            {/* 空表已有说明，不再写一行 “共 0 条”；末行自带底线，分页不再画线 */}
+            </div>
+            {/* 空表已有说明，不再写一行 “共 0 条”；滚到底时分页的顶线与末行的底线重合 */}
             {list.total > 0 || skeleton ? (
                 <TablePagination
                     page={list.page}
@@ -181,7 +206,7 @@ export function DataTable({
                     onPageChange={list.setPage}
                     onPageSizeChange={list.setPageSize}
                     loading={skeleton}
-                    className="border-t-0 bg-transparent px-2"
+                    className="relative -mt-px bg-transparent px-2"
                 />
             ) : null}
         </div>

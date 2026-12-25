@@ -5,6 +5,8 @@
 //   (GraphHeadRow) is laid out the same; every page of the navigation is in the check's table;
 // - a list taken as one page of 200 says so when the server holds more: the organizations ledger and the networks page name
 //   how many they list of how many there are, and the sidebar's node badge counts to a lower bound (1+);
+// - a list's table fills the page: only its rows scroll, the column heads stay over them (also where the columns are wider
+//   than the page) and the pager sits on the window's bottom edge, however few rows there are;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fixture } from "../fixtures/ocellus.mjs";
@@ -341,4 +343,56 @@ export default async function ({ evaluate, wait, open, resize }) {
         "the nodes badge counts the one page of active nodes and says it is a lower bound",
     );
     fixture.capped = false;
+
+    // A list's table fills the page: its rows scroll in their own box, down and sideways, under column heads that stay,
+    // and the pager sits on the window's bottom edge. Few rows leave the room between them and the pager empty; an empty
+    // list has no pager and its note takes the room
+    const table = `(()=>{
+        const main=[...document.querySelectorAll('[data-main-surface]')].find(${visible});
+        const box=main.querySelector('[data-table-frame]'),pager=main.querySelector('[data-pagination]');
+        const y=(e,side)=>Math.round(e.getBoundingClientRect()[side]);
+        return {page:document.scrollingElement.scrollHeight-innerHeight,bar:y(document.querySelector('[data-topbar]'),'bottom'),
+            head:y(main.querySelector('[data-page-header]'),'top'),top:y(box,'top'),bottom:y(box,'bottom'),
+            heads:y(box.querySelector('thead th'),'top'),last:y(box.querySelector('tbody tr:last-child')??box,'bottom'),
+            pager:pager&&[y(pager,'top'),innerHeight-y(pager,'bottom')],over:box.scrollHeight-box.clientHeight,wide:box.scrollWidth-box.clientWidth}})()`;
+    const box = `[...document.querySelectorAll('[data-main-surface]')].find(${visible}).querySelector('[data-table-frame]')`;
+    fixture.realMotive = true;
+    for (const [path, width, height, sideways, down] of [
+        ["/findings", 1440, 900, false, false],
+        ["/findings", 1440, 420, false, true],
+        ["/findings", 1000, 460, true, true],
+        ["/hosts", 1440, 900, true, false],
+        ["/organizations/101/findings", 1440, 440, false, true],
+        ["/organizations/101/plugins/motive/goals", 1440, 900, false, false],
+        ["/organizations/101/plugins/motive/workbench", 1440, 900, false, false],
+        ["/findings", 390, 500, true, true],
+    ]) {
+        const at = `${path} at ${width}x${height}`;
+        await resize(width, height, width < 768);
+        await open(path);
+        await wait(`!!${box}?.querySelector('thead th')`, `${at}: its table`);
+        await evaluate(`${box}.scrollTo(0,0)`);
+        const rest = await evaluate(table);
+        assert.ok(
+            rest.page <= 0 && rest.heads === rest.top,
+            `${at}: the page itself does not scroll (${JSON.stringify(rest)})`,
+        );
+        assert.ok(
+            rest.pager ? rest.pager[1] === 0 && Math.abs(rest.pager[0] - rest.bottom) <= 1 : height - rest.bottom === 0,
+            `${at}: the pager is on the window's bottom edge, right under the rows' box (${JSON.stringify(rest)})`,
+        );
+        assert.deepEqual([rest.wide > 0, rest.over > 0], [sideways, down], `${at}: which ways the rows scroll`);
+        await evaluate(`${box}.scrollTo(9999,9999)`);
+        await sleep(100);
+        const end = await evaluate(table);
+        assert.deepEqual(
+            [end.head, end.top, end.heads, end.pager],
+            [rest.head, rest.top, rest.heads, rest.pager],
+            `${at}: scrolled to the end, the header, the column heads and the pager are where they were`,
+        );
+        if (down)
+            assert.ok(end.last <= end.bottom, `${at}: the last row is in sight at the end (${JSON.stringify(end)})`);
+    }
+    fixture.realMotive = false;
+    await resize(1440, 900);
 }

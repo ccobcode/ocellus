@@ -193,8 +193,9 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     const kept = await evaluate(rows);
     await evaluate(`${row}.scrollIntoView({block:"center"})`);
     await sleep(200);
-    const at = await evaluate(`Math.round(window.scrollY)`);
-    expect(at > 0, `the list scrolls with the page (${at})`);
+    const place = `Math.round(document.querySelector('[data-main-surface] [data-table-frame]')?.scrollTop??-1)`;
+    const at = await evaluate(place);
+    expect(at > 0, `the list scrolls in its own box (${at})`);
     await evaluate(`${row}.click()`);
     await wait(
         `/^\\/organizations\\/101\\/findings\\/50\\d$/.test(location.pathname)&&!!document.querySelector('[data-detail-facts]')`,
@@ -203,7 +204,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     expect((await evaluate(`window.scrollY`)) === 0, "a page opens at its top");
     await evaluate(`history.back()`);
     await wait(`location.pathname==="/findings"&&${rows}===${kept}`, "Back returns to the filtered list");
-    await wait(`Math.abs(window.scrollY-${at})<=2`, `Back returns to the place in the list (${at}px)`);
+    await wait(`Math.abs(${place}-${at})<=2`, `Back returns to the place in the list (${at}px)`);
     expect(
         (await evaluate(
             `location.search+" "+document.querySelector('[data-main-surface] [data-page-header] input').value`,
@@ -211,29 +212,50 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
         "Back restores the list's filter",
     );
 
-    // Opening a dialog on a scrolled page: the page behind keeps its place, its width and its frame
+    // Opening a dialog on a scrolled page: the page behind keeps its place, its width and its frame. A list scrolls in its
+    // own box, the settings with the window
+    const still = `JSON.stringify([window.scrollY,document.documentElement.clientWidth,...['[data-left-sidebar]','[data-topbar]','[data-main-surface] table, [data-main-surface] [data-band]'].map((s)=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width]})])`;
+    const dialog = `!!document.querySelector('[role="alertdialog"],[role="dialog"]')`;
+    const seen = [];
     await open("/organizations/101/findings");
     await wait(`${rows}>3`, "the findings list");
-    await evaluate(`window.scrollTo(0,60)`);
-    const still = `JSON.stringify([window.scrollY,document.documentElement.clientWidth,...['[data-left-sidebar]','[data-topbar]','[data-main-surface] table'].map((s)=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width]})])`;
-    const before = await evaluate(still);
+    await evaluate(`document.querySelector('[data-main-surface] [data-table-frame]').scrollTop=60`);
+    expect((await evaluate(place)) === 60, "the list under the menu is scrolled");
+    seen.push(await evaluate(still));
     await evaluate(
         `document.querySelector('[data-main-surface] tbody [data-row-actions] button[aria-label="More"]').dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0,pointerType:"mouse"}))`,
     );
     await wait(`!!document.querySelector('[role=menu]')`, "a row's menu");
-    const underMenu = await evaluate(still);
+    seen.push(await evaluate(still));
     await evaluate(
         `[...document.querySelectorAll('[role=menu] [role=menuitem]')].find((e)=>e.textContent.trim()==="Delete").click()`,
     );
-    await wait(`!!document.querySelector('[role="alertdialog"],[role="dialog"]')`, "a dialog on the scrolled page");
+    await wait(dialog, "a dialog on the scrolled list");
     await sleep(300);
-    const underDialog = await evaluate(still);
+    seen.push(await evaluate(still));
     await press("Escape", "Escape", 27);
-    await wait(`!document.querySelector('[role="alertdialog"],[role="dialog"]')`, "the dialog closes");
-    const after = await evaluate(still);
+    await wait(`!(${dialog})`, "the dialog closes");
+    seen.push(await evaluate(still));
     expect(
-        [underMenu, underDialog, after].every((s) => s === before),
-        `a menu and a dialog on a scrolled page move nothing (${JSON.stringify([before, underMenu, underDialog, after])})`,
+        seen.every((s) => s === seen[0]),
+        `a menu and a dialog on a scrolled list move nothing (${JSON.stringify(seen)})`,
+    );
+    await open("/organizations/101/settings");
+    const remove = `[...document.querySelectorAll('[data-main-surface] [data-band] button')].find((e)=>e.textContent.trim()==="Delete"&&e.dataset.variant==="destructive")`;
+    await wait(`!!${remove}`, "the organization's settings");
+    await evaluate(`window.scrollTo(0,60)`);
+    const page = [await evaluate(still)];
+    expect((await evaluate(`window.scrollY`)) === 60, "the settings scroll with the page");
+    await evaluate(`${remove}.click()`);
+    await wait(dialog, "a dialog on the scrolled page");
+    await sleep(300);
+    page.push(await evaluate(still));
+    await press("Escape", "Escape", 27);
+    await wait(`!(${dialog})`, "the page's dialog closes");
+    page.push(await evaluate(still));
+    expect(
+        page.every((s) => s === page[0]),
+        `a dialog on a scrolled page moves nothing (${JSON.stringify(page)})`,
     );
     await resize(1440, 900);
 

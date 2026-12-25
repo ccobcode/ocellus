@@ -310,7 +310,7 @@ export function WorkbenchPane({ workspaceID }) {
             search={searchField}
             create={create}
         >
-            <section aria-label={t("board.label")} className="flex min-w-0 flex-col">
+            <section aria-label={t("board.label")} className="flex min-h-0 min-w-0 flex-1 flex-col">
                 {body}
             </section>
         </LedgerLayout>

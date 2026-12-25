@@ -436,7 +436,7 @@ export function GoalsPane({ workspaceID }) {
                     />
                 }
             >
-                <section aria-label={t("goals.title")} className="flex min-w-0 flex-col">
+                <section aria-label={t("goals.title")} className="flex min-h-0 min-w-0 flex-1 flex-col">
                     <DataTable
                         columns={columns}
                         list={{

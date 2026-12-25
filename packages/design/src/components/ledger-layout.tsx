@@ -185,7 +185,10 @@ export function LedgerLayout({
 }: LedgerLayoutProps) {
     const t = useDesignT();
     return (
-        <div className={cn(page, className)} {...rest}>
+        <div
+            className={cn(page, "has-[[data-table=fill]]:h-(--page-h) has-[[data-table=fill]]:pb-0", className)}
+            {...rest}
+        >
             <PageHeader
                 title={title}
                 description={description}
