@@ -208,5 +208,14 @@ export default async function ({ evaluate, wait, open }) {
         assert.ok(canvas.w > 400 && canvas.h > 300, `Motive's Graph canvas fills its pane (${JSON.stringify(canvas)})`);
         fixture.realMotive = false;
         assert.deepEqual(errors.slice(errorsBefore), [], "Motive's Graph throws nothing");
+        // The host modules it imports keep their file names from one release to the next, so their addresses carry a
+        // fingerprint: a browser that cached the last release's never hands them to this one's plugin
+        const shims = await evaluate(
+            `Object.values(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports)`,
+        );
+        assert.ok(
+            shims.length >= 5 && shims.every((s) => /^\/plugin-runtime\/[a-z-]+\.js\?v=[0-9a-f]{8}$/.test(s)),
+            `the plugin runtime's addresses change with its content (${JSON.stringify(shims)})`,
+        );
     }
 }

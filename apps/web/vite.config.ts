@@ -1,4 +1,5 @@
 import { createReadStream } from "node:fs";
+import { createHash } from "node:crypto";
 import { cp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +33,17 @@ async function designShim() {
     ].join("\n");
 }
 
+/** 转发层的文件名固定而内容随升级变化：构建时给 import map 的地址附上内容指纹，缓存里的旧文件不会配上新插件。 */
+async function stampShims(html: string) {
+    let out = html;
+    for (const [address, name] of html.matchAll(/\/plugin-runtime\/([a-z0-9-]+\.js)/g)) {
+        const text = name === "design.js" ? await designShim() : await readFile(path.join(runtimeDir, name), "utf8");
+        const stamp = createHash("sha256").update(text).digest("hex").slice(0, 8);
+        out = out.replace(`"${address}"`, `"${address}?v=${stamp}"`);
+    }
+    return out;
+}
+
 export default defineConfig({
     define: { __OCELLUS_VERSION__: JSON.stringify(version) },
     plugins: [
@@ -58,8 +70,11 @@ export default defineConfig({
                         .pipe(res);
                 });
             },
-            transformIndexHtml() {
-                return [{ tag: "script", children: themeInitScript, injectTo: "head-prepend" }];
+            async transformIndexHtml(html) {
+                return {
+                    html: building ? await stampShims(html) : html,
+                    tags: [{ tag: "script", children: themeInitScript, injectTo: "head-prepend" }],
+                };
             },
             async closeBundle() {
                 if (!building) return;

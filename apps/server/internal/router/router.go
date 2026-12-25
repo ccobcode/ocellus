@@ -666,11 +666,16 @@ func consoleHandler(consoleURL, webDir string) (http.Handler, error) {
 		clean := filepath.Clean(strings.TrimPrefix(r.URL.Path, "/"))
 		candidate := filepath.Join(webDir, clean)
 		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			// 仅 assets/ 的文件名带内容哈希；其余地址固定而内容随升级变化，由浏览器带条件请求校验
+			if !strings.HasPrefix(filepath.ToSlash(clean), "assets/") {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
 			http.ServeFile(w, r, candidate)
 			return
 		}
 		index := filepath.Join(webDir, "index.html")
 		if _, err := os.Stat(index); err == nil {
+			w.Header().Set("Cache-Control", "no-cache")
 			http.ServeFile(w, r, index)
 			return
 		}
