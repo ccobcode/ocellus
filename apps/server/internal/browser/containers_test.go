@@ -406,7 +406,7 @@ func TestPoolReconcileSkipsContainersOfAnotherBridgePolicy(t *testing.T) {
 	t.Cleanup(eng.close)
 	mustAcquire(t, newPool(eng, cfg), 1)
 
-	cfg.BridgePolicy = func(context.Context, int64) (bool, bool) { return true, true }
+	cfg.BridgePolicy = func(context.Context, int64) (bool, bool, error) { return true, true, nil }
 	after := newPool(eng, cfg)
 	after.sweep(context.Background())
 	if after.hasContainer(1) || eng.container(1) != nil {

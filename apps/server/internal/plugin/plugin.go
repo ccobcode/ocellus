@@ -875,7 +875,7 @@ func (p *Plugin) findingUpdateTool() rt.ToolDef {
 // hostRegisterTool 入参即 survey.RegisterItem，其 schema 同时作为侦察表单项（见 reconRole）。
 func (p *Plugin) hostRegisterTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Register a host (one IP, domain or URL) into the current organization. Ocellus then surveys a newly registered host and records the services it finds as assets on it. A host already registered in the organization stays unchanged; a target an exclusion rule matches is refused, except that a rule stopping only surveys lets the host in without surveying it. The result states the assets known on the host now.",
+		Description: "Register a host (one IP, domain or URL) into the current organization. Ocellus then surveys a newly registered host and records the services it finds as assets on it, unless a warning says it was not surveyed. A host already registered in the organization stays unchanged; a target an exclusion rule matches is refused, except that a rule stopping only surveys lets the host in without surveying it. The result states the assets known on the host now.",
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in survey.RegisterItem) rt.ToolResult {
 		reg, err := p.deps.Surveys.Register(ctx, p.actor(ctx, env), survey.RegisterInput{OrganizationID: orgID, RegisterItem: in})
 		if err != nil {

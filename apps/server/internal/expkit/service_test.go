@@ -39,6 +39,7 @@ func (f *fakeOrgs) MatchExclusion(_ context.Context, orgID int64, _, target stri
 type fakeBridges struct {
 	refs               map[string]BridgeRef
 	hasDefault, strict bool
+	policyErr          error
 }
 
 func (f *fakeBridges) Ref(_ context.Context, _ int64, ref string) (BridgeRef, bool, error) {
@@ -46,7 +47,9 @@ func (f *fakeBridges) Ref(_ context.Context, _ int64, ref string) (BridgeRef, bo
 	return b, ok, nil
 }
 
-func (f *fakeBridges) Policy(context.Context, int64) (bool, bool) { return f.hasDefault, f.strict }
+func (f *fakeBridges) Policy(context.Context, int64) (bool, bool, error) {
+	return f.hasDefault, f.strict, f.policyErr
+}
 
 type fakeForms struct {
 	mu        sync.Mutex
@@ -600,6 +603,44 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 	spec = e.runner.lastSpec
 	if spec.Network != IsolatedNetwork || spec.BridgeRelay != nil || spec.Block == nil || string(spec.Block.Helper) != "helper" || !strings.Contains(spec.Name, "-expkit-") {
 		t.Fatalf("direct run spec network %q relay %v block %+v name %q", spec.Network, spec.BridgeRelay, spec.Block, spec.Name)
+	}
+}
+
+// 组织的默认网桥严格隔离时：指定不严格的网桥仍无网卡，声明回调端口的规则拒绝执行；策略读不出来也拒绝，不会直接联网。
+func TestRunHonoursTheOrganizationsStrictDefault(t *testing.T) {
+	e := newServiceEnv(t)
+	ctx := context.Background()
+	id, listening := ruleID(t), ruleID(t)+"-ports"
+	ports := testDraft(listening, "print(1)\n")
+	ports.ProfileYAML = strings.Replace(ports.ProfileYAML, "ports: []", "ports:\n  - name: http\n    protocol: tcp", 1)
+	for _, d := range []ExpkitDraft{testDraft(id, "print(1)\n"), ports} {
+		if _, err := e.svc.installDraft(ctx, d, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.svc.bridge = &bridgeSupport{helperBin: func(string) ([]byte, error) { return []byte("helper"), nil },
+		serveConn: func(context.Context, int64, net.Conn) {}}
+	e.bridges.refs["vpc"] = BridgeRef{ID: 14, Name: "vpc", Enabled: true}
+	e.bridges.hasDefault, e.bridges.strict = true, true
+	runs := 0
+	e.runner.runFn = func(context.Context, docker.RunSpec, func([]byte)) (docker.RunOutcome, error) {
+		runs++
+		return docker.RunOutcome{ExitCode: 0}, nil
+	}
+	sess := journal.Session(5, 2, "task:t9:1")
+	req := RunRequest{RuleID: id, Target: "https://app.example.com", Bridge: "vpc"}
+	if _, err := e.svc.Run(ctx, sess, 10, req, nil); err != nil || e.runner.lastSpec.Network != "none" {
+		t.Fatalf("a named bridge under a strict default runs on network %q (%v), want none", e.runner.lastSpec.Network, err)
+	}
+	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: listening, Target: "https://app.example.com"}, nil); !errors.Is(err, ErrStrictPorts) {
+		t.Fatalf("a rule with callback ports under strict: err = %v, want ErrStrictPorts", err)
+	}
+	e.bridges.policyErr = errors.New("db down")
+	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: id, Target: "https://app.example.com"}, nil); !errors.Is(err, e.bridges.policyErr) {
+		t.Fatalf("an unreadable policy: err = %v, want it to refuse", err)
+	}
+	if runs != 1 {
+		t.Fatalf("%d containers ran, want 1", runs)
 	}
 }
 

@@ -63,7 +63,7 @@ type Config struct {
 	ShmBytes        int64
 	Helper          func(arch string) ([]byte, error)
 	ServeBridgeConn func(ctx context.Context, orgID int64, conn net.Conn)
-	BridgePolicy    func(ctx context.Context, orgID int64) (hasDefault, strict bool)
+	BridgePolicy    func(ctx context.Context, orgID int64) (hasDefault, strict bool, err error)
 }
 
 var errNoContainer = errors.New("organization has no running browser container")
@@ -217,7 +217,10 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 	}
 	token := newToken()
 	pids := p.cfg.PidsLimit
-	strict := p.strict(ctx, orgID)
+	strict, err := p.strict(ctx, orgID)
+	if err != nil {
+		return nil, unavailable(fmt.Errorf("read the egress policy: %w", err))
+	}
 	netMode := containerNetwork
 	if strict {
 		netMode = "none"
@@ -272,12 +275,12 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 	return c, nil
 }
 
-func (p *pool) strict(ctx context.Context, orgID int64) bool {
+func (p *pool) strict(ctx context.Context, orgID int64) (bool, error) {
 	if p.cfg.BridgePolicy == nil {
-		return false
+		return false, nil
 	}
-	_, strict := p.cfg.BridgePolicy(ctx, orgID)
-	return strict
+	_, strict, err := p.cfg.BridgePolicy(ctx, orgID)
+	return strict, err
 }
 
 func (p *pool) attachBridgeRelay(ctx context.Context, c *orgContainer) error {
@@ -455,7 +458,7 @@ func (p *pool) reconcileDocker(ctx context.Context) {
 // adopt 从既有运行中容器的环境变量读取令牌并校验连通后纳入池中管理；网络模式与组织现行 strict 策略不符的不接管。
 func (p *pool) adopt(ctx context.Context, ctr docker.ServiceContainer) bool {
 	orgID, _ := strconv.ParseInt(ctr.Labels[labelOrg], 10, 64)
-	if ctr.Labels[labelStrict] != strconv.FormatBool(p.strict(ctx, orgID)) {
+	if strict, err := p.strict(ctx, orgID); err != nil || ctr.Labels[labelStrict] != strconv.FormatBool(strict) {
 		return false
 	}
 	env, err := p.engine.ContainerEnv(ctx, ctr.ID)

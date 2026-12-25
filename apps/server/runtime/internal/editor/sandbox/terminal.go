@@ -67,8 +67,12 @@ func (b *Box) dockerTerminal(ctx context.Context, cols, rows int) (*Terminal, er
 	if err := b.Ensure(ctx); err != nil {
 		return nil, err
 	}
+	env, err := b.env(ctx)
+	if err != nil {
+		return nil, err
+	}
 	mark := "OCELLUS_TERMINAL=" + rand.Text() // 进程回收标记
-	env := append([]string{"HOME=/root", "TERM=xterm-256color", "COLORTERM=truecolor"}, append(b.env(), mark)...)
+	env = append([]string{"HOME=/root", "TERM=xterm-256color", "COLORTERM=truecolor"}, append(env, mark)...)
 	rw, id, err := b.api.interactive(ctx, b.cfg.Name, []string{dockerShell, "-l"}, env, cols, rows)
 	if err != nil {
 		return nil, err
@@ -105,9 +109,13 @@ func (b *Box) localTerminal(cols, rows int) (*Terminal, error) {
 			shell = p
 		}
 	}
+	env, err := b.env(context.Background())
+	if err != nil {
+		return nil, err
+	}
 	cmd := exec.Command(shell, "-l")
 	cmd.Dir = b.cfg.Dir
-	cmd.Env = append(os.Environ(), append(b.env(), "TERM=xterm-256color", "COLORTERM=truecolor")...)
+	cmd.Env = append(os.Environ(), append(env, "TERM=xterm-256color", "COLORTERM=truecolor")...)
 	f, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: uint16(cols), Rows: uint16(rows)})
 	if err != nil {
 		return nil, err

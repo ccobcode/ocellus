@@ -1468,7 +1468,7 @@ func TestServiceRemoveContainerAppliesTheNewStrictPolicy(t *testing.T) {
 	ctx := context.Background()
 	sess := e.open(t, "")
 	strict := true
-	e.svc.pool.cfg.BridgePolicy = func(context.Context, int64) (bool, bool) { return true, strict }
+	e.svc.pool.cfg.BridgePolicy = func(context.Context, int64) (bool, bool, error) { return true, strict, nil }
 	e.svc.RemoveContainer(ctx, e.org.ID)
 	e.svc.RemoveContainer(ctx, e.org.ID)
 	if e.svc.pool.hasContainer(e.org.ID) {

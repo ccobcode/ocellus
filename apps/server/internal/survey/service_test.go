@@ -77,6 +77,24 @@ type fakeRoutes struct {
 	m  map[int64]Route
 	// byOrg 是按 {组织, 平面} 给的路线，先于 m。
 	byOrg map[[2]int64]Route
+	// strict 是默认网桥严格隔离的组织；policyErr 让策略读不出来。
+	strict    map[int64]bool
+	policyErr error
+}
+
+func (f *fakeRoutes) StrictEgress(_ context.Context, org int64) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.strict[org], f.policyErr
+}
+
+func (f *fakeRoutes) setStrict(org int64, on bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.strict == nil {
+		f.strict = map[int64]bool{}
+	}
+	f.strict[org] = on
 }
 
 func (f *fakeRoutes) setFor(org, networkID int64, r Route) {
@@ -1292,5 +1310,44 @@ func TestRebindMovesTasksAndRefreshesSurveyHostKeys(t *testing.T) {
 	entries := e.entries(journal.KindSurvey, reg.Survey.ID)
 	if last := entries[len(entries)-1].Entry; last.Op != journal.OpUpdated || last.Actor != journal.User("alice") || fmt.Sprint(last.Detail["fields"]) != "[host]" {
 		t.Fatalf("rekey entry of the survey = %+v", last)
+	}
+}
+
+// 默认网桥严格隔离的组织不测绘公网目标：强制测绘被拒，登记只入库；入队之后才改严格的，在领取时结束它的作业，同一任务照样服务别的组织。
+// 私网平面不受影响，策略读不出来时不放行。
+func TestStrictEgressStopsPublicSurveys(t *testing.T) {
+	e := newEnv(t)
+	by := journal.User("alice")
+	strict, open := e.org(), e.org()
+	d := domain()
+	ra, rb := e.register(by, strict, 0, d), e.register(by, open, 0, d)
+	task := e.onlyTask(ra.Survey.ID)
+	e.routes.setStrict(strict, true)
+
+	nodeNet := e.network(e.org())
+	node := e.node(nodeNet)
+	e.lockTo(task.ID, node)
+	if got := e.claim(node, nodeNet); !slices.Equal(ids(got), []int64{task.ID}) {
+		t.Fatalf("claimed %v; the task still serves the other organization", ids(got))
+	}
+	if a, b := e.survey(ra.Survey.ID), e.survey(rb.Survey.ID); a.Status != StatusFailed || !strings.Contains(a.Error, "strict") || b.Status != StatusRunning {
+		t.Fatalf("after the claim: strict %s %q, open %s", a.Status, a.Error, b.Status)
+	}
+
+	in := func(net int64, target string) RegisterInput {
+		return RegisterInput{OrganizationID: strict, NetworkID: net, RegisterItem: RegisterItem{Target: target}}
+	}
+	if _, err := e.svc.Create(e.ctx, by, in(0, domain())); errKey(err) != "survey.strictEgress" {
+		t.Fatalf("a forced public survey: %v", err)
+	}
+	if reg := e.register(by, strict, 0, domain()); !reg.Created || reg.Survey != nil || !strings.Contains(reg.Warning, "not surveyed") {
+		t.Fatalf("a public host is registered but not surveyed, got %+v", reg)
+	}
+	if reg := e.create(by, strict, e.network(strict), ip("10.40")); reg.Survey == nil {
+		t.Fatalf("a private plane is still surveyed, got %+v", reg)
+	}
+	e.routes.policyErr = errors.New("db down")
+	if _, err := e.svc.Register(e.ctx, by, in(0, domain())); !errors.Is(err, e.routes.policyErr) {
+		t.Fatalf("an unreadable policy must refuse, got %v", err)
 	}
 }

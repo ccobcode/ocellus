@@ -27,10 +27,10 @@ type BridgePolicy struct {
 	Strict     bool
 }
 
-// BridgeHooks 将沙箱容器接入宿主统一网桥中继与路由策略。
+// BridgeHooks 将沙箱容器接入宿主统一网桥中继与路由策略；Policy 报错时拒绝执行命令，避免绕过默认网桥直连。
 type BridgeHooks struct {
 	ServeConn func(ctx context.Context, conn net.Conn)
-	Policy    func(ctx context.Context) BridgePolicy
+	Policy    func(ctx context.Context) (BridgePolicy, error)
 }
 
 type activeRelay struct {
@@ -99,15 +99,15 @@ func (c *sandboxExecConn) Close() error {
 	return nil
 }
 
-func (b *Box) bridgePolicy(ctx context.Context) BridgePolicy {
+func (b *Box) bridgePolicy(ctx context.Context) (BridgePolicy, error) {
 	if b == nil || b.cfg.Bridge == nil || b.cfg.Bridge.Policy == nil {
-		return BridgePolicy{}
+		return BridgePolicy{}, nil
 	}
-	return b.cfg.Bridge.Policy(ctx)
-}
-
-func (b *Box) effectiveStrict(ctx context.Context) bool {
-	return b.bridgePolicy(ctx).Strict
+	pol, err := b.cfg.Bridge.Policy(ctx)
+	if err != nil {
+		return BridgePolicy{}, fmt.Errorf("sandbox: read the egress policy: %w", err)
+	}
+	return pol, nil
 }
 
 func (b *Box) stopRelay() {
@@ -200,15 +200,18 @@ func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 	return nil
 }
 
-func (b *Box) bridgeEnv() []string {
+func (b *Box) bridgeEnv(ctx context.Context) ([]string, error) {
 	if b == nil || b.cfg.Mode != ModeDocker || b.cfg.Bridge == nil || b.cfg.Bridge.ServeConn == nil {
-		return nil
+		return nil, nil
 	}
 	httpProxy := "http://" + BridgeRelayAddr
 	socksProxy := "socks5h://" + BridgeRelayAddr
-	pol := b.bridgePolicy(context.Background())
+	pol, err := b.bridgePolicy(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if !pol.HasDefault {
-		return []string{"OCELLUS_BRIDGE_PROXY=" + httpProxy}
+		return []string{"OCELLUS_BRIDGE_PROXY=" + httpProxy}, nil
 	}
 	return []string{
 		"OCELLUS_BRIDGE_PROXY=" + httpProxy,
@@ -220,5 +223,5 @@ func (b *Box) bridgeEnv() []string {
 		"ALL_PROXY=" + socksProxy,
 		"no_proxy=127.0.0.1,localhost",
 		"NO_PROXY=127.0.0.1,localhost",
-	}
+	}, nil
 }

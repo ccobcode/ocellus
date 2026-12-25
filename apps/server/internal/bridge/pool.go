@@ -106,9 +106,10 @@ func (s *state) lookup(ctx context.Context, orgID int64, ref string) (Bridge, er
 		return b, nil
 	}
 	b, err := s.store.GetByNameRaw(ctx, orgID, ref)
-	if err != nil && orgID > 0 {
-		if gb, gerr := s.store.GetByNameRaw(ctx, 0, ref); gerr == nil {
-			return gb, nil
+	// Only a missing organization bridge falls through to the global one: a failed read must not pick another exit.
+	if orgID > 0 && errors.As(err, new(NotFoundError)) {
+		if gb, gerr := s.store.GetByNameRaw(ctx, 0, ref); !errors.As(gerr, new(NotFoundError)) {
+			return gb, gerr
 		}
 	}
 	return b, err

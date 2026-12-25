@@ -29,7 +29,7 @@ import (
 // BridgeProvider 将宿主统一网桥注入工作空间（容器侧经 bridge-relay，宿主机 WebFetch 经 DialContext）。
 type BridgeProvider struct {
 	ServeConn   func(ctx context.Context, workspaceID int64, conn net.Conn)
-	Policy      func(ctx context.Context, workspaceID int64) sandbox.BridgePolicy
+	Policy      func(ctx context.Context, workspaceID int64) (sandbox.BridgePolicy, error)
 	DialContext func(ctx context.Context, workspaceID int64, network, addr string) (net.Conn, error)
 }
 
@@ -75,7 +75,11 @@ func (w *handle) OcellusPath(rel string) string {
 }
 func (w *handle) Fetch(ctx context.Context, url string) (*web.Page, error) {
 	if !w.box.Docker() && w.bridge != nil && w.bridge.DialContext != nil && w.bridge.Policy != nil {
-		if pol := w.bridge.Policy(ctx, w.workspaceID); pol.HasDefault {
+		pol, err := w.bridge.Policy(ctx, w.workspaceID)
+		if err != nil {
+			return nil, fmt.Errorf("read the workspace egress policy: %w", err)
+		}
+		if pol.HasDefault {
 			return web.GetWithDial(ctx, url, func(dctx context.Context, network, addr string) (net.Conn, error) {
 				return w.bridge.DialContext(dctx, w.workspaceID, network, addr)
 			})
@@ -196,7 +200,7 @@ func (p *Provider) box(workspaceID int64) (*sandbox.Box, error) {
 			}
 		}
 		if bp.Policy != nil {
-			bridgeHooks.Policy = func(ctx context.Context) sandbox.BridgePolicy {
+			bridgeHooks.Policy = func(ctx context.Context) (sandbox.BridgePolicy, error) {
 				return bp.Policy(ctx, wsID)
 			}
 		}

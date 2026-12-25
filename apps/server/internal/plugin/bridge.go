@@ -83,7 +83,7 @@ func aiBridge(b wiring.BridgeView) map[string]any {
 
 func (p *Plugin) bridgeListTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "List composable network bridges available to the current organization (workspace bridges plus inherited global bridges, metadata and redacted hops only; never returns external gateway auth tokens or proxy passwords). Inside sandbox containers, 127.0.0.1:1080 routes through the effective default bridge (or direct guarded egress when no default bridge is configured), and socks5h://<name>@127.0.0.1:1080 selects a specific bridge.",
+		Description: "List composable network bridges available to the current organization (workspace bridges plus inherited global bridges, metadata and redacted hops only; never returns external gateway auth tokens or proxy passwords). Inside sandbox containers, 127.0.0.1:1080 routes through the effective default bridge (or direct guarded egress when no default bridge is configured), and socks5h://<name>@127.0.0.1:1080 selects a specific bridge. When the effective default is strict, the public network is reached only through it: another bridge can be named only if it leads to a private network of the organization and either starts with the default bridge's hops or enters from a private network (a node on it, or an SSH resource at a private IP), public hosts are not surveyed and Expkit rules with callback ports do not run.",
 		ReadOnly:    true,
 	}, func(ctx context.Context, _ rt.ToolEnv, orgID int64, in bridgeListIn) rt.ToolResult {
 		limit := in.Limit

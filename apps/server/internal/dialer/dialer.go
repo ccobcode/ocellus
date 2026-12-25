@@ -402,30 +402,46 @@ func RedactProxyURL(raw string) string {
 	return u.String()
 }
 
+func proxyEndpoint(u *url.URL) string {
+	if _, _, err := net.SplitHostPort(u.Host); err == nil {
+		return u.Host
+	}
+	port := "1080"
+	switch u.Scheme {
+	case "http":
+		port = "8080"
+	case "https":
+		port = "443"
+	}
+	return net.JoinHostPort(u.Hostname(), port)
+}
+
+// ProxyAddress 返回代理地址的 host:port（缺省端口按协议补齐）；地址为空或非法时返回空串。
+func ProxyAddress(raw string) string {
+	u, err := ValidateProxyURL(raw)
+	if err != nil {
+		return ""
+	}
+	return proxyEndpoint(u)
+}
+
+func proxyAuth(u *url.URL) (user, pass string, ok bool) {
+	if u.User == nil {
+		return "", "", false
+	}
+	user = u.User.Username()
+	pass, _ = u.User.Password()
+	return user, pass, user != "" || pass != ""
+}
+
 // WrapProxyDialer 在 baseDial 上叠加 HTTP CONNECT 或 SOCKS5 代理跳，域名原样交由出口代理侧解析。
 func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 	u, err := ValidateProxyURL(rawURL)
 	if err != nil {
 		return nil, err
 	}
-	proxyAddr := u.Host
-	if _, _, err := net.SplitHostPort(proxyAddr); err != nil {
-		defaultPort := "1080"
-		switch u.Scheme {
-		case "http":
-			defaultPort = "8080"
-		case "https":
-			defaultPort = "443"
-		}
-		proxyAddr = net.JoinHostPort(u.Hostname(), defaultPort)
-	}
-	var user, pass string
-	var hasAuth bool
-	if u.User != nil {
-		user = u.User.Username()
-		pass, _ = u.User.Password()
-		hasAuth = user != "" || pass != ""
-	}
+	proxyAddr := proxyEndpoint(u)
+	user, pass, hasAuth := proxyAuth(u)
 
 	switch u.Scheme {
 	case "http", "https":

@@ -1,11 +1,36 @@
 package bridge
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/ccobcode/ocellus/internal/dialer"
 )
+
+// withinStrict 报告点链在严格隔离下是否不另开公网连接：以默认网桥的点链 exit 开头，或从私网进入（首跳为公网以外平面的节点，或地址为
+// 私网 IP 的 SSH 资源）。资源的平面由会话自行填写，因此以地址为准；域名无法判定，按公网处理。
+func withinStrict(hops, exit []Hop, nodes map[int64]NodeState, resources map[int64]ResourceInfo) bool {
+	if len(exit) > 0 && len(hops) >= len(exit) && slices.EqualFunc(hops[:len(exit)], exit, samePoint) {
+		return true
+	}
+	switch h := hops[0]; h.Kind {
+	case HopNode:
+		return nodes[h.NodeID].NetworkID > PublicNetworkID
+	case HopResource:
+		r := resources[h.ResourceID]
+		host, _, _ := dialer.ResourceAddress(dialer.HopSSH, cmp.Or(h.Address, r.Address), r.HostKey)
+		return dialer.PrivateAddress(host)
+	}
+	return false
+}
+
+// samePoint 报告两跳是否为同一点；代理只比较地址，SOCKS 用户名仅区分电路。
+func samePoint(a, b Hop) bool {
+	return a.Kind == b.Kind && a.NodeID == b.NodeID && a.ResourceID == b.ResourceID && a.Address == b.Address &&
+		dialer.ProxyAddress(a.ProxyURL) == dialer.ProxyAddress(b.ProxyURL)
+}
 
 // chainProblem 返回点链不可用的原因，空串表示就绪。
 // Bridge.Ready 与全部选路共用此规则；节点在线状态仅依据节点租约心跳（NodeState.Online）。

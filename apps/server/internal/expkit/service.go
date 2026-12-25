@@ -24,6 +24,7 @@ const maxRunTimeoutSeconds = 600
 
 var (
 	ErrBridgeInvalid = fmt.Errorf("%w: bridge", ErrInvalid)
+	ErrStrictPorts   = fmt.Errorf("%w: strict egress", ErrInvalid)
 	ErrRuleBusy      = fmt.Errorf("%w: rule busy", ErrConflict)
 	ErrIntakeClosed  = fmt.Errorf("%w: intake closed", ErrConflict)
 	// ErrSnapshotChanged 表示表单快照中不存在审阅摘要对应的草稿。
@@ -49,7 +50,7 @@ type BridgeRef struct {
 // Bridges 解析本组织或全局网桥引用及组织默认网桥策略。
 type Bridges interface {
 	Ref(ctx context.Context, orgID int64, ref string) (b BridgeRef, found bool, err error)
-	Policy(ctx context.Context, orgID int64) (hasDefault, strict bool)
+	Policy(ctx context.Context, orgID int64) (hasDefault, strict bool, err error)
 }
 
 // Forms 抽象规则编写工作空间内的表单会话控制与快照读取。
@@ -74,7 +75,6 @@ type Config struct {
 	Runner                                                Runner
 	HelperBin                                             func(arch string) ([]byte, error)
 	ServeBridgeConn                                       func(ctx context.Context, orgID int64, conn net.Conn)
-	BridgePolicy                                          func(ctx context.Context, orgID int64) (hasDefault, strict bool)
 }
 
 type Ports struct {
@@ -103,7 +103,7 @@ type Service struct {
 func NewService(cfg Config, db *sql.DB, w *journal.Writer, p Ports) *Service {
 	e := newEngine(cfg.RuntimeDir, cfg.BundledRulesDir, cfg.ExportHost, cfg.ExportDomain, cfg.Runner)
 	if cfg.ServeBridgeConn != nil {
-		e.bridge = &bridgeSupport{helperBin: cfg.HelperBin, serveConn: cfg.ServeBridgeConn, policy: cfg.BridgePolicy}
+		e.bridge = &bridgeSupport{helperBin: cfg.HelperBin, serveConn: cfg.ServeBridgeConn}
 	}
 	return &Service{
 		engine: e, intakes: newIntakeStore(db), journal: w,
@@ -163,11 +163,14 @@ func (s *Service) workspace(ctx context.Context, orgID int64) error {
 	return nil
 }
 
-// route 解析执行出网策略：指定网桥须属于本组织或全局且启用，留空则沿用组织默认网桥。
+// route 解析执行出网策略：指定网桥须属于本组织或全局且启用，留空则沿用组织默认网桥；组织默认网桥的严格隔离对指定网桥同样生效。
 func (s *Service) route(ctx context.Context, orgID int64, ref string) (route, int64, error) {
+	hasDefault, strict, err := s.bridges.Policy(ctx, orgID)
+	if err != nil {
+		return route{}, 0, fmt.Errorf("read the egress policy of organization %d: %w", orgID, err)
+	}
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
-		hasDefault, strict := s.bridges.Policy(ctx, orgID)
 		return route{org: orgID, proxied: hasDefault, strict: strict}, 0, nil
 	}
 	b, found, err := s.bridges.Ref(ctx, orgID, ref)
@@ -180,7 +183,7 @@ func (s *Service) route(ctx context.Context, orgID int64, ref string) (route, in
 	if !b.Enabled {
 		return route{}, 0, fmt.Errorf("%w: #%d (%s) is disabled", ErrBridgeInvalid, b.ID, b.Name)
 	}
-	return route{org: orgID, ref: strconv.FormatInt(b.ID, 10), proxied: true, strict: b.Strict}, b.ID, nil
+	return route{org: orgID, ref: strconv.FormatInt(b.ID, 10), proxied: true, strict: strict || b.Strict}, b.ID, nil
 }
 
 func checkTimeout(t int) error {
@@ -245,7 +248,10 @@ func (s *Service) DryRun(ctx context.Context, actor journal.Actor, orgID int64, 
 	if err := s.gate(ctx, 0, req.Target); err != nil {
 		return RunResult{}, err
 	}
-	hasDefault, strict := s.bridges.Policy(ctx, 0)
+	hasDefault, strict, err := s.bridges.Policy(ctx, 0)
+	if err != nil {
+		return RunResult{}, fmt.Errorf("read the global egress policy: %w", err)
+	}
 	if req.Timeout == 0 {
 		cp, _, _, err := s.compileDraft(draft)
 		if err != nil {

@@ -1223,6 +1223,8 @@ export const ocellusEn = {
     "errors.bridge.routeBoth": "Give either a route or a bridge to copy it from, not both",
     "errors.bridge.routeEmpty": "Give a route or a bridge to copy it from",
     "errors.bridge.routeThroughItself": "A resource's reachable route cannot pass through the resource itself",
+    "errors.bridge.strictExit":
+        "The default bridge {default} is strict. Bridge {name} can be named only if it leads to a private network of this organization, and either starts with the default bridge's hops or enters from a private network (a node on it, or an SSH resource at a private IP)",
     "errors.browser.bridgeInvalid":
         "The chosen bridge is missing, disabled or belongs to another organization: {error}",
     "errors.browser.conflict": "The browser session cannot do this now: {error}",
@@ -1267,6 +1269,7 @@ export const ocellusEn = {
     "errors.node.unauthenticated": "The node token is missing or not recognised",
     "errors.expkit.intakeClosed": "The intake does not allow this step",
     "errors.expkit.ruleBusy": "The rule is running or being installed. Try again shortly.",
+    "errors.expkit.strictPorts": "The rule listens on host callback ports and cannot run behind a strict bridge",
     "errors.mcpToken.nameInvalid": "The token name must be 1 to 64 characters",
     "errors.mcpToken.notFound": "The MCP token was not found",
     "errors.mcpToken.unauthenticated": "The MCP token is missing or not recognised",
@@ -1279,6 +1282,8 @@ export const ocellusEn = {
     "errors.probe.finished": "The probe has already finished",
     "errors.probe.unreachable": "The resource target cannot be reached by any route",
     "errors.survey.standalonePublicOnly": "A survey without an organization runs on the public network only",
+    "errors.survey.strictEgress":
+        "The default bridge is strict, so public targets cannot be surveyed: public surveys connect directly from the nodes and would bypass it",
     "errors.asset.technologiesByRules": "Fingerprint tags are set by the fingerprint rules, not by the caller",
     "errors.resource.hostNotMember": "The host is not a member of this organization",
     "networks.ownerless": "Ownerless",
@@ -1513,7 +1518,7 @@ export const ocellusEn = {
         "Routes sandbox, browser, Expkit, and WebFetch traffic through this bridge by default",
     "bridges.form.strict": "Strict isolation",
     "bridges.form.strictHint":
-        "Applies when set as default: removes container direct egress so all traffic traverses the bridge",
+        "Applies when set as default: containers lose direct egress and send their traffic through this bridge, and sessions can name another bridge only if it leads to a private network from inside it or through this bridge. Public surveys, which connect directly from the nodes, stop",
     "bridges.form.expose": "Expose on external gateway",
     "bridges.form.exposeHint": "Allow external tools (Burp, curl) to connect using bridge username and auth token",
     "bridges.form.remark": "Remark",

@@ -256,7 +256,7 @@ const failClosedDefault = "\x00default"
 // DialForOrg 经指定网桥或组织生效默认网桥拨号；默认网桥遵循失败关闭，仅当组织与全局均未配置默认网桥时经 SafeLocalDial 直连。
 func (s *Service) DialForOrg(ctx context.Context, orgID int64, bridgeRef, network, addr string) (net.Conn, error) {
 	if ref := strings.TrimSpace(bridgeRef); ref != "" {
-		b, err := s.resolveEnabled(ctx, orgID, ref)
+		b, err := s.resolveNamed(ctx, orgID, ref)
 		if err != nil {
 			return nil, err
 		}
@@ -283,17 +283,94 @@ func (s *Service) dialUsable(ctx context.Context, b Bridge, network, addr string
 	return s.dialBridge(ctx, b, network, addr)
 }
 
-func (s *Service) OrgPolicy(ctx context.Context, orgID int64) Policy {
+// OrgPolicy 返回组织容器的出网策略；读取失败时返回错误，调用方须拒绝执行，不得按无默认网桥直连。
+func (s *Service) OrgPolicy(ctx context.Context, orgID int64) (Policy, error) {
 	b, ok, err := s.effectiveDefault(ctx, orgID)
 	if err != nil || !ok {
-		return Policy{}
+		return Policy{}, err
 	}
-	return Policy{HasDefault: true, Strict: b.Strict}
+	return Policy{HasDefault: true, Strict: b.Strict}, nil
 }
 
-// EvictResource 关闭引用 SSH 资源 resourceID 的复用链。
+func (s *Service) resolveNamed(ctx context.Context, orgID int64, ref string) (Bridge, error) {
+	b, err := s.resolveEnabled(ctx, orgID, ref)
+	if err != nil {
+		return Bridge{}, err
+	}
+	return b, s.checkNamed(ctx, orgID, b)
+}
+
+// FindNamed 按编号或名称查找组织可点名的网桥（见 checkNamed），含停用的；返回的点链未脱敏，仅限进程内使用。
+func (s *Service) FindNamed(ctx context.Context, orgID int64, ref string) (Bridge, error) {
+	b, err := s.lookup(ctx, orgID, ref)
+	if err != nil {
+		return Bridge{}, err
+	}
+	return b, s.checkNamed(ctx, orgID, b)
+}
+
+// checkNamed 校验组织内可否点名网桥 b（库中的原始记录）：默认网桥为严格隔离时公网出口只走默认网桥，其他网桥须通向私网平面
+// （宿主机的 local 平面不算）且不另开公网连接（见 withinStrict）。结果入选路缓存，读取失败时拒绝。
+func (s *Service) checkNamed(ctx context.Context, orgID int64, b Bridge) error {
+	d, ok, err := s.effectiveDefault(ctx, orgID)
+	if err != nil || !ok || !d.Strict || d.ID == b.ID {
+		return err
+	}
+	k := routeKey{orgID: orgID, ref: fmt.Sprintf("\x00within:%d:%d", b.ID, b.Generation)}
+	e, gen, hit := s.routes.get(k)
+	within := e.ok
+	if !hit {
+		if within, err = s.staysWithin(ctx, orgID, d, b); err != nil {
+			return err
+		}
+		s.routes.put(gen, k, Bridge{}, within)
+	}
+	if !within {
+		return InvalidError{
+			Msg: fmt.Sprintf("default bridge %q is strict: bridge %q must lead to a private network of the organization, and either start with the hops of the default bridge or enter from a private network (a node on it, or an SSH resource at a private IP)",
+				d.Name, b.Name),
+			Key:  "bridge.strictExit",
+			Args: map[string]any{"name": b.Name, "default": d.Name},
+		}
+	}
+	return nil
+}
+
+func (s *Service) staysWithin(ctx context.Context, orgID int64, strict, b Bridge) (bool, error) {
+	if len(b.Hops) == 0 {
+		return false, nil
+	}
+	nodes, err := s.dir.Nodes(ctx, []int64{b.Hops[0].NodeID})
+	if err != nil {
+		return false, err
+	}
+	resources, err := s.dir.Resources(ctx, []int64{b.Hops[0].ResourceID})
+	if err != nil || !withinStrict(b.Hops, strict.Hops, nodes, resources) {
+		return false, err
+	}
+	reach, err := s.Reach(ctx, []Bridge{b})
+	if err != nil {
+		return false, err
+	}
+	if reach, err = s.ReachWithin(ctx, orgID, reach); err != nil {
+		return false, err
+	}
+	nets, err := s.dir.Networks(ctx, reach[b.ID])
+	if err != nil {
+		return false, err
+	}
+	for _, n := range nets {
+		if n.Kind == "private" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// EvictResource 在 SSH 资源 resourceID 变更后关闭引用它的复用链并清空选路缓存。
 func (s *Service) EvictResource(resourceID int64) {
 	if resourceID > 0 {
+		s.routes.invalidate()
 		s.closePooled(func(pc *pooledChain) bool { return slices.Contains(pc.resourceIDs, resourceID) })
 	}
 }
@@ -323,7 +400,7 @@ func (s *Service) ServeContainerConn(ctx context.Context, orgID int64, conn net.
 					return s.DialForOrg(dctx, orgID, "", network, addr)
 				}, nil
 			}
-			b, err := s.resolveEnabled(rctx, orgID, name)
+			b, err := s.resolveNamed(rctx, orgID, name)
 			if err != nil {
 				return nil, fmt.Errorf("%w: %v", dialer.ErrProxyForbidden, err)
 			}

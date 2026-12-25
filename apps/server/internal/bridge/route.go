@@ -168,6 +168,11 @@ func planResource(f routeFacts, res ResourceInfo, bridgeID int64) (plan Plan, er
 		return plan, nil
 	}
 
+	if d := g.strict; d != nil && targetNetID == PublicNetworkID && d.ID != bridgeID && (bridgeID > 0 || len(res.Route) > 0) {
+		plan.Mode = ModeUnreachable
+		plan.Reason = strictExitReason(d.Name)
+		return plan, nil
+	}
 	if bridgeID > 0 {
 		return planWithSpecificBridge(f, g, org, plan, bridgeID)
 	}
@@ -182,9 +187,22 @@ func planResource(f routeFacts, res ResourceInfo, bridgeID int64) (plan Plan, er
 	return planToNetworkWithBridges(f, g, org, plan, targetNetID, false, pf)
 }
 
+// strictDefault 返回锁定组织公网出口的严格默认网桥；list 按 ListForOrg 排序，生效的默认网桥在首位。
+func strictDefault(list []Bridge) *Bridge {
+	if len(list) == 0 || !list[0].IsDefault || !list[0].Strict {
+		return nil
+	}
+	return &list[0]
+}
+
+func strictExitReason(name string) string {
+	return fmt.Sprintf("default bridge %q is strict: the public network is reached only through it, not over another bridge or a pinned route", name)
+}
+
 type graph struct {
-	nodes map[int64]NodeState
-	nets  map[int64]NetworkInfo
+	nodes  map[int64]NodeState
+	nets   map[int64]NetworkInfo
+	strict *Bridge // 锁定公网出口的严格默认网桥，未启用严格隔离时为 nil
 }
 
 func loadGraph(f routeFacts, org int64) (*graph, error) {
@@ -196,7 +214,11 @@ func loadGraph(f routeFacts, org int64) (*graph, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &graph{nodes: nodes, nets: map[int64]NetworkInfo{
+	list, err := f.bridges(org)
+	if err != nil {
+		return nil, err
+	}
+	g := &graph{nodes: nodes, strict: strictDefault(list), nets: map[int64]NetworkInfo{
 		PublicNetworkID: {ID: PublicNetworkID, Key: "public", Kind: "public", Name: "Public"},
 	}}
 	maps.Copy(g.nets, nets)
@@ -514,7 +536,13 @@ func problem(f routeFacts, g *graph, c chain) (string, error) {
 			resources[h.ResourceID] = r
 		}
 	}
-	return chainProblem(c.what(), c.hops, g.nodes, resources, g.usable(c.scope)), nil
+	if why := chainProblem(c.what(), c.hops, g.nodes, resources, g.usable(c.scope)); why != "" || g.strict == nil {
+		return why, nil
+	}
+	if !withinStrict(c.hops, g.strict.Hops, g.nodes, resources) {
+		return fmt.Sprintf("%s: %s", c.what(), strictExitReason(g.strict.Name)), nil
+	}
+	return "", nil
 }
 
 // pathFinder 按平面优先序（匹配网桥 -> 驻场节点 -> SSH 立足点）递归搜索可达点链，并以 path 防环与 memo 缓存中间平面结果。
@@ -663,6 +691,10 @@ func (pf *pathFinder) reachFoothold(f ResourceInfo) (route, bool) {
 	}
 	if len(f.Route) == 0 {
 		return pf.prefix(f.NetworkID)
+	}
+	if f.NetworkID == PublicNetworkID && pf.g.strict != nil {
+		pf.note(fmt.Sprintf("foothold SSH resource #%d: %s", f.ID, strictExitReason(pf.g.strict.Name)))
+		return route{}, false
 	}
 	pinned := chain{mode: ModePinned, scope: f.OrganizationID, hops: f.Route}
 	if why := pf.problem(pinned); why != "" {

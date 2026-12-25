@@ -153,7 +153,6 @@ func TempDir(runtimeDir string) string {
 type bridgeSupport struct {
 	helperBin func(arch string) ([]byte, error)
 	serveConn func(ctx context.Context, orgID int64, conn net.Conn)
-	policy    func(ctx context.Context, orgID int64) (hasDefault, strict bool)
 }
 
 type engine struct {
@@ -416,7 +415,7 @@ func (s *engine) MatchSubject(sub *rule.Subject) []string {
 	return out
 }
 
-// route 描述一次执行的出网策略；strict 为真且无端口映射时容器网络设为 none。
+// route 描述一次执行的出网策略；strict 为真时容器网络设为 none，且拒绝声明了回调端口的规则。
 type route struct {
 	org     int64
 	ref     string
@@ -427,6 +426,10 @@ type route struct {
 func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRequest, rt route, onOutput func(tail string)) (RunResult, error) {
 	if s.runner == nil {
 		return RunResult{}, ErrNoRunner
+	}
+	// 回调端口需要容器联网，与严格隔离互斥。
+	if rt.strict && len(cp.profile.Ports) > 0 {
+		return RunResult{}, fmt.Errorf("%w: rule %q listens on host callback ports, which a strict bridge does not allow", ErrStrictPorts, cp.profile.ID)
 	}
 	hasFile := strings.TrimSpace(req.PayloadFile) != ""
 	if hasFile {
@@ -537,7 +540,10 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 	s.mu.Unlock()
 	helperable := bs != nil && bs.helperBin != nil
 	relayed := helperable && bs.serveConn != nil && rt.proxied
-	if relayed && rt.strict && len(portMappings) == 0 {
+	if rt.strict {
+		if !relayed {
+			return RunResult{}, errors.New("the bridge is strict but the container relay is not available")
+		}
 		netMode = "none"
 	}
 	var helper []byte

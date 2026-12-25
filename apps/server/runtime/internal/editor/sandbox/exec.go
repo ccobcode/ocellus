@@ -42,7 +42,11 @@ func (b *Box) Exec(ctx context.Context, c Cmd) (Output, error) {
 	if dir == "" {
 		dir = b.cfg.Dir
 	}
-	env := append(b.env(), c.Env...)
+	env, err := b.env(ctx)
+	if err != nil {
+		return Output{ExitCode: -1}, err
+	}
+	env = append(env, c.Env...)
 	if b.cfg.Mode == ModeDocker {
 		var stdout, stderr bytes.Buffer
 		if err := b.Ensure(ctx); err != nil {

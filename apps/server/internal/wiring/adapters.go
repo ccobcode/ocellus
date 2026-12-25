@@ -472,13 +472,13 @@ func (p bridgeResolver) GetSSHResource(ctx context.Context, id int64) (bridge.SS
 
 type bridgePolicy struct{ s *Services }
 
-func (p bridgePolicy) Policy(ctx context.Context, orgID int64) (bool, bool) {
-	pol := p.s.Bridges.OrgPolicy(ctx, orgID)
-	return pol.HasDefault, pol.Strict
+func (p bridgePolicy) Policy(ctx context.Context, orgID int64) (hasDefault, strict bool, err error) {
+	pol, err := p.s.Bridges.OrgPolicy(ctx, orgID)
+	return pol.HasDefault, pol.Strict, err
 }
 
 func findBridge(ctx context.Context, s *Services, orgID int64, ref string) (bridge.Bridge, bool, error) {
-	b, err := s.Bridges.Find(ctx, orgID, ref)
+	b, err := s.Bridges.FindNamed(ctx, orgID, ref)
 	if errors.As(err, new(bridge.NotFoundError)) {
 		return bridge.Bridge{}, false, nil
 	}
@@ -495,7 +495,7 @@ func (p expkitBridges) Ref(ctx context.Context, orgID int64, ref string) (expkit
 	return expkit.BridgeRef{ID: b.ID, Name: b.Name, OrganizationID: b.OrganizationID, Enabled: b.Enabled, Strict: b.Strict}, true, nil
 }
 
-func (p expkitBridges) Policy(ctx context.Context, orgID int64) (bool, bool) {
+func (p expkitBridges) Policy(ctx context.Context, orgID int64) (hasDefault, strict bool, err error) {
 	return bridgePolicy(p).Policy(ctx, orgID)
 }
 
@@ -633,6 +633,11 @@ func (p surveyAssetsTx) OrganizationNetworks(ctx context.Context, organizationID
 
 // surveyRoutes 为非公网平面规划测绘路线：入口节点已驻留目标平面且无后续跳时不锁定执行节点。
 type surveyRoutes struct{ s *Services }
+
+func (p surveyRoutes) StrictEgress(ctx context.Context, organizationID int64) (bool, error) {
+	pol, err := p.s.Bridges.OrgPolicy(ctx, organizationID)
+	return pol.Strict, err
+}
 
 func (p surveyRoutes) Route(ctx context.Context, organizationID, networkID int64) (survey.Route, error) {
 	plan, err := p.s.Bridges.PlanNetwork(ctx, organizationID, networkID)

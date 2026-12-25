@@ -136,6 +136,22 @@ func taskTarget(t Task) string {
 
 func routed(t Task) bool { return t.Kind == nodeapi.KindIP && t.NetworkID > 1 }
 
+// egressRefusal 返回不能为组织 org 测绘 host 的原因，Msg 为空表示可以。公网测绘由节点直连，默认网桥严格隔离的组织（org 为 0 时看
+// 全局默认）一律不执行。策略读取失败时返回错误，调用方不得放行。
+func (s *Service) egressRefusal(ctx context.Context, org, networkID int64, host string) (InvalidError, error) {
+	if networkID > 1 || s.routes == nil {
+		return InvalidError{}, nil
+	}
+	strict, err := s.routes.StrictEgress(ctx, org)
+	if err != nil || !strict {
+		return InvalidError{}, err
+	}
+	return InvalidError{
+		Msg: fmt.Sprintf("%s cannot be surveyed: the default bridge is strict, and public surveys connect directly from the nodes", host),
+		Key: "survey.strictEgress",
+	}, nil
+}
+
 // Create 强制为目标创建新测绘作业（不复用既有结果）；OrganizationID 为 0 时为公网独立测绘。
 func (s *Service) Create(ctx context.Context, by journal.Actor, in RegisterInput) (Registration, error) {
 	return s.register(ctx, by, in, true)
@@ -209,6 +225,13 @@ func (s *Service) register(ctx context.Context, by journal.Actor, in RegisterInp
 		return Registration{}, err
 	}
 	org, netID := in.OrganizationID, max(in.NetworkID, 1)
+	refusal, err := s.egressRefusal(ctx, org, netID, t.Host)
+	if err != nil {
+		return Registration{}, err
+	}
+	if force && refusal.Msg != "" {
+		return Registration{}, refusal
+	}
 	var (
 		reg   Registration
 		w     wakes
@@ -264,6 +287,11 @@ func (s *Service) register(ctx context.Context, by journal.Actor, in RegisterInp
 			}
 			if m != nil {
 				reg.Warning = joinWarning(reg.Warning, organization.Excluded(t.Host, *m).Error()+": registered, not surveyed")
+				reg.Assets, err = s.assetCountTx(ctx, tx, h, org)
+				return err
+			}
+			if refusal.Msg != "" {
+				reg.Warning = joinWarning(reg.Warning, refusal.Msg+": registered, not surveyed")
 				reg.Assets, err = s.assetCountTx(ctx, tx, h, org)
 				return err
 			}
@@ -725,15 +753,28 @@ func (s *Service) excludeClaimed(ctx context.Context, t Task) (int64, bool, erro
 	}
 	org := jobs[0].OrganizationID
 	target := taskTarget(t)
-	hits := map[int64]string{}
+	type hit struct {
+		reason string
+		detail map[string]any
+	}
+	hits := map[int64]hit{}
+	excluded := map[string]any{"excluded": true}
 	for _, j := range jobs {
 		m, err := s.exclusions.MatchExclusion(ctx, j.OrganizationID, rule.ExclusionActionSurvey, target)
 		switch {
 		case err != nil:
 			slog.Warn("match a claimed survey task against the exclusions failed", "task_id", t.ID, "survey_id", j.ID, "err", err)
-			hits[j.ID] = "the exclusions could not be read: " + err.Error()
+			hits[j.ID] = hit{"the exclusions could not be read: " + err.Error(), excluded}
 		case m != nil:
-			hits[j.ID] = organization.Excluded(target, *m).Error()
+			hits[j.ID] = hit{organization.Excluded(target, *m).Error(), excluded}
+		default:
+			refusal, err := s.egressRefusal(ctx, j.OrganizationID, t.NetworkID, target)
+			if err != nil {
+				return 0, false, err
+			}
+			if refusal.Msg != "" {
+				hits[j.ID] = hit{reason: refusal.Msg}
+			}
 		}
 	}
 	if len(hits) == 0 {
@@ -742,12 +783,14 @@ func (s *Service) excludeClaimed(ctx context.Context, t Task) (int64, bool, erro
 	var ended []int64
 	err = s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		var ids []int64
+		var cause string
 		for _, j := range jobs {
-			reason, hit := hits[j.ID]
-			if !hit {
+			h, ok := hits[j.ID]
+			if !ok {
 				continue
 			}
-			ok, err := s.finishTx(ctx, tx, j, StatusFailed, reason, j.CreatedBy.Actor(), map[string]any{"excluded": true})
+			cause = h.reason
+			ok, err := s.finishTx(ctx, tx, j, StatusFailed, h.reason, j.CreatedBy.Actor(), h.detail)
 			if err != nil {
 				return err
 			}
@@ -756,7 +799,7 @@ func (s *Service) excludeClaimed(ctx context.Context, t Task) (int64, bool, erro
 			}
 		}
 		var err error
-		ended, err = s.store.endOrphansTx(ctx, tx, ids, "the target is excluded")
+		ended, err = s.store.endOrphansTx(ctx, tx, ids, cause)
 		return err
 	})
 	return org, err == nil && !slices.Contains(ended, t.ID), err
@@ -1456,9 +1499,11 @@ type Exclusions interface {
 	ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclusion, error)
 }
 
-// Routes 为非公网测绘任务提供仅由节点执行的选路方案。
+// Routes 为测绘任务提供仅由节点执行的选路方案与组织出网策略。
 type Routes interface {
 	Route(ctx context.Context, organizationID, networkID int64) (Route, error)
+	// StrictEgress 报告组织生效的默认网桥是否严格隔离（组织 0 看全局默认）。
+	StrictEgress(ctx context.Context, organizationID int64) (bool, error)
 }
 
 // Route 描述到达目标平面的节点路线；EntryNodeID 为 0 时由目标平面驻场节点直接领取。

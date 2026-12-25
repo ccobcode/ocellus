@@ -124,7 +124,11 @@ func (b *Box) Ensure(ctx context.Context) error {
 	if b == nil || b.cfg.Mode != ModeDocker {
 		return nil
 	}
-	strict := b.effectiveStrict(ctx)
+	pol, err := b.bridgePolicy(ctx)
+	if err != nil {
+		return err
+	}
+	strict := pol.Strict
 	run, err := b.ensureContainer(ctx, strict)
 	if err != nil {
 		return err
@@ -218,8 +222,12 @@ func (b *Box) Run(ctx context.Context, e Exec) Result {
 		if err := b.Ensure(ctx); err != nil {
 			return Result{ExitCode: -1, Err: err}
 		}
+		env, err := b.env(ctx)
+		if err != nil {
+			return Result{ExitCode: -1, Err: err}
+		}
 		// 伪终端退出会发送 HUP，提前忽略 HUP 并关闭 onlcr；残留进程由 Reap 按标记回收
-		code, err := b.api.exec(ctx, b.cfg.Name, []string{dockerShell, "-lc", "trap '' HUP\nstty -onlcr 2>/dev/null\n" + e.Command}, append(b.env(), e.Marks...), e.Out)
+		code, err := b.api.exec(ctx, b.cfg.Name, []string{dockerShell, "-lc", "trap '' HUP\nstty -onlcr 2>/dev/null\n" + e.Command}, append(env, e.Marks...), e.Out)
 		if err != nil {
 			if ctx.Err() != nil && len(e.Marks) > 0 {
 				b.reapCancelled(ctx, e.Marks[0])
@@ -233,9 +241,13 @@ func (b *Box) Run(ctx context.Context, e Exec) Result {
 	if err != nil {
 		return Result{ExitCode: -1, Err: err}
 	}
+	env, err := b.env(ctx)
+	if err != nil {
+		return Result{ExitCode: -1, Err: err}
+	}
 	cmd := exec.Command(shell, "-lc", e.Command)
 	cmd.Dir = b.cfg.Dir
-	cmd.Env = append(os.Environ(), append(b.env(), e.Marks...)...)
+	cmd.Env = append(os.Environ(), append(env, e.Marks...)...)
 	cmd.Stdout = e.Out
 	cmd.Stderr = e.Out
 	cmd.WaitDelay = killGrace // 防止子孙进程持有输出管道导致 Wait 无限阻塞
@@ -273,15 +285,15 @@ func (b *Box) Run(ctx context.Context, e Exec) Result {
 
 func (b *Box) touch() { b.last.Store(time.Now().UnixNano()) }
 
-func (b *Box) env() []string {
-	var out []string
-	if be := b.bridgeEnv(); len(be) > 0 {
-		out = append(out, be...)
+func (b *Box) env(ctx context.Context) ([]string, error) {
+	out, err := b.bridgeEnv(ctx)
+	if err != nil {
+		return nil, err
 	}
 	if b.cfg.Env != nil {
 		out = append(out, b.cfg.Env()...)
 	}
-	return out
+	return out, nil
 }
 
 // StopWhenIdle 在无活跃命令与终端，闲置超过 idle 且容器内仅有常驻进程时停止容器（保留容器与文件系统）。

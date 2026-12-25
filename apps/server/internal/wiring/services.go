@@ -117,7 +117,6 @@ func NewServices(in Infra) *Services {
 	s.Expkit = expkit.NewService(expkit.Config{
 		RuntimeDir: in.Home, BundledRulesDir: in.ExpkitRulesDir, ExportHost: in.ExpkitExportHost, ExportDomain: in.ExpkitExportDomain,
 		Runner: runner, HelperBin: rt.WorkspaceHelper, ServeBridgeConn: containerRelay,
-		BridgePolicy: bridgePolicy{s}.Policy,
 	}, db, w, expkit.Ports{Organizations: orgPorts{s}, Bridges: expkitBridges{s}, Forms: in.Forms, Findings: s.Findings, Assets: s.Assets})
 
 	browserCfg := in.Browser

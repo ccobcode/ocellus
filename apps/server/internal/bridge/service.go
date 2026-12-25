@@ -448,12 +448,15 @@ func (s *Service) Test(ctx context.Context, actor journal.Actor, orgID, id int64
 	}
 	target = strings.TrimSpace(target)
 	res := TestResult{BridgeID: b.ID, Target: target, ExitKind: b.ExitKind()}
+	scope := orgID
+	if scope == 0 {
+		scope = b.OrganizationID
+	}
 	var refused error
-	if target != "" {
-		scope := orgID
-		if scope == 0 {
-			scope = b.OrganizationID
-		}
+	if !actor.Operator() {
+		refused = s.checkNamed(ctx, scope, b)
+	}
+	if refused == nil && target != "" {
 		host := target
 		if h, _, err := net.SplitHostPort(target); err == nil {
 			host = h

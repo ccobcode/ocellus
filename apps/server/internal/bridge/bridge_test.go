@@ -117,7 +117,8 @@ func TestServiceGatewayAndContainerRelay(t *testing.T) {
 
 	// Connect an in-memory reverse tunnel representing a node.
 	nodeID := h.org*1000 + 42
-	h.dir.setNode(nodeID, NodeState{Name: "node-42", NetworkID: 1, Status: "active", Online: true})
+	// The node stands on a private network: under the strict default b1 only such a bridge can be named.
+	h.dir.setNode(nodeID, NodeState{Name: "node-42", NetworkID: h.privateNetwork(t, h.org), Status: "active", Online: true})
 	p1, p2 := net.Pipe()
 	defer p1.Close()
 	defer p2.Close()
@@ -220,7 +221,7 @@ func TestServiceGatewayAndContainerRelay(t *testing.T) {
 		}
 		_ = c.Close()
 	}
-	if pol := svc.OrgPolicy(ctx, h.org); !pol.HasDefault || !pol.Strict {
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || !pol.Strict {
 		t.Fatalf("unexpected OrgPolicy: %+v", pol)
 	}
 
@@ -343,7 +344,7 @@ func TestRouteMemoFollowsMutations(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
 	svc := h.svc
-	if pol := svc.OrgPolicy(ctx, h.org); pol.HasDefault {
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || pol.HasDefault {
 		t.Fatalf("the organization has a default before any bridge exists: %+v", pol)
 	}
 	b, err := svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "def", IsDefault: true, Strict: true,
@@ -351,14 +352,14 @@ func TestRouteMemoFollowsMutations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pol := svc.OrgPolicy(ctx, h.org); !pol.HasDefault || !pol.Strict {
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || !pol.Strict {
 		t.Fatalf("after creating a strict default: %+v", pol)
 	}
 	strict := false
 	if _, err := svc.Update(ctx, operatorActor, b.ID, UpdateInput{Strict: &strict}); err != nil {
 		t.Fatal(err)
 	}
-	if pol := svc.OrgPolicy(ctx, h.org); !pol.HasDefault || pol.Strict {
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || pol.Strict {
 		t.Fatalf("after relaxing the default: %+v", pol)
 	}
 	if _, err := svc.resolveEnabled(ctx, h.org, "DEF"); err != nil {
@@ -370,7 +371,7 @@ func TestRouteMemoFollowsMutations(t *testing.T) {
 	if _, err := svc.resolveEnabled(ctx, h.org, "def"); err == nil {
 		t.Fatalf("a deleted bridge still resolves by name")
 	}
-	if pol := svc.OrgPolicy(ctx, h.org); pol.HasDefault {
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || pol.HasDefault {
 		t.Fatalf("after deleting the default: %+v", pol)
 	}
 }
