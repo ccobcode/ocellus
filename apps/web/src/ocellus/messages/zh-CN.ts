@@ -1238,6 +1238,8 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "errors.probe.alreadyActive": "这条资源已有在途的探针",
     "errors.probe.finished": "探针已经结束",
     "errors.probe.unreachable": "没有路线能到达资源的目标",
+    "errors.survey.onionRoute":
+        ".onion 只能在公网平面测绘，经组织默认网桥的代理出口（如 Tor）到达。请指定组织，并为它配置可用的默认网桥",
     "errors.survey.standalonePublicOnly": "不绑定组织的测绘只能在公网平面",
     "errors.survey.strictEgress": "默认网桥已开启严格隔离，不能测绘公网目标：公网测绘由节点直连，会绕过网桥",
     "errors.asset.technologiesByRules": "指纹标签由指纹规则打，不能由调用方给",
@@ -1463,7 +1465,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "bridges.form.isDefaultHint": "沙箱、浏览器、Expkit 与 WebFetch 默认经此网桥出网",
     "bridges.form.strict": "严格隔离",
     "bridges.form.strictHint":
-        "仅在默认网桥生效：移除容器直连网卡，流量经此网桥出入，会话只能另选从私网进入或经此网桥通向私网的网桥。节点直连的公网测绘停止执行",
+        "仅在默认网桥生效：移除容器直连网卡，流量经此网桥出入，会话只能另选从私网进入或经此网桥通向私网的网桥。节点直连的公网测绘停止执行，.onion 除外",
     "bridges.form.expose": "开放外部网关访问",
     "bridges.form.exposeHint": "允许 Burp、curl 等外部客户端凭用户名与令牌接入统一端口",
     "bridges.form.remark": "备注",

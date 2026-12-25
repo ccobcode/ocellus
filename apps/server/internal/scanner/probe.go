@@ -4,6 +4,7 @@ package scanner
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/md5"
 	"crypto/sha256"
@@ -208,6 +209,7 @@ func AllPorts() []int {
 }
 
 // Scan 对单 IP 执行并发 TCP 端口扫描与服务探测；Hostname 非空时按站点探测，Dial 为空时直连。
+// IP 为空时按 Hostname 拨号（由 Dial 的出口解析，用于 .onion）；Timeout 大于 0 时取代各项连接与探测时限。
 // NetworkID 与 NetworkKey 为任务所在的网络平面，供指纹规则的 asset.network_id 与 host.network 求值。
 type Scan struct {
 	IP           string
@@ -217,6 +219,7 @@ type Scan struct {
 	ExplicitPort int
 	Ports        []int
 	Concurrency  int
+	Timeout      time.Duration
 	Rules        *rule.Set
 	OnOpen       func(Observation)
 	Dial         func(ctx context.Context, network, address string) (net.Conn, error)
@@ -227,6 +230,9 @@ type Scan struct {
 func (s *Scan) Done() int { return int(s.done.Load()) }
 
 func (s *Scan) dialTimeout(port int) time.Duration {
+	if s.Timeout > 0 {
+		return s.Timeout
+	}
 	if len(s.Ports) <= len(priorityPorts) || priorityPortSet[port] {
 		return priorityConnectTimeout
 	}
@@ -282,6 +288,7 @@ func (s *Scan) Run(ctx context.Context) error {
 		workers = PortConcurrency
 	}
 	dialFn := timed(s.Dial)
+	host := cmp.Or(s.IP, s.Hostname)
 
 	sctx, abort := context.WithCancelCause(ctx)
 	defer abort(nil)
@@ -296,10 +303,11 @@ func (s *Scan) Run(ctx context.Context) error {
 				if sctx.Err() != nil {
 					return
 				}
-				conn, err := dialFn(sctx, net.JoinHostPort(s.IP, strconv.Itoa(port)), s.dialTimeout(port))
+				conn, err := dialFn(sctx, net.JoinHostPort(host, strconv.Itoa(port)), s.dialTimeout(port))
 				if err == nil {
 					opened.Add(1)
-					obs := probeOpenPort(sctx, conn, s.IP, s.Hostname, port, probeTimeout, dialFn)
+					obs := probeOpenPort(sctx, conn, host, s.Hostname, port, cmp.Or(s.Timeout, probeTimeout), dialFn)
+					obs.IP = s.IP
 					if s.Hostname == "" && obs.Protocol != "http" {
 						identify(sctx, &obs, dialFn)
 					}
@@ -594,7 +602,11 @@ func fetchFaviconHashes(ctx context.Context, client *http.Client, iconURL string
 	if obs.HTTPBody == "" && (obs.HTTPStatusCode == nil || *obs.HTTPStatusCode >= 500) {
 		return
 	}
-	reqCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+	limit := 1500 * time.Millisecond
+	if client.Timeout > probeTimeout {
+		limit = client.Timeout
+	}
+	reqCtx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, iconURL, nil)

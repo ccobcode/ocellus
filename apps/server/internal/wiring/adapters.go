@@ -631,7 +631,7 @@ func (p surveyAssetsTx) OrganizationNetworks(ctx context.Context, organizationID
 	return p.s.Assets.OrganizationNetworks(ctx, organizationID)
 }
 
-// surveyRoutes 为非公网平面规划测绘路线：入口节点已驻留目标平面且无后续跳时不锁定执行节点。
+// surveyRoutes 规划测绘路线：公网平面（.onion）经组织默认网桥，其余平面入口节点已驻留目标平面且无后续跳时不锁定执行节点。
 type surveyRoutes struct{ s *Services }
 
 func (p surveyRoutes) StrictEgress(ctx context.Context, organizationID int64) (bool, error) {
@@ -640,7 +640,13 @@ func (p surveyRoutes) StrictEgress(ctx context.Context, organizationID int64) (b
 }
 
 func (p surveyRoutes) Route(ctx context.Context, organizationID, networkID int64) (survey.Route, error) {
-	plan, err := p.s.Bridges.PlanNetwork(ctx, organizationID, networkID)
+	var plan bridge.Plan
+	var err error
+	if networkID == bridge.PublicNetworkID {
+		plan, err = p.s.Bridges.PlanDefaultExit(ctx, organizationID)
+	} else {
+		plan, err = p.s.Bridges.PlanNetwork(ctx, organizationID, networkID)
+	}
 	if err != nil || !plan.Reachable {
 		return survey.Route{Reason: plan.Reason}, err
 	}

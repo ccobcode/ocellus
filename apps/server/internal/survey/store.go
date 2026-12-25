@@ -235,7 +235,8 @@ func taskKey(networkID, organizationID int64, kind string, p nodeapi.Payload) st
 	} else {
 		base = "ip:" + p.IP
 	}
-	if networkID > 1 {
+	// 经组织网桥执行的任务不跨组织共享。
+	if networkID > 1 || nodeapi.IsOnion(p.Domain) {
 		return fmt.Sprintf("net:%d:org:%d:%s", networkID, organizationID, base)
 	}
 	return base
@@ -348,10 +349,16 @@ func (st *store) RunningByNode(ctx context.Context) (map[int64]int, error) {
 
 type routeTarget struct{ networkID, organizationID int64 }
 
+// onionTasks 与 onionTask 同义；routedTasks 与 routed 同义：需要选路的任务。
+const (
+	onionTasks  = `(t.kind = 'domain' AND t.payload->>'domain' LIKE '%.onion')`
+	routedTasks = `((t.kind = 'ip' AND t.network_id <> 1) OR ` + onionTasks + `)`
+)
+
 func (st *store) queuedRouteTargets(ctx context.Context) ([]routeTarget, error) {
 	rows, err := st.db.QueryContext(ctx, `SELECT DISTINCT t.network_id, s.organization_id FROM node_tasks t
 		JOIN survey_node_tasks l ON l.node_task_id = t.id JOIN surveys s ON s.id = l.survey_id
-		WHERE t.status = 'queued' AND t.kind = 'ip' AND t.network_id <> 1 AND s.status IN `+activeStatuses+` AND s.organization_id IS NOT NULL
+		WHERE t.status = 'queued' AND `+routedTasks+` AND s.status IN `+activeStatuses+` AND s.organization_id IS NOT NULL
 		ORDER BY 1, 2`)
 	if err != nil {
 		return nil, err

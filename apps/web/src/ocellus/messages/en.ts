@@ -1281,6 +1281,8 @@ export const ocellusEn = {
     "errors.probe.alreadyActive": "This resource already has a probe in progress",
     "errors.probe.finished": "The probe has already finished",
     "errors.probe.unreachable": "The resource target cannot be reached by any route",
+    "errors.survey.onionRoute":
+        ".onion addresses are surveyed only on the public network, through the proxy exit (such as Tor) of an organization's default bridge. Choose an organization and set up a working default bridge for it",
     "errors.survey.standalonePublicOnly": "A survey without an organization runs on the public network only",
     "errors.survey.strictEgress":
         "The default bridge is strict, so public targets cannot be surveyed: public surveys connect directly from the nodes and would bypass it",
@@ -1521,7 +1523,7 @@ export const ocellusEn = {
         "Routes sandbox, browser, Expkit, and WebFetch traffic through this bridge by default",
     "bridges.form.strict": "Strict isolation",
     "bridges.form.strictHint":
-        "Applies when set as default: containers lose direct egress and send their traffic through this bridge, and sessions can name another bridge only if it leads to a private network from inside it or through this bridge. Public surveys, which connect directly from the nodes, stop",
+        "Applies when set as default: containers lose direct egress and send their traffic through this bridge, and sessions can name another bridge only if it leads to a private network from inside it or through this bridge. Public surveys, which connect directly from the nodes, stop, except for .onion addresses",
     "bridges.form.expose": "Expose on external gateway",
     "bridges.form.exposeHint": "Allow external tools (Burp, curl) to connect using bridge username and auth token",
     "bridges.form.remark": "Remark",

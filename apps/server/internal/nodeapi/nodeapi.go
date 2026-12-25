@@ -3,6 +3,7 @@ package nodeapi
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/ccobcode/ocellus/internal/rule"
@@ -10,6 +11,11 @@ import (
 
 // Protocol 为节点协议版本，版本不匹配时中心返回 426。
 const Protocol = 8
+
+// IsOnion 报告域名是否为 Tor 洋葱服务地址：不能经 DNS 解析，只能经 Tor 代理到达。
+func IsOnion(domain string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSuffix(domain, ".")), ".onion")
+}
 
 // 节点请求头与隧道路径；鉴权使用 Authorization: Bearer <节点令牌>。
 const (

@@ -1351,3 +1351,55 @@ func TestStrictEgressStopsPublicSurveys(t *testing.T) {
 		t.Fatalf("an unreadable policy must refuse, got %v", err)
 	}
 }
+
+// .onion 只经组织默认网桥测绘（严格隔离时也可以）：任务不跨组织共享，只交给路线的入口节点并带上路线；没有路线时拒绝。
+func TestOnionSurveysRunOverTheDefaultBridge(t *testing.T) {
+	e := newEnv(t)
+	by := journal.User("alice")
+	a, b := e.org(), e.org()
+	onion := token() + token() + ".onion"
+	if _, err := e.svc.Create(e.ctx, by, RegisterInput{OrganizationID: a, RegisterItem: RegisterItem{Target: onion}}); errKey(err) != "survey.onionRoute" {
+		t.Fatalf("without a route: %v", err)
+	}
+	if _, err := e.svc.Create(e.ctx, by, RegisterInput{RegisterItem: RegisterItem{Target: onion}}); errKey(err) != "survey.onionRoute" {
+		t.Fatalf("without an organization: %v", err)
+	}
+
+	nodeNet := e.network(e.org())
+	n1, n2 := e.node(nodeNet), e.node(nodeNet)
+	br := e.bridge()
+	route := Route{Reachable: true, EntryNodeID: n2, BridgeID: &br, BridgeGeneration: 1, Steps: json.RawMessage(`[{"kind":"proxy"}]`), Raw: json.RawMessage(`[{"kind":"proxy","proxy_url":"socks5h://tor:9050"}]`)}
+	e.routes.setStrict(a, true)
+	e.routes.setFor(a, 1, route)
+	e.routes.setFor(b, 1, route)
+	ta := e.onlyTask(e.create(by, a, 0, onion).Survey.ID)
+	tb := e.onlyTask(e.create(by, b, 0, onion).Survey.ID)
+	if ta.ID == tb.ID {
+		t.Fatal("two organizations must not share an onion task: each goes out over its own bridge")
+	}
+	e.lockTo(ta.ID, n1)
+	if got := e.claim(n1, nodeNet); len(got) != 0 {
+		t.Fatalf("node %d claimed %v, the route starts at node %d", n1, ids(got), n2)
+	}
+	e.svc.RouteSoon()
+	e.svc.routeQueued(e.ctx)
+	got := e.claim(n2, nodeNet)
+	if !slices.Equal(ids(got), []int64{ta.ID, tb.ID}) || string(got[0].RawRoute) != string(route.Raw) {
+		t.Fatalf("claimed %+v; want both organizations' tasks with their route", got)
+	}
+
+	// 网桥暂不可达（如 Tor 所在节点离线）时任务回到队列等待选路，不判失败，也不被目标平面的其他节点领取。
+	tc := e.onlyTask(e.create(by, a, 0, "again."+onion).Survey.ID)
+	e.lockTo(tc.ID, n2)
+	e.routes.setFor(a, 1, Route{Reason: "node offline"})
+	if got := e.claim(n2, nodeNet); len(got) != 0 {
+		t.Fatalf("claimed %v without a route", ids(got))
+	}
+	e.exec(`UPDATE node_tasks SET network_id = $2 WHERE id = $1`, tc.ID, nodeNet)
+	if got := e.claim(n1, nodeNet); len(got) != 0 {
+		t.Fatalf("a resident node claimed the unrouted onion task %v", ids(got))
+	}
+	if c := e.task(tc.ID); c.Status != StatusQueued || c.AssignedNodeID != nil {
+		t.Fatalf("the unreachable onion task is %s for node %v; want it queued and unassigned", c.Status, c.AssignedNodeID)
+	}
+}

@@ -28,6 +28,11 @@ func (s *Service) PlanNetwork(ctx context.Context, orgID, networkID int64) (Plan
 	return planNetwork(s.planFacts(ctx), orgID, networkID)
 }
 
+// PlanDefaultExit 计算组织 orgID 经生效默认网桥的代理出口到公网的选路计划。
+func (s *Service) PlanDefaultExit(ctx context.Context, orgID int64) (Plan, error) {
+	return planDefaultExit(s.planFacts(ctx), orgID)
+}
+
 // PlanNetworks 批量计算多个目标平面的测绘选路计划（共享同一次事实缓存）。
 func (s *Service) PlanNetworks(ctx context.Context, targets []NetworkTarget) (map[int64]Plan, error) {
 	f := s.planFacts(ctx)

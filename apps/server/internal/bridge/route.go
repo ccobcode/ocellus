@@ -306,6 +306,28 @@ func planNetwork(f routeFacts, org, networkID int64) (Plan, error) {
 	return planToNetworkWithBridges(f, g, org, plan, networkID, true, pf)
 }
 
+// planDefaultExit 计算经组织生效默认网桥的代理出口到公网的路线（.onion 测绘），不回落到其他网桥或直连。
+func planDefaultExit(f routeFacts, org int64) (Plan, error) {
+	g, err := loadGraph(f, org)
+	if err != nil {
+		return Plan{}, err
+	}
+	list, err := f.bridges(org)
+	if err != nil {
+		return Plan{}, err
+	}
+	if len(list) == 0 || !list[0].IsDefault || list[0].ExitKind() != HopProxy {
+		return unreachable("the organization has no default bridge that exits through a proxy such as Tor"), nil
+	}
+	d := candidate{Bridge: list[0], reach: []int64{PublicNetworkID}}
+	base := Plan{TargetNetworkID: PublicNetworkID, TargetNetwork: "public", Route: []Hop{}}
+	plan, err := planOrReason(f, g, base, bridgeChain(d), fmt.Sprintf("default bridge %q is unavailable: ", d.Name))
+	if err != nil || !plan.Reachable || plan.EntryNodeID != nil || g.lift(&plan) {
+		return plan, err
+	}
+	return unreachable("no online public node to execute the survey task"), nil
+}
+
 func routeReach(f routeFacts, g *graph, hops []Hop) ([]int64, error) {
 	reach, err := tailReach(hops, g.nodes, func(id int64) (ResourceInfo, map[int64][]int64, bool, error) {
 		c, ok, err := f.resource(id)

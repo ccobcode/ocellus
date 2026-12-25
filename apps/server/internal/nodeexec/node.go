@@ -606,6 +606,9 @@ func (a *agent) ipPorts(p nodeapi.Payload) []int {
 
 func (a *agent) executeDomain(ctx context.Context, j *job[nodeapi.Task]) (nodeapi.Result, error) {
 	domain := j.task.Payload.Domain
+	if nodeapi.IsOnion(domain) {
+		return a.executeOnion(ctx, j)
+	}
 	if len(j.task.Hops) > 0 {
 		return nodeapi.Result{}, fmt.Errorf("domain tasks run on a node in the network of %s, not over a bridge route", domain)
 	}
@@ -738,26 +741,68 @@ func (a *agent) executeIP(ctx context.Context, j *job[nodeapi.Task]) (nodeapi.Re
 		}
 		concurrency = min(concurrency, routedConcurrency)
 	}
-	rules := a.rules.Load()
-
-	b := &batcher{full: make(chan struct{}, 1), seenHost: map[string]bool{}}
-	s := &scanner.Scan{
+	return a.scanOne(ctx, j, &scanner.Scan{
 		IP:          j.task.Payload.IP,
-		NetworkID:   j.task.NetworkID,
-		NetworkKey:  j.task.NetworkKey,
 		Ports:       ports,
 		Concurrency: concurrency,
-		Rules:       rules,
 		Dial:        dial,
-		OnOpen: func(o scanner.Observation) {
-			for _, san := range scanner.CertDomains(o.CertificateSANs) {
-				b.addHost(san, nodeapi.MethodCert, "cert")
+	})
+}
+
+// onionTimeout 为 .onion 端口的连接与探测时限：首次连接需取描述符并建立会合电路。
+const onionTimeout = 30 * time.Second
+
+// executeOnion 经任务携带的代理跳测绘洋葱服务：不做 DNS 解析，地址原样交由代理出口；没有任何端口接通时按失败上报。
+func (a *agent) executeOnion(ctx context.Context, j *job[nodeapi.Task]) (nodeapi.Result, error) {
+	domain := j.task.Payload.Domain
+	if len(j.task.Hops) == 0 {
+		return nodeapi.Result{}, fmt.Errorf("%s is reached only through the organization's default bridge, but the task carries no route", domain)
+	}
+	dial, closeRoute, err := a.taskDial(ctx, &j.task)
+	if err != nil {
+		return nodeapi.Result{}, err
+	}
+	defer closeRoute()
+	var mu sync.Mutex
+	var opened bool
+	var dialErr error
+	res, err := a.scanOne(ctx, j, &scanner.Scan{
+		Hostname:     domain,
+		ExplicitPort: j.task.Payload.Port,
+		Ports:        a.domainPorts(j.task.Payload),
+		// 洋葱服务收到未开放端口的连接时默认关闭整条会合电路，并发扫描会连带中断开放端口，因此逐个端口进行。
+		Concurrency: 1,
+		Timeout:     onionTimeout,
+		Dial: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			conn, err := dial(ctx, network, addr)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				dialErr = err
+			} else {
+				opened = true
 			}
-			b.add(o)
+			return conn, err
 		},
+	})
+	if err == nil && !opened {
+		return nodeapi.Result{}, fmt.Errorf("no port of %s answered through the bridge: %w", domain, dialErr)
+	}
+	return res, err
+}
+
+// scanOne 执行单个地址的扫描并分批上报观测与派生主机；平面与指纹规则取自任务与节点。
+func (a *agent) scanOne(ctx context.Context, j *job[nodeapi.Task], s *scanner.Scan) (nodeapi.Result, error) {
+	b := &batcher{full: make(chan struct{}, 1), seenHost: map[string]bool{}}
+	s.NetworkID, s.NetworkKey, s.Rules = j.task.NetworkID, j.task.NetworkKey, a.rules.Load()
+	s.OnOpen = func(o scanner.Observation) {
+		for _, san := range scanner.CertDomains(o.CertificateSANs) {
+			b.addHost(san, nodeapi.MethodCert, "cert")
+		}
+		b.add(o)
 	}
 	report := func() json.RawMessage {
-		raw, _ := json.Marshal(map[string]int{"ports_done": s.Done(), "ports_total": len(ports), "open": b.total()})
+		raw, _ := json.Marshal(map[string]int{"ports_done": s.Done(), "ports_total": len(s.Ports), "open": b.total()})
 		return raw
 	}
 	j.report.Store(&report)
@@ -770,7 +815,7 @@ func (a *agent) executeIP(ctx context.Context, j *job[nodeapi.Task]) (nodeapi.Re
 		defer close(flushed)
 		a.flushes(sctx, j, b, report, stopFlush, abort)
 	}()
-	err = s.Run(sctx)
+	err := s.Run(sctx)
 	close(stopFlush)
 	<-flushed
 	if cause := context.Cause(sctx); cause != nil && !errors.Is(cause, context.Canceled) {

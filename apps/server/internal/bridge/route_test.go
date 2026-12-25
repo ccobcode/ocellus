@@ -746,3 +746,39 @@ func TestStrictRoutesOpenNoPublicConnectionOfTheirOwn(t *testing.T) {
 		}
 	}
 }
+
+// TestDefaultExitIsTheOnlyRouteToAnOnion：.onion 只经生效默认网桥的代理出口：代理首跳交给在线公网节点拨号，节点首跳锁定该节点；没有以代理
+// 收尾的默认网桥或它停用时不可达，不换用别的代理网桥。
+func TestDefaultExitIsTheOnlyRouteToAnOnion(t *testing.T) {
+	org := int64(10)
+	tor := Hop{Kind: HopProxy, ProxyURL: "socks5h://org10:x@127.0.0.1:9050"}
+	plan := func(b Bridge) Plan {
+		t.Helper()
+		b.ID, b.OrganizationID, b.Name = 5, org, "tor"
+		f := &topoFacts{
+			nodeList: []NodeState{node(1, "pub", 1), node(2, "pub-2", 1)}, nets: []NetworkInfo{publicNet},
+			bridgeList: []Bridge{b, {ID: 6, OrganizationID: org, Name: "spare", Enabled: true, Hops: []Hop{tor}}},
+		}
+		p, err := planDefaultExit(f, org)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	p := plan(Bridge{Enabled: true, IsDefault: true, Hops: []Hop{tor}})
+	if !p.Reachable || *p.EntryNodeID != 1 || *p.BridgeID != 5 || !slices.Equal(p.Raw, []Hop{tor}) {
+		t.Fatalf("a proxy-first default is dialed by the public node, got %+v", p)
+	}
+	if p = plan(Bridge{Enabled: true, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 2}, tor}}); !p.Reachable || *p.EntryNodeID != 2 {
+		t.Fatalf("a node-first default pins its node, got %+v", p)
+	}
+	for why, b := range map[string]Bridge{
+		"disabled":     {IsDefault: true, Hops: []Hop{tor}},
+		"not default":  {Enabled: true, Hops: []Hop{tor}},
+		"no proxy end": {Enabled: true, IsDefault: true, Hops: []Hop{{Kind: HopNode, NodeID: 2}}},
+	} {
+		if p := plan(b); p.Reachable || p.Reason == "" {
+			t.Fatalf("%s: want an unreachable plan with its reason, got %+v", why, p)
+		}
+	}
+}

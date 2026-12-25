@@ -134,11 +134,32 @@ func taskTarget(t Task) string {
 	return t.Payload.IP
 }
 
-func routed(t Task) bool { return t.Kind == nodeapi.KindIP && t.NetworkID > 1 }
+// routed 报告任务是否需要选路：非公网 ip 任务，以及经组织默认网桥到达的公网 .onion 任务。
+func routed(t Task) bool { return (t.Kind == nodeapi.KindIP && t.NetworkID > 1) || onionTask(t) }
+
+func onionTask(t Task) bool { return t.Kind == nodeapi.KindDomain && nodeapi.IsOnion(t.Payload.Domain) }
 
 // egressRefusal 返回不能为组织 org 测绘 host 的原因，Msg 为空表示可以。公网测绘由节点直连，默认网桥严格隔离的组织（org 为 0 时看
-// 全局默认）一律不执行。策略读取失败时返回错误，调用方不得放行。
+// 全局默认）一律不执行；.onion 只经组织默认网桥的代理出口。策略读取失败时返回错误，调用方不得放行。
 func (s *Service) egressRefusal(ctx context.Context, org, networkID int64, host string) (InvalidError, error) {
+	if nodeapi.IsOnion(host) {
+		reason := ""
+		switch {
+		case networkID > 1:
+			reason = "it belongs to the public network"
+		case org <= 0:
+			reason = "it needs an organization whose default bridge is a Tor proxy"
+		case s.routes == nil:
+			reason = "no route planner is available"
+		default:
+			r, err := s.routes.Route(ctx, org, 1)
+			if err != nil || r.Reachable {
+				return InvalidError{}, err
+			}
+			reason = r.Reason
+		}
+		return InvalidError{Msg: fmt.Sprintf("%s cannot be surveyed: %s", host, reason), Key: "survey.onionRoute"}, nil
+	}
 	if networkID > 1 || s.routes == nil {
 		return InvalidError{}, nil
 	}
@@ -408,7 +429,7 @@ func (s *Service) enqueueTx(ctx context.Context, tx *journal.Tx, h Host, port in
 	}
 	if created {
 		w.queued = true
-		w.route = w.route || (netID > 1 && kind == nodeapi.KindIP)
+		w.route = w.route || routed(Task{Kind: kind, NetworkID: netID, Payload: p})
 	}
 	return id, nil
 }
@@ -767,7 +788,7 @@ func (s *Service) excludeClaimed(ctx context.Context, t Task) (int64, bool, erro
 			hits[j.ID] = hit{"the exclusions could not be read: " + err.Error(), excluded}
 		case m != nil:
 			hits[j.ID] = hit{organization.Excluded(target, *m).Error(), excluded}
-		default:
+		case !onionTask(t): // .onion 的路线由 routeClaimed 复核，暂不可达时回到队列
 			refusal, err := s.egressRefusal(ctx, j.OrganizationID, t.NetworkID, target)
 			if err != nil {
 				return 0, false, err
@@ -1311,7 +1332,7 @@ func (s *Service) reportTx(ctx context.Context, tx *journal.Tx, t Task, rep repo
 	return nil
 }
 
-// Run 驱动后台维护循环：按 sweepEvery 清理过期租约与孤儿任务，并按 routeEvery 或 RouteSoon 唤醒为非公网 ip 任务选路。
+// Run 驱动后台维护循环：按 sweepEvery 清理过期租约与孤儿任务，并按 routeEvery 或 RouteSoon 唤醒为需要选路的任务选路。
 func (s *Service) Run(ctx context.Context) {
 	t := time.NewTicker(sweepEvery)
 	defer t.Stop()
@@ -1329,7 +1350,7 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
-// RouteSoon 触发后台循环立即重算非公网排队任务路线。
+// RouteSoon 触发后台循环立即重算排队任务的路线。
 func (s *Service) RouteSoon() {
 	s.routeNow.Store(true)
 	select {
@@ -1397,7 +1418,7 @@ func (s *Service) Sweep(ctx context.Context) error {
 	})
 }
 
-// routeQueued 仅为非公网排队 ip 任务计算并写入路由（域名任务仅由目标平面驻场节点执行）。
+// routeQueued 为非公网排队 ip 任务与 .onion 任务计算并写入路由（其他域名任务仅由目标平面驻场节点执行）。
 func (s *Service) routeQueued(ctx context.Context) {
 	if s.routes == nil || !s.routeMu.TryLock() {
 		return
@@ -1501,6 +1522,7 @@ type Exclusions interface {
 
 // Routes 为测绘任务提供仅由节点执行的选路方案与组织出网策略。
 type Routes interface {
+	// Route 返回到达平面 networkID 的路线；公网平面（1）仅供 .onion，经组织默认网桥的代理出口。
 	Route(ctx context.Context, organizationID, networkID int64) (Route, error)
 	// StrictEgress 报告组织生效的默认网桥是否严格隔离（组织 0 看全局默认）。
 	StrictEgress(ctx context.Context, organizationID int64) (bool, error)

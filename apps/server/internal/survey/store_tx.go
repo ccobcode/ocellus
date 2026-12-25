@@ -111,15 +111,15 @@ func (st *store) ensureTaskTx(ctx context.Context, tx *journal.Tx, networkID, or
 	return id, created, running, nil
 }
 
-// claimTx 以 FOR UPDATE SKIP LOCKED 领取锁定给 nodeID 或归属 networkID 的排队任务，并推进关联排队作业为 running。
+// claimTx 以 FOR UPDATE SKIP LOCKED 领取锁定给 nodeID 或归属 networkID 的排队任务（.onion 任务选路后才可领取），并推进关联排队作业为 running。
 func (st *store) claimTx(ctx context.Context, tx *journal.Tx, nodeID, networkID int64, limit int) ([]Task, []startedJob, error) {
 	rows, err := tx.QueryContext(ctx, `
 		UPDATE node_tasks SET status = 'running', node_id = $1, attempts = attempts + 1, claimed_at = now(),
 			lease_expires_at = now() + $3::interval, started_at = COALESCE(started_at, now())
 		WHERE id IN (
-			SELECT id FROM node_tasks
-			WHERE status = 'queued' AND (assigned_node_id = $1 OR (assigned_node_id IS NULL AND network_id = $4))
-			ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $2
+			SELECT t.id FROM node_tasks t
+			WHERE t.status = 'queued' AND (t.assigned_node_id = $1 OR (t.assigned_node_id IS NULL AND t.network_id = $4 AND NOT `+onionTasks+`))
+			ORDER BY t.id FOR UPDATE SKIP LOCKED LIMIT $2
 		)
 		RETURNING id`, nodeID, max(limit, 1), leaseInterval, networkID)
 	if err != nil {
@@ -418,7 +418,7 @@ func (st *store) routeNetwork(ctx context.Context, rt routeTarget, r Route) (int
 	target, bridge, gen, steps := routeColumns(r)
 	res, err := st.db.ExecContext(ctx, `
 		UPDATE node_tasks t SET assigned_node_id = $2, bridge_id = $3, bridge_generation = $4, route = $5::jsonb
-		WHERE t.status = 'queued' AND t.kind = 'ip' AND t.network_id = $1
+		WHERE t.status = 'queued' AND `+routedTasks+` AND t.network_id = $1
 		  AND EXISTS (SELECT 1 FROM survey_node_tasks l JOIN surveys s ON s.id = l.survey_id
 			WHERE l.node_task_id = t.id AND s.organization_id = $6 AND s.status IN `+activeStatuses+`)
 		  AND (t.assigned_node_id IS DISTINCT FROM $2 OR t.bridge_id IS DISTINCT FROM $3 OR t.bridge_generation IS DISTINCT FROM $4
