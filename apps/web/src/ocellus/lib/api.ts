@@ -275,6 +275,8 @@ export interface Bridge {
     enabled: boolean;
     remark?: string;
     ready: boolean;
+    /** 启用但未就绪的原因。 */
+    problem?: string;
     created_at: string;
     updated_at: string;
 }
@@ -320,6 +322,8 @@ export interface BridgeTestResult {
     exit_kind: string;
     latency_ms: number;
     error?: string;
+    /** 要求验证 Tor 出口时的结果。 */
+    tor?: { is_tor: boolean; ip: string };
 }
 
 export interface BridgeHealth {
@@ -411,6 +415,7 @@ export interface TopologyBridge {
     effective_default: boolean;
     strict: boolean;
     ready: boolean;
+    problem?: string;
     hops: BridgeHop[];
     reach: number[];
 }

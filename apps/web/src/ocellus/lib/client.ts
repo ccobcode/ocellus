@@ -892,8 +892,11 @@ export const fetchBridgeToken = (id: number) => fetchOnce<BridgeTokenView>(`/api
 export const rotateBridgeToken = (id: number) =>
     command<BridgeTokenView>(`/api/v1/bridges/${id}/rotate-token`, "POST", {}, { refetch: REFETCH_BRIDGES });
 
-export const testBridge = (id: number, target = "") =>
-    command<BridgeTestResult>(`/api/v1/bridges/${id}/test`, "POST", target.trim() ? { target: target.trim() } : {});
+export const testBridge = (id: number, target = "", tor = false) =>
+    command<BridgeTestResult>(`/api/v1/bridges/${id}/test`, "POST", {
+        ...(target.trim() ? { target: target.trim() } : {}),
+        ...(tor ? { tor } : {}),
+    });
 
 /** 节点心跳在线状态的轮询间隔（ms）。 */
 const NODE_POLL = 10_000;

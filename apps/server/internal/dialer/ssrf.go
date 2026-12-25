@@ -159,6 +159,11 @@ func SafeLocalDial(base DialFunc, opts SafeLocalOptions) DialFunc {
 	}
 }
 
+// DialFirstHop 从本机直拨点链首跳，规则同 OpenChain 的首跳（见 pinFirstHop）。
+func DialFirstHop(ctx context.Context, network, addr string) (net.Conn, error) {
+	return pinFirstHop((&net.Dialer{Timeout: DefaultConnectTimeout, KeepAlive: 30 * time.Second}).DialContext)(ctx, network, addr)
+}
+
 // pinFirstHop 包装首跳直拨：域名单次解析、解析结果含本机局部或宿主机网卡地址即拒绝（防 DNS 重绑定），再按已校验 IP 依次拨号；
 // 字面 IP 与显式本机名（localhost 等）为写入期已定的配置，原样拨号。
 func pinFirstHop(base DialFunc) DialFunc {

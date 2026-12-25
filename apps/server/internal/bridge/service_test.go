@@ -5,7 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
 	"strings"
@@ -13,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ccobcode/ocellus/internal/dialer"
 	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/organization"
 	"github.com/ccobcode/ocellus/internal/pgdb"
@@ -401,7 +405,7 @@ func TestServiceTestRefusesExcludedTargets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.svc.Test(ctx, sessionActor, h.org, b.ID, "forbidden.example:443"); !errors.As(err, new(organization.ExcludedError)) {
+	if _, err := h.svc.Test(ctx, sessionActor, h.org, b.ID, "forbidden.example:443", false); !errors.As(err, new(organization.ExcludedError)) {
 		t.Fatalf("an excluded target must be refused, got %v", err)
 	}
 	e := h.last(t, b.ID)
@@ -846,6 +850,8 @@ func TestStrictDefaultLocksThePublicExit(t *testing.T) {
 	vps := h.insertTestResource(t, h.org, ResourceInfo{Address: "203.0.113.7:22", NetworkID: lan})
 	forged := add("forged", false, []Hop{{Kind: HopResource, ResourceID: vps}})
 	behind := add("behind-tor", false, append(proxyHops("socks5h://org1:x@127.0.0.1:2"), Hop{Kind: HopResource, ResourceID: vps}))
+	dead := add("dead-proxy", false, proxyHops("http://127.0.0.1:1"))
+	h.svc.noteProxy(dead, errors.New("refused"))
 	def := add("tor", true, proxyHops("socks5h://127.0.0.1:2"))
 	for _, b := range []Bridge{def, into, behind} {
 		if err := named(b); err != nil {
@@ -867,11 +873,18 @@ func TestStrictDefaultLocksThePublicExit(t *testing.T) {
 	if _, err := h.svc.DialForOrg(ctx, h.org, "other-exit", "tcp", "198.51.100.1:80"); !isInvalid(err, "bridge.strictExit") {
 		t.Fatalf("a container dialing over another public exit, got %v", err)
 	}
-	if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, "198.51.100.1:80"); !isInvalid(err, "bridge.strictExit") {
+	if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, "198.51.100.1:80", false); !isInvalid(err, "bridge.strictExit") {
 		t.Fatalf("a session testing a target over another public exit, got %v", err)
 	}
-	if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, ""); !isInvalid(err, "bridge.strictExit") {
-		t.Fatalf("a session testing another public exit without a target, got %v", err)
+	for _, tor := range []bool{true, false} {
+		if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, "", tor); !isInvalid(err, "bridge.strictExit") {
+			t.Fatalf("a session testing another public exit without a target (tor %v), got %v", tor, err)
+		}
+	}
+	// 中心不为不可点名的网桥检测代理：已有的检测结果随之清除。
+	h.svc.checkProxies(ctx)
+	if why := h.svc.proxyProblem(dead); why != "" {
+		t.Fatalf("the proxy of a bridge no session may name was checked: %s", why)
 	}
 
 	gone, cancel := context.WithCancel(ctx)
@@ -882,5 +895,57 @@ func TestStrictDefaultLocksThePublicExit(t *testing.T) {
 	h.svc.routes.invalidate()
 	if pol, err := h.svc.OrgPolicy(gone, h.org); err == nil {
 		t.Fatalf("an unreadable policy must be an error, got %+v", pol)
+	}
+}
+
+// TestDeadEntryProxyMakesTheBridgeNotReady：入口代理不应答的网桥展示为未就绪并给出原因，不带目标的测试同样失败；代理恢复后测试通过即
+// 恢复就绪。要求验证 Tor 时，出口不是 Tor 按失败返回。
+func TestDeadEntryProxyMakesTheBridgeNotReady(t *testing.T) {
+	h := newHarness(t, fakeExclusions{})
+	ctx := t.Context()
+	h.svc.AllowLoopbackExit = true
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	_ = ln.Close()
+	b, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "tor", Hops: proxyHops("socks5h://org1:x@" + addr)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.svc.noteProxy(b, h.svc.checkProxy(ctx, b))
+	if v, err := h.svc.Get(ctx, 0, b.ID); err != nil || v.Ready || !strings.Contains(v.Problem, addr) {
+		t.Fatalf("a dead proxy: ready %v problem %q (%v)", v.Ready, v.Problem, err)
+	}
+	if res, err := h.svc.Test(ctx, operatorActor, 0, b.ID, "", false); err != nil || res.OK {
+		t.Fatalf("a test without a target passed over a dead proxy: %+v (%v)", res, err)
+	}
+
+	if ln, err = net.Listen("tcp", addr); err != nil {
+		t.Skipf("port %s was taken meanwhile: %v", addr, err)
+	}
+	defer ln.Close()
+	proxy := &dialer.ProxyServer{Route: func(context.Context, string, string) (dialer.DialFunc, error) {
+		return (&net.Dialer{}).DialContext, nil
+	}}
+	go func() { _ = proxy.Serve(ctx, ln) }()
+	isTor := "false"
+	tor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"IsTor":`+isTor+`,"IP":"192.0.2.1"}`)
+	}))
+	defer tor.Close()
+	was := torCheckURL
+	torCheckURL = tor.URL
+	defer func() { torCheckURL = was }()
+	if res, err := h.svc.Test(ctx, operatorActor, 0, b.ID, "", true); err != nil || res.OK || res.Tor == nil || !strings.Contains(res.Error, "192.0.2.1") {
+		t.Fatalf("an exit that is not Tor: %+v (%v)", res, err)
+	}
+	if v, err := h.svc.Get(ctx, 0, b.ID); err != nil || !v.Ready || v.Problem != "" {
+		t.Fatalf("an answering proxy: ready %v problem %q (%v)", v.Ready, v.Problem, err)
+	}
+	isTor = "true"
+	if res, err := h.svc.Test(ctx, operatorActor, 0, b.ID, "", true); err != nil || !res.OK || !res.Tor.IsTor {
+		t.Fatalf("a Tor exit: %+v (%v)", res, err)
 	}
 }

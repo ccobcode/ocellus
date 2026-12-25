@@ -93,8 +93,10 @@ type Bridge struct {
 	GatewayUser    string `json:"gateway_user,omitempty"`
 	// Reach holds the scope-usable network planes derived from the chain's final hop.
 	Reach []int64 `json:"reach"`
-	// Ready reports whether the bridge is enabled and every hop passes chainProblem (including node lease liveness).
+	// Ready reports whether the bridge is enabled, every hop passes chainProblem (including node lease liveness) and the
+	// entry proxy answered its last check; Problem says why an enabled bridge is not ready.
 	Ready     bool      `json:"ready"`
+	Problem   string    `json:"problem,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 
@@ -162,6 +164,13 @@ type TestResult struct {
 	ExitKind  string `json:"exit_kind"`
 	LatencyMS int64  `json:"latency_ms"`
 	Error     string `json:"error,omitempty"`
+	// Tor is set when the test asked to verify the exit against the Tor Project.
+	Tor *TorExit `json:"tor,omitempty"`
+}
+
+type TorExit struct {
+	IsTor bool   `json:"is_tor"`
+	IP    string `json:"ip"`
 }
 
 type Health struct {

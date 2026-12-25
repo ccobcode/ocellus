@@ -24,7 +24,9 @@ import (
 )
 
 const (
-	DefaultConnectTimeout      = 12 * time.Second
+	DefaultConnectTimeout = 12 * time.Second
+	// ProxyConnectTimeout 为经代理或点链建立到目标连接的时限：Tor 首次建立电路远慢于直连；直连拨号另受 DefaultConnectTimeout 约束。
+	ProxyConnectTimeout        = 45 * time.Second
 	DefaultSSHHandshakeTimeout = 15 * time.Second
 )
 
@@ -282,7 +284,7 @@ func ConnectSSHOverDialer(ctx context.Context, dial DialFunc, addr string, resou
 	if user == "" {
 		user = "root"
 	}
-	dctx, cancel := context.WithTimeout(ctx, DefaultConnectTimeout)
+	dctx, cancel := context.WithTimeout(ctx, ProxyConnectTimeout)
 	rawConn, err := dial(dctx, "tcp", addr)
 	cancel()
 	if err != nil {
@@ -434,6 +436,32 @@ func proxyAuth(u *url.URL) (user, pass string, ok bool) {
 	return user, pass, user != "" || pass != ""
 }
 
+// CheckProxy 经 baseDial 连上代理并完成它自身的握手（https 的 TLS，socks5 的协商与鉴权），不请求任何目标。
+func CheckProxy(ctx context.Context, baseDial DialFunc, rawURL string) error {
+	u, err := ValidateProxyURL(rawURL)
+	if err != nil {
+		return err
+	}
+	addr := proxyEndpoint(u)
+	conn, err := baseDial(ctx, "tcp", addr)
+	if err != nil {
+		return fmt.Errorf("proxy %s does not answer: %w", addr, err)
+	}
+	defer conn.Close()
+	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
+	switch u.Scheme {
+	case "https":
+		err = tls.Client(conn, &tls.Config{ServerName: u.Hostname(), MinVersion: tls.VersionTLS12}).HandshakeContext(ctx)
+	case "socks5", "socks5h":
+		user, pass, hasAuth := proxyAuth(u)
+		err = socks5Negotiate(conn, user, pass, hasAuth)
+	}
+	if err != nil {
+		return fmt.Errorf("proxy %s refused the handshake: %w", addr, err)
+	}
+	return nil
+}
+
 // WrapProxyDialer 在 baseDial 上叠加 HTTP CONNECT 或 SOCKS5 代理跳，域名原样交由出口代理侧解析。
 func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 	u, err := ValidateProxyURL(rawURL)
@@ -470,7 +498,7 @@ func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 			if dl, ok := ctx.Deadline(); ok {
 				_ = conn.SetDeadline(dl)
 			} else {
-				_ = conn.SetDeadline(time.Now().Add(DefaultConnectTimeout))
+				_ = conn.SetDeadline(time.Now().Add(ProxyConnectTimeout))
 			}
 			var b strings.Builder
 			b.WriteString("CONNECT ")
@@ -530,7 +558,7 @@ func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 			if dl, ok := ctx.Deadline(); ok {
 				_ = conn.SetDeadline(dl)
 			} else {
-				_ = conn.SetDeadline(time.Now().Add(DefaultConnectTimeout))
+				_ = conn.SetDeadline(time.Now().Add(ProxyConnectTimeout))
 			}
 			if err := socks5ClientHandshake(conn, host, uint16(portNum), user, pass, hasAuth); err != nil {
 				stop()
@@ -560,7 +588,7 @@ func ValidTargetAddr(addr string) error {
 	return nil
 }
 
-func socks5ClientHandshake(conn net.Conn, host string, port uint16, user, pass string, hasAuth bool) error {
+func socks5Negotiate(conn net.Conn, user, pass string, hasAuth bool) error {
 	var greeting []byte
 	if hasAuth {
 		greeting = []byte{0x05, 0x02, 0x00, 0x02}
@@ -601,7 +629,13 @@ func socks5ClientHandshake(conn net.Conn, host string, port uint16, user, pass s
 	default:
 		return fmt.Errorf("socks5 proxy rejected auth methods (code 0x%02x)", methodResp[1])
 	}
+	return nil
+}
 
+func socks5ClientHandshake(conn net.Conn, host string, port uint16, user, pass string, hasAuth bool) error {
+	if err := socks5Negotiate(conn, user, pass, hasAuth); err != nil {
+		return err
+	}
 	req := make([]byte, 0, 7+len(host))
 	req = append(req, 0x05, 0x01, 0x00)
 	if ip, err := netip.ParseAddr(host); err == nil {

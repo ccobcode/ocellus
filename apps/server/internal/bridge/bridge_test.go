@@ -156,7 +156,7 @@ func TestServiceGatewayAndContainerRelay(t *testing.T) {
 	if _, err := svc.Update(ctx, operatorActor, b1.ID, UpdateInput{Hops: &b1.Hops, Remark: &newRemark}); err != nil {
 		t.Fatalf("Update b1 failed: %v", err)
 	}
-	tr, err := svc.Test(ctx, operatorActor, h.org, b1.ID, echoLn.Addr().String())
+	tr, err := svc.Test(ctx, operatorActor, h.org, b1.ID, echoLn.Addr().String(), false)
 	if err != nil || !tr.OK {
 		t.Fatalf("Test b1 failed: res=%+v err=%v", tr, err)
 	}

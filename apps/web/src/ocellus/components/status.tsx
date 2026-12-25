@@ -489,12 +489,12 @@ export function BridgeHopBadge({ hop }: { hop: BridgeHop }) {
     );
 }
 
-export function BridgeStatusBadge({ bridge }: { bridge: { enabled: boolean; ready: boolean } }) {
+export function BridgeStatusBadge({ bridge }: { bridge: { enabled: boolean; ready: boolean; problem?: string } }) {
     const t = useT();
     if (!bridge.enabled) return <StatusBadge size="sm" status="stop" label={t("common.disabled")} />;
     return bridge.ready ? (
         <StatusBadge size="sm" status="done" label={t("bridges.status.ready")} />
     ) : (
-        <StatusBadge size="sm" status="pause" label={t("bridges.status.notReady")} />
+        <StatusBadge size="sm" status="pause" label={t("bridges.status.notReady")} title={bridge.problem} />
     );
 }

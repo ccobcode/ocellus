@@ -39,6 +39,7 @@ type bridgeCreateIn struct {
 type bridgeTestIn struct {
 	Bridge string `json:"bridge" jsonschema:"Bridge name (slug) or numeric ID"`
 	Target string `json:"target,omitempty" jsonschema:"Optional host:port to dial through the bridge exit hop to verify end-to-end reachability"`
+	Tor    bool   `json:"tor,omitempty" jsonschema:"Also verify that the bridge exits through Tor"`
 }
 
 type resourceRouteSetIn struct {
@@ -77,6 +78,9 @@ func aiBridge(b wiring.BridgeView) map[string]any {
 	}
 	if b.Remark != "" {
 		out["remark"] = b.Remark
+	}
+	if b.Problem != "" {
+		out["problem"] = b.Problem
 	}
 	return out
 }
@@ -192,14 +196,14 @@ func (p *Plugin) bridgeDeleteTool() rt.ToolDef {
 
 func (p *Plugin) bridgeTestTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Test connectivity of a network bridge in the current organization, optionally dialing a target host:port through the bridge exit hop.",
-		Timeout:     30 * time.Second,
+		Description: "Test a network bridge in the current organization: the handshake with its entry proxy and its SSH hops, optionally a dial to target host:port through the exit hop, and with tor: true whether the exit is a Tor exit (asks check.torproject.org through the bridge).",
+		Timeout:     time.Minute,
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in bridgeTestIn) rt.ToolResult {
 		b, err := p.deps.Bridges.Find(ctx, orgID, in.Bridge)
 		if err != nil {
 			return rt.ErrorResult("%v", err)
 		}
-		res, err := p.deps.Bridges.Test(ctx, p.actor(ctx, env), orgID, b.ID, in.Target)
+		res, err := p.deps.Bridges.Test(ctx, p.actor(ctx, env), orgID, b.ID, in.Target, in.Tor)
 		if err != nil {
 			return rt.ErrorResult("%v", err)
 		}

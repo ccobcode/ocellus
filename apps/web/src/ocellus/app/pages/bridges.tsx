@@ -655,6 +655,17 @@ function BridgeFormDialog({
         setHops((prev) => [...prev, makeHopDraft({ kind: "proxy" })]);
     };
 
+    // 每个组织用各自的 SOCKS 用户名，Tor 据此为组织隔离电路；已选的节点首跳保留（Tor 装在该节点上）
+    const fillTor = () => {
+        setHops((prev) => [
+            ...prev.slice(0, 1).filter((h) => h.kind === "node"),
+            makeHopDraft({ kind: "proxy", proxy_url: `socks5h://org${selectedOrgID}:x@127.0.0.1:9050` }),
+        ]);
+        setName((prev) => prev || "tor");
+        setIsDefault(true);
+        setStrict(true);
+    };
+
     const buildPayloadHops = (): BridgeHop[] =>
         hops.map((h) => {
             if (h.kind === "node") return { kind: "node", node_id: Number(h.node_id) || 0 };
@@ -839,12 +850,26 @@ function BridgeFormDialog({
                         ))}
                     </ol>
 
-                    {hops.length < MAX_HOPS ? (
-                        <Button type="button" variant="outline" size="xs" className="self-start" onClick={addHop}>
-                            <Plus className="size-3.5" />
-                            {t("bridges.hop.add")}
-                        </Button>
-                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {hops.length < MAX_HOPS ? (
+                            <Button type="button" variant="outline" size="xs" onClick={addHop}>
+                                <Plus className="size-3.5" />
+                                {t("bridges.hop.add")}
+                            </Button>
+                        ) : null}
+                        {!isGlobalScope && !isEdit ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                title={t("bridges.hop.torHint")}
+                                onClick={fillTor}
+                            >
+                                <Globe className="size-3.5" />
+                                {t("bridges.hop.tor")}
+                            </Button>
+                        ) : null}
+                    </div>
                 </div>
             </Field>
 
@@ -999,6 +1024,7 @@ function BridgeTokenDialog({ bridge, onClose }: { bridge: Bridge | null; onClose
 function BridgeTestDialog({ bridge, onClose }: { bridge: Bridge | null; onClose: () => void }) {
     const t = useT();
     const [target, setTarget] = React.useState("");
+    const [tor, setTor] = React.useState(false);
     const [result, setResult] = React.useState<BridgeTestResult | null>(null);
     const [errMsg, setErrMsg] = React.useState<string | null>(null);
     const targetID = React.useId();
@@ -1007,6 +1033,8 @@ function BridgeTestDialog({ bridge, onClose }: { bridge: Bridge | null; onClose:
     React.useEffect(() => {
         if (bridge) {
             setTarget("");
+            // 9050 与 9150 是 Tor 与 Tor Browser 的 SOCKS 端口
+            setTor(/:9[01]50\b/.test(bridge.hops.at(-1)?.proxy_url ?? ""));
             setResult(null);
             setErrMsg(null);
         }
@@ -1016,7 +1044,7 @@ function BridgeTestDialog({ bridge, onClose }: { bridge: Bridge | null; onClose:
     const runTest = async () => {
         if (!bridge) return;
         setErrMsg(null);
-        const res = await testBridge(bridge.id, target);
+        const res = await testBridge(bridge.id, target, tor);
         if (!res.ok) {
             setResult(null);
             setErrMsg(res.message);
@@ -1047,6 +1075,13 @@ function BridgeTestDialog({ bridge, onClose }: { bridge: Bridge | null; onClose:
                 />
             </Field>
 
+            <SwitchField
+                label={t("bridges.test.tor")}
+                hint={t("bridges.test.torHint")}
+                checked={tor}
+                onCheckedChange={setTor}
+            />
+
             <DialogPane className="h-20" placeholder={t("bridges.test.idle")}>
                 {errMsg ? (
                     <InlineError message={errMsg} />
@@ -1065,6 +1100,11 @@ function BridgeTestDialog({ bridge, onClose }: { bridge: Bridge | null; onClose:
                                 <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
                                     {t("bridges.test.exit")}
                                     <BridgeHopBadge hop={exitHop} />
+                                </span>
+                            ) : null}
+                            {result.tor?.is_tor ? (
+                                <span className="truncate font-mono text-muted-foreground">
+                                    {t("bridges.test.torExit", { ip: result.tor.ip })}
                                 </span>
                             ) : null}
                         </div>

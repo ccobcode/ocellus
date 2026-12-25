@@ -53,6 +53,7 @@ export default async function ({ evaluate, wait, open, press, resize }) {
         `[...document.querySelectorAll('[data-main-surface] button')].find((e)=>e.textContent.trim()==="New Bridge").click()`,
     );
     await wait(`!!${inDialog("Add Hop")}`, "the bridge form");
+    assert.equal(await evaluate(`!!${inDialog("Use Tor preset")}`), false, "a global bridge has no Tor preset");
     for (let i = 0; i < 2; i++) await evaluate(`${inDialog("Add Hop")}.click()`);
     const setKind = async (row, ups) => {
         await evaluate(`document.querySelectorAll('[role=dialog] [aria-label="Hop Chain"]')[${row}].focus()`);
@@ -128,6 +129,23 @@ export default async function ({ evaluate, wait, open, press, resize }) {
     await resize(1440, 900);
     await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
     await wait(`!document.querySelector('[role=dialog]')`, "Escape closes the bridge form");
+
+    // An organization's bridge form offers a Tor preset: its own SOCKS username, default and strict; the global form does not
+    await open("/organizations/101/bridges");
+    const create = `[...document.querySelectorAll('[data-main-surface] button')].find((e)=>e.textContent.trim()==="New Bridge")`;
+    await wait(`!!${create}`, "the organization's bridges");
+    await evaluate(`${create}.click()`);
+    await wait(`!!${inDialog("Use Tor preset")}`, "the Tor preset");
+    await evaluate(`${inDialog("Use Tor preset")}.click()`);
+    assert.deepEqual(
+        await evaluate(`(()=>{const d=document.querySelector('[role=dialog]');return {
+            proxy:[...d.querySelectorAll('[data-bridge-hop] input')].map((e)=>e.value),
+            on:[...d.querySelectorAll('[role=switch]')].map((e)=>e.getAttribute("aria-checked"))}})()`),
+        { proxy: ["socks5h://org101:x@127.0.0.1:9050"], on: ["true", "true", "false"] },
+        "the preset fills the proxy hop and turns on default and strict",
+    );
+    await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
+    await wait(`!document.querySelector('[role=dialog]')`, "Escape closes the organization's bridge form");
 
     // An organization without a description offers an AI draft from its row; drafting writes nothing, Save writes the edited text
     await open("/organizations");

@@ -1501,6 +1501,9 @@ export const ocellusEn = {
     "bridges.hop.overridePlaceholder": "Address override",
     "bridges.hop.proxyPlaceholder": "socks5h://user:pass@host:1080",
     "bridges.hop.add": "Add Hop",
+    "bridges.hop.tor": "Use Tor preset",
+    "bridges.hop.torHint":
+        "Fills in the SOCKS address of a local Tor and turns on default and strict. If Tor runs on a node, select that node as the first hop before using it. The SOCKS username carries the organization number, which keeps each organization on its own circuits",
     "bridges.hop.moveUp": "Move up",
     "bridges.hop.moveDown": "Move down",
     "bridges.hop.remove": "Remove hop",
@@ -1541,7 +1544,7 @@ export const ocellusEn = {
     "bridges.token.rotatedNotice": "Rotated auth token for {name}",
     "bridges.test.title": "Test Bridge Connectivity",
     "bridges.test.desc":
-        "Checks the hop chain handshake of {name}, then dials the target address through the exit hop if one is given",
+        "Checks the entry proxy and hop chain handshake of {name}, then dials the target address through the exit hop if one is given",
     "bridges.test.target": "Target Address",
     "bridges.test.targetPlaceholder": "10.0.0.1:22 or example.com:443",
     "bridges.test.run": "Run Test",
@@ -1550,6 +1553,9 @@ export const ocellusEn = {
     "bridges.test.latency": "{ms} ms",
     "bridges.test.exit": "Exit",
     "bridges.test.idle": "Not tested yet",
+    "bridges.test.tor": "Verify Tor exit",
+    "bridges.test.torHint": "Visits check.torproject.org through the bridge and fails if the exit is not Tor",
+    "bridges.test.torExit": "Tor exit {ip}",
     "bridges.delete.title": "Delete Bridge",
     "bridges.delete.desc":
         "Delete bridge {name}? External tokens and container routing for this bridge stop immediately.",

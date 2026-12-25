@@ -16,6 +16,9 @@ type state struct {
 
 	gatewayMu sync.Mutex
 	gateway   map[int64]map[net.Conn]struct{}
+
+	proxyMu     sync.Mutex
+	proxyFaults map[int64]proxyFault
 }
 
 func newState(store *store, hub *TunnelHub, resolver Resolver) *state {
@@ -26,6 +29,8 @@ func newState(store *store, hub *TunnelHub, resolver Resolver) *state {
 		pool:     map[int64]*pooledChain{},
 		routes:   routeMemo{ents: map[routeKey]routeEntry{}},
 		gateway:  map[int64]map[net.Conn]struct{}{},
+
+		proxyFaults: map[int64]proxyFault{},
 	}
 }
 

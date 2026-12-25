@@ -71,6 +71,7 @@ type TopologyBridge struct {
 	EffectiveDefault bool         `json:"effective_default"`
 	Strict           bool         `json:"strict"`
 	Ready            bool         `json:"ready"`
+	Problem          string       `json:"problem,omitempty"`
 	Hops             []bridge.Hop `json:"hops"`
 	Reach            []int64      `json:"reach"`
 }
@@ -326,6 +327,7 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 			EffectiveDefault: b.ID == out.EffectiveBridgeID,
 			Strict:           b.Strict,
 			Ready:            b.Ready,
+			Problem:          b.Problem,
 			Hops:             b.Hops,
 			Reach:            reach,
 		})

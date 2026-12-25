@@ -384,11 +384,7 @@ function OverviewCard({
                                 className={effBridge.ready ? "text-foreground" : "text-danger"}
                             />
                             <span className="min-w-0 flex-1 truncate font-mono text-foreground">{effBridge.name}</span>
-                            <StatusBadge
-                                size="sm"
-                                status={effBridge.ready ? "done" : "pause"}
-                                label={t(effBridge.ready ? "bridges.status.ready" : "bridges.status.notReady")}
-                            />
+                            <BridgeStatusBadge bridge={effBridge} />
                         </button>
                     </section>
                 ) : null}

@@ -167,11 +167,12 @@ func mountBridges(mux *http.ServeMux, d Deps) {
 		}
 		var in struct {
 			Target string `json:"target"`
+			Tor    bool   `json:"tor"`
 		}
 		if r.ContentLength != 0 && !httpx.DecodeStrict(w, r, &in) {
 			return
 		}
-		res, err := d.Bridges.Test(r.Context(), operator(r), 0, id, in.Target)
+		res, err := d.Bridges.Test(r.Context(), operator(r), 0, id, in.Target, in.Tor)
 		if err != nil {
 			ownStatus.Fail(w, err)
 			return

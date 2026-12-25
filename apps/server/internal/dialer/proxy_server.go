@@ -157,7 +157,7 @@ func (s *ProxyServer) serveSOCKS5Request(ctx context.Context, conn net.Conn, br 
 	}
 	_ = conn.SetReadDeadline(time.Time{})
 
-	dctx, cancel := context.WithTimeout(ctx, DefaultConnectTimeout)
+	dctx, cancel := context.WithTimeout(ctx, ProxyConnectTimeout)
 	upstream, err := dial(dctx, "tcp", target)
 	cancel()
 	if err != nil {
@@ -277,7 +277,7 @@ func (s *ProxyServer) serveHTTP(ctx context.Context, conn net.Conn, br *bufio.Re
 		if _, _, splitErr := net.SplitHostPort(target); splitErr != nil {
 			target = net.JoinHostPort(strings.Trim(target, "[]"), "443")
 		}
-		dctx, cancel := context.WithTimeout(ctx, DefaultConnectTimeout)
+		dctx, cancel := context.WithTimeout(ctx, ProxyConnectTimeout)
 		upstream, err := dial(dctx, "tcp", target)
 		cancel()
 		if err != nil {

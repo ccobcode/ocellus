@@ -195,7 +195,7 @@ func (b *Box) ensureBridgeRelay(ctx context.Context, run string) error {
 	b.relay = ar
 
 	// 按需写入 proxychains4 配置，供非代理感知工具经 127.0.0.1:1080 出网
-	conf := "strict_chain\nproxy_dns\nquiet_mode\ntcp_read_time_out 15000\ntcp_connect_time_out 8000\n[ProxyList]\nsocks5 127.0.0.1 1080\n"
+	conf := "strict_chain\nproxy_dns\nquiet_mode\ntcp_read_time_out 45000\ntcp_connect_time_out 8000\n[ProxyList]\nsocks5 127.0.0.1 1080\n"
 	_, _ = b.api.run(ctx, b.cfg.Name, []string{"sh", "-c", "if [ -w /etc ] || [ -w /etc/proxychains4.conf ]; then cat > /etc/proxychains4.conf; fi"}, nil, "/", strings.NewReader(conf), io.Discard, io.Discard)
 	return nil
 }

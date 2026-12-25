@@ -33,7 +33,7 @@ func samePoint(a, b Hop) bool {
 }
 
 // chainProblem 返回点链不可用的原因，空串表示就绪。
-// Bridge.Ready 与全部选路共用此规则；节点在线状态仅依据节点租约心跳（NodeState.Online）。
+// Bridge.Ready（另计入口代理的检测结果，见 noteProxy）与全部选路共用此规则；节点在线状态仅依据节点租约心跳（NodeState.Online）。
 func chainProblem(what string, hops []Hop, nodes map[int64]NodeState, resources map[int64]ResourceInfo, usable map[int64]bool) string {
 	if len(hops) == 0 {
 		return fmt.Sprintf("%s has no hops", what)

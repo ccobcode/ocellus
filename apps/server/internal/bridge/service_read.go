@@ -153,7 +153,7 @@ func (s *Service) presentOne(ctx context.Context, b Bridge) (Bridge, error) {
 	return out[0], nil
 }
 
-// present 批量填充网桥的 Reach，Ready，实际资源跳地址并脱敏代理口令。
+// present 批量填充网桥的 Reach，Ready 与未就绪原因，实际资源跳地址并脱敏代理口令。
 func (s *Service) present(ctx context.Context, items []Bridge) ([]Bridge, error) {
 	chains := make([][]Hop, len(items))
 	for i, b := range items {
@@ -204,7 +204,12 @@ func (s *Service) present(ctx context.Context, items []Bridge) ([]Bridge, error)
 			r = []int64{}
 		}
 		b.Reach = r
-		b.Ready = b.Enabled && chainProblem(b.what(), b.Hops, nodes, resources, u) == ""
+		if b.Enabled {
+			if b.Problem = chainProblem(b.what(), b.Hops, nodes, resources, u); b.Problem == "" {
+				b.Problem = s.proxyProblem(b)
+			}
+		}
+		b.Ready = b.Enabled && b.Problem == ""
 		b.Hops = RedactHops(b.Hops)
 		b.GatewayUser = b.ExternalUser()
 		for j := range b.Hops {
@@ -377,15 +382,18 @@ func (s *Service) EvictResource(resourceID int64) {
 
 func (s *Service) CloseAllPooled() { s.closePooled(func(*pooledChain) bool { return true }) }
 
+// RunPoolJanitor 每分钟回收闲置的复用链，并检测启用网桥的入口代理是否应答（启动时先检测一次）。
 func (s *Service) RunPoolJanitor(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
+	s.checkProxies(ctx)
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
 			s.sweepIdle(pooledChainIdleTTL)
+			s.checkProxies(ctx)
 		}
 	}
 }

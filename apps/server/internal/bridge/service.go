@@ -437,8 +437,9 @@ func (s *Service) GetToken(ctx context.Context, actor journal.Actor, id int64) (
 	return tokenView(b, s.gatewayAddr), nil
 }
 
-// Test 校验网桥跳板链连通性（停用网桥亦可测试），并在指定 target 时先校验排除规则，记录 bridge.tested 审计流水。
-func (s *Service) Test(ctx context.Context, actor journal.Actor, orgID, id int64, target string) (TestResult, error) {
+// Test 校验网桥跳板链连通性与入口代理握手（停用网桥亦可测试），并在指定 target 时先校验排除规则；tor 为真时经它查询 Tor 项目的接口，
+// 出口不是 Tor 按失败返回。记录 bridge.tested 审计流水。
+func (s *Service) Test(ctx context.Context, actor journal.Actor, orgID, id int64, target string, tor bool) (TestResult, error) {
 	b, err := s.store.GetRaw(ctx, id)
 	if err != nil {
 		return TestResult{}, err
@@ -472,7 +473,7 @@ func (s *Service) Test(ctx context.Context, actor journal.Actor, orgID, id int64
 	if refused != nil {
 		res.Error = refused.Error()
 	} else {
-		res = s.runTest(ctx, b, target)
+		res = s.runTest(ctx, b, target, tor)
 	}
 	if err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
 		tx.Record(entry(b, journal.OpTested, actor, map[string]any{"target": target, "ok": res.OK, "error": res.Error}))
@@ -486,12 +487,18 @@ func (s *Service) Test(ctx context.Context, actor journal.Actor, orgID, id int64
 	return res, nil
 }
 
-func (s *Service) runTest(ctx context.Context, b Bridge, target string) TestResult {
+func (s *Service) runTest(ctx context.Context, b Bridge, target string, tor bool) TestResult {
 	started := time.Now()
 	res := TestResult{BridgeID: b.ID, Target: target, ExitKind: b.ExitKind()}
-	tctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	tctx, cancel := context.WithTimeout(ctx, dialer.ProxyConnectTimeout)
 	defer cancel()
 	err := s.entryUsable(tctx, b)
+	if err == nil {
+		err = s.checkProxy(tctx, b)
+		if ctx.Err() == nil {
+			s.noteProxy(b, err)
+		}
+	}
 	var chain *dialer.Chain
 	if err == nil {
 		chain, err = s.openChain(tctx, b)
@@ -502,6 +509,11 @@ func (s *Service) runTest(ctx context.Context, b Bridge, target string) TestResu
 			var conn net.Conn
 			if conn, err = chain.DialContext(tctx, "tcp", target); err == nil {
 				_ = conn.Close()
+			}
+		}
+		if err == nil && tor {
+			if res.Tor, err = torExit(tctx, chain.DialContext); err == nil && !res.Tor.IsTor {
+				err = fmt.Errorf("the exit %s is not a Tor exit", res.Tor.IP)
 			}
 		}
 	}
