@@ -213,11 +213,12 @@ test("planner failure: a round without a batch (a message the user sent directly
     }
     // 连续第 5 次：用尽，之后每 30 分钟慢速重试；不提请用户（重试计划之外没有动作），新事件照常入队但不送
     await userDecision(store, "补一句");
+    const stoppedAt = Math.floor(Date.now() / 1000);
     const stopped = await decide(store, failure(7));
     assert.deepEqual(stopped, []);
     const planned = await store.currentPlanner();
     assert.deepEqual([planned.retries, planned.error, planned.exhaustedAt > 0], [5, "404 Not Found", true]);
-    assert.ok(planned.nextRetryAt - Math.floor(Date.now() / 1000) >= 1799, "30 分钟后再试");
+    assert.ok(planned.nextRetryAt - stoppedAt >= 1800, "30 分钟后再试");
     assert.deepEqual(await decide(store, timer(7)), [], "慢速重试未到期");
     assert.ok(
         (await store.pendingTriggers()).some((item) => item.triggerKind === "goal.decided"),
@@ -226,10 +227,11 @@ test("planner failure: a round without a batch (a message the user sent directly
     await expire(store);
     assert.deepEqual(keys(await decide(store, timer(7))), ["send planner retry:planner:7"], "到期后照常接续");
     // 慢速重试的那一轮又失败：用尽的时间不变，再等 30 分钟
+    const failedAt = Math.floor(Date.now() / 1000);
     await decide(store, failure(8));
     const again = await store.currentPlanner();
     assert.deepEqual([again.retries, again.exhaustedAt], [6, planned.exhaustedAt]);
-    assert.ok(again.nextRetryAt - Math.floor(Date.now() / 1000) >= 1799);
+    assert.ok(again.nextRetryAt - failedAt >= 1800);
     // 接续成功一轮：归零，攒着的事件照常送达同一个 planner 会话
     const resumed = await decide(store, { event: { source: "timer" }, sessions: [planner({ round: 9 })] });
     assert.match(
