@@ -111,7 +111,7 @@ Ocellus 由三部分协作运行：
 从 [Releases](https://github.com/ccobcode/ocellus/releases) 下载发布包，部署到 Linux 或 macOS 服务器（支持 amd64 与 arm64）。服务器需安装 Docker（含 Compose v2）、Node.js 22.18+ 与 OpenSSL。
 
 ```bash
-VERSION=1.3.0           # 发布版本号，不含前缀 v
+VERSION=1.3.1           # 发布版本号，不含前缀 v
 TARGET=linux_amd64      # 可选 linux_amd64、linux_arm64、darwin_amd64、darwin_arm64
 BASE=https://github.com/ccobcode/ocellus/releases/download/v${VERSION}
 
