@@ -300,7 +300,7 @@ export const appZhCN: ZhMessages<typeof appEn> = {
     "settings.runtime.shell.keepOutputs": "保留输出",
     "settings.runtime.shell.keepOutputs.hint": "每个工作空间保留几条已结束命令的输出",
     "settings.runtime.sandbox.title": "沙箱",
-    "settings.runtime.sandbox.note": "运行模式、镜像与 socket 下次建容器时生效",
+    "settings.runtime.sandbox.note": "运行模式、镜像与 socket 从下一条命令起生效，换掉的沙箱里正在运行的命令会中断",
     "settings.runtime.sandbox.mode": "运行模式",
     "settings.runtime.sandbox.mode.hint": "Docker 容器为每个工作空间建一个隔离容器，宿主机模式直接在宿主机上执行",
     "settings.runtime.sandbox.image": "镜像",

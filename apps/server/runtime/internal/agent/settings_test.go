@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -148,6 +150,49 @@ func TestSavedSettingsTakeEffectAndSurviveARestart(t *testing.T) {
 	if cur, _ := m2.Settings(); !reflect.DeepEqual(cur, s) {
 		t.Fatalf("重启后读回\n得到 %+v\n期望 %+v", cur, s)
 	}
+}
+
+// 执行模式从主机改为沙箱（设置页或工作空间自己的一份）后，已打开过的工作空间不再在宿主机上执行。
+func TestSandboxModeReachesAnOpenWorkspace(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	m := newModule(t, db, t.TempDir(), nil)
+	defer m.Close(ctx)
+	dir, err := os.MkdirTemp("/tmp", "ocellusset") // unix socket 的路径有长度上限
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	socket := filepath.Join(dir, "docker.sock") // 只构造客户端，不连接
+	if err := os.WriteFile(socket, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	global := func(mode string) {
+		t.Helper()
+		if err := m.UpdateSettings(ctx, func(s *config.Settings) error {
+			s.Sandbox.Mode, s.Sandbox.DockerSocket = mode, socket
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expect := func(when string, docker bool) {
+		t.Helper()
+		if box, err := m.Workspaces.Box(7); err != nil || box.Docker() != docker {
+			t.Fatalf("%s: 在容器里执行 = %v, 应为 %v (%v)", when, box.Docker(), docker, err)
+		}
+	}
+	global("local")
+	expect("主机模式", false)
+	global("docker")
+	expect("设置页改为沙箱模式", true)
+	global("local")
+	expect("设置页改回主机模式", false)
+	mode := "docker"
+	if err := m.Editor.SaveEnvironment(ctx, 7, workspace.EnvironmentOverride{Mode: &mode}); err != nil {
+		t.Fatal(err)
+	}
+	expect("这个工作空间改为沙箱模式", true)
 }
 
 // 模型优先级是切片：校验失败的更新（与控制台一样把 JSON 合并进副本）不能经共用的底层数组改坏现行设置。

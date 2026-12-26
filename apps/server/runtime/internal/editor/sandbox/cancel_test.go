@@ -208,6 +208,7 @@ type fakeDockerd struct {
 	devices string // 容器的 HostConfig.Devices（JSON）
 	stopped bool
 	stops   int
+	stopOf  string // 最近一次 stop 指名的容器
 }
 
 func newFakeDockerd(t *testing.T, dir string) (socket string, d *fakeDockerd) {
@@ -260,6 +261,7 @@ func newFakeDockerd(t *testing.T, dir string) (socket string, d *fakeDockerd) {
 		d.mu.Lock()
 		d.stops++
 		d.stopped = true
+		d.stopOf = r.PathValue("name")
 		d.mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 	})

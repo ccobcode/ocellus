@@ -284,7 +284,7 @@ func New(ctx context.Context, d Deps) (*Module, error) {
 	m.reconcileWorkspaces()
 	m.sweepTrash()
 	m.cleanup.start(func(ctx context.Context) {
-		ws.StopIdle(ctx, func() time.Duration { return time.Duration(m.settings.Load().Sandbox.IdleStop) })
+		ws.Patrol(ctx, func() time.Duration { return time.Duration(m.settings.Load().Sandbox.IdleStop) })
 	})
 	// MCP 在后台建立连接，失败仅记日志，不阻塞启动。
 	if err := mcps.Start(ctx); err != nil {

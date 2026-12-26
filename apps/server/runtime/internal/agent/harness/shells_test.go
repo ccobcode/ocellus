@@ -1263,3 +1263,24 @@ func TestMonitorChunkSplitsWholeLines(t *testing.T) {
 		t.Fatalf("an unterminated full read is one clipped line: %d lines, used %d", len(lines), used)
 	}
 }
+
+// movingWorkspaces 每次打开都换一个执行环境，如同两次调用之间改了执行环境的设置。
+type movingWorkspaces struct {
+	testWorkspaces
+	boxes []*sandbox.Box
+}
+
+func (w *movingWorkspaces) Open(context.Context, int64) (tool.Workspace, error) {
+	box := w.boxes[0]
+	w.boxes = w.boxes[1:]
+	return shellWS{box: box}, nil
+}
+
+// 一轮里的每次调用都取现行的执行环境，不沿用这一轮第一次打开时的那个。
+func TestEachCallUsesTheWorkspaceAsItIsNow(t *testing.T) {
+	before, after := new(sandbox.Box), new(sandbox.Box)
+	env := &sessionEnv{h: &Harness{workspaces: &movingWorkspaces{boxes: []*sandbox.Box{before, after}}}, s: &session.Session{WorkspaceID: 1}}
+	if first, second := env.Workspace().Box(), env.Workspace().Box(); first != before || second != after {
+		t.Fatal("第二次调用沿用了旧的执行环境")
+	}
+}

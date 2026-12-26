@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/ccobcode/ocellus/runtime/internal/agent/loop"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/role"
@@ -28,9 +27,6 @@ type sessionEnv struct {
 	model, thinking, effort string
 	// replaced 表示会话记下的模型已不存在，model 是另选的接替模型（见 requestSpec）。
 	replaced bool
-
-	once sync.Once
-	ws   tool.Workspace
 }
 
 func (e *sessionEnv) SessionID() int64   { return e.s.ID }
@@ -51,17 +47,14 @@ func (e *sessionEnv) PublishOutput(ctx context.Context, output string) {
 	}
 }
 
-// Workspace 按需懒打开工作空间目录与沙箱。
+// Workspace 按需打开工作空间目录与沙箱；句柄由 Workspaces 缓存，这里不留存，执行环境的设置改动因此在进行中的轮也生效。
 func (e *sessionEnv) Workspace() tool.Workspace {
-	e.once.Do(func() {
-		ws, err := e.h.workspaces.Open(background(), e.s.WorkspaceID)
-		if err != nil {
-			slog.Warn("open the workspace", "workspace", e.s.WorkspaceID, "err", err)
-			ws = noWorkspace{}
-		}
-		e.ws = ws
-	})
-	return e.ws
+	ws, err := e.h.workspaces.Open(background(), e.s.WorkspaceID)
+	if err != nil {
+		slog.Warn("open the workspace", "workspace", e.s.WorkspaceID, "err", err)
+		return noWorkspace{}
+	}
+	return ws
 }
 
 type noWorkspace struct{}

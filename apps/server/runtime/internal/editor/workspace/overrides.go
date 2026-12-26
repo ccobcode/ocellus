@@ -33,7 +33,7 @@ func (b *byWorkspace[T]) get(id int64) (T, bool) {
 	return v, ok
 }
 
-// EnvironmentOverrides 维护工作空间级执行环境覆盖（nil 项跟随全局、变更于下次建容器或下一轮生效）。
+// EnvironmentOverrides 维护工作空间级执行环境覆盖（nil 项跟随全局；生效时机见 editor.Module.SaveEnvironment）。
 type EnvironmentOverrides struct {
 	byWorkspace[EnvironmentOverride]
 }

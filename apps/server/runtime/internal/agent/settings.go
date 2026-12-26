@@ -182,6 +182,7 @@ func (m *Module) UpdateSettings(ctx context.Context, fn func(*config.Settings) e
 		return err
 	}
 	m.applySettings(s)
+	m.Workspaces.SandboxChanged(ctx)
 	return nil
 }
 

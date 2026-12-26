@@ -318,7 +318,8 @@ export const appEn = {
     "settings.runtime.shell.keepOutputs": "Kept outputs",
     "settings.runtime.shell.keepOutputs.hint": "How many finished commands' outputs each workspace keeps",
     "settings.runtime.sandbox.title": "Sandbox",
-    "settings.runtime.sandbox.note": "Mode, image and socket take effect the next time a container is created",
+    "settings.runtime.sandbox.note":
+        "Mode, image and socket apply from the next command, which interrupts commands still running in a replaced sandbox",
     "settings.runtime.sandbox.mode": "Mode",
     "settings.runtime.sandbox.mode.hint":
         "Docker container gives each workspace an isolated container, host machine runs directly on the host",

@@ -75,7 +75,7 @@ type Box struct {
 	// 命令与终端持读锁，StopWhenIdle 抢写锁确保无活动再停容器
 	gate sync.RWMutex
 	last atomic.Int64
-	// run 为当前容器运行实例（ID@StartedAt）；helperRun 与 networkRun 记录已装入辅助程序与已配置网络的运行实例（容器重启后均须重做）；install 串行化初始化
+	// run 为已按现行策略核对的容器运行实例（ID@StartedAt）；helperRun 与 networkRun 记录已装入辅助程序与已配置网络的运行实例（容器重启后均须重做）；install 串行化初始化
 	run        atomic.Value
 	helperRun  atomic.Value
 	networkRun atomic.Value
@@ -83,6 +83,27 @@ type Box struct {
 	// relayMu 覆盖中继检查到启动的全过程，容器回环 1080 只容一个中继
 	relayMu sync.Mutex
 	relay   *activeRelay
+}
+
+// Uses 报告 b 是否按给定的执行模式、镜像与 Docker socket 构造；主机模式不看镜像与 socket。
+func (b *Box) Uses(mode Mode, image, socket string) bool {
+	if b == nil {
+		return mode == ""
+	}
+	return b.cfg.Mode == mode && (mode != ModeDocker || b.cfg.Image == image && b.cfg.DockerSocket == socket)
+}
+
+// Retire 在设置改用 mode 与 socket 后让 b 退场：仍在同一 Docker 上时只停中继（容器回环 1080 只容一个），同名容器由后继的 Box 按漂移重建；
+// 否则容器无人再用，直接删除。主机模式下已在运行的命令不受影响。
+func (b *Box) Retire(ctx context.Context, mode Mode, socket string) error {
+	if !b.Docker() {
+		return nil
+	}
+	if mode == ModeDocker && b.cfg.DockerSocket == socket {
+		b.stopRelay()
+		return nil
+	}
+	return b.Remove(ctx)
 }
 
 func (b *Box) Remove(ctx context.Context) error {
@@ -129,8 +150,10 @@ func (b *Box) Ensure(ctx context.Context) error {
 	}
 	var pol BridgePolicy
 	var run string
-	// 新启动的容器按现行策略再核对一遍：策略在启动期间变更时，StopOutsideTun 看不到还没运行的容器
-	for seen := false; !seen; seen = b.run.Swap(run) == run {
+	// 新启动的容器按现行策略再核对一遍：策略在启动期间变更时，StopOutsideTun 看不到还没运行的容器。
+	// 核对过才写入 b.run，并发的 Ensure 不会把未核对的实例当作已核对
+	for {
+		started := run
 		var err error
 		if pol, err = b.bridgePolicy(ctx); err != nil {
 			return err
@@ -138,7 +161,11 @@ func (b *Box) Ensure(ctx context.Context) error {
 		if run, err = b.ensureContainer(ctx, pol.Tun); err != nil {
 			return err
 		}
+		if run == started || b.run.Load() == run {
+			break
+		}
 	}
+	b.run.Store(run)
 	if err := b.ensureNetwork(ctx, run, pol.Tun); err != nil {
 		return err
 	}
@@ -358,7 +385,8 @@ func (b *Box) StopOutsideTun(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	b.stopRelay()
-	if err := b.api.stop(ctx, b.cfg.Name); err != nil {
+	// 按 ID 停止刚核对过的实例：并发的 Ensure 可能已按新策略重建了同名容器
+	if err := b.api.stop(ctx, info.ID); err != nil {
 		return false, err
 	}
 	return true, nil

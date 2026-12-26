@@ -3,6 +3,7 @@ package sandbox
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -108,8 +109,44 @@ func TestStopOutsideTunStopsOnlyASandboxThatCanStillConnectDirectly(t *testing.T
 	daemon.devices = ""
 	expect("the container can still connect directly", true)
 	expect("the container is stopped already", false)
-	if daemon.stops != 1 {
-		t.Fatalf("stopped %d times, want once", daemon.stops)
+	if daemon.stops != 1 || daemon.stopOf != "c1" {
+		t.Fatalf("stopped %d times (%q), want once, by the id just checked: a sandbox rebuilt under the same name is another container", daemon.stops, daemon.stopOf)
+	}
+}
+
+// 容器由另一个调用启动、策略还没复核时，并发的 Ensure 自己也要复核一遍，不能把它当作核对过的。
+func TestEnsureChecksAContainerAnotherCallHasOnlyStarted(t *testing.T) {
+	dir := t.TempDir()
+	socket, _ := newFakeDockerd(t, dir)
+	changed := errors.New("the policy changed")
+	started, release := make(chan struct{}), make(chan struct{})
+	var reads atomic.Int32
+	b, err := New(Config{Mode: ModeDocker, Dir: dir, Name: "c", Image: "img", DockerSocket: socket,
+		Bridge: &BridgeHooks{Policy: func(context.Context) (BridgePolicy, error) {
+			switch reads.Add(1) {
+			case 2: // 第一个调用启动了容器，停在复核之前
+				close(started)
+				<-release
+			case 4: // 第二个调用的复核读到变更后的策略
+				return BridgePolicy{}, changed
+			}
+			return BridgePolicy{}, nil
+		}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := make(chan error, 1)
+	go func() { first <- b.Ensure(context.Background()) }()
+	<-started
+	if err := b.Ensure(context.Background()); !errors.Is(err, changed) {
+		t.Errorf("the second call took a container nobody had checked against the policy: %v", err)
+	}
+	close(release)
+	if err := <-first; err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Ensure(context.Background()); err != nil || reads.Load() != 5 {
+		t.Fatalf("a checked container is read against the policy once per call: %d reads, %v", reads.Load(), err)
 	}
 }
 

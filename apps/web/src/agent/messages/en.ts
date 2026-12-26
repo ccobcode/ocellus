@@ -515,7 +515,7 @@ export const agentEn = {
     "sandbox.mode.local": "Host machine",
     "workspace.env.follow": "Follow Settings ({value})",
     "workspace.env.note":
-        "Whatever is not set here follows Settings. The run mode and image apply to the next sandbox, or rebuild it now.",
+        "Whatever is not set here follows Settings. The run mode and image apply from the next command, which interrupts commands still running in a replaced sandbox.",
     "workspace.env.image.note": "An image in the local Docker",
     "workspace.sandbox.rebuildNote":
         "The current sandbox is destroyed and the next command builds a new one with the saved run mode and image. Commands running in it stop, workspace files are kept.",
@@ -561,7 +561,7 @@ export const agentEn = {
     "workspace.field.description.placeholder": "The organization's scope, background and boundaries",
     "workspace.env.vars.loadFailed": "Couldn't load the environment variables: {error}",
     "workspace.edit.envNote":
-        "Overrides this workspace's environment. Empty items follow Settings. Changes apply to the next container (instructions apply from the next round).",
+        "Overrides this workspace's environment. Empty items follow Settings. Changes apply from the next command, which interrupts commands still running in a replaced sandbox (instructions apply from the next round).",
     "workspace.dir.chosenNote":
         "File tools, the terminal and the sandbox start in the first directory. Chosen directories are kept when the workspace is deleted.",
     "workspace.dir.runtimeNote":

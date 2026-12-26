@@ -453,7 +453,8 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
     "sandbox.mode.docker": "Docker 容器",
     "sandbox.mode.local": "宿主机",
     "workspace.env.follow": "跟随设置页（{value}）",
-    "workspace.env.note": "没有单独设置的项跟随全局设置。运行模式与镜像在下次新建沙箱时生效，也可以现在重建。",
+    "workspace.env.note":
+        "没有单独设置的项跟随全局设置。运行模式与镜像从下一条命令起生效，换掉的沙箱里正在运行的命令会中断。",
     "workspace.env.image.note": "本机 Docker 里的镜像",
     "workspace.sandbox.rebuildNote":
         "销毁当前沙箱，下一条命令按已保存的运行模式与镜像重建。沙箱里正在运行的命令会中断，工作空间文件保留。",
@@ -496,7 +497,7 @@ export const agentZhCN: ZhMessages<typeof agentEn> = {
     "workspace.field.description.placeholder": "组织的用途、背景与边界",
     "workspace.env.vars.loadFailed": "环境变量读取失败：{error}",
     "workspace.edit.envNote":
-        "覆盖这个工作空间的执行环境，留空的项跟随设置页。改了下次建容器生效（工作空间须知下一轮生效）。",
+        "覆盖这个工作空间的执行环境，留空的项跟随设置页。改动从下一条命令起生效，换掉的沙箱里正在运行的命令会中断（工作空间须知下一轮生效）。",
     "workspace.dir.chosenNote": "文件工具、终端与沙箱都从第一个目录开始。所选目录在删除工作空间时保留。",
     "workspace.dir.runtimeNote": "文件工具、终端与沙箱都从第一个目录开始。默认目录位于运行时目录内。",
     "workspace.env.loadEnvFailed": "执行环境读取失败：{error}",

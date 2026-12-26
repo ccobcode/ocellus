@@ -193,7 +193,7 @@ func (m *Module) Environment(ctx context.Context, workspaceID int64) (workspace.
 	return out, nil
 }
 
-// SaveEnvironment 校验并保存工作空间执行环境覆盖（nil 项跟随设置页），下次建容器或下一轮生效。
+// SaveEnvironment 校验并保存工作空间执行环境覆盖（nil 项跟随设置页）：模式、镜像与环境变量下一条命令生效，须知下一轮生效。
 func (m *Module) SaveEnvironment(ctx context.Context, workspaceID int64, ov workspace.EnvironmentOverride) error {
 	if err := validateOverride(ov); err != nil {
 		return err
@@ -208,6 +208,7 @@ func (m *Module) SaveEnvironment(ctx context.Context, workspaceID int64, ov work
 	} else {
 		m.Workspaces.Overrides.SetWorkspace(workspaceID, ov)
 	}
+	m.Workspaces.SandboxChanged(ctx)
 	return nil
 }
 

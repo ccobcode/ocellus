@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -22,6 +23,7 @@ type fakeDocker struct {
 	mu           sync.Mutex
 	requests     []string
 	removeStatus int
+	running      string // 非空时，运行中的容器列表与每个容器的详情都照此回答（容器详情的 JSON），stop 成功
 }
 
 func newFakeDocker(t *testing.T, removeStatus int) (socket string, d *fakeDocker) {
@@ -48,6 +50,20 @@ func newFakeDocker(t *testing.T, removeStatus int) (socket string, d *fakeDocker
 		if r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/containers/") {
 			w.WriteHeader(d.removeStatus)
 			return
+		}
+		if d.running != "" {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/containers/json"):
+				fmt.Fprint(w, `[{"Id":"c1","Labels":{"ocellus.workspace_id":"7"}}]`)
+				return
+			case strings.HasSuffix(r.URL.Path, "/json"):
+				fmt.Fprint(w, d.running)
+				return
+			case strings.HasSuffix(r.URL.Path, "/stop"):
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
 		}
 		http.Error(w, "unexpected", http.StatusInternalServerError)
 	})}
@@ -293,6 +309,90 @@ func TestOpeningAWorkspaceDoesNotHoldUpTheOthers(t *testing.T) {
 	}
 	if _, err := p.Open(ctx, 3); err != nil || count(3) != 2 {
 		t.Fatalf("打开期间被 Rebuild 的结果不进缓存, 下次重新准备: 准备了 %d 次, %v", count(3), err)
+	}
+}
+
+// 保存设置后，已打开的工作空间从下一次使用起按新的执行模式与镜像执行，生效值没变的照旧用原来的句柄；
+// 换镜像不删容器（留给下次使用时按漂移重建），换回主机模式时容器无人再用，当场删除。
+func TestSavedSandboxSettingsReachAnOpenWorkspace(t *testing.T) {
+	old := ensureBox
+	ensureBox = func(context.Context, int64, *sandbox.Box) error { return nil }
+	defer func() { ensureBox = old }()
+	socket, docker := newFakeDocker(t, http.StatusNoContent)
+	mode, image := sandbox.ModeLocal, "one"
+	p := &Provider{Root: t.TempDir(), Sandbox: func(id int64) (sandbox.Mode, string, string) {
+		if id == 8 {
+			return sandbox.ModeLocal, "", ""
+		}
+		return mode, image, socket
+	}}
+	ctx := context.Background()
+	open := func(id int64) Workspace {
+		t.Helper()
+		w, err := p.Open(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	host, other := open(7), open(8)
+	if host.Box().Docker() {
+		t.Fatal("主机模式不该用容器")
+	}
+
+	mode = sandbox.ModeDocker
+	p.SandboxChanged(ctx)
+	one := open(7)
+	if !one.Box().Uses(sandbox.ModeDocker, "one", socket) {
+		t.Fatal("改成沙箱模式后, 已打开的工作空间仍在宿主机上执行")
+	}
+	if open(8) != other {
+		t.Fatal("生效值没变的工作空间不该重新打开")
+	}
+
+	image = "two"
+	p.SandboxChanged(ctx)
+	if !open(7).Box().Uses(sandbox.ModeDocker, "two", socket) {
+		t.Fatal("换镜像后仍按旧镜像执行")
+	}
+	if got := docker.seen(); len(got) != 0 {
+		t.Fatalf("换镜像不动容器, 收到 %v", got)
+	}
+
+	mode = sandbox.ModeLocal
+	p.SandboxChanged(ctx)
+	if open(7).Box().Docker() {
+		t.Fatal("改回主机模式后仍在容器里执行")
+	}
+	if got := docker.seen(); len(got) != 1 || !strings.HasPrefix(got[0], "DELETE ") {
+		t.Fatalf("改回主机模式时删除不再使用的容器, 收到 %v", got)
+	}
+}
+
+// 巡检补停出口策略要求 TUN 模式而仍能直连的沙箱：关闭了闲置停止也照查；策略读不出来时不停，下一轮再查。
+func TestPatrolStopsASandboxOutsideTheTunBridge(t *testing.T) {
+	socket, docker := newFakeDocker(t, http.StatusNoContent)
+	docker.running = `{"Id":"c1","State":{"Running":true},"HostConfig":{}}`
+	var policyErr error
+	p := &Provider{Root: t.TempDir(), Network: true, Sandbox: fixedSandbox(sandbox.ModeDocker, "img", socket),
+		Bridge: &BridgeProvider{Policy: func(context.Context, int64) (sandbox.BridgePolicy, error) {
+			return sandbox.BridgePolicy{HasDefault: true, Tun: true}, policyErr
+		}}}
+	stops := func() (n int) {
+		for _, r := range docker.seen() {
+			if strings.HasSuffix(r, "/containers/c1/stop") {
+				n++
+			}
+		}
+		return n
+	}
+	policyErr = errors.New("the database is down")
+	if err := p.patrolOnce(context.Background(), 0); err != nil || stops() != 0 {
+		t.Fatalf("策略读不出来时不停: 停了 %d 次, %v", stops(), err)
+	}
+	policyErr = nil
+	if err := p.patrolOnce(context.Background(), 0); err != nil || stops() != 1 {
+		t.Fatalf("仍能直连的沙箱停了 %d 次, 应为 1 次: %v", stops(), err)
 	}
 }
 

@@ -437,12 +437,7 @@ func (p *Provider) Remove(ctx context.Context, workspaceID int64, discard func(p
 func (p *Provider) Rebuild(ctx context.Context, workspaceID int64) error {
 	p.mu.Lock()
 	box, firstErr := p.box(workspaceID)
-	delete(p.cache, workspaceID)
-	delete(p.boxes, workspaceID)
-	if p.rebuilt == nil {
-		p.rebuilt = map[int64]int{}
-	}
-	p.rebuilt[workspaceID]++
+	p.forget(workspaceID)
 	p.mu.Unlock()
 	if err := box.Remove(ctx); err != nil && firstErr == nil {
 		firstErr = err
@@ -450,10 +445,46 @@ func (p *Provider) Rebuild(ctx context.Context, workspaceID int64) error {
 	return firstErr
 }
 
+// forget 清除工作空间的缓存并作废进行中的 Open，下次使用时按最新配置构造；调用方持 p.mu。
+func (p *Provider) forget(workspaceID int64) {
+	delete(p.cache, workspaceID)
+	delete(p.boxes, workspaceID)
+	if p.rebuilt == nil {
+		p.rebuilt = map[int64]int{}
+	}
+	p.rebuilt[workspaceID]++
+}
+
+// retireLimit 限定设置改动后等待旧沙箱退场的时间，Docker 无响应时不拖住保存。
+const retireLimit = 30 * time.Second
+
+// SandboxChanged 在执行模式、镜像或 socket 的设置保存后调用：生效值已变的工作空间从下一条命令起按新值执行，旧沙箱退场（见 Box.Retire）。
+func (p *Provider) SandboxChanged(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), retireLimit)
+	defer cancel()
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for id, box := range p.boxes {
+		mode, image, socket := p.sandboxCfg(id)
+		if box.Uses(mode, image, socket) {
+			continue
+		}
+		p.forget(id)
+		wg.Go(func() {
+			if err := box.Retire(ctx, mode, socket); err != nil {
+				slog.Warn("sandbox settings changed; tear down the old sandbox", "workspace", id, "err", err)
+			}
+		})
+	}
+}
+
 const idleCheckEvery = time.Minute
 
-// StopIdle 按动态间隔巡检并停止本实例闲置的沙箱容器（按标签覆盖所有运行中的工作空间容器）；无法列容器时仅首次记日志。
-func (p *Provider) StopIdle(ctx context.Context, idle func() time.Duration) {
+// Patrol 按动态间隔巡检本实例运行中的沙箱容器（按标签覆盖所有工作空间），停止出口策略不再允许直连的与闲置的；
+// idle 为 0 时只查前者。无法列容器时仅首次记日志。
+func (p *Provider) Patrol(ctx context.Context, idle func() time.Duration) {
 	failing := false
 	for {
 		wait := idleCheckEvery
@@ -465,48 +496,56 @@ func (p *Provider) StopIdle(ctx context.Context, idle func() time.Duration) {
 			return
 		case <-time.After(wait):
 		}
-		d := idle()
-		if d <= 0 {
-			continue
-		}
-		err := p.stopIdleOnce(ctx, d)
+		err := p.patrolOnce(ctx, idle())
 		if err != nil && !failing {
-			slog.Warn("idle check: list running sandboxes", "err", err)
+			slog.Warn("sandbox patrol: list running sandboxes", "err", err)
 		}
 		failing = err != nil
 	}
 }
 
-func (p *Provider) stopIdleOnce(ctx context.Context, idle time.Duration) error {
+func (p *Provider) patrolOnce(ctx context.Context, idle time.Duration) error {
 	return p.eachRunning(ctx, func(id int64, box *sandbox.Box, err error) {
 		if err != nil {
-			slog.Warn("idle check: inspect the workspace sandbox", "workspace", id, "err", err)
+			slog.Warn("sandbox patrol: inspect the workspace sandbox", "workspace", id, "err", err)
 			return
 		}
-		stopped, err := box.StopWhenIdle(ctx, idle)
+		stopped, err := stopOutsideTun(ctx, id, box)
 		if err != nil {
-			slog.Warn("idle check: stop the workspace sandbox", "workspace", id, "err", err)
+			slog.Warn("sandbox patrol: check the workspace sandbox against the egress policy", "workspace", id, "err", err)
+		}
+		if stopped || idle <= 0 {
+			return
+		}
+		stopped, err = box.StopWhenIdle(ctx, idle)
+		if err != nil {
+			slog.Warn("sandbox patrol: stop the idle workspace sandbox", "workspace", id, "err", err)
 		} else if stopped {
 			slog.Info("idle sandbox stopped, started again on the next command", "workspace", id, "idle", idle)
 		}
 	})
 }
 
-// StopOutsideTun 立即停止出口策略要求 TUN 模式而仍能直连的沙箱容器，单个失败不影响其余。
+// StopOutsideTun 立即停止出口策略要求 TUN 模式而仍能直连的沙箱容器，单个失败不影响其余；漏掉的由 Patrol 补停。
 func (p *Provider) StopOutsideTun(ctx context.Context) error {
 	var errs []error
 	err := p.eachRunning(ctx, func(id int64, box *sandbox.Box, err error) {
-		var stopped bool
 		if err == nil {
-			stopped, err = box.StopOutsideTun(ctx)
+			_, err = stopOutsideTun(ctx, id, box)
 		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("stop the sandbox of workspace %d: %w", id, err))
-		} else if stopped {
-			slog.Info("sandbox outside the TUN bridge stopped, rebuilt on the next command", "workspace", id)
 		}
 	})
 	return errors.Join(append(errs, err)...)
+}
+
+func stopOutsideTun(ctx context.Context, id int64, box *sandbox.Box) (bool, error) {
+	stopped, err := box.StopOutsideTun(ctx)
+	if stopped {
+		slog.Info("sandbox outside the TUN bridge stopped, rebuilt on the next command", "workspace", id)
+	}
+	return stopped, err
 }
 
 // eachRunning 对本实例每个运行中的工作空间容器调用一次 do（按标签列出，含本进程尚未打开的工作空间）。
