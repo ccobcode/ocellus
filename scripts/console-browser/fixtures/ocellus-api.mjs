@@ -334,6 +334,7 @@ export const ocellusAPI = (p, q) => {
                     status: "dead",
                 },
             ],
+            // Organization 102 has no finding on its graph
             findings: [
                 {
                     id: 8,
@@ -344,7 +345,7 @@ export const ocellusAPI = (p, q) => {
                     category: "authentication-failures",
                     asset_ids: [9103],
                 },
-            ],
+            ].filter(() => organizationID !== 102),
         };
     }
     // A page of one group of a node's neighbours (the topology's "+N" rings): the IP 203.0.113.10 has 14 assets, the

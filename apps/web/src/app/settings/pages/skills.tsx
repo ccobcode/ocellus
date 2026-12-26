@@ -2,26 +2,34 @@ import { BarChart3, BookOpen, FilePlus2, Plus, Save, Trash2 } from "lucide-react
 import { Link, useLiveSearch, useSearchParam, useSearchParams } from "@/navigation";
 
 import * as React from "react";
-import { CopyTitle, itemHover, pane, paneHead, paneList, panePage, textLink } from "@ocellus/design";
+import { simplePairs, splitFrontmatter, textLink } from "@ocellus/design";
 import { searchKeywords } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
-import { EmptyState, ListEmpty } from "@ocellus/design";
+import { ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
 import { FormDialog } from "@ocellus/design";
 import CodeField from "@/editor/code-field";
-import { FileIcon } from "@/components/file-icon";
 import { Markdown } from "@ocellus/design";
 import { FilterBar } from "@ocellus/design";
 import { HeaderAction, LedgerLayout } from "@ocellus/design";
-import { PaneSkeleton } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
 import { SourceTag } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { Input } from "@ocellus/design";
-import { CodeFrame, Skeleton } from "@ocellus/design";
-import { TablePagination } from "@ocellus/design";
+import { Skeleton } from "@ocellus/design";
 import { useT } from "@/i18n";
-import { PaneFacts } from "../pane-facts";
+import {
+    PaneDelete,
+    PaneDetail,
+    PaneHeader,
+    PaneItem,
+    PaneList,
+    PaneSkeleton,
+    PaneTabs,
+    Panes,
+    paneBody,
+    panePage,
+} from "../panes";
 import { useShortcut } from "@/keyboard";
 import {
     createSkill,
@@ -35,7 +43,6 @@ import {
 import { roleLabel } from "@/agent/lib/meta";
 import type { AgentSkill } from "@/agent/lib/types";
 import { useLocalList } from "@ocellus/design";
-import { cn } from "@ocellus/design";
 
 type Filter = "all" | "external" | "plugin";
 
@@ -110,14 +117,25 @@ export default function SkillsPage() {
                 <ListEmpty kind="error" message={skills.error} onRetry={skills.reload} />
             ) : skills.loading && list.length === 0 ? (
                 <PaneSkeleton />
+            ) : !current ? (
+                list.length ? (
+                    <ListEmpty
+                        kind="filtered"
+                        onClear={() => {
+                            setQuery("");
+                            setFilter("all");
+                        }}
+                    />
+                ) : (
+                    <ListEmpty kind="never" icon={BookOpen} noun={t("settings.skills.nouns")} />
+                )
             ) : (
-                <div className="flex min-h-0 flex-1 @max-3xl:flex-col">
-                    <section aria-label={t("settings.skills.listLabel")} className={paneList}>
-                        <div className={paneHead}>
-                            <span>Skill</span>
-                        </div>
-                        {shown.length === 0 ? (
-                            list.length ? (
+                <Panes>
+                    <PaneList
+                        label={t("settings.skills.listLabel")}
+                        paged={paged}
+                        empty={
+                            shown.length ? null : (
                                 <ListEmpty
                                     kind="filtered"
                                     size="sm"
@@ -126,53 +144,33 @@ export default function SkillsPage() {
                                         setFilter("all");
                                     }}
                                 />
-                            ) : (
-                                <ListEmpty kind="never" size="sm" icon={BookOpen} noun={t("settings.skills.nouns")} />
                             )
-                        ) : (
-                            <>
-                                <ul className="min-h-0 flex-1 overflow-y-auto">
-                                    {paged.items.map((s) => (
-                                        <SkillItem
-                                            key={s.name}
-                                            skill={s}
-                                            selected={s.name === current?.name}
-                                            onSelect={() => setSelected(s.name)}
-                                        />
-                                    ))}
-                                </ul>
-                                <TablePagination
-                                    compact
-                                    page={paged.page}
-                                    pageSize={paged.pageSize}
-                                    total={paged.total}
-                                    onPageChange={paged.setPage}
-                                    className="h-10 px-3"
-                                />
-                            </>
-                        )}
-                    </section>
-                    <section aria-label={t("settings.skills.detailLabel")} className={cn(pane, "min-w-0 flex-1")}>
-                        {current ? (
-                            <SkillDetail
-                                key={current.name}
-                                skill={current}
-                                onChanged={skills.reload}
-                                onDeleted={() => {
-                                    setSelected(null);
-                                    skills.reload();
-                                }}
+                        }
+                    >
+                        {paged.items.map((s) => (
+                            <PaneItem
+                                key={s.name}
+                                title={s.name}
+                                mono
+                                note={s.error ? t("settings.skills.invalid", { error: s.error }) : s.description}
+                                danger={Boolean(s.error)}
+                                selected={s.name === current.name}
+                                onSelect={() => setSelected(s.name)}
                             />
-                        ) : (
-                            <EmptyState
-                                size="sm"
-                                icon={BookOpen}
-                                title={t("settings.skills.detailLabel")}
-                                hint={t("settings.skills.pick")}
-                            />
-                        )}
-                    </section>
-                </div>
+                        ))}
+                    </PaneList>
+                    <PaneDetail label={t("settings.skills.detailLabel")}>
+                        <SkillDetail
+                            key={current.name}
+                            skill={current}
+                            onChanged={skills.reload}
+                            onDeleted={() => {
+                                setSelected(null);
+                                skills.reload();
+                            }}
+                        />
+                    </PaneDetail>
+                </Panes>
             )}
 
             <NewSkillDialog
@@ -187,39 +185,17 @@ export default function SkillsPage() {
     );
 }
 
-function SkillItem({ skill: s, selected, onSelect }: { skill: AgentSkill; selected: boolean; onSelect: () => void }) {
-    const t = useT();
-    return (
-        <li>
-            <button
-                type="button"
-                aria-current={selected ? "true" : undefined}
-                onClick={onSelect}
-                className={cn(
-                    "flex w-full flex-col gap-0.5 border-b border-border px-3 py-2.5 text-left outline-none transition-colors focus-ring focus-visible:ring-inset",
-                    selected ? "bg-fill-strong" : itemHover,
-                )}
-            >
-                <span className="flex min-w-0 items-center gap-2">
-                    <span className="min-w-0 truncate font-mono text-xs font-medium text-foreground">{s.name}</span>
-                    <SkillSource skill={s} className="ml-auto" />
-                </span>
-                <span className={cn("truncate text-xs", s.error ? "text-danger" : "text-muted-foreground")}>
-                    {s.error ? t("settings.skills.invalid", { error: s.error }) : s.description}
-                </span>
-            </button>
-        </li>
-    );
+/** 名称与说明已写在详情头里，元数据只有这两项时正文不再重复。 */
+function withoutHeader(text: string): string {
+    const { meta, body } = splitFrontmatter(text);
+    const pairs = meta === null ? null : simplePairs(meta);
+    return pairs?.every(([key]) => key === "name" || key === "description") ? body : text;
 }
 
 const isExternal = (s: AgentSkill) => s.scope !== "plugin";
 
-function SkillSource({ skill: s, className }: { skill: AgentSkill; className?: string }) {
-    return isExternal(s) ? (
-        <SourceTag source="external" className={className} />
-    ) : (
-        <SourceTag source="plugin" name={s.plugin} className={className} />
-    );
+function SkillSource({ skill: s }: { skill: AgentSkill }) {
+    return isExternal(s) ? <SourceTag source="external" /> : <SourceTag source="plugin" name={s.plugin} />;
 }
 
 function SkillDetail({
@@ -279,58 +255,54 @@ function SkillDetail({
 
     return (
         <>
-            <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-3">
-                <div className="flex min-w-0 items-center gap-2">
-                    <h3 className="flex min-w-0 font-mono text-sm font-medium">
-                        <CopyTitle text={s.name} />
-                    </h3>
-                    <div className="ml-auto flex items-center gap-1">
-                        <Button size="xs" variant="ghost" asChild title={t("settings.skills.statsTitle")}>
+            <PaneHeader
+                title={s.name}
+                mono
+                actions={
+                    <>
+                        <Button size="xs" variant="outline" asChild title={t("settings.skills.statsTitle")}>
                             <Link href="/usage?view=skills">
-                                <BarChart3 className="size-3.5" />
+                                <BarChart3 />
                                 {t("settings.skills.stats")}
                             </Link>
                         </Button>
                         {isExternal(s) ? (
-                            <Button
-                                size="icon-xs"
-                                variant="ghost"
-                                muted
-                                title={t("settings.skills.deleteSkillTitle")}
-                                aria-label={t("settings.skills.deleteSkillOne", { name: s.name })}
-                                className="hover:text-danger"
+                            <PaneDelete
+                                label={t("settings.skills.deleteSkillOne", { name: s.name })}
                                 onClick={() => setDeleting("skill")}
-                            >
-                                <Trash2 className="size-3.5" />
-                            </Button>
+                            />
                         ) : null}
-                    </div>
-                </div>
-                <PaneFacts
-                    facts={[
-                        { label: t("settings.skills.source"), value: <SkillSource skill={s} /> },
-                        { label: t("settings.skills.referencedBy"), value: <span>{roles}</span> },
-                    ]}
-                />
+                    </>
+                }
+                facts={[
+                    { label: t("settings.skills.source"), value: <SkillSource skill={s} /> },
+                    { label: t("settings.skills.referencedBy"), value: <span>{roles}</span> },
+                ]}
+                note={s.description}
+            >
                 {s.error ? (
                     <p className="rounded-md bg-danger-subtle px-2.5 py-1.5 text-xs text-danger select-text">
                         {t("settings.skills.invalid", { error: s.error })}
                     </p>
                 ) : null}
-            </div>
+            </PaneHeader>
 
-            <CodeFrame
-                flush
+            <PaneTabs
                 value={path}
-                onValueChange={(next) => {
+                onChange={(next) => {
                     setPath(next);
                     setSaveError("");
                 }}
                 ariaLabel={t("settings.skills.files")}
-                files={ordered.map((f) => ({
+                tabs={ordered.map((f) => ({
                     value: f,
-                    icon: <FileIcon name={f} className="size-3.5" />,
-                    note: drafts[f] !== undefined ? <span className="text-warning">•</span> : undefined,
+                    mono: true,
+                    label: (
+                        <>
+                            {f}
+                            {drafts[f] !== undefined ? <span className="text-warning">•</span> : null}
+                        </>
+                    ),
                 }))}
                 toolbar={
                     isExternal(s) ? (
@@ -367,31 +339,33 @@ function SkillDetail({
                 }
             >
                 {saveError ? (
-                    <p className="shrink-0 bg-danger-subtle px-4 py-2 text-xs text-danger">{saveError}</p>
+                    <p className="mt-3 shrink-0 rounded-md bg-danger-subtle px-2.5 py-1.5 text-xs text-danger">
+                        {saveError}
+                    </p>
                 ) : null}
                 <div className="relative flex min-h-0 flex-1">
                     {file.error && saved === undefined ? (
                         <p className="m-auto text-xs text-danger">{file.error}</p>
                     ) : saved === undefined ? (
-                        <Skeleton className="m-4 h-40 flex-1 rounded-lg" />
+                        <Skeleton className="mt-4 h-40 flex-1 rounded-lg" />
                     ) : isExternal(s) ? (
                         <CodeField
                             path={`${s.name}/${path}`}
                             value={content}
                             onChange={(text) => setDrafts((d) => ({ ...d, [path]: text }))}
-                            className="h-full w-full"
+                            className="-mr-2 h-full min-w-0 flex-1"
                         />
                     ) : path.endsWith(".md") ? (
-                        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-3 pb-8 text-sm">
-                            <Markdown value={saved} />
+                        <div className={`${paneBody} text-sm`}>
+                            <Markdown value={path === SKILL_MD ? withoutHeader(saved) : saved} />
                         </div>
                     ) : (
-                        <pre className="min-h-0 flex-1 overflow-auto px-4 py-3 font-mono text-xs leading-5 whitespace-pre-wrap select-text">
+                        <pre className={`${paneBody} font-mono text-xs leading-5 whitespace-pre-wrap select-text`}>
                             {saved}
                         </pre>
                     )}
                 </div>
-            </CodeFrame>
+            </PaneTabs>
 
             <NewFileDialog
                 open={adding}

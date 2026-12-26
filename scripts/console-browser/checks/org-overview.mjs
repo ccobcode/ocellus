@@ -3,7 +3,8 @@
 //   (Motive's goal-new) the console mounts by name: one button and dialog (the goal's type as tiles, Custom a whole row
 //   starting from the preset chosen before);
 // - its four readouts answer how large the scope is (hosts, how many never surveyed), what it exposes (assets), how far the
-//   open findings reach (hosts they affect) and what access is in hand (valid resources), each leading to its ledger;
+//   open findings reach (hosts they affect) and what access is in hand (valid resources), each leading to its ledger; one
+//   whose read failed shows the placeholder, never a zero;
 // - its goals are managed right there: Motive's goals band, a card as wide as the page between the readouts and the open
 //   risk, filters and searches them, opens one and finishes it; they have no page of their own in the navigation, so an open
 //   goal has the overview one step up in the breadcrumb and lit in the sidebar;
@@ -164,4 +165,18 @@ export default async function ({ evaluate, wait, open }) {
         ],
         "the overview's four readouts",
     );
+    fixture.failing = ["/api/v1/hosts", "/api/v1/assets", "/api/v1/findings/summary", "/api/v1/resources/groups"];
+    await open("/organizations/101");
+    await wait(`${readouts}.length===4&&!${readouts}.some((r)=>r.querySelector('[aria-busy]'))`, "the failed readouts");
+    assert.deepEqual(
+        await evaluate(`${readouts}.map((r)=>[r.children[0],r.children[1]].map((c)=>c.textContent.trim()))`),
+        [
+            ["Hosts", "—"],
+            ["Assets", "—"],
+            ["Affected hosts", "—"],
+            ["Valid resources", "—"],
+        ],
+        "a readout whose read failed shows the placeholder, not a zero",
+    );
+    fixture.failing = [];
 }

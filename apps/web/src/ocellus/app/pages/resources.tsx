@@ -679,7 +679,7 @@ export function ProbeTriggerDialog({
             open={open}
             onOpenChange={onOpenChange}
             title={t(single ? "resource.probeDialog.title" : "resources.batchProbe.title")}
-            description={single ? resourceLabel(single) : t("resources.batchProbe.desc", { count: resources.length })}
+            description={single ? resourceLabel(single) : t("resources.batchProbe.desc")}
             submitText={
                 single
                     ? t("resource.runProbe")

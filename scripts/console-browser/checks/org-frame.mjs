@@ -1,6 +1,6 @@
 // - the top of the sidebar and the start of the top bar say whose pages these are, all organizations' or one's; the name in
-//   the top bar changes it, the mark over the sidebar only shows it: the change stays on the same page, or goes to the
-//   overview where the other side has no such page; it reaches an organization past the first page of the directory, says
+//   the top bar changes it: the change stays on the same page, or goes to the overview where the other side has no such page;
+//   the mark over the sidebar leads home, to the overview of all organizations; the change reaches an organization past the first page of the directory, says
 //   when it lists only a part, and leads to the ledger;
 // - with an organization chosen the sidebar is that organization's pages, in the places the others' had, a plugin's pages
 //   (Motive's) under an item of its own name; it is the same on every page of the organization, the item a record belongs
@@ -125,7 +125,7 @@ export default async function ({ evaluate, wait, open }) {
     const tile = "[data-left-sidebar] [data-scope]";
     // The sessions page goes on to the first session of its list
     const scoped = (path, name) =>
-        `document.querySelector('${tile}')?.title===${JSON.stringify(name)}&&location.pathname.replace(/(\\/sessions)\\/\\d+$/,"$1")===${JSON.stringify(path)}&&document.querySelector('${scope} .truncate')?.textContent===${JSON.stringify(name)}`;
+        `document.querySelector('${tile}')?.dataset.scope===${JSON.stringify(/^\/organizations\/(\d+)/.exec(path)?.[1] ?? "0")}&&location.pathname.replace(/(\\/sessions)\\/\\d+$/,"$1")===${JSON.stringify(path)}&&document.querySelector('${scope} .truncate')?.textContent===${JSON.stringify(name)}`;
     await open("/organizations/796/hosts");
     await wait(
         `${scoped("/organizations/796/hosts", "Tenant 796")}&&document.title==="Hosts · Tenant 796 · Ocellus"`,
@@ -141,10 +141,10 @@ export default async function ({ evaluate, wait, open }) {
     };
     await open("/organizations/900/hosts");
     await wait(`!!document.querySelector('${scope}')`, "the switch");
-    expect(
-        await evaluate(`!document.querySelector('${tile}').closest('button,a')`),
-        "the mark over the sidebar opens nothing",
-    );
+    await evaluate(`document.querySelector('${tile}').click()`);
+    await wait(scoped("/overview", "All organizations"), "the mark over the sidebar leads home from an organization");
+    await open("/organizations/900/hosts");
+    await wait(`!!document.querySelector('${scope}')`, "the switch");
     expect(
         await evaluate(
             `!document.querySelector('[data-topbar] [role="combobox"],[data-left-sidebar] [role="combobox"]')`,

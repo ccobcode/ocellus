@@ -147,17 +147,18 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
         })()`);
         expect(start === "card", `the section ${tab || "/"} starts its bands with a filled card (got ${start})`);
     }
-    // The settings section is laid out like the console's own settings: names on the left edge, controls in one column on
+    // The settings section is laid out like the console's own settings: a centered column, names on the left edge, controls in one column on
     // the right, single-line controls of one height, and every section's action on the same right edge
     const settingsLayout = () =>
         evaluate(`(()=>{
             const root=document.querySelector('[data-organization-tab="settings"]');
             const column=root.querySelector('[data-setting-row]').getBoundingClientRect();
             const x=(n)=>Math.round(n*2)/2,shown=(e)=>e.getClientRects().length>0,uniq=(v)=>[...new Set(v)];
-            const rows=[...root.querySelectorAll('[data-setting-row]')].filter(shown);
+            const rows=[...root.querySelectorAll('[data-setting-row]')].filter(shown),main=document.querySelector('[data-main-surface]').getBoundingClientRect();
             const controls=rows.map((r)=>[...r.lastElementChild.querySelectorAll('[data-slot="input-group"],[role="combobox"],[data-role-preset],textarea,input')].find(shown));
             return {
                 rows:rows.length,
+                off:Math.round(main.right-column.right-(column.left-main.left)),
                 names:uniq([...rows.map((r)=>r.querySelector('p')),...root.querySelectorAll('[data-band-head] h2')].map((e)=>x(e.getBoundingClientRect().left-column.left))),
                 starts:uniq(controls.map((c)=>x(c.getBoundingClientRect().left))).length,
                 ends:uniq(controls.map((c)=>x(column.right-c.getBoundingClientRect().right))),
@@ -179,6 +180,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
                 JSON.stringify({ ...got, rows: 0 }) ===
                     JSON.stringify({
                         rows: 0,
+                        off: 0,
                         names: [0],
                         starts: 1,
                         ends: [0],
@@ -186,7 +188,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
                         actions: [0],
                         spill: 0,
                     }),
-            `the settings keep one left edge, one column of controls and one height at ${width}px (${JSON.stringify(got)})`,
+            `the settings are centered and keep one left edge, one column of controls and one height at ${width}px (${JSON.stringify(got)})`,
         );
     }
     await resize(1440, 900);

@@ -236,14 +236,17 @@ export default async function ({ evaluate, wait, open, resize }) {
         `the exclusions header fits one line at 1440px, one secondary action out and the rest in More (${JSON.stringify(exclusionsHead)})`,
     );
 
-    // Every page writes its title in one style on one line and a line under it, so the content starts at one height
+    // Every page writes its title in one style on one line and a line under it, so the content starts at one height;
+    // the title sits 20px from the page's left edge, and a column narrower than the window is centered in it
     const heads = new Map();
     const headOf = async (page) => {
         const head = await evaluate(`(()=>{
             const head=document.querySelector('[data-main-surface] [data-page-header]'),title=head.querySelector('h1');
-            const s=getComputedStyle(title),box=title.getBoundingClientRect();
+            const s=getComputedStyle(title),box=title.getBoundingClientRect(),page=head.getBoundingClientRect();
+            const main=document.querySelector('[data-main-surface]').getBoundingClientRect(),column=page.left-main.left>20.5;
+            const start=column?(main.left+main.right-page.width)/2-20:main.left;
             const note=head.querySelector('[data-page-description]'),bar=document.querySelector('[data-topbar]').getBoundingClientRect().bottom;
-            return [s.fontSize,s.fontWeight,Math.round(box.left),Math.round((box.top+box.bottom)/2-bar),note?.textContent.trim()?note.offsetHeight:0,Math.round(head.getBoundingClientRect().bottom-bar)].join(" ")})()`);
+            return [s.fontSize,s.fontWeight,Math.round(box.left-start),Math.round((box.top+box.bottom)/2-bar),note?.textContent.trim()?note.offsetHeight:0,Math.round(page.bottom-bar)].join(" ")})()`);
         heads.set(head, [...(heads.get(head) ?? []), page]);
     };
     // In a narrower window, or a wider font, the search box gives way before the actions leave the title's line

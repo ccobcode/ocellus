@@ -956,7 +956,7 @@ function BridgeTokenDialog({ bridge, onClose }: { bridge: Bridge | null; onClose
             open={bridge !== null}
             onOpenChange={(o) => !o && onClose()}
             title={t("bridges.token.title")}
-            description={bridge ? t("bridges.token.desc", { name: bridge.name }) : ""}
+            description={bridge?.name}
             submitText={t("common.confirm")}
             onSubmit={async () => undefined}
         >

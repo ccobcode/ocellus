@@ -43,10 +43,10 @@ export function BlockTabs({ block, current }: { block: NavBlock; current: string
                 key: id,
                 href: url,
                 label: (
-                    <span className="flex items-center gap-1.5">
+                    <>
                         {label}
                         <NavMarks badge={badge} count={count} live={live} />
-                    </span>
+                    </>
                 ),
             }))}
         />
@@ -58,9 +58,15 @@ export function SettingsTabs({ pathname }: { pathname: string }) {
     const t = useT();
     return (
         <SectionTabs
+            center
             label={t("nav.settings")}
             current={settingsPageOf(pathname)?.id ?? ""}
-            tabs={settingsSections.map((page) => ({ key: page.id, href: page.url, label: t(page.title) }))}
+            tabs={settingsSections.map((page) => ({
+                key: page.id,
+                href: page.url,
+                label: t(page.title),
+                icon: page.icon,
+            }))}
         />
     );
 }
@@ -81,7 +87,7 @@ export function RuleTabs({ page, current, badge }: { page: NavItem; current: str
                         <>
                             {t("nav.tab.intakes")}
                             {badge ? (
-                                <CountBadge size="sm" variant="warning" title={badge.hint} className="ml-1.5">
+                                <CountBadge size="sm" variant="warning" title={badge.hint}>
                                     <span aria-hidden>{badge.value}</span>
                                     <span className="sr-only">{badge.hint}</span>
                                 </CountBadge>

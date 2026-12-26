@@ -1,4 +1,5 @@
 // The mock API's reads: the runtime's routes, then Ocellus's (ocellusAPI).
+import { paneReads } from "./panes.mjs";
 import {
     assetDetail,
     assetRows,
@@ -83,6 +84,7 @@ import {
 } from "./runtime.mjs";
 
 export const api = (p, q) => {
+    if (fixture.panes && p in paneReads) return paneReads[p];
     const ocellus = ocellusAPI(p, q);
     if (ocellus !== undefined) return ocellus;
     if (p === "/api/v1/fingerprints")

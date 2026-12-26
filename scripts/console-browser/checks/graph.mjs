@@ -4,11 +4,14 @@
 //   detail on that record (a resource's from its More menu or reachability card); clicking a node highlights its live
 //   reachable route and separates discovery provenance in the card, clicking a ring expands more linked items in place,
 //   and each graph has its own address: an organization's under the organization, selecting a node replaces it;
+// - the kinds above the asset graph are one choice, as Motive's lenses are: picking one lights it in place, dropping any
+//   selection, and takes nothing off the graph; one left behind by an organization without that kind stays off after;
+// - a graph hidden behind another tab of the side pane keeps its view: its rows still hold their names once it shows again;
 // - zooming out never leaves bare shapes: names shrink with their rows and the zoom stops while every row still holds its name;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { errors } from "../chrome.mjs";
-import { fixture, graphReads } from "../fixtures/ocellus.mjs";
+import { fixture, graphReads, organization } from "../fixtures/ocellus.mjs";
 
 export default async function ({ evaluate, wait, open }) {
     {
@@ -187,6 +190,71 @@ export default async function ({ evaluate, wait, open }) {
         );
         await sleep(300);
         assert.ok(await evaluate(named), "zoomed out as far as it goes, every node is still named");
+
+        // The lens above the graph: one kind at a time, All to begin with; picking one lets go of the selected node
+        const lens = `(()=>{const s=${graph}.querySelector('[data-graph-head] [data-segmented]');return {on:[...s.querySelectorAll('[aria-pressed=true]')].map((b)=>b.textContent),all:[...s.querySelectorAll('button')].map((b)=>b.textContent)}})()`;
+        const drawn = `[...${graph}.querySelectorAll('[data-graph-node]')].map((b)=>b.getAttribute('data-graph-node')).join()`;
+        const whole = await evaluate(drawn);
+        const lenses = await evaluate(lens);
+        assert.deepEqual(lenses.on, ["All"], `the graph opens on every kind (${JSON.stringify(lenses)})`);
+        assert.ok(lenses.all.includes("Host") && lenses.all.includes("Finding"), JSON.stringify(lenses));
+        await evaluate(`${node("host:912")}.click()`);
+        await wait(`${cardKind}==="host"`, "a node selected before a lens");
+        await evaluate(
+            `[...${graph}.querySelectorAll('[data-graph-head] [data-segmented] button')].find((b)=>b.textContent==="Finding").click()`,
+        );
+        await wait(
+            `${cardKind}==="organization"&&location.pathname==="/organizations/101/graph"`,
+            "a lens lets go of the selected node",
+        );
+        assert.deepEqual((await evaluate(lens)).on, ["Finding"], "one lens is on at a time");
+        assert.equal(await evaluate(drawn), whole, "a lens takes nothing off the graph");
+
+        // Narrowing to an organization that has no finding puts the lens back on every kind, and it stays there
+        fixture.organizations = [{ ...organization, id: 102, workspace_id: 102, key: "org-b", name: "Workspace B" }];
+        await open("/graph");
+        await wait(`${cardKind}==="all"&&${drawn}.includes("finding:")`, "the graph of every organization");
+        await evaluate(
+            `[...${graph}.querySelectorAll('[data-graph-head] [data-segmented] button')].find((b)=>b.textContent==="Finding").click()`,
+        );
+        await wait(`${lens}.on.join()==="Finding"`, "the Finding lens");
+        for (const [name, kinds] of [
+            ["Workspace B", `!${lens}.all.includes("Finding")`],
+            ["Workspace A", `${lens}.all.includes("Finding")`],
+        ]) {
+            const option = `[...document.querySelectorAll('[role=option]')].find((o)=>o.textContent.includes("${name}"))`;
+            await evaluate(`${graph}.querySelector('[data-graph-head] [role=combobox]').click()`);
+            await wait(`!!${option}`, `${name} in the organization filter`);
+            await evaluate(`${option}.click()`);
+            await wait(`${cardKind}==="organization"&&${kinds}`, `the graph of ${name}`);
+            assert.deepEqual((await evaluate(lens)).on, ["All"], `${name}'s graph shows every kind`);
+        }
+        fixture.organizations = [];
+
+        // Behind another tab of the side pane the canvas has no size; back in front, its rows hold their names as before
+        {
+            const canvas = `document.querySelector('[data-side-pane] [data-asset-graph-canvas] canvas')`;
+            const named = `Number((${canvas}?.dataset.labels??"0/0").split("/")[0])`;
+            const tab = (selected) =>
+                `document.querySelector('[data-side-pane] .window-tab [role=tab][aria-selected="${selected}"]')`;
+            await open("/organizations/101/sessions/1011?side=/organizations/101/findings/501");
+            await wait(`!!document.querySelector('[data-side-pane][data-open] h1')`, "a finding in the side pane");
+            await open("/organizations/101/sessions/1011?side=/organizations/101/graph");
+            await wait(`${named}>0`, "the graph in the side pane");
+            await sleep(1500);
+            const before = await evaluate(named);
+            await evaluate(`${tab(false)}.click()`);
+            await wait(`${canvas}?.clientHeight===0`, "the graph behind the finding's tab");
+            await sleep(300);
+            await evaluate(`${tab(false)}.click()`);
+            await wait(`${canvas}?.clientHeight>0`, "the graph in front again");
+            await sleep(1500);
+            const after = await evaluate(named);
+            assert.ok(
+                after >= before,
+                `the graph keeps its names when it shows again (${before} before, ${after} after)`,
+            );
+        }
 
         // An organization's graph: selecting updates the address in place, topology fetches stay scoped to the
         // organization, and the card opens the record within the organization

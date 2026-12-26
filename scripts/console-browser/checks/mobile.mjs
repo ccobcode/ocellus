@@ -140,6 +140,18 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     await press("Escape", "Escape", 27);
     await folded("the second Esc");
 
+    // The user menu leads from an organization to the global settings, and the navigation folds behind it
+    await open(`${WS}/hosts`);
+    await openNav("an organization");
+    await evaluate(
+        `${drawer}.querySelector('[aria-haspopup=menu]').dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0,pointerType:"mouse"}))`,
+    );
+    const settings = `[...document.querySelectorAll('[role=menu] a[href="/settings"]')].find(${shown})`;
+    await wait(`!!${settings}`, "the global settings in the user menu");
+    await evaluate(`${settings}.click()`);
+    await wait(`location.pathname.startsWith("/settings/")`, "the user menu opens the global settings");
+    await folded("the way to the settings");
+
     // On a settings page Esc folds the open navigation and stays on the page
     await open("/settings/appearance");
     await openNav("settings");

@@ -51,10 +51,10 @@
  * - BandColumns sets sections side by side: a 40px gutter with a hairline at its centre between columns. Narrower, the
  *   columns wrap; every column below the first row gets the stack's rule and white instead (32px above, 16px under).
  *   Column counts per container width come from data-narrow (< 36rem), data-mid (36-56rem) and data-wide (>= 56rem).
- * - Card bands (data-bands="cards", the dashboards: overview, organization overview, usage) set each section on a card:
- *   a tonal surface (--color-card) with no border and no shadow, 14px corners, 20px padding, 16px between cards, and no
- *   row dividers inside. A BandColumns row straight in the stack is a row of cards, one per column; columns inside a
- *   card keep their centre hairlines.
+ * - Card bands (data-bands="cards", the dashboards: overview, organization overview and recon, usage) set each section
+ *   on a card: a tonal surface (--color-card) with no border and no shadow, 14px corners, 20px padding, 16px between
+ *   cards, and no row dividers inside. A BandColumns row straight in the stack is a row of cards, one per column;
+ *   columns inside a card keep their centre hairlines.
  */
 @layer components {
     :root {

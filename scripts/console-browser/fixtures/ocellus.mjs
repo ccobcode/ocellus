@@ -584,8 +584,12 @@ export const fixture = {
     developer: false,
     realMotive: false,
     teamModels: false,
+    // Skills, memories, teams and roles to read in their settings sections (fixtures/panes.mjs)
+    panes: false,
     modelFaults: false,
     advancing: false,
+    // Paths of reads the server answers 500
+    failing: [],
 };
 const emptyDistribution = distribution([]);
 export const emptyOverview = {

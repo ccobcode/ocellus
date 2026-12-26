@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@ocellus/design";
 import { type T, useT } from "@/i18n";
 import { cn } from "@ocellus/design";
+import { paneBody } from "./panes";
 
 const NAME = /^[a-z][a-z0-9-]*$/;
 /** 生命周期固定的职能。 */
@@ -199,7 +200,7 @@ export function TeamEditor({
 
     return (
         <form
-            className="flex flex-col gap-5 px-5 py-4"
+            className={`${paneBody} flex flex-col gap-5 @3xl:pt-2`}
             onSubmit={(e) => {
                 e.preventDefault();
                 if (!problem && !busy) void save();

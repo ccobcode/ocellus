@@ -324,7 +324,6 @@ function PullImageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
             open={open}
             onOpenChange={onOpenChange}
             title={t("docker.pull.title")}
-            description={t("docker.pull.desc")}
             submitText={t("common.confirm")}
             canSubmit={Boolean(image.trim())}
             onSubmit={async () => {

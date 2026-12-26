@@ -1066,8 +1066,10 @@ export class GraphScene {
     }
 
     private resize() {
-        this.w = Math.max(1, this.host.clientWidth);
-        this.h = Math.max(1, this.host.clientHeight);
+        // 收起的图（display: none）没有尺寸：保留镜头，等重新显示时再量
+        if (!this.host.clientWidth || !this.host.clientHeight) return;
+        this.w = this.host.clientWidth;
+        this.h = this.host.clientHeight;
         this.renderer.setSize(this.w, this.h, false);
         this.camera.aspect = this.w / this.h;
         this.camera.updateProjectionMatrix();

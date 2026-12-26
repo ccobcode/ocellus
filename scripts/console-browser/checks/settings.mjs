@@ -15,7 +15,7 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
     const { page } = navigation({ evaluate, wait });
     // Settings is a page of the console: the console's sidebar beside it, every settings page a tab of one row,
     // each switch is a step of the browser's history, and Back walks them down to the page it was opened from.
-    const visibleNav = `[...document.querySelectorAll('[data-left-sidebar] a[href]')].filter((e)=>e.getClientRects().length>0).map((a)=>a.querySelector('.truncate').textContent).join()`;
+    const visibleNav = `[...document.querySelectorAll('[data-left-sidebar] nav a[href]')].filter((e)=>e.getClientRects().length>0).map((a)=>a.querySelector('.truncate').textContent).join()`;
     await open("/overview");
     const nav = await evaluate(visibleNav);
     await open(`${WS}/sessions/1011`);
@@ -42,6 +42,28 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
             ),
             [PAGES, 0],
             `${page}: the tabs are all the settings pages, with no second row of links`,
+        );
+        // Each tab has its icon, and the line slides under the one it opened, in that tab's color
+        await wait(
+            `(()=>{const row=document.querySelector('[data-frame-tabs]'),on=row.querySelector('[aria-current="page"]'),line=row.querySelector('[data-tab-line]');
+                const [a,b]=[on,line].map((e)=>e.getBoundingClientRect()),color=(e)=>getComputedStyle(e).color;
+                return Math.abs(a.left-b.left)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.bottom-b.bottom)<1
+                    &&[...row.querySelectorAll('a')].every((e)=>e.querySelector('svg')&&(e===on)===(color(e)===color(on)))})()`,
+            `${page}: its tab is lit and underlined`,
+        );
+    }
+    // The row is longer than the window: the wheel scrolls it, and the side with more tabs fades out
+    const row = `document.querySelector('[data-frame-tabs]')`;
+    const turn = (by) =>
+        evaluate(`${row}.dispatchEvent(new WheelEvent('wheel',{deltaY:${by},bubbles:true,cancelable:true}))`);
+    for (const [by, ends] of [
+        [-5000, [false, true]],
+        [5000, [true, false]],
+    ]) {
+        await turn(by);
+        await wait(
+            `String([${row}.hasAttribute('data-more-start'),${row}.hasAttribute('data-more-end')])===${JSON.stringify(String(ends))}`,
+            `the wheel scrolls the tabs to their ${by < 0 ? "start" : "end"}`,
         );
     }
     for (const at of [

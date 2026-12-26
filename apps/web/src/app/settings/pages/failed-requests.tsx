@@ -41,7 +41,6 @@ export default function FailedRequestsPage() {
 
     return (
         <LedgerLayout
-            className="w-full max-w-5xl"
             title={t("settings.failedRequests.title")}
             description={t("settings.failedRequests.description")}
             refresh={failed}

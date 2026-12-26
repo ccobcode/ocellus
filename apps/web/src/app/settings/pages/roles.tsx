@@ -1,19 +1,17 @@
-import { BarChart3, BookOpen, BrainCircuit, ScrollText, Wrench } from "lucide-react";
+import { BarChart3, BookOpen, ScrollText, UserRoundCog, Wrench } from "lucide-react";
 import { Link, useLiveSearch, useSearchParam, useSearchParams } from "@/navigation";
 
 import * as React from "react";
-import { CopyTitle, Fold, itemHover, pane, paneHead, paneList, panePage } from "@ocellus/design";
+import { Fold } from "@ocellus/design";
 import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT, formatDuration } from "@ocellus/design";
-import { EmptyRow, EmptyState, ListEmpty } from "@ocellus/design";
+import { EmptyRow, ListEmpty } from "@ocellus/design";
 import { Markdown } from "@ocellus/design";
 import { FilterBar } from "@ocellus/design";
 import { LedgerLayout } from "@ocellus/design";
-import { PaneSkeleton } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
 import { EnabledBadge, SourceTag } from "@ocellus/design";
 import { Button } from "@ocellus/design";
-import { TablePagination } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { useRoles, useSkills } from "@/agent/lib/client";
 import { effortLabel } from "@/agent/lib/meta";
@@ -21,7 +19,7 @@ import type { AgentRole, AgentSkill } from "@/agent/lib/types";
 import { useLocalList } from "@ocellus/design";
 import { useDeveloper } from "@/window/lib/user";
 import { cn } from "@ocellus/design";
-import { PaneFacts } from "../pane-facts";
+import { PaneDetail, PaneHeader, PaneItem, PaneList, PaneSkeleton, Panes, paneBody, panePage } from "../panes";
 
 type Filter = "all" | "builtin" | "plugin";
 
@@ -88,17 +86,26 @@ export default function RolesPage() {
                 <ListEmpty kind="error" message={roles.error} onRetry={roles.reload} />
             ) : roles.loading && list.length === 0 ? (
                 <PaneSkeleton />
+            ) : !shown.length && !(developer && current) ? (
+                list.length ? (
+                    <ListEmpty
+                        kind="filtered"
+                        onClear={() => {
+                            setQuery("");
+                            setFilter("all");
+                        }}
+                    />
+                ) : (
+                    <ListEmpty kind="never" icon={UserRoundCog} noun={t("settings.roles.nouns")} />
+                )
             ) : (
-                <div className="flex min-h-0 flex-1 @max-3xl:flex-col">
-                    <section
-                        aria-label={t("settings.roles.listLabel")}
-                        className={developer ? paneList : cn(pane, "min-w-0 flex-1")}
-                    >
-                        <div className={paneHead}>
-                            <span>Role</span>
-                        </div>
-                        {shown.length === 0 ? (
-                            list.length ? (
+                <Panes>
+                    <PaneList
+                        label={t("settings.roles.listLabel")}
+                        alone={!developer}
+                        paged={paged}
+                        empty={
+                            shown.length ? null : (
                                 <ListEmpty
                                     kind="filtered"
                                     size="sm"
@@ -107,94 +114,39 @@ export default function RolesPage() {
                                         setFilter("all");
                                     }}
                                 />
-                            ) : (
-                                <ListEmpty
-                                    kind="never"
-                                    size="sm"
-                                    icon={BrainCircuit}
-                                    noun={t("settings.roles.nouns")}
-                                />
                             )
-                        ) : (
-                            <>
-                                <ul className="min-h-0 flex-1 overflow-y-auto">
-                                    {paged.items.map((r) => (
-                                        <RoleItem
-                                            key={r.name}
-                                            role={r}
-                                            selected={developer && r.name === current?.name}
-                                            onSelect={developer ? () => setSelected(r.name) : undefined}
-                                        />
-                                    ))}
-                                </ul>
-                                <TablePagination
-                                    compact
-                                    page={paged.page}
-                                    pageSize={paged.pageSize}
-                                    total={paged.total}
-                                    onPageChange={paged.setPage}
-                                    className="h-10 px-3"
-                                />
-                            </>
-                        )}
-                    </section>
-                    {developer ? (
-                        <section aria-label={t("settings.roles.detailLabel")} className={cn(pane, "min-w-0 flex-1")}>
-                            {current ? (
-                                <RoleDetail key={current.name} role={current} skills={skills.data ?? []} />
-                            ) : (
-                                <EmptyState
-                                    size="sm"
-                                    icon={BrainCircuit}
-                                    title={t("settings.roles.detailLabel")}
-                                    hint={t("settings.roles.pick")}
-                                />
-                            )}
-                        </section>
+                        }
+                    >
+                        {paged.items.map((r) => (
+                            <PaneItem
+                                key={r.name}
+                                title={r.name}
+                                mono
+                                note={r.description || EMPTY_TEXT}
+                                meta={developer ? undefined : <RoleSource name={r.name} />}
+                                selected={developer && r.name === current?.name}
+                                onSelect={developer ? () => setSelected(r.name) : undefined}
+                            />
+                        ))}
+                    </PaneList>
+                    {developer && current ? (
+                        <PaneDetail label={t("settings.roles.detailLabel")}>
+                            <RoleDetail key={current.name} role={current} skills={skills.data ?? []} />
+                        </PaneDetail>
                     ) : null}
-                </div>
+                </Panes>
             )}
         </LedgerLayout>
     );
 }
 
-function RoleItem({ role: r, selected, onSelect }: { role: AgentRole; selected: boolean; onSelect?: () => void }) {
-    const body = (
-        <>
-            <span className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 truncate font-mono text-xs font-medium text-foreground">{r.name}</span>
-                <RoleSource name={r.name} className="ml-auto" />
-            </span>
-            <span className="truncate text-xs text-muted-foreground">{r.description || EMPTY_TEXT}</span>
-        </>
-    );
-    if (!onSelect) {
-        return <li className="flex flex-col gap-0.5 border-b border-border px-3 py-2.5">{body}</li>;
-    }
-    return (
-        <li>
-            <button
-                type="button"
-                aria-current={selected ? "true" : undefined}
-                onClick={onSelect}
-                className={cn(
-                    "flex w-full flex-col gap-0.5 border-b border-border px-3 py-2.5 text-left outline-none transition-colors focus-ring focus-visible:ring-inset",
-                    selected ? "bg-fill-strong" : itemHover,
-                )}
-            >
-                {body}
-            </button>
-        </li>
-    );
-}
-
-function RoleSource({ name, className }: { name: string; className?: string }) {
+function RoleSource({ name }: { name: string }) {
     const plugin = pluginOf(name);
-    return <SourceTag source={plugin ? "plugin" : "builtin"} name={plugin} className={className} />;
+    return <SourceTag source={plugin ? "plugin" : "builtin"} name={plugin} />;
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-    return <h4 className="mb-2 text-xs font-medium text-subtle-foreground">{children}</h4>;
+    return <h3 className="mb-2 text-xs font-medium text-subtle-foreground">{children}</h3>;
 }
 
 function RoleDetail({ role: r, skills }: { role: AgentRole; skills: AgentSkill[] }) {
@@ -203,50 +155,46 @@ function RoleDetail({ role: r, skills }: { role: AgentRole; skills: AgentSkill[]
     const prompt = r.prompt.trim();
     return (
         <>
-            <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-3">
-                <div className="flex min-w-0 items-center gap-2">
-                    <h3 className="flex min-w-0 font-mono text-sm font-medium">
-                        <CopyTitle text={r.name} />
-                    </h3>
-                    <div className="ml-auto flex items-center gap-1">
-                        <Button size="xs" variant="ghost" asChild title={t("settings.roles.statsTitle")}>
-                            <Link href={`/usage?view=tools&role=${encodeURIComponent(r.name)}`}>
-                                <BarChart3 className="size-3.5" />
-                                {t("settings.roles.stats")}
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
-                <PaneFacts
-                    facts={[
-                        { label: t("settings.roles.source"), value: <RoleSource name={r.name} /> },
-                        {
-                            label: t("settings.roles.turns"),
-                            value: r.max_turns === -1 ? t("settings.roles.unlimited") : r.max_turns,
-                        },
-                        { label: t("settings.roles.roundLimit"), value: formatDuration(t, r.round_timeout_ms) },
-                        { label: t("settings.roles.model"), value: r.model || t("settings.roles.modelDefault") },
-                        r.thinking && {
-                            label: t("settings.roles.thinking"),
-                            value: (
-                                <EnabledBadge
-                                    size="sm"
-                                    on={r.thinking === "enabled"}
-                                    labels={[t("settings.roles.on"), t("settings.roles.off")]}
-                                />
-                            ),
-                        },
-                        r.effort && { label: t("settings.roles.effort"), value: effortLabel(t, r.effort) },
-                    ]}
-                />
-                {r.description ? <p className="text-xs text-muted-foreground select-text">{r.description}</p> : null}
-            </div>
+            <PaneHeader
+                title={r.name}
+                mono
+                actions={
+                    <Button size="xs" variant="outline" asChild title={t("settings.roles.statsTitle")}>
+                        <Link href={`/usage?view=tools&role=${encodeURIComponent(r.name)}`}>
+                            <BarChart3 />
+                            {t("settings.roles.stats")}
+                        </Link>
+                    </Button>
+                }
+                facts={[
+                    { label: t("settings.roles.source"), value: <RoleSource name={r.name} /> },
+                    {
+                        label: t("settings.roles.turns"),
+                        value: r.max_turns === -1 ? t("settings.roles.unlimited") : r.max_turns,
+                    },
+                    { label: t("settings.roles.roundLimit"), value: formatDuration(t, r.round_timeout_ms) },
+                    { label: t("settings.roles.model"), value: r.model || t("settings.roles.modelDefault") },
+                    r.thinking && {
+                        label: t("settings.roles.thinking"),
+                        value: (
+                            <EnabledBadge
+                                size="sm"
+                                on={r.thinking === "enabled"}
+                                labels={[t("settings.roles.on"), t("settings.roles.off")]}
+                            />
+                        ),
+                    },
+                    r.effort && { label: t("settings.roles.effort"), value: effortLabel(t, r.effort) },
+                ]}
+                note={r.description}
+                ruled
+            />
 
-            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-3 pb-6">
+            <div className={cn(paneBody, "flex flex-col gap-6")}>
                 <section>
                     <Heading>{t("settings.roles.prompt")}</Heading>
                     {prompt ? (
-                        <Fold lines={prompt.split("\n").length} fade="from-card">
+                        <Fold lines={prompt.split("\n").length} fade="from-background">
                             <div className="text-sm">
                                 <Markdown value={prompt} />
                             </div>

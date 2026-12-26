@@ -294,7 +294,7 @@ function AssignNetworkDialog({ network, onClose }: { network: Network | null; on
             open={network !== null}
             onOpenChange={(open) => !open && onClose()}
             title={t("networks.assign.title")}
-            description={network ? t("networks.assign.desc", { key: network.key }) : undefined}
+            description={network?.key}
             submitText={t("networks.assign.action")}
             canSubmit={Number(organizationID) > 0}
             onSubmit={async () => {

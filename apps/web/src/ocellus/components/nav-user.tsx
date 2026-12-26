@@ -13,9 +13,12 @@ import {
     type ThemePref,
     useThemePref,
 } from "@ocellus/design";
-import { Check, ChevronsUpDown, Globe, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Check, ChevronsUpDown, Globe, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import * as React from "react";
 import { setLocalePref, useLocale, useT } from "@/i18n";
+import { KeyHint } from "@/keyboard";
+import { Link } from "@/navigation";
+import { settingsItem } from "@/window/sidebar/sidebar-items";
 
 export interface Account {
     username: string;
@@ -51,6 +54,20 @@ function UserMenuItems({
 
     return (
         <>
+            <DropdownMenuItem
+                asChild
+                onSelect={() => {
+                    picked.current = true;
+                    onNavigate?.();
+                }}
+            >
+                <Link href={settingsItem.url}>
+                    <Settings className="size-3.5 text-subtle-foreground" />
+                    <span className="flex-1 truncate">{t("user.settings")}</span>
+                    <KeyHint id="settings.open" className="text-xs" />
+                </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             {THEME_PICKER_SHOWN && (
                 <>
                     <DropdownMenuLabel>{t("theme.label")}</DropdownMenuLabel>

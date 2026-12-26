@@ -103,7 +103,7 @@ export interface Resource {
     organization_id: number;
     host_id?: number;
     host_key?: string;
-    /** 单资源覆盖路由（代理口令已脱敏），缺省时按当前拓扑计算。 */
+    /** 资源的可达路由（代理口令已脱敏），缺省时按当前拓扑计算。 */
     route?: BridgeHop[];
     network_id?: number;
     network_key?: string;

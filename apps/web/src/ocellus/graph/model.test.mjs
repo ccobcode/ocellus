@@ -8,6 +8,7 @@ import {
     READABLE_SCALE,
     ROW,
     labelWidth,
+    lightKind,
     readableBox,
     ringKeyOf,
     topologyScene,
@@ -21,8 +22,6 @@ const LABELS = {
     unreachable: "unreachable",
     ringTitle: (kind, hidden) => `${kind} +${hidden}`,
 };
-
-const ALL_KINDS = new Set(GRAPH_KINDS);
 
 function sampleTopology() {
     return {
@@ -284,7 +283,7 @@ const byKey = (scene) => new Map(scene.nodes.map((n) => [n.key, n]));
 
 test("the topology is a reach tree: each plane hangs where its route comes in, every point once, left to right", () => {
     const topo = sampleTopology();
-    const scene = topologyScene(topo, ALL_KINDS, LABELS);
+    const scene = topologyScene(topo, LABELS);
     const chain = [
         "node:2",
         "network:1",
@@ -346,7 +345,7 @@ test("the topology is a reach tree: each plane hangs where its route comes in, e
 });
 
 test("nothing overlaps at the readable scale: one row per leaf, columns past the widest name", () => {
-    const scene = topologyScene(sampleTopology(), ALL_KINDS, LABELS);
+    const scene = topologyScene(sampleTopology(), LABELS);
     const nodes = [...scene.nodes];
     for (const a of nodes) {
         for (const b of nodes) {
@@ -362,18 +361,23 @@ test("nothing overlaps at the readable scale: one row per leaf, columns past the
     }
 });
 
-test("a hidden kind hands what hangs on it to the nearest drawn point above", () => {
-    const topo = sampleTopology();
-    const noBridges = topologyScene(topo, new Set(GRAPH_KINDS.filter((k) => k !== "bridge")), LABELS);
-    assert.equal(noBridges.items.has("bridge:10"), false);
-    assert.equal(noBridges.parentOf.get("network:2"), "resource:101");
-    const noPlanes = topologyScene(topo, new Set(GRAPH_KINDS.filter((k) => k !== "network")), LABELS);
-    assert.equal(noPlanes.parentOf.get("host:20"), "node:2");
-    assert.equal(
-        noPlanes.nodes.some((n) => n.key.startsWith("ring:network")),
-        false,
-        "a hidden plane's rings go with it",
-    );
+test("a lens lights one kind, its rings and the way to each, and moves nothing", () => {
+    const scene = topologyScene(sampleTopology(), LABELS);
+    const at = byKey(scene);
+    for (const kind of GRAPH_KINDS) {
+        const { focus, lit } = lightKind(scene, kind);
+        assert.equal(focus, null);
+        for (const n of scene.nodes)
+            if ((scene.rings.get(n.key)?.kind ?? n.kind) === kind) assert.ok(lit.has(n.key), `${n.key} is lit`);
+        for (const key of lit) {
+            const above = scene.parentOf.get(key);
+            assert.ok(at.has(key) && (!above || lit.has(above)), `${key} is drawn and its way in is lit`);
+        }
+    }
+    const bridges = lightKind(scene, "bridge").lit;
+    assert.ok(bridges.has("bridge:10") && bridges.has("resource:101"), "the bridge and the login it hops through");
+    assert.equal(bridges.has("network:2"), false, "what lies past the bridge stays dim");
+    assert.equal(lightKind(scene, "organization").lit.size, 0, "a kind the graph does not draw lights nothing");
 });
 
 test("a route that loops back into its own plane still draws every point once", () => {
@@ -388,7 +392,7 @@ test("a route that loops back into its own plane still draws every point once", 
             { kind: "resource", resource_id: 102 },
         ],
     };
-    const scene = topologyScene(topo, ALL_KINDS, LABELS);
+    const scene = topologyScene(topo, LABELS);
     assert.equal(new Set(scene.nodes.map((n) => n.key)).size, scene.nodes.length);
     assert.ok(scene.items.has("network:2") && scene.items.has("resource:102"));
 });
@@ -398,7 +402,7 @@ test("a plane's member ring counts hosts attached to it and disappears once its 
     topo.networks[1].hosts = 3;
     const ring = ringKeyOf({ owner: "network:2", rel: "member", kind: "host" });
     // prod VPC: app host (primary) and the bastion (attached) are drawn, one more is hidden
-    assert.equal(topologyScene(topo, ALL_KINDS, LABELS).rings.get(ring)?.shown, 2);
+    assert.equal(topologyScene(topo, LABELS).rings.get(ring)?.shown, 2);
     const pages = new Map([
         [
             ring,
@@ -415,18 +419,18 @@ test("a plane's member ring counts hosts attached to it and disappears once its 
             ],
         ],
     ]);
-    const expanded = topologyScene(topo, ALL_KINDS, LABELS, { pages, done: new Set() });
+    const expanded = topologyScene(topo, LABELS, { pages, done: new Set() });
     assert.equal(expanded.parentOf.get("host:23"), "network:2", "a page read through the ring hangs on its plane");
     assert.equal(byKey(expanded).get("host:23").title, "10.10.1.16");
     assert.equal(expanded.rings.has(ring), false, "all three are drawn");
     topo.networks[1].hosts = 9;
-    const finished = topologyScene(topo, ALL_KINDS, LABELS, { pages, done: new Set([ring]) });
+    const finished = topologyScene(topo, LABELS, { pages, done: new Set([ring]) });
     assert.equal(finished.rings.has(ring), false, "a group read to the end draws no ring");
 });
 
 test("selecting a point lights the way to it and the layer under it, provenance in dashed refs", () => {
     const topo = sampleTopology();
-    const scene = topologyScene(topo, ALL_KINDS, LABELS);
+    const scene = topologyScene(topo, LABELS);
 
     // The local plane: its whole route through both footholds, and the MySQL on it
     const local = highlightTopology(scene, "network:3", null);

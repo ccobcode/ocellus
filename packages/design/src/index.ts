@@ -133,7 +133,6 @@ export {
     Fold,
     FreshDot,
     Kbd,
-    panePage,
     StatusBadge,
     StatusGlyph,
     Tip,
@@ -152,9 +151,6 @@ export {
     navItemLead,
     navItemOn,
     page,
-    pane,
-    paneHead,
-    paneList,
     rowAction,
     rowMeta,
     searchWidth,
@@ -213,7 +209,7 @@ export { LogoMark } from "./components/logo.js";
 export { Markdown, MarkdownBody, codeOf, type MdSize } from "./components/markdown.js";
 export { OverflowText } from "./components/overflow-text.js";
 export { HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps } from "./components/page-header.js";
-export { CardRowsSkeleton, DividedRowsSkeleton, PageLoading, PaneSkeleton } from "./components/page-skeleton.js";
+export { CardRowsSkeleton, DividedRowsSkeleton, PageLoading } from "./components/page-skeleton.js";
 export { type SectionTab, SectionTabs } from "./components/section-tabs.js";
 export { RelTime } from "./components/rel-time.js";
 export { RiskTicks, type RiskTick } from "./components/risk-ticks.js";

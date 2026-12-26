@@ -191,7 +191,6 @@ export default function BugReportsPage() {
     return (
         <LedgerLayout
             ref={scope}
-            className="w-full max-w-4xl"
             title={t("settings.bugs.title")}
             description={t("settings.bugReports.description")}
             refresh={{ loading, reload: refresh }}

@@ -41,6 +41,8 @@ import documents from "./checks/documents.mjs";
 import sidebar from "./checks/sidebar.mjs";
 import settings from "./checks/settings.mjs";
 import settingsEdges from "./checks/settings-edges.mjs";
+import notifications from "./checks/notifications.mjs";
+import settingsPanes from "./checks/settings-panes.mjs";
 import teamSessions from "./checks/team-sessions.mjs";
 import recon from "./checks/recon.mjs";
 import expkit from "./checks/expkit.mjs";
@@ -79,6 +81,8 @@ const checks = {
     sidebar,
     settings,
     "settings-edges": settingsEdges,
+    notifications,
+    "settings-panes": settingsPanes,
     "team-sessions": teamSessions,
     recon,
     expkit,

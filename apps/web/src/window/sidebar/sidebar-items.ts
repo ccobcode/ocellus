@@ -14,6 +14,7 @@ import {
     Server,
     Settings,
     Settings2,
+    UserRoundCog,
     Users,
     Workflow as AutomatorIcon,
 } from "lucide-react";
@@ -168,7 +169,7 @@ export const settingsSections: NavItem[] = [
         page: true,
     },
     { id: "settings-teams", title: "settings.teams", url: "/settings/teams", icon: Users, page: true },
-    { id: "settings-roles", title: "settings.roles", url: "/settings/roles", icon: BrainCircuit, page: true },
+    { id: "settings-roles", title: "settings.roles", url: "/settings/roles", icon: UserRoundCog, page: true },
     {
         id: "settings-automators",
         title: "settings.automators",

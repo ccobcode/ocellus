@@ -16,6 +16,7 @@ import {
     Popover,
     PopoverContent,
     PopoverTrigger,
+    Segmented,
     SeverityBadge,
     Skeleton,
     StatusBadge,
@@ -49,6 +50,7 @@ import {
     GRAPH_KINDS,
     highlightTopology,
     isRingKey,
+    lightKind,
     readableBox,
     ringKeyOf,
     type TopologyItem,
@@ -770,33 +772,6 @@ function NodeCard({
     );
 }
 
-function KindToggles({
-    kinds,
-    onToggle,
-}: {
-    kinds: ReadonlySet<AssetGraphKind>;
-    onToggle: (kind: AssetGraphKind) => void;
-}) {
-    const t = useT();
-    return (
-        <fieldset className="m-0 inline-flex min-h-8 w-fit min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <legend className="sr-only">{t("graph.kinds")}</legend>
-            {GRAPH_KINDS.map((kind) => (
-                <button
-                    key={kind}
-                    type="button"
-                    aria-pressed={kinds.has(kind)}
-                    onClick={() => onToggle(kind)}
-                    className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium text-muted-foreground outline-none transition-colors duration-150 focus-ring hover:bg-fill hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground"
-                >
-                    <KindGlyph kind={kind} solid={kinds.has(kind)} />
-                    {t(`graph.kind.${kind}`)}
-                </button>
-            ))}
-        </fieldset>
-    );
-}
-
 function GraphCanvas({
     scene,
     view,
@@ -947,7 +922,7 @@ export function AssetGraph({
     if (!loading) loadedOrg.current = organizationID;
     const topology = loadedOrg.current === organizationID ? data : null;
     const sceneRef = React.useRef<GraphScene | null>(null);
-    const [kinds, setKinds] = React.useState<ReadonlySet<AssetGraphKind>>(() => new Set(GRAPH_KINDS));
+    const [lens, setLens] = React.useState<AssetGraphKind>("all");
     const [extraByOrg, setExtraByOrg] = React.useState<Expanded>(() => emptyExpanded(organizationID));
     const expanded = extraByOrg.org === organizationID ? extraByOrg : EMPTY_EXPANDED;
     const [selectedKey, setSelectedKey] = React.useState<string | null>(nodeFocus);
@@ -968,8 +943,8 @@ export function AssetGraph({
     );
 
     const scene = React.useMemo(
-        () => (topology ? topologyScene(topology, kinds, labels, expanded) : null),
-        [topology, kinds, labels, expanded],
+        () => (topology ? topologyScene(topology, labels, expanded) : null),
+        [topology, labels, expanded],
     );
 
     // 外部聚焦节点不在当前快照中时，附带 focus 重取一次
@@ -979,6 +954,14 @@ export function AssetGraph({
             setRequestScope({ org: organizationID, focus: nodeFocus });
         }
     }, [nodeFocus, scene, activeFocus, organizationID]);
+
+    // 只列图上有的种类
+    const lensKinds = React.useMemo(
+        () => (scene ? GRAPH_KINDS.filter((kind) => lightKind(scene, kind).lit?.size) : GRAPH_KINDS),
+        [scene],
+    );
+    // 换到没有该种类的组织时回到全部，再换回来不会自行点亮
+    if (lens !== "all" && !lensKinds.some((kind) => kind === lens)) setLens("all");
 
     const selectedItem = selectedKey && scene ? (scene.items.get(selectedKey) ?? null) : null;
     const previewResourceID =
@@ -991,8 +974,9 @@ export function AssetGraph({
 
     const view = React.useMemo<GraphView>(() => {
         if (!scene) return { focus: null, lit: null, edges: null, refs: [] };
+        if (!selectedItem && lens !== "all") return lightKind(scene, lens);
         return highlightTopology(scene, selectedItem?.key ?? null, livePreview.data);
-    }, [scene, selectedItem, livePreview.data]);
+    }, [scene, selectedItem, lens, livePreview.data]);
 
     // 沿游标翻页展开收起组，跳过图上已有节点直至拿到新节点或到达末尾
     const expand = async (group: ExpandableGroup) => {
@@ -1093,15 +1077,17 @@ export function AssetGraph({
                     description={t("graph.subtitle")}
                     actions={<Legend />}
                     tabs={
-                        <KindToggles
-                            kinds={kinds}
-                            onToggle={(kind) =>
-                                setKinds((set) => {
-                                    const next = new Set(set);
-                                    if (!next.delete(kind)) next.add(kind);
-                                    return next;
-                                })
-                            }
+                        <Segmented<AssetGraphKind>
+                            ariaLabel={t("graph.lens")}
+                            value={lens}
+                            onChange={(kind) => {
+                                setLens(kind);
+                                if (selectedKey) pick(null);
+                            }}
+                            options={[
+                                { value: "all", label: t("common.all") },
+                                ...lensKinds.map((kind) => ({ value: kind, label: t(`graph.kind.${kind}`) })),
+                            ]}
                         />
                     }
                     organizationFilter={orgFilter}

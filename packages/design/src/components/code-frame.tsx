@@ -9,14 +9,13 @@ export interface CodeFrameFile {
     note?: React.ReactNode;
 }
 
-/** 多文件代码框（顶栏标签 + 工具栏 + 正文）；flush 模式铺满容器并省去外框。 */
+/** 多文件代码框（顶栏标签 + 工具栏 + 正文）。 */
 export function CodeFrame({
     files,
     value,
     onValueChange,
     ariaLabel,
     toolbar,
-    flush = false,
     className,
     children,
     ...rest
@@ -26,7 +25,6 @@ export function CodeFrame({
     onValueChange: (value: string) => void;
     ariaLabel: string;
     toolbar?: React.ReactNode;
-    flush?: boolean;
     className?: string;
     children: React.ReactNode;
 } & { [data: `data-${string}`]: string | undefined }) {
@@ -35,11 +33,7 @@ export function CodeFrame({
             {...rest}
             value={value}
             onValueChange={onValueChange}
-            className={cn(
-                "flex flex-col",
-                flush ? "min-h-0 flex-1" : "overflow-hidden rounded-lg border border-border",
-                className,
-            )}
+            className={cn("flex flex-col overflow-hidden rounded-lg border border-border", className)}
         >
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-2.5 py-1.5">
                 <TabsList variant="frame" ariaLabel={ariaLabel}>
@@ -53,9 +47,7 @@ export function CodeFrame({
                 </TabsList>
                 {toolbar ? <div className="ml-auto flex items-center gap-2">{toolbar}</div> : null}
             </div>
-            <TabsContent value={value} className={flush ? "flex min-h-0 flex-1 flex-col" : undefined}>
-                {children}
-            </TabsContent>
+            <TabsContent value={value}>{children}</TabsContent>
         </Tabs>
     );
 }

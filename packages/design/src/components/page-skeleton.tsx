@@ -1,7 +1,7 @@
 import { useDesignT } from "../provider.js";
 import { Skeleton } from "../ui/skeleton.js";
 import { cn, slots } from "../utils.js";
-import { page, pane, paneHead, paneList } from "./bits.js";
+import { page } from "./bits.js";
 import { ListLine } from "./list-line.js";
 import { PageHeader } from "./page-header.js";
 
@@ -75,48 +75,5 @@ export function DividedRowsSkeleton({ rows = 6 }: { rows?: number }) {
                 </li>
             ))}
         </ul>
-    );
-}
-
-export function PaneSkeleton() {
-    return (
-        <div className="flex min-h-0 flex-1 @max-3xl:flex-col" aria-busy="true">
-            <section className={paneList}>
-                <div className={paneHead}>
-                    <Skeleton className="h-2.5 w-10" />
-                </div>
-                <ul className="min-h-0 flex-1 overflow-hidden">
-                    {slots(6).map(({ key, at: i }) => (
-                        <li key={key} className="flex flex-col gap-0.5 border-b border-border px-3 py-2.5">
-                            <span className="flex h-4 items-center">
-                                <Skeleton className="h-2.5 w-28" />
-                            </span>
-                            <span className="flex h-4 items-center">
-                                <Skeleton className={cn("h-2.5", widths[i % widths.length])} />
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            </section>
-            <section className={cn(pane, "min-w-0 flex-1")}>
-                <div className="flex shrink-0 flex-col gap-1 border-b border-border px-4 py-3">
-                    <span className="flex h-[18px] items-center">
-                        <Skeleton className="h-3 w-32" />
-                    </span>
-                    <span className="flex h-4 items-center">
-                        <Skeleton className="h-2.5 w-2/3" />
-                    </span>
-                    <span className="flex h-4 items-center">
-                        <Skeleton className="h-2.5 w-1/3" />
-                    </span>
-                </div>
-                <div className="flex flex-col gap-3 px-4 pt-3">
-                    <Skeleton className="h-2.5 w-12" />
-                    {widths.map((w) => (
-                        <Skeleton key={w} className={cn("h-3", w)} />
-                    ))}
-                </div>
-            </section>
-        </div>
     );
 }

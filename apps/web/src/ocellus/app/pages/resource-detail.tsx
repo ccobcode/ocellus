@@ -385,7 +385,7 @@ function RouteChain({ hops }: { hops: readonly BridgeHop[] }) {
     );
 }
 
-/** 资源可达路由配置：展示钉定路由（复制网桥快照，之后独立演进）或动态计算路由。 */
+/** 资源的可达路由：展示钉上的点链（复制网桥快照，之后独立演进），没有时展示按拓扑现算的路线。 */
 function RouteRow({ resource: c, onChanged }: { resource: Resource; onChanged: () => void }) {
     const t = useT();
     const [viaID, setViaID] = React.useState("0");

@@ -66,6 +66,7 @@ import { TeamBand } from "@/agent/workspace/team-models-band";
 import { MCPTokensBand } from "@/ocellus/components/mcp-tokens-band";
 import { TaskConcurrencyForm } from "@/ocellus/components/task-concurrency-band";
 import { WorkspaceEnvironmentBand, WorkspaceProfileBand } from "@/agent/workspace/workspace-settings";
+import { settingsColumn } from "@/app/settings/settings-layout";
 import { useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
 import type { Organization } from "@/lib/types";
@@ -568,7 +569,7 @@ export function OrganizationSectionPane({
 
     if (tab === "recon" || tab === "settings")
         return (
-            <div data-organization-tab={tab} className={page}>
+            <div data-organization-tab={tab} className={cn(page, tab === "settings" && settingsColumn)}>
                 <PageHeader
                     title={organizationSectionLabel(t, tab)}
                     description={t(`organization.${tab}.subtitle`)}
@@ -624,8 +625,8 @@ function OrganizationSettingsBody({
 
     return (
         <>
-            {/* 与全局设置同一套：单列，说明在左，控件贴同一条右缘；改动在段尾保存 */}
-            <div className="flex max-w-3xl flex-col gap-10">
+            {/* 与全局设置同一套：居中的单列，说明在左，控件贴同一条右缘；改动在段尾保存 */}
+            <div className="flex flex-col gap-10">
                 {organization ? <WorkspaceProfileBand detail={organization} onSaved={onChanged} /> : null}
                 <WorkspaceEnvironmentBand workspaceID={organizationID} />
                 <DirectoryBand workspaceID={organizationID} />
@@ -687,7 +688,7 @@ function OrganizationOverviewBands({ organizationID }: { organizationID: number 
                 <Band
                     title={t("hosts.title")}
                     href={organizationHref(organizationID, "hosts")}
-                    aside={orgHosts.total > 0 ? <BandAside>{orgHosts.total}</BandAside> : null}
+                    aside={orgHosts.total ? <BandAside>{orgHosts.total}</BandAside> : null}
                 >
                     {orgHosts.loading ? (
                         <BandEmpty loading />
@@ -751,7 +752,7 @@ function OrganizationReconBody({
     const orgHosts = useOrganizationHosts(organizationID);
     const surveys = useOrganizationSurveys(organizationID);
     const surveyList = useSurveysList(organizationID, "", "");
-    const surveying = surveys.running + surveys.queued;
+    const surveying = surveys.active;
 
     return (
         <Bands variant="cards">
@@ -760,7 +761,7 @@ function OrganizationReconBody({
                     icon={Server}
                     label={t("hosts.readout.hosts")}
                     value={orgHosts.total}
-                    empty={orgHosts.total === 0}
+                    empty={!orgHosts.total}
                     sub={<HostsSub domains={orgHosts.domains} ips={orgHosts.ips} />}
                     loading={orgHosts.loading}
                 />
@@ -768,7 +769,7 @@ function OrganizationReconBody({
                     icon={Split}
                     label={t("organization.recon.derived")}
                     value={orgHosts.derivedIPs}
-                    empty={orgHosts.derivedIPs === 0}
+                    empty={!orgHosts.derivedIPs}
                     sub={t("organization.recon.derivedSub")}
                     loading={orgHosts.loading}
                 />
@@ -776,15 +777,15 @@ function OrganizationReconBody({
                     icon={Radar}
                     label={t("organization.readout.surveying")}
                     value={surveying}
-                    empty={surveying === 0}
-                    glyph={surveying > 0 ? <LiveEye size={22} /> : <ClosedEye className="size-5" />}
+                    empty={!surveying}
+                    glyph={surveying ? <LiveEye size={22} /> : <ClosedEye className="size-5" />}
                     sub={<SurveyingSub running={surveys.running} queued={surveys.queued} />}
                     loading={surveys.loading}
                 />
                 <Readout
                     icon={History}
                     label={t("organization.recon.surveys")}
-                    value={surveyList.total}
+                    value={surveyList.error && surveyList.total === 0 ? undefined : surveyList.total}
                     empty={surveyList.total === 0}
                     sub={
                         surveys.latest
@@ -801,7 +802,7 @@ function OrganizationReconBody({
             <Band
                 title={t("organization.recon.hosts")}
                 href={organizationHref(organizationID, "hosts")}
-                aside={orgHosts.total > 0 ? <BandAside>{orgHosts.total}</BandAside> : null}
+                aside={orgHosts.total ? <BandAside>{orgHosts.total}</BandAside> : null}
             >
                 {orgHosts.loading ? (
                     <BandEmpty loading />
@@ -833,9 +834,12 @@ function OrganizationReadouts({
     const findings = useFindingSummary({ organizationID });
     const resources = useResourceGroups({ organizationID }, "status");
     const surveying = surveys.running + surveys.queued;
-    const assetTotal = assets.endpoints + assets.sites;
-    const affected = findings.data?.open_hosts ?? 0;
-    const resourceCount = (key: string) => resources.data?.items.find((g) => g.key === key)?.total ?? 0;
+    // 读取失败的项为 undefined，读数显示占位符而不是 0
+    const assetTotal =
+        assets.endpoints === undefined || assets.sites === undefined ? undefined : assets.endpoints + assets.sites;
+    const affected = findings.data?.open_hosts;
+    const resourceCount = (key: string) =>
+        resources.data ? (resources.data.items.find((g) => g.key === key)?.total ?? 0) : undefined;
     const valid = resourceCount("valid");
     const invalid = resourceCount("invalid");
     return (
@@ -844,7 +848,7 @@ function OrganizationReadouts({
                 icon={Server}
                 label={t("hosts.readout.hosts")}
                 value={orgHosts.total}
-                empty={orgHosts.total === 0}
+                empty={!orgHosts.total}
                 glyph={surveying > 0 ? <LiveEye size={22} /> : null}
                 sub={
                     <ListLineFacts
@@ -866,7 +870,7 @@ function OrganizationReadouts({
                 icon={Boxes}
                 label={t("stat.assets")}
                 value={assetTotal}
-                empty={assetTotal === 0}
+                empty={!assetTotal}
                 sub={
                     <ListLineFacts
                         wrap
@@ -883,9 +887,9 @@ function OrganizationReadouts({
                 icon={ShieldAlert}
                 label={t("organization.readout.affectedHosts")}
                 value={affected}
-                empty={affected === 0}
+                empty={!affected}
                 sub={
-                    orgHosts.total > 0
+                    affected && orgHosts.total
                         ? t("organization.readout.affectedShare", {
                               percent: Math.min(100, Math.max(1, Math.round((affected / orgHosts.total) * 100))),
                           })
@@ -898,8 +902,8 @@ function OrganizationReadouts({
                 icon={KeyRound}
                 label={t("organization.readout.resourcesValid")}
                 value={valid}
-                empty={valid === 0}
-                sub={invalid > 0 ? t("organization.readout.resourcesSub", { invalid }) : ""}
+                empty={!valid}
+                sub={invalid ? t("organization.readout.resourcesSub", { invalid }) : ""}
                 href={organizationHref(organizationID, "resources")}
                 loading={!resources.data && resources.loading}
             />

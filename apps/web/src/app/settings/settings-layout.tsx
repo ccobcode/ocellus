@@ -15,15 +15,18 @@ export function SettingsActions({ refresh, actions, create }: Toolbar) {
     return null;
 }
 
-/** 设置页的正文：配置页包裹页头与单列容器，整页分区（page）自行渲染页头与列表。 */
+/** 全部设置页（含组织设置）共用的居中一列：换标签时页名与正文的左右缘不动。 */
+export const settingsColumn = "mx-auto w-full max-w-5xl";
+
+/** 设置页的正文：配置页包裹页头，整页分区（page）自行渲染页头与列表。 */
 export default function SettingsLayout({ page, children }: { page: NavItem; children: React.ReactNode }) {
     const t = useT();
     const [toolbar, setToolbar] = React.useState<Toolbar | null>(null);
-    if (page.page) return children;
+    if (page.page) return <div className={settingsColumn}>{children}</div>;
     return (
         <LedgerLayout
             key={page.id}
-            className="w-full max-w-3xl"
+            className={settingsColumn}
             title={t(page.title)}
             description={page.description && t(page.description)}
             {...toolbar}

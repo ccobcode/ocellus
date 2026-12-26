@@ -34,7 +34,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
                 box:[side,bar].map((e)=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width]}),
                 crumbs:[...bar.querySelectorAll('[data-breadcrumb] li')].filter(shown).map((li)=>li.querySelector('a,button,[aria-current]')).map((e)=>[e.textContent.trim(),e.getAttribute('href')]),
                 pages:[...bar.querySelectorAll('[data-page-tabs] a')].filter(shown).map((a)=>[a.getAttribute('href'),lit(a)]),
-                tabs:[...bar.querySelectorAll('[data-frame-tabs] a')].map((a)=>[a.firstChild.textContent,lit(a)]),
+                tabs:[...bar.querySelectorAll('[data-frame-tabs] a')].map((a)=>[[...a.childNodes].find((n)=>n.nodeType===3).data,lit(a)]),
                 title:document.title,
             };
         })()`;

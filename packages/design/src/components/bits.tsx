@@ -264,16 +264,9 @@ export function Fold({
 export const page = "@container flex min-w-0 flex-col gap-4 px-5 pt-5 pb-8";
 /** 占满可视区余下高度的页面（图谱、会话）；--page-h 由外框给出，会话副栏内缺省为容器高度。 */
 export const fillPage = "h-(--page-h,100%) min-h-0";
-/** 左列表右内容的双栏页面：宽屏占满可视区，两栏各自滚动；窄屏上下排列，随整页滚动。 */
-export const panePage = "lg:h-(--page-h) lg:min-h-0";
 export const card = "rounded-xl bg-muted";
 export const initialTile = "flex size-8 shrink-0 items-center justify-center rounded-md bg-fill text-sm font-semibold";
 export const composerSurface = "min-w-0 max-w-full rounded-xl border border-input bg-background";
-export const pane = "flex min-h-0 flex-col overflow-hidden";
-export const paneList = `${pane} w-[320px] shrink-0 border-border @3xl:border-r @max-3xl:max-h-64 @max-3xl:w-auto @max-3xl:border-b`;
-export const paneHead =
-    "flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3 text-xs text-muted-foreground";
-
 export function Tip({
     label,
     side,

@@ -16,7 +16,7 @@ import {
 import { Building2, ChevronDown, ChevronsUpDown } from "lucide-react";
 import * as React from "react";
 import { useT } from "@/i18n";
-import { sessionHref, sessionsFrameOf } from "@/lib/console";
+import { HOME_HREF, sessionHref, sessionsFrameOf } from "@/lib/console";
 import { pluginHref } from "@/lib/plugin-address";
 import { Link, usePathname, useRouter } from "@/navigation";
 import { consolePageOf } from "@/ocellus/app/nav";
@@ -49,7 +49,7 @@ export function samePageIn(pathname: string, id: number): string {
                 : consolePageOf(pathname)?.id;
     const section = ORGANIZATION_SECTIONS.find((s) => s === page);
     const kept = section && ((route && id) || !ORGANIZATION_ONLY.includes(section));
-    return kept ? withinOrganization(id, `/${section}`) : id ? organizationHref(id) : "/overview";
+    return kept ? withinOrganization(id, `/${section}`) : id ? organizationHref(id) : HOME_HREF;
 }
 
 const tile = "size-5 rounded-sm bg-emphasis text-2xs text-foreground";
@@ -125,11 +125,17 @@ const TRIGGER = {
     row: cn(listItem, "h-9 w-full gap-2 px-2.5 text-left data-[state=open]:bg-fill"),
 };
 
-/** 窄栏顶上的方块：全部组织时是产品标志，一个组织时是它的首字。只作标识，切换在顶栏的名字上。 */
+/** 窄栏顶上的方块：全部组织时是产品标志，一个组织时是它的首字。点它回到首页（全部组织的概览），切换在顶栏的名字上。 */
 export function ScopeMark({ id, name }: { id: number; name?: string }) {
     const t = useT();
     return (
-        <div data-scope={id} title={id ? (name ?? `#${id}`) : t("scope.all")} aria-hidden className="shrink-0">
+        <Link
+            href={HOME_HREF}
+            data-scope={id}
+            aria-label={t("scope.home")}
+            title={t("scope.home")}
+            className="shrink-0 rounded-xl outline-none transition-opacity hover:opacity-80 focus-ring"
+        >
             {id ? (
                 <WorkspaceMark
                     name={name ?? "#"}
@@ -138,7 +144,7 @@ export function ScopeMark({ id, name }: { id: number; name?: string }) {
             ) : (
                 <LogoMark className="size-10 rounded-xl" />
             )}
-        </div>
+        </Link>
     );
 }
 

@@ -1,24 +1,21 @@
 import {
     BookMarked,
-    BookOpen,
     BrainCircuit,
-    FileText,
     FolderKanban,
     type LucideIcon,
     MessageSquareQuote,
     Plus,
     Save,
-    Trash2,
     Undo2,
     UserRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useExitGuard } from "@/lib/exit-guard";
 import { toast } from "sonner";
-import { CopyTitle, itemHover, pane, paneHead, paneList, panePage, Tip } from "@ocellus/design";
+import { Tip } from "@ocellus/design";
 import { searchKeywords } from "@ocellus/design";
 import { ConfirmDialog } from "@ocellus/design";
-import { EmptyState, InlineError, ListEmpty } from "@ocellus/design";
+import { InlineError, ListEmpty } from "@ocellus/design";
 import { Field } from "@ocellus/design";
 import { FilterBar, FilterPills } from "@ocellus/design";
 import { FormDialog } from "@ocellus/design";
@@ -26,19 +23,27 @@ import CodeField from "@/editor/code-field";
 import { Markdown } from "@ocellus/design";
 import { LinkBaseContext, OpenLinkContext } from "@ocellus/design";
 import { HeaderAction, LedgerLayout } from "@ocellus/design";
-import { PaneSkeleton } from "@ocellus/design";
-import { ChoiceGroup, Segmented } from "@ocellus/design";
+import { ChoiceGroup } from "@ocellus/design";
 import { CategoryTag } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { Input } from "@ocellus/design";
-import { TablePagination } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { useShortcut } from "@/keyboard";
 import { deleteMemory, saveMemory, useMemories, type MemoryFile } from "@/agent/lib/memories";
 import { splitFrontmatter } from "@ocellus/design";
 import { useLocalList } from "@ocellus/design";
-import { cn } from "@ocellus/design";
-import { PaneFacts } from "../pane-facts";
+import {
+    PaneDelete,
+    PaneDetail,
+    PaneHeader,
+    PaneItem,
+    PaneList,
+    PaneSkeleton,
+    PaneTabs,
+    Panes,
+    paneBody,
+    panePage,
+} from "../panes";
 import { useLiveSearch, useSearchParam } from "@/navigation";
 import { WorkspaceFilter } from "@/window/workspace-filter";
 
@@ -187,6 +192,13 @@ export default function MemoriesPage() {
         }
     };
 
+    const indexAction = (
+        <Button variant="outline" size="xs" disabled={saving} onClick={() => void createIndex()}>
+            <Plus />
+            {t("memory.createIndex")}
+        </Button>
+    );
+
     return (
         <LedgerLayout
             className={panePage}
@@ -232,17 +244,6 @@ export default function MemoriesPage() {
                     disabled={saving}
                 />
             }
-            filters={
-                memories.data ? (
-                    <span className="flex min-w-0 max-w-80 max-sm:max-w-full max-sm:basis-full [&>span]:min-w-0">
-                        <Tip label={memories.data.directory}>
-                            <span className="min-w-0 truncate font-mono text-xs text-subtle-foreground select-text">
-                                {memories.data.directory}
-                            </span>
-                        </Tip>
-                    </span>
-                ) : null
-            }
         >
             {memories.error && !memories.data ? (
                 <ListEmpty kind="error" message={memories.error} onRetry={memories.reload} />
@@ -251,170 +252,107 @@ export default function MemoriesPage() {
             ) : (
                 <>
                     {memories.error ? <InlineError message={memories.error} onRetry={memories.reload} /> : null}
-                    <div className="flex min-h-0 flex-1 @max-3xl:flex-col">
-                        <section aria-label={t("memory.list")} className={paneList}>
-                            <div className={paneHead}>
-                                <span>{t("memory.files")}</span>
-                                <span className="tabular-nums">{shown.length}</span>
-                            </div>
-                            {!shown.length ? (
-                                list.length ? (
-                                    <ListEmpty
-                                        kind="filtered"
-                                        size="sm"
-                                        onClear={() => {
-                                            setQuery("");
-                                            setType("");
-                                        }}
-                                    />
-                                ) : (
-                                    <ListEmpty kind="never" size="sm" icon={BrainCircuit} noun={t("memory.nouns")} />
-                                )
-                            ) : (
-                                <>
-                                    <ul className="min-h-0 flex-1 overflow-y-auto">
-                                        {paged.items.map((file) => (
-                                            <li key={file.path}>
-                                                <button
-                                                    type="button"
-                                                    aria-current={file.path === current?.path ? "true" : undefined}
-                                                    onClick={() => choose(file.path)}
-                                                    className={cn(
-                                                        "flex w-full flex-col gap-1 border-b border-border px-3 py-3 text-left outline-none focus-ring focus-visible:ring-inset",
-                                                        file.path === current?.path ? "bg-fill-strong" : itemHover,
-                                                    )}
+                    {error ? (
+                        <p role="alert" className="rounded-md bg-danger-subtle px-2.5 py-1.5 text-xs text-danger">
+                            {error}
+                        </p>
+                    ) : null}
+                    {!current ? (
+                        list.length ? (
+                            <ListEmpty
+                                kind="filtered"
+                                onClear={() => {
+                                    setQuery("");
+                                    setType("");
+                                }}
+                            />
+                        ) : (
+                            <ListEmpty
+                                kind="never"
+                                icon={BrainCircuit}
+                                noun={t("memory.nouns")}
+                                hint={<span className="font-mono select-text">{memories.data.directory}</span>}
+                                action={indexAction}
+                            />
+                        )
+                    ) : (
+                        <Panes>
+                            <PaneList
+                                label={t("memory.list")}
+                                paged={paged}
+                                footer={files.has(INDEX) ? null : <div className="shrink-0 pb-4">{indexAction}</div>}
+                            >
+                                {paged.items.map((file) => (
+                                    <PaneItem
+                                        key={file.path}
+                                        title={file.path === INDEX ? t("memory.index") : file.name || file.path}
+                                        note={
+                                            file.error ||
+                                            (file.path === INDEX
+                                                ? t("memory.indexSummary")
+                                                : file.description || file.path)
+                                        }
+                                        danger={Boolean(file.error)}
+                                        hint={file.path}
+                                        meta={
+                                            isDirty(drafts[fileKey(workspace, file.path)]) ? (
+                                                <span
+                                                    className="text-warning"
+                                                    role="img"
+                                                    aria-label={t("memory.unsaved")}
                                                 >
-                                                    <span className="flex min-w-0 items-center gap-2">
-                                                        {file.path === INDEX ? (
-                                                            <BookOpen className="size-3.5 shrink-0 text-muted-foreground" />
-                                                        ) : (
-                                                            <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                                                        )}
-                                                        <span className="min-w-0 truncate text-xs font-medium">
-                                                            {file.path === INDEX
-                                                                ? t("memory.index")
-                                                                : file.name || file.path}
-                                                        </span>
-                                                        {isDirty(drafts[fileKey(workspace, file.path)]) ? (
-                                                            <span
-                                                                className="ml-auto text-warning"
-                                                                role="img"
-                                                                aria-label={t("memory.unsaved")}
-                                                            >
-                                                                •
-                                                            </span>
-                                                        ) : null}
-                                                    </span>
-                                                    <span className="truncate font-mono text-xs text-subtle-foreground">
-                                                        {file.path}
-                                                    </span>
-                                                    <span
-                                                        className={cn(
-                                                            "truncate text-xs",
-                                                            file.error ? "text-danger" : "text-muted-foreground",
-                                                        )}
-                                                    >
-                                                        {file.error ||
-                                                            (file.path === INDEX
-                                                                ? t("memory.indexSummary")
-                                                                : file.description)}
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <TablePagination
-                                        compact
-                                        page={paged.page}
-                                        pageSize={paged.pageSize}
-                                        total={paged.total}
-                                        onPageChange={paged.setPage}
-                                        className="h-10 px-3"
+                                                    •
+                                                </span>
+                                            ) : undefined
+                                        }
+                                        selected={file.path === current.path}
+                                        onSelect={() => choose(file.path)}
                                     />
-                                </>
-                            )}
-                            {!files.has(INDEX) ? (
-                                <div className="shrink-0 px-3 py-2">
-                                    <Button
-                                        variant="ghost"
-                                        size="xs"
-                                        disabled={saving}
-                                        onClick={() => void createIndex()}
-                                    >
-                                        <Plus className="size-3.5" />
-                                        {t("memory.createIndex")}
-                                    </Button>
-                                </div>
-                            ) : null}
-                        </section>
-                        <section aria-label={t("memory.detail")} className={cn(pane, "min-w-0 flex-1")}>
-                            {!current && error ? (
-                                <p role="alert" className="shrink-0 bg-danger-subtle px-4 py-2 text-xs text-danger">
-                                    {error}
-                                </p>
-                            ) : null}
-                            {current ? (
-                                <>
-                                    <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-3">
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <h2 className="flex min-w-0 flex-1 text-sm font-medium">
-                                                <CopyTitle
-                                                    text={
-                                                        current.path === INDEX
-                                                            ? t("memory.index")
-                                                            : current.name || current.path
-                                                    }
-                                                />
-                                            </h2>
-                                            <Tip label={t("memory.delete")}>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon-xs"
-                                                    muted
-                                                    className="hover:text-danger"
-                                                    aria-label={t("memory.delete")}
-                                                    disabled={saving}
-                                                    onClick={() => setRemoving(current)}
-                                                >
-                                                    <Trash2 className="size-3.5" />
-                                                </Button>
-                                            </Tip>
-                                        </div>
-                                        <PaneFacts
-                                            facts={[
-                                                // 仅在索引页或具备独立标题时展示路径字段
-                                                (current.path === INDEX || current.name) && {
-                                                    label: t("memory.path"),
-                                                    value: current.path,
-                                                    mono: true,
-                                                },
-                                                TYPES.includes(current.type as MemoryType) && {
-                                                    label: t("memory.type"),
-                                                    value: (
-                                                        <CategoryTag icon={FileText}>
-                                                            {t(`memory.type.${current.type as MemoryType}`)}
-                                                        </CategoryTag>
-                                                    ),
-                                                },
-                                            ]}
+                                ))}
+                            </PaneList>
+                            <PaneDetail label={t("memory.detail")}>
+                                <PaneHeader
+                                    title={current.path === INDEX ? t("memory.index") : current.name || current.path}
+                                    actions={
+                                        <PaneDelete
+                                            label={t("memory.delete")}
+                                            disabled={saving}
+                                            onClick={() => setRemoving(current)}
                                         />
-                                        {(current.path === INDEX ? t("memory.indexHint") : current.description) ? (
-                                            <p className="text-xs text-muted-foreground">
-                                                {current.path === INDEX ? t("memory.indexHint") : current.description}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-                                        <Segmented
-                                            value={mode}
-                                            onChange={setMode}
-                                            ariaLabel={t("memory.view")}
-                                            options={[
-                                                { value: "preview", label: t("memory.preview") },
-                                                { value: "edit", label: t("memory.edit") },
-                                            ]}
-                                        />
-                                        <div className="ml-auto flex items-center gap-2">
+                                    }
+                                    facts={[
+                                        {
+                                            label: t("memory.path"),
+                                            value: `${memories.data.directory}/${current.path}`,
+                                            mono: true,
+                                        },
+                                        TYPES.includes(current.type as MemoryType) && {
+                                            label: t("memory.type"),
+                                            value: (
+                                                <CategoryTag icon={TYPE_ICON[current.type as MemoryType]}>
+                                                    {t(`memory.type.${current.type as MemoryType}`)}
+                                                </CategoryTag>
+                                            ),
+                                        },
+                                    ]}
+                                    note={current.path === INDEX ? t("memory.indexHint") : current.description}
+                                >
+                                    {current.error ? (
+                                        <p className="rounded-md bg-warning-subtle px-2.5 py-1.5 text-xs text-warning">
+                                            {current.error}
+                                        </p>
+                                    ) : null}
+                                </PaneHeader>
+                                <PaneTabs
+                                    value={mode}
+                                    onChange={setMode}
+                                    ariaLabel={t("memory.view")}
+                                    tabs={[
+                                        { value: "preview", label: t("memory.preview") },
+                                        { value: "edit", label: t("memory.edit") },
+                                    ]}
+                                    toolbar={
+                                        <>
                                             {dirty ? (
                                                 <>
                                                     <span className="text-xs text-warning">{t("memory.unsaved")}</span>
@@ -445,26 +383,14 @@ export default function MemoriesPage() {
                                                 <Save className="size-3.5" />
                                                 {t("settings.skills.save")}
                                             </Button>
-                                        </div>
-                                    </div>
-                                    {current.error ? (
-                                        <p className="shrink-0 bg-warning-subtle px-4 py-2 text-xs text-warning">
-                                            {current.error}
-                                        </p>
-                                    ) : null}
-                                    {error ? (
-                                        <p
-                                            role="alert"
-                                            className="shrink-0 bg-danger-subtle px-4 py-2 text-xs text-danger"
-                                        >
-                                            {error}
-                                        </p>
-                                    ) : null}
+                                        </>
+                                    }
+                                >
                                     {mode === "edit" ? (
                                         <CodeField
                                             path={current.path}
                                             value={content}
-                                            className="min-h-48 min-w-0 flex-1"
+                                            className="-mr-2 min-h-48 min-w-0 flex-1"
                                             onChange={(value) =>
                                                 setDrafts((all) => ({
                                                     ...all,
@@ -473,7 +399,7 @@ export default function MemoriesPage() {
                                             }
                                         />
                                     ) : (
-                                        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+                                        <div className={paneBody}>
                                             <LinkBaseContext.Provider value={memoryLinkBase}>
                                                 <OpenLinkContext.Provider value={openMemoryLink}>
                                                     <Markdown value={splitFrontmatter(content).body} />
@@ -481,12 +407,10 @@ export default function MemoriesPage() {
                                             </LinkBaseContext.Provider>
                                         </div>
                                     )}
-                                </>
-                            ) : (
-                                <EmptyState size="sm" icon={BrainCircuit} title={t("memory.pick")} />
-                            )}
-                        </section>
-                    </div>
+                                </PaneTabs>
+                            </PaneDetail>
+                        </Panes>
+                    )}
                 </>
             )}
             <NewMemoryDialog

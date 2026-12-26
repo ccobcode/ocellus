@@ -16,7 +16,7 @@ import type {
     TopologyView,
 } from "@/ocellus/lib/client";
 
-/** 图例与筛选的节点种类（按入口到目标的拓扑顺序）。 */
+/** 图例与视角的节点种类（按入口到目标的拓扑顺序）。 */
 export const GRAPH_KINDS: readonly Exclude<AssetGraphKind, "all" | "organization">[] = [
     "node",
     "bridge",
@@ -237,14 +237,9 @@ const RANK: Record<string, number> = {
 
 /**
  * 将拓扑快照编排为自左向右的可达树：入口节点为根，不可达平面与待定位资源置入底部警示区。
- * 实线仅表示拓扑归属与可达路线（派生血缘由 highlightTopology 按需绘制虚线），隐藏种类自动跳过并桥接上级。
+ * 实线仅表示拓扑归属与可达路线（派生血缘由 highlightTopology 按需绘制虚线）。
  */
-export function topologyScene(
-    topology: TopologyView,
-    kinds: ReadonlySet<AssetGraphKind>,
-    labels: TopologyLabels,
-    extra?: TopologyExtra,
-): TopologyScene {
+export function topologyScene(topology: TopologyView, labels: TopologyLabels, extra?: TopologyExtra): TopologyScene {
     const netByID = new Map(topology.networks.map((n) => [n.id, n]));
     const hostByID = new Map(topology.hosts.map((h) => [h.id, h]));
     const resByID = new Map(topology.resources.map((r) => [r.id, r]));
@@ -522,33 +517,20 @@ export function topologyScene(
     }
 
     // 3. 确定树父节点并防御性破环。
-    const treeParent = new Map<string, string>();
+    const parentOf = new Map<string, string>();
     for (const s of slots.values()) {
         const p = s.parents.find((k) => k !== s.key && slots.has(k));
-        if (p) treeParent.set(s.key, p);
+        if (p) parentOf.set(s.key, p);
     }
     for (const key of slots.keys()) {
         const seen = new Set<string>([key]);
-        for (let p = treeParent.get(key); p; p = treeParent.get(p)) {
+        for (let p = parentOf.get(key); p; p = parentOf.get(p)) {
             if (seen.has(p)) {
-                treeParent.delete(key);
+                parentOf.delete(key);
                 break;
             }
             seen.add(p);
         }
-    }
-    // 过滤隐藏种类并将可见子节点桥接至最近可见上级。
-    const shown = (s: Slot): boolean =>
-        s.kind === "group"
-            ? kinds.has(rings.get(s.key)?.kind ?? "all") &&
-              Boolean(slots.get(s.parents[0]) && shown(slots.get(s.parents[0]) as Slot))
-            : kinds.has(s.kind);
-    const visible = new Set([...slots.values()].filter(shown).map((s) => s.key));
-    const parentOf = new Map<string, string>();
-    for (const key of visible) {
-        let p = treeParent.get(key);
-        while (p && !visible.has(p)) p = treeParent.get(p);
-        if (p) parentOf.set(key, p);
     }
 
     // 4. 排序子节点与根节点（可达子树在前，警示区在后）。
@@ -559,7 +541,7 @@ export function topologyScene(
     };
     const childrenOf = new Map<string, string[]>();
     const roots: string[] = [];
-    for (const key of visible) {
+    for (const key of slots.keys()) {
         const p = parentOf.get(key);
         if (!p) roots.push(key);
         else childrenOf.set(p, [...(childrenOf.get(p) ?? []), key]);
@@ -646,7 +628,6 @@ export function topologyScene(
             });
         }
     }
-    for (const key of items.keys()) if (!visible.has(key)) items.delete(key);
 
     return {
         nodes,
@@ -675,6 +656,16 @@ export function readableBox(
     const [minX, maxX] = bounds.maxX - bounds.minX <= w ? [cx - w / 2, cx + w / 2] : [bounds.minX, bounds.minX + w];
     const [minY, maxY] = bounds.maxY - bounds.minY <= h ? [cy - h / 2, cy + h / 2] : [bounds.maxY - h, bounds.maxY];
     return { minX, minY, maxX, maxY };
+}
+
+/** 种类视角：点亮该种类（含其收起圆环）与通往它们的来路，其余变淡；图上没有该种类时 lit 为空集。 */
+export function lightKind(scene: TopologyScene, kind: AssetGraphKind): GraphView {
+    const lit = new Set<string>();
+    for (const n of scene.nodes) {
+        if ((scene.rings.get(n.key)?.kind ?? n.kind) !== kind) continue;
+        for (let k: string | undefined = n.key; k && !lit.has(k); k = scene.parentOf.get(k)) lit.add(k);
+    }
+    return { focus: null, lit, edges: null, refs: [] };
 }
 
 /** 计算选中节点的高亮集合（树来路，直接下级，相关路线与派生血缘虚线 refs）。 */

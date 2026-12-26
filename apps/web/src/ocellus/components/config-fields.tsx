@@ -175,11 +175,7 @@ export function ConfigDialog<S extends { updated_at: string }, F>({
             onOpenChange={onOpenChange}
             size="lg"
             title={t(scoped ? `${text}.orgTitle` : `${text}.globalTitle`)}
-            description={
-                scoped
-                    ? t(`${text}.orgDesc`, { name: organizationName || `#${organizationID}` })
-                    : t(`${text}.globalDesc`)
-            }
+            description={scoped ? organizationName || `#${organizationID}` : t("config.globalDesc")}
             canSubmit={!loading && !error}
             resetKey={loadedKey}
             onSubmit={async () => {

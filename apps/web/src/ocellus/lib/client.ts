@@ -454,6 +454,7 @@ export function useHostDetail(host: string | null, organizationID: number) {
 
 const RECENT = 200;
 
+/** 组织的主机与各项计数；total 与 derivedIPs 在读取失败时为 undefined，不当作 0。 */
 export function useOrganizationHosts(organizationID: number) {
     const base = `/api/v1/hosts?organization_id=${organizationID}`;
     const hosts = useFetch<Page<HostRow>>(`${base}&limit=${RECENT}`, {
@@ -464,11 +465,11 @@ export function useOrganizationHosts(organizationID: number) {
     const totals = summary.data?.totals;
     return {
         hosts: hosts.data?.items ?? [],
-        total: hosts.data?.total ?? 0,
+        total: hosts.data?.total,
         domains: totals?.domains ?? 0,
         ips: totals?.ips ?? 0,
         unsurveyed: totals?.unsurveyed ?? 0,
-        derivedIPs: derived.data?.total ?? 0,
+        derivedIPs: derived.data?.total,
         loading: [hosts, summary, derived].some((r) => r.loading && !r.data),
         error: hosts.error ?? summary.error ?? derived.error,
         reload: () => {
@@ -479,14 +480,14 @@ export function useOrganizationHosts(organizationID: number) {
     };
 }
 
-/** 组织名下的端点数与站点数，与资产列表按类型筛选的总数一致。 */
+/** 组织名下的端点数与站点数，与资产列表按类型筛选的总数一致；读取失败时为 undefined。 */
 export function useOrganizationAssetCounts(organizationID: number) {
     const base = `/api/v1/assets?organization_id=${organizationID}&limit=1`;
     const endpoints = useFetch<Page<AssetRow>>(`${base}&kind=endpoint`);
     const sites = useFetch<Page<AssetRow>>(`${base}&kind=site`);
     return {
-        endpoints: endpoints.data?.total ?? 0,
-        sites: sites.data?.total ?? 0,
+        endpoints: endpoints.data?.total,
+        sites: sites.data?.total,
         loading: [endpoints, sites].some((r) => r.loading && !r.data),
     };
 }
