@@ -104,6 +104,8 @@ export async function openPage() {
                     assert.equal(cell.vertical, "top", `${label}: table ${i}, cell ${column} aligns to the row top`);
                     near(cell.left, table.headers[column].left, `${label}: header and body share a column edge`);
                     assert.ok(cell.overflow <= 1, `${label}: cell content does not paint across its column`);
+                    if (!narrow)
+                        assert.ok(cell.width >= 95.5, `${label}: a long column does not squeeze column ${column}`);
                 }
             }
         }

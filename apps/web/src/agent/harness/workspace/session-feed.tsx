@@ -314,8 +314,8 @@ export function SessionFeed({
             <FeedOpenSession.Provider value={onOpenSession}>
                 <FeedEnvContext.Provider value={env}>
                     {error ? (
-                        <div className="shrink-0 px-6 pt-6">
-                            <div className="mx-auto max-w-[720px] whitespace-pre-wrap">
+                        <div className="shrink-0 px-8 pt-6">
+                            <div className="mx-auto max-w-[960px] whitespace-pre-wrap">
                                 <NoticeRow tone="danger">{t("feed.disconnected", { error })}</NoticeRow>
                             </div>
                         </div>
@@ -331,7 +331,7 @@ export function SessionFeed({
                     >
                         <HoldContext.Provider value={hold}>
                             <LiveOutputs.Provider value={outputs}>
-                                <div ref={content} className="mx-auto flex min-h-full max-w-[720px] flex-col gap-8">
+                                <div ref={content} className="mx-auto flex min-h-full max-w-[960px] flex-col gap-8">
                                     {hasMore ? (
                                         <div className="h-5 text-center text-xs text-subtle-foreground">
                                             {loadingOlder ? t("feed.loadingOlder") : null}
@@ -406,14 +406,15 @@ export function SessionFeed({
                     <div
                         ref={dockRef}
                         data-feed-dock
-                        className="pointer-events-none absolute inset-x-0 bottom-0 px-6 pt-2 pb-4 @max-sm:px-3"
+                        // 左右比消息滚动区多 8px，抵消 scroll-y-center 两侧的滚动条槽，输入框与正文同缘
+                        className="pointer-events-none absolute inset-x-0 bottom-0 px-8 pt-2 pb-4 @max-sm:px-3"
                     >
                         {/* 输入框下方的留白 (pb-4) 用实色盖住, 正文不从输入框下面透出来 */}
                         <div
                             aria-hidden
                             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-background from-25% to-transparent"
                         />
-                        <div className="pointer-events-auto relative mx-auto max-w-[720px]">
+                        <div className="pointer-events-auto relative mx-auto max-w-[960px]">
                             {away ? (
                                 <button
                                     type="button"

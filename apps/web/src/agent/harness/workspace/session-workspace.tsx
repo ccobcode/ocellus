@@ -74,7 +74,7 @@ import { StatusLine } from "./status-line";
 /** 延迟 500ms 淡入的会话加载骨架，避免快速返回时闪烁。 */
 function SessionSkeleton() {
     return (
-        <div className="mx-auto w-full max-w-[720px] animate-in fade-in-0 duration-300 delay-500 fill-mode-both">
+        <div className="mx-auto w-full max-w-[960px] animate-in fade-in-0 duration-300 delay-500 fill-mode-both">
             <div className="flex flex-col gap-4.5 pt-4 animate-pulse">
                 <Skeleton className="h-10 w-56 self-end rounded-xl" />
                 <div className="flex flex-col gap-2.5">
@@ -275,12 +275,12 @@ export function SessionWorkspace({
         }
         if (draft) {
             return (
-                <div className="flex min-h-0 flex-1 flex-col px-6 pb-4 @max-sm:px-3">
+                <div className="flex min-h-0 flex-1 flex-col px-8 pb-4 @max-sm:px-3">
                     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 py-6 text-center">
                         <ThinkingFeather className="size-20 text-subtle-foreground" />
                         <p className="text-sm text-muted-foreground">{t("session.draft.prompt")}</p>
                     </div>
-                    <div className="mx-auto w-full max-w-[720px]">
+                    <div className="mx-auto w-full max-w-[960px]">
                         <Composer
                             key={`draft:${draft.workspace_id}:${draft.role}`}
                             session={draft}

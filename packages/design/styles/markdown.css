@@ -138,7 +138,10 @@
             @apply cursor-pointer;
         }
 
-        /* 按原生 min/max-content 分配列宽，各列都能换行；不用字数猜宽度，也不把表格变成等宽的网格。 */
+        /*
+         * 按原生 min/max-content 分配列宽，各列都能换行；不用字数猜宽度，也不把表格变成等宽的网格。
+         * 列宽与行高参差时靠完整的网格线分清格子，表头下的线最重。中文逐字可断，短列会被长列挤成竖排：表头不拆词，容器宽于 48rem 时每列至少 6rem。
+         */
         .md-table {
             @apply my-3 min-w-0 max-w-full;
         }
@@ -150,18 +153,22 @@
         }
         th,
         td {
-            @apply border-b border-border-subtle px-3 py-2.5 align-top leading-normal whitespace-normal;
+            @apply border border-border px-3 py-2.5 align-top leading-normal whitespace-normal;
             text-align: inherit;
             word-break: normal;
         }
         th {
             @apply font-semibold;
+            word-break: keep-all;
         }
         thead th {
-            @apply border-border-strong;
+            @apply border-b-border-strong;
         }
-        tbody tr:last-child > :is(th, td) {
-            @apply border-b-0;
+        @container (width >= 48rem) {
+            th,
+            td {
+                @apply min-w-24;
+            }
         }
         /* URL 与标识符可在列内折行；普通文字保留单词的最小宽度，真正过宽的表格由外层滚动。 */
         :is(th, td) :is(a, code) {
