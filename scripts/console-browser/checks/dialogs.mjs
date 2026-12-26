@@ -130,7 +130,7 @@ export default async function ({ evaluate, wait, open, press, resize }) {
     await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
     await wait(`!document.querySelector('[role=dialog]')`, "Escape closes the bridge form");
 
-    // An organization's bridge form offers a Tor preset: its own SOCKS username, default and strict; the global form does not
+    // An organization's bridge form offers a Tor preset: its own SOCKS username, default and tun; the global form does not
     await open("/organizations/101/bridges");
     const create = `[...document.querySelectorAll('[data-main-surface] button')].find((e)=>e.textContent.trim()==="New Bridge")`;
     await wait(`!!${create}`, "the organization's bridges");
@@ -142,7 +142,7 @@ export default async function ({ evaluate, wait, open, press, resize }) {
             proxy:[...d.querySelectorAll('[data-bridge-hop] input')].map((e)=>e.value),
             on:[...d.querySelectorAll('[role=switch]')].map((e)=>e.getAttribute("aria-checked"))}})()`),
         { proxy: ["socks5h://org101:x@127.0.0.1:9050"], on: ["true", "true", "false"] },
-        "the preset fills the proxy hop and turns on default and strict",
+        "the preset fills the proxy hop and turns on default and tun",
     );
     await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
     await wait(`!document.querySelector('[role=dialog]')`, "Escape closes the organization's bridge form");

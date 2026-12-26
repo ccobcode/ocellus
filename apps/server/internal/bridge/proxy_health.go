@@ -104,7 +104,7 @@ func (s *Service) checkProxies(ctx context.Context) {
 		if _, ok := entryProxy(b.Hops); !ok {
 			continue
 		}
-		// 严格隔离下不可点名的网桥（会话也能创建）不检测，中心不与它的代理建立连接。
+		// TUN 模式下不可点名的网桥（会话也能创建）不检测，中心不与它的代理建立连接。
 		if err := s.checkNamed(ctx, b.OrganizationID, b); err != nil {
 			continue
 		}

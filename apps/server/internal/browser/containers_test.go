@@ -282,7 +282,7 @@ func TestPoolStartsOnDemandAndReuses(t *testing.T) {
 		t.Fatalf("spec = %+v", spec)
 	}
 	if spec.Labels[labelRole] != containerRole || spec.Labels[labelOrg] != "7" || spec.Labels[labelInstance] != p.instance || spec.Labels[labelCode] == "" ||
-		spec.Labels[labelStrict] != "false" {
+		spec.Labels[labelTun] != "false" {
 		t.Fatalf("labels = %v", spec.Labels)
 	}
 	if spec.Limits.NanoCPUs != 2e9 || spec.Limits.MemoryBytes != 2<<30 || spec.Limits.PidsLimit != 1024 || spec.ShmBytes != 512<<20 {
@@ -399,7 +399,7 @@ func TestPoolReconcileAdoptsOrRemovesStrays(t *testing.T) {
 	}
 }
 
-// 组织网桥策略在进程停机期间改成 strict：重启对账不接管按旧策略（有网络）建的容器，删掉它。
+// 组织网桥策略在进程停机期间改成 tun：重启对账不接管按旧策略（有网络）建的容器，删掉它。
 func TestPoolReconcileSkipsContainersOfAnotherBridgePolicy(t *testing.T) {
 	cfg := testConfig(t)
 	eng := newFakeEngine()
@@ -413,8 +413,8 @@ func TestPoolReconcileSkipsContainersOfAnotherBridgePolicy(t *testing.T) {
 		t.Fatalf("a container built under another bridge policy was adopted")
 	}
 	mustAcquire(t, after, 1)
-	if spec := eng.container(1).spec; spec.Network != "none" || spec.Labels[labelStrict] != "true" {
-		t.Fatalf("the replacement is not a strict container: %+v", spec)
+	if spec := eng.container(1).spec; spec.Network != "none" || spec.Labels[labelTun] != "true" {
+		t.Fatalf("the replacement is not a tun container: %+v", spec)
 	}
 }
 

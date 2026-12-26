@@ -17,6 +17,8 @@ import (
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
+
+	"github.com/ccobcode/ocellus/runtime/dockersock"
 )
 
 var ErrContainerGone = errors.New("container is not running")
@@ -186,16 +188,21 @@ func (c *Client) Block(ctx context.Context, id, image string, helper []byte, tar
 	if err != nil {
 		return EngineError{err}
 	}
-	return block(ctx, cli, id, image, helper, targets)
+	return netHelper(ctx, cli, id, image, helper, append([]string{"block"}, targets...))
 }
 
-func block(ctx context.Context, cli *client.Client, id, image string, helper []byte, targets []string) error {
+// netHelper 运行 helper 的网络配置子命令（block 或 tun-setup），args 首项为子命令。
+func netHelper(ctx context.Context, cli *client.Client, id, image string, helper []byte, args []string) error {
+	var devices []container.DeviceMapping
+	if args[0] == "tun-setup" {
+		devices = []container.DeviceMapping{dockersock.TunDevice}
+	}
 	created, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Config: &container.Config{
 			Image:        image,
 			User:         "0:0",
-			Entrypoint:   []string{helperPath, "block"},
-			Cmd:          targets,
+			Entrypoint:   []string{helperPath},
+			Cmd:          args,
 			AttachStdout: true,
 			AttachStderr: true,
 			Labels:       map[string]string{"ocellus.role": roleBlock},
@@ -205,10 +212,11 @@ func block(ctx context.Context, cli *client.Client, id, image string, helper []b
 			CapDrop:     []string{"ALL"},
 			CapAdd:      []string{"NET_ADMIN"},
 			SecurityOpt: []string{"no-new-privileges"},
+			Resources:   container.Resources{Devices: devices},
 		},
 	})
 	if err != nil {
-		return EngineError{fmt.Errorf("create the block helper container: %w", err)}
+		return EngineError{fmt.Errorf("create the network helper container: %w", err)}
 	}
 	defer func() {
 		cleanCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
@@ -220,7 +228,7 @@ func block(ctx context.Context, cli *client.Client, id, image string, helper []b
 		return EngineError{err}
 	}
 	if _, err := cli.CopyToContainer(ctx, created.ID, client.CopyToContainerOptions{DestinationPath: "/", Content: archive}); err != nil {
-		return EngineError{fmt.Errorf("copy the helper into the block container: %w", err)}
+		return EngineError{fmt.Errorf("copy the helper into the network helper container: %w", err)}
 	}
 	attached, err := cli.ContainerAttach(ctx, created.ID, client.ContainerAttachOptions{Stream: true, Stdout: true, Stderr: true})
 	if err != nil {
@@ -230,7 +238,7 @@ func block(ctx context.Context, cli *client.Client, id, image string, helper []b
 	stop := context.AfterFunc(ctx, attached.Close)
 	defer stop()
 	if _, err := cli.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
-		return EngineError{fmt.Errorf("start the block helper container: %w", err)}
+		return EngineError{fmt.Errorf("start the network helper container: %w", err)}
 	}
 	var stderr bytes.Buffer
 	if _, err := stdcopy.StdCopy(io.Discard, &stderr, attached.Reader); err != nil && ctx.Err() != nil {
@@ -241,18 +249,18 @@ func block(ctx context.Context, cli *client.Client, id, image string, helper []b
 		return EngineError{err}
 	}
 	if code != 0 {
-		return fmt.Errorf("%s block exited %d: %s", helperPath, code, strings.TrimSpace(stderr.String()))
+		return fmt.Errorf("%s %s exited %d: %s", helperPath, args[0], code, strings.TrimSpace(stderr.String()))
 	}
 	return nil
 }
 
-// DialExec 将容器内 cmd 的 stdin/stdout 封装为 net.Conn（stderr 丢弃）；连接生命周期独立于 ctx，由调用方关闭。
+// DialExec 以 root 运行容器内 cmd（TUN 网卡属 uid 0，镜像可能另设 USER），将其 stdin/stdout 封装为 net.Conn（stderr 丢弃）；连接生命周期独立于 ctx，由调用方关闭。
 func (c *Client) DialExec(ctx context.Context, id string, cmd ...string) (net.Conn, error) {
 	cli, err := c.open(c.resolveSocket())
 	if err != nil {
 		return nil, EngineError{err}
 	}
-	created, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{AttachStdin: true, AttachStdout: true, AttachStderr: true, Cmd: cmd})
+	created, err := cli.ExecCreate(ctx, id, client.ExecCreateOptions{User: "0:0", AttachStdin: true, AttachStdout: true, AttachStderr: true, Cmd: cmd})
 	if err != nil {
 		return nil, execErr(err)
 	}

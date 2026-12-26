@@ -1183,8 +1183,8 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "errors.bridge.routeBoth": "路由与要复制的网桥只能给一样",
     "errors.bridge.routeEmpty": "请给出路由或要复制的网桥",
     "errors.bridge.routeThroughItself": "资源的可达路由不能经过资源自己",
-    "errors.bridge.strictExit":
-        "默认网桥 {default} 已开启严格隔离。指定网桥 {name} 须通向本组织的私网，并且以默认网桥的跳板链开头，或从私网进入（私网节点，或私网 IP 的 SSH 资源）",
+    "errors.bridge.tunExit":
+        "默认网桥 {default} 已开启 TUN 模式。指定网桥 {name} 须通向本组织的私网，并且以默认网桥的跳板链开头，或从私网进入（私网节点，或私网 IP 的 SSH 资源）",
     "errors.browser.bridgeInvalid": "所选网桥不在、已停用或属于别的组织：{error}",
     "errors.browser.conflict": "浏览器会话此刻不能这样做：{error}",
     "errors.browser.takeover": "操作员正在接管这个浏览器会话：{error}",
@@ -1226,7 +1226,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "errors.node.unauthenticated": "节点令牌缺失或不被认得",
     "errors.expkit.intakeClosed": "录入此刻不能做这一步",
     "errors.expkit.ruleBusy": "规则正在执行或安装，稍后再试",
-    "errors.expkit.strictPorts": "规则要监听宿主回调端口，严格隔离的网桥下不能执行",
+    "errors.expkit.tunPorts": "规则要监听宿主回调端口，TUN 模式的网桥下不能执行",
     "errors.mcpToken.nameInvalid": "令牌名须为 1 到 64 个字符",
     "errors.mcpToken.notFound": "找不到这个 MCP 令牌",
     "errors.mcpToken.unauthenticated": "MCP 令牌缺失或不被认得",
@@ -1241,7 +1241,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "errors.survey.onionRoute":
         ".onion 只能在公网平面测绘，经组织默认网桥的代理出口（如 Tor）到达。请指定组织，并为它配置可用的默认网桥",
     "errors.survey.standalonePublicOnly": "不绑定组织的测绘只能在公网平面",
-    "errors.survey.strictEgress": "默认网桥已开启严格隔离，不能测绘公网目标：公网测绘由节点直连，会绕过网桥",
+    "errors.survey.tunEgress": "默认网桥已开启 TUN 模式，不能测绘公网目标：公网测绘由节点直连，会绕过网桥",
     "errors.asset.technologiesByRules": "指纹标签由指纹规则打，不能由调用方给",
     "errors.resource.hostNotMember": "主机不是这个组织的成员",
     "networks.ownerless": "无主",
@@ -1413,7 +1413,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "bridges.status.ready": "就绪",
     "bridges.status.notReady": "未就绪",
     "bridges.flag.default": "默认",
-    "bridges.flag.strict": "严格",
+    "bridges.flag.tun": "TUN",
     "bridges.flag.exposed": "外露",
     "bridges.flag.global": "全局",
     "bridges.scope.global": "全局（所有工作空间继承）",
@@ -1448,7 +1448,7 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "bridges.hop.add": "添加跳板",
     "bridges.hop.tor": "填入 Tor 预设",
     "bridges.hop.torHint":
-        "填入本机 Tor 的 SOCKS 地址，并设为默认网桥与严格隔离。Tor 装在节点上时，先把首跳选为该节点。SOCKS 用户名带组织编号，各组织的电路互相隔离",
+        "填入本机 Tor 的 SOCKS 地址，设为默认网桥，并开启 TUN 模式。Tor 装在节点上时，先把首跳选为该节点。SOCKS 用户名带组织编号，各组织的电路互相隔离",
     "bridges.hop.moveUp": "上移",
     "bridges.hop.moveDown": "下移",
     "bridges.hop.remove": "移除跳板",
@@ -1463,9 +1463,9 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
         "首跳可选节点、SSH 资源或代理，后续可串联任意 SSH 资源与代理。代理支持 http、https、socks5 与 socks5h。",
     "bridges.form.isDefault": "设为组织默认网桥",
     "bridges.form.isDefaultHint": "沙箱、浏览器、Expkit 与 WebFetch 默认经此网桥出网",
-    "bridges.form.strict": "严格隔离",
-    "bridges.form.strictHint":
-        "仅在默认网桥生效：移除容器直连网卡，流量经此网桥出入，会话只能另选从私网进入或经此网桥通向私网的网桥。节点直连的公网测绘停止执行，.onion 除外",
+    "bridges.form.tun": "TUN 模式",
+    "bridges.form.tunHint":
+        "仅在默认网桥生效：容器只有一块通向此网桥的 TUN 网卡，工具无需设置代理，网桥不通时不会直连。只承载 TCP 与 DNS，ping 与其他 UDP 不通。会话只能另选从私网进入或经此网桥通向私网的网桥。节点直连的公网测绘停止执行，.onion 除外",
     "bridges.form.expose": "开放外部网关访问",
     "bridges.form.exposeHint": "允许 Burp、curl 等外部客户端凭用户名与令牌接入统一端口",
     "bridges.form.remark": "备注",

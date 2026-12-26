@@ -147,6 +147,9 @@ func createBody(cfg Config) (*container.Config, *container.HostConfig) {
 		SecurityOpt:   []string{noNewPrivileges},
 		Resources:     container.Resources{PidsLimit: &pids, NanoCPUs: 2e9, Memory: 2 << 30},
 	}
+	if cfg.tun {
+		dockersock.EnableTun(host)
+	}
 	config := &container.Config{
 		Image:      cfg.Image,
 		Cmd:        []string{"sleep", "infinity"},

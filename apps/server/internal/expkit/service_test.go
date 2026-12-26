@@ -37,9 +37,9 @@ func (f *fakeOrgs) MatchExclusion(_ context.Context, orgID int64, _, target stri
 }
 
 type fakeBridges struct {
-	refs               map[string]BridgeRef
-	hasDefault, strict bool
-	policyErr          error
+	refs            map[string]BridgeRef
+	hasDefault, tun bool
+	policyErr       error
 }
 
 func (f *fakeBridges) Ref(_ context.Context, _ int64, ref string) (BridgeRef, bool, error) {
@@ -48,7 +48,7 @@ func (f *fakeBridges) Ref(_ context.Context, _ int64, ref string) (BridgeRef, bo
 }
 
 func (f *fakeBridges) Policy(context.Context, int64) (bool, bool, error) {
-	return f.hasDefault, f.strict, f.policyErr
+	return f.hasDefault, f.tun, f.policyErr
 }
 
 type fakeForms struct {
@@ -544,7 +544,7 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 	}
 	e.svc.bridge = &bridgeSupport{helperBin: func(string) ([]byte, error) { return []byte("helper"), nil },
 		serveConn: func(context.Context, int64, net.Conn) {}}
-	e.bridges.refs["lab"] = BridgeRef{ID: 12, Name: "lab", Enabled: true, Strict: true}
+	e.bridges.refs["lab"] = BridgeRef{ID: 12, Name: "lab", Enabled: true, Tun: true}
 	e.bridges.refs["off"] = BridgeRef{ID: 13, Name: "off"}
 	e.orgs.excluded[10] = "gov.example"
 	sess := journal.Session(5, 2, "task:t9:1")
@@ -582,7 +582,7 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 	}
 	spec := e.runner.lastSpec
 	if !slices.Contains(spec.Env, "http_proxy=http://12:@127.0.0.1:1080") || spec.Network != "none" || spec.Timeout != time.Minute {
-		t.Fatalf("run spec env %v network %q timeout %v; want bridge #12, its strict, and the profile's timeout", spec.Env, spec.Network, spec.Timeout)
+		t.Fatalf("run spec env %v network %q timeout %v; want bridge #12, its tun, and the profile's timeout", spec.Env, spec.Network, spec.Timeout)
 	}
 	got := e.entries(t, journal.KindExpkitRule, id)
 	if len(got) != 1 {
@@ -593,21 +593,21 @@ func TestRunGatesTheTargetAndJournalsTheVerdict(t *testing.T) {
 		ran.Detail["bridge_id"] != float64(12) || ran.Detail["target"] != "https://app.example.com" || ran.Detail["exit_code"] != float64(0) {
 		t.Fatalf("ran entry = %+v", ran)
 	}
-	if spec.Block != nil || spec.BridgeRelay == nil {
-		t.Fatalf("a strict run has no network to keep off the host and still relays: block %+v relay %v", spec.Block, spec.BridgeRelay)
+	if spec.NetSetup == nil || !spec.NetSetup.Tun || spec.BridgeRelay == nil {
+		t.Fatalf("a TUN run gets a TUN device and a relay: network setup %+v relay %v", spec.NetSetup, spec.BridgeRelay)
 	}
 	// 不走网桥（组织也没有默认网桥）的规则直接联网：先隔离宿主路由再执行，用的是辅助容器自己的那份程序。
 	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: id, Target: "https://app.example.com"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	spec = e.runner.lastSpec
-	if spec.Network != IsolatedNetwork || spec.BridgeRelay != nil || spec.Block == nil || string(spec.Block.Helper) != "helper" || !strings.Contains(spec.Name, "-expkit-") {
-		t.Fatalf("direct run spec network %q relay %v block %+v name %q", spec.Network, spec.BridgeRelay, spec.Block, spec.Name)
+	if spec.Network != IsolatedNetwork || spec.BridgeRelay != nil || spec.NetSetup == nil || spec.NetSetup.Tun || string(spec.NetSetup.Helper) != "helper" || !strings.Contains(spec.Name, "-expkit-") {
+		t.Fatalf("direct run spec network %q relay %v network setup %+v name %q", spec.Network, spec.BridgeRelay, spec.NetSetup, spec.Name)
 	}
 }
 
-// 组织的默认网桥严格隔离时：指定不严格的网桥仍无网卡，声明回调端口的规则拒绝执行；策略读不出来也拒绝，不会直接联网。
-func TestRunHonoursTheOrganizationsStrictDefault(t *testing.T) {
+// 组织的默认网桥为 TUN 模式时：指定未开 TUN 模式的网桥仍无网卡，声明回调端口的规则拒绝执行；策略读不出来也拒绝，不会直接联网。
+func TestRunHonoursTheOrganizationsTunDefault(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
 	id, listening := ruleID(t), ruleID(t)+"-ports"
@@ -621,7 +621,7 @@ func TestRunHonoursTheOrganizationsStrictDefault(t *testing.T) {
 	e.svc.bridge = &bridgeSupport{helperBin: func(string) ([]byte, error) { return []byte("helper"), nil },
 		serveConn: func(context.Context, int64, net.Conn) {}}
 	e.bridges.refs["vpc"] = BridgeRef{ID: 14, Name: "vpc", Enabled: true}
-	e.bridges.hasDefault, e.bridges.strict = true, true
+	e.bridges.hasDefault, e.bridges.tun = true, true
 	runs := 0
 	e.runner.runFn = func(context.Context, docker.RunSpec, func([]byte)) (docker.RunOutcome, error) {
 		runs++
@@ -630,10 +630,10 @@ func TestRunHonoursTheOrganizationsStrictDefault(t *testing.T) {
 	sess := journal.Session(5, 2, "task:t9:1")
 	req := RunRequest{RuleID: id, Target: "https://app.example.com", Bridge: "vpc"}
 	if _, err := e.svc.Run(ctx, sess, 10, req, nil); err != nil || e.runner.lastSpec.Network != "none" {
-		t.Fatalf("a named bridge under a strict default runs on network %q (%v), want none", e.runner.lastSpec.Network, err)
+		t.Fatalf("a named bridge under a tun default runs on network %q (%v), want none", e.runner.lastSpec.Network, err)
 	}
-	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: listening, Target: "https://app.example.com"}, nil); !errors.Is(err, ErrStrictPorts) {
-		t.Fatalf("a rule with callback ports under strict: err = %v, want ErrStrictPorts", err)
+	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: listening, Target: "https://app.example.com"}, nil); !errors.Is(err, ErrTunPorts) {
+		t.Fatalf("a rule with callback ports under tun: err = %v, want ErrTunPorts", err)
 	}
 	e.bridges.policyErr = errors.New("db down")
 	if _, err := e.svc.Run(ctx, sess, 10, RunRequest{RuleID: id, Target: "https://app.example.com"}, nil); !errors.Is(err, e.bridges.policyErr) {

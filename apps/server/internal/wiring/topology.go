@@ -69,7 +69,7 @@ type TopologyBridge struct {
 	Enabled          bool         `json:"enabled"`
 	IsDefault        bool         `json:"is_default"`
 	EffectiveDefault bool         `json:"effective_default"`
-	Strict           bool         `json:"strict"`
+	Tun              bool         `json:"tun"`
 	Ready            bool         `json:"ready"`
 	Problem          string       `json:"problem,omitempty"`
 	Hops             []bridge.Hop `json:"hops"`
@@ -325,7 +325,7 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 			Enabled:          b.Enabled,
 			IsDefault:        b.IsDefault,
 			EffectiveDefault: b.ID == out.EffectiveBridgeID,
-			Strict:           b.Strict,
+			Tun:              b.Tun,
 			Ready:            b.Ready,
 			Problem:          b.Problem,
 			Hops:             b.Hops,

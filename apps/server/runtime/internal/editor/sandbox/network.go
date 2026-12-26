@@ -11,7 +11,7 @@ import (
 	"github.com/moby/moby/client"
 )
 
-// 沙箱网络隔离策略：未启用网络时使用 none；启用时接入关闭容器互通（enable_icc=false）的 bridge 网络，
+// 沙箱网络隔离策略：未启用网络时使用 none；默认网桥为 TUN 模式时同样使用 none，另由宿主建立 TUN 网卡，流量全部进入该网桥；其余接入关闭容器互通（enable_icc=false）的 bridge 网络，
 // 容器每次启动后由宿主拉起共享其网络命名空间的一次性辅助容器运行 helper block，写入宿主机与云元数据不可达路由（容器内无 NET_ADMIN 无法恢复），并移除 NET_RAW 防止原始帧绕过。
 const sandboxNetwork = "ocellus-sandbox"
 
@@ -59,8 +59,17 @@ func hostAddrs() []string {
 // block 在容器每次新启动后写入宿主机不可达路由（幂等替换）；执行的程序来自辅助容器自身，沙箱容器内进程无从篡改。
 func (b *Box) block(ctx context.Context, run string) error {
 	id, _, _ := strings.Cut(run, "@")
-	if err := b.api.block(ctx, id, b.cfg.Image, hostAddrs()); err != nil {
+	if err := b.api.netHelper(ctx, id, b.cfg.Image, append([]string{"block"}, hostAddrs()...)); err != nil {
 		return fmt.Errorf("sandbox: keep the container off the host's network: %w", err)
+	}
+	return nil
+}
+
+// tunSetup 在容器每次新启动后建立 TUN 网卡与默认路由；容器内没有 NET_ADMIN，改不了网卡与路由。
+func (b *Box) tunSetup(ctx context.Context, run string) error {
+	id, _, _ := strings.Cut(run, "@")
+	if err := b.api.netHelper(ctx, id, b.cfg.Image, []string{"tun-setup"}); err != nil {
+		return fmt.Errorf("sandbox: set up the container's TUN device: %w", err)
 	}
 	return nil
 }

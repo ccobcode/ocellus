@@ -274,10 +274,10 @@ func bridgeChanged(ctx context.Context, deps ReactionDeps, c journal.Committed) 
 }
 
 func bridgePolicyChanged(e journal.Entry) bool {
-	return e.Detail["default_changed"] == true || slices.Contains(changedFields(e), "strict")
+	return e.Detail["default_changed"] == true || slices.Contains(changedFields(e), "tun")
 }
 
-// bridgeBrowser 移除受默认或 strict 策略变更影响的浏览器容器（全局网桥影响全部组织），下次使用时重建。
+// bridgeBrowser 移除受默认或 tun 策略变更影响的浏览器容器（全局网桥影响全部组织），下次使用时重建。
 func bridgeBrowser(ctx context.Context, deps ReactionDeps, c journal.Committed) error {
 	if org := c.Entry.OrganizationID; org > 0 {
 		deps.Browser.RemoveContainer(ctx, org)

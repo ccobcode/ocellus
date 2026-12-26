@@ -155,7 +155,8 @@ func SafeLocalDial(base DialFunc, opts SafeLocalOptions) DialFunc {
 		if err != nil {
 			return nil, err
 		}
-		return base(ctx, network, net.JoinHostPort(ip.String(), port))
+		conn, err := base(ctx, network, net.JoinHostPort(ip.String(), port))
+		return conn, markRefused(addr, err)
 	}
 }
 

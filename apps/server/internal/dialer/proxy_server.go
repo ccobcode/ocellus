@@ -137,7 +137,7 @@ func (s *ProxyServer) serveSOCKS5(ctx context.Context, conn net.Conn, br *bufio.
 		if err != nil {
 			// 读完请求头再回送 SOCKS5 错误应答。
 			_, _ = readSOCKS5Target(br)
-			writeSOCKS5Reply(conn, socks5ReplyCode(err))
+			writeSOCKS5Reply(conn, socks5ReplyCode(err, ""))
 			return
 		}
 		s.serveSOCKS5Request(ctx, conn, br, dial)
@@ -161,7 +161,7 @@ func (s *ProxyServer) serveSOCKS5Request(ctx context.Context, conn net.Conn, br 
 	upstream, err := dial(dctx, "tcp", target)
 	cancel()
 	if err != nil {
-		writeSOCKS5Reply(conn, socks5ReplyCode(err))
+		writeSOCKS5Reply(conn, socks5ReplyCode(err, target))
 		return
 	}
 	defer upstream.Close()
@@ -225,12 +225,16 @@ func writeSOCKS5Reply(conn net.Conn, rep byte) {
 	_, _ = conn.Write([]byte{0x05, rep, 0x00, 0x01, 0, 0, 0, 0, 0, 0})
 }
 
-func socks5ReplyCode(err error) byte {
+// socks5ReplyCode 仅在目标自身拒绝时回送 0x05：TUN 据此向容器回 RST，途中故障不得报成目标端口关闭。
+func socks5ReplyCode(err error, target string) byte {
+	var refused *TargetRefusedError
 	switch {
 	case errors.Is(err, ErrTargetBlocked), errors.Is(err, ErrProxyForbidden), errors.Is(err, ErrProxyAuthRequired):
 		return 0x02 // connection not allowed by ruleset
+	case errors.As(err, &refused) && refused.Addr == target:
+		return 0x05 // connection refused
 	default:
-		return 0x05 // connection refused / general failure
+		return 0x04 // host unreachable
 	}
 }
 

@@ -16,6 +16,8 @@ import (
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
+
+	"github.com/ccobcode/ocellus/runtime/dockersock"
 )
 
 // helper/ 嵌入由 make workspace-helper 构建的各架构 Linux 辅助程序 gzip 产物。
@@ -79,8 +81,8 @@ func (d *dockerAPI) install(ctx context.Context, name, image string) error {
 	return nil
 }
 
-// removeHelper 删除一次性辅助容器（不用 AutoRemove: block 要在流结束后再读退出码，自动删除会与等待竞争）。调用方取消后照样删；
-// 删除失败只记 Warn，不改变 block 的结果。
+// removeHelper 删除一次性辅助容器（不用 AutoRemove: netHelper 要在流结束后再读退出码，自动删除会与等待竞争）。调用方取消后照样删；
+// 删除失败只记 Warn，不改变 netHelper 的结果。
 func (d *dockerAPI) removeHelper(ctx context.Context, id, target string) {
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancel()
@@ -89,9 +91,9 @@ func (d *dockerAPI) removeHelper(ctx context.Context, id, target string) {
 	}
 }
 
-// block 以共享目标容器网络命名空间的一次性辅助容器运行 helper block：仅授予 NET_ADMIN 并启用 no-new-privileges，
+// netHelper 以共享目标容器网络命名空间的一次性辅助容器运行 helper 的网络配置子命令（block 或 tun-setup）：仅授予 NET_ADMIN 并启用 no-new-privileges，
 // 程序写入辅助容器自身（取自镜像）的文件系统，目标容器内进程无法替换被执行的程序。非零退出时返回 stderr。
-func (d *dockerAPI) block(ctx context.Context, target, image string, args []string) error {
+func (d *dockerAPI) netHelper(ctx context.Context, target, image string, args []string) error {
 	bin, err := d.helperFor(ctx, image)
 	if err != nil {
 		return err
@@ -100,11 +102,15 @@ func (d *dockerAPI) block(ctx context.Context, target, image string, args []stri
 	if err != nil {
 		return err
 	}
+	var devices []container.DeviceMapping
+	if args[0] == "tun-setup" {
+		devices = []container.DeviceMapping{dockersock.TunDevice}
+	}
 	created, err := d.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Config: &container.Config{
 			Image:        image,
 			User:         "0:0",
-			Entrypoint:   []string{helperPath, "block"},
+			Entrypoint:   []string{helperPath},
 			Cmd:          args,
 			AttachStdout: true,
 			AttachStderr: true,
@@ -115,6 +121,7 @@ func (d *dockerAPI) block(ctx context.Context, target, image string, args []stri
 			CapDrop:     []string{"ALL"},
 			CapAdd:      []string{"NET_ADMIN"},
 			SecurityOpt: []string{"no-new-privileges"},
+			Resources:   container.Resources{Devices: devices},
 		},
 	})
 	if err != nil {

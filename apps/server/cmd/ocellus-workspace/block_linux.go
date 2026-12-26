@@ -48,7 +48,7 @@ func block(args []string) error {
 		if dst.IP.IsLoopback() || dst.IP.IsUnspecified() || (!ipv6 && dst.IP.To4() == nil) {
 			continue
 		}
-		if err := unreachable(dst); err != nil {
+		if err := setRoute(dst, unix.RTN_UNREACHABLE, 0); err != nil {
 			return fmt.Errorf("block %s: %w", dst, err)
 		}
 	}
@@ -98,8 +98,8 @@ func scan(path string, line func([]string)) {
 	}
 }
 
-// unreachable 经 netlink 替换或添加不可达路由（等效 ip route replace unreachable）。
-func unreachable(to *net.IPNet) error {
+// setRoute 经 netlink 替换或添加一条路由（等效 ip route replace）；oif 为出口网卡编号，0 表示不指定。
+func setRoute(to *net.IPNet, kind byte, oif int) error {
 	family, dst := unix.AF_INET, to.IP.To4()
 	if dst == nil {
 		family, dst = unix.AF_INET6, to.IP.To16()
@@ -114,7 +114,12 @@ func unreachable(to *net.IPNet) error {
 	binary.NativeEndian.PutUint16(attr[0:], uint16(len(attr)))
 	binary.NativeEndian.PutUint16(attr[2:], unix.RTA_DST)
 	copy(attr[unix.SizeofRtAttr:], dst)
-	rt := []byte{byte(family), byte(ones), 0, 0, unix.RT_TABLE_MAIN, unix.RTPROT_STATIC, unix.RT_SCOPE_UNIVERSE, unix.RTN_UNREACHABLE, 0, 0, 0, 0}
+	if oif > 0 {
+		attr = binary.NativeEndian.AppendUint16(attr, unix.SizeofRtAttr+4)
+		attr = binary.NativeEndian.AppendUint16(attr, unix.RTA_OIF)
+		attr = binary.NativeEndian.AppendUint32(attr, uint32(oif))
+	}
+	rt := []byte{byte(family), byte(ones), 0, 0, unix.RT_TABLE_MAIN, unix.RTPROT_STATIC, unix.RT_SCOPE_UNIVERSE, kind, 0, 0, 0, 0}
 	msg := make([]byte, unix.SizeofNlMsghdr, unix.SizeofNlMsghdr+len(rt)+len(attr))
 	msg = append(append(msg, rt...), attr...)
 	binary.NativeEndian.PutUint32(msg[0:], uint32(len(msg)))

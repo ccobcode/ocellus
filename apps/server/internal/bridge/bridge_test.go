@@ -117,7 +117,7 @@ func TestServiceGatewayAndContainerRelay(t *testing.T) {
 
 	// Connect an in-memory reverse tunnel representing a node.
 	nodeID := h.org*1000 + 42
-	// The node stands on a private network: under the strict default b1 only such a bridge can be named.
+	// The node stands on a private network: under the tun default b1 only such a bridge can be named.
 	h.dir.setNode(nodeID, NodeState{Name: "node-42", NetworkID: h.privateNetwork(t, h.org), Status: "active", Online: true})
 	p1, p2 := net.Pipe()
 	defer p1.Close()
@@ -130,11 +130,11 @@ func TestServiceGatewayAndContainerRelay(t *testing.T) {
 	unreg := svc.Hub().Register(nodeID, tc)
 	defer unreg()
 
-	// "corp-proxy": default, strict, exposed, one proxy hop with auth.
+	// "corp-proxy": default, tun, exposed, one proxy hop with auth.
 	b1, err := svc.Create(ctx, operatorActor, CreateInput{
 		OrganizationID: h.org, Name: "corp-proxy",
 		Hops:      []Hop{{Kind: HopProxy, ProxyURL: "socks5h://up:secretpw@" + upLn.Addr().String()}},
-		IsDefault: true, Strict: true, Expose: true,
+		IsDefault: true, Tun: true, Expose: true,
 	})
 	if err != nil {
 		t.Fatalf("Create b1 failed: %v", err)
@@ -221,7 +221,7 @@ func TestServiceGatewayAndContainerRelay(t *testing.T) {
 		}
 		_ = c.Close()
 	}
-	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || !pol.Strict {
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || !pol.Tun {
 		t.Fatalf("unexpected OrgPolicy: %+v", pol)
 	}
 
@@ -347,19 +347,19 @@ func TestRouteMemoFollowsMutations(t *testing.T) {
 	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || pol.HasDefault {
 		t.Fatalf("the organization has a default before any bridge exists: %+v", pol)
 	}
-	b, err := svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "def", IsDefault: true, Strict: true,
+	b, err := svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "def", IsDefault: true, Tun: true,
 		Hops: proxyHops("http://198.51.100.9:8080")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || !pol.Strict {
-		t.Fatalf("after creating a strict default: %+v", pol)
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || !pol.Tun {
+		t.Fatalf("after creating a tun default: %+v", pol)
 	}
-	strict := false
-	if _, err := svc.Update(ctx, operatorActor, b.ID, UpdateInput{Strict: &strict}); err != nil {
+	tun := false
+	if _, err := svc.Update(ctx, operatorActor, b.ID, UpdateInput{Tun: &tun}); err != nil {
 		t.Fatal(err)
 	}
-	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || pol.Strict {
+	if pol, err := svc.OrgPolicy(ctx, h.org); err != nil || !pol.HasDefault || pol.Tun {
 		t.Fatalf("after relaxing the default: %+v", pol)
 	}
 	if _, err := svc.resolveEnabled(ctx, h.org, "DEF"); err != nil {

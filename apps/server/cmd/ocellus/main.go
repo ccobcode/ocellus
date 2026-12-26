@@ -206,7 +206,7 @@ func assemble(ctx context.Context, cfg config.Config, pgDB *sql.DB, hub *rt.Chan
 			ServeConn: svc.Bridges.ServeContainerConn,
 			Policy: func(ctx context.Context, workspaceID int64) (rt.WorkspaceBridgePolicy, error) {
 				pol, err := svc.Bridges.OrgPolicy(ctx, workspaceID)
-				return rt.WorkspaceBridgePolicy{HasDefault: pol.HasDefault, Strict: pol.Strict}, err
+				return rt.WorkspaceBridgePolicy{HasDefault: pol.HasDefault, Tun: pol.Tun}, err
 			},
 			DialContext: func(ctx context.Context, workspaceID int64, network, addr string) (net.Conn, error) {
 				return svc.Bridges.DialForOrg(ctx, workspaceID, "", network, addr)

@@ -1,4 +1,4 @@
-// Package dockersock 解析本机 Docker Engine 的 Unix socket，供 internal/docker 与沙箱共用。
+// Package dockersock 解析本机 Docker Engine 的 Unix socket，并定义容器的 TUN 设备配置，供 internal/docker 与沙箱共用。
 package dockersock
 
 import (

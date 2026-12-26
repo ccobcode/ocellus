@@ -139,7 +139,7 @@ func routed(t Task) bool { return (t.Kind == nodeapi.KindIP && t.NetworkID > 1) 
 
 func onionTask(t Task) bool { return t.Kind == nodeapi.KindDomain && nodeapi.IsOnion(t.Payload.Domain) }
 
-// egressRefusal 返回不能为组织 org 测绘 host 的原因，Msg 为空表示可以。公网测绘由节点直连，默认网桥严格隔离的组织（org 为 0 时看
+// egressRefusal 返回不能为组织 org 测绘 host 的原因，Msg 为空表示可以。公网测绘由节点直连，默认网桥为 TUN 模式的组织（org 为 0 时看
 // 全局默认）一律不执行；.onion 只经组织默认网桥的代理出口。策略读取失败时返回错误，调用方不得放行。
 func (s *Service) egressRefusal(ctx context.Context, org, networkID int64, host string) (InvalidError, error) {
 	if nodeapi.IsOnion(host) {
@@ -163,13 +163,13 @@ func (s *Service) egressRefusal(ctx context.Context, org, networkID int64, host 
 	if networkID > 1 || s.routes == nil {
 		return InvalidError{}, nil
 	}
-	strict, err := s.routes.StrictEgress(ctx, org)
-	if err != nil || !strict {
+	tun, err := s.routes.TunEgress(ctx, org)
+	if err != nil || !tun {
 		return InvalidError{}, err
 	}
 	return InvalidError{
-		Msg: fmt.Sprintf("%s cannot be surveyed: the default bridge is strict, and public surveys connect directly from the nodes", host),
-		Key: "survey.strictEgress",
+		Msg: fmt.Sprintf("%s cannot be surveyed: the default bridge is in TUN mode, and public surveys connect directly from the nodes", host),
+		Key: "survey.tunEgress",
 	}, nil
 }
 
@@ -1150,6 +1150,16 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 		if !cfg.AllowsDerived(dh.IsIP, dh.bareAddr()) || parent.Depth >= cfg.DepthCap() {
 			continue
 		}
+		// .onion 没有路线时作业会永远排队：与登记一样只登记主机。
+		if nodeapi.IsOnion(dh.Key) {
+			refusal, err := s.egressRefusal(ctx, parent.OrganizationID, t.NetworkID, dh.Key)
+			if err != nil {
+				slog.Warn("route a derived .onion host failed; not surveying it", "task_id", t.ID, "survey_id", parent.ID, "host", dh.Key, "err", err)
+			}
+			if err != nil || refusal.Msg != "" {
+				continue
+			}
+		}
 		childID, ok, err := s.store.createDerivedTx(ctx, tx, createRow{
 			OrganizationID: parent.OrganizationID, HostID: dh.ID, Host: dh.Key, Depth: parent.Depth + 1, SourceSurveyID: parent.ID,
 			CreatedBy: parent.CreatedBy, Remark: fmt.Sprintf("%s <- %s", method, src.Key),
@@ -1524,8 +1534,8 @@ type Exclusions interface {
 type Routes interface {
 	// Route 返回到达平面 networkID 的路线；公网平面（1）仅供 .onion，经组织默认网桥的代理出口。
 	Route(ctx context.Context, organizationID, networkID int64) (Route, error)
-	// StrictEgress 报告组织生效的默认网桥是否严格隔离（组织 0 看全局默认）。
-	StrictEgress(ctx context.Context, organizationID int64) (bool, error)
+	// TunEgress 报告组织生效的默认网桥是否为 TUN 模式（组织 0 看全局默认）。
+	TunEgress(ctx context.Context, organizationID int64) (bool, error)
 }
 
 // Route 描述到达目标平面的节点路线；EntryNodeID 为 0 时由目标平面驻场节点直接领取。

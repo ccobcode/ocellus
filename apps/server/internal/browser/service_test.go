@@ -2,6 +2,7 @@ package browser
 
 import (
 	"bufio"
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
@@ -22,6 +23,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"golang.org/x/net/dns/dnsmessage"
 
 	"github.com/ccobcode/ocellus/internal/docker"
 	"github.com/ccobcode/ocellus/internal/journal"
@@ -1460,15 +1463,122 @@ func TestRelayGatesEveryConnection(t *testing.T) {
 	}
 }
 
+// TUN 容器自行解析域名再按 IP 连接：经中继发往 DNS 服务器的查询命中排除规则，或读不出名称时中断，其余原样转发。
+func TestRelayGatesNamesInDNSQueries(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() { _, _ = io.Copy(c, c); _ = c.Close() }()
+		}
+	}()
+	relay := NewRelay(hostMatcher{"gov.example": true}, &relayBridges{target: ln.Addr().String()})
+	query := func(name string) []byte {
+		q := dnsmessage.Message{Questions: []dnsmessage.Question{{Name: dnsmessage.MustNewName(name), Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET}}}
+		out, err := q.Pack()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append([]byte{byte(len(out) >> 8), byte(len(out))}, out...)
+	}
+	allowed := query("app.example.com.")
+	for name, c := range map[string]struct {
+		parts [][]byte
+		want  []byte
+	}{
+		"allowed, in two parts": {[][]byte{allowed[:5], allowed[5:]}, allowed},
+		"excluded":              {[][]byte{query("gov.example.")}, nil},
+		"unreadable":            {[][]byte{{0, 3, 1, 2, 3}}, nil},
+	} {
+		client, server := net.Pipe()
+		go relay(context.Background(), 7, server)
+		_ = client.SetDeadline(time.Now().Add(5 * time.Second))
+		if _, err := io.WriteString(client, "CONNECT 9.9.9.9:53 HTTP/1.1\r\nHost: 9.9.9.9:53\r\n\r\n"); err != nil {
+			t.Fatal(err)
+		}
+		br := bufio.NewReader(client)
+		if resp, err := http.ReadResponse(br, nil); err != nil || resp.StatusCode != http.StatusOK {
+			t.Fatalf("CONNECT: %v, %v", resp, err)
+		}
+		for _, part := range c.parts {
+			_, _ = client.Write(part)
+		}
+		got := make([]byte, len(allowed))
+		n, err := io.ReadFull(br, got)
+		if !bytes.Equal(got[:n], c.want) || (c.want == nil && !errors.Is(err, io.EOF)) {
+			t.Errorf("%s: forwarded %d bytes (%v), want %d", name, n, err, len(c.want))
+		}
+		_ = client.Close()
+	}
+}
+
+// 客户端发完 DNS 查询即关写端：半关闭传到服务器，应答仍能读回。
+func TestRelayKeepsTheAnswerOfAHalfClosedDNSQuery(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		got, _ := io.ReadAll(c) // 读到半关闭才应答
+		_, _ = c.Write(got)
+		_ = c.Close()
+	}()
+	front, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer front.Close()
+	relay := NewRelay(hostMatcher{}, &relayBridges{target: ln.Addr().String()})
+	go func() {
+		if c, err := front.Accept(); err == nil {
+			relay(context.Background(), 7, c)
+		}
+	}()
+	client, err := net.Dial("tcp", front.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	_ = client.SetDeadline(time.Now().Add(5 * time.Second))
+	_, _ = io.WriteString(client, "CONNECT 9.9.9.9:53 HTTP/1.1\r\nHost: 9.9.9.9:53\r\n\r\n")
+	br := bufio.NewReader(client)
+	if resp, err := http.ReadResponse(br, nil); err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("CONNECT: %v, %v", resp, err)
+	}
+	q := dnsmessage.Message{Questions: []dnsmessage.Question{{Name: dnsmessage.MustNewName("app.example.com."), Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET}}}
+	raw, err := q.Pack()
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := append([]byte{byte(len(raw) >> 8), byte(len(raw))}, raw...)
+	_, _ = client.Write(query)
+	_ = client.(*net.TCPConn).CloseWrite()
+	if got, err := io.ReadAll(br); err != nil || !bytes.Equal(got, query) {
+		t.Fatalf("read %d bytes of the answer (%v), want %d", len(got), err, len(query))
+	}
+}
+
 func basic(user string) string { return base64.StdEncoding.EncodeToString([]byte(user + ":")) }
 
-// 组织的默认网桥换了 strict：反应删掉组织容器，下一次调用按新策略拉起新容器，会话的热态按冷态透明重建。
-func TestServiceRemoveContainerAppliesTheNewStrictPolicy(t *testing.T) {
+// 组织的默认网桥换了 tun：反应删掉组织容器，下一次调用按新策略拉起新容器，会话的热态按冷态透明重建。
+func TestServiceRemoveContainerAppliesTheNewTunPolicy(t *testing.T) {
 	e := newServiceEnv(t)
 	ctx := context.Background()
 	sess := e.open(t, "")
-	strict := true
-	e.svc.pool.cfg.BridgePolicy = func(context.Context, int64) (bool, bool, error) { return true, strict, nil }
+	tun := true
+	e.svc.pool.cfg.BridgePolicy = func(context.Context, int64) (bool, bool, error) { return true, tun, nil }
 	e.svc.RemoveContainer(ctx, e.org.ID)
 	e.svc.RemoveContainer(ctx, e.org.ID)
 	if e.svc.pool.hasContainer(e.org.ID) {
@@ -1481,6 +1591,6 @@ func TestServiceRemoveContainerAppliesTheNewStrictPolicy(t *testing.T) {
 	last := e.engine.runs[len(e.engine.runs)-1]
 	e.engine.mu.Unlock()
 	if last.Network != "none" {
-		t.Fatalf("the new container runs on %q, want the strict none network", last.Network)
+		t.Fatalf("the new container runs on %q, want the tun none network", last.Network)
 	}
 }

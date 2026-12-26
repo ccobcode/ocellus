@@ -536,7 +536,7 @@ func (h *harness) otherOrg(t *testing.T) int64 {
 func TestServiceSessionCannotDeleteTheDefault(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
-	d, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "egress", IsDefault: true, Strict: true, Hops: proxyHops("http://198.51.100.9:8080")})
+	d, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "egress", IsDefault: true, Tun: true, Hops: proxyHops("http://198.51.100.9:8080")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -555,7 +555,7 @@ func TestServiceSessionCannotDeleteTheDefault(t *testing.T) {
 }
 
 // TestServiceNodeLeavingTheScopeFailsTheDefaultClosed：以节点为链尾的网桥到得了的平面跟着节点走，且只算作用域能用的；节点站到别的组织的平面
-// 之后它到不了任何平面，不就绪，是默认网桥时出网失败关闭（不回落直连），容器策略仍是严格；站回来之后到得了原来的平面。
+// 之后它到不了任何平面，不就绪，是默认网桥时出网失败关闭（不回落直连），容器策略仍是 TUN；站回来之后到得了原来的平面。
 func TestServiceNodeLeavingTheScopeFailsTheDefaultClosed(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
@@ -563,7 +563,7 @@ func TestServiceNodeLeavingTheScopeFailsTheDefaultClosed(t *testing.T) {
 	lanA, lanB := h.privateNetwork(t, h.org), h.privateNetwork(t, other)
 	nodeID := h.org*1000 + 5
 	h.dir.setNode(nodeID, NodeState{Name: "edge-5", NetworkID: lanA, Status: "active", Online: true})
-	b, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "via-edge", IsDefault: true, Strict: true,
+	b, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: "via-edge", IsDefault: true, Tun: true,
 		Hops: []Hop{{Kind: HopNode, NodeID: nodeID}}})
 	if err != nil {
 		t.Fatal(err)
@@ -577,14 +577,14 @@ func TestServiceNodeLeavingTheScopeFailsTheDefaultClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	v, err := h.svc.Get(ctx, 0, b.ID)
-	if err != nil || v.Ready || len(v.Reach) != 0 || !v.IsDefault || !v.Strict {
+	if err != nil || v.Ready || len(v.Reach) != 0 || !v.IsDefault || !v.Tun {
 		t.Fatalf("a node on another organization's plane reaches nothing and the bridge is not ready, got %+v (%v)", v, err)
 	}
 	if _, err := h.svc.DialForOrg(ctx, h.org, "", "tcp", "198.51.100.1:80"); err == nil || !strings.Contains(err.Error(), "cannot use") {
 		t.Fatalf("the default must fail closed, got %v", err)
 	}
-	if pol, err := h.svc.OrgPolicy(ctx, h.org); err != nil || !pol.Strict {
-		t.Fatalf("the container policy keeps the strict default, got %+v (%v)", pol, err)
+	if pol, err := h.svc.OrgPolicy(ctx, h.org); err != nil || !pol.Tun {
+		t.Fatalf("the container policy keeps the tun default, got %+v (%v)", pol, err)
 	}
 
 	h.dir.setNode(nodeID, NodeState{Name: "edge-5", NetworkID: lanA, Status: "active", Online: true})
@@ -821,9 +821,9 @@ func TestServicePinAndClearResourceRouteAndRebindOnMerge(t *testing.T) {
 	}
 }
 
-// TestStrictDefaultLocksThePublicExit：默认网桥严格隔离时，组织内只能点名它自己与通向私网平面的网桥；只到公网（含只带宿主机 local 平面）
+// TestTunDefaultLocksThePublicExit：默认网桥为 TUN 模式时，组织内只能点名它自己与通向私网平面的网桥；只到公网（含只带宿主机 local 平面）
 // 的点名被拒，会话也不能借测试从那里拨号。读不出网桥时不按同名全局网桥出网。
-func TestStrictDefaultLocksThePublicExit(t *testing.T) {
+func TestTunDefaultLocksThePublicExit(t *testing.T) {
 	h := newHarness(t, fakeExclusions{})
 	ctx := context.Background()
 	lan := h.privateNetwork(t, h.org)
@@ -831,7 +831,7 @@ func TestStrictDefaultLocksThePublicExit(t *testing.T) {
 	h.dir.setNode(nodeID, NodeState{Name: "lan-6", NetworkID: lan, Status: "active", Online: true})
 	add := func(name string, def bool, hops []Hop) Bridge {
 		t.Helper()
-		b, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: name, IsDefault: def, Strict: def, Hops: hops})
+		b, err := h.svc.Create(ctx, operatorActor, CreateInput{OrganizationID: h.org, Name: name, IsDefault: def, Tun: def, Hops: hops})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -844,7 +844,7 @@ func TestStrictDefaultLocksThePublicExit(t *testing.T) {
 	other := add("other-exit", false, proxyHops("http://198.51.100.8:8080"))
 	into := add("into-lan", false, []Hop{{Kind: HopNode, NodeID: nodeID}})
 	if err := named(other); err != nil {
-		t.Fatalf("without a strict default any bridge can be named, got %v", err)
+		t.Fatalf("without a tun default any bridge can be named, got %v", err)
 	}
 	// 会话把公网主机登记到私网平面，再据此建网桥：平面是私网，连接却走公网。
 	vps := h.insertTestResource(t, h.org, ResourceInfo{Address: "203.0.113.7:22", NetworkID: lan})
@@ -859,8 +859,8 @@ func TestStrictDefaultLocksThePublicExit(t *testing.T) {
 		}
 	}
 	for _, b := range []Bridge{other, forged} {
-		if err := named(b); !isInvalid(err, "bridge.strictExit") {
-			t.Fatalf("%s opens another public exit and must be 400 bridge.strictExit, got %v", b.Name, err)
+		if err := named(b); !isInvalid(err, "bridge.tunExit") {
+			t.Fatalf("%s opens another public exit and must be 400 bridge.tunExit, got %v", b.Name, err)
 		}
 	}
 	h.dir.mu.Lock()
@@ -870,14 +870,14 @@ func TestStrictDefaultLocksThePublicExit(t *testing.T) {
 	if err := named(forged); err != nil {
 		t.Fatalf("a changed resource must be judged anew, got %v", err)
 	}
-	if _, err := h.svc.DialForOrg(ctx, h.org, "other-exit", "tcp", "198.51.100.1:80"); !isInvalid(err, "bridge.strictExit") {
+	if _, err := h.svc.DialForOrg(ctx, h.org, "other-exit", "tcp", "198.51.100.1:80"); !isInvalid(err, "bridge.tunExit") {
 		t.Fatalf("a container dialing over another public exit, got %v", err)
 	}
-	if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, "198.51.100.1:80", false); !isInvalid(err, "bridge.strictExit") {
+	if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, "198.51.100.1:80", false); !isInvalid(err, "bridge.tunExit") {
 		t.Fatalf("a session testing a target over another public exit, got %v", err)
 	}
 	for _, tor := range []bool{true, false} {
-		if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, "", tor); !isInvalid(err, "bridge.strictExit") {
+		if _, err := h.svc.Test(ctx, sessionActor, h.org, other.ID, "", tor); !isInvalid(err, "bridge.tunExit") {
 			t.Fatalf("a session testing another public exit without a target (tor %v), got %v", tor, err)
 		}
 	}

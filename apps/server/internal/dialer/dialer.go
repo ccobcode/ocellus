@@ -98,6 +98,23 @@ type OpenOptions struct {
 	NodeDial NodeDialFunc
 }
 
+// TargetRefusedError 表示 Addr 明确拒绝了连接，区别于途中某一跳不可用（那时 Addr 为该跳的地址）。
+type TargetRefusedError struct {
+	Addr string
+	Err  error
+}
+
+func (e *TargetRefusedError) Error() string { return e.Err.Error() }
+func (e *TargetRefusedError) Unwrap() error { return e.Err }
+
+// markRefused 标出 addr 拒绝连接，由直连或远端（节点，SSH 服务器或代理）报告；远端只回传文字，按文字识别。
+func markRefused(addr string, err error) error {
+	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "connection refused") {
+		return err
+	}
+	return &TargetRefusedError{Addr: addr, Err: err}
+}
+
 // Chain 为 0..N 跳拨号链；零跳时直连。
 type Chain struct {
 	dial    DialFunc
@@ -130,7 +147,8 @@ func OpenChain(ctx context.Context, hops []Hop, opts OpenOptions) (*Chain, error
 			}
 			nodeID := hop.NodeID
 			c.dial = func(dctx context.Context, network, addr string) (net.Conn, error) {
-				return opts.NodeDial(dctx, nodeID, network, addr)
+				conn, err := opts.NodeDial(dctx, nodeID, network, addr)
+				return conn, markRefused(addr, err)
 			}
 
 		case HopSSH:
@@ -172,7 +190,8 @@ func OpenChain(ctx context.Context, hops []Hop, opts OpenOptions) (*Chain, error
 				if network == "unix" {
 					return DialSSHUnixSocket(dctx, sshCli, addr)
 				}
-				return sshCli.DialContext(dctx, "tcp", addr)
+				conn, err := sshCli.DialContext(dctx, "tcp", addr)
+				return conn, markRefused(addr, err)
 			}
 
 		case HopProxy:
@@ -563,7 +582,7 @@ func WrapProxyDialer(baseDial DialFunc, rawURL string) (DialFunc, error) {
 			if err := socks5ClientHandshake(conn, host, uint16(portNum), user, pass, hasAuth); err != nil {
 				stop()
 				_ = conn.Close()
-				return nil, fmt.Errorf("socks5 proxy %s -> %s: %w", proxyAddr, targetAddr, err)
+				return nil, fmt.Errorf("socks5 proxy %s -> %s: %w", proxyAddr, targetAddr, markRefused(targetAddr, err))
 			}
 			stop()
 			_ = conn.SetDeadline(time.Time{})
@@ -669,6 +688,9 @@ func socks5ClientHandshake(conn net.Conn, host string, port uint16, user, pass s
 	}
 	if hdr[0] != 0x05 {
 		return fmt.Errorf("unexpected socks reply version %d", hdr[0])
+	}
+	if hdr[1] == 0x05 {
+		return errors.New("connection refused (socks5 code 0x05)")
 	}
 	if hdr[1] != 0x00 {
 		return fmt.Errorf("socks5 connect rejected (code 0x%02x)", hdr[1])

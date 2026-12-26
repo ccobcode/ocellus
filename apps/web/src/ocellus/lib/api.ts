@@ -270,7 +270,7 @@ export interface Bridge {
     name: string;
     hops: BridgeHop[];
     is_default: boolean;
-    strict: boolean;
+    tun: boolean;
     expose: boolean;
     enabled: boolean;
     remark?: string;
@@ -294,7 +294,7 @@ export interface BridgeCreateInput {
     name: string;
     hops: BridgeHop[];
     is_default?: boolean;
-    strict?: boolean;
+    tun?: boolean;
     expose?: boolean;
     remark?: string;
 }
@@ -303,7 +303,7 @@ export interface BridgeUpdateInput {
     name?: string;
     hops?: BridgeHop[];
     is_default?: boolean;
-    strict?: boolean;
+    tun?: boolean;
     expose?: boolean;
     enabled?: boolean;
     remark?: string;
@@ -413,7 +413,7 @@ export interface TopologyBridge {
     enabled: boolean;
     is_default: boolean;
     effective_default: boolean;
-    strict: boolean;
+    tun: boolean;
     ready: boolean;
     problem?: string;
     hops: BridgeHop[];

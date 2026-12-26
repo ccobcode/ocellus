@@ -68,7 +68,7 @@ func newStore(db *sql.DB) *store { return &store{db: db} }
 
 const bridgeCols = `
 	b.id, b.organization_id, b.name, b.hops,
-	b.is_default, b.strict, b.expose, b.auth_token, b.generation, b.enabled,
+	b.is_default, b.tun, b.expose, b.auth_token, b.generation, b.enabled,
 	b.remark, b.created_at, b.updated_at`
 
 func scanBridge(scan func(...any) error) (Bridge, error) {
@@ -76,7 +76,7 @@ func scanBridge(scan func(...any) error) (Bridge, error) {
 	var hopsRaw []byte
 	err := scan(
 		&b.ID, &b.OrganizationID, &b.Name, &hopsRaw,
-		&b.IsDefault, &b.Strict, &b.Expose, &b.authToken, &b.Generation, &b.Enabled,
+		&b.IsDefault, &b.Tun, &b.Expose, &b.authToken, &b.Generation, &b.Enabled,
 		&b.Remark, &b.CreatedAt, &b.UpdatedAt,
 	)
 	if err != nil {

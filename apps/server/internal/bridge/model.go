@@ -85,7 +85,7 @@ type Bridge struct {
 	Name           string `json:"name"`
 	Hops           []Hop  `json:"hops"`
 	IsDefault      bool   `json:"is_default"`
-	Strict         bool   `json:"strict"`
+	Tun            bool   `json:"tun"`
 	Expose         bool   `json:"expose"`
 	Generation     int64  `json:"generation"`
 	Enabled        bool   `json:"enabled"`
@@ -120,7 +120,7 @@ type CreateInput struct {
 	Name           string `json:"name"`
 	Hops           []Hop  `json:"hops"`
 	IsDefault      bool   `json:"is_default"`
-	Strict         bool   `json:"strict"`
+	Tun            bool   `json:"tun"`
 	Expose         bool   `json:"expose"`
 	Enabled        *bool  `json:"enabled,omitempty"` // 缺省为 true
 	Remark         string `json:"remark,omitempty"`
@@ -130,7 +130,7 @@ type UpdateInput struct {
 	Name      *string `json:"name,omitempty"`
 	Hops      *[]Hop  `json:"hops,omitempty"`
 	IsDefault *bool   `json:"is_default,omitempty"`
-	Strict    *bool   `json:"strict,omitempty"`
+	Tun       *bool   `json:"tun,omitempty"`
 	Expose    *bool   `json:"expose,omitempty"`
 	Enabled   *bool   `json:"enabled,omitempty"`
 	Remark    *string `json:"remark,omitempty"`
@@ -184,7 +184,7 @@ type Health struct {
 // Policy describes the container egress policy derived from the effective default bridge.
 type Policy struct {
 	HasDefault bool
-	Strict     bool
+	Tun        bool
 }
 
 func (b Bridge) ExternalUser() string {

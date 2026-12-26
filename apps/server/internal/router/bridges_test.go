@@ -76,13 +76,13 @@ func TestBridgesREST(t *testing.T) {
 			{"kind": "proxy", "proxy_url": "http://proxyuser:supersecret@198.51.100.10:8080"},
 		},
 		"is_default": true,
-		"strict":     true,
+		"tun":        true,
 		"expose":     true,
 		"remark":     "corp egress",
 	}, &created); code != http.StatusCreated {
 		t.Fatalf("POST /api/v1/bridges = %d, want 201", code)
 	}
-	if created.Name != "corp-exit" || !created.IsDefault || !created.Strict || !created.Expose || !created.Enabled || !created.Ready {
+	if created.Name != "corp-exit" || !created.IsDefault || !created.Tun || !created.Expose || !created.Enabled || !created.Ready {
 		t.Fatalf("unexpected created bridge: %+v", created)
 	}
 	if created.GatewayUser != fmt.Sprintf("%d.corp-exit", org.ID) {

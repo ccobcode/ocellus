@@ -167,7 +167,7 @@ export const ocellusAPI = (p, q) => {
                     organization_id: 101,
                     is_default: false,
                     effective_default: false,
-                    strict: false,
+                    tun: false,
                     enabled: true,
                     ready: true,
                     hops: [
@@ -461,7 +461,7 @@ export const ocellusAPI = (p, q) => {
         name: "corp-proxy",
         hops: [{ kind: "proxy", proxy_url: "socks5h://198.51.100.10:1080", label: "socks5h://198.51.100.10:1080" }],
         is_default: false,
-        strict: false,
+        tun: false,
         expose: false,
         generation: 1,
         enabled: true,

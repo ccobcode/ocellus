@@ -168,9 +168,9 @@ func planResource(f routeFacts, res ResourceInfo, bridgeID int64) (plan Plan, er
 		return plan, nil
 	}
 
-	if d := g.strict; d != nil && targetNetID == PublicNetworkID && d.ID != bridgeID && (bridgeID > 0 || len(res.Route) > 0) {
+	if d := g.tun; d != nil && targetNetID == PublicNetworkID && d.ID != bridgeID && (bridgeID > 0 || len(res.Route) > 0) {
 		plan.Mode = ModeUnreachable
-		plan.Reason = strictExitReason(d.Name)
+		plan.Reason = tunExitReason(d.Name)
 		return plan, nil
 	}
 	if bridgeID > 0 {
@@ -187,22 +187,22 @@ func planResource(f routeFacts, res ResourceInfo, bridgeID int64) (plan Plan, er
 	return planToNetworkWithBridges(f, g, org, plan, targetNetID, false, pf)
 }
 
-// strictDefault 返回锁定组织公网出口的严格默认网桥；list 按 ListForOrg 排序，生效的默认网桥在首位。
-func strictDefault(list []Bridge) *Bridge {
-	if len(list) == 0 || !list[0].IsDefault || !list[0].Strict {
+// tunDefault 返回锁定组织公网出口的 TUN 默认网桥；list 按 ListForOrg 排序，生效的默认网桥在首位。
+func tunDefault(list []Bridge) *Bridge {
+	if len(list) == 0 || !list[0].IsDefault || !list[0].Tun {
 		return nil
 	}
 	return &list[0]
 }
 
-func strictExitReason(name string) string {
-	return fmt.Sprintf("default bridge %q is strict: the public network is reached only through it, not over another bridge or a pinned route", name)
+func tunExitReason(name string) string {
+	return fmt.Sprintf("default bridge %q is in TUN mode: the public network is reached only through it, not over another bridge or a pinned route", name)
 }
 
 type graph struct {
-	nodes  map[int64]NodeState
-	nets   map[int64]NetworkInfo
-	strict *Bridge // 锁定公网出口的严格默认网桥，未启用严格隔离时为 nil
+	nodes map[int64]NodeState
+	nets  map[int64]NetworkInfo
+	tun   *Bridge // 锁定公网出口的 TUN 默认网桥，未启用 TUN 模式时为 nil
 }
 
 func loadGraph(f routeFacts, org int64) (*graph, error) {
@@ -218,7 +218,7 @@ func loadGraph(f routeFacts, org int64) (*graph, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &graph{nodes: nodes, strict: strictDefault(list), nets: map[int64]NetworkInfo{
+	g := &graph{nodes: nodes, tun: tunDefault(list), nets: map[int64]NetworkInfo{
 		PublicNetworkID: {ID: PublicNetworkID, Key: "public", Kind: "public", Name: "Public"},
 	}}
 	maps.Copy(g.nets, nets)
@@ -558,11 +558,11 @@ func problem(f routeFacts, g *graph, c chain) (string, error) {
 			resources[h.ResourceID] = r
 		}
 	}
-	if why := chainProblem(c.what(), c.hops, g.nodes, resources, g.usable(c.scope)); why != "" || g.strict == nil {
+	if why := chainProblem(c.what(), c.hops, g.nodes, resources, g.usable(c.scope)); why != "" || g.tun == nil {
 		return why, nil
 	}
-	if !withinStrict(c.hops, g.strict.Hops, g.nodes, resources) {
-		return fmt.Sprintf("%s: %s", c.what(), strictExitReason(g.strict.Name)), nil
+	if !withinTun(c.hops, g.tun.Hops, g.nodes, resources) {
+		return fmt.Sprintf("%s: %s", c.what(), tunExitReason(g.tun.Name)), nil
 	}
 	return "", nil
 }
@@ -714,8 +714,8 @@ func (pf *pathFinder) reachFoothold(f ResourceInfo) (route, bool) {
 	if len(f.Route) == 0 {
 		return pf.prefix(f.NetworkID)
 	}
-	if f.NetworkID == PublicNetworkID && pf.g.strict != nil {
-		pf.note(fmt.Sprintf("foothold SSH resource #%d: %s", f.ID, strictExitReason(pf.g.strict.Name)))
+	if f.NetworkID == PublicNetworkID && pf.g.tun != nil {
+		pf.note(fmt.Sprintf("foothold SSH resource #%d: %s", f.ID, tunExitReason(pf.g.tun.Name)))
 		return route{}, false
 	}
 	pinned := chain{mode: ModePinned, scope: f.OrganizationID, hops: f.Route}

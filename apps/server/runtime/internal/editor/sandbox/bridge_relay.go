@@ -24,7 +24,7 @@ const (
 
 type BridgePolicy struct {
 	HasDefault bool
-	Strict     bool
+	Tun        bool
 }
 
 // BridgeHooks 将沙箱容器接入宿主统一网桥中继与路由策略；Policy 报错时拒绝执行命令，避免绕过默认网桥直连。

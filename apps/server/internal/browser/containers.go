@@ -29,8 +29,8 @@ const (
 	labelRole     = "ocellus.role"
 	labelInstance = "ocellus.instance"
 	labelOrg      = "ocellus.organization_id"
-	labelCode     = "ocellus.browser_code"   // 浏览器服务代码摘要，仅接管摘要匹配的既有容器
-	labelStrict   = "ocellus.browser_strict" // 建容器时的 strict 网桥策略（true 为 --network=none），仅接管与现行策略一致的既有容器
+	labelCode     = "ocellus.browser_code" // 浏览器服务代码摘要，仅接管摘要匹配的既有容器
+	labelTun      = "ocellus.browser_tun"  // 建容器时的 tun 网桥策略（true 为 --network=none；Chromium 流量已全部经中继出网，不另建 TUN 网卡），仅接管与现行策略一致的既有容器
 	containerRole = "browser"
 
 	serviceMount    = "/opt/ocellus-browser"
@@ -63,7 +63,7 @@ type Config struct {
 	ShmBytes        int64
 	Helper          func(arch string) ([]byte, error)
 	ServeBridgeConn func(ctx context.Context, orgID int64, conn net.Conn)
-	BridgePolicy    func(ctx context.Context, orgID int64) (hasDefault, strict bool, err error)
+	BridgePolicy    func(ctx context.Context, orgID int64) (hasDefault, tun bool, err error)
 }
 
 var errNoContainer = errors.New("organization has no running browser container")
@@ -201,7 +201,7 @@ func (p *pool) count() int {
 	return len(p.running)
 }
 
-// start 创建组织浏览器容器，在非 strict 模式下先以特权执行 block 封禁宿主机与元数据网段，再挂载网桥中继并等待就绪。
+// start 创建组织浏览器容器，在非 tun 模式下先以特权执行 block 封禁宿主机与元数据网段，再挂载网桥中继并等待就绪。
 func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 	code, err := p.codeDigest()
 	if err != nil {
@@ -217,12 +217,12 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 	}
 	token := newToken()
 	pids := p.cfg.PidsLimit
-	strict, err := p.strict(ctx, orgID)
+	tun, err := p.tun(ctx, orgID)
 	if err != nil {
 		return nil, unavailable(fmt.Errorf("read the egress policy: %w", err))
 	}
 	netMode := containerNetwork
-	if strict {
+	if tun {
 		netMode = "none"
 	}
 	env := []string{"BROWSER_TOKEN=" + token, "BROWSER_LISTEN_ADDR=" + serviceAddr}
@@ -240,7 +240,7 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 			labelInstance: p.instance,
 			labelOrg:      strconv.FormatInt(orgID, 10),
 			labelCode:     code,
-			labelStrict:   strconv.FormatBool(strict),
+			labelTun:      strconv.FormatBool(tun),
 		},
 		Binds:       []docker.BindMount{{Source: p.cfg.ServiceDir, Target: serviceMount, ReadOnly: true}},
 		Files:       []docker.File{{Path: helperPath, Mode: 0o755, Data: helper}},
@@ -256,7 +256,7 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 		_ = p.engine.RemoveContainer(ctx, id)
 		return nil, unavailable(err)
 	}
-	if !strict {
+	if !tun {
 		if err := p.engine.Block(ctx, id, Image, helper, docker.HostAddrs()); err != nil {
 			return fail(fmt.Errorf("keep the browser container off the host's network: %w", err))
 		}
@@ -271,16 +271,16 @@ func (p *pool) start(ctx context.Context, orgID int64) (*orgContainer, error) {
 		}
 		return fail(fmt.Errorf("browser container did not become ready: %w", err))
 	}
-	slog.Info("started browser container", "organization_id", orgID, "container", shortID(id), "strict", strict)
+	slog.Info("started browser container", "organization_id", orgID, "container", shortID(id), "tun", tun)
 	return c, nil
 }
 
-func (p *pool) strict(ctx context.Context, orgID int64) (bool, error) {
+func (p *pool) tun(ctx context.Context, orgID int64) (bool, error) {
 	if p.cfg.BridgePolicy == nil {
 		return false, nil
 	}
-	_, strict, err := p.cfg.BridgePolicy(ctx, orgID)
-	return strict, err
+	_, tun, err := p.cfg.BridgePolicy(ctx, orgID)
+	return tun, err
 }
 
 func (p *pool) attachBridgeRelay(ctx context.Context, c *orgContainer) error {
@@ -455,10 +455,10 @@ func (p *pool) reconcileDocker(ctx context.Context) {
 	}
 }
 
-// adopt 从既有运行中容器的环境变量读取令牌并校验连通后纳入池中管理；网络模式与组织现行 strict 策略不符的不接管。
+// adopt 从既有运行中容器的环境变量读取令牌并校验连通后纳入池中管理；网络模式与组织现行 tun 策略不符的不接管。
 func (p *pool) adopt(ctx context.Context, ctr docker.ServiceContainer) bool {
 	orgID, _ := strconv.ParseInt(ctr.Labels[labelOrg], 10, 64)
-	if strict, err := p.strict(ctx, orgID); err != nil || ctr.Labels[labelStrict] != strconv.FormatBool(strict) {
+	if tun, err := p.tun(ctx, orgID); err != nil || ctr.Labels[labelTun] != strconv.FormatBool(tun) {
 		return false
 	}
 	env, err := p.engine.ContainerEnv(ctx, ctr.ID)

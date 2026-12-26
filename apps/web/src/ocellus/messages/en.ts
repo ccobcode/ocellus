@@ -1223,8 +1223,8 @@ export const ocellusEn = {
     "errors.bridge.routeBoth": "Give either a route or a bridge to copy it from, not both",
     "errors.bridge.routeEmpty": "Give a route or a bridge to copy it from",
     "errors.bridge.routeThroughItself": "A resource's reachable route cannot pass through the resource itself",
-    "errors.bridge.strictExit":
-        "The default bridge {default} is strict. Bridge {name} can be named only if it leads to a private network of this organization, and either starts with the default bridge's hops or enters from a private network (a node on it, or an SSH resource at a private IP)",
+    "errors.bridge.tunExit":
+        "The default bridge {default} is in TUN mode. Bridge {name} can be named only if it leads to a private network of this organization, and either starts with the default bridge's hops or enters from a private network (a node on it, or an SSH resource at a private IP)",
     "errors.browser.bridgeInvalid":
         "The chosen bridge is missing, disabled or belongs to another organization: {error}",
     "errors.browser.conflict": "The browser session cannot do this now: {error}",
@@ -1269,7 +1269,7 @@ export const ocellusEn = {
     "errors.node.unauthenticated": "The node token is missing or not recognised",
     "errors.expkit.intakeClosed": "The intake does not allow this step",
     "errors.expkit.ruleBusy": "The rule is running or being installed. Try again shortly.",
-    "errors.expkit.strictPorts": "The rule listens on host callback ports and cannot run behind a strict bridge",
+    "errors.expkit.tunPorts": "The rule listens on host callback ports and cannot run behind a bridge in TUN mode",
     "errors.mcpToken.nameInvalid": "The token name must be 1 to 64 characters",
     "errors.mcpToken.notFound": "The MCP token was not found",
     "errors.mcpToken.unauthenticated": "The MCP token is missing or not recognised",
@@ -1284,8 +1284,8 @@ export const ocellusEn = {
     "errors.survey.onionRoute":
         ".onion addresses are surveyed only on the public network, through the proxy exit (such as Tor) of an organization's default bridge. Choose an organization and set up a working default bridge for it",
     "errors.survey.standalonePublicOnly": "A survey without an organization runs on the public network only",
-    "errors.survey.strictEgress":
-        "The default bridge is strict, so public targets cannot be surveyed: public surveys connect directly from the nodes and would bypass it",
+    "errors.survey.tunEgress":
+        "The default bridge is in TUN mode, so public targets cannot be surveyed: public surveys connect directly from the nodes and would bypass it",
     "errors.asset.technologiesByRules": "Fingerprint tags are set by the fingerprint rules, not by the caller",
     "errors.resource.hostNotMember": "The host is not a member of this organization",
     "networks.ownerless": "Ownerless",
@@ -1470,7 +1470,7 @@ export const ocellusEn = {
     "bridges.status.ready": "Ready",
     "bridges.status.notReady": "Not Ready",
     "bridges.flag.default": "Default",
-    "bridges.flag.strict": "Strict",
+    "bridges.flag.tun": "TUN",
     "bridges.flag.exposed": "Exposed",
     "bridges.flag.global": "Global",
     "bridges.scope.global": "Global (All Workspaces)",
@@ -1505,7 +1505,7 @@ export const ocellusEn = {
     "bridges.hop.add": "Add Hop",
     "bridges.hop.tor": "Use Tor preset",
     "bridges.hop.torHint":
-        "Fills in the SOCKS address of a local Tor and turns on default and strict. If Tor runs on a node, select that node as the first hop before using it. The SOCKS username carries the organization number, which keeps each organization on its own circuits",
+        "Fills in the SOCKS address of a local Tor and turns on default and TUN mode. If Tor runs on a node, select that node as the first hop before using it. The SOCKS username carries the organization number, which keeps each organization on its own circuits",
     "bridges.hop.moveUp": "Move up",
     "bridges.hop.moveDown": "Move down",
     "bridges.hop.remove": "Remove hop",
@@ -1521,9 +1521,9 @@ export const ocellusEn = {
     "bridges.form.isDefault": "Default bridge for this organization",
     "bridges.form.isDefaultHint":
         "Routes sandbox, browser, Expkit, and WebFetch traffic through this bridge by default",
-    "bridges.form.strict": "Strict isolation",
-    "bridges.form.strictHint":
-        "Applies when set as default: containers lose direct egress and send their traffic through this bridge, and sessions can name another bridge only if it leads to a private network from inside it or through this bridge. Public surveys, which connect directly from the nodes, stop, except for .onion addresses",
+    "bridges.form.tun": "TUN mode",
+    "bridges.form.tunHint":
+        "Applies when set as default: containers get a single TUN network card that leads to this bridge, so tools need no proxy settings and nothing goes out directly when the bridge is down. It carries TCP and DNS only, so ping and other UDP get no answer. Sessions can name another bridge only if it leads to a private network from inside it or through this bridge. Public surveys, which connect directly from the nodes, stop, except for .onion addresses",
     "bridges.form.expose": "Expose on external gateway",
     "bridges.form.exposeHint": "Allow external tools (Burp, curl) to connect using bridge username and auth token",
     "bridges.form.remark": "Remark",

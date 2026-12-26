@@ -294,7 +294,7 @@ func (s *Service) OrgPolicy(ctx context.Context, orgID int64) (Policy, error) {
 	if err != nil || !ok {
 		return Policy{}, err
 	}
-	return Policy{HasDefault: true, Strict: b.Strict}, nil
+	return Policy{HasDefault: true, Tun: b.Tun}, nil
 }
 
 func (s *Service) resolveNamed(ctx context.Context, orgID int64, ref string) (Bridge, error) {
@@ -314,11 +314,11 @@ func (s *Service) FindNamed(ctx context.Context, orgID int64, ref string) (Bridg
 	return b, s.checkNamed(ctx, orgID, b)
 }
 
-// checkNamed 校验组织内可否点名网桥 b（库中的原始记录）：默认网桥为严格隔离时公网出口只走默认网桥，其他网桥须通向私网平面
-// （宿主机的 local 平面不算）且不另开公网连接（见 withinStrict）。结果入选路缓存，读取失败时拒绝。
+// checkNamed 校验组织内可否点名网桥 b（库中的原始记录）：默认网桥为 TUN 模式时公网出口只走默认网桥，其他网桥须通向私网平面
+// （宿主机的 local 平面不算）且不另开公网连接（见 withinTun）。结果入选路缓存，读取失败时拒绝。
 func (s *Service) checkNamed(ctx context.Context, orgID int64, b Bridge) error {
 	d, ok, err := s.effectiveDefault(ctx, orgID)
-	if err != nil || !ok || !d.Strict || d.ID == b.ID {
+	if err != nil || !ok || !d.Tun || d.ID == b.ID {
 		return err
 	}
 	k := routeKey{orgID: orgID, ref: fmt.Sprintf("\x00within:%d:%d", b.ID, b.Generation)}
@@ -332,16 +332,16 @@ func (s *Service) checkNamed(ctx context.Context, orgID int64, b Bridge) error {
 	}
 	if !within {
 		return InvalidError{
-			Msg: fmt.Sprintf("default bridge %q is strict: bridge %q must lead to a private network of the organization, and either start with the hops of the default bridge or enter from a private network (a node on it, or an SSH resource at a private IP)",
+			Msg: fmt.Sprintf("default bridge %q is in TUN mode: bridge %q must lead to a private network of the organization, and either start with the hops of the default bridge or enter from a private network (a node on it, or an SSH resource at a private IP)",
 				d.Name, b.Name),
-			Key:  "bridge.strictExit",
+			Key:  "bridge.tunExit",
 			Args: map[string]any{"name": b.Name, "default": d.Name},
 		}
 	}
 	return nil
 }
 
-func (s *Service) staysWithin(ctx context.Context, orgID int64, strict, b Bridge) (bool, error) {
+func (s *Service) staysWithin(ctx context.Context, orgID int64, tun, b Bridge) (bool, error) {
 	if len(b.Hops) == 0 {
 		return false, nil
 	}
@@ -350,7 +350,7 @@ func (s *Service) staysWithin(ctx context.Context, orgID int64, strict, b Bridge
 		return false, err
 	}
 	resources, err := s.dir.Resources(ctx, []int64{b.Hops[0].ResourceID})
-	if err != nil || !withinStrict(b.Hops, strict.Hops, nodes, resources) {
+	if err != nil || !withinTun(b.Hops, tun.Hops, nodes, resources) {
 		return false, err
 	}
 	reach, err := s.Reach(ctx, []Bridge{b})

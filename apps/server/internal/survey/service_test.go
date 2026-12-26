@@ -77,24 +77,24 @@ type fakeRoutes struct {
 	m  map[int64]Route
 	// byOrg 是按 {组织, 平面} 给的路线，先于 m。
 	byOrg map[[2]int64]Route
-	// strict 是默认网桥严格隔离的组织；policyErr 让策略读不出来。
-	strict    map[int64]bool
+	// tun 是默认网桥为 TUN 模式的组织；policyErr 让策略读不出来。
+	tun       map[int64]bool
 	policyErr error
 }
 
-func (f *fakeRoutes) StrictEgress(_ context.Context, org int64) (bool, error) {
+func (f *fakeRoutes) TunEgress(_ context.Context, org int64) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.strict[org], f.policyErr
+	return f.tun[org], f.policyErr
 }
 
-func (f *fakeRoutes) setStrict(org int64, on bool) {
+func (f *fakeRoutes) setTun(org int64, on bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.strict == nil {
-		f.strict = map[int64]bool{}
+	if f.tun == nil {
+		f.tun = map[int64]bool{}
 	}
-	f.strict[org] = on
+	f.tun[org] = on
 }
 
 func (f *fakeRoutes) setFor(org, networkID int64, r Route) {
@@ -1313,16 +1313,16 @@ func TestRebindMovesTasksAndRefreshesSurveyHostKeys(t *testing.T) {
 	}
 }
 
-// 默认网桥严格隔离的组织不测绘公网目标：强制测绘被拒，登记只入库；入队之后才改严格的，在领取时结束它的作业，同一任务照样服务别的组织。
+// 默认网桥为 TUN 模式的组织不测绘公网目标：强制测绘被拒，登记只入库；入队之后才开启 TUN 模式的，在领取时结束它的作业，同一任务照样服务别的组织。
 // 私网平面不受影响，策略读不出来时不放行。
-func TestStrictEgressStopsPublicSurveys(t *testing.T) {
+func TestTunEgressStopsPublicSurveys(t *testing.T) {
 	e := newEnv(t)
 	by := journal.User("alice")
-	strict, open := e.org(), e.org()
+	tun, open := e.org(), e.org()
 	d := domain()
-	ra, rb := e.register(by, strict, 0, d), e.register(by, open, 0, d)
+	ra, rb := e.register(by, tun, 0, d), e.register(by, open, 0, d)
 	task := e.onlyTask(ra.Survey.ID)
-	e.routes.setStrict(strict, true)
+	e.routes.setTun(tun, true)
 
 	nodeNet := e.network(e.org())
 	node := e.node(nodeNet)
@@ -1330,20 +1330,20 @@ func TestStrictEgressStopsPublicSurveys(t *testing.T) {
 	if got := e.claim(node, nodeNet); !slices.Equal(ids(got), []int64{task.ID}) {
 		t.Fatalf("claimed %v; the task still serves the other organization", ids(got))
 	}
-	if a, b := e.survey(ra.Survey.ID), e.survey(rb.Survey.ID); a.Status != StatusFailed || !strings.Contains(a.Error, "strict") || b.Status != StatusRunning {
-		t.Fatalf("after the claim: strict %s %q, open %s", a.Status, a.Error, b.Status)
+	if a, b := e.survey(ra.Survey.ID), e.survey(rb.Survey.ID); a.Status != StatusFailed || !strings.Contains(a.Error, "TUN mode") || b.Status != StatusRunning {
+		t.Fatalf("after the claim: tun %s %q, open %s", a.Status, a.Error, b.Status)
 	}
 
 	in := func(net int64, target string) RegisterInput {
-		return RegisterInput{OrganizationID: strict, NetworkID: net, RegisterItem: RegisterItem{Target: target}}
+		return RegisterInput{OrganizationID: tun, NetworkID: net, RegisterItem: RegisterItem{Target: target}}
 	}
-	if _, err := e.svc.Create(e.ctx, by, in(0, domain())); errKey(err) != "survey.strictEgress" {
+	if _, err := e.svc.Create(e.ctx, by, in(0, domain())); errKey(err) != "survey.tunEgress" {
 		t.Fatalf("a forced public survey: %v", err)
 	}
-	if reg := e.register(by, strict, 0, domain()); !reg.Created || reg.Survey != nil || !strings.Contains(reg.Warning, "not surveyed") {
+	if reg := e.register(by, tun, 0, domain()); !reg.Created || reg.Survey != nil || !strings.Contains(reg.Warning, "not surveyed") {
 		t.Fatalf("a public host is registered but not surveyed, got %+v", reg)
 	}
-	if reg := e.create(by, strict, e.network(strict), ip("10.40")); reg.Survey == nil {
+	if reg := e.create(by, tun, e.network(tun), ip("10.40")); reg.Survey == nil {
 		t.Fatalf("a private plane is still surveyed, got %+v", reg)
 	}
 	e.routes.policyErr = errors.New("db down")
@@ -1352,7 +1352,7 @@ func TestStrictEgressStopsPublicSurveys(t *testing.T) {
 	}
 }
 
-// .onion 只经组织默认网桥测绘（严格隔离时也可以）：任务不跨组织共享，只交给路线的入口节点并带上路线；没有路线时拒绝。
+// .onion 只经组织默认网桥测绘（TUN 模式时也可以）：任务不跨组织共享，只交给路线的入口节点并带上路线；没有路线时拒绝。
 func TestOnionSurveysRunOverTheDefaultBridge(t *testing.T) {
 	e := newEnv(t)
 	by := journal.User("alice")
@@ -1369,7 +1369,7 @@ func TestOnionSurveysRunOverTheDefaultBridge(t *testing.T) {
 	n1, n2 := e.node(nodeNet), e.node(nodeNet)
 	br := e.bridge()
 	route := Route{Reachable: true, EntryNodeID: n2, BridgeID: &br, BridgeGeneration: 1, Steps: json.RawMessage(`[{"kind":"proxy"}]`), Raw: json.RawMessage(`[{"kind":"proxy","proxy_url":"socks5h://tor:9050"}]`)}
-	e.routes.setStrict(a, true)
+	e.routes.setTun(a, true)
 	e.routes.setFor(a, 1, route)
 	e.routes.setFor(b, 1, route)
 	ta := e.onlyTask(e.create(by, a, 0, onion).Survey.ID)
@@ -1401,5 +1401,33 @@ func TestOnionSurveysRunOverTheDefaultBridge(t *testing.T) {
 	}
 	if c := e.task(tc.ID); c.Status != StatusQueued || c.AssignedNodeID != nil {
 		t.Fatalf("the unreachable onion task is %s for node %v; want it queued and unassigned", c.Status, c.AssignedNodeID)
+	}
+}
+
+// 派生出的 .onion 与登记同规则：没有路线（无组织，或组织没有代理出口的默认网桥）时只登记主机，不建作业，否则作业永远排队。
+func TestDerivedOnionHostsAreSurveyedOnlyWithARoute(t *testing.T) {
+	e := newEnv(t)
+	by := journal.User("alice")
+	routed, unrouted := e.org(), e.org()
+	e.routes.setFor(routed, 1, Route{Reachable: true, EntryNodeID: 1, Steps: json.RawMessage(`[{"kind":"proxy"}]`)})
+	node := e.node(1)
+	for i, c := range []struct {
+		org  int64
+		want int
+	}{{0, 0}, {unrouted, 0}, {routed, 1}} {
+		task := e.onlyTask(e.create(by, c.org, 0, fmt.Sprintf("198.51.%d.%d", rand.IntN(256), 1+rand.IntN(250))).Survey.ID)
+		e.lockTo(task.ID, node)
+		e.claim(node, 1)
+		onion := token() + token() + ".onion"
+		if err := e.svc.Ingest(e.ctx, node, task.ID, nodeapi.Batch{Hosts: []nodeapi.DerivedHost{{Target: onion, Relation: "cert"}}}); err != nil {
+			t.Fatal(err)
+		}
+		var hosts, surveys int
+		if err := e.db.QueryRowContext(e.ctx, `SELECT (SELECT count(*) FROM hosts WHERE key = $1), (SELECT count(*) FROM surveys WHERE host = $1)`, onion).Scan(&hosts, &surveys); err != nil {
+			t.Fatal(err)
+		}
+		if hosts != 1 || surveys != c.want {
+			t.Errorf("case %d (organization %d): %d hosts and %d surveys of %s, want 1 and %d", i, c.org, hosts, surveys, onion, c.want)
+		}
 	}
 }

@@ -288,9 +288,7 @@ export function BridgesPage({
                                         : t("bridges.effective.global", { name: eff.effective.name })
                                     : t(scoped ? "bridges.effective.inheritedDirect" : "bridges.effective.direct")}
                             </span>
-                            {eff.effective?.strict ? (
-                                <CategoryTag icon={Lock}>{t("bridges.flag.strict")}</CategoryTag>
-                            ) : null}
+                            {eff.effective?.tun ? <CategoryTag icon={Lock}>{t("bridges.flag.tun")}</CategoryTag> : null}
                         </span>
                     ) : null}
                     {health ? (
@@ -411,7 +409,7 @@ export function BridgesPage({
                                     b.remark,
                                     isGlobal && t("bridges.flag.global"),
                                     (b.is_default || isEffective) && t("bridges.flag.default"),
-                                    b.strict && t("bridges.flag.strict"),
+                                    b.tun && t("bridges.flag.tun"),
                                     b.expose && t("bridges.flag.exposed"),
                                 ]}
                             />
@@ -589,7 +587,7 @@ function BridgeFormDialog({
     const [name, setName] = React.useState("");
     const [hops, setHops] = React.useState<HopDraft[]>([makeHopDraft({ kind: "proxy" })]);
     const [isDefault, setIsDefault] = React.useState(false);
-    const [strict, setStrict] = React.useState(false);
+    const [tun, setTun] = React.useState(false);
     const [expose, setExpose] = React.useState(false);
     const [remark, setRemark] = React.useState("");
 
@@ -603,7 +601,7 @@ function BridgeFormDialog({
             setName(editing.name);
             setHops(editing.hops.length > 0 ? editing.hops.map(makeHopDraft) : [makeHopDraft({ kind: "proxy" })]);
             setIsDefault(editing.is_default);
-            setStrict(editing.strict);
+            setTun(editing.tun);
             setExpose(editing.expose);
             setRemark(editing.remark ?? "");
         } else {
@@ -612,7 +610,7 @@ function BridgeFormDialog({
             setName("");
             setHops([makeHopDraft({ kind: "proxy" })]);
             setIsDefault(false);
-            setStrict(false);
+            setTun(false);
             setExpose(false);
             setRemark("");
         }
@@ -663,7 +661,7 @@ function BridgeFormDialog({
         ]);
         setName((prev) => prev || "tor");
         setIsDefault(true);
-        setStrict(true);
+        setTun(true);
     };
 
     const buildPayloadHops = (): BridgeHop[] =>
@@ -695,7 +693,7 @@ function BridgeFormDialog({
                         name: name.trim(),
                         hops: payloadHops,
                         is_default: isDefault,
-                        strict,
+                        tun,
                         expose,
                         remark: remark.trim(),
                     });
@@ -708,7 +706,7 @@ function BridgeFormDialog({
                     name: name.trim(),
                     hops: payloadHops,
                     is_default: isDefault,
-                    strict,
+                    tun,
                     expose,
                     remark: remark.trim(),
                 });
@@ -881,10 +879,10 @@ function BridgeFormDialog({
                     onCheckedChange={setIsDefault}
                 />
                 <SwitchField
-                    label={t("bridges.form.strict")}
-                    hint={t("bridges.form.strictHint")}
-                    checked={strict}
-                    onCheckedChange={setStrict}
+                    label={t("bridges.form.tun")}
+                    hint={t("bridges.form.tunHint")}
+                    checked={tun}
+                    onCheckedChange={setTun}
                 />
                 <SwitchField
                     label={t("bridges.form.expose")}

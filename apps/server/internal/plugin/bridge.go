@@ -69,7 +69,7 @@ func aiBridge(b wiring.BridgeView) map[string]any {
 		"hops":             b.Hops,
 		"reach":            b.ReachNetworks,
 		"is_default":       b.IsDefault,
-		"strict":           b.Strict,
+		"tun":              b.Tun,
 		"expose":           b.Expose,
 		"enabled":          b.Enabled,
 		"ready":            b.Ready,
@@ -87,7 +87,7 @@ func aiBridge(b wiring.BridgeView) map[string]any {
 
 func (p *Plugin) bridgeListTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "List composable network bridges available to the current organization (workspace bridges plus inherited global bridges, metadata and redacted hops only; never returns external gateway auth tokens or proxy passwords). Inside sandbox containers, 127.0.0.1:1080 routes through the effective default bridge (or direct guarded egress when no default bridge is configured), and socks5h://<name>@127.0.0.1:1080 selects a specific bridge. When the effective default is strict, the public network is reached only through it: another bridge can be named only if it leads to a private network of the organization and either starts with the default bridge's hops or enters from a private network (a node on it, or an SSH resource at a private IP), public hosts are not surveyed (except .onion addresses, through the default bridge) and Expkit rules with callback ports do not run.",
+		Description: "List composable network bridges available to the current organization (workspace bridges plus inherited global bridges, metadata and redacted hops only; never returns external gateway auth tokens or proxy passwords). Inside sandbox containers, 127.0.0.1:1080 routes through the effective default bridge (or direct guarded egress when no default bridge is configured), and socks5h://<name>@127.0.0.1:1080 selects a specific bridge. When the effective default is in TUN mode (tun = true), sandbox and Expkit containers have a single TUN network card leading to it: every program goes through it without proxy settings or proxychains, a port shows as open only once the target has accepted the connection, closed when the target refused it and filtered otherwise, and only TCP and DNS are carried (no ping, no other UDP; give scanners generous timeouts such as nmap --max-rtt-timeout 10s over a slow bridge). The public network is then reached only through that bridge: another bridge can be named only if it leads to a private network of the organization and either starts with the default bridge's hops or enters from a private network (a node on it, or an SSH resource at a private IP), public hosts are not surveyed (except .onion addresses, through the default bridge) and Expkit rules with callback ports do not run.",
 		ReadOnly:    true,
 	}, func(ctx context.Context, _ rt.ToolEnv, orgID int64, in bridgeListIn) rt.ToolResult {
 		limit := in.Limit
@@ -146,7 +146,7 @@ func (p *Plugin) bridgeGetTool() rt.ToolDef {
 
 func (p *Plugin) bridgeCreateTool() rt.ToolDef {
 	return wsTool(rt.ToolDef{
-		Description: "Create a composable network bridge in the current organization from 1..8 ordered hops (node at Hop #0 only; SSH resource or proxy at any position). Making it the organization's default or strict, and external gateway exposure, are console-only; a first-hop proxy or SSH resource cannot point at the center host's loopback or cloud metadata addresses.",
+		Description: "Create a composable network bridge in the current organization from 1..8 ordered hops (node at Hop #0 only; SSH resource or proxy at any position). Making it the organization's default or tun, and external gateway exposure, are console-only; a first-hop proxy or SSH resource cannot point at the center host's loopback or cloud metadata addresses.",
 	}, func(ctx context.Context, env rt.ToolEnv, orgID int64, in bridgeCreateIn) rt.ToolResult {
 		hops := make([]bridge.Hop, len(in.Hops))
 		for i, h := range in.Hops {

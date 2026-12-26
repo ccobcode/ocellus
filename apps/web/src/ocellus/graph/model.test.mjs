@@ -54,7 +54,7 @@ function sampleTopology() {
                 enabled: true,
                 is_default: true,
                 effective_default: true,
-                strict: false,
+                tun: false,
                 ready: true,
                 hops: [
                     { kind: "node", node_id: 2, label: "pub-node" },

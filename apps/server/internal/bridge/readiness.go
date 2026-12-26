@@ -9,9 +9,9 @@ import (
 	"github.com/ccobcode/ocellus/internal/dialer"
 )
 
-// withinStrict 报告点链在严格隔离下是否不另开公网连接：以默认网桥的点链 exit 开头，或从私网进入（首跳为公网以外平面的节点，或地址为
+// withinTun 报告点链在 TUN 模式下是否不另开公网连接：以默认网桥的点链 exit 开头，或从私网进入（首跳为公网以外平面的节点，或地址为
 // 私网 IP 的 SSH 资源）。资源的平面由会话自行填写，因此以地址为准；域名无法判定，按公网处理。
-func withinStrict(hops, exit []Hop, nodes map[int64]NodeState, resources map[int64]ResourceInfo) bool {
+func withinTun(hops, exit []Hop, nodes map[int64]NodeState, resources map[int64]ResourceInfo) bool {
 	if len(exit) > 0 && len(hops) >= len(exit) && slices.EqualFunc(hops[:len(exit)], exit, samePoint) {
 		return true
 	}

@@ -125,14 +125,14 @@ func recordCleared(tx *journal.Tx, actor journal.Actor, orgID int64, ids []int64
 }
 
 // Create 创建网桥并在设为默认时同事务清除同作用域既有默认标记。
-// 非操作员仅可创建组织网桥（强制 Expose=false，禁止设默认与严格模式），且首跳受本地/元数据地址防护（checkFirstHop）。
+// 非操作员仅可创建组织网桥（强制 Expose=false，禁止设默认与 TUN 模式），且首跳受本地/元数据地址防护（checkFirstHop）。
 func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInput) (Bridge, error) {
 	if !actor.Operator() {
 		switch {
 		case in.OrganizationID <= 0:
 			return Bridge{}, operatorOnly("only an operator can create a global bridge")
-		case in.IsDefault || in.Strict:
-			return Bridge{}, operatorOnly("only an operator can set a bridge as the default or make it strict")
+		case in.IsDefault || in.Tun:
+			return Bridge{}, operatorOnly("only an operator can set a bridge as the default or turn on its TUN mode")
 		}
 		in.Expose = false
 	}
@@ -163,7 +163,7 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 			}
 		}
 		if id, err = insertTx(ctx, tx, row{OrganizationID: in.OrganizationID,
-			Name: name, Hops: hops, IsDefault: in.IsDefault, Strict: in.Strict, Expose: in.Expose, Enabled: enabled,
+			Name: name, Hops: hops, IsDefault: in.IsDefault, Tun: in.Tun, Expose: in.Expose, Enabled: enabled,
 			Remark: strings.TrimSpace(in.Remark)}); err != nil {
 			return err
 		}
@@ -222,8 +222,8 @@ func (s *Service) checkFirstHop(ctx context.Context, actor journal.Actor, hops [
 // Update 在事务内加行锁按字段补丁更新网桥（作用域不可变更）。
 // 无字段变化时跳过写入与流水；任意变更均递增代次，其中跳链或状态变化额外标记 route_changed。
 func (s *Service) Update(ctx context.Context, actor journal.Actor, id int64, in UpdateInput) (Bridge, error) {
-	if !actor.Operator() && (in.IsDefault != nil || in.Strict != nil || in.Expose != nil) {
-		return Bridge{}, operatorOnly("only an operator can change is_default, strict or expose")
+	if !actor.Operator() && (in.IsDefault != nil || in.Tun != nil || in.Expose != nil) {
+		return Bridge{}, operatorOnly("only an operator can change is_default, tun or expose")
 	}
 	cur, err := s.store.GetRaw(ctx, id)
 	if err != nil {
@@ -312,8 +312,8 @@ func applyUpdate(cur Bridge, in UpdateInput) (Bridge, error) {
 	if in.IsDefault != nil {
 		next.IsDefault = *in.IsDefault
 	}
-	if in.Strict != nil {
-		next.Strict = *in.Strict
+	if in.Tun != nil {
+		next.Tun = *in.Tun
 	}
 	if in.Expose != nil {
 		next.Expose = *in.Expose
@@ -337,8 +337,8 @@ func diffBridge(cur, next Bridge) map[string]any {
 	if cur.IsDefault != next.IsDefault {
 		add("is_default", cur.IsDefault, next.IsDefault)
 	}
-	if cur.Strict != next.Strict {
-		add("strict", cur.Strict, next.Strict)
+	if cur.Tun != next.Tun {
+		add("tun", cur.Tun, next.Tun)
 	}
 	if cur.Expose != next.Expose {
 		add("expose", cur.Expose, next.Expose)

@@ -415,21 +415,21 @@ func (s *engine) MatchSubject(sub *rule.Subject) []string {
 	return out
 }
 
-// route 描述一次执行的出网策略；strict 为真时容器网络设为 none，且拒绝声明了回调端口的规则。
+// route 描述一次执行的出网策略；tun 为真时容器只有通向网桥的 TUN 网卡，且拒绝声明了回调端口的规则。
 type route struct {
 	org     int64
 	ref     string
 	proxied bool
-	strict  bool
+	tun     bool
 }
 
 func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRequest, rt route, onOutput func(tail string)) (RunResult, error) {
 	if s.runner == nil {
 		return RunResult{}, ErrNoRunner
 	}
-	// 回调端口需要容器联网，与严格隔离互斥。
-	if rt.strict && len(cp.profile.Ports) > 0 {
-		return RunResult{}, fmt.Errorf("%w: rule %q listens on host callback ports, which a strict bridge does not allow", ErrStrictPorts, cp.profile.ID)
+	// 回调端口需要容器联网，与 TUN 模式互斥。
+	if rt.tun && len(cp.profile.Ports) > 0 {
+		return RunResult{}, fmt.Errorf("%w: rule %q listens on host callback ports, which a bridge in TUN mode does not allow", ErrTunPorts, cp.profile.ID)
 	}
 	hasFile := strings.TrimSpace(req.PayloadFile) != ""
 	if hasFile {
@@ -533,16 +533,16 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 	netMode := IsolatedNetwork
 	var extraFiles []docker.File
 	var relaySpec *docker.BridgeRelaySpec
-	var blockSpec *docker.BlockSpec
+	var netSetup *docker.NetSetupSpec
 
 	s.mu.Lock()
 	bs := s.bridge
 	s.mu.Unlock()
 	helperable := bs != nil && bs.helperBin != nil
 	relayed := helperable && bs.serveConn != nil && rt.proxied
-	if rt.strict {
+	if rt.tun {
 		if !relayed {
-			return RunResult{}, errors.New("the bridge is strict but the container relay is not available")
+			return RunResult{}, errors.New("the bridge is in TUN mode but the container relay is not available")
 		}
 		netMode = "none"
 	}
@@ -557,8 +557,11 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 		}
 	}
 	// 联网且无宿主回调端口时隔离宿主路由；回调端口的入站连接可能经网关转发（docker-proxy），隔离网关会断开回包。
-	if helper != nil && netMode != "none" && len(portMappings) == 0 {
-		blockSpec = &docker.BlockSpec{Helper: helper, Targets: docker.HostAddrs()}
+	switch {
+	case rt.tun:
+		netSetup = &docker.NetSetupSpec{Helper: helper, Tun: true}
+	case helper != nil && netMode != "none" && len(portMappings) == 0:
+		netSetup = &docker.NetSetupSpec{Helper: helper, Block: docker.HostAddrs()}
 	}
 	bridgeName := rt.ref
 	if relayed {
@@ -569,6 +572,7 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 		relaySpec = &docker.BridgeRelaySpec{
 			HelperPath: helperPath,
 			ListenAddr: relayAddr,
+			Bridge:     bridgeName,
 			ServeConn: func(rctx context.Context, conn net.Conn) {
 				bs.serveConn(rctx, orgID, conn)
 			},
@@ -604,7 +608,7 @@ func (s *engine) runCompiled(ctx context.Context, cp *compiledProfile, req RunRe
 		Network:     netMode,
 		NetworkRole: roleExpkit,
 		BridgeRelay: relaySpec,
-		Block:       blockSpec,
+		NetSetup:    netSetup,
 		Labels: map[string]string{
 			labelRole:     roleExpkit,
 			labelInstance: s.instance,

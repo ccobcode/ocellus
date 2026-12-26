@@ -71,7 +71,7 @@ var (
 		{Err: expkit.ErrRuleBusy, Status: http.StatusConflict, Key: "expkit.ruleBusy"},
 		{Err: expkit.ErrIntakeClosed, Status: http.StatusConflict, Key: "expkit.intakeClosed"},
 		{Err: expkit.ErrSnapshotChanged, Status: http.StatusConflict, Key: "intake.snapshotChanged"},
-		{Err: expkit.ErrStrictPorts, Status: http.StatusBadRequest, Key: "expkit.strictPorts"},
+		{Err: expkit.ErrTunPorts, Status: http.StatusBadRequest, Key: "expkit.tunPorts"},
 		{Err: expkit.ErrInvalid, Status: http.StatusBadRequest},
 		{Err: expkit.ErrNotFound, Status: http.StatusNotFound},
 		{Err: expkit.ErrConflict, Status: http.StatusConflict},

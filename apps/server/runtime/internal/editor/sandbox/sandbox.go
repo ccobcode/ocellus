@@ -20,6 +20,7 @@ import (
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/mount"
 
+	"github.com/ccobcode/ocellus/runtime/dockersock"
 	"github.com/ccobcode/ocellus/runtime/internal/editor/layout"
 	"github.com/ccobcode/ocellus/runtime/procenv"
 )
@@ -44,7 +45,8 @@ type Config struct {
 	Network      bool
 	DockerSocket string
 	Env          func() []string // 每条命令执行前动态求值的附加环境变量
-	Bridge       *BridgeHooks    // 可选宿主统一网桥中继（127.0.0.1:1080）；strict 模式强制 --network=none
+	Bridge       *BridgeHooks    // 可选宿主统一网桥中继（127.0.0.1:1080）；TUN 模式下容器只有通向它的 TUN 网卡
+	tun          bool            // 由 ensureContainer 按现行策略填入
 	Changed      func()          // 命令结束或输出静默 Quiet 后触发文件变更通知（Exec 不触发）
 }
 
@@ -73,10 +75,10 @@ type Box struct {
 	// 命令与终端持读锁，StopWhenIdle 抢写锁确保无活动再停容器
 	gate sync.RWMutex
 	last atomic.Int64
-	// run 为当前容器运行实例（ID@StartedAt）；helperRun 与 blockedRun 记录已装入辅助程序与已隔离宿主路由的运行实例（容器重启后均须重做）；install 串行化初始化
+	// run 为当前容器运行实例（ID@StartedAt）；helperRun 与 networkRun 记录已装入辅助程序与已配置网络的运行实例（容器重启后均须重做）；install 串行化初始化
 	run        atomic.Value
 	helperRun  atomic.Value
-	blockedRun atomic.Value
+	networkRun atomic.Value
 	install    sync.Mutex
 	// relayMu 覆盖中继检查到启动的全过程，容器回环 1080 只容一个中继
 	relayMu sync.Mutex
@@ -119,7 +121,8 @@ func New(cfg Config) (*Box, error) {
 	return b, nil
 }
 
-// Ensure 确保沙箱容器运行：联网非 strict 容器首次进入前强制阻断宿主机路由（失败则拒绝执行），按需启动 bridge-relay。
+// Ensure 确保沙箱容器运行：联网容器每次启动后先由宿主配置网络再放行命令（TUN 模式建立 TUN 网卡，否则阻断宿主机路由；失败则拒绝执行），
+// 并按需启动 bridge-relay。
 func (b *Box) Ensure(ctx context.Context) error {
 	if b == nil || b.cfg.Mode != ModeDocker {
 		return nil
@@ -128,34 +131,42 @@ func (b *Box) Ensure(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	strict := pol.Strict
-	run, err := b.ensureContainer(ctx, strict)
+	run, err := b.ensureContainer(ctx, pol.Tun)
 	if err != nil {
 		return err
 	}
 	b.run.Store(run)
-	if b.cfg.Network && !strict && b.blockedRun.Load() != run {
-		b.install.Lock()
-		if b.blockedRun.Load() != run {
-			if berr := b.block(ctx, run); berr != nil {
-				b.install.Unlock()
-				return berr
-			}
-			b.blockedRun.Store(run)
-		}
-		b.install.Unlock()
-	}
-	if err := b.ensureBridgeRelay(ctx, run); err != nil {
+	if err := b.ensureNetwork(ctx, run, pol.Tun); err != nil {
 		return err
 	}
+	return b.ensureBridgeRelay(ctx, run)
+}
+
+func (b *Box) ensureNetwork(ctx context.Context, run string, tun bool) error {
+	if !b.cfg.Network || b.networkRun.Load() == run {
+		return nil
+	}
+	b.install.Lock()
+	defer b.install.Unlock()
+	if b.networkRun.Load() == run {
+		return nil
+	}
+	setup := b.block
+	if tun {
+		setup = b.tunSetup
+	}
+	if err := setup(ctx, run); err != nil {
+		return err
+	}
+	b.networkRun.Store(run)
 	return nil
 }
 
 // ensureContainer 确保容器配置匹配并运行，返回本次运行标识（ID@StartedAt）。
-func (b *Box) ensureContainer(ctx context.Context, strict bool) (run string, err error) {
+func (b *Box) ensureContainer(ctx context.Context, tun bool) (run string, err error) {
 	cfg := b.cfg
-	if strict {
-		cfg.Network = false
+	if tun {
+		cfg.tun, cfg.Network = cfg.Network, false
 	}
 	imageID, err := b.api.ensureImage(ctx, cfg.Image)
 	if err != nil {
@@ -386,7 +397,7 @@ func WorkspaceMountPath(dir string) string {
 // containerMatches 检查既有容器的镜像 ID，工作目录，挂载，网络模式，CapDrop 与 no-new-privileges 是否与配置一致。
 func containerMatches(info *container.InspectResponse, cfg Config, imageID string) bool {
 	if info == nil || info.Config == nil || info.HostConfig == nil || info.Image != imageID || info.Config.WorkingDir != WorkspaceMountPath(cfg.Dir) ||
-		info.HostConfig.NetworkMode != cfg.networkMode() || !dropsAll(info.HostConfig.CapDrop) || !slices.ContainsFunc(info.HostConfig.SecurityOpt, isNoNewPrivileges) {
+		info.HostConfig.NetworkMode != cfg.networkMode() || dockersock.HasTun(info.HostConfig) != cfg.tun || !dropsAll(info.HostConfig.CapDrop) || !slices.ContainsFunc(info.HostConfig.SecurityOpt, isNoNewPrivileges) {
 		return false
 	}
 	type bind struct {

@@ -679,43 +679,43 @@ func TestPublicPlanFollowsADefaultBridgeEndingOnAPrivatePlane(t *testing.T) {
 	}
 }
 
-// TestStrictDefaultIsTheOnlyPublicRoute：默认网桥严格隔离时，公网目标只走它：指定别的网桥与资源钉住的路由都不可达，立足点钉住的公网
-// 路由同样不用；不严格时照旧。
-func TestStrictDefaultIsTheOnlyPublicRoute(t *testing.T) {
+// TestTunDefaultIsTheOnlyPublicRoute：默认网桥为 TUN 模式时，公网目标只走它：指定别的网桥与资源钉住的路由都不可达，立足点钉住的公网
+// 路由同样不用；关闭 TUN 模式时照旧。
+func TestTunDefaultIsTheOnlyPublicRoute(t *testing.T) {
 	org := int64(10)
 	proxy := func(u string) []Hop { return []Hop{{Kind: HopProxy, ProxyURL: u}} }
-	for _, strict := range []bool{true, false} {
+	for _, tun := range []bool{true, false} {
 		f := &topoFacts{
 			nodeList: []NodeState{node(1, "pub", 1)}, nets: []NetworkInfo{publicNet},
 			bridgeList: []Bridge{
-				{ID: 5, OrganizationID: org, Name: "tor", Enabled: true, IsDefault: true, Strict: strict, Hops: proxy("socks5h://198.51.100.9:9050")},
+				{ID: 5, OrganizationID: org, Name: "tor", Enabled: true, IsDefault: true, Tun: tun, Hops: proxy("socks5h://198.51.100.9:9050")},
 				{ID: 6, OrganizationID: org, Name: "other", Enabled: true, Hops: proxy("http://198.51.100.8:8080")},
 			},
 		}
 		res := ResourceInfo{ID: 1, OrganizationID: org, NetworkID: PublicNetworkID, Kind: "redis", Address: "203.0.113.7:6379"}
 		if p, err := planResource(f, res, 0); err != nil || !p.Reachable || *p.BridgeID != 5 {
-			t.Fatalf("strict=%v: the default bridge is the route, got %+v (%v)", strict, p, err)
+			t.Fatalf("tun=%v: the default bridge is the route, got %+v (%v)", tun, p, err)
 		}
 		if p, err := planResource(f, res, 5); err != nil || !p.Reachable {
-			t.Fatalf("strict=%v: naming the default itself, got %+v (%v)", strict, p, err)
+			t.Fatalf("tun=%v: naming the default itself, got %+v (%v)", tun, p, err)
 		}
-		if p, err := planResource(f, res, 6); err != nil || p.Reachable == strict {
-			t.Fatalf("strict=%v: naming another public exit, got %+v (%v)", strict, p, err)
+		if p, err := planResource(f, res, 6); err != nil || p.Reachable == tun {
+			t.Fatalf("tun=%v: naming another public exit, got %+v (%v)", tun, p, err)
 		}
 		res.Route = proxy("http://198.51.100.7:8080")
-		if p, err := planResource(f, res, 0); err != nil || p.Reachable == strict {
-			t.Fatalf("strict=%v: a pinned public route, got %+v (%v)", strict, p, err)
+		if p, err := planResource(f, res, 0); err != nil || p.Reachable == tun {
+			t.Fatalf("tun=%v: a pinned public route, got %+v (%v)", tun, p, err)
 		}
 	}
 }
 
-// TestStrictRoutesOpenNoPublicConnectionOfTheirOwn：严格隔离下去私网的路线从私网进入，或以默认网桥的点链开头；会话把公网主机登记到私网
+// TestTunRoutesOpenNoPublicConnectionOfTheirOwn：TUN 模式下去私网的路线从私网进入，或以默认网桥的点链开头；会话把公网主机登记到私网
 // 平面后建的网桥与覆盖路由不可用，现算路线经默认网桥到达公网上的立足点。
-func TestStrictRoutesOpenNoPublicConnectionOfTheirOwn(t *testing.T) {
+func TestTunRoutesOpenNoPublicConnectionOfTheirOwn(t *testing.T) {
 	org, lan := int64(10), int64(1001)
 	tor := func(user string) Hop { return Hop{Kind: HopProxy, ProxyURL: "socks5h://" + user + ":x@127.0.0.1:9050"} }
 	ssh := func(id int64) Hop { return Hop{Kind: HopResource, ResourceID: id} }
-	for _, strict := range []bool{true, false} {
+	for _, tun := range []bool{true, false} {
 		f := &topoFacts{
 			nodeList: []NodeState{node(1, "pub", 1), node(2, "lan", lan)},
 			nets:     []NetworkInfo{publicNet, {ID: lan, Key: "lan", Kind: "private", OrganizationID: &org}},
@@ -724,7 +724,7 @@ func TestStrictRoutesOpenNoPublicConnectionOfTheirOwn(t *testing.T) {
 				102: {ID: 102, OrganizationID: org, NetworkID: lan, Kind: "ssh", Address: "10.0.0.7:22", Status: "valid"},
 				103: {ID: 103, OrganizationID: org, NetworkID: lan, Kind: "ssh", Address: "vps.example:22", Status: "valid"},
 			},
-			bridgeList: []Bridge{{ID: 5, OrganizationID: org, Name: "tor", Enabled: true, IsDefault: true, Strict: strict, Hops: []Hop{tor("a")}}},
+			bridgeList: []Bridge{{ID: 5, OrganizationID: org, Name: "tor", Enabled: true, IsDefault: true, Tun: tun, Hops: []Hop{tor("a")}}},
 		}
 		res := ResourceInfo{ID: 1, OrganizationID: org, NetworkID: lan, Kind: "redis", Address: "10.0.0.9:6379"}
 		for name, tc := range map[string]struct {
@@ -740,8 +740,8 @@ func TestStrictRoutesOpenNoPublicConnectionOfTheirOwn(t *testing.T) {
 			"through the default bridge's chain": {[]Hop{tor("b"), ssh(101)}, false},
 		} {
 			res.Route = tc.hops
-			if p, err := planResource(f, res, 0); err != nil || p.Reachable == (strict && tc.open) {
-				t.Errorf("strict=%v: a route entering over %s, got reachable %v %q (%v)", strict, name, p.Reachable, p.Reason, err)
+			if p, err := planResource(f, res, 0); err != nil || p.Reachable == (tun && tc.open) {
+				t.Errorf("tun=%v: a route entering over %s, got reachable %v %q (%v)", tun, name, p.Reachable, p.Reason, err)
 			}
 		}
 	}

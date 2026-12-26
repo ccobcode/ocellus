@@ -18,6 +18,8 @@ import (
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
+
+	"github.com/ccobcode/ocellus/runtime/dockersock"
 )
 
 var (
@@ -79,13 +81,16 @@ func (l Limits) normalized() Limits {
 type BridgeRelaySpec struct {
 	HelperPath string
 	ListenAddr string
+	Bridge     string // TUN 流量点名的网桥，空为组织默认网桥
 	ServeConn  func(ctx context.Context, conn net.Conn)
 }
 
-// BlockSpec 在规则启动前为一次性容器写入宿主机不可达路由（见 Client.Block）；Helper 为容器镜像架构的辅助程序。
-type BlockSpec struct {
-	Helper  []byte
-	Targets []string
+// NetSetupSpec 在规则启动前配置一次性容器的网络：Tun 为真时建立 TUN 网卡，否则为 Block 写入不可达路由（见 Client.Block）。
+// Helper 为容器镜像架构的辅助程序。
+type NetSetupSpec struct {
+	Helper []byte
+	Block  []string
+	Tun    bool
 }
 
 type RunSpec struct {
@@ -102,7 +107,7 @@ type RunSpec struct {
 	Network     string
 	NetworkRole string
 	BridgeRelay *BridgeRelaySpec
-	Block       *BlockSpec
+	NetSetup    *NetSetupSpec
 	Limits      Limits
 	Timeout     time.Duration
 }
@@ -251,9 +256,9 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 	}
 
 	runSpec := spec
-	resident := spec.BridgeRelay != nil || spec.Block != nil
+	resident := spec.BridgeRelay != nil || spec.NetSetup != nil
 	if resident {
-		// 先用 sleep infinity 常驻，隔离宿主路由并绑定好 bridge-relay 回环后再经 Exec 执行实际规则，消除竞态。
+		// 先用 sleep infinity 常驻，配置好网络并绑定好 bridge-relay 回环后再经 Exec 执行实际规则，消除竞态。
 		runSpec.Entrypoint = []string{"sleep", "infinity"}
 		runSpec.Stdin = nil
 	}
@@ -360,14 +365,18 @@ func (c *Client) RunOnce(ctx context.Context, spec RunSpec, onChunk func([]byte)
 	return RunOutcome{ExitCode: code}, nil
 }
 
-// runResident 启动常驻容器，按需隔离宿主路由与挂载网桥中继，再经 Exec 执行规则入口。
+// runResident 启动常驻容器，按需配置网络与挂载网桥中继，再经 Exec 执行规则入口。
 func (c *Client) runResident(parentCtx, execCtx context.Context, cli *client.Client, id string, spec RunSpec, onChunk func([]byte)) (RunOutcome, error) {
 	if _, err := cli.ContainerStart(execCtx, id, client.ContainerStartOptions{}); err != nil {
 		return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("start container: %w", err))
 	}
-	if spec.Block != nil {
-		if err := block(execCtx, cli, id, spec.Image, spec.Block.Helper, spec.Block.Targets); err != nil {
-			return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("keep the rule container off the host's network: %w", err))
+	if n := spec.NetSetup; n != nil {
+		args, what := append([]string{"block"}, n.Block...), "keep the rule container off the host's network"
+		if n.Tun {
+			args, what = []string{"tun-setup"}, "set up the rule container's TUN device"
+		}
+		if err := netHelper(execCtx, cli, id, spec.Image, n.Helper, args); err != nil {
+			return RunOutcome{}, runFailure(parentCtx, execCtx, fmt.Errorf("%s: %w", what, err))
 		}
 	}
 	if spec.BridgeRelay != nil {
@@ -382,7 +391,7 @@ func (c *Client) runResident(parentCtx, execCtx context.Context, cli *client.Cli
 
 // attachBridgeRelay 在容器回环启动 bridge-relay 并经 yamux 将连接交给宿主网桥服务，返回停止函数。
 func (c *Client) attachBridgeRelay(execCtx, parentCtx context.Context, id string, relay *BridgeRelaySpec) (func(), error) {
-	relayConn, err := c.DialExec(execCtx, id, relay.HelperPath, "bridge-relay", relay.ListenAddr)
+	relayConn, err := c.DialExec(execCtx, id, relay.HelperPath, "bridge-relay", relay.ListenAddr, relay.Bridge)
 	if err != nil {
 		return nil, runFailure(parentCtx, execCtx, fmt.Errorf("start bridge relay: %w", err))
 	}
@@ -613,7 +622,11 @@ func buildRunConfigs(spec RunSpec) (*container.Config, *container.HostConfig, er
 	if spec.Network != "" {
 		hostCfg.NetworkMode = container.NetworkMode(spec.Network)
 	}
-	if spec.Network != "" && spec.Block == nil {
+	tun := spec.NetSetup != nil && spec.NetSetup.Tun
+	if tun {
+		dockersock.EnableTun(hostCfg)
+	}
+	if spec.Network != "" && (spec.NetSetup == nil || tun) {
 		// 未隔离宿主路由时屏蔽宿主机与云元数据魔术域名，防止规则容器借宿主机别名触达本地管理面；
 		// 隔离时保留原始解析，供 block 解析真实地址写入不可达路由。
 		hostCfg.ExtraHosts = []string{

@@ -5,6 +5,8 @@ FROM kalilinux/kali-rolling:latest
 ENV DEBIAN_FRONTEND=noninteractive
 # 中文文件名与输出按 UTF-8 处理；C.UTF-8 由 glibc 内置。
 ENV LANG=C.UTF-8
+# 容器移除了 NET_RAW，nmap 以 root 运行时默认打开原始套接字会直接报错，改用 connect 扫描。
+ENV NMAP_UNPRIVILEGED=1
 
 # 固定 Playwright 浏览器目录在镜像内，供离线运行并跨容器重启保留。
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
