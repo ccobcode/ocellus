@@ -673,7 +673,8 @@ func (l *loop) compact(ctx context.Context, instructions string, auto bool) erro
 	return nil
 }
 
-// summaryRequest 构造摘要请求；shrink 为 true 时省略媒体并截断工具结果以应对摘要超窗。
+// summaryRequest 构造摘要请求；shrink 为 true 时省略媒体、截断工具结果，并只申请预留的输出（见 outputReserve），以应对摘要超窗：
+// 供应商刚拒绝过，说明本地估算的剩余空间不可信。
 func (l *loop) summaryRequest(instructions string, shrink bool) Request {
 	prompt := compactionPrompt
 	if instructions = strings.TrimSpace(instructions); instructions != "" {
@@ -683,7 +684,11 @@ func (l *loop) summaryRequest(instructions string, shrink bool) Request {
 	if shrink {
 		msgs = shrinkForSummary(msgs)
 	}
-	return l.request(append(msgs, Message{Role: "user", Parts: []Part{{Type: "text", Text: prompt}}}))
+	req := l.request(append(msgs, Message{Role: "user", Parts: []Part{{Type: "text", Text: prompt}}}))
+	if shrink && req.Profile.MaxOutput > 0 {
+		req.MaxOutput = outputReserve(req.Profile)
+	}
+	return req
 }
 
 // summaryToolOutput 为摘要超窗重试时的工具结果截断字符数。

@@ -23,11 +23,22 @@ func compactionBuffer(effective int) int {
 	}
 }
 
-// autoThreshold 计算触发自动压缩的上下文阈值（token）：窗口减去摘要预留输出与分档余量；
-// 小窗口模型的预留至多占窗口一半，余量至多占剩余的四分之一，阈值始终为正。
+// outputReserve 为窗口中始终留给输出的 token 数（至多占窗口一半）：自动压缩阈值据此预留，单次请求的输出上限不低于它。
+func outputReserve(p Profile) int { return min(reservedForSummary(p.MaxOutput), p.Window/2) }
+
+// autoThreshold 计算触发自动压缩的上下文阈值（token）：窗口减去预留输出与分档余量；
+// 余量至多占剩余的四分之一，阈值始终为正。
 func autoThreshold(p Profile) int {
-	effective := p.Window - min(reservedForSummary(p.MaxOutput), p.Window/2)
+	effective := p.Window - outputReserve(p)
 	return effective - min(compactionBuffer(effective), effective/4)
+}
+
+// inputDriftPercent 为输入计数的误差余量：本地估算与网关自带的分词器都可能与供应商计数不一致（pi-mono #10497 记录 OpenRouter 多计达 12%）。
+const inputDriftPercent = 15
+
+// outputRoom 计算输入为 tokens 时窗口还能容纳的输出；不低于 outputReserve，输入已超窗时由供应商拒绝并触发超窗压缩。
+func outputRoom(p Profile, tokens int) int {
+	return max(p.Window-tokens-tokens*inputDriftPercent/100, outputReserve(p))
 }
 
 // sinceCompaction 从最近一条 compaction 摘要截取历史，并保留摘要之前的 system/developer 指令。

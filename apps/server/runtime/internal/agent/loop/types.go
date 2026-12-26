@@ -125,7 +125,7 @@ type Profile struct {
 	Format   string // anthropic | openai
 	Model    string
 	Window   int // 上下文窗口（token）
-	// MaxOutput 为输出上限（token）；仅 openai 格式允许为 0（省略该参数）。
+	// MaxOutput 为模型的输出上限（token），单次请求按窗口剩余空间收紧（见 Request.OutputLimit）；仅 openai 格式允许为 0（省略该参数）。
 	MaxOutput int
 	// Images 与 PDF 表示模型是否接受图片与 PDF，不支持时改发说明。
 	Images, PDF bool
@@ -192,12 +192,26 @@ type Request struct {
 	Tools     []ToolSpec
 }
 
-// OutputLimit 返回本次请求的有效输出上限（0 表示省略）。
+// OutputLimit 返回本次请求的有效输出上限（0 表示省略）。输入与输出共用上下文窗口，部分供应商拒绝两者之和超窗的请求，
+// 故上限不超过窗口的剩余空间（见 outputRoom）；窗口未知时不收紧。
 func (r Request) OutputLimit() int {
-	if r.MaxOutput > 0 && (r.Profile.MaxOutput <= 0 || r.MaxOutput < r.Profile.MaxOutput) {
-		return r.MaxOutput
+	limit := r.Profile.MaxOutput
+	if r.MaxOutput > 0 && (limit <= 0 || r.MaxOutput < limit) {
+		limit = r.MaxOutput
 	}
-	return r.Profile.MaxOutput
+	if limit <= 0 || r.Profile.Window <= 0 {
+		return limit
+	}
+	return min(limit, outputRoom(r.Profile, r.inputTokens()))
+}
+
+// inputTokens 按 ContextTokens 口径估算本次请求的输入。
+func (r Request) inputTokens() int {
+	spec := Spec{System: r.System, Tools: make([]Tool, len(r.Tools))}
+	for i, t := range r.Tools {
+		spec.Tools[i] = Tool{Name: t.Name, Description: t.Description, Schema: t.Schema}
+	}
+	return ContextTokens(spec, r.Messages)
 }
 
 // ToolSpec 是传给模型的工具定义。

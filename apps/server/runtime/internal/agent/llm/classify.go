@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -47,15 +48,29 @@ var apiTypes = map[string]verdict{
 	"invalid_api_key":            {Cause: "auth"},
 	"permission_error":           {Cause: "auth"},
 	"invalid_request_error":      {Cause: "invalid_request"},
-	// OpenAI 上下文超窗代码（Anthropic 以含 "prompt is too long" 的错误文本识别）。
+	// OpenAI 上下文超窗代码（其余供应商按错误文本识别，见 overflowTexts）。
 	"context_length_exceeded": {Cause: "context_window"},
 	"not_found_error":         {Cause: "invalid_request"},
 	"request_too_large":       {Cause: "invalid_request"},
 }
 
+// overflowTexts 为各家供应商与中转站报告上下文超窗的错误文本（小写）；多数只给 invalid_request_error，没有专门的类型或代码。
+// 不收可能指限流或模型输出上限的宽泛说法（如 "too many tokens"），那些错误压缩之后仍会失败。
+var overflowTexts = []string{
+	"prompt is too long",                           // Anthropic：输入超窗
+	"exceed context limit",                         // Anthropic 早期模型：输入 + max_tokens 超窗
+	"maximum context length",                       // OpenAI 兼容端点、OpenRouter、Mistral
+	"exceeds the context window",                   // OpenAI
+	"context_length_exceeded",                      // 中转站把 OpenAI 代码写进文本
+	"exceeds the maximum number of tokens allowed", // Gemini
+	"longer than the model's context length",       // Together AI
+	"exceeds the available context size",           // llama.cpp
+	"context window exceeds limit",                 // MiniMax
+}
+
 // classify 归类单次失败尝试，统一驱动重试决策与失败归因（rec 提供末次响应状态码与响应头，可为 nil）。
 // 超时作废重试；服务端错误按类型优先于状态码判断并遵循 X-Should-Retry 头；
-// 其余按传输层错误分类；余额不足的文本归为 billing，"prompt is too long" 归为 context_window；残缺响应标记 Voided，
+// 其余按传输层错误分类；余额不足的文本归为 billing，超窗的文本（overflowTexts）归为 context_window；残缺响应标记 Voided，
 // 其错误文本只在没有 4xx 状态码时认（请求被拒的 4xx 文本里提到 malformed 说的是请求，不是上游响应残缺）。
 func classify(err error, rec *recorder) verdict {
 	if errors.Is(err, errIdle) || errors.Is(err, errRequestTimeout) {
@@ -91,7 +106,7 @@ func classify(err error, rec *recorder) verdict {
 	if strings.Contains(text, "insufficient") && (strings.Contains(text, "balance") || strings.Contains(text, "credit") || strings.Contains(text, "fund")) {
 		v = verdict{Cause: "billing"}
 	}
-	if strings.Contains(text, "prompt is too long") {
+	if slices.ContainsFunc(overflowTexts, func(s string) bool { return strings.Contains(text, s) }) {
 		v = verdict{Cause: "context_window"}
 	}
 	if (code < 400 || code >= 500) && (strings.Contains(text, "malformed") || strings.Contains(text, "partial response")) {

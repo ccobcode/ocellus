@@ -248,7 +248,7 @@ func TestARefusalKeepsWhatWasProducedAndCarriesTheReason(t *testing.T) {
 	}
 }
 
-// 摘要请求自己超窗：再试一次，这次图片与 PDF 换成说明，工具结果截短。
+// 摘要请求自己超窗：再试一次，这次图片与 PDF 换成说明，工具结果截短，输出只要预留的那一份。
 func TestASummaryRequestThatOverflowsIsRetriedShrunk(t *testing.T) {
 	big := strings.Repeat("x", 5000)
 	var shrunk Request
@@ -270,9 +270,12 @@ func TestASummaryRequestThatOverflowsIsRetriedShrunk(t *testing.T) {
 		s.Tools[0].Call = func(context.Context, json.RawMessage) ToolResult {
 			return ToolResult{Output: big, Media: []Media{{Path: "a.png", MediaType: "image/png"}}}
 		}
-		s.Profile.Images = true
+		s.Profile.Images, s.Profile.MaxOutput = true, 64_000
 		s.LoadMedia = func(Media) ([]byte, error) { return []byte("PNG"), nil }
 	})
+	if first, retry := m.reqs[2].OutputLimit(), shrunk.OutputLimit(); first != 64_000 || retry != maxSummaryOutput {
+		t.Fatalf("输出上限: 第一次 %d, 重试 %d", first, retry)
+	}
 	if r.res.End != EndNatural || !summary(m.reqs[2]) || !summary(shrunk) {
 		t.Fatalf("%+v, %d 次调用", r.res, len(m.reqs))
 	}

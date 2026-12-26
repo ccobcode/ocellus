@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -377,19 +378,36 @@ func TestClassifyCauses(t *testing.T) {
 	}
 }
 
-// 请求超出上下文窗口：Anthropic 说 "prompt is too long" 的 400 归为 context_window，不重试（loop 据此压缩之后接着跑）。
-func TestAPromptTooLongIsAContextWindowFailure(t *testing.T) {
-	var hits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits.Add(1)
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		_, _ = io.WriteString(w, `{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 210000 tokens > 200000 maximum"}}`)
-	}))
-	defer srv.Close()
-	_, err := stream(provider(t, "anthropic", srv.URL, Config{}), context.Background(), nil)
-	if fr, ok := errors.AsType[*loop.FailedRequest](err); !ok || fr.Cause != "context_window" || hits.Load() != 1 {
-		t.Fatalf("归为 context_window, 不重试: %v (%+v), %d 次", err, fr, hits.Load())
+// 请求超出上下文窗口：各家与中转站的 400 都归为 context_window，不重试（loop 据此压缩之后接着跑）；
+// 输出上限超过模型能力是配置有误，压缩救不了，仍归为 invalid_request。
+func TestAContextOverflowIsAContextWindowFailure(t *testing.T) {
+	for _, c := range []struct{ name, message, want string }{
+		{"Anthropic", "prompt is too long: 210000 tokens > 200000 maximum", "context_window"},
+		{"Anthropic 输入加输出", "input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000, decrease input length or `max_tokens` and try again", "context_window"},
+		{"OpenRouter 转 Relace", "Requested token count exceeds the model's maximum context length of 1048576 tokens. You requested a total of 1104001 tokens: 722441 tokens from the input messages and 381560 tokens for the completion.", "context_window"},
+		{"OpenRouter", "This endpoint's maximum context length is 131072 tokens. However, you requested about 140000 tokens", "context_window"},
+		{"OpenAI", "Your input exceeds the context window of this model", "context_window"},
+		{"Gemini", "The input token count (1196265) exceeds the maximum number of tokens allowed (1048575)", "context_window"},
+		{"Together", "The input (140000 tokens) is longer than the model's context length (131072 tokens).", "context_window"},
+		{"llama.cpp", "the request exceeds the available context size, try increasing it", "context_window"},
+		{"MiniMax", "invalid params, context window exceeds limit", "context_window"},
+		{"中转站只在文本里带代码", "upstream error: context_length_exceeded", "context_window"},
+		{"输出上限超过模型能力", "max_tokens: 381560 > 128000, which is the maximum allowed number of output tokens", "invalid_request"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var hits atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]any{"type": "error", "error": map[string]any{"type": "invalid_request_error", "message": c.message}})
+			}))
+			defer srv.Close()
+			_, err := stream(provider(t, "anthropic", srv.URL, Config{}), context.Background(), nil)
+			if fr, ok := errors.AsType[*loop.FailedRequest](err); !ok || fr.Cause != c.want || hits.Load() != 1 {
+				t.Fatalf("归为 %s, 不重试: %v (%+v), %d 次", c.want, err, fr, hits.Load())
+			}
+		})
 	}
 }
 
