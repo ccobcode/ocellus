@@ -1402,8 +1402,7 @@ func (h *Handler) probeProvider(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
 	models, err := h.Models.ProbeModels(ctx, in.Kind, in.BaseURL, in.APIKey, in.ProviderID)
-	var upstream *modelport.UpstreamError
-	if errors.As(err, &upstream) {
+	if _, ok := errors.AsType[*modelport.UpstreamError](err); ok {
 		httpx.Fail(w, http.StatusBadGateway, "provider.probeFailed", err.Error(), map[string]any{"error": err.Error()})
 		return
 	}

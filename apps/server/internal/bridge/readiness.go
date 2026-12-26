@@ -114,16 +114,3 @@ func nodePlanes(nodes map[int64]NodeState) []int64 {
 	}
 	return out
 }
-
-// ChainProblem 校验点链在作用域 scope（0 为全局）下的就绪状态，返回空串表示可用。
-func (s *Service) ChainProblem(ctx context.Context, scope int64, what string, hops []Hop) (string, error) {
-	nodes, resources, err := s.pointFacts(ctx, hops)
-	if err != nil {
-		return "", err
-	}
-	usable, err := s.dir.UsableNetworks(ctx, scope, nodePlanes(nodes))
-	if err != nil {
-		return "", err
-	}
-	return chainProblem(what, hops, nodes, resources, usable), nil
-}

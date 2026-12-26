@@ -124,8 +124,6 @@ func okModel(reply string) *scriptModel {
 	return &scriptModel{handler: func(string, loop.Request, int) (loop.Reply, error) { return text(reply), nil }}
 }
 
-var idRE = regexp.MustCompile(`task ID: (\d+)`)
-
 func closeOnce(ch chan struct{}) {
 	defer func() { _ = recover() }()
 	close(ch)

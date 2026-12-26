@@ -78,7 +78,7 @@ export function DividedRowsSkeleton({ rows = 6 }: { rows?: number }) {
     );
 }
 
-export function PaneSkeleton({ items = 6 }: { items?: number }) {
+export function PaneSkeleton() {
     return (
         <div className="flex min-h-0 flex-1 @max-3xl:flex-col" aria-busy="true">
             <section className={paneList}>
@@ -86,7 +86,7 @@ export function PaneSkeleton({ items = 6 }: { items?: number }) {
                     <Skeleton className="h-2.5 w-10" />
                 </div>
                 <ul className="min-h-0 flex-1 overflow-hidden">
-                    {slots(items).map(({ key, at: i }) => (
+                    {slots(6).map(({ key, at: i }) => (
                         <li key={key} className="flex flex-col gap-0.5 border-b border-border px-3 py-2.5">
                             <span className="flex h-4 items-center">
                                 <Skeleton className="h-2.5 w-28" />

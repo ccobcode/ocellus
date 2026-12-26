@@ -172,7 +172,7 @@ func newHarness(t *testing.T, o harnessOptions) *harness {
 		// Motive 的投递协程跑起来了：一个组织的第一行投到了替身那里。
 		warm := h.org(t, "warm")
 		if _, err := h.svc.Assets.Admit(ctx, journal.User("admin"), asset.AdmitInput{OrganizationID: warm.ID,
-			Target: asset.HostRef{Key: fmt.Sprintf("warm-%d.test", time.Now().UnixNano())}, Origin: asset.OriginRegister}); err != nil {
+			Target: asset.HostRef{Key: fmt.Sprintf("warm-%d.test", time.Now().UnixNano())}, Origin: journal.OriginRegister}); err != nil {
 			t.Fatal(err)
 		}
 		for deadline := time.Now().Add(10 * time.Second); len(h.motive(warm.ID)) == 0; time.Sleep(10 * time.Millisecond) {

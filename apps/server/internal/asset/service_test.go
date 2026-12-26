@@ -123,6 +123,15 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
+// recordHost 在一个事务里经 RecordHostTx 登记全局主机。
+func (f *fixture) recordHost(ctx context.Context, by journal.Actor, in HostRegisterInput) (h Host, created bool, err error) {
+	err = f.w.InTx(ctx, func(tx *journal.Tx) error {
+		h, created, err = f.svc.RecordHostTx(ctx, tx, by, in)
+		return err
+	})
+	return h, created, err
+}
+
 // fixtureOrgs 是组织的存在性与排除规则（组织的 Service 在资产的之后建出，调用时才读）。
 type fixtureOrgs struct{ f *fixture }
 
@@ -218,13 +227,13 @@ func TestAdmitRefusesExcludedTargetOnEveryOrigin(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	org := f.org(t, "AdmitExcluded")
-	source := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("src")}, Origin: OriginRegister}).Host
-	for _, origin := range []string{OriginRegister, OriginSurvey, OriginResolve, OriginDerive, OriginFindingRef, OriginResourceRef,
-		OriginAsset, OriginProbeAnchor, OriginProbeDiscovered, OriginProbeExtracted} {
+	source := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("src")}, Origin: journal.OriginRegister}).Host
+	for _, origin := range []string{journal.OriginRegister, journal.OriginSurvey, journal.OriginResolve, journal.OriginDerive, journal.OriginFindingRef, journal.OriginResourceRef,
+		journal.OriginAsset, journal.OriginProbeAnchor, journal.OriginProbeDiscovered} {
 		ip := randIP()
 		f.exclude(t, org, ip)
 		in := AdmitInput{OrganizationID: org, Target: HostRef{Key: ip}, Origin: origin}
-		if origin == OriginResolve || origin == OriginDerive || origin == OriginProbeDiscovered || origin == OriginProbeExtracted {
+		if origin == journal.OriginResolve || origin == journal.OriginDerive || origin == journal.OriginProbeDiscovered {
 			in.SourceHostID = source.ID
 		}
 		res, err := f.svc.Admit(ctx, admin, in)
@@ -304,10 +313,10 @@ func TestAdmitUpgradesDerivedAndNeverDowngrades(t *testing.T) {
 	org := f.org(t, "AdmitUpgrade")
 	domain := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("d")}}).Host
 	ip := randIP()
-	if res := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip}, SourceHostID: domain.ID, Origin: OriginResolve}); !res.Joined {
+	if res := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip}, SourceHostID: domain.ID, Origin: journal.OriginResolve}); !res.Joined {
 		t.Fatalf("derived admit = %+v", res)
 	}
-	res := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip}, Origin: OriginRegister})
+	res := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip}, Origin: journal.OriginRegister})
 	if res.Joined || !res.Sourced || !res.Upgraded {
 		t.Fatalf("explicit register of a derived member = %+v, want sourced and upgraded", res)
 	}
@@ -371,7 +380,7 @@ func TestAdmitTxRollsBackWithCallerTransaction(t *testing.T) {
 	org := f.org(t, "AdmitRollback")
 	ip := randIP()
 	err := f.w.InTx(ctx, func(tx *journal.Tx) error {
-		res, err := f.svc.AdmitTx(ctx, tx, admin, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip}, Origin: OriginFindingRef})
+		res, err := f.svc.AdmitTx(ctx, tx, admin, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip}, Origin: journal.OriginFindingRef})
 		if err != nil || !res.Joined {
 			t.Fatalf("admit in tx = %+v, %v", res, err)
 		}
@@ -1036,8 +1045,7 @@ func TestApproveFingerprintIntakeKeepsAuthoringWhenFormStartFails(t *testing.T) 
 	}
 	f.forms.startErr = errors.New("runtime busy")
 	_, err = f.svc.ApproveFingerprintIntake(ctx, admin, intake.ID, "look at headers")
-	var unavailable UnavailableError
-	if !errors.As(err, &unavailable) || unavailable.Intake == nil || unavailable.Intake.Status != FingerprintIntakeStatusAuthoring {
+	if unavailable, ok := errors.AsType[UnavailableError](err); !ok || unavailable.Intake == nil || unavailable.Intake.Status != FingerprintIntakeStatusAuthoring {
 		t.Fatalf("approve with a failing form = %v", err)
 	}
 	cur, _ := f.svc.GetFingerprintIntake(ctx, intake.ID)
@@ -1195,14 +1203,14 @@ func TestSessionReadsAreScopedToOrganization(t *testing.T) {
 func TestRelateTxRecordsOnlyNewRelationsAndRecordHostIsIdempotent(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
-	d, created, err := f.svc.RecordHost(ctx, journal.Node(2), HostRegisterInput{Key: randDomain("rel"), SourceMethod: "survey"})
+	d, created, err := f.recordHost(ctx, journal.Node(2), HostRegisterInput{Key: randDomain("rel"), SourceMethod: "survey"})
 	if err != nil || !created {
 		t.Fatal(err)
 	}
-	if _, created, err := f.svc.RecordHost(ctx, journal.Node(2), HostRegisterInput{Key: d.Key}); err != nil || created {
+	if _, created, err := f.recordHost(ctx, journal.Node(2), HostRegisterInput{Key: d.Key}); err != nil || created {
 		t.Fatalf("repeat record = %v, %v", created, err)
 	}
-	ip, _, err := f.svc.RecordHost(ctx, journal.Node(2), HostRegisterInput{Key: randIP()})
+	ip, _, err := f.recordHost(ctx, journal.Node(2), HostRegisterInput{Key: randIP()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1230,7 +1238,7 @@ func TestResolveRefTxNumericRefsResolveOnlyToMembers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mine := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, Origin: OriginRegister}).Host
+	mine := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, Origin: journal.OriginRegister}).Host
 	mineIP := mine.IP
 	mineAsset, err := f.svc.RecordObservation(ctx, admin, Observation{IP: &mineIP, Port: 22})
 	if err != nil {
@@ -1238,7 +1246,7 @@ func TestResolveRefTxNumericRefsResolveOnlyToMembers(t *testing.T) {
 	}
 	fresh, bad, domain := randIP(), randIP(), randDomain("ref")
 	f.exclude(t, org, bad)
-	other, _, err := f.svc.RecordHost(ctx, admin, HostRegisterInput{Key: randIP()})
+	other, _, err := f.recordHost(ctx, admin, HostRegisterInput{Key: randIP()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1249,7 +1257,7 @@ func TestResolveRefTxNumericRefsResolveOnlyToMembers(t *testing.T) {
 	results := map[string]RefResult{}
 	err = f.w.InTx(ctx, func(tx *journal.Tx) error {
 		for _, ref := range refs {
-			r, err := f.svc.ResolveRefTx(ctx, tx, admin, org, 0, ref, OriginFindingRef)
+			r, err := f.svc.ResolveRefTx(ctx, tx, admin, org, 0, ref, journal.OriginFindingRef)
 			if err != nil {
 				return fmt.Errorf("%s: %w", ref, err)
 			}
@@ -1299,7 +1307,7 @@ func TestResolveRefTxNumericRefsResolveOnlyToMembers(t *testing.T) {
 	var privRes RefResult
 	if err := f.w.InTx(ctx, func(tx *journal.Tx) error {
 		var err error
-		privRes, err = f.svc.ResolveRefTx(ctx, tx, admin, org, priv.ID, "10.99.0.5", OriginResourceRef)
+		privRes, err = f.svc.ResolveRefTx(ctx, tx, admin, org, priv.ID, "10.99.0.5", journal.OriginResourceRef)
 		return err
 	}); err != nil || privRes.Refused != nil || privRes.HostID == 0 {
 		t.Fatalf("private IP ref with explicit network_id = %+v (%v), want admitted host", privRes, err)
@@ -1315,11 +1323,11 @@ func TestAdmitDerivedHoldsItsSourceAgainstRemoval(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	org := f.org(t, "AdmitRace")
-	src := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("src")}, Origin: OriginRegister}).Host
+	src := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("src")}, Origin: journal.OriginRegister}).Host
 	var derived Host
 	removed := make(chan error, 1)
 	err := f.w.InTx(ctx, func(tx *journal.Tx) error {
-		res, err := f.svc.AdmitTx(ctx, tx, admin, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, SourceHostID: src.ID, Origin: OriginResolve})
+		res, err := f.svc.AdmitTx(ctx, tx, admin, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, SourceHostID: src.ID, Origin: journal.OriginResolve})
 		if err != nil || !res.Joined {
 			return fmt.Errorf("derived admit = %+v, %v", res, err)
 		}
@@ -1349,9 +1357,9 @@ func TestAdmitDerivedFromItselfWritesNothing(t *testing.T) {
 	ctx := context.Background()
 	org := f.org(t, "AdmitSelf")
 	root := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("root")}}).Host
-	h := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, SourceHostID: root.ID, Origin: OriginResolve}).Host
+	h := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, SourceHostID: root.ID, Origin: journal.OriginResolve}).Host
 	before := len(f.entries(t, journal.KindHost, h.ID))
-	res := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{ID: h.ID}, SourceHostID: h.ID, Origin: OriginProbeDiscovered})
+	res := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{ID: h.ID}, SourceHostID: h.ID, Origin: journal.OriginProbeDiscovered})
 	if res.Joined || res.Sourced || res.Host.ID != h.ID {
 		t.Fatalf("self-derived admit of a member = %+v, want a no-op", res)
 	}
@@ -1362,7 +1370,7 @@ func TestAdmitDerivedFromItselfWritesNothing(t *testing.T) {
 	if err != nil || len(rows.Items) != 1 || rows.Items[0].Membership.Source != SourceDerived {
 		t.Fatalf("membership = %+v, %v; want it still derived", rows.Items, err)
 	}
-	stranger, _, err := f.svc.RecordHost(ctx, admin, HostRegisterInput{Key: randIP()})
+	stranger, _, err := f.recordHost(ctx, admin, HostRegisterInput{Key: randIP()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1385,8 +1393,8 @@ func TestRemoveHostTakesItsLocalPlaneMembers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loop := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: local.Key + "/127.0.0.1"}, Origin: OriginRegister}).Host
-	next := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("via-loop")}, SourceHostID: loop.ID, Origin: OriginProbeDiscovered}).Host
+	loop := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: local.Key + "/127.0.0.1"}, Origin: journal.OriginRegister}).Host
+	next := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("via-loop")}, SourceHostID: loop.ID, Origin: journal.OriginProbeDiscovered}).Host
 	res, err := f.svc.RemoveHost(ctx, admin, org, h.Key)
 	if err != nil {
 		t.Fatal(err)

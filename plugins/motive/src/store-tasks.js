@@ -11,6 +11,7 @@ import {
     sameJSON,
     specOf,
     taskKey,
+    unique,
 } from "./model.js";
 import { reduceExecutionSubmission } from "./submission.js";
 import { record } from "./store-read.js";
@@ -18,7 +19,6 @@ import { filterSerial, forEachSerial } from "./serial.js";
 import { slotOf } from "./templates.js";
 
 const str = (value) => String(value ?? "");
-const unique = (values) => [...new Set(values)];
 /** 上游错误退避秒数：首次立即重试，随后按 60/300/900s 退避；第 5 次执行失败判派发失败，planner 转入慢速重试。 */
 export const RETRY_BACKOFF = [0, 60, 300, 900];
 /** planner 重试退避耗尽后的慢速重试间隔（秒）。 */
@@ -586,9 +586,6 @@ export const taskMethods = {
     async taskDependencies(taskID) {
         return await this.relatedIDs(taskID, "blocked_by");
     },
-    async taskBasisLibraryIDs(taskID) {
-        return await this.relatedIDs(taskID, "basis", "library");
-    },
     /** 将回执后补充提交中的 remaining 去重并入任务回执。 */
     async _addRemaining(taskID, items) {
         const task = await this.taskByID(taskID);
@@ -793,16 +790,6 @@ export const taskMethods = {
             started_at: dispatch.startedAt,
             ended_at: dispatch.endedAt,
         };
-    },
-    async taskDispatches(taskID) {
-        return await Array.fromAsync(
-            await this.dispatchesOf(taskID),
-            async (dispatch) => await this.dispatchView(dispatch.nodeID),
-        );
-    },
-    async latestTaskDispatch(taskID) {
-        const last = await this.dispatchOf(taskID);
-        return last ? await this.dispatchView(last.nodeID) : null;
     },
     /** 启动一轮派发执行：置为 running，run+1，重置任务为 in_progress 并清空退避催办。 */
     async startRun(dispatchID) {

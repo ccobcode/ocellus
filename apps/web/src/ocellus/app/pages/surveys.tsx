@@ -10,11 +10,9 @@ import {
     FormDialog,
     HeaderAction,
     InlineError,
-    Input,
     ListEmpty,
     Segmented,
     TableCell,
-    Textarea,
     TextCell,
     TimeCell,
 } from "@ocellus/design";
@@ -28,13 +26,13 @@ import { OrganizationCell } from "@/ocellus/app/cells";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
 import { organizationHref, recordHref } from "@/ocellus/app/places";
 import { SurveyCreator } from "@/ocellus/app/record-names";
-import { parseTargets } from "@/ocellus/app/pages/hosts";
+import { OriginFields, parseTargets, registerItems, TargetsField } from "@/ocellus/components/register-fields";
 import { CopyValue, hostPort } from "@/ocellus/components/asset-kit";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { StatusBadge, statusToVisual, TallyTags } from "@/ocellus/components/status";
 import { SurveyDerivationDialog } from "@/ocellus/components/survey-derivation-dialog";
-import { createSurveys, type HostRegisterItem, surveyActive, useSurveysList } from "@/ocellus/lib/client";
+import { createSurveys, surveyActive, useSurveysList } from "@/ocellus/lib/client";
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
 
 type SurveyStage = "all" | "queued" | "running" | "succeeded" | "failed";
@@ -311,10 +309,6 @@ function SurveyCreateDialog({
         setForm({ ...EMPTY_SURVEY_FORM, organization_id: organizationID > 0 ? String(organizationID) : "0" });
     }, [open, organizationID]);
     const targets = React.useMemo(() => parseTargets(form.target), [form.target]);
-    const multiTarget = targets.length > 1;
-    const targetID = React.useId();
-    const originID = React.useId();
-    const remarkID = React.useId();
 
     return (
         <FormDialog
@@ -325,13 +319,7 @@ function SurveyCreateDialog({
             submitText={t("common.confirm")}
             canSubmit={targets.length > 0}
             onSubmit={async () => {
-                const remark = form.remark.trim() || undefined;
-                const originOf = targets.length === 1 ? form.origin_of.trim() || undefined : undefined;
-                const items: HostRegisterItem[] = targets.map((target) => ({
-                    target,
-                    ...(originOf ? { origin_of: originOf } : {}),
-                    ...(remark ? { remark } : {}),
-                }));
+                const items = registerItems(targets, form);
                 const res = await createSurveys(Number(form.organization_id) || 0, items);
                 if (!res.ok) return res.message;
                 const results = res.data?.items ?? [];
@@ -353,17 +341,7 @@ function SurveyCreateDialog({
                 return undefined;
             }}
         >
-            <Field label={t("hosts.form.targets")} htmlFor={targetID} required hint={t("hosts.form.targetsHint")}>
-                <Textarea
-                    id={targetID}
-                    rows={4}
-                    placeholder={"app.example.com\napi.example.com\n203.0.113.10"}
-                    value={form.target}
-                    onChange={(e) => setForm({ ...form, target: e.target.value })}
-                    className="font-mono text-xs"
-                    autoFocus
-                />
-            </Field>
+            <TargetsField value={form.target} onChange={(target) => setForm({ ...form, target })} />
             {lockOrganization ? null : (
                 <Field label={t("surveys.col.organization")}>
                     <WorkspaceSelect
@@ -374,23 +352,7 @@ function SurveyCreateDialog({
                     />
                 </Field>
             )}
-            <Field label={t("hosts.form.originOf")} htmlFor={originID} hint={t("hosts.form.originOfHint")}>
-                <Input
-                    id={originID}
-                    placeholder="example.com"
-                    value={form.origin_of}
-                    disabled={multiTarget}
-                    onChange={(e) => setForm({ ...form, origin_of: e.target.value })}
-                    className="font-mono"
-                />
-            </Field>
-            <Field label={t("hosts.form.remark")} htmlFor={remarkID}>
-                <Input
-                    id={remarkID}
-                    value={form.remark}
-                    onChange={(e) => setForm({ ...form, remark: e.target.value })}
-                />
-            </Field>
+            <OriginFields form={form} many={targets.length > 1} onChange={(patch) => setForm({ ...form, ...patch })} />
         </FormDialog>
     );
 }

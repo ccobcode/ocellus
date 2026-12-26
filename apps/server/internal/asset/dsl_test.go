@@ -112,8 +112,7 @@ func TestParseDSL(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			clause, err := ParseDSL(tc.query)
 			if tc.wantError {
-				var inv InvalidError
-				if err == nil || !errors.As(err, &inv) {
+				if _, ok := errors.AsType[InvalidError](err); !ok {
 					t.Fatalf("expected InvalidError for %q, got %v", tc.query, err)
 				}
 				return

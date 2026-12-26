@@ -1144,11 +1144,15 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                 const byLabelID = await st.dispatchOfLabel(String(labelOrID));
                 if (byLabelID) return await st.dispatchView(byLabelID);
                 const resolved = (await st.refOf(String(labelOrID))) ?? String(labelOrID);
-                return await st.latestTaskDispatch(resolved);
+                return await st.dispatchView((await st.dispatchOf(resolved))?.nodeID);
             }, wsID),
         tasksOf: async (taskID, wsID = workspaceId) =>
             await withStore(
-                async (st) => await st.taskDispatches((await st.refOf(String(taskID))) ?? String(taskID)),
+                async (st) =>
+                    await Array.fromAsync(
+                        await st.dispatchesOf((await st.refOf(String(taskID))) ?? String(taskID)),
+                        (d) => st.dispatchView(d.nodeID),
+                    ),
                 wsID,
             ),
         tasks: async (wsID = workspaceId) =>
@@ -1156,7 +1160,7 @@ export async function fakeHost(plugin, { agents = {}, workspaceId = 1, enabled =
                 async (st) =>
                     await Array.fromAsync(await st.dispatches(), async (d) => ({
                         title: (await st.taskByID(d.taskID))?.subject ?? "",
-                        basis: (await st.taskBasisLibraryIDs(d.taskID)).map((id) => `motive/library:${id}`),
+                        basis: (await st.relatedIDs(d.taskID, "basis", "library")).map((id) => `motive/library:${id}`),
                         ...(await st.dispatchView(d.nodeID)),
                     })),
                 wsID,

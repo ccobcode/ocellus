@@ -55,8 +55,7 @@ func Rebind(sql string, start int) string {
 func ParseDSL(query string) (*SQLClause, error) {
 	expr, err := rule.Parse(query)
 	if err != nil {
-		var inv rule.InvalidError
-		if errors.As(err, &inv) {
+		if inv, ok := errors.AsType[rule.InvalidError](err); ok {
 			return nil, InvalidError{Msg: inv.Msg}
 		}
 		return nil, err

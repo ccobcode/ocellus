@@ -15,12 +15,12 @@ import {
     now,
     roundsEnded,
     workable,
+    unique,
 } from "./model.js";
 import { RELATION_RULES } from "./graph-contract.js";
 import { resourceLabel } from "./content.js";
 
 const str = (value) => String(value ?? "");
-const unique = (values) => [...new Set(values)];
 const STUB_NODE_TYPES = new Set(["host", "asset", "resource", "finding"]);
 const HOST_KINDS = new Set(["ip", "domain"]);
 const CDN_KINDS = new Set(["cdn", "waf", "cloud"]);
@@ -956,17 +956,6 @@ export const goalMethods = {
         const goal = await this.goalByID(goalID);
         if (!goal) return false;
         return Boolean(goal.finished) || GOAL_TERMINAL.has(goal.status);
-    },
-    async goalFinish(goalID) {
-        const goal = await this.goalByID(goalID);
-        if (!goal?.finished) return null;
-        return { by: "planner", summary: str(goal.finishSummary || goal.closedReason || goal.remark) };
-    },
-    async goalConclusionIDs(goalID) {
-        return (await this.relations({ target: goalID, kind: "concludes" }))
-            .filter((relation) => relation.targetNodeType === "goal")
-            .sort((a, b) => a.position - b.position)
-            .map((relation) => relation.sourceNodeID);
     },
     /** 记录目标审查节点（仅留档，保持目标原状态）。 */
     async _createGoalReview({

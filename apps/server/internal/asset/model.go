@@ -22,9 +22,8 @@ const (
 	SourceRegistered = "registered"
 	SourceDerived    = "derived"
 
-	CDNKindCDN   = "cdn"
-	CDNKindWAF   = "waf"
-	CDNKindCloud = "cloud"
+	CDNKindCDN = "cdn"
+	CDNKindWAF = "waf"
 
 	RelationA      = "a"
 	RelationAAAA   = "aaaa"

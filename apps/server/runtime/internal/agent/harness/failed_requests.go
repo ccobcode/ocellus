@@ -57,8 +57,8 @@ func (h *Harness) recordFallback(s *session.Session, cause error) {
 }
 
 func failedRequestRow(s *session.Session, cause error, seq int) (store.FailedRequest, bool) {
-	var fr *loop.FailedRequest
-	if !errors.As(cause, &fr) {
+	fr, ok := errors.AsType[*loop.FailedRequest](cause)
+	if !ok {
 		return store.FailedRequest{}, false
 	}
 	attempts, err := json.Marshal(fr.Attempts)

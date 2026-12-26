@@ -49,8 +49,7 @@ func (h *Harness) CallReadTool(ctx context.Context, workspaceID int64, name stri
 	if err != nil {
 		slog.Warn("compile the tool input schema; the call is not checked", "tool", name, "err", err)
 	}
-	var invalid *loop.InputError
-	if errors.As(schema.Check(input), &invalid) {
+	if invalid, ok := errors.AsType[*loop.InputError](schema.Check(input)); ok {
 		return tool.Result{Output: invalid.Message(name), IsError: true}
 	}
 	if !def.NoTimeout {

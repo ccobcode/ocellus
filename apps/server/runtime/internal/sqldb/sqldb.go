@@ -135,8 +135,7 @@ func CreateSchema(ctx context.Context, dsn, schema string) error {
 	}
 	return withConn(ctx, dsn, func(c *pgx.Conn) error {
 		_, err := c.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS `+pgx.Identifier{schema}.Sanitize())
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && (pgErr.Code == "23505" || pgErr.Code == "42P06") { // 并发创建冲突
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && (pgErr.Code == "23505" || pgErr.Code == "42P06") { // 并发创建冲突
 			return nil
 		}
 		if err != nil {
@@ -297,12 +296,12 @@ func (r *lockedRows) Close() error {
 
 // IsUnique 判断 err 是否为唯一键（或主键）冲突。
 func IsUnique(err error) bool {
-	var e *pgconn.PgError
-	return errors.As(err, &e) && e.Code == "23505"
+	e, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && e.Code == "23505"
 }
 
 // IsBusy 判断 err 是否为等锁超时（lock_timeout 耗尽），供调用方触发重试。
 func IsBusy(err error) bool {
-	var e *pgconn.PgError
-	return errors.As(err, &e) && e.Code == "55P03"
+	e, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && e.Code == "55P03"
 }

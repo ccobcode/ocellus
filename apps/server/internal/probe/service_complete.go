@@ -149,8 +149,7 @@ func (s *Service) Complete(ctx context.Context, nodeID, probeID int64, res nodea
 	}
 	resource, err := s.topo.GetResource(ctx, p.ResourceID)
 	if err != nil {
-		var nf NotFoundError
-		if errors.As(err, &nf) {
+		if _, ok := errors.AsType[NotFoundError](err); ok {
 			s.finishHeld(ctx, p.originator(), p, nodeID, "the resource was deleted")
 			return LeaseLostError{ProbeID: probeID}
 		}

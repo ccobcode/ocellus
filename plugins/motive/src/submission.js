@@ -1,6 +1,6 @@
 // 执行提交：写回工具与交卷在内部组装的幂等信封。校验 -> 一笔事务里写节点，关系与状态，任一处失败整笔回滚；认不出的引用去掉，写进回执的 notes。
 import { createHash } from "node:crypto";
-import { LOG_KINDS, STANCE_STATE, STANCES, canonical, claimKey, clipText, isValid, now } from "./model.js";
+import { LOG_KINDS, STANCE_STATE, STANCES, canonical, claimKey, clipText, isValid, now, unique } from "./model.js";
 import { ID } from "./codes.js";
 import { filterSerial } from "./serial.js";
 import { executes, slotOf } from "./templates.js";
@@ -9,7 +9,6 @@ const DOMAIN_ARRAYS = ["logs", "library", "library_updates", "goal_reviews"];
 /** 含 quote_log 索引的提交项（指向本次提交 logs 数组的对应下标）。 */
 const QUOTING = ["library", "library_updates"];
 const text = (value) => String(value ?? "").trim();
-const unique = (values) => [...new Set(values)];
 
 /** 计算提交内容哈希（纳入 dispatchID 与执行轮次 run）。 */
 export function executionSubmissionHash(identity, submission) {

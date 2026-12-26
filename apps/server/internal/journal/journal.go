@@ -113,6 +113,20 @@ func (o Op) verb() bool {
 	return o != OpCreated && o != OpUpdated && o != OpDeleted && !o.Action()
 }
 
+// 组织成员条目的来源标识，仅记录于流水的 detail.origin。
+const (
+	OriginRegister        = "register"
+	OriginSurvey          = "survey"
+	OriginResolve         = "resolve"
+	OriginDerive          = "derive"
+	OriginFindingRef      = "finding_ref"
+	OriginResourceRef     = "resource_ref"
+	OriginAsset           = "asset"
+	OriginProbeAnchor     = "probe_anchor"
+	OriginProbeDiscovered = "probe_discovered"
+	OriginNetworkAssign   = "network_assign"
+)
+
 const maxDetail = 16 << 10
 
 // Entry 为一条流水记录（OrganizationID=0 表示全局）；Detail 仅记录字段名 secret，禁止写入明文密钥。

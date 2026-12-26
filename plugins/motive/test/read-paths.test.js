@@ -200,7 +200,7 @@ test("a list read in one query equals one read by fetching ids first and then ea
     assert.deepEqual(await store.library(), await each("library", async (id) => await store.libraryByID(id)));
     assert.deepEqual(await store.tasks(), await each("tasks", async (id) => await store.taskByID(id)));
     assert.deepEqual(await store.dispatches(), await each("dispatches", async (id) => await store.dispatchByID(id)));
-    assert.deepEqual(await store.logs(), await each("logs", async (id) => await store.logByID(id)));
+    assert.deepEqual(await store.logs(), await each("logs", async (id) => await store._typedNode("log", id)));
     assert.deepEqual(await store.hypotheses(), await each("hypotheses", async (id) => await store.hypothesisByID(id)));
     assert.deepEqual(await store.goals(), await eachStub("goal", async (id) => await store.goalByID(id)));
     assert.deepEqual(await store.findings(), await eachStub("finding", async (id) => await store.findingByID(id)));

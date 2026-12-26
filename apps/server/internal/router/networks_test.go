@@ -18,7 +18,7 @@ func TestNetworkLedgerCountsOrganizationHostsOnPublic(t *testing.T) {
 	org := e.org(t, "network-host-counts")
 	us := time.Now().UnixNano() / 1000
 	e.member(t, org.ID, 0, fmt.Sprintf("198.19.%d.%d", us%250, 1+us/250%250))
-	if _, _, err := e.svc.Assets.RecordHost(ctx, admin, asset.HostRegisterInput{Key: fmt.Sprintf("198.19.%d.%d", (us+1)%250, 1+(us+1)/250%250)}); err != nil {
+	if _, _, err := e.recordHost(ctx, asset.HostRegisterInput{Key: fmt.Sprintf("198.19.%d.%d", (us+1)%250, 1+(us+1)/250%250)}); err != nil {
 		t.Fatal(err)
 	}
 	publicHosts := func(query string) int64 {

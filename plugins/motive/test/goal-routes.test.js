@@ -52,7 +52,10 @@ test("native goals: goal lifecycle (create, update, finish with concludes, reope
     });
     assert.equal((await store.goalByID(created.id)).status, "met");
     assert.equal((await store.goalByID(created.id)).finished, true);
-    assert.deepEqual(await store.goalConclusionIDs(created.id), [kID]);
+    assert.deepEqual(
+        (await store.relations({ target: created.id, kind: "concludes" })).map((relation) => relation.sourceNodeID),
+        [kID],
+    );
 
     // Reopen clears finished flag so goal becomes workable again
     await callRoute("goal-update", {

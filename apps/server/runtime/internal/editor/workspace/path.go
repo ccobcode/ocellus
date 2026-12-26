@@ -46,8 +46,7 @@ func ErrDirNotDir(path string) error {
 	return &DirectoryError{Key: "directory.notDir", Args: map[string]any{"path": path}, Msg: "not a directory: " + path}
 }
 func ErrDirUnreadable(path string, err error) error {
-	var pathErr *fs.PathError
-	if errors.As(err, &pathErr) {
+	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
 		err = pathErr.Err // 仅保留底层系统错误原因，路径由 path 参数提供
 	}
 	return &DirectoryError{Key: "directory.unreadable", Args: map[string]any{"path": path, "error": err.Error()}, Msg: "cannot open " + path + ": " + err.Error()}

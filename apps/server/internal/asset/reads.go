@@ -92,8 +92,7 @@ func (s *Service) ResolveRefTx(ctx context.Context, tx *journal.Tx, by journal.A
 		o.Hostname = t.Host
 	}
 	res, err := s.UpsertAssetTx(ctx, tx, by, AssetWrite{OrganizationID: orgID, Observation: o, Origin: origin})
-	var refused RefusedError
-	if errors.As(err, &refused) {
+	if _, ok := errors.AsType[RefusedError](err); ok {
 		out.Refused = err
 		return out, nil
 	}

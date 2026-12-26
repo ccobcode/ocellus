@@ -13,21 +13,6 @@ import (
 	"github.com/ccobcode/ocellus/internal/rule"
 )
 
-// 成员条目的来源标识（AdmitInput.Origin），仅记录于流水。
-const (
-	OriginRegister        = "register"
-	OriginSurvey          = "survey"
-	OriginResolve         = "resolve"
-	OriginDerive          = "derive"
-	OriginFindingRef      = "finding_ref"
-	OriginResourceRef     = "resource_ref"
-	OriginAsset           = "asset"
-	OriginProbeAnchor     = "probe_anchor"
-	OriginProbeDiscovered = "probe_discovered"
-	OriginProbeExtracted  = "probe_extracted"
-	OriginNetworkAssign   = "network_assign"
-)
-
 // HostRef 定位一台主机：按编号，或按主机键（<地址> 或 <平面键>/<地址>）与可选平面编号（缺省为公网）。
 type HostRef struct {
 	ID        int64
@@ -330,17 +315,6 @@ func (s *Service) AdmitTx(ctx context.Context, tx *journal.Tx, by journal.Actor,
 		"added": []any{added}, "upgraded": out.Upgraded, "origin": in.Origin,
 	}))
 	return out, nil
-}
-
-func (s *Service) RecordHost(ctx context.Context, by journal.Actor, in HostRegisterInput) (Host, bool, error) {
-	var h Host
-	var created bool
-	err := s.journal.InTx(ctx, func(tx *journal.Tx) error {
-		var err error
-		h, created, err = s.RecordHostTx(ctx, tx, by, in)
-		return err
-	})
-	return h, created, err
 }
 
 // RecordHostTx 在调用方事务内登记全局主机而不创建组织成员关系，供独立测绘使用。

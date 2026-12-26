@@ -56,8 +56,8 @@ func errorType(err error) string {
 	if errors.Is(err, loop.ErrMaxOutputTokens) {
 		return hook.ErrorMaxOutputTokens
 	}
-	var fr *loop.FailedRequest
-	if !errors.As(err, &fr) {
+	fr, ok := errors.AsType[*loop.FailedRequest](err)
+	if !ok {
 		return hook.ErrorUnknown
 	}
 	switch fr.Cause {
@@ -283,8 +283,7 @@ func (h *Harness) roundErrorOf(s *session.Session, res loop.Result) *roundError 
 			f.message = res.Err.Error()
 		}
 	}
-	var fr *loop.FailedRequest
-	if errors.As(res.Err, &fr) && fr.Model != "" {
+	if fr, ok := errors.AsType[*loop.FailedRequest](res.Err); ok && fr.Model != "" {
 		f.model = fr.Model
 		return f
 	}
@@ -304,8 +303,7 @@ func (h *Harness) appendRoundError(tx *store.Tx, sessionID int64, cause error) (
 	}
 	m := loop.Message{Role: "assistant", Kind: kindError, Parts: []loop.Part{{Type: "text", Text: store.CleanErrorText(cause.Error())}}}
 	// 失败的是接替上来的模型时，记下它和被接替的模型，控制台据此说明这一轮为什么用了另一个模型。
-	var fr *loop.FailedRequest
-	if errors.As(cause, &fr) && fr.Replaced != nil {
+	if fr, ok := errors.AsType[*loop.FailedRequest](cause); ok && fr.Replaced != nil {
 		m.Meta = &loop.MessageMeta{Model: fr.Model, Provider: fr.Provider, Replaced: fr.Replaced}
 	}
 	return h.appendMessageOut(tx, sessionID, seq, m)

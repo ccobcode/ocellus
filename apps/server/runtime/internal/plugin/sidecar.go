@@ -764,8 +764,7 @@ func (p *Sidecar) httpCall(w http.ResponseWriter, req *http.Request, r *Registra
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, req.Body, 32<<20))
 	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
+		if tooBig, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			httpx.Fail(w, http.StatusRequestEntityTooLarge, "request.tooLarge", fmt.Sprintf("the request body is over %d bytes", tooBig.Limit), map[string]any{"limit": tooBig.Limit})
 			return
 		}

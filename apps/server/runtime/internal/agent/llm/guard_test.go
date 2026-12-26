@@ -388,8 +388,7 @@ func TestAPromptTooLongIsAContextWindowFailure(t *testing.T) {
 	}))
 	defer srv.Close()
 	_, err := stream(provider(t, "anthropic", srv.URL, Config{}), context.Background(), nil)
-	var fr *loop.FailedRequest
-	if !errors.As(err, &fr) || fr.Cause != "context_window" || hits.Load() != 1 {
+	if fr, ok := errors.AsType[*loop.FailedRequest](err); !ok || fr.Cause != "context_window" || hits.Load() != 1 {
 		t.Fatalf("归为 context_window, 不重试: %v (%+v), %d 次", err, fr, hits.Load())
 	}
 }
@@ -403,8 +402,7 @@ func TestABalanceErrorBehindA403IsABillingFailure(t *testing.T) {
 	}))
 	defer srv.Close()
 	_, err := stream(provider(t, "anthropic", srv.URL, Config{}), context.Background(), nil)
-	var fr *loop.FailedRequest
-	if !errors.As(err, &fr) || fr.Cause != "billing" {
+	if fr, ok := errors.AsType[*loop.FailedRequest](err); !ok || fr.Cause != "billing" {
 		t.Fatalf("归为 billing: %v (%+v)", err, fr)
 	}
 }

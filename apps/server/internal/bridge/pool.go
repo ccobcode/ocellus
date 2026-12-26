@@ -205,8 +205,8 @@ func (s *state) dialBridge(ctx context.Context, b Bridge, network, addr string) 
 
 // targetRefused reports a far-end SSH channel open rejection, leaving the pooled transport healthy.
 func targetRefused(err error) bool {
-	var refused *ssh.OpenChannelError
-	return errors.As(err, &refused)
+	_, ok := errors.AsType[*ssh.OpenChannelError](err)
+	return ok
 }
 
 func hasResourceHop(hops []Hop) bool {

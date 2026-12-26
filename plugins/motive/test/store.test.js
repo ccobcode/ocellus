@@ -167,7 +167,7 @@ test("relations: only registered kinds and endpoints are accepted; a relation is
     );
     const libraryEntry = await store.createLibrary({ claim: "旁证", createdBy: { kind: "user", id: "user" } });
     await store.addReferences(h, [{ kind: "library", id: libraryEntry }]);
-    assert.deepEqual(await store.hypothesisBasisIDs(h, "library"), [libraryEntry]);
+    assert.deepEqual(await store.relatedIDs(h, "basis", "library"), [libraryEntry]);
     await store.relate({
         sourceNodeID: libraryEntry,
         kind: "verifies",
@@ -797,14 +797,16 @@ test("goals: syncing goal creation, editing, closing, reopening, and abandoning 
     );
 });
 
-test("read methods: all dispatches of a task, latestTaskDispatch, and goalRecord reflect Motive state directly", async (t) => {
+test("read methods: all dispatches of a task, the latest one, and goalRecord reflect Motive state directly", async (t) => {
     const { store, goalID, dispatch } = await fixture(t);
     const work = await dispatch({ subject: "全量扫描" });
-    assert.equal((await store.latestTaskDispatch(work.taskID)).status, "running");
+    assert.equal((await store.dispatchOf(work.taskID)).status, "running");
     await store.abandonDispatch(work.dispatchID, "Cancelled by the user: 太贵");
 
     const again = await store.redispatch(work.taskID, PLANNER_ACTOR);
-    const dispatches = await store.taskDispatches(work.taskID);
+    const dispatches = await Array.fromAsync(await store.dispatchesOf(work.taskID), (item) =>
+        store.dispatchView(item.nodeID),
+    );
     assert.deepEqual(
         dispatches.map((item) => [item.key, item.dispatch, item.dispatch_id, item.status, item.goal_id]),
         [
@@ -812,8 +814,8 @@ test("read methods: all dispatches of a task, latestTaskDispatch, and goalRecord
             [`task:${work.taskID}:2`, 2, again, "ready", goalID],
         ],
     );
-    assert.equal((await store.latestTaskDispatch(work.taskID)).dispatch_id, again);
-    assert.equal(await store.latestTaskDispatch("missing"), null);
+    assert.equal((await store.dispatchOf(work.taskID)).nodeID, again);
+    assert.equal(await store.dispatchOf("missing"), null);
 
     const record = await store.goalRecord(goalID);
     assert.deepEqual([record.id, record.status, record.title], [goalID, "open", "确认 X"]);
@@ -1029,7 +1031,7 @@ test("closing a goal directly: open hypotheses do not block; basis library entri
         [[libraryEntry, goalID, "holds", "X 已查明为 1"]],
     );
     assert.equal((await store.goalByID(goalID)).finished, true);
-    assert.equal((await store.goalFinish(goalID)).by, "planner");
+    assert.equal((await store.goalRecord(goalID)).finish_summary, "X 已查明为 1");
 });
 
 test("receipt: a dispatch submitting only artifacts keeps going; the submission with summary is the receipt, the task completes, and the receipt (summary and what remains) is recorded on the task; submissions after the receipt are recorded as additions, with their remaining items merged into that receipt rather than recorded as tasks", async (t) => {
@@ -1278,7 +1280,9 @@ test("event content (what the planner reads with event_list, one JSON object per
         remaining: ["核对 B 模块"],
         files: ["docs/a.md", "src/b.js"],
     });
-    const [libraryEntry, quoted] = (await store.libraryBySession(work.sessionID)).map((item) => item.nodeID);
+    const [libraryEntry, quoted] = (await store.productsBySession(work.sessionID))
+        .filter((item) => item.nodeType === "library")
+        .map((item) => item.nodeID);
     const triggers = (await store.pendingTriggers()).filter((item) => item.triggerKind === "task.completed");
     const render = (items) => `# New events\n\n${eventsBlock(items.map((trigger) => decisionEvent(trigger)))}`;
     const text = render(triggers);
@@ -1450,7 +1454,7 @@ test("typed writes return stable codes, logs are referenced across calls, unknow
     assert.equal((await store.libraryByID(libraryID)).checked, undefined);
     assert.deepEqual(await store.libraryLogIDs(libraryID), [logID]);
     assert.equal(ctx.seen.includes("tool_call.list"), false, "过程写回不再读取工具历史核对原文");
-    assert.equal((await store.logByID(logID)).body, "Observed configured value");
+    assert.equal((await store._typedNode("log", logID)).body, "Observed configured value");
 
     const pending = await store.pendingTriggers();
     const retry = await read("library_create", input);
@@ -1473,7 +1477,7 @@ test("typed writes return stable codes, logs are referenced across calls, unknow
     assert.equal((await store.libraryByID(libraryID)).status, "invalid");
     assert.deepEqual(await store.libraryLogIDs(libraryID), [logID]);
     assert.equal(ctx.seen.includes("tool_call.list"), false, "过程写回不再读取工具历史核对原文");
-    assert.equal((await store.logByID(logID)).body, "Observed configured value");
+    assert.equal((await store._typedNode("log", logID)).body, "Observed configured value");
     assert.equal((await store.dispatchByID(work.dispatchID)).status, "running");
 });
 

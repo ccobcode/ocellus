@@ -38,8 +38,8 @@ func TestCachedExclusionSetDropsExpiredRule(t *testing.T) {
 // TestExcludedErrorIsTheOneRefusal：命中排除规则的拒绝在每个闸门都是同一个键，插值点名目标与规则，403。
 func TestExcludedErrorIsTheOneRefusal(t *testing.T) {
 	err := Excluded("203.0.113.5", rule.Exclusion{Kind: "cidr", Pattern: "203.0.113.0/24", Reason: "out of scope"})
-	var refused ExcludedError
-	if !errors.As(fmt.Errorf("open: %w", err), &refused) {
+	refused, ok := errors.AsType[ExcludedError](fmt.Errorf("open: %w", err))
+	if !ok {
 		t.Fatalf("Excluded() = %T, want ExcludedError through wrapping", err)
 	}
 	key, args := refused.ErrorKey()

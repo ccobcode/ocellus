@@ -463,7 +463,7 @@ func (s *Service) Upsert(ctx context.Context, actor journal.Actor, in NewInput) 
 		hostID := max(in.HostID, 0)
 		switch {
 		case hostRef != "":
-			id, reason, err := s.deps.Hosts.AdmitTx(ctx, tx, actor, org, explicitNet, hostRef, "resource_ref")
+			id, reason, err := s.deps.Hosts.AdmitTx(ctx, tx, actor, org, explicitNet, hostRef, journal.OriginResourceRef)
 			if err != nil {
 				return err
 			}
@@ -800,7 +800,7 @@ func (s *Service) Update(ctx context.Context, actor journal.Actor, scope, id int
 			if ref := strings.TrimSpace(*p.Host); ref == "" {
 				hostID = 0
 			} else {
-				admitted, reason, err := s.deps.Hosts.AdmitTx(ctx, tx, actor, org, explicitNet, ref, "resource_ref")
+				admitted, reason, err := s.deps.Hosts.AdmitTx(ctx, tx, actor, org, explicitNet, ref, journal.OriginResourceRef)
 				if err != nil {
 					return err
 				}

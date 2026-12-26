@@ -36,8 +36,8 @@ func Permanent(err error) error {
 }
 
 func IsPermanent(err error) bool {
-	var p permanent
-	return errors.As(err, &p)
+	_, ok := errors.AsType[permanent](err)
+	return ok
 }
 
 // Sleep 等待 d，ctx 结束时提前返回 false。
@@ -59,8 +59,7 @@ func Do(ctx context.Context, p Policy, fn func(attempt int) error) error {
 		if err == nil {
 			return nil
 		}
-		var perm permanent
-		if errors.As(err, &perm) {
+		if perm, ok := errors.AsType[permanent](err); ok {
 			return perm.err
 		}
 		if p.Attempts > 0 && attempt+1 >= p.Attempts {

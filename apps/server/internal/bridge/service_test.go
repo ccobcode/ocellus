@@ -340,14 +340,9 @@ func TestServiceEnabledSwitchStartsOnAndIsRecordedAsAFieldDiff(t *testing.T) {
 	}
 }
 
-func isConflict(err error, key string) bool {
-	var c ConflictError
-	return errors.As(err, &c) && c.Key == key
-}
-
 func isInvalid(err error, key string) bool {
-	var c InvalidError
-	return errors.As(err, &c) && c.Key == key
+	c, ok := errors.AsType[InvalidError](err)
+	return ok && c.Key == key
 }
 
 func TestServiceDeleteLeavesResourceRoutesAlone(t *testing.T) {
@@ -486,11 +481,8 @@ func TestServicePresentReadinessAndTunnelFacts(t *testing.T) {
 		t.Fatalf("a node online by its heartbeat is ready, and the hop carries no node name, got %+v", b)
 	}
 	h.dir.setNode(nodeID, NodeState{Name: "edge-3", NetworkID: 1, Status: "active"})
-	if b, err = h.svc.Get(ctx, 0, b.ID); err != nil || b.Ready {
-		t.Fatalf("an offline node is not ready, got %+v (%v)", b, err)
-	}
-	if why, err := h.svc.ChainProblem(ctx, h.org, "the route", b.Hops); err != nil || !strings.Contains(why, "offline") {
-		t.Fatalf("the same judgment answers the route with the reason, got %q (%v)", why, err)
+	if b, err = h.svc.Get(ctx, 0, b.ID); err != nil || b.Ready || !strings.Contains(b.Problem, "offline") {
+		t.Fatalf("an offline node is not ready and the bridge says why, got %+v (%v)", b, err)
 	}
 	h.svc.tunnelChanged(nodeID)
 	h.facts.mu.Lock()

@@ -94,8 +94,7 @@ func (b *limitedBuffer) String() string { return b.buf.String() }
 func probeSSH(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask, ps *rule.ProbeSet) (nodeapi.ProbeResult, error) {
 	cli, err := dialer.ConnectSSHOverDialer(ctx, chain.DialContext, task.Resource.Address, toSSHCandidate(task.Resource))
 	if err != nil {
-		var authErr dialer.AuthRejectedError
-		if errors.As(err, &authErr) {
+		if authErr, ok := errors.AsType[dialer.AuthRejectedError](err); ok {
 			return nodeapi.ProbeResult{
 				Valid:        false,
 				InvalidError: authErr.Reason,

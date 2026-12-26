@@ -66,8 +66,7 @@ func (s *Service) prepare(ctx context.Context, p Probe, executor int64) (nodeapi
 	actor := p.originator()
 	resource, err := s.topo.GetResource(ctx, p.ResourceID)
 	if err != nil {
-		var nf NotFoundError
-		if errors.As(err, &nf) {
+		if _, ok := errors.AsType[NotFoundError](err); ok {
 			s.finishHeld(ctx, actor, p, executor, "the resource was deleted")
 			return nodeapi.ProbeTask{}, false
 		}
@@ -200,8 +199,7 @@ func (s *Service) rerouteClaimed(ctx context.Context, actor journal.Actor, p Pro
 		out, err = getProbeTx(ctx, tx, cur.ID)
 		return err
 	})
-	var inv InvalidError
-	if errors.As(err, &inv) {
+	if inv, ok := errors.AsType[InvalidError](err); ok {
 		s.finishHeld(ctx, actor, p, executor, inv.Msg)
 		return p, false, nil
 	}

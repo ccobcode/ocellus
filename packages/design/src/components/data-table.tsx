@@ -107,14 +107,12 @@ export function DataTable({
     list,
     children,
     empty,
-    skeletonRows = 8,
     className,
 }: {
     columns: Column[];
     list: ListState<unknown>;
     children?: React.ReactNode;
     empty: React.ReactNode;
-    skeletonRows?: number;
     className?: string;
 }) {
     const { loading, error } = list;
@@ -169,7 +167,7 @@ export function DataTable({
                     </TableHeader>
                     <TableBody className={cn(loading && !skeleton && !isEmpty && "opacity-60 transition-opacity")}>
                         {skeleton
-                            ? slots(skeletonRows).map(({ key, at: i }) => (
+                            ? slots(8).map(({ key, at: i }) => (
                                   <TableRow key={key}>
                                       {columns.map((c, k) => (
                                           <td key={c.key} className="px-3 py-2">

@@ -191,14 +191,12 @@ export function Fold({
     lines,
     open,
     onOpenChange,
-    tail,
     fade = "from-sidebar",
     className,
     children,
 }: {
     lines: number;
     open?: boolean;
-    tail?: boolean;
     fade?: string;
     onOpenChange?: (open: boolean) => void;
     className?: string;
@@ -228,7 +226,6 @@ export function Fold({
                 className={cn(
                     foldable && "transition-[height] duration-200 ease-out",
                     folded ? "h-80 overflow-clip" : "overflow-x-auto",
-                    folded && tail && "flex flex-col justify-end",
                     className,
                 )}
             >
@@ -238,9 +235,8 @@ export function Fold({
                 <div
                     aria-hidden
                     className={cn(
-                        "pointer-events-none absolute inset-x-0 h-16 to-transparent",
+                        "pointer-events-none absolute inset-x-0 bottom-7 h-16 bg-linear-to-t to-transparent",
                         fade,
-                        tail ? "top-0 bg-linear-to-b" : "bottom-7 bg-linear-to-t",
                     )}
                 />
             )}

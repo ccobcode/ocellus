@@ -84,8 +84,8 @@ func failure(err error) (string, time.Duration, bool) {
 	if errors.Is(err, errModelGone) {
 		return "", coolOther, true
 	}
-	var fr *loop.FailedRequest
-	if !errors.As(err, &fr) {
+	fr, ok := errors.AsType[*loop.FailedRequest](err)
+	if !ok {
 		return "", 0, false
 	}
 	switch fr.Cause {

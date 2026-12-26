@@ -119,8 +119,8 @@ func (p *openaiProvider) stream(ctx context.Context, req loop.Request, onEvent f
 
 // openAIError 将响应体中的服务端错误详情拼入 SDK 错误。
 func openAIError(err error) error {
-	var apiErr *openai.Error
-	if !errors.As(err, &apiErr) {
+	apiErr, ok := errors.AsType[*openai.Error](err)
+	if !ok {
 		return err
 	}
 	detail := apiErr.Message

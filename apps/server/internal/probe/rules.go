@@ -74,8 +74,7 @@ func normalizeRule(r *Rule) error {
 		Pattern:  r.Pattern,
 		Spec:     r.Spec,
 	}); err != nil {
-		var inv rule.InvalidError
-		if errors.As(err, &inv) {
+		if inv, ok := errors.AsType[rule.InvalidError](err); ok {
 			return InvalidError{Msg: inv.Msg}
 		}
 		return err
@@ -84,8 +83,7 @@ func normalizeRule(r *Rule) error {
 }
 
 func ruleWriteErr(err error, name string) error {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		switch pgErr.Code {
 		case "23505":
 			return conflictf("probe rule %q already exists", name)

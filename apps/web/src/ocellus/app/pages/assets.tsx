@@ -48,7 +48,7 @@ import type { Organization } from "@/lib/types";
 import { Link, usePathname, useRouter, useSearchParams } from "@/navigation";
 import { organizationHref, recordHref, soleOrganization, withinOrganization } from "@/ocellus/app/places";
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
-import { parseTargets } from "@/ocellus/app/pages/hosts";
+import { parseTargets } from "@/ocellus/components/register-fields";
 
 type KindFilter = "all" | AssetKind;
 

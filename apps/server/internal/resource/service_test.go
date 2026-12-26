@@ -226,8 +226,8 @@ func fieldsOf(e journal.Entry) []string {
 }
 
 func keyOf(err error) (int, string) {
-	var e Error
-	if !errors.As(err, &e) {
+	e, ok := errors.AsType[Error](err)
+	if !ok {
 		return 0, ""
 	}
 	return e.Status, e.Key
@@ -560,8 +560,7 @@ func TestUpdateToDuplicateIdentityIs409(t *testing.T) {
 	a := f.create(NewInput{Address: "203.0.113.40:22", Username: "a", Password: "same"}).Resource
 	b := f.create(NewInput{Address: "203.0.113.40:22", Username: "b", Password: "same"}).Resource
 	_, _, err := f.svc.Update(f.ctx, operatorActor, 0, b.ID, Patch{Username: ptr("a")})
-	var e Error
-	if !errors.As(err, &e) || e.Status != http.StatusConflict || e.Key != "resource.duplicate" || e.Args["id"] != a.ID || !errors.Is(err, ErrConflict) {
+	if e, ok := errors.AsType[Error](err); !ok || e.Status != http.StatusConflict || e.Key != "resource.duplicate" || e.Args["id"] != a.ID || !errors.Is(err, ErrConflict) {
 		t.Fatalf("Update to a duplicate identity = %v, want 409 resource.duplicate naming %d", err, a.ID)
 	}
 	if got, _ := f.svc.Get(f.ctx, 0, b.ID); got.Username != "b" || len(f.entries(b.ID)) != 1 {
@@ -579,8 +578,7 @@ func TestUpdateNetworkToADuplicateIdentityIs409(t *testing.T) {
 		t.Fatalf("fixture: the same credential on two planes must be two resources")
 	}
 	_, _, err := f.svc.Update(f.ctx, operatorActor, 0, b.ID, Patch{NetworkID: ptr(lanA)})
-	var e Error
-	if !errors.As(err, &e) || e.Status != http.StatusConflict || e.Key != "resource.duplicate" || e.Args["id"] != a.ID {
+	if e, ok := errors.AsType[Error](err); !ok || e.Status != http.StatusConflict || e.Key != "resource.duplicate" || e.Args["id"] != a.ID {
 		t.Fatalf("moving onto a plane that holds the same identity = %v, want 409 resource.duplicate naming %d", err, a.ID)
 	}
 	if got, _ := f.svc.Get(f.ctx, 0, b.ID); idOf(got.NetworkID) != lanB || len(f.entries(b.ID)) != 1 {

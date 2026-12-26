@@ -1,10 +1,20 @@
-import { CategoryTag, cellLink, cn, CodeBlock, CopyButton, CountBadge, titleLink } from "@ocellus/design";
+import {
+    CategoryTag,
+    cellLink,
+    cn,
+    CodeBlock,
+    CopyButton,
+    CountBadge,
+    ListLine,
+    ListLineRow,
+    titleLink,
+} from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { Boxes, Globe, Radio } from "lucide-react";
 import type * as React from "react";
-import { CertExpiredBadge, CertSANTag } from "@/ocellus/components/status";
+import { CertExpiredBadge, CertSANTag, HttpMethodBadge } from "@/ocellus/components/status";
 import { useT } from "@/i18n";
-import type { AssetDetail, AssetKind, Related, RelatedItem } from "@/ocellus/lib/client";
+import type { AssetDetail, AssetKind, PathRecord, Related, RelatedItem } from "@/ocellus/lib/client";
 import { Link } from "@/navigation";
 
 const bracketed = (host: string) => (host.includes(":") && !host.startsWith("[") ? `[${host}]` : host);
@@ -159,27 +169,15 @@ export function KindIcon({ kind, className }: { kind: AssetKind; className?: str
 
 const asIs = (href: string) => href;
 
-/** 资产技术标签列表；at 将全局路径映射至当前外框（如组织内）。 */
-export function TechList({
-    items,
-    max = 2,
-    wrap,
-    at = asIs,
-}: {
-    items?: string[] | null;
-    max?: number;
-    wrap?: boolean;
-    at?: (href: string) => string;
-}) {
+const TECH_SHOWN = 2;
+
+/** 资产技术标签列表，列出前两个与其余的个数；at 将全局路径映射至当前外框（如组织内）。 */
+export function TechList({ items, at = asIs }: { items?: string[] | null; at?: (href: string) => string }) {
     const list = items ?? [];
     if (list.length === 0) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
-    const shown = list.slice(0, max);
     return (
-        <div
-            className={cn("flex min-w-0 items-center gap-1", wrap ? "flex-wrap" : "flex-nowrap overflow-hidden")}
-            title={list.join(", ")}
-        >
-            {shown.map((tag) => (
+        <div className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden" title={list.join(", ")}>
+            {list.slice(0, TECH_SHOWN).map((tag) => (
                 <Link
                     key={tag}
                     href={at(`/assets?q=${encodeURIComponent(`service.app==${dslQuote(tag)}`)}`)}
@@ -188,17 +186,45 @@ export function TechList({
                 >
                     <CategoryTag
                         icon={Boxes}
-                        className={cn(
-                            "hover:bg-fill hover:text-foreground",
-                            wrap ? "max-w-[200px]" : "min-w-0 max-w-[120px] shrink",
-                        )}
+                        className="max-w-[120px] min-w-0 shrink hover:bg-fill hover:text-foreground"
                     >
                         <span className="truncate">{tag}</span>
                     </CategoryTag>
                 </Link>
             ))}
-            {list.length > max ? <CountBadge size="sm">+{list.length - max}</CountBadge> : null}
+            {list.length > TECH_SHOWN ? <CountBadge size="sm">+{list.length - TECH_SHOWN}</CountBadge> : null}
         </div>
+    );
+}
+
+/** 详情页里的接口路径，一行一条。 */
+export function PathLines({ items }: { items: PathRecord[] }) {
+    return (
+        <ListLine>
+            {items.map((p) => (
+                <ListLineRow
+                    key={p.id}
+                    triggerClassName="py-2"
+                    lead={
+                        <span className="w-16 shrink-0">
+                            <HttpMethodBadge method={p.method} />
+                        </span>
+                    }
+                    title={
+                        <span className="block truncate font-mono text-xs font-normal">
+                            {(p.port > 0 ? hostPort(p.host, p.port) : p.host) + p.path}
+                        </span>
+                    }
+                    meta={
+                        p.description ? (
+                            <span className="max-w-xs truncate font-sans text-xs text-muted-foreground">
+                                {p.description}
+                            </span>
+                        ) : undefined
+                    }
+                />
+            ))}
+        </ListLine>
     );
 }
 

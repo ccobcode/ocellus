@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/ccobcode/ocellus/internal/journal"
 )
 
 // TestDerivationListsEveryWayInWithItsRelations：一台主机的每条来路（登记，由哪台主机派生）一条，先进的在前，派生的来路带着
@@ -14,11 +16,11 @@ func TestDerivationListsEveryWayInWithItsRelations(t *testing.T) {
 	ctx := context.Background()
 	org := f.org(t, "Derivation")
 	other := f.org(t, "DerivationOther")
-	domain := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("seed")}, Origin: OriginRegister}).Host
-	cdn := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("cdn")}, Origin: OriginRegister}).Host
-	ip := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, Origin: OriginResolve, SourceHostID: domain.ID}).Host
-	f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip.Key}, Origin: OriginDerive, SourceHostID: cdn.ID})
-	f.admit(t, AdmitInput{OrganizationID: other, Target: HostRef{Key: randDomain("elsewhere")}, Origin: OriginRegister})
+	domain := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("seed")}, Origin: journal.OriginRegister}).Host
+	cdn := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randDomain("cdn")}, Origin: journal.OriginRegister}).Host
+	ip := f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: randIP()}, Origin: journal.OriginResolve, SourceHostID: domain.ID}).Host
+	f.admit(t, AdmitInput{OrganizationID: org, Target: HostRef{Key: ip.Key}, Origin: journal.OriginDerive, SourceHostID: cdn.ID})
+	f.admit(t, AdmitInput{OrganizationID: other, Target: HostRef{Key: randDomain("elsewhere")}, Origin: journal.OriginRegister})
 	for _, r := range []struct {
 		kind     string
 		from, to int64

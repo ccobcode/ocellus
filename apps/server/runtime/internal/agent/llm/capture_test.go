@@ -41,8 +41,8 @@ func toolRound() loop.Request {
 
 func failedRequest(t *testing.T, err error) *loop.FailedRequest {
 	t.Helper()
-	var fr *loop.FailedRequest
-	if !errors.As(err, &fr) {
+	fr, ok := errors.AsType[*loop.FailedRequest](err)
+	if !ok {
 		t.Fatalf("最终失败要带着现场: %T %v", err, err)
 	}
 	return fr
@@ -148,8 +148,7 @@ func TestACancelledCallCarriesNoFailedRequest(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(50*time.Millisecond, cancel)
 	_, err := stream(provider(t, "anthropic", srv.URL, Config{}), ctx, nil)
-	var fr *loop.FailedRequest
-	if err == nil || errors.As(err, &fr) {
+	if _, ok := errors.AsType[*loop.FailedRequest](err); err == nil || ok {
 		t.Fatalf("取消的调用不带现场: %v", err)
 	}
 }

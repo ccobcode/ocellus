@@ -36,8 +36,7 @@ func TestInputSchemaReportsProblemsLikeClaudeCode(t *testing.T) {
 			}
 			continue
 		}
-		var ie *InputError
-		if !errors.As(err, &ie) || !strings.HasPrefix(err.Error(), "InputValidationError: ") {
+		if _, ok := errors.AsType[*InputError](err); !ok || !strings.HasPrefix(err.Error(), "InputValidationError: ") {
 			t.Errorf("%s: want InputValidationError, got %v", c.input, err)
 			continue
 		}

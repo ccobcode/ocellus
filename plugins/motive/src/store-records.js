@@ -8,13 +8,13 @@ import {
     claimKey,
     isValid,
     now,
+    unique,
 } from "./model.js";
 import { forEachSerial } from "./serial.js";
 import { HOST_ASSET_TYPES } from "./graph-contract.js";
 import { slotOf } from "./templates.js";
 
 const str = (value) => String(value ?? "");
-const unique = (values) => [...new Set(values)];
 const DEFAULT_PORTS = { "http:": 80, "https:": 443 };
 /** 解析主机/资产标识为 {assetID} | {host, port} | {host}（小写去尾点与 IPv6 方括号），无法识别返回 null。 */
 export function parseAssetTarget(raw) {
@@ -474,17 +474,6 @@ export const recordMethods = {
     async library() {
         return await this._typedNodes("library", "ORDER BY d.created_at,d.rowid");
     },
-    async libraryBySession(sessionID) {
-        if (!sessionID) return [];
-        return await Array.fromAsync(
-            await this._all(
-                `SELECT i.node_id FROM library i JOIN graph_nodes g ON g.workspace_id=$ws AND g.node_id=i.node_id
-             WHERE i.workspace_id=$ws AND g.created_by_kind='session' AND g.created_by_id=? ORDER BY i.created_at,i.rowid`,
-                String(sessionID),
-            ),
-            async (row) => await this.libraryByID(row.node_id),
-        );
-    },
     /** 返回单次派发产出的知识库/漏洞/资源（常驻专家按派发起止时间窗口截取，单次串行执行不重叠）。 */
     async productsOfDispatch(dispatch) {
         if (!dispatch) return [];
@@ -532,9 +521,6 @@ export const recordMethods = {
             )
         ).map((row) => row.node_id);
     },
-    async logSupportsLibrary(logID, libraryID) {
-        return (await this.libraryLogIDs(libraryID)).includes(logID);
-    },
     async libraryOfLog(logID) {
         return (
             await this._all(
@@ -543,9 +529,6 @@ export const recordMethods = {
                 str(logID),
             )
         ).map((row) => row.id);
-    },
-    async logByID(id) {
-        return await this._typedNode("log", id);
     },
     async logs() {
         return await this._typedNodes("log", "ORDER BY d.created_at,d.rowid");
@@ -657,9 +640,6 @@ export const recordMethods = {
     },
     async hypotheses() {
         return await this._typedNodes("hypothesis", "ORDER BY d.created_at,d.rowid");
-    },
-    async hypothesisBasisIDs(hypothesisID, kind) {
-        return await this.relatedIDs(hypothesisID, "basis", kind);
     },
     async findingByID(id) {
         return await this._typedNode("finding", id);

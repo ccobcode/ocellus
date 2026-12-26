@@ -282,8 +282,8 @@ func visible(parts []Part) bool {
 }
 
 func contextOverflow(err error) bool {
-	var fr *FailedRequest
-	return errors.As(err, &fr) && fr.Cause == StopContextWindow
+	fr, ok := errors.AsType[*FailedRequest](err)
+	return ok && fr.Cause == StopContextWindow
 }
 
 func interrupted() ToolResult {
@@ -564,8 +564,7 @@ func (l *loop) fallback(ctx context.Context, cause error) (Profile, string, bool
 }
 
 func markKind(err error, kind string, replaced *Replaced) error {
-	var fr *FailedRequest
-	if errors.As(err, &fr) {
+	if fr, ok := errors.AsType[*FailedRequest](err); ok {
 		fr.Kind, fr.Replaced = kind, replaced
 	}
 	return err
@@ -1124,8 +1123,7 @@ func (l *loop) inputProblem(c ToolCall) string {
 		}
 		l.schemas[c.Name] = s
 	}
-	var ie *InputError
-	if err := s.Check(c.Input); errors.As(err, &ie) {
+	if ie, ok := errors.AsType[*InputError](s.Check(c.Input)); ok {
 		return ie.Message(t.Name)
 	}
 	return ""

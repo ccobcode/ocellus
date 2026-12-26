@@ -283,9 +283,9 @@ func (s *Service) register(ctx context.Context, by journal.Actor, in RegisterInp
 		}
 		fresh := created
 		if org > 0 {
-			path := "register"
+			path := journal.OriginRegister
 			if force {
-				path = "survey"
+				path = journal.OriginSurvey
 			}
 			adm, err := s.assets.AdmitTx(ctx, tx, by, Admission{OrganizationID: org, HostID: h.ID, SourceHostID: in.SourceHostID, Origin: path, Remark: in.Remark})
 			if err != nil {
@@ -382,7 +382,7 @@ func (s *Service) firstTasksTx(ctx context.Context, tx *journal.Tx, by journal.A
 				if ip.Edge {
 					continue
 				}
-				if _, _, err := s.admitDerivedTx(ctx, tx, by, job.OrganizationID, ip.ID, h.ID, "resolve", MethodOrigin); err != nil {
+				if _, _, err := s.admitDerivedTx(ctx, tx, by, job.OrganizationID, ip.ID, h.ID, journal.OriginResolve, MethodOrigin); err != nil {
 					return 0, err
 				}
 			}
@@ -1119,7 +1119,7 @@ func (s *Service) deriveTx(ctx context.Context, tx *journal.Tx, nodeID int64, t 
 			in, decided := member[j.OrganizationID]
 			if !decided {
 				var joined bool
-				if in, joined, err = s.admitDerivedTx(ctx, tx, j.CreatedBy.Actor(), j.OrganizationID, dh.ID, src.ID, "derive", method); err != nil {
+				if in, joined, err = s.admitDerivedTx(ctx, tx, j.CreatedBy.Actor(), j.OrganizationID, dh.ID, src.ID, journal.OriginDerive, method); err != nil {
 					return nil, err
 				}
 				member[j.OrganizationID] = in

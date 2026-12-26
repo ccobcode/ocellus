@@ -29,7 +29,6 @@ import (
 
 const (
 	cloudCallTimeout   = 20 * time.Second
-	bucketSampleLimit  = 500
 	emptyPayloadSHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 )
 
@@ -45,8 +44,7 @@ func newChainHTTPClient(chain *dialer.Chain, timeout time.Duration, insecureTLS 
 }
 
 func isAWSAuthFailure(err error) bool {
-	var apiErr smithy.APIError
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[smithy.APIError](err); ok {
 		switch apiErr.ErrorCode() {
 		case "InvalidClientTokenId", "SignatureDoesNotMatch", "ExpiredToken", "ExpiredTokenException", "UnrecognizedClientException", "InvalidAccessKeyId":
 			return true
@@ -60,8 +58,7 @@ func isAWSAuthFailure(err error) bool {
 }
 
 func classifyCloudErr(err error) string {
-	var apiErr smithy.APIError
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[smithy.APIError](err); ok {
 		code := strings.ToLower(apiErr.ErrorCode())
 		if strings.Contains(code, "denied") || strings.Contains(code, "unauthorized") || strings.Contains(code, "forbidden") {
 			return "denied"
@@ -245,8 +242,7 @@ func probeS3(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask, p
 			if isAWSAuthFailure(err) {
 				return nodeapi.ProbeResult{Valid: false, InvalidError: err.Error()}, nil
 			}
-			var apiErr smithy.APIError
-			if errors.As(err, &apiErr) && (apiErr.ErrorCode() == "InvalidAccessKeyId" || apiErr.ErrorCode() == "SignatureDoesNotMatch") {
+			if apiErr, ok := errors.AsType[smithy.APIError](err); ok && (apiErr.ErrorCode() == "InvalidAccessKeyId" || apiErr.ErrorCode() == "SignatureDoesNotMatch") {
 				return nodeapi.ProbeResult{Valid: false, InvalidError: err.Error()}, nil
 			}
 			return nodeapi.ProbeResult{}, err

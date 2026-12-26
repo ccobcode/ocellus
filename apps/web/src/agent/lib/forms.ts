@@ -56,10 +56,8 @@ function formAdded(m: SessionMessage, calls: Map<string, string>): boolean {
     return added;
 }
 
-/** 按工作空间与 Role 读取最新未归档表单会话，运行中经 SSE 监听 FormAdd 刷新；409 冲突时自动刷新接管。 */
-export function useFormSession(workspaceID: number, role: string) {
-    const path =
-        workspaceID > 0 && role ? `${AGENT}/forms?workspace_id=${workspaceID}&role=${encodeURIComponent(role)}` : null;
+/** 读取一个表单会话，运行中经 SSE 监听 FormAdd 刷新；failure 为最近一次操作的错误，先于读取错误。 */
+function useFollowedForm(path: string | null) {
     const res = useFetch<FormSession | null>(path);
     const form = res.data;
     const [failure, setFailure] = React.useState<string | null>(null);
@@ -88,15 +86,6 @@ export function useFormSession(workspaceID: number, role: string) {
         );
     }, [running, path]);
 
-    const start = React.useCallback(
-        async (input = "") => {
-            const out = await startForm(workspaceID, role, input);
-            setFailure(out.ok || out.code === 409 ? null : out.message);
-            if (!out.ok && out.code === 409) refetchWhere(FORMS);
-            return out;
-        },
-        [workspaceID, role],
-    );
     const sessionID = form?.session_id ?? 0;
     const archive = React.useCallback(async () => {
         if (!sessionID) return;
@@ -113,55 +102,34 @@ export function useFormSession(workspaceID: number, role: string) {
         return out;
     }, [sessionID]);
 
-    return { form, start, stop, archive, loading: res.loading, error: failure ?? res.error };
+    return {
+        form,
+        stop,
+        archive,
+        reload: res.reload,
+        loading: res.loading,
+        error: failure ?? res.error,
+        setFailure,
+    };
 }
 
-/** 按会话 ID 读取单个表单会话并在运行中经 SSE 监听 FormAdd 刷新（用于并发多表单场景）。 */
-export function useFormSessionByID(sessionID: number | null) {
-    const path = sessionID && sessionID > 0 ? `${AGENT}/forms/${sessionID}` : null;
-    const res = useFetch<FormSession>(path);
-    const form = res.data;
-    const [failure, setFailure] = React.useState<string | null>(null);
-
-    const running = form?.status === "running" ? form.session_id : 0;
-    const seq = React.useRef(-1);
-    seq.current = form?.seq ?? -1;
-    React.useEffect(() => {
-        if (!running || !path) return;
-        const calls = new Map<string, string>();
-        let cursor = seq.current;
-        return followStream(
-            () => `${AGENT}/sessions/${running}/stream?after=${cursor}`,
-            (data) => {
-                let fb: Feedback;
-                try {
-                    fb = JSON.parse(data) as Feedback;
-                } catch {
-                    return;
-                }
-                if (fb.kind !== "message") return;
-                cursor = Math.max(cursor, fb.message.seq);
-                if (formAdded(fb.message, calls)) refetchWhere([path]);
-            },
-            () => {},
-        );
-    }, [running, path]);
-
-    const id = form?.session_id ?? 0;
-    const archive = React.useCallback(async () => {
-        if (!id) return;
-        const out = await archiveForm(id);
-        setFailure(out.ok ? null : out.message);
-        return out;
-    }, [id]);
-
-    const stop = React.useCallback(async () => {
-        if (!id) return;
-        const out = await interruptSession(id);
-        setFailure(out.ok ? null : out.message);
-        if (out.ok) refetchWhere(FORMS);
-        return out;
-    }, [id]);
-
-    return { form, stop, archive, reload: res.reload, loading: res.loading, error: failure ?? res.error };
+/** 按工作空间与 Role 读取最新未归档表单会话并可新启动一个；409 冲突时自动刷新接管。 */
+export function useFormSession(workspaceID: number, role: string) {
+    const { setFailure, ...session } = useFollowedForm(
+        workspaceID > 0 && role ? `${AGENT}/forms?workspace_id=${workspaceID}&role=${encodeURIComponent(role)}` : null,
+    );
+    const start = React.useCallback(
+        async (input = "") => {
+            const out = await startForm(workspaceID, role, input);
+            setFailure(out.ok || out.code === 409 ? null : out.message);
+            if (!out.ok && out.code === 409) refetchWhere(FORMS);
+            return out;
+        },
+        [workspaceID, role, setFailure],
+    );
+    return { ...session, start };
 }
+
+/** 按会话 ID 读取单个表单会话（用于并发多表单场景）。 */
+export const useFormSessionByID = (sessionID: number | null) =>
+    useFollowedForm(sessionID && sessionID > 0 ? `${AGENT}/forms/${sessionID}` : null);

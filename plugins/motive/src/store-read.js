@@ -231,9 +231,6 @@ export const readMethods = {
             )
         ).map((row) => record(table, row));
     },
-    async _endKind(id) {
-        return (await this.nodeByID(id))?.nodeType ?? null;
-    },
     /** planner 写入关系时关联当前开启的推理批次，其余建立者返回 null。 */
     async _batchOf(createdBy) {
         return createdBy?.kind === "session" && slotOf(createdBy.role) === "planner"
@@ -381,28 +378,6 @@ export const readMethods = {
             details.push(detail);
         }
         return details;
-    },
-    /** 返回全部节点的创建顺序与 createdAt（优先种类表 created_at，供图分页截取）。 */
-    async nodeOrder() {
-        const typed = {};
-        for (const [type, table] of Object.entries(NODE_TABLES))
-            typed[type] = new Map(
-                (await this._all(`SELECT node_id,created_at FROM ${table} WHERE workspace_id=$ws`)).map((row) => [
-                    row.node_id,
-                    row.created_at,
-                ]),
-            );
-        return (
-            await this._all(
-                "SELECT node_id,node_type,created_at FROM graph_nodes WHERE workspace_id=$ws ORDER BY created_at,rowid",
-            )
-        ).map((row) => {
-            const own = typed[row.node_type];
-            return {
-                nodeID: row.node_id,
-                createdAt: own?.has(row.node_id) ? own.get(row.node_id) : row.created_at,
-            };
-        });
     },
     /** 说明非图节点编号的原因（派发或执行提交，否则不存在）；code 将内部 id 转为短编号。 */
     async notNodeReason(id, code = async (ref) => (await this.codeOf(ref)) ?? str(ref)) {

@@ -56,7 +56,7 @@ func (s *Service) UpsertAssetTx(ctx context.Context, tx *journal.Tx, by journal.
 		var err error
 		admit, err = s.AdmitTx(ctx, tx, by, AdmitInput{
 			OrganizationID: in.OrganizationID, Target: HostRef{NetworkID: max(o.NetworkID, PublicNetworkID), Key: addr},
-			SourceHostID: in.SourceHostID, Origin: cmp.Or(in.Origin, OriginAsset),
+			SourceHostID: in.SourceHostID, Origin: cmp.Or(in.Origin, journal.OriginAsset),
 		})
 		if err != nil {
 			return AssetWriteResult{}, err

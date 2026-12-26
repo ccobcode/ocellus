@@ -175,31 +175,7 @@ func (p *Plugin) expkitRunTool() rt.ToolDef {
 			env.PublishOutput(ctx, tail)
 		})
 
-		header := fmt.Sprintf("verdict=%s exit_code=%d duration_ms=%d", res.Verdict, res.ExitCode, res.DurationMS)
-		budget := env.OutputLimit()
-		if budget <= 0 {
-			budget = 30_000
-		}
-		if err != nil {
-			if res.Verdict == "" {
-				return rt.ErrorResult("%v", err)
-			}
-			body := clipRunes(strings.TrimSpace(res.Output), max(512, budget-len(header)-len(err.Error())-32))
-			if body != "" {
-				return rt.ErrorResult("%s\nerror=%v\n%s", header, err, body)
-			}
-			return rt.ErrorResult("%s\nerror=%v", header, err)
-		}
-
-		body := clipRunes(strings.TrimRight(res.Output, "\n"), max(512, budget-len(header)-16))
-		text := header
-		if body != "" {
-			text += "\n" + body
-		}
-		if res.Verdict == "error" {
-			return rt.ErrorResult("%s", text)
-		}
-		return rt.TextResult(text)
+		return expkitRunResult(env, res, err)
 	})
 }
 
@@ -282,32 +258,37 @@ func (p *Plugin) expkitDryRunTool() rt.ToolDef {
 			env.PublishOutput(ctx, tail)
 		})
 
-		header := fmt.Sprintf("verdict=%s exit_code=%d duration_ms=%d", res.Verdict, res.ExitCode, res.DurationMS)
-		budget := env.OutputLimit()
-		if budget <= 0 {
-			budget = 30_000
-		}
-		if err != nil {
-			if res.Verdict == "" {
-				return rt.ErrorResult("%v", err)
-			}
-			body := clipRunes(strings.TrimSpace(res.Output), max(512, budget-len(header)-len(err.Error())-32))
-			if body != "" {
-				return rt.ErrorResult("%s\nerror=%v\n%s", header, err, body)
-			}
-			return rt.ErrorResult("%s\nerror=%v", header, err)
-		}
-
-		body := clipRunes(strings.TrimRight(res.Output, "\n"), max(512, budget-len(header)-16))
-		text := header
-		if body != "" {
-			text += "\n" + body
-		}
-		if res.Verdict == "error" {
-			return rt.ErrorResult("%s", text)
-		}
-		return rt.TextResult(text)
+		return expkitRunResult(env, res, err)
 	})
+}
+
+// expkitRunResult 把一次执行或试运行的结果写成 verdict 头加按输出预算裁剪的正文。
+func expkitRunResult(env rt.ToolEnv, res expkit.RunResult, err error) rt.ToolResult {
+	header := fmt.Sprintf("verdict=%s exit_code=%d duration_ms=%d", res.Verdict, res.ExitCode, res.DurationMS)
+	budget := env.OutputLimit()
+	if budget <= 0 {
+		budget = 30_000
+	}
+	if err != nil {
+		if res.Verdict == "" {
+			return rt.ErrorResult("%v", err)
+		}
+		body := clipRunes(strings.TrimSpace(res.Output), max(512, budget-len(header)-len(err.Error())-32))
+		if body != "" {
+			return rt.ErrorResult("%s\nerror=%v\n%s", header, err, body)
+		}
+		return rt.ErrorResult("%s\nerror=%v", header, err)
+	}
+
+	body := clipRunes(strings.TrimRight(res.Output, "\n"), max(512, budget-len(header)-16))
+	text := header
+	if body != "" {
+		text += "\n" + body
+	}
+	if res.Verdict == "error" {
+		return rt.ErrorResult("%s", text)
+	}
+	return rt.TextResult(text)
 }
 
 func assetDetailToSubject(detail *asset.AssetDetail) *rule.Subject {

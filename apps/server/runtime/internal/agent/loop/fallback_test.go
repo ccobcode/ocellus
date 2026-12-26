@@ -126,8 +126,7 @@ func TestAFallbackNeverRepeatsOutputOrModels(t *testing.T) {
 	if got := models(m); r.res.End != EndAPIError || len(got) != 2 {
 		t.Fatalf("a, b 各试一次后失败: %+v %v", r.res, got)
 	}
-	var fr *FailedRequest
-	if !errors.As(r.res.Err, &fr) || fr.Replaced == nil || fr.Replaced.Model != "a" || fr.Replaced.Cause != "server" {
+	if fr, ok := errors.AsType[*FailedRequest](r.res.Err); !ok || fr.Replaced == nil || fr.Replaced.Model != "a" || fr.Replaced.Cause != "server" {
 		t.Fatalf("接替模型也失败时, 错误记下它接替的是 a: %+v", fr)
 	}
 }

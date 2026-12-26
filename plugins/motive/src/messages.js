@@ -2,11 +2,10 @@
 import { oneLine, truncate } from "./tools/scope.js";
 import { PLANNER_TEXT_DEFAULTS, renderPlannerText } from "./planner-texts.js";
 import { registry, executes, slotOf } from "./templates.js";
-import { FINDING_REFUTED, isValid, specOf, clipText } from "./model.js";
+import { FINDING_REFUTED, isValid, specOf, clipText, unique } from "./model.js";
 import { filterSerial } from "./serial.js";
 import { UUID } from "./graph-contract.js";
 
-const unique = (values) => [...new Set(values)];
 const annotation = (kind, id) => `@{${kind}:${id}}`;
 const annotations = (kind, ids) => unique(ids).map((id) => annotation(kind, id));
 const SUBMISSION_TOOLS = {

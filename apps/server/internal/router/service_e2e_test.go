@@ -412,14 +412,6 @@ func TestOrganizationDeletionPreviewAndOwnership(t *testing.T) {
 	}
 }
 
-// nodeNetworksOf 是测试里命令行用的平面端口（经资产 Service）。
-type nodeNetworksOf struct{ s *wiring.Services }
-
-func (p nodeNetworksOf) NetworkExists(ctx context.Context, id int64) (bool, error) {
-	_, err := p.s.Assets.GetNetwork(ctx, id)
-	return err == nil, nil
-}
-
 // TestDefaultBridgeFailsClosed：组织的默认网桥停用后不清 is_default，生效的默认仍是它，流量失败关闭（探针不可达），不回落到直连或
 // 全局默认；换掉默认之后恢复直连。
 func TestDefaultBridgeFailsClosed(t *testing.T) {

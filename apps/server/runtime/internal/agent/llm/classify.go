@@ -159,16 +159,13 @@ func statusVerdict(code int) (verdict, bool) {
 
 // apiErrorOf 提取两家 SDK 错误与 OpenAI SSE 流内错误事件。
 func apiErrorOf(err error) (apiError, bool) {
-	var a *anthropic.Error
-	if errors.As(err, &a) {
+	if a, ok := errors.AsType[*anthropic.Error](err); ok {
 		return apiError{status: a.StatusCode, types: []string{string(a.Type())}}, true
 	}
-	var o *openai.Error
-	if errors.As(err, &o) {
+	if o, ok := errors.AsType[*openai.Error](err); ok {
 		return apiError{status: o.StatusCode, types: []string{o.Code, o.Type}}, true
 	}
-	var se *openaisse.StreamError
-	if errors.As(err, &se) {
+	if se, ok := errors.AsType[*openaisse.StreamError](err); ok {
 		var body struct {
 			Error struct {
 				Type string `json:"type"`
@@ -203,7 +200,6 @@ func network(err error) (transport, retry bool) {
 		hostname    x509.HostnameError
 		verify      *tls.CertificateVerificationError
 		recordHdr   tls.RecordHeaderError // 对端非 TLS 服务（通常为 base URL 协议错误）
-		dns         *net.DNSError
 		addr        *net.AddrError
 		invalidAddr net.InvalidAddrError
 		unknownNet  net.UnknownNetworkError
@@ -214,7 +210,7 @@ func network(err error) (transport, retry bool) {
 	text := err.Error()
 	// net/http 未导出 HTTP/2 流重置，GOAWAY 与连接错误类型，按错误文本识别。
 	http2 := strings.Contains(text, "http2: ") || strings.Contains(text, "stream error: stream ID") || strings.Contains(text, "connection error: ")
-	isDNS := errors.As(err, &dns)
+	dns, isDNS := errors.AsType[*net.DNSError](err)
 	transport = isDNS || errors.As(err, &op) || errors.As(err, &ue) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) ||
 		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.EPIPE) || errors.Is(err, os.ErrDeadlineExceeded) || http2
 	if errors.As(err, &unknownAuth) || errors.As(err, &invalid) || errors.As(err, &hostname) || errors.As(err, &verify) ||

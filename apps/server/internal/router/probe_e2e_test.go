@@ -393,7 +393,7 @@ func TestNetworksProbeRulesAndRealNodeProbeE2E(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uniqueHost, _, err := e.svc.Assets.RecordHost(ctx, admin, asset.HostRegisterInput{NetworkID: dupNet.ID, Key: "10.20.1.99", SourceHostID: sshHost.ID, SourceMethod: "arp"})
+	uniqueHost, _, err := e.recordHost(ctx, asset.HostRegisterInput{NetworkID: dupNet.ID, Key: "10.20.1.99", SourceHostID: sshHost.ID, SourceMethod: "arp"})
 	if err != nil {
 		t.Fatal(err)
 	}

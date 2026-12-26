@@ -124,8 +124,7 @@ func FuzzParseDSL(f *testing.F) {
 	f.Fuzz(func(t *testing.T, query string) {
 		c, err := ParseDSL(query)
 		if err != nil {
-			var inv InvalidError
-			if !errors.As(err, &inv) {
+			if _, ok := errors.AsType[InvalidError](err); !ok {
 				t.Fatalf("query %q: error %v is not an InvalidError", query, err)
 			}
 			return

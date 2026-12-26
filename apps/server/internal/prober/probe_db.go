@@ -183,32 +183,10 @@ func probeMySQL(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask
 	if srep.Status == "ok" {
 		colQuery, colArgs := buildMySQLColumnQuery(likes, maxKeys)
 		crows, cerr := db.QueryContext(pctx, colQuery, colArgs...)
+		matchDBColumns(crows, cerr, ps, tablesByKey, tableOrder, &res, &srep)
 		if cerr == nil {
-			for crows.Next() {
-				var schema, tbl, col string
-				if crows.Scan(&schema, &tbl, &col) != nil {
-					continue
-				}
-				srep.Examined++
-				k := schema + "." + tbl
-				hit, ok := ps.MatchDBTable(schema, tbl, 0, []string{col})
-				if !ok {
-					continue
-				}
-				if ex, has := tablesByKey[k]; has {
-					ex.MatchedColumns = append(ex.MatchedColumns, hit.MatchedColumns...)
-				} else {
-					h := hit
-					tablesByKey[k] = &h
-					tableOrder = append(tableOrder, k)
-				}
-			}
 			crows.Close()
 		}
-		for _, k := range tableOrder {
-			res.DBTables = append(res.DBTables, *tablesByKey[k])
-		}
-		srep.Summary = fmt.Sprintf("sensitive_tables=%d", len(res.DBTables))
 	}
 	srep.DurationMs = time.Since(sbegan).Milliseconds()
 	res.Collectors = append(res.Collectors, srep)
@@ -231,8 +209,7 @@ func probeMySQL(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask
 }
 
 func isMySQLAuthError(err error) bool {
-	var me *mysql.MySQLError
-	if errors.As(err, &me) {
+	if me, ok := errors.AsType[*mysql.MySQLError](err); ok {
 		// 1045: Access denied; 1698: auth_socket access denied
 		return me.Number == 1045 || me.Number == 1698
 	}
@@ -271,6 +248,35 @@ func buildMySQLColumnQuery(likes []string, limit int) (string, []any) {
 		args[i] = lk
 	}
 	return base + " AND (" + strings.Join(conds, " OR ") + fmt.Sprintf(") LIMIT %d", limit), args
+}
+
+// matchDBColumns 把列名命中并入按表名命中的结果，按首次命中顺序写入 res.DBTables 并汇总；列查询失败（qerr 非空）时只写表名命中。
+func matchDBColumns(cols interface {
+	Next() bool
+	Scan(...any) error
+}, qerr error, ps *rule.ProbeSet, tablesByKey map[string]*rule.DBTableHit, tableOrder []string, res *nodeapi.ProbeResult, srep *nodeapi.CollectorReport) {
+	for qerr == nil && cols.Next() {
+		var schema, tbl, col string
+		if cols.Scan(&schema, &tbl, &col) != nil {
+			continue
+		}
+		srep.Examined++
+		k := schema + "." + tbl
+		hit, ok := ps.MatchDBTable(schema, tbl, 0, []string{col})
+		if !ok {
+			continue
+		}
+		if ex, has := tablesByKey[k]; has {
+			ex.MatchedColumns = append(ex.MatchedColumns, hit.MatchedColumns...)
+		} else {
+			tablesByKey[k] = &hit
+			tableOrder = append(tableOrder, k)
+		}
+	}
+	for _, k := range tableOrder {
+		res.DBTables = append(res.DBTables, *tablesByKey[k])
+	}
+	srep.Summary = fmt.Sprintf("sensitive_tables=%d", len(res.DBTables))
 }
 
 func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask, ps *rule.ProbeSet) (nodeapi.ProbeResult, error) {
@@ -436,32 +442,10 @@ func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.Prob
 			  AND c.relkind IN ('r', 'p')
 			  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')`+colCond+`
 			LIMIT $1`, colArgs...)
+		matchDBColumns(crows, cerr, ps, tablesByKey, tableOrder, &res, &srep)
 		if cerr == nil {
-			for crows.Next() {
-				var schema, tbl, col string
-				if crows.Scan(&schema, &tbl, &col) != nil {
-					continue
-				}
-				srep.Examined++
-				k := schema + "." + tbl
-				hit, ok := ps.MatchDBTable(schema, tbl, 0, []string{col})
-				if !ok {
-					continue
-				}
-				if ex, has := tablesByKey[k]; has {
-					ex.MatchedColumns = append(ex.MatchedColumns, hit.MatchedColumns...)
-				} else {
-					h := hit
-					tablesByKey[k] = &h
-					tableOrder = append(tableOrder, k)
-				}
-			}
 			crows.Close()
 		}
-		for _, k := range tableOrder {
-			res.DBTables = append(res.DBTables, *tablesByKey[k])
-		}
-		srep.Summary = fmt.Sprintf("sensitive_tables=%d", len(res.DBTables))
 	}
 	srep.DurationMs = time.Since(sbegan).Milliseconds()
 	res.Collectors = append(res.Collectors, srep)
@@ -484,16 +468,15 @@ func probePostgreSQL(ctx context.Context, chain *dialer.Chain, task nodeapi.Prob
 }
 
 func isPGAuthError(err error) bool {
-	var pe *pgconn.PgError
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*pgconn.PgError](err); ok {
 		return pe.Code == "28P01" || pe.Code == "28000"
 	}
 	return strings.Contains(strings.ToLower(err.Error()), "password authentication failed")
 }
 
 func isPGMissingDBError(err error) bool {
-	var pe *pgconn.PgError
-	return errors.As(err, &pe) && pe.Code == "3D000"
+	pe, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && pe.Code == "3D000"
 }
 
 func probeRedis(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask, ps *rule.ProbeSet) (nodeapi.ProbeResult, error) {
@@ -786,8 +769,7 @@ func probeMongoDB(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTa
 }
 
 func isMongoAuthError(err error) bool {
-	var ce mongo.CommandError
-	if errors.As(err, &ce) {
+	if ce, ok := errors.AsType[mongo.CommandError](err); ok {
 		return ce.Code == 18 || ce.Code == 13
 	}
 	msg := strings.ToLower(err.Error())

@@ -17,7 +17,6 @@ import {
     FormDialog,
     HeaderAction,
     InlineError,
-    Input,
     ListEmpty,
     ListLine,
     ListLineFacts,
@@ -29,7 +28,6 @@ import {
     SkeletonLines,
     TableCell,
     TableRow,
-    Textarea,
     TextCell,
     TimeCell,
     useNow,
@@ -69,6 +67,7 @@ import {
     type KV,
     RelatedBlock,
     StatusDot,
+    PathLines,
     TechList,
     TlsBlock,
 } from "@/ocellus/components/asset-kit";
@@ -81,6 +80,7 @@ import {
     Fact,
     FactLink,
 } from "@/ocellus/components/detail";
+import { OriginFields, parseTargets, registerItems, TargetsField } from "@/ocellus/components/register-fields";
 import { LedgerLayout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import {
@@ -88,7 +88,6 @@ import {
     HostKindBadge,
     HostProvenanceBadge,
     HostSourceBadge,
-    HttpMethodBadge,
     NetworkKeyTag,
     NetworkKindBadge,
     ProtocolBadge,
@@ -102,7 +101,6 @@ import {
     type EndpointDetail,
     type HostKind,
     type HostSource,
-    type HostRegisterItem,
     type HostRegistration,
     type HostRow,
     createSurveys,
@@ -121,20 +119,6 @@ import {
 import { WorkspaceFilter, WorkspaceSelect } from "@/window/workspace-filter";
 
 const EMPTY_REGISTER_FORM = { organization_id: "0", network_id: "1", target: "", origin_of: "", remark: "" };
-
-/** Parse one target per line, trimmed and deduplicated (up to 500). */
-export function parseTargets(raw: string): string[] {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const part of raw.split(/\n+/)) {
-        const v = part.trim();
-        if (!v || seen.has(v)) continue;
-        seen.add(v);
-        out.push(v);
-        if (out.length >= 500) break;
-    }
-    return out;
-}
 
 const dash = <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
 
@@ -555,10 +539,6 @@ export function HostRegisterDialog({
         setForm({ ...EMPTY_REGISTER_FORM, organization_id: organizationID > 0 ? String(organizationID) : "0" });
     }, [open, organizationID]);
     const targets = React.useMemo(() => parseTargets(form.target), [form.target]);
-    const multiTarget = targets.length > 1;
-    const targetID = React.useId();
-    const originID = React.useId();
-    const remarkID = React.useId();
     return (
         <FormDialog
             open={open}
@@ -568,13 +548,7 @@ export function HostRegisterDialog({
             submitText={t("common.confirm")}
             canSubmit={targets.length > 0}
             onSubmit={async () => {
-                const remark = form.remark.trim() || undefined;
-                const originOf = targets.length === 1 ? form.origin_of.trim() || undefined : undefined;
-                const items: HostRegisterItem[] = targets.map((target) => ({
-                    target,
-                    ...(originOf ? { origin_of: originOf } : {}),
-                    ...(remark ? { remark } : {}),
-                }));
+                const items = registerItems(targets, form);
                 const res = await registerHosts(Number(form.organization_id) || 0, items, Number(form.network_id) || 1);
                 if (!res.ok) return res.message;
                 const results = res.data?.items ?? [];
@@ -614,34 +588,8 @@ export function HostRegisterDialog({
                     />
                 </Field>
             ) : null}
-            <Field label={t("hosts.form.targets")} htmlFor={targetID} required hint={t("hosts.form.targetsHint")}>
-                <Textarea
-                    id={targetID}
-                    rows={4}
-                    placeholder={"app.example.com\napi.example.com\n203.0.113.10"}
-                    value={form.target}
-                    onChange={(e) => setForm({ ...form, target: e.target.value })}
-                    className="font-mono text-xs"
-                    autoFocus
-                />
-            </Field>
-            <Field label={t("hosts.form.originOf")} htmlFor={originID} hint={t("hosts.form.originOfHint")}>
-                <Input
-                    id={originID}
-                    placeholder="example.com"
-                    value={form.origin_of}
-                    disabled={multiTarget}
-                    onChange={(e) => setForm({ ...form, origin_of: e.target.value })}
-                    className="font-mono"
-                />
-            </Field>
-            <Field label={t("hosts.form.remark")} htmlFor={remarkID}>
-                <Input
-                    id={remarkID}
-                    value={form.remark}
-                    onChange={(e) => setForm({ ...form, remark: e.target.value })}
-                />
-            </Field>
+            <TargetsField value={form.target} onChange={(target) => setForm({ ...form, target })} />
+            <OriginFields form={form} many={targets.length > 1} onChange={(patch) => setForm({ ...form, ...patch })} />
         </FormDialog>
     );
 }
@@ -1042,35 +990,7 @@ export function HostDetailPage({
                       key: "paths",
                       label: t("detail.sec.paths"),
                       count: hostPaths.length,
-                      body: (
-                          <>
-                              <ListLine>
-                                  {hostPaths.map((p) => (
-                                      <ListLineRow
-                                          key={p.id}
-                                          triggerClassName="py-2"
-                                          lead={
-                                              <span className="w-16 shrink-0">
-                                                  <HttpMethodBadge method={p.method} />
-                                              </span>
-                                          }
-                                          title={
-                                              <span className="block truncate font-mono text-xs font-normal">
-                                                  {(p.port > 0 ? hostPort(p.host, p.port) : p.host) + p.path}
-                                              </span>
-                                          }
-                                          meta={
-                                              p.description ? (
-                                                  <span className="max-w-xs truncate font-sans text-xs text-muted-foreground">
-                                                      {p.description}
-                                                  </span>
-                                              ) : undefined
-                                          }
-                                      />
-                                  ))}
-                              </ListLine>
-                          </>
-                      ),
+                      body: <PathLines items={hostPaths} />,
                   },
                   {
                       key: "relations",

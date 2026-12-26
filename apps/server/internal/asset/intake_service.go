@@ -401,8 +401,7 @@ func (s *Service) InstallFingerprintIntake(ctx context.Context, by journal.Actor
 func (s *Service) CloseFingerprintIntakeForm(ctx context.Context, id int64) error {
 	r, err := intakeByIDTx(ctx, s.store.db, id, false)
 	if err != nil {
-		var nf NotFoundError
-		if errors.As(err, &nf) {
+		if _, ok := errors.AsType[NotFoundError](err); ok {
 			return nil
 		}
 		return err

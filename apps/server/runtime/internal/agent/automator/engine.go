@@ -745,7 +745,7 @@ func (e *Engine) deliverTo(ctx context.Context, t target, ev Event, deleting boo
 		if ctx.Err() != nil {
 			return closing, nil
 		}
-		if stuck := (*stuckError)(nil); errors.As(err, &stuck) {
+		if stuck, ok := errors.AsType[*stuckError](err); ok {
 			slog.Warn("automator: delivery still running after its timeout; event held until it returns", "rule", t.rule.key, "event", ev.ID, "team", tm.ID, "err", err)
 			return kept, stuck.finished
 		}

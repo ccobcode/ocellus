@@ -115,8 +115,7 @@ func Run(ctx context.Context, chain *dialer.Chain, task nodeapi.ProbeTask, ps *r
 	default:
 		return nodeapi.ProbeResult{}, fmt.Errorf("unsupported resource kind %q", task.Resource.Kind)
 	}
-	var authErr dialer.AuthRejectedError
-	if err != nil && errors.As(err, &authErr) {
+	if authErr, ok := errors.AsType[dialer.AuthRejectedError](err); ok {
 		return nodeapi.ProbeResult{
 			Valid:        false,
 			InvalidError: authErr.Reason,

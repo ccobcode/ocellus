@@ -240,7 +240,7 @@ func (p bridgeResourceMerge) MergingTx(ctx context.Context, tx *journal.Tx, acto
 type findingRefs struct{ s *Services }
 
 func (p findingRefs) ResolveRefTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, org int64, ref string) (finding.Ref, error) {
-	res, err := p.s.Assets.ResolveRefTx(ctx, tx, actor, org, 0, ref, asset.OriginFindingRef)
+	res, err := p.s.Assets.ResolveRefTx(ctx, tx, actor, org, 0, ref, journal.OriginFindingRef)
 	switch {
 	case err != nil:
 		return finding.Ref{}, err
@@ -831,9 +831,9 @@ func (p probeResources) Upsert(ctx context.Context, by probe.Attribution, organi
 type probeAssets struct{ s *Services }
 
 func (p probeAssets) Admit(ctx context.Context, by probe.Attribution, organizationID int64, in probe.AdmitInput) (probe.Admission, error) {
-	origin, source := asset.OriginProbeAnchor, int64(0)
+	origin, source := journal.OriginProbeAnchor, int64(0)
 	if in.Source == probe.SourceDerived {
-		origin, source = asset.OriginProbeDiscovered, in.SourceHostID
+		origin, source = journal.OriginProbeDiscovered, in.SourceHostID
 	}
 	res, err := p.s.Assets.Admit(ctx, by.Actor, asset.AdmitInput{
 		OrganizationID: organizationID, Target: asset.HostRef{NetworkID: max(in.NetworkID, asset.PublicNetworkID), Key: in.Target},
@@ -876,7 +876,7 @@ func (p probeAssets) RecordObservation(ctx context.Context, by probe.Attribution
 		o.IP = &ip
 	}
 	res, err := p.s.Assets.UpsertAsset(ctx, by.Actor, asset.AssetWrite{OrganizationID: organizationID, Observation: o, SourceHostID: sourceHostID,
-		Origin: asset.OriginProbeDiscovered})
+		Origin: journal.OriginProbeDiscovered})
 	if errors.As(err, new(asset.RefusedError)) {
 		return probe.Observed{}, refusedReason(err), nil
 	}

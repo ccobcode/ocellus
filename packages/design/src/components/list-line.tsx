@@ -1,4 +1,4 @@
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import * as React from "react";
 import { DesignLink } from "../provider.js";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible.js";
@@ -285,24 +285,18 @@ export function ListLineAction({
     ariaLabel,
     hint,
     keyShortcuts,
-    href,
     onClick,
     danger = false,
     disabled = false,
-    busy = false,
-    expanded,
 }: {
     icon: React.ComponentType<{ className?: string }>;
     label: string;
     ariaLabel?: string;
     hint?: string;
     keyShortcuts?: string;
-    href?: string;
     onClick?: (e: React.MouseEvent<HTMLElement>) => void;
     danger?: boolean;
     disabled?: boolean;
-    busy?: boolean;
-    expanded?: boolean;
 }) {
     const tip = hint ? (
         <span className="flex items-center gap-1.5">
@@ -312,32 +306,23 @@ export function ListLineAction({
     ) : (
         label
     );
-    const cls = cn(
-        listItemAction,
-        danger && "hover:text-danger",
-        (disabled || busy) && "pointer-events-none opacity-50",
-    );
-    const glyph = busy ? <Loader2 className="size-3.5 animate-spin" /> : <Icon className="size-3.5" />;
 
     return (
         <Tip label={tip}>
-            {href ? (
-                <DesignLink href={href} aria-label={ariaLabel ?? label} onClick={onClick} className={cls}>
-                    {glyph}
-                </DesignLink>
-            ) : (
-                <button
-                    type="button"
-                    aria-label={ariaLabel ?? label}
-                    aria-keyshortcuts={keyShortcuts}
-                    aria-expanded={expanded}
-                    disabled={disabled || busy}
-                    onClick={onClick}
-                    className={cls}
-                >
-                    {glyph}
-                </button>
-            )}
+            <button
+                type="button"
+                aria-label={ariaLabel ?? label}
+                aria-keyshortcuts={keyShortcuts}
+                disabled={disabled}
+                onClick={onClick}
+                className={cn(
+                    listItemAction,
+                    danger && "hover:text-danger",
+                    disabled && "pointer-events-none opacity-50",
+                )}
+            >
+                <Icon className="size-3.5" />
+            </button>
         </Tip>
     );
 }
@@ -457,19 +442,17 @@ export function ListLineFacts({
 }
 
 export function ListLineDetails({
-    indent = false,
     footer,
     className,
     children,
 }: {
-    indent?: boolean;
     footer?: React.ReactNode;
     className?: string;
     children?: React.ReactNode;
 }) {
     const hasBody = React.Children.toArray(children).some(Boolean);
     return (
-        <div className={cn("flex min-w-0 flex-col gap-2.5", indent && "pl-7", className)}>
+        <div className={cn("flex min-w-0 flex-col gap-2.5", className)}>
             {hasBody ? <div className="flex min-w-0 flex-col gap-2">{children}</div> : null}
             {footer ? (
                 <div

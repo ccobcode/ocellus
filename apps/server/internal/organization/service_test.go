@@ -110,8 +110,7 @@ func TestOrganizationCreateClonesGlobalExclusionsInOneTransaction(t *testing.T) 
 	}
 
 	_, err = svc.Create(ctx, admin, strings.ToUpper(org.Name), "")
-	var conflict ConflictError
-	if !errors.As(err, &conflict) || conflict.Key != "organization.nameConflict" || conflict.Args["id"] != org.ID {
+	if conflict, ok := errors.AsType[ConflictError](err); !ok || conflict.Key != "organization.nameConflict" || conflict.Args["id"] != org.ID {
 		t.Fatalf("duplicate create = %v, want organization.nameConflict with id %d", err, org.ID)
 	}
 	if len(entries(t, w, journal.KindOrganization, org.ID)) != 1 {

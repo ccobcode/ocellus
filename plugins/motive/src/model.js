@@ -23,6 +23,7 @@ export const GOAL_TERMINAL = new Set(["met", "abandoned"]);
 /** Automator 与 planner 推进中的目标：open 且尚未收尾。 */
 export const workable = (goal) => Boolean(goal) && goal.status === "open" && !goal.finished;
 export const taskKey = (taskID, dispatch) => `task:${taskID}:${dispatch}`;
+export const unique = (values) => [...new Set(values)];
 /** 由宿主会话快照（phase，round）推导已完成轮数（running/suspended 计为 round-1；queued/compacting 不计入）。 */
 export const roundsEnded = (session) => {
     const round = Number(session?.round) || 0;

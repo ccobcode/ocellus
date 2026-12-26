@@ -51,8 +51,7 @@ func (s *Service) Originator(ctx context.Context, a journal.Actor) (journal.Acto
 		return a, nil
 	}
 	p, err := s.store.Get(ctx, id)
-	var nf NotFoundError
-	if errors.As(err, &nf) {
+	if _, ok := errors.AsType[NotFoundError](err); ok {
 		return a, nil
 	}
 	if err != nil {
@@ -306,8 +305,7 @@ func (s *Service) Replan(ctx context.Context, actor journal.Actor, probeID int64
 		return err
 	}
 	resource, err := s.topo.GetResource(ctx, p.ResourceID)
-	var nf NotFoundError
-	if errors.As(err, &nf) {
+	if _, ok := errors.AsType[NotFoundError](err); ok {
 		return s.failQueued(ctx, actor, p.ID, "the resource was deleted", cause)
 	}
 	if err != nil {
@@ -639,8 +637,7 @@ func (s *Service) derivationDepth(ctx context.Context, r ResourceMeta) (int, err
 		depth++
 		var err error
 		if r, err = s.topo.GetResource(ctx, id); err != nil {
-			var nf NotFoundError
-			if errors.As(err, &nf) {
+			if _, ok := errors.AsType[NotFoundError](err); ok {
 				break
 			}
 			return 0, err

@@ -124,7 +124,7 @@ func (h *Handler) listDirectories(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := h.CheckDirectory(listing.Target); err != nil {
 		listing.Reason = strings.TrimPrefix(err.Error(), workspace.ErrInvalidDirectory.Error()+": ")
-		if de := (*workspace.DirectoryError)(nil); errors.As(err, &de) {
+		if de, ok := errors.AsType[*workspace.DirectoryError](err); ok {
 			listing.ReasonKey, listing.ReasonArgs = de.ErrorKey()
 		}
 	} else {

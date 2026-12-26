@@ -1,12 +1,11 @@
 // 事件列表（Store 混入）：只追加按序号排列；emit 写入当刻事实并经 event_keys 去重，渲染只读 payload。
 import { randomUUID } from "node:crypto";
-import { AUTOMATOR_ACTOR, USER_ACTOR, camel, claimKey, now, specOf } from "./model.js";
+import { AUTOMATOR_ACTOR, USER_ACTOR, camel, claimKey, now, specOf, unique } from "./model.js";
 import { oneLine, truncate } from "./tools/scope.js";
 import { resourceLabel } from "./content.js";
 import { slotOf } from "./templates.js";
 
 const str = (value) => String(value ?? "");
-const unique = (values) => [...new Set(values)];
 const triggerRecord = (row) => camel(row);
 /** 目标收尾期间照记但跳过唤醒 planner 的结局事件（见 lateOutcome）。 */
 const OUTCOMES = new Set(["task.completed", "task.abandoned", "dispatch.failed"]);

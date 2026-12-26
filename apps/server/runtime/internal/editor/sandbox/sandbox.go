@@ -290,8 +290,7 @@ func (b *Box) Run(ctx context.Context, e Exec) Result {
 	if err == nil || errors.Is(err, exec.ErrWaitDelay) {
 		return Result{}
 	}
-	var ee *exec.ExitError
-	if errors.As(err, &ee) {
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 		return Result{ExitCode: ee.ExitCode()}
 	}
 	return Result{ExitCode: -1, Err: err}

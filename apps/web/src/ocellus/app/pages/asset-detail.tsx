@@ -10,8 +10,6 @@ import {
     TimeCell,
     InlineError,
     ListEmpty,
-    ListLine,
-    ListLineRow,
     SimpleTable,
     SkeletonLines,
     TextCell,
@@ -34,13 +32,13 @@ import {
     hostPort,
     RelatedBlock,
     StatusDot,
+    PathLines,
     TechList,
     TlsBlock,
 } from "@/ocellus/components/asset-kit";
 import {
     AssetKindBadge,
     CurrentResolutionBadge,
-    HttpMethodBadge,
     NetworkKeyTag,
     ProtocolBadge,
     TransportBadge,
@@ -197,35 +195,7 @@ export function AssetDetailPage({ assetID, organizationID }: { assetID: number; 
                       key: "paths",
                       label: t("detail.sec.paths"),
                       count: assetPaths.length,
-                      body: (
-                          <>
-                              <ListLine>
-                                  {assetPaths.map((p) => (
-                                      <ListLineRow
-                                          key={p.id}
-                                          triggerClassName="py-2"
-                                          lead={
-                                              <span className="w-16 shrink-0">
-                                                  <HttpMethodBadge method={p.method} />
-                                              </span>
-                                          }
-                                          title={
-                                              <span className="block truncate font-mono text-xs font-normal">
-                                                  {(p.port > 0 ? hostPort(p.host, p.port) : p.host) + p.path}
-                                              </span>
-                                          }
-                                          meta={
-                                              p.description ? (
-                                                  <span className="max-w-xs truncate font-sans text-xs text-muted-foreground">
-                                                      {p.description}
-                                                  </span>
-                                              ) : undefined
-                                          }
-                                      />
-                                  ))}
-                              </ListLine>
-                          </>
-                      ),
+                      body: <PathLines items={assetPaths} />,
                   },
                   {
                       key: "related",

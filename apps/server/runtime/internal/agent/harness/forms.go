@@ -84,8 +84,7 @@ func formAddDef() tool.Def {
 
 func itemProblem(schema *loop.InputSchema, item json.RawMessage) string {
 	err := schema.Check(item)
-	var ie *loop.InputError
-	if errors.As(err, &ie) {
+	if ie, ok := errors.AsType[*loop.InputError](err); ok {
 		return strings.Join(ie.Problems, "; ")
 	}
 	if err != nil {

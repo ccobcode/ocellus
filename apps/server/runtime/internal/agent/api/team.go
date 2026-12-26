@@ -108,8 +108,7 @@ func (h *Handler) editTemplate(ctx context.Context, timeout time.Duration, autom
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	out, err := h.Engine.TeamTemplateCall(ctx, automatorID, op, params)
-	var ce *contrib.CallError
-	if errors.As(err, &ce) && ce.HTTPStatus() != http.StatusBadGateway {
+	if ce, ok := errors.AsType[*contrib.CallError](err); ok && ce.HTTPStatus() != http.StatusBadGateway {
 		return out, pluginAnswer{ce}
 	}
 	return out, err

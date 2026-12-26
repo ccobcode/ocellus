@@ -246,14 +246,6 @@ func (s *store) ActiveExclusions(ctx context.Context, orgID int64) ([]rule.Exclu
 	return e.rules, nil
 }
 
-func (s *store) ExclusionSetFor(ctx context.Context, orgID int64) (*rule.ExclusionSet, error) {
-	e, err := s.exclusionsOf(ctx, s.db, orgID)
-	if err != nil {
-		return nil, err
-	}
-	return e.set, nil
-}
-
 func (s *store) MatchExclusion(ctx context.Context, orgID int64, action, target string) (*rule.Exclusion, error) {
 	return s.matchExclusion(ctx, s.db, orgID, action, target)
 }

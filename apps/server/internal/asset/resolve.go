@@ -37,8 +37,7 @@ func (s *Service) ResolveNetworkTx(ctx context.Context, tx *journal.Tx, by journ
 	}
 	if q.Current > 0 {
 		id, err := s.checkNetworkTx(ctx, tx, q.Current, q)
-		var invalid InvalidError
-		if err == nil || !errors.As(err, &invalid) {
+		if _, ok := errors.AsType[InvalidError](err); !ok {
 			return id, err
 		}
 	}

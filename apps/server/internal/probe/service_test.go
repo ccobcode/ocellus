@@ -1340,8 +1340,8 @@ func TestServiceGateRefusesAnchorsThatLeftTheOrganization(t *testing.T) {
 }
 
 func isInvalidKey(err error, key string) bool {
-	var inv InvalidError
-	return errors.As(err, &inv) && inv.Key == key
+	inv, ok := errors.AsType[InvalidError](err)
+	return ok && inv.Key == key
 }
 
 // TestServiceClaimRechecksTheEffectiveDefaultAndTheEntryNode：领取时经默认网桥的计划要与组织此刻生效的默认一致（换默认不动旧默认的

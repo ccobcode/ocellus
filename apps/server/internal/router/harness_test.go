@@ -367,11 +367,20 @@ func ops(entries []journal.Committed) []string {
 // admin 是测试里操作员的发起人（同登录令牌的用户）。
 var admin = journal.User("admin")
 
+// recordHost 以 admin 在一个事务里经 RecordHostTx 登记全局主机。
+func (e *e2e) recordHost(ctx context.Context, in asset.HostRegisterInput) (h asset.Host, created bool, err error) {
+	err = e.svc.Journal.InTx(ctx, func(tx *journal.Tx) error {
+		h, created, err = e.svc.Assets.RecordHostTx(ctx, tx, admin, in)
+		return err
+	})
+	return h, created, err
+}
+
 // member 让主机（平面里的地址或带平面前缀的键）经入组织闸门成为组织的成员，返回它。
 func (e *e2e) member(t *testing.T, org, networkID int64, key string) asset.Host {
 	t.Helper()
 	res, err := e.svc.Assets.Admit(context.Background(), admin, asset.AdmitInput{OrganizationID: org, Target: asset.HostRef{NetworkID: networkID, Key: key},
-		Origin: asset.OriginRegister})
+		Origin: journal.OriginRegister})
 	if err != nil || res.Refused != nil {
 		t.Fatalf("admit %s into organization %d = %+v, %v", key, org, res, err)
 	}
@@ -394,7 +403,7 @@ func (e *e2e) signalsOf(org int64, kind string) []motiveSignal {
 // admit 同 member，让调用方处理错误（网络编号 0 是公网）。
 func (e *e2e) admit(org, networkID int64, key string) (asset.Host, error) {
 	res, err := e.svc.Assets.Admit(context.Background(), admin, asset.AdmitInput{OrganizationID: org, Target: asset.HostRef{NetworkID: networkID, Key: key},
-		Origin: asset.OriginRegister})
+		Origin: journal.OriginRegister})
 	if err == nil && res.Refused != nil {
 		err = res.Refused
 	}

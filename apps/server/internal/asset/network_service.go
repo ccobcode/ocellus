@@ -159,7 +159,7 @@ func (s *Service) AssignNetwork(ctx context.Context, by journal.Actor, id, orgID
 				return err
 			}
 			for _, hid := range hostIDs {
-				res, err := s.AdmitTx(ctx, tx, by, AdmitInput{OrganizationID: orgID, Target: HostRef{ID: hid}, Origin: OriginNetworkAssign})
+				res, err := s.AdmitTx(ctx, tx, by, AdmitInput{OrganizationID: orgID, Target: HostRef{ID: hid}, Origin: journal.OriginNetworkAssign})
 				switch {
 				case err != nil:
 					return err

@@ -104,8 +104,8 @@ func (s *Service) lockIntake(id int64) func() {
 }
 
 func foreignKeyViolation(err error, constraint string) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23503" && pgErr.ConstraintName == constraint
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && pgErr.Code == "23503" && pgErr.ConstraintName == constraint
 }
 
 func organizationNotFound(id int64) error {

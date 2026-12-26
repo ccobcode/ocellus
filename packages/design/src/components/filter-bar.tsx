@@ -99,16 +99,12 @@ export function FilterPills<T extends string>({
     options,
     onChange,
     allCount,
-    noAll,
-    mono,
 }: {
     label: string;
     value: T | "";
     options: PillOption<T>[];
     onChange: (v: T | "") => void;
     allCount?: number;
-    noAll?: boolean;
-    mono?: boolean;
 }) {
     const t = useDesignT();
     const all: PillOption<T | ""> = { key: "", label: t("filter.all"), count: allCount };
@@ -122,7 +118,7 @@ export function FilterPills<T extends string>({
                 {label}
             </span>
             <div className="flex min-w-0 items-center gap-1.5 max-md:flex-nowrap md:flex-wrap">
-                {(noAll ? options : [all, ...options]).map((o) => {
+                {[all, ...options].map((o) => {
                     const active = value === o.key;
                     return (
                         <button
@@ -131,12 +127,7 @@ export function FilterPills<T extends string>({
                             aria-pressed={active}
                             disabled={o.disabled}
                             onClick={() => onChange(o.key as T | "")}
-                            className={cn(
-                                chipButton,
-                                "shrink-0 whitespace-nowrap",
-                                active && chipOn,
-                                mono && "font-mono font-normal",
-                            )}
+                            className={cn(chipButton, "shrink-0 whitespace-nowrap", active && chipOn)}
                         >
                             {o.label}
                             {o.count != null && (

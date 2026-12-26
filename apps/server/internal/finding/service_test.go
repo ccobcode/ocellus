@@ -142,8 +142,8 @@ func (f *fixture) last(id int64) journal.Entry {
 }
 
 func keyOf(err error) (int, string) {
-	var e Error
-	if !errors.As(err, &e) {
+	e, ok := errors.AsType[Error](err)
+	if !ok {
 		return 0, ""
 	}
 	return e.Status, e.Key
