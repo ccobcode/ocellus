@@ -1,5 +1,6 @@
 import { useRouter } from "@/navigation";
 import * as React from "react";
+import { sessionName } from "@/agent/lib/meta";
 import { toast } from "sonner";
 import { ChoiceGroup, Field, FormDialog, Input, Textarea } from "@ocellus/design";
 import { reportBug } from "@/agent/lib/client";
@@ -47,7 +48,7 @@ export function BugReportDialog({
             open={open}
             onOpenChange={onOpenChange}
             title={t("bug.title")}
-            description={t("session.untitled", { id: session.id })}
+            description={sessionName(t, session)}
             submitText={t("bug.submit")}
             canSubmit={Boolean(form.title.trim() && form.what_happened.trim())}
             onSubmit={submit}

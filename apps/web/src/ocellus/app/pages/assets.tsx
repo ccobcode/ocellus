@@ -25,6 +25,7 @@ import {
 import { Compass, Globe, HardDrive, ListPlus, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import { useWorkspaceNameOf } from "@/agent";
 import { AssetGraphButton } from "@/ocellus/app/asset-graph";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { CopyValue, HttpStatus, KindIcon, TechList, targetOf, webURLOf } from "@/ocellus/components/asset-kit";
@@ -125,7 +126,10 @@ export function AssetsPage({
     const port = Number(form.port);
     const portValid = Number.isInteger(port) && port >= 1 && port <= 65535;
     const hasFilter = applied !== "" || kind !== "all" || orgFilter !== "" || netFilter !== "";
-    const nameOf = (id: number) => organizations.find((o) => o.id === id)?.name ?? `#${id}`;
+    const nameOf = useWorkspaceNameOf(
+        list.items.flatMap((row) => row.organizations),
+        organizations,
+    );
     const orgName = organizations.find((o) => o.id === organizationID)?.name ?? orgFilter;
     const columns: Column[] = [
         { key: "target", header: t("assets.col.target") },

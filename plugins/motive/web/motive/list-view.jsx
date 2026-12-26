@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ListEmpty, cn } from "@ocellus/design";
-import { lensOf, listEvents, whoLong } from "./chain-model";
+import { Who } from "./bits";
+import { lensOf, listEvents } from "./chain-model";
 import { Shape, nodeStatus, toneText } from "./node-mark";
 import { intlLocale, t } from "./i18n";
 
@@ -88,7 +89,9 @@ export function ListView({ workspaceID = 0, m, lens, onResetLens, focus, onSelec
                     <span className="tabular-nums">{long ? clock(e.at) : clockS(e.at)}</span>
                     <Shape node={n} className="mt-0.5" />
                     <span className="min-w-0">
-                        <b className="font-medium text-foreground">{whoLong(m, e.by, e.byId)}</b>{" "}
+                        <b className="font-medium text-foreground">
+                            <Who m={m} by={e.by} id={e.byId} />
+                        </b>{" "}
                         <span className={e.state ? toneText({ kind: "dispatch", state: e.state }) : ""}>
                             {e.verb}
                             {e.state

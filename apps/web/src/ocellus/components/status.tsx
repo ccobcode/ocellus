@@ -137,7 +137,7 @@ export function ProtocolBadge({ protocol, security }: { protocol?: string; secur
     if (!protocol && security !== "tls") return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
     const tls = security === "tls";
     return (
-        <Badge size="sm" variant="neutral" icon={tls ? Lock : Network} className="max-w-full font-mono">
+        <Badge size="sm" variant="outline" icon={tls ? Lock : Network} className="max-w-full font-mono">
             <span className="truncate">{protocol || "tls"}</span>
         </Badge>
     );
@@ -161,7 +161,7 @@ export function CertExpiredBadge({ label }: { label: string }) {
 
 export function CertSANTag({ value }: { value: string }) {
     return (
-        <Badge size="sm" variant="neutral" icon={Globe} className="font-mono font-normal">
+        <Badge size="sm" variant="outline" icon={Globe} className="font-mono">
             {value}
         </Badge>
     );
@@ -189,11 +189,7 @@ export function HostSourceBadge({ source, even = false }: { source: "registered"
     const t = useT();
     const label = t(`hosts.source.${source}`);
     return (
-        <Badge
-            size="sm"
-            variant={source === "registered" ? "neutral" : "outline"}
-            icon={source === "registered" ? Pin : GitFork}
-        >
+        <Badge size="sm" variant="outline" icon={source === "registered" ? Pin : GitFork}>
             {even ? <WidestOf of={[t("hosts.source.registered"), t("hosts.source.derived")]}>{label}</WidestOf> : label}
         </Badge>
     );
@@ -310,7 +306,7 @@ export function BucketExposureBadge({ exposure }: { exposure: string }) {
     const variant = exposure === "public-write" ? "danger" : exposure === "public-read-list" ? "warning" : "outline";
     const icon = exposure.startsWith("public-") ? LockOpen : exposure === "private-readable-by-key" ? KeyRound : Lock;
     return (
-        <Badge size="sm" variant={variant} icon={icon} className="max-w-full font-mono font-normal">
+        <Badge size="sm" variant={variant} icon={icon} className="max-w-full font-mono">
             <span className="truncate">{exposure}</span>
         </Badge>
     );
@@ -326,7 +322,7 @@ export function CDNBadge({ kind, provider }: { kind: "cdn" | "waf" | "cloud"; pr
             className="max-w-full"
         >
             <span className="shrink-0">{t(`hosts.cdnKind.${kind}`)}</span>
-            <span className="truncate font-normal">{provider}</span>
+            <span className="truncate">{provider}</span>
         </Badge>
     );
 }
@@ -341,7 +337,7 @@ export function RelationKindTag({ kind }: { kind: string }) {
 
 export function NodeTaskKindBadge({ kind }: { kind: string }) {
     return (
-        <Badge size="sm" variant="neutral" icon={Workflow} className="font-mono">
+        <Badge size="sm" variant="outline" icon={Workflow} className="font-mono">
             {kind}
         </Badge>
     );
@@ -349,7 +345,7 @@ export function NodeTaskKindBadge({ kind }: { kind: string }) {
 
 export function RuleTag({ label }: { label: string }) {
     return (
-        <Badge size="sm" variant="outline" icon={Tag} className="font-mono font-normal">
+        <Badge size="sm" variant="outline" icon={Tag} className="font-mono">
             {label}
         </Badge>
     );
@@ -357,7 +353,7 @@ export function RuleTag({ label }: { label: string }) {
 
 export function SchemeTag({ scheme }: { scheme: string }) {
     return (
-        <Badge size="sm" variant="neutral" icon={Globe} className="font-mono">
+        <Badge size="sm" variant="outline" icon={Globe} className="font-mono">
             {scheme}
         </Badge>
     );
@@ -373,7 +369,7 @@ export function RequirementBadge({ required, label }: { required: boolean; label
 
 export function PortSpecTag({ name, protocol, port }: { name: string; protocol: string; port: string | number }) {
     return (
-        <Badge size="sm" variant="outline" icon={Cable} className="font-mono font-normal">
+        <Badge size="sm" variant="outline" icon={Cable} className="font-mono">
             {name}
             <span className="text-muted-foreground">{protocol.toUpperCase()}</span>
             <span className="text-muted-foreground">{port}</span>
@@ -383,13 +379,7 @@ export function PortSpecTag({ name, protocol, port }: { name: string; protocol: 
 
 export function DraftDigestTag({ sha256 }: { sha256: string }) {
     return (
-        <Badge
-            size="sm"
-            variant="outline"
-            icon={Fingerprint}
-            title={`SHA-256 ${sha256}`}
-            className="font-mono font-normal"
-        >
+        <Badge size="sm" variant="outline" icon={Fingerprint} title={`SHA-256 ${sha256}`} className="font-mono">
             {sha256.slice(0, 12)}
         </Badge>
     );
@@ -397,7 +387,7 @@ export function DraftDigestTag({ sha256 }: { sha256: string }) {
 
 export function AssetMatchTag({ label }: { label: string }) {
     return (
-        <Badge size="sm" variant="neutral" icon={Server}>
+        <Badge size="sm" variant="outline" icon={Server}>
             {label}
         </Badge>
     );
@@ -406,7 +396,7 @@ export function AssetMatchTag({ label }: { label: string }) {
 export function NetworkKindBadge({ kind, networkKey }: { kind: "public" | "local" | "private"; networkKey?: string }) {
     const t = useT();
     const pendingLan = kind === "private" && Boolean(networkKey?.startsWith("lan:"));
-    const variant = pendingLan ? "warning" : kind === "private" ? "neutral" : "outline";
+    const variant = pendingLan ? "warning" : "outline";
     const icon = kind === "public" ? Globe : kind === "local" ? Terminal : pendingLan ? AlertTriangle : Network;
     const labelKey = pendingLan ? "networks.kind.lan" : (`networks.kind.${kind}` as const);
     return (
@@ -420,10 +410,10 @@ export function NetworkKeyTag({ networkKey, kind }: { networkKey: string; kind?:
     const pendingLan = networkKey.startsWith("lan:");
     const isLocal = kind === "local" || networkKey.startsWith("local:");
     const isPublic = kind === "public" || networkKey === "public";
-    const variant = pendingLan ? "warning" : isPublic || isLocal ? "outline" : "neutral";
+    const variant = pendingLan ? "warning" : "outline";
     const icon = isPublic ? Globe : isLocal ? Terminal : pendingLan ? AlertTriangle : Network;
     return (
-        <Badge size="sm" variant={variant} icon={icon} className="max-w-full font-mono font-normal">
+        <Badge size="sm" variant={variant} icon={icon} className="max-w-full font-mono">
             <span className="truncate">{networkKey}</span>
         </Badge>
     );
@@ -431,7 +421,7 @@ export function NetworkKeyTag({ networkKey, kind }: { networkKey: string; kind?:
 
 export function ExecutableTag() {
     return (
-        <Badge size="sm" variant="outline" icon={Terminal} className="font-mono font-normal">
+        <Badge size="sm" variant="outline" icon={Terminal} className="font-mono">
             +x
         </Badge>
     );
@@ -474,7 +464,6 @@ export const bridgeOption = (t: T, bridge: Bridge): SearchOption => ({
 export function BridgeHopBadge({ hop }: { hop: BridgeHop }) {
     const t = useT();
     const icon = hop.kind === "node" ? Server : hop.kind === "resource" ? KeyRound : Waypoints;
-    const variant = hop.kind === "node" ? "outline" : "neutral";
     const text =
         hop.label ||
         (hop.kind === "node"
@@ -483,7 +472,7 @@ export function BridgeHopBadge({ hop }: { hop: BridgeHop }) {
               ? hop.address || `#${hop.resource_id ?? ""}`
               : hop.proxy_url || t("bridges.hop.proxy"));
     return (
-        <Badge size="sm" variant={variant} icon={icon} className="min-w-0 max-w-44 shrink font-mono font-normal">
+        <Badge size="sm" variant="outline" icon={icon} className="min-w-0 max-w-44 shrink font-mono">
             <span className="truncate">{text}</span>
         </Badge>
     );

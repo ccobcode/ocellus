@@ -8,6 +8,7 @@ import {
     TabsContent,
     TabsList,
     TabsTrigger,
+    textLink,
 } from "@ocellus/design";
 import type { LucideIcon } from "lucide-react";
 import * as React from "react";
@@ -61,10 +62,7 @@ export function Fact({ label, title, children }: { label: string; title?: string
 
 export function FactLink({ href, children }: { href: string; children: React.ReactNode }) {
     return (
-        <Link
-            href={href}
-            className="focus-ring rounded-xs text-foreground underline decoration-border-strong underline-offset-3 hover:decoration-current"
-        >
+        <Link href={href} className={textLink}>
             {children}
         </Link>
     );
@@ -126,7 +124,13 @@ export function DetailFacts({ children }: { children: React.ReactNode }) {
 
 export function DetailPaper({ children }: { children: React.ReactNode }) {
     return (
-        <article data-detail-paper="" className={cn("@container mt-6 flex min-w-0 flex-col gap-8 pb-12", fitLists)}>
+        <article
+            data-detail-paper=""
+            className={cn(
+                "@container mt-6 flex min-w-0 flex-col gap-8 pb-12 [&_[data-band-head]_h2]:text-md",
+                fitLists,
+            )}
+        >
             {children}
         </article>
     );

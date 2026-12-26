@@ -52,7 +52,7 @@ export function BarList({
                         </span>
                         <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-fill-strong">
                             <span
-                                className="block h-full min-w-1.5 rounded-full bg-brand"
+                                className="block h-full min-w-1.5 rounded-full bg-chart-2"
                                 style={{ width: `${pct}%` }}
                             />
                         </span>

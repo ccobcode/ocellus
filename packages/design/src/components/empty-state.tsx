@@ -4,6 +4,7 @@ import { sentence } from "../i18n.js";
 import { DesignLink, useDesignT } from "../provider.js";
 import { Button } from "../ui/button.js";
 import { cn } from "../utils.js";
+import { textLink } from "./bits.js";
 
 const EMPTY_SIZE = {
     default: {
@@ -44,7 +45,7 @@ export function EmptyState({
                 className={cn(
                     "flex shrink-0 items-center justify-center",
                     s.tile,
-                    tone === "error" ? "bg-danger-subtle text-danger" : "bg-brand-subtle text-brand-text",
+                    tone === "error" ? "bg-danger-subtle text-danger" : "bg-fill text-muted-foreground",
                 )}
             >
                 <Glyph className={s.glyph} strokeWidth={1.5} aria-hidden />
@@ -313,11 +314,7 @@ export function InlineError({
             {onRetry && (
                 <>
                     {" "}
-                    <button
-                        type="button"
-                        onClick={onRetry}
-                        className="cursor-pointer text-brand-text underline underline-offset-2 hover:opacity-80"
-                    >
+                    <button type="button" onClick={onRetry} className={cn("cursor-pointer", textLink)}>
                         {t("common.retry")}
                     </button>
                 </>

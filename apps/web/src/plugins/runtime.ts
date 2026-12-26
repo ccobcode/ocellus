@@ -5,7 +5,14 @@ import type { LucideIcon } from "lucide-react";
 import * as React from "react";
 import * as ReactJsxRuntime from "react/jsx-runtime";
 import * as Sonner from "sonner";
-import { ArticleMarkdown, type MentionRenderer, pluginPath, useWorkspaceTeamOptions, useWorkspaceTeams } from "@/agent";
+import {
+    ArticleMarkdown,
+    type MentionRenderer,
+    pluginPath,
+    SessionName,
+    useWorkspaceTeamOptions,
+    useWorkspaceTeams,
+} from "@/agent";
 import { useLocale } from "@/i18n";
 import { apiFetch } from "@/lib/api";
 import { touches, useFact } from "@/lib/changes";
@@ -36,6 +43,7 @@ const PluginRuntime = {
     useLocale,
     useT: usePluginT,
     ArticleMarkdown,
+    SessionName,
     useWorkspaceTeams,
     useWorkspaceTeamOptions,
     useOptionSearch,

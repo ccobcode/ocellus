@@ -71,9 +71,8 @@ async function main() {
             },
             window: {
                 routes: ROUTES,
-                // 工作空间的推理与图分区：目标，黑板，Graph（主机、资产、资源与漏洞归属顶层控制台）。
+                // 工作空间的推理与图分区：黑板，Graph（主机、资产、资源与漏洞归属顶层控制台，目标在组织概览里）。
                 panes: [
-                    { key: "goals", label: both("Goals", "目标") },
                     { key: "workbench", label: both("Blackboard", "黑板") },
                     { key: "graph", label: "Graph" },
                 ],

@@ -3,42 +3,40 @@ import { CircleSlash, Database, PenLine, Pencil, Plus, ScanSearch, Server, UserC
 import { toast } from "sonner";
 import {
     ActionsCell,
-    Button,
+    Band,
+    BandEmpty,
     ChoiceGroup,
     DataRow,
-    DataTable,
     EMPTY_TEXT,
     Field,
+    FilterBar,
+    FilterRow,
     FilterSearchSelect,
     FormDialog,
     HeaderAction,
     Input,
-    LedgerLayout,
     ListEmpty,
     SearchSelect,
     Segmented,
+    SimpleTable,
+    TablePagination,
     TextCell,
     Textarea,
     TimeCell,
     TitleCell,
     cn,
     searchKeywords,
-    searchWidth,
     useLocalList,
 } from "@ocellus/design";
 import { nodeHref, post, put, useGoalOptions, useMotiveGoals, useTeamOptions, useTeamState } from "./data";
 import { useResetOnOpen } from "./dialog-reset";
-import { SearchField } from "./search-field";
 import { NewTaskDialog } from "./tasks-pane";
-import { KIND_ICON, Shape, StatusCell } from "./node-mark";
-import { PAGE_SIZE } from "./workbench-model";
+import { Shape, StatusCell } from "./node-mark";
 import { t } from "./i18n";
 
-/** 新建目标页头主操作与弹框（目标台账与组织概览共用）；传入 open/onOpenChange 时由调用方控制弹框（如空态按钮）。 */
-export function NewGoalAction({ workspaceID, onCreated, open: shown, onOpenChange }) {
-    const [own, setOwn] = React.useState(false);
-    const open = shown ?? own;
-    const setOpen = onOpenChange ?? setOwn;
+/** 新建目标：组织概览页头的主操作与弹框。 */
+export function NewGoalAction({ workspaceID, onCreated }) {
+    const [open, setOpen] = React.useState(false);
     return (
         <>
             <HeaderAction primary icon={Plus} data-goal-new="" onClick={() => setOpen(true)}>
@@ -48,6 +46,9 @@ export function NewGoalAction({ workspaceID, onCreated, open: shown, onOpenChang
         </>
     );
 }
+
+/** 概览里一页的行数，超出时翻页，不把下面的风险推得太远。 */
+const ROWS = 10;
 
 const GOAL_TYPES = ["full", "server", "admin", "data", "custom"];
 const TYPE_ICON = { full: ScanSearch, server: Server, admin: UserCog, data: Database, custom: PenLine };
@@ -301,8 +302,8 @@ export function GoalAbandonDialog({ workspaceID, goal, open, onOpenChange, onSav
     );
 }
 
-/** 目标一级分区：展示与管理当前工作空间 Motive 目标。 */
-export function GoalsPane({ workspaceID }) {
+/** 组织概览里独占一行的目标一段：展示与管理这个组织的目标，新建在页头。 */
+export function GoalsBand({ workspaceID }) {
     const resource = useMotiveGoals(workspaceID);
     const { teams } = useTeamState(workspaceID);
     const teamNames = React.useMemo(() => new Map((teams ?? []).map((tm) => [tm.id, tm.name])), [teams]);
@@ -314,9 +315,7 @@ export function GoalsPane({ workspaceID }) {
     const [finishing, setFinishing] = React.useState(null);
     const [abandoning, setAbandoning] = React.useState(null);
     const [tasking, setTasking] = React.useState(null);
-    const [creating, setCreating] = React.useState(false);
     const [busyID, setBusyID] = React.useState("");
-    const searchRef = React.useRef(null);
 
     const all = resource.data?.items ?? [];
     const counts = React.useMemo(() => {
@@ -348,7 +347,7 @@ export function GoalsPane({ workspaceID }) {
         ]);
     }, [all, statusTab, teamFilter, query, teamNames]);
 
-    const paged = useLocalList(filtered, `${workspaceID}|${statusTab}|${teamFilter}|${query}`, { pageSize: PAGE_SIZE });
+    const paged = useLocalList(filtered, `${workspaceID}|${statusTab}|${teamFilter}|${query}`, { pageSize: ROWS });
 
     const reopen = async (goal) => {
         setBusyID(goal.id);
@@ -361,14 +360,6 @@ export function GoalsPane({ workspaceID }) {
         resource.reload();
     };
 
-    const onKeyDown = (event) => {
-        const typing = event.target.closest?.("input, textarea, [contenteditable], [role='dialog']");
-        if (event.key === "/" && !typing) {
-            event.preventDefault();
-            searchRef.current?.focus();
-        }
-    };
-
     const columns = [
         { key: "title", header: t("goals.col.goal") },
         { key: "tasks", header: t("goals.col.tasks"), width: 112 },
@@ -377,177 +368,155 @@ export function GoalsPane({ workspaceID }) {
         { key: "actions", header: t("assets.actions"), width: 124, align: "right" },
     ];
 
+    const clear = () => {
+        setQuery("");
+        setStatusTab("all");
+        setTeamFilter("");
+    };
+
     return (
-        // biome-ignore lint/a11y/noStaticElementInteractions: 分区的快捷键（如 / 聚焦搜索）从里面的控件冒泡上来处理，这一块本身不可聚焦
-        <div className="flex min-w-0 flex-1 flex-col outline-none" onKeyDown={onKeyDown}>
-            <LedgerLayout
-                title={t("goals.title")}
-                description={t("goals.subtitle")}
-                tabs={
-                    <Segmented
-                        ariaLabel={t("goals.filter")}
-                        value={statusTab}
-                        onChange={setStatusTab}
-                        options={[
-                            { value: "all", label: t("goals.tab.all"), count: counts.all },
-                            { value: "open", label: t("goals.tab.open"), count: counts.open },
-                            { value: "met", label: t("goals.tab.met"), count: counts.met },
-                            { value: "abandoned", label: t("goals.tab.abandoned"), count: counts.abandoned },
-                        ]}
-                    />
-                }
-                search={
-                    <SearchField
-                        value={query}
-                        label={t("goals.search")}
-                        placeholder={t("goals.searchPlaceholder")}
-                        inputRef={searchRef}
-                        onChange={setQuery}
-                        onKeyDown={(event) => {
-                            if (event.key !== "Escape") return;
-                            setQuery("");
-                            event.currentTarget.blur();
-                            event.preventDefault();
-                            event.stopPropagation();
-                        }}
-                        className={searchWidth}
-                    />
-                }
-                filters={
-                    teams.length > 1 ? (
-                        <FilterSearchSelect
-                            label={t("goals.filter.team")}
-                            value={teamFilter}
-                            onChange={setTeamFilter}
-                            {...teamFilterOptions}
-                            options={teamFilterOptions.options.map((o) => ({
-                                ...o,
-                                count: all.filter((g) => String(g.team_id) === o.key).length,
-                            }))}
+        <Band
+            title={t("goals.title")}
+            data-goals=""
+            actions={
+                all.length > 0 ? (
+                    <div className="flex w-44">
+                        <FilterBar
+                            placeholder={t("goals.search")}
+                            draft={query}
+                            onDraftChange={setQuery}
+                            onSearch={setQuery}
                         />
-                    ) : null
-                }
-                create={
-                    <NewGoalAction
-                        workspaceID={workspaceID}
-                        open={creating}
-                        onOpenChange={setCreating}
-                        onCreated={() => resource.reload()}
-                    />
-                }
-            >
-                <section aria-label={t("goals.title")} className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    <DataTable
-                        columns={columns}
-                        list={{
-                            ...paged,
-                            loading: resource.loading && !resource.data,
-                            error: resource.error,
-                            reload: resource.reload,
-                        }}
-                        empty={
-                            query.trim() || statusTab !== "all" || teamFilter ? (
-                                <ListEmpty
-                                    kind="filtered"
-                                    onClear={() => {
-                                        setQuery("");
-                                        setStatusTab("all");
-                                        setTeamFilter("");
-                                    }}
+                    </div>
+                ) : null
+            }
+        >
+            {all.length > 0 ? (
+                <FilterRow
+                    start={
+                        <Segmented
+                            ariaLabel={t("goals.filter")}
+                            value={statusTab}
+                            onChange={setStatusTab}
+                            options={[
+                                { value: "all", label: t("goals.tab.all"), count: counts.all },
+                                { value: "open", label: t("goals.tab.open"), count: counts.open },
+                                { value: "met", label: t("goals.tab.met"), count: counts.met },
+                                { value: "abandoned", label: t("goals.tab.abandoned"), count: counts.abandoned },
+                            ]}
+                        />
+                    }
+                    end={
+                        teams.length > 1 ? (
+                            <FilterSearchSelect
+                                label={t("goals.filter.team")}
+                                value={teamFilter}
+                                onChange={setTeamFilter}
+                                {...teamFilterOptions}
+                                options={teamFilterOptions.options.map((o) => ({
+                                    ...o,
+                                    count: all.filter((g) => String(g.team_id) === o.key).length,
+                                }))}
+                            />
+                        ) : null
+                    }
+                />
+            ) : null}
+            {resource.loading && !resource.data ? (
+                <BandEmpty loading />
+            ) : resource.error && !resource.data ? (
+                <ListEmpty size="line" kind="error" message={resource.error} onRetry={resource.reload} />
+            ) : all.length === 0 ? (
+                <ListEmpty size="line" kind="never" noun={t("goals.nouns")} />
+            ) : filtered.length === 0 ? (
+                <ListEmpty size="line" kind="filtered" onClear={clear} />
+            ) : (
+                <SimpleTable columns={columns}>
+                    {paged.items.map((goal) => {
+                        const node = { kind: "goal", state: goal.status };
+                        const teamLabel = goal.team_id ? teamNames.get(goal.team_id) : "";
+                        const detailText = goal.finish_summary || goal.closed_reason || goal.remark || "";
+                        const busy = busyID === goal.id;
+                        return (
+                            <DataRow key={goal.id}>
+                                <TitleCell
+                                    lead={<Shape node={node} />}
+                                    title={goal.title}
+                                    href={nodeHref(workspaceID, goal.id)}
+                                    facts={[
+                                        goal.code ? { text: goal.code, className: "font-mono" } : "",
+                                        teamLabel || "",
+                                        goal.parent_goal_title
+                                            ? t("goals.subOf", { title: goal.parent_goal_title })
+                                            : "",
+                                        goal.sub_goals > 0 ? t("goals.subCount", { count: goal.sub_goals }) : "",
+                                        detailText,
+                                    ]}
                                 />
-                            ) : (
-                                <ListEmpty
-                                    kind="never"
-                                    icon={KIND_ICON.goal}
-                                    noun={t("goals.nouns")}
-                                    action={
-                                        <Button size="sm" onClick={() => setCreating(true)}>
-                                            <Plus className="size-3.5" />
-                                            {t("goals.new")}
-                                        </Button>
+                                <TextCell className={cn("tabular-nums", goal.tasks_active > 0 && "text-foreground")}>
+                                    {goal.tasks_total > 0
+                                        ? goal.tasks_active > 0
+                                            ? `${goal.tasks_active}/${goal.tasks_total}`
+                                            : String(goal.tasks_total)
+                                        : EMPTY_TEXT}
+                                </TextCell>
+                                <StatusCell node={node} />
+                                <TimeCell at={goal.updated_at} />
+                                <ActionsCell
+                                    primary={
+                                        goal.status === "open"
+                                            ? {
+                                                  label: t("goals.action.finish"),
+                                                  disabled: busy,
+                                                  onSelect: () => setFinishing(goal),
+                                              }
+                                            : {
+                                                  label: t("goals.action.reopen"),
+                                                  disabled: busy,
+                                                  onSelect: () => void reopen(goal),
+                                              }
+                                    }
+                                    more={
+                                        goal.status === "open"
+                                            ? [
+                                                  {
+                                                      label: t("tasks.new"),
+                                                      icon: Plus,
+                                                      disabled: busy,
+                                                      onSelect: () => setTasking(goal),
+                                                  },
+                                                  {
+                                                      label: t("goals.action.edit"),
+                                                      icon: Pencil,
+                                                      disabled: busy,
+                                                      onSelect: () => setEditing(goal),
+                                                  },
+                                                  {
+                                                      label: t("goals.action.abandon"),
+                                                      icon: CircleSlash,
+                                                      danger: true,
+                                                      disabled: busy,
+                                                      onSelect: () => setAbandoning(goal),
+                                                  },
+                                              ]
+                                            : []
                                     }
                                 />
-                            )
-                        }
-                    >
-                        {paged.items.map((goal) => {
-                            const node = { kind: "goal", state: goal.status };
-                            const teamLabel = goal.team_id ? teamNames.get(goal.team_id) : "";
-                            const detailText = goal.finish_summary || goal.closed_reason || goal.remark || "";
-                            const busy = busyID === goal.id;
-                            return (
-                                <DataRow key={goal.id}>
-                                    <TitleCell
-                                        lead={<Shape node={node} />}
-                                        title={goal.title}
-                                        href={nodeHref(workspaceID, goal.id)}
-                                        facts={[
-                                            goal.code ? { text: goal.code, className: "font-mono" } : "",
-                                            teamLabel || "",
-                                            goal.parent_goal_title
-                                                ? t("goals.subOf", { title: goal.parent_goal_title })
-                                                : "",
-                                            goal.sub_goals > 0 ? t("goals.subCount", { count: goal.sub_goals }) : "",
-                                            detailText,
-                                        ]}
-                                    />
-                                    <TextCell
-                                        className={cn("tabular-nums", goal.tasks_active > 0 && "text-foreground")}
-                                    >
-                                        {goal.tasks_total > 0
-                                            ? goal.tasks_active > 0
-                                                ? `${goal.tasks_active}/${goal.tasks_total}`
-                                                : String(goal.tasks_total)
-                                            : EMPTY_TEXT}
-                                    </TextCell>
-                                    <StatusCell node={node} />
-                                    <TimeCell at={goal.updated_at} />
-                                    <ActionsCell
-                                        primary={
-                                            goal.status === "open"
-                                                ? {
-                                                      label: t("goals.action.finish"),
-                                                      disabled: busy,
-                                                      onSelect: () => setFinishing(goal),
-                                                  }
-                                                : {
-                                                      label: t("goals.action.reopen"),
-                                                      disabled: busy,
-                                                      onSelect: () => void reopen(goal),
-                                                  }
-                                        }
-                                        more={
-                                            goal.status === "open"
-                                                ? [
-                                                      {
-                                                          label: t("tasks.new"),
-                                                          icon: Plus,
-                                                          disabled: busy,
-                                                          onSelect: () => setTasking(goal),
-                                                      },
-                                                      {
-                                                          label: t("goals.action.edit"),
-                                                          icon: Pencil,
-                                                          disabled: busy,
-                                                          onSelect: () => setEditing(goal),
-                                                      },
-                                                      {
-                                                          label: t("goals.action.abandon"),
-                                                          icon: CircleSlash,
-                                                          danger: true,
-                                                          disabled: busy,
-                                                          onSelect: () => setAbandoning(goal),
-                                                      },
-                                                  ]
-                                                : []
-                                        }
-                                    />
-                                </DataRow>
-                            );
-                        })}
-                    </DataTable>
-                </section>
-            </LedgerLayout>
+                            </DataRow>
+                        );
+                    })}
+                </SimpleTable>
+            )}
+            {paged.total > paged.pageSize ? (
+                <TablePagination
+                    compact
+                    page={paged.page}
+                    pageSize={paged.pageSize}
+                    total={paged.total}
+                    onPageChange={paged.setPage}
+                    className="border-t-0 px-0"
+                />
+            ) : null}
 
             <GoalEditDialog
                 workspaceID={workspaceID}
@@ -586,6 +555,6 @@ export function GoalsPane({ workspaceID }) {
                 lockedTeamID={tasking?.team_id ?? 0}
                 onCreated={() => resource.reload()}
             />
-        </div>
+        </Band>
     );
 }

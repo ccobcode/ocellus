@@ -86,7 +86,7 @@
         }
 
         a {
-            @apply font-medium text-brand-text underline decoration-brand-line underline-offset-3 hover:decoration-current;
+            @apply font-medium text-foreground underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-current;
         }
         strong {
             @apply font-semibold;
@@ -179,6 +179,8 @@
     }
     [data-md-sections] > .md > h2 {
         counter-increment: md-section;
+        /* 编号小节在 "正文" 这一段之下，比段标题（DetailPaper，text-md）小一级 */
+        font-size: var(--text-base);
     }
     [data-md-sections] > .md > h2::before {
         @apply mr-3 font-medium text-subtle-foreground tabular-nums;

@@ -3,6 +3,8 @@
 import { iso, usageReport, usageRow } from "./runtime.mjs";
 
 // The Ocellus side: the signed-in operator, the organization behind workspace 101, its open findings and asset surface
+/** The workspace the rule authors run in: no organization list has it. */
+export const ruleLab = { id: 2147483647, name: "Rule Lab" };
 export const organization = {
     id: 101,
     key: "org-a",
@@ -238,8 +240,8 @@ export const surveyJob = {
     organization_id: 101,
     host_id: 5001,
     host: "shop.example.test",
-    created_by_kind: "user",
-    created_by_id: "tester",
+    created_by_kind: "session",
+    created_by_id: "1011",
     status: "succeeded",
     summary: { ips: 2, cdn_ips: 0, derived: 1, assets: 3 },
     tasks: { total: 2, queued: 0, running: 0, succeeded: 2, failed: 0 },
@@ -542,6 +544,12 @@ export const fixture = {
     capped: false,
     // Organizations besides 101, for the lists that have to cope with many
     organizations: [],
+    // Organizations with a running session each, besides the overview's own one
+    runningIn: [],
+    // Docker's containers
+    containers: [],
+    // The overview counts one open intake of each kind
+    openIntakes: false,
     hold: false,
     noOrgHosts: false,
     developer: false,

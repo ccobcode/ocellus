@@ -31,7 +31,8 @@ function shellStatus(s: AgentShell): Status {
     return "stop";
 }
 
-const contextTone = (ratio: number) => (ratio >= 0.8 ? "text-danger" : ratio >= 0.6 ? "text-warning" : "text-brand");
+const contextTone = (ratio: number) =>
+    ratio >= 0.8 ? "text-danger" : ratio >= 0.6 ? "text-warning" : "text-muted-foreground";
 
 function ContextRing({ ratio }: { ratio: number }) {
     const r = 6;
@@ -295,19 +296,19 @@ export function StatusLine({
                             {percent}%
                         </span>
                         {liveKids.length > 0 ? (
-                            <span className="flex items-center gap-1 tabular-nums text-live">
-                                <Network className="size-3.5" />
+                            <span className="flex items-center gap-1 tabular-nums">
+                                <Network className="size-3.5 text-live" />
                                 {liveKids.length}
                             </span>
                         ) : null}
                         {liveShells.length > 0 ? (
-                            <span className="flex items-center gap-1 tabular-nums text-live">
-                                <Terminal className="size-3.5" />
+                            <span className="flex items-center gap-1 tabular-nums">
+                                <Terminal className="size-3.5 text-live" />
                                 {liveShells.length}
                             </span>
                         ) : null}
                         {schedules.length > 0 ? (
-                            <span className="flex items-center gap-1 tabular-nums text-info">
+                            <span className="flex items-center gap-1 tabular-nums">
                                 <AlarmClock className="size-3.5" />
                                 {schedules.length}
                             </span>

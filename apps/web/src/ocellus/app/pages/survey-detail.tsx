@@ -1,3 +1,4 @@
+import { WorkspaceName } from "@/agent";
 import {
     Band,
     BandAside,
@@ -26,6 +27,7 @@ import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
 import { SurveyStatus } from "@/ocellus/app/pages/surveys";
 import { sessionHref } from "@/lib/console";
 import { organizationHref, recordHref, recordListHref } from "@/ocellus/app/places";
+import { SurveyCreator, SurveyName } from "@/ocellus/app/record-names";
 import { useRecordAddress } from "@/ocellus/app/record-address";
 import { hostPort, KeyValueGrid } from "@/ocellus/components/asset-kit";
 import {
@@ -95,11 +97,6 @@ export function SurveyDetailPage({
     const orgID = s?.organization_id ?? 0;
     const organization = organizations.find((o) => o.id === orgID);
     const hostLink = s ? recordHref("host", s.host, s.organization_id) : "";
-    const createdBy = s
-        ? t(s.created_by_kind === "session" ? "surveys.createdBy.session" : "surveys.createdBy.user", {
-              id: s.created_by_id,
-          })
-        : "";
     const summary = s?.summary ?? {};
     const counts = [
         { label: t("surveys.detail.ips"), value: summary.ips },
@@ -163,21 +160,23 @@ export function SurveyDetailPage({
                         {orgID > 0 ? (
                             <Fact label={t("surveys.col.organization")}>
                                 <FactLink href={organizationHref(orgID, "surveys")}>
-                                    {organization?.name ?? `#${orgID}`}
+                                    <WorkspaceName id={orgID} name={organization?.name} />
                                 </FactLink>
                             </Fact>
                         ) : null}
                         <Fact label={t("surveys.col.createdBy")}>
                             {s.created_by_kind === "session" && orgID > 0 ? (
-                                <FactLink href={sessionHref(Number(s.created_by_id), orgID)}>{createdBy}</FactLink>
+                                <FactLink href={sessionHref(Number(s.created_by_id), orgID)}>
+                                    <SurveyCreator survey={s} />
+                                </FactLink>
                             ) : (
-                                createdBy
+                                <SurveyCreator survey={s} />
                             )}
                         </Fact>
                         {s.source_survey_id ? (
                             <Fact label={t("surveys.detail.source")}>
                                 <FactLink href={recordHref("survey", s.source_survey_id, s.organization_id)}>
-                                    #{s.source_survey_id}
+                                    <SurveyName id={s.source_survey_id} />
                                 </FactLink>
                             </Fact>
                         ) : null}

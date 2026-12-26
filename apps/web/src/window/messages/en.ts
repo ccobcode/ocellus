@@ -31,10 +31,6 @@ export const windowEn = {
     "settings.failedRequests.description":
         "Model requests that failed for good, every attempt in full, kept for 30 days",
     "settings.bugReports.description": "Behavior issues and product faults filed with /bug or by the model",
-    "settings.group.general": "General",
-    "settings.group.runtime": "Runtime",
-    "settings.group.extensions": "Extensions",
-    "settings.group.teams": "Teams",
     "settings.providers": "Providers",
     "settings.runtime": "Runtime",
     "settings.sandbox": "Sandbox",
@@ -46,7 +42,6 @@ export const windowEn = {
     "settings.roles": "Role",
     "settings.skills": "Skills",
     "settings.memories": "Memory",
-    "settings.group.diagnostics": "Diagnostics",
     "settings.failedRequests": "Request diagnostics",
     "settings.bugReports": "Feedback",
 

@@ -17,6 +17,7 @@ import {
     searchWidth,
     useLocalList,
 } from "@ocellus/design";
+import { SessionName } from "@ocellus/runtime";
 import { CATEGORIES, kindLabel, shortID } from "./kind-meta";
 import { nodeHref, useTeamState, useSinceLast, useWorkbench } from "./data";
 import { filterBoard, searchQuery } from "./search-model";
@@ -34,7 +35,7 @@ import {
 } from "./workbench-model";
 
 const creator = (by) =>
-    by?.kind === "session" ? t("who.sessionNo", { id: by.id }) : by?.kind === "user" ? t("who.you") : t("who.system");
+    by?.kind === "session" ? <SessionName id={Number(by.id)} /> : by?.kind === "user" ? t("who.you") : t("who.system");
 const createdISO = (node) => {
     const at = createdOf(node);
     return at ? new Date(at * 1000).toISOString() : null;
@@ -62,14 +63,14 @@ function boardColumns(tab) {
                 { key: "node", header: kindLabel("library") },
                 { key: "basis", header: t("rel.basis"), width: 96 },
                 { key: "status", header: t("list.col.status"), width: 112 },
-                { key: "source", header: t("board.col.source"), width: 120 },
+                { key: "source", header: t("board.col.source"), width: 160 },
                 { key: "time", header: t("list.col.time"), width: 112 },
             ];
         case "log":
             return [
                 { key: "node", header: kindLabel("log") },
                 { key: "type", header: t("board.col.type"), width: 112 },
-                { key: "source", header: t("board.col.source"), width: 120 },
+                { key: "source", header: t("board.col.source"), width: 160 },
                 { key: "time", header: t("list.col.time"), width: 112 },
             ];
         case "hypothesis":
@@ -78,7 +79,7 @@ function boardColumns(tab) {
                 { key: "supports", header: t("board.col.supports"), width: 88 },
                 { key: "refutes", header: t("board.col.refutes"), width: 88 },
                 { key: "status", header: t("list.col.status"), width: 112 },
-                { key: "source", header: t("board.col.source"), width: 120 },
+                { key: "source", header: t("board.col.source"), width: 160 },
                 { key: "time", header: t("list.col.time"), width: 112 },
             ];
         default:
@@ -86,7 +87,7 @@ function boardColumns(tab) {
                 { key: "node", header: t("board.col.node") },
                 { key: "kind", header: t("list.col.kind"), width: 96 },
                 { key: "status", header: t("list.col.status"), width: 112 },
-                { key: "source", header: t("board.col.source"), width: 120 },
+                { key: "source", header: t("board.col.source"), width: 160 },
                 { key: "time", header: t("list.col.time"), width: 112 },
             ];
     }
@@ -232,7 +233,7 @@ export function WorkbenchPane({ workspaceID }) {
                 cells = (
                     <>
                         {primaryCell}
-                        <TextCell className={cn("tabular-nums", supports > 0 && "font-medium text-success")}>
+                        <TextCell className={cn("tabular-nums", supports > 0 && "font-medium text-foreground")}>
                             {supports}
                         </TextCell>
                         <TextCell className={cn("tabular-nums", refutes > 0 && "font-medium text-danger")}>

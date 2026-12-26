@@ -18,6 +18,16 @@ const BADGE_FONT_SIZE = 10;
 const BADGE_PAD_X = 4;
 const BADGE_GAP = 4;
 const BADGE_HEIGHT = 14;
+/** 相邻标签的最小间隔，标签缩小的下限与窄列里至少留给文字的宽度。 */
+export const LABEL_MARGIN = 2;
+const MIN_SHRINK = 0.75;
+const MIN_ROOM = 64;
+
+/** 平面图按行距（屏幕像素）缩小标签：放得下时原样，之后随行距缩到下限，再挤由调用方按重要性取舍。 */
+export const labelShrink = (rowPx: number) => Math.max(MIN_SHRINK, Math.min(1, rowPx / (HEIGHT + LABEL_MARGIN)));
+
+/** 标签缩到下限仍逐行放得下的最小行距（屏幕像素）。 */
+export const LABEL_ROW_MIN = (HEIGHT + LABEL_MARGIN) * MIN_SHRINK;
 
 /** 标签配色与字体；seq 随主题切换递增以触发重绘。 */
 export interface LabelTheme {
@@ -38,6 +48,9 @@ export interface LabelRecord {
     mesh: Mesh;
     w: number;
     h: number;
+    /** 不受 room 限制时的宽度。 */
+    natural: number;
+    text: string;
     stamp: string;
 }
 
@@ -50,6 +63,8 @@ export interface LabelSpec {
     hovered?: boolean;
     muted?: boolean;
     lit?: boolean;
+    /** 可用宽度，超出部分截断。 */
+    room?: number;
 }
 
 const camRight = new Vector3();
@@ -95,7 +110,7 @@ export function createLabel(geometry: PlaneGeometry, userData: Record<string, un
     mesh.visible = false;
     mesh.frustumCulled = false;
     mesh.userData = userData;
-    return { canvas, texture, material, mesh, w: 0, h: HEIGHT, stamp: "" };
+    return { canvas, texture, material, mesh, w: 0, h: HEIGHT, natural: 0, text: "", stamp: "" };
 }
 
 export function disposeLabel(root: Object3D, record: LabelRecord | undefined) {
@@ -106,11 +121,23 @@ export function disposeLabel(root: Object3D, record: LabelRecord | undefined) {
 }
 
 export function paintLabel(record: LabelRecord, spec: LabelSpec, theme: LabelTheme) {
-    const { text, badge = "", quiet = false, focused = false, hovered = false, muted = false, lit = true } = spec;
+    const {
+        text,
+        badge = "",
+        quiet = false,
+        focused = false,
+        hovered = false,
+        muted = false,
+        lit = true,
+        room = MAX_WIDTH,
+    } = spec;
     record.material.opacity = lit ? 1 : 0.4;
     record.material.depthWrite = lit;
     const dpr = Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 2) * 1.5;
-    const stamp = `${text}\0${badge}\0${quiet ? 1 : 0}${focused ? 1 : 0}${hovered ? 1 : 0}${muted ? 1 : 0}\0${theme.seq}\0${dpr}`;
+    // 可用宽度按 8px 取档，放得下全文时不计入，避免缩放途中逐帧重绘
+    const limit = Math.min(MAX_WIDTH, Math.max(MIN_ROOM, Math.floor(room / 8) * 8));
+    const content = `${text}\0${badge}\0${quiet ? 1 : 0}${focused ? 1 : 0}${hovered ? 1 : 0}${muted ? 1 : 0}\0${theme.seq}\0${dpr}`;
+    const stamp = `${content}\0${record.text === content && record.natural <= limit ? "" : limit}`;
     if (record.stamp === stamp) return;
 
     const mctx = measure();
@@ -123,9 +150,11 @@ export function paintLabel(record: LabelRecord, spec: LabelSpec, theme: LabelThe
         badgeW = Math.ceil(mctx.measureText(badge).width) + BADGE_PAD_X * 2;
     }
     mctx.font = mainFont;
-    const shown = truncateText(mctx, text, MAX_WIDTH - PAD_X * 2 - (badgeW ? BADGE_GAP + badgeW : 0));
+    const around = PAD_X * 2 + (badgeW ? BADGE_GAP + badgeW : 0);
+    const natural = Math.min(MAX_WIDTH, around + Math.ceil(mctx.measureText(text).width));
+    const shown = truncateText(mctx, text, limit - around);
     const textW = Math.ceil(mctx.measureText(shown).width);
-    const w = Math.max(16, Math.min(MAX_WIDTH, PAD_X * 2 + textW + (badgeW ? BADGE_GAP + badgeW : 0)));
+    const w = Math.max(16, Math.min(MAX_WIDTH, around + textW));
 
     const { canvas } = record;
     const pixelW = Math.max(1, Math.ceil(w * dpr));
@@ -163,7 +192,9 @@ export function paintLabel(record: LabelRecord, spec: LabelSpec, theme: LabelThe
     }
     record.w = w;
     record.h = HEIGHT;
-    record.stamp = stamp;
+    record.natural = natural;
+    record.text = content;
+    record.stamp = `${content}\0${natural <= limit ? "" : limit}`;
     record.texture.needsUpdate = true;
 }
 
@@ -198,7 +229,7 @@ export function placeLabel(
     const px = (2 * depth * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, viewportH);
     const worldW = size.w * px;
     const worldH = size.h * px;
-    const gap = Math.max((side > 0 ? 14 : 12) * px, anchorRadius + 4 * px);
+    const gap = Math.max((side > 0 ? 0.7 : 0.6) * worldH, anchorRadius + 4 * px);
     camRight.setFromMatrixColumn(camera.matrixWorld, 0);
     outToCamera.setFromMatrixColumn(camera.matrixWorld, 2);
     mesh.position

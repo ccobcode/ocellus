@@ -95,18 +95,8 @@ export function RiskBand({
                         {quiet ? null : (
                             <span className="flex min-w-0 flex-col gap-1 pb-1">
                                 <span
-                                    className={cn(
-                                        "flex items-center gap-2 text-md font-semibold",
-                                        critical === 0 && "text-muted-foreground",
-                                    )}
+                                    className={cn("text-md font-semibold", critical === 0 && "text-muted-foreground")}
                                 >
-                                    <i
-                                        aria-hidden
-                                        className={cn(
-                                            "size-[9px] rounded-[2px]",
-                                            critical > 0 ? "bg-sev-critical" : "bg-border-strong",
-                                        )}
-                                    />
                                     {t("overview.criticalLabel")}
                                 </span>
                                 <ListLineFacts

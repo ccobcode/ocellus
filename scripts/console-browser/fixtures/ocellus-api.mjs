@@ -56,7 +56,9 @@ export const ocellusAPI = (p, q) => {
             ? emptyOverview
             : fixture.capped
               ? { ...ocellusOverview, docker_available: true }
-              : ocellusOverview;
+              : fixture.openIntakes
+                ? { ...ocellusOverview, fingerprint_intakes_open: 1, expkit_intakes_open: 1 }
+                : ocellusOverview;
     if (p === "/api/v1/organizations") {
         // A page of organizations: a filter's options search them by name, the ledger pages them, the sidebar takes 200.
         organizationSearches.push(q.toString());
@@ -111,7 +113,7 @@ export const ocellusAPI = (p, q) => {
         return {
             status: { socket: "", available: false, containers_running: 0, containers_total: 0, images_total: 0 },
             images: [],
-            containers: [],
+            containers: fixture.containers,
         };
     // Motive's Graph: a goal with its host, and a task in it that produced a library entry
     if (p === "/api/v1/plugins/motive/workspaces/101/graph")

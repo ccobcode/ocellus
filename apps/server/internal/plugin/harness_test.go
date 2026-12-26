@@ -187,7 +187,8 @@ func newHarness(t *testing.T, o harnessOptions) *harness {
 // noWorkspaces 是测试里的运行时工作空间回收（没有运行时）。
 type noWorkspaces struct{}
 
-func (noWorkspaces) WorkspaceDeleted(int64) {}
+func (noWorkspaces) WorkspaceDeleted(int64)              {}
+func (noWorkspaces) EgressChanged(context.Context) error { return nil }
 
 // org 建一个测试独占的组织。
 func (h *harness) org(t *testing.T, name string) organization.Organization {

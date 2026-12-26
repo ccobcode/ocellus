@@ -9,6 +9,7 @@ export {
     useWorkspaceTeamOptions,
     useWorkspaceTeams,
 } from "./lib/client";
+export { SessionName, useWorkspaceName, useWorkspaceNameOf, WorkspaceName } from "./lib/names";
 export { type FormSession, useFormSession, useFormSessionByID } from "./lib/forms";
 export type { PluginTools } from "./feed/registries/tools";
 export type { PluginMentionKindInfo } from "./lib/plugin-mentions";

@@ -3,6 +3,7 @@ package router
 import (
 	"net/http"
 
+	"github.com/ccobcode/ocellus/internal/expkit"
 	"github.com/ccobcode/ocellus/internal/finding"
 	"github.com/ccobcode/ocellus/internal/resource"
 	"github.com/ccobcode/ocellus/internal/wiring"
@@ -45,4 +46,17 @@ func writeFinding(w http.ResponseWriter, r *http.Request, d Deps, f finding.Find
 		return
 	}
 	httpx.OK(w, out)
+}
+
+func writeExpkitIntake(w http.ResponseWriter, r *http.Request, d Deps, intake expkit.Intake, status int) {
+	views, err := d.ExpkitIntakeViews(r.Context(), []expkit.Intake{intake})
+	if err != nil {
+		httpx.Internal(w, err)
+		return
+	}
+	if status == http.StatusCreated {
+		httpx.Created(w, views[0])
+		return
+	}
+	httpx.OK(w, views[0])
 }

@@ -569,23 +569,35 @@ export function useOrganizationHosts(organizationID: number) {
     const hosts = useFetch<Page<HostRow>>(`${base}&limit=${RECENT}`, {
         refetchInterval: (p) => (p?.items.some((h) => h.survey && surveyActive(h.survey)) ? SURVEY_POLL : false),
     });
-    const domains = useFetch<Page<HostRow>>(`${base}&kind=domain&limit=1`);
+    const summary = useHostTotals(organizationID, "", "all", "");
     const derived = useFetch<Page<HostRow>>(`${base}&kind=ip&source=derived&limit=1`);
-    const total = hosts.data?.total ?? 0;
-    const domainCount = domains.data?.total ?? 0;
+    const totals = summary.data?.totals;
     return {
         hosts: hosts.data?.items ?? [],
-        total,
-        domains: domainCount,
-        ips: Math.max(0, total - domainCount),
+        total: hosts.data?.total ?? 0,
+        domains: totals?.domains ?? 0,
+        ips: totals?.ips ?? 0,
+        unsurveyed: totals?.unsurveyed ?? 0,
         derivedIPs: derived.data?.total ?? 0,
-        loading: [hosts, domains, derived].some((r) => r.loading && !r.data),
-        error: hosts.error ?? domains.error ?? derived.error,
+        loading: [hosts, summary, derived].some((r) => r.loading && !r.data),
+        error: hosts.error ?? summary.error ?? derived.error,
         reload: () => {
             hosts.reload();
-            domains.reload();
+            summary.reload();
             derived.reload();
         },
+    };
+}
+
+/** 组织名下的端点数与站点数，与资产列表按类型筛选的总数一致。 */
+export function useOrganizationAssetCounts(organizationID: number) {
+    const base = `/api/v1/assets?organization_id=${organizationID}&limit=1`;
+    const endpoints = useFetch<Page<AssetRow>>(`${base}&kind=endpoint`);
+    const sites = useFetch<Page<AssetRow>>(`${base}&kind=site`);
+    return {
+        endpoints: endpoints.data?.total ?? 0,
+        sites: sites.data?.total ?? 0,
+        loading: [endpoints, sites].some((r) => r.loading && !r.data),
     };
 }
 
@@ -901,7 +913,7 @@ export const testBridge = (id: number, target = "", tor = false) =>
 /** 节点心跳在线状态的轮询间隔（ms）。 */
 const NODE_POLL = 10_000;
 
-/** 在册节点（左栏异常徽标）：取接口一页的上限（200 个）；total 为服务端的在册节点总数，大于 items 时徽标计数只是下限。 */
+/** 在册节点（导航的异常徽标）：取接口一页的上限（200 个）；total 为服务端的在册节点总数，大于 items 时徽标计数只是下限。 */
 export function useActiveNodes() {
     const res = useFetch<Page<Node>>("/api/v1/nodes?status=active&limit=200", { refetchInterval: NODE_POLL });
     return { items: res.data?.items ?? [], total: res.data?.total ?? 0 };

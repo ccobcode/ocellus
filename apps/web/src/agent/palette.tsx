@@ -1,5 +1,5 @@
 import { draftHref, workspaceHref } from "@/lib/console";
-import { MessageSquare } from "lucide-react";
+import { MessageSquareText } from "lucide-react";
 import { scopeMeta } from "@/agent/harness/workspace/mention-menu";
 import { useRoles, useSessions } from "@/agent/lib/client";
 import type { PluginMentionKind } from "@/agent/lib/mentions";
@@ -127,7 +127,7 @@ function useSessionGroups(ctx: PaletteContext) {
         .map((s: AgentSession): PaletteRow => ({
             value: `session:${s.id}`,
             workspaceID: s.workspace_id,
-            icon: MessageSquare,
+            icon: MessageSquareText,
             title: sessionName(t, s),
             hint: [roleName(s.role), ctx.where(s.workspace_id), formatRelative(t, s.match?.at ?? s.updated_at, now)],
             snippet: s.match?.snippet,

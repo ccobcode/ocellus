@@ -8,6 +8,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/asset"
 	"github.com/ccobcode/ocellus/internal/bridge"
 	"github.com/ccobcode/ocellus/internal/browser"
+	"github.com/ccobcode/ocellus/internal/expkit"
 	"github.com/ccobcode/ocellus/internal/finding"
 	"github.com/ccobcode/ocellus/internal/node"
 	"github.com/ccobcode/ocellus/internal/probe"
@@ -258,6 +259,30 @@ func (s *Services) FindingViews(ctx context.Context, items []finding.Finding) ([
 				out[i].Hosts = append(out[i].Hosts, h)
 			}
 		}
+	}
+	return out, nil
+}
+
+type ExpkitIntakeView struct {
+	expkit.Intake
+	SourceFindingTitle string `json:"source_finding_title,omitempty"`
+}
+
+// ExpkitIntakeViews 批量补齐录入来源漏洞的标题（含已删除漏洞）。
+func (s *Services) ExpkitIntakeViews(ctx context.Context, items []expkit.Intake) ([]ExpkitIntakeView, error) {
+	var ids []int64
+	for _, in := range items {
+		if in.SourceFindingID > 0 {
+			ids = append(ids, in.SourceFindingID)
+		}
+	}
+	titles, err := s.Findings.Titles(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ExpkitIntakeView, len(items))
+	for i, in := range items {
+		out[i] = ExpkitIntakeView{Intake: in, SourceFindingTitle: titles[in.SourceFindingID]}
 	}
 	return out, nil
 }

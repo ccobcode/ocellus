@@ -1,3 +1,4 @@
+import { SessionName } from "@/agent";
 import {
     Band,
     BandAside,
@@ -169,7 +170,10 @@ function ReconStatus({ status, title, note }: { status?: FormStatus; title: stri
             </span>
             <span className="flex min-w-0 flex-col">
                 <span
-                    className={cn("text-sm text-pretty", status === "running" ? "text-live" : "text-muted-foreground")}
+                    className={cn(
+                        "text-sm text-pretty",
+                        status === "running" ? "text-foreground" : "text-muted-foreground",
+                    )}
                 >
                     {title}
                 </span>
@@ -219,9 +223,9 @@ export function ReconBand({
         form && developer ? (
             <Link
                 href={sessionHref(form.session_id, organizationID)}
-                className="focus-ring rounded-xs text-xs text-subtle-foreground hover:text-foreground"
+                className="focus-ring max-w-64 truncate rounded-xs text-xs text-subtle-foreground hover:text-foreground"
             >
-                {t("recon.session", { id: form.session_id })}
+                <SessionName id={form.session_id} />
             </Link>
         ) : undefined;
     const note =
@@ -563,7 +567,7 @@ function ReconReview({
 
             <div
                 data-recon-foot=""
-                className="sticky bottom-0 z-[3] mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-background py-3"
+                className="sticky bottom-(--sheet) z-[3] mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-background py-3"
             >
                 {chosen.length > 0 ? (
                     <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">

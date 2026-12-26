@@ -233,7 +233,7 @@ function PaletteBody({
         {
             heading: t("palette.group.settings"),
             order: 510,
-            rows: settingsSections.flatMap((g) => g.items).map((item) => page(item, [t(settingsItem.title)])),
+            rows: settingsSections.map((item) => page(item, [t(settingsItem.title)])),
         },
         {
             heading: t("palette.group.appearance"),
@@ -309,11 +309,12 @@ function PaletteBody({
                 />
                 {busy ? <StatusGlyph status="run" /> : null}
             </div>
-            <CommandList className="h-[min(460px,60vh)] max-h-none flex-none scroll-py-1.5 p-1.5">
+            <CommandList className="h-[min(460px,60vh)] max-h-none flex-none scroll-py-2.5 p-2.5">
                 {busy ? null : <CommandEmpty />}
                 {groups.map((g) => (
                     <CommandGroup
                         key={`${g.heading}\n${g.source ?? ""}`}
+                        className="[&_[cmdk-group-heading]]:px-3"
                         heading={
                             g.source ? (
                                 <span className="flex items-baseline gap-2">
@@ -351,11 +352,7 @@ function PaletteRowItem({ row, query, onSelect }: { row: PaletteRow; query: stri
     const Icon = row.icon;
     const iconClass = cn("mt-0.5 size-4 shrink-0", row.danger ? "text-danger" : "text-muted-foreground");
     return (
-        <CommandItem
-            value={row.value}
-            onSelect={onSelect}
-            className="items-start gap-3 rounded-lg px-3 py-2 data-[selected=true]:bg-fill"
-        >
+        <CommandItem value={row.value} onSelect={onSelect} className="items-start gap-3 rounded-lg px-3 py-2">
             {React.isValidElement(Icon) ? (
                 <span className={cn(iconClass, "flex")}>{Icon}</span>
             ) : (

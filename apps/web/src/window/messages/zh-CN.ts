@@ -33,10 +33,6 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "settings.automators.description": "插件提供的常驻工作团队",
     "settings.failedRequests.description": "最终失败的模型请求与各次尝试原文，保留 30 天",
     "settings.bugReports.description": "/bug 与模型提交的行为问题和产品故障",
-    "settings.group.general": "通用",
-    "settings.group.runtime": "运行",
-    "settings.group.extensions": "扩展",
-    "settings.group.teams": "工作团队",
     "settings.providers": "模型供应商",
     "settings.runtime": "运行参数",
     "settings.sandbox": "沙箱",
@@ -48,7 +44,6 @@ export const windowZhCN: ZhMessages<typeof windowEn> = {
     "settings.roles": "Role",
     "settings.skills": "Skills",
     "settings.memories": "记忆",
-    "settings.group.diagnostics": "诊断",
     "settings.failedRequests": "请求诊断",
     "settings.bugReports": "反馈",
 

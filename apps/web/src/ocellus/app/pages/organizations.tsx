@@ -27,7 +27,8 @@ import {
     page,
     PageHeader,
     Readout,
-    SeverityBadge,
+    SeverityBar,
+    SeverityLegend,
     SkeletonLines,
     TableCell,
     TextCell,
@@ -40,6 +41,7 @@ import { searchKeywords } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import {
     AlertTriangle,
+    Boxes,
     Building2,
     History,
     KeyRound,
@@ -48,6 +50,7 @@ import {
     Plus,
     Radar,
     Server,
+    ShieldAlert,
     Sparkles,
     Split,
     Trash2,
@@ -67,6 +70,7 @@ import { useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
 import type { Organization } from "@/lib/types";
 import { useLiveSearch, useRouter } from "@/navigation";
+import { PluginBand } from "@/plugins/plugin-panes";
 import { organizationSectionIcon, organizationSectionLabel } from "@/ocellus/app/section-tabs";
 import { type OrganizationSection, organizationHref, recordHref, withinOrganization } from "@/ocellus/app/places";
 import { AssetRegisterDialog, AssetsPage } from "@/ocellus/app/pages/assets";
@@ -101,6 +105,9 @@ import {
     type HostRow,
     type OrganizationDeleteCount,
     surveyActive,
+    useActiveSurveys,
+    useFindingSummary,
+    useOrganizationAssetCounts,
     useResourceGroups,
     useResourcesList,
     useFindingGroups,
@@ -111,8 +118,6 @@ import {
     useSurveysList,
 } from "@/ocellus/lib/client";
 import { WorkspaceMark } from "@/window";
-
-const FINDING_SEVERITIES = ["critical", "high", "medium", "low"] as const;
 
 function resourceLabel(c: Resource): string {
     if (c.title?.trim()) return c.title.trim();
@@ -143,14 +148,10 @@ export function OrganizationsPage({
     const [deleting, setDeleting] = React.useState<Organization | null>(null);
     const [describing, setDescribing] = React.useState<Organization | null>(null);
     const findingsRes = useFindingGroups({ status: "open" }, "organization");
-    const postureByOrg = React.useMemo(() => {
-        const map = new Map<number, { count: number; highestSev: string }>();
-        for (const g of findingsRes.data?.items ?? []) {
-            const highestSev = FINDING_SEVERITIES.find((sev) => (g.severities[sev] ?? 0) > 0) ?? "low";
-            map.set(Number(g.key), { count: g.total, highestSev });
-        }
-        return map;
-    }, [findingsRes.data]);
+    const postureByOrg = React.useMemo(
+        () => new Map((findingsRes.data?.items ?? []).map((g) => [Number(g.key), g])),
+        [findingsRes.data],
+    );
 
     const work = useOrganizationWork();
     const stateByOrg = work.byOrganization;
@@ -162,7 +163,7 @@ export function OrganizationsPage({
         [stateByOrg],
     );
 
-    // 沿用组织目录顺序（与左栏一致），工作态与最近活动只更新单元格不重排行；按最近活动排序由用户点列头选择。
+    // 沿用组织目录顺序（与切换范围的列表一致），工作态与最近活动只更新单元格不重排行；按最近活动排序由用户点列头选择。
     const filtered = React.useMemo(
         () => searchKeywords(organizations, query, (o) => [o.name, o.key, o.description]),
         [query, organizations],
@@ -220,7 +221,7 @@ export function OrganizationsPage({
                     {
                         key: "posture",
                         header: t("organizations.col.posture"),
-                        width: 180,
+                        width: 200,
                     },
                     {
                         key: "activity",
@@ -290,20 +291,21 @@ export function OrganizationsPage({
                                 <WorkingStatus working={Boolean(state?.working)} />
                             </TableCell>
                             <TableCell className="max-w-0">
-                                {posture && posture.count > 0 ? (
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <SeverityBadge size="sm" even severity={posture.highestSev} />
-                                        <span className="text-xs tabular-nums text-foreground">
-                                            {t("organizations.posture.open", {
-                                                count: posture.count,
-                                            })}
-                                        </span>
-                                    </span>
-                                ) : (
-                                    <span className="text-xs text-muted-foreground">
-                                        {t("organizations.posture.clean")}
-                                    </span>
-                                )}
+                                <div
+                                    className="flex flex-col gap-1"
+                                    title={
+                                        posture
+                                            ? t("organizations.posture.open", { count: posture.total })
+                                            : t("organizations.posture.clean")
+                                    }
+                                >
+                                    <SeverityBar counts={posture?.severities ?? {}} />
+                                    {posture ? (
+                                        <SeverityLegend counts={posture.severities} />
+                                    ) : (
+                                        <span className="sr-only">{t("organizations.posture.clean")}</span>
+                                    )}
+                                </div>
                             </TableCell>
                             {state?.lastActivity ? (
                                 <TimeCell at={state.lastActivity} />
@@ -666,13 +668,14 @@ function OrganizationSettingsBody({
 function OrganizationOverviewBands({ organizationID }: { organizationID: number }) {
     const t = useT();
     const orgHosts = useOrganizationHosts(organizationID);
-    const surveys = useOrganizationSurveys(organizationID);
     const resources = useResourcesList({ organizationID }, BAND_ROWS);
     const at = (href: string) => withinOrganization(organizationID, href);
 
     return (
         <Bands variant="cards">
-            <OrganizationReadouts organizationID={organizationID} orgHosts={orgHosts} surveys={surveys} />
+            <OrganizationReadouts organizationID={organizationID} orgHosts={orgHosts} />
+
+            <PluginBand plugin="motive" name="goals" workspaceID={organizationID} />
 
             <RiskBand
                 findingHref={(f) => recordHref("finding", f.id, f.organization_id)}
@@ -774,7 +777,6 @@ function OrganizationReconBody({
                     label={t("organization.readout.surveying")}
                     value={surveying}
                     empty={surveying === 0}
-                    live={surveying > 0}
                     glyph={surveying > 0 ? <LiveEye size={22} /> : <ClosedEye className="size-5" />}
                     sub={<SurveyingSub running={surveys.running} queued={surveys.queued} />}
                     loading={surveys.loading}
@@ -817,50 +819,87 @@ function OrganizationReconBody({
     );
 }
 
+/** 顶部四项按审计的次序：范围多大、暴露了什么、波及多少主机、手里有哪些可用的访问。漏洞按严重度的数在下方的风险带。 */
 function OrganizationReadouts({
     organizationID,
     orgHosts,
-    surveys,
 }: {
     organizationID: number;
     orgHosts: ReturnType<typeof useOrganizationHosts>;
-    surveys: ReturnType<typeof useOrganizationSurveys>;
 }) {
     const t = useT();
+    const surveys = useActiveSurveys(organizationID);
+    const assets = useOrganizationAssetCounts(organizationID);
+    const findings = useFindingSummary({ organizationID });
     const resources = useResourceGroups({ organizationID }, "status");
     const surveying = surveys.running + surveys.queued;
+    const assetTotal = assets.endpoints + assets.sites;
+    const affected = findings.data?.open_hosts ?? 0;
     const resourceCount = (key: string) => resources.data?.items.find((g) => g.key === key)?.total ?? 0;
     const valid = resourceCount("valid");
+    const invalid = resourceCount("invalid");
     return (
-        <BandColumns cols={3}>
+        <BandColumns cols={4} narrow={2}>
             <Readout
                 icon={Server}
                 label={t("hosts.readout.hosts")}
                 value={orgHosts.total}
                 empty={orgHosts.total === 0}
-                sub={<HostsSub domains={orgHosts.domains} ips={orgHosts.ips} />}
+                glyph={surveying > 0 ? <LiveEye size={22} /> : null}
+                sub={
+                    <ListLineFacts
+                        wrap
+                        facts={[
+                            orgHosts.domains ? t("hosts.readout.domains", { count: orgHosts.domains }) : null,
+                            orgHosts.ips ? t("hosts.readout.ips", { count: orgHosts.ips }) : null,
+                            orgHosts.unsurveyed
+                                ? t("organization.readout.unsurveyed", { count: orgHosts.unsurveyed })
+                                : null,
+                            surveying ? t("organization.readout.surveyingCount", { count: surveying }) : null,
+                        ]}
+                    />
+                }
                 href={organizationHref(organizationID, "hosts")}
                 loading={orgHosts.loading}
             />
             <Readout
-                icon={Radar}
-                label={t("organization.readout.surveying")}
-                value={surveying}
-                empty={surveying === 0}
-                live={surveying > 0}
-                glyph={surveying > 0 ? <LiveEye size={22} /> : <ClosedEye className="size-5" />}
-                sub={<SurveyingSub running={surveys.running} queued={surveys.queued} />}
-                href={organizationHref(organizationID, "surveys")}
-                loading={surveys.loading}
+                icon={Boxes}
+                label={t("stat.assets")}
+                value={assetTotal}
+                empty={assetTotal === 0}
+                sub={
+                    <ListLineFacts
+                        wrap
+                        facts={[
+                            assets.endpoints ? t("stat.assets.endpoints", { count: assets.endpoints }) : null,
+                            assets.sites ? t("stat.assets.sites", { count: assets.sites }) : null,
+                        ]}
+                    />
+                }
+                href={organizationHref(organizationID, "assets")}
+                loading={assets.loading}
+            />
+            <Readout
+                icon={ShieldAlert}
+                label={t("organization.readout.affectedHosts")}
+                value={affected}
+                empty={affected === 0}
+                sub={
+                    orgHosts.total > 0
+                        ? t("organization.readout.affectedShare", {
+                              percent: Math.min(100, Math.max(1, Math.round((affected / orgHosts.total) * 100))),
+                          })
+                        : ""
+                }
+                href={organizationHref(organizationID, "findings")}
+                loading={(!findings.data && findings.loading) || orgHosts.loading}
             />
             <Readout
                 icon={KeyRound}
                 label={t("organization.readout.resourcesValid")}
                 value={valid}
                 empty={valid === 0}
-                sub={t("organization.readout.resourcesSub", {
-                    invalid: resourceCount("invalid"),
-                })}
+                sub={invalid > 0 ? t("organization.readout.resourcesSub", { invalid }) : ""}
                 href={organizationHref(organizationID, "resources")}
                 loading={!resources.data && resources.loading}
             />

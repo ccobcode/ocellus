@@ -54,6 +54,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import { SessionName, WorkspaceName } from "@/agent";
 import { FileIcon } from "@/components/file-icon";
 import { useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
@@ -76,10 +77,14 @@ import {
     useExpkitIntakesList,
     useIntakeSnapshot,
 } from "@/ocellus/lib/client";
-import { useDeveloper } from "@/window";
+import { useDeveloper, usePageTitle } from "@/window";
+
+const findingName = (r: ExpkitIntake) => r.source_finding_title || `#${r.source_finding_id}`;
 
 export function ExpkitIntakesPage() {
     const t = useT();
+    // 面包屑只写“录入”，窗口标题写明是哪一种
+    usePageTitle(t("expkit.intake.title"));
     const router = useRouter();
     const { draft, setDraft, query, setQuery } = useSearchQuery();
     const [filter, setFilter] = useSearchParam<IntakeScope>("scope", "open");
@@ -157,11 +162,11 @@ export function ExpkitIntakesPage() {
 
             <DataTable
                 columns={[
-                    { key: "expkit_rule_id", header: t("expkit.intake.col.ruleId"), width: 220 },
+                    { key: "expkit_rule_id", header: t("expkit.intake.col.ruleId"), width: 200 },
                     { key: "title", header: t("expkit.intake.col.title") },
                     { key: "status", header: t("expkit.intake.col.status"), width: 155 },
-                    { key: "source", header: t("expkit.intake.col.source"), width: 120 },
-                    { key: "finding", header: t("expkit.intake.col.finding"), width: 130 },
+                    { key: "source", header: t("expkit.intake.col.source"), width: 140 },
+                    { key: "finding", header: t("expkit.intake.col.finding"), width: 190 },
                     { key: "updated", header: t("expkit.intake.col.updated"), width: 120 },
                     { key: "action", header: t("common.actions"), width: 124, align: "right" },
                 ]}
@@ -203,27 +208,28 @@ export function ExpkitIntakesPage() {
                                 label={t(`expkit.intake.status.${r.status}`)}
                             />
                         </TableCell>
-                        <TableCell>
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <TableCell className="max-w-0">
+                            <div className="truncate text-xs text-muted-foreground">
                                 {r.source_organization_id > 0 ? (
                                     <Link
                                         href={`/organizations/${r.source_organization_id}`}
                                         className="hover:text-foreground hover:underline"
                                     >
-                                        {t("expkit.intake.origin.org", { id: r.source_organization_id })}
+                                        <WorkspaceName id={r.source_organization_id} />
                                     </Link>
                                 ) : (
                                     <SourceTag source="user" name={t("expkit.intake.origin.manual")} />
                                 )}
                             </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="max-w-0">
                             {r.source_finding_id > 0 ? (
                                 <Link
                                     href={recordHref("finding", r.source_finding_id, r.source_organization_id)}
-                                    className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+                                    title={findingName(r)}
+                                    className="block truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
                                 >
-                                    {t("expkit.intake.origin.finding", { id: r.source_finding_id })}
+                                    {findingName(r)}
                                 </Link>
                             ) : (
                                 <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>
@@ -596,7 +602,7 @@ function ExpkitIntakeReviewDialog({
             setActionError(res.message);
             return;
         }
-        toast.success(t("expkit.intake.review.rejectedNotice", { id: intake.id }));
+        toast.success(t("expkit.intake.review.rejectedNotice", { ruleId: intake.expkit_rule_id }));
         onOpenChange(false);
     };
 
@@ -642,18 +648,19 @@ function ExpkitIntakeReviewDialog({
                             <Link
                                 href={`/organizations/${intake.source_organization_id}`}
                                 onClick={() => onOpenChange(false)}
-                                className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                                className="max-w-64 truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
                             >
-                                {t("expkit.intake.origin.org", { id: intake.source_organization_id })}
+                                <WorkspaceName id={intake.source_organization_id} />
                             </Link>
                         ) : null}
                         {intake.source_finding_id > 0 ? (
                             <Link
                                 href={recordHref("finding", intake.source_finding_id, intake.source_organization_id)}
                                 onClick={() => onOpenChange(false)}
-                                className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+                                title={findingName(intake)}
+                                className="max-w-64 truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
                             >
-                                {t("expkit.intake.origin.finding", { id: intake.source_finding_id })}
+                                {findingName(intake)}
                             </Link>
                         ) : null}
                         {developer && intake.form_session_id > 0 ? (
@@ -661,9 +668,9 @@ function ExpkitIntakeReviewDialog({
                                 href={sessionHref(intake.form_session_id)}
                                 data-intake-session=""
                                 onClick={() => onOpenChange(false)}
-                                className="font-mono text-xs text-subtle-foreground hover:text-foreground hover:underline"
+                                className="max-w-64 truncate text-xs text-subtle-foreground hover:text-foreground hover:underline"
                             >
-                                {t("expkit.intake.review.sessionId", { id: intake.form_session_id })}
+                                <SessionName id={intake.form_session_id} />
                             </Link>
                         ) : null}
                     </div>
@@ -707,7 +714,7 @@ function ExpkitIntakeReviewDialog({
                                             <LiveEye size={16} />
                                         </span>
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="text-sm font-medium text-live">
+                                            <span className="text-sm font-medium">
                                                 {t("expkit.intake.review.authoringTitle")}
                                             </span>
                                             <span className="text-xs text-muted-foreground">

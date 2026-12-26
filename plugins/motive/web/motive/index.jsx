@@ -7,13 +7,12 @@ import {
     Hash,
     LayoutList,
     ShieldCheck,
-    Target,
     Telescope,
     Waypoints,
 } from "lucide-react";
 import { useLocale, useT } from "@ocellus/runtime";
 import { toast } from "sonner";
-import { GoalsPane, NewGoalAction } from "./goals-pane";
+import { GoalsBand, NewGoalAction } from "./goals";
 import { DICTS, setTranslator, t } from "./i18n";
 import { NodeView, NodeViewLoading } from "./node-view";
 import { KIND_ICON, Shape } from "./node-mark";
@@ -26,9 +25,9 @@ const localized = (Component) =>
         return <Component {...props} />;
     };
 
-/** 插件前端入口：导出分区表（goals / workbench / graph），节点详情视图（node），图标与工具渲染规格。 */
+/** 插件前端入口：导出分区表（workbench / graph），组织概览里的一段（goals），节点详情视图（node），图标与工具渲染规格。 */
 const panes = {
-    goals: { component: localized(GoalsPane), icon: Target, flush: true },
+    goals: { component: localized(GoalsBand) },
     workbench: { component: localized(WorkbenchPane), icon: LayoutList, flush: true },
     graph: {
         component: localized(RelationChainPane),

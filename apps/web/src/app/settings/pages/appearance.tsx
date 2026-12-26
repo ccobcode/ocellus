@@ -117,12 +117,13 @@ function ThemePreview({ ids }: { ids: string[] }) {
                     className="app-bg absolute inset-0 flex"
                     style={i > 0 ? { clipPath: `inset(0 0 0 ${(100 * i) / ids.length}%)` } : undefined}
                 >
-                    <span className="flex w-1/4 flex-col gap-1 border-r border-border-subtle p-2">
-                        <span className="h-1.5 w-full rounded-full bg-fill-strong" />
-                        <span className="h-1.5 w-3/4 rounded-full bg-fill" />
-                        <span className="h-1.5 w-2/3 rounded-full bg-fill" />
+                    <span className="flex w-1/6 flex-col items-center gap-1.5 py-2">
+                        <span className="size-2.5 rounded-sm bg-inverse" />
+                        <span className="size-1.5 rounded-full bg-fill-strong" />
+                        <span className="size-1.5 rounded-full bg-fill-strong" />
+                        <span className="size-1.5 rounded-full bg-fill-strong" />
                     </span>
-                    <span className="flex flex-1 flex-col gap-1 bg-background p-2">
+                    <span className="my-1 mr-1 flex flex-1 flex-col gap-1 rounded-md bg-background p-2">
                         <span className="h-1.5 w-1/2 rounded-full bg-foreground/70" />
                         <span className="h-1.5 w-5/6 rounded-full bg-fill-strong" />
                         <span className="h-1.5 w-2/3 rounded-full bg-fill-strong" />

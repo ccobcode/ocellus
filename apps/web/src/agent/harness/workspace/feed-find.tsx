@@ -6,7 +6,7 @@ import { Tip } from "@ocellus/design";
 import { Button } from "@ocellus/design";
 import { useT } from "@/i18n";
 import { matchesShortcut } from "@/keyboard";
-import { cn } from "@ocellus/design";
+import { cn, control } from "@ocellus/design";
 
 const OPEN = "ocellus:feed-find";
 
@@ -138,7 +138,7 @@ export function FeedFind({
     return (
         <div className={cn("pointer-events-none absolute inset-x-3 top-2 z-30 flex justify-end")}>
             <search className="pointer-events-auto flex h-9 max-w-full items-center" aria-label={t("feed.find.label")}>
-                <div className="flex h-8 w-80 max-w-full items-center gap-1 rounded-lg border border-border bg-background pr-1 pl-2.5">
+                <div className={cn(control, "flex h-8 w-80 max-w-full items-center gap-1 pr-1 pl-2.5")}>
                     <Search aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                     <input
                         ref={input}

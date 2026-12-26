@@ -88,13 +88,13 @@ export default async function ({ evaluate, wait, open }) {
         return rows;
     };
     // The sidebar's badges only flag what needs someone, what is running and what is broken, never a stock total:
-    // with nothing pending or running, only Infrastructure carries one (Docker's engine is down)
+    // with nothing pending or running, only Docker carries one (its engine is down)
     const navBadges = await evaluate(`[...document.querySelectorAll('[data-left-sidebar] [data-nav-badge]')]
             .filter((b)=>b.getClientRects().length>0)
-            .map((b)=>({href:b.closest('a').getAttribute('href'),tone:b.dataset.navBadge,value:b.querySelector('[aria-hidden]').textContent,hint:b.title}))`);
+            .map((b)=>({item:b.closest('a').querySelector('.truncate').textContent,tone:b.dataset.navBadge,hint:b.title}))`);
     expect(
         JSON.stringify(navBadges) ===
-            JSON.stringify([{ href: "/nodes", tone: "danger", value: "!", hint: "Docker Engine unavailable" }]),
+            JSON.stringify([{ item: "Infra", tone: "danger", hint: "Docker · Docker Engine unavailable" }]),
         `sidebar: only what needs attention, runs or is broken carries a badge (${JSON.stringify(navBadges)})`,
     );
     const hostRowActions = await rowActionsOf();
@@ -173,7 +173,7 @@ export default async function ({ evaluate, wait, open }) {
         JSON.stringify(probeRowActions) === JSON.stringify([{ inline: [], menu: ["Probe Again", "Open Resource"] }]),
         `/probes: a finished probe is run again or opens its resource from the More menu (${JSON.stringify(probeRowActions)})`,
     );
-    // The probes page is the jobs ledger only; the probe rules are their own ledger, a page of the sidebar's Jobs
+    // The probes page is the jobs ledger only; the probe rules are their own ledger, a page of the rules
     const probeTabs = await evaluate(
         `[...document.querySelectorAll('[data-main-surface] [data-filter-row] fieldset button')].filter((b)=>b.getClientRects().length>0).map((b)=>b.textContent.trim())`,
     );
@@ -184,14 +184,13 @@ export default async function ({ evaluate, wait, open }) {
     await open("/probe-rules");
     await show("User tables", "the probe rules");
     const probeRuleRowActions = await rowActionsOf();
-    // The sidebar highlights Rules (its first page is the fingerprints), the page header's links the probe rules
     const probeRulesNav = await evaluate(
-        `[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"], [data-main-surface] [data-section-tabs] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href'))`,
+        `[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href'))`,
     );
     expect(
         JSON.stringify(probeRuleRowActions) ===
             JSON.stringify([{ inline: [{ text: "Edit", href: "", blank: false }], menu: ["Disable", "Delete"] }]) &&
-            JSON.stringify(probeRulesNav) === JSON.stringify(["/fingerprints", "/probe-rules"]),
+            JSON.stringify(probeRulesNav) === JSON.stringify(["/probe-rules"]),
         `/probe-rules: the rules ledger, each rule edited inline and disabled or deleted from its More menu (${JSON.stringify(probeRuleRowActions)}, ${JSON.stringify(probeRulesNav)})`,
     );
     await open("/nodes");

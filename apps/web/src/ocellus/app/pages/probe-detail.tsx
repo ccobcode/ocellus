@@ -1,3 +1,4 @@
+import { WorkspaceName } from "@/agent";
 import {
     Band,
     BandAside,
@@ -179,7 +180,7 @@ export function ProbeDetailPage({
                         </Fact>
                         <Fact label={t("probes.col.organization")}>
                             <FactLink href={organizationHref(p.organization_id, "probes")}>
-                                {organization?.name ?? `#${p.organization_id}`}
+                                <WorkspaceName id={p.organization_id} name={organization?.name} />
                             </FactLink>
                         </Fact>
                         {p.bridge_name ? (

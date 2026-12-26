@@ -14,7 +14,7 @@ import { Link } from "@/navigation";
 import * as React from "react";
 import { BandColumns, Bands, Readout } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
-import { type Status, StatusBadge, textLink, WidestOf } from "@ocellus/design";
+import { type Status, cellLink, StatusBadge, WidestOf } from "@ocellus/design";
 import { EmptyState, ListEmpty } from "@ocellus/design";
 import { FilterRow, type PillOption } from "@ocellus/design";
 import { ListLine, ListLineRow } from "@ocellus/design";
@@ -28,7 +28,7 @@ import { formatTokens, roleLabel } from "@/agent/lib/meta";
 import type { AgentCallStats, AgentToolCallReport, AgentToolUsage, CallOutcome } from "@/agent/lib/types";
 import { formatCompact, formatDuration, formatPercent } from "@ocellus/design";
 import { cn } from "@ocellus/design";
-import { useWorkspaceNames } from "@/window";
+import { SessionName, useWorkspaceNameOf } from "@/agent/lib/names";
 
 export type CallView = "tools" | "skills";
 
@@ -113,7 +113,9 @@ export function ToolCallsView({
     const [show, setShow] = React.useState<Show>("all");
     const [sort, setSort] = React.useState<{ key: SortKey; asc: boolean }>({ key: "calls", asc: false });
     const [open, setOpen] = React.useState<Set<string>>(() => new Set());
-    const names = useWorkspaceNames();
+    const workspaceName = useWorkspaceNameOf(
+        rows.flatMap((r) => (r.scope === "project" && r.workspace_id ? [r.workspace_id] : [])),
+    );
 
     const counts = {
         all: rows.length,
@@ -286,12 +288,7 @@ export function ToolCallsView({
                             <UsageRow
                                 key={rowKey(r)}
                                 row={r}
-                                where={
-                                    r.scope === "project"
-                                        ? (names.get(r.workspace_id ?? 0) ??
-                                          t("settings.calls.workspaceN", { id: r.workspace_id ?? 0 }))
-                                        : undefined
-                                }
+                                where={r.scope === "project" ? workspaceName(r.workspace_id ?? 0) : undefined}
                                 open={open.has(rowKey(r))}
                                 onToggle={() => toggle(rowKey(r))}
                             />
@@ -517,9 +514,9 @@ function UsageRow({
                                     <RelTime value={x.at} className="shrink-0" />
                                     <Link
                                         href={sessionHref(x.session_id, x.workspace_id)}
-                                        className={cn("shrink-0", textLink)}
+                                        className={cn("max-w-48 shrink-0 truncate", cellLink)}
                                     >
-                                        {t("settings.calls.session", { id: x.session_id })}
+                                        <SessionName id={x.session_id} />
                                     </Link>
                                 </div>
                             );

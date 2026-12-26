@@ -106,7 +106,7 @@ function BrowsersView({ workspaceID, open }: { workspaceID: number; open: boolea
             toast.error(res.message);
             return;
         }
-        toast.success(t("browsers.hibernatedNotice", { id: sess.id }));
+        toast.success(t("browsers.hibernatedNotice", { name: browserSessionLabel(sess) }));
     };
 
     const operableItems = list.items.filter(browserSessionOperable);
@@ -299,11 +299,11 @@ function BrowsersView({ workspaceID, open }: { workspaceID: number; open: boolea
                     if (!pendingClose) return false;
                     const res = await closeBrowserSession(pendingClose.id);
                     if (!res.ok) return res.message;
-                    toast.success(t("browsers.closedNotice", { id: pendingClose.id }));
+                    toast.success(t("browsers.closedNotice", { name: browserSessionLabel(pendingClose) }));
                     return undefined;
                 }}
             >
-                {pendingClose ? t("browsers.close.desc", { id: pendingClose.id }) : null}
+                {pendingClose ? t("browsers.close.desc", { name: browserSessionLabel(pendingClose) }) : null}
             </ConfirmDialog>
         </SideView>
     );

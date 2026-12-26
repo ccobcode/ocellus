@@ -2,14 +2,15 @@ import { sessionsFrameOf, workspaceIDOf } from "@/lib/console";
 import type { PluginRoute } from "@/lib/plugin-address";
 import { pluginRouteOf } from "@/lib/plugin-address";
 
-/** 组织页的分区（各有地址 /organizations/<id>/<section>），按所在标签分组。 */
+/** 组织页的分区（各有地址 /organizations/<id>/<section>），按左栏的分块分组。 */
 export const ORGANIZATION_GROUPS = {
     inventory: ["networks", "hosts", "assets", "paths", "resources"],
-    jobs: ["recon", "surveys", "probes", "exclusions"],
+    jobs: ["surveys", "probes", "exclusions"],
     infrastructure: ["bridges", "browser-sessions"],
 } as const;
 export const ORGANIZATION_SECTIONS = [
     "findings",
+    "recon",
     ...ORGANIZATION_GROUPS.inventory,
     ...ORGANIZATION_GROUPS.jobs,
     ...ORGANIZATION_GROUPS.infrastructure,
@@ -17,12 +18,6 @@ export const ORGANIZATION_SECTIONS = [
     "settings",
 ] as const;
 export type OrganizationSection = (typeof ORGANIZATION_SECTIONS)[number];
-export type OrganizationGroup = keyof typeof ORGANIZATION_GROUPS;
-
-export const organizationGroupOf = (section: OrganizationSection): OrganizationGroup | null =>
-    (Object.keys(ORGANIZATION_GROUPS) as OrganizationGroup[]).find((group) =>
-        (ORGANIZATION_GROUPS[group] as readonly string[]).includes(section),
-    ) ?? null;
 
 export const organizationHref = (organizationID: number, section?: OrganizationSection) =>
     section ? `/organizations/${organizationID}/${section}` : `/organizations/${organizationID}`;
@@ -127,7 +122,8 @@ export type GlobalDetail = RecordRef | { kind: "expkit"; id: string } | { kind: 
 
 export function detailOf(pathname: string): GlobalDetail | null {
     if (workspaceIDOf(pathname)) return null;
-    const rule = /^\/expkit\/([^/?#]+)$/.exec(pathname);
+    // /expkit/intakes 是录入页，不是名为 intakes 的规则
+    const rule = /^\/expkit\/(?!intakes$)([^/?#]+)$/.exec(pathname);
     if (rule) return { kind: "expkit", id: decodeURIComponent(rule[1]) };
     const fp = /^\/fingerprints\/(\d+)$/.exec(pathname);
     if (fp) return { kind: "fingerprint", id: Number(fp[1]) };

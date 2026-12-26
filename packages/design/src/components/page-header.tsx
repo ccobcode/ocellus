@@ -1,5 +1,5 @@
 import { type LucideIcon, MoreHorizontal } from "lucide-react";
-import * as React from "react";
+import type * as React from "react";
 import { DesignLink, useDesign } from "../provider.js";
 import { Button } from "../ui/button.js";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu.js";
@@ -39,11 +39,17 @@ export function HeaderAction({
     );
     const variant = primary ? "default" : "outline";
     return href ? (
-        <Button size="sm" variant={variant} className={cn("text-xs", className)} asChild {...props}>
+        <Button
+            size="sm"
+            variant={variant}
+            className={cn("text-xs", !primary && "font-normal", className)}
+            asChild
+            {...props}
+        >
             <DesignLink href={href}>{body}</DesignLink>
         </Button>
     ) : (
-        <Button size="sm" variant={variant} className={cn("text-xs", className)} {...props}>
+        <Button size="sm" variant={variant} className={cn("text-xs", !primary && "font-normal", className)} {...props}>
             {body}
         </Button>
     );
@@ -74,18 +80,13 @@ export function HeaderMenu({ items }: { items: MaybeAction[] }) {
     );
 }
 
-/** 同组页面的链接行（SectionTabs），由外框按地址给出；有它时页头以它为标题，页名不再另写一遍。 */
-export const PageSections = React.createContext<React.ReactNode>(null);
-
 /** 页头：标题与操作一行，说明在其下独占一行；随整页滚动。一行放不下时先收窄检索框，还不够才把操作整组落到下一行。 */
 export function PageHeader({ title, actions, children, description, className }: PageHeaderProps) {
-    const sections = React.useContext(PageSections);
     return (
         <header data-page-header="" className={cn("flex shrink-0 flex-col gap-3", className)}>
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                <div className={cn("min-w-0", !sections && "flex-1 basis-48")}>
-                    {sections}
-                    <h1 className={sections ? "sr-only" : cn(pageTitle, "truncate text-foreground")}>{title}</h1>
+                <div className="min-w-0 flex-1 basis-48">
+                    <h1 className={cn(pageTitle, "truncate text-foreground")}>{title}</h1>
                 </div>
                 {actions && (
                     <div className="flex max-w-full flex-wrap items-center gap-2 max-md:has-[input]:w-full md:justify-end md:has-[input]:grow [&>*]:max-w-full">

@@ -14,7 +14,7 @@ export function SettingsPage() {
     const router = useRouter();
     const bare = pathname === "/settings" || pathname === "/settings/";
     React.useEffect(() => {
-        if (bare) router.replace(settingsSections[0].items[0].url);
+        if (bare) router.replace(settingsSections[0].url);
     }, [bare, router]);
     if (bare) return <PageLoading />;
     const page = settingsPageOf(pathname);

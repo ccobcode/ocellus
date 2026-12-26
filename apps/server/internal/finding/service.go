@@ -573,6 +573,28 @@ func (s *Service) Get(ctx context.Context, scope, id int64) (Finding, error) {
 	return f, err
 }
 
+// Titles 批量读取漏洞标题（含已删除记录），供引用方显示名称。
+func (s *Service) Titles(ctx context.Context, ids []int64) (map[int64]string, error) {
+	out := map[int64]string{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.store.db.QueryContext(ctx, `SELECT id, title FROM findings WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var title string
+		if err := rows.Scan(&id, &title); err != nil {
+			return nil, err
+		}
+		out[id] = title
+	}
+	return out, rows.Err()
+}
+
 func (s *Service) InOrg(ctx context.Context, org, id int64) (bool, error) {
 	_, err := s.Get(ctx, org, id)
 	if errors.Is(err, ErrNotFound) {

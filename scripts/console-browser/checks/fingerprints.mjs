@@ -1,12 +1,14 @@
 // - a fingerprint rule's own detail page (syntax highlighted) and the two-gate intake workflow, whose ledger searches and
 //   counts its tabs on the server;
 import assert from "node:assert/strict";
+import { fixture } from "../fixtures/ocellus.mjs";
 import { intakeAsks } from "../fixtures/rules.mjs";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open }) {
     // Fingerprint rule detail subpage with syntax highlighting and the two-gate intake workflow
     const main = `([...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0))`;
+    fixture.openIntakes = true;
     await open("/fingerprints");
     await wait(
         `${main}?.querySelectorAll('tbody tr').length === 1 && !!${main}?.querySelector('tbody a[href="/fingerprints/301"]')`,
@@ -22,7 +24,7 @@ export default async function ({ evaluate, wait, open }) {
             `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
         ),
         true,
-        "fingerprint detail subpage keeps Rules highlighted in the left sidebar",
+        "fingerprint detail subpage keeps Fingerprints highlighted in the left sidebar",
     );
     await wait(
         `!!${main}?.querySelector('[data-fingerprint-dsl] [data-highlighted="true"] span[class*="text-syn-"]')`,
@@ -34,19 +36,29 @@ export default async function ({ evaluate, wait, open }) {
         "the breadcrumb returns to /fingerprints",
     );
 
-    // Open the fingerprint intakes from the link row of the Fingerprints page, approve intake #901, verify highlighted diff & collision
+    // Open the fingerprint intakes from the catalog's tab, approve intake #901, verify highlighted diff & collision
     // guard, allow the override and install the reviewed sha256
-    await evaluate(`${main}?.querySelector('[data-section-tabs] a[href="/learning/fingerprints"]')?.click()`);
-    await wait(
-        `location.pathname === "/learning/fingerprints" && ${main}?.querySelector('[data-fingerprints-view]')?.getAttribute('data-fingerprints-view') === 'intakes' && ${main}?.querySelectorAll('[data-fp-intake-row]').length === 1`,
-        "the link row opens /learning/fingerprints with the pending intake",
+    const ruleTabs = `[...document.querySelectorAll('[data-frame-tabs] a')].map((a)=>[a.getAttribute("href"),a.getAttribute("aria-current")==="page",a.querySelector('[data-slot="badge"]')?.title??null])`;
+    await wait(`!!document.querySelector('[data-frame-tabs] [data-slot="badge"]')`, "the count of open intakes");
+    assert.deepEqual(
+        await evaluate(ruleTabs),
+        [
+            ["/fingerprints", true, null],
+            ["/fingerprints/intakes", false, "1 intake open"],
+        ],
+        "the catalog has its intakes on the tab beside it, the open ones counted",
     );
-    assert.equal(
+    await evaluate(`document.querySelector('[data-frame-tabs] a[href="/fingerprints/intakes"]').click()`);
+    await wait(
+        `location.pathname === "/fingerprints/intakes" && ${main}?.querySelector('[data-fingerprints-view]')?.getAttribute('data-fingerprints-view') === 'intakes' && ${main}?.querySelectorAll('[data-fp-intake-row]').length === 1`,
+        "the tab opens /fingerprints/intakes with the pending intake",
+    );
+    assert.deepEqual(
         await evaluate(
-            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
+            `[...document.querySelectorAll('[data-page-tabs] a[href^="/fingerprints"]')].filter((e)=>e.getClientRects().length>0).map((e)=>[e.getAttribute("href"),e.getAttribute("aria-current"),e.querySelector('[data-nav-badge]')?.title??null])`,
         ),
-        true,
-        "/learning/fingerprints is a page of the sidebar's Rules: Rules highlighted",
+        [["/fingerprints", "page", "1 intake open"]],
+        "the intakes belong to Fingerprints, the one tab among the rules, which counts the open ones",
     );
     // The ledger's search and tab counts are the server's: a keyword nothing matches empties the list (the open tab asked with
     // that keyword), and searching again for one the row matches brings it back
@@ -112,4 +124,5 @@ export default async function ({ evaluate, wait, open }) {
         { sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", allow_override: true },
         "fingerprint install pins the reviewed snapshot by its sha256 and carries the override",
     );
+    fixture.openIntakes = false;
 }

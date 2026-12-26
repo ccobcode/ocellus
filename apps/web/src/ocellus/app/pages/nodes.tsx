@@ -24,6 +24,7 @@ import { EMPTY_TEXT } from "@ocellus/design";
 import { ArrowLeftRight, Ban, Plus, Server, Trash2, Waypoints } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import { useWorkspaceNameOf } from "@/agent";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { Link, useRouter } from "@/navigation";
@@ -48,7 +49,6 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
     const t = useT();
     const router = useRouter();
     const rows = useNodesList();
-    const orgByID = React.useMemo(() => new Map(organizations.map((o) => [o.id, o])), [organizations]);
 
     const [createOpen, setCreateOpen] = React.useState(false);
     const [created, setCreated] = React.useState<NodeCreated | null>(null);
@@ -57,6 +57,10 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
     const [pendingDelete, setPendingDelete] = React.useState<Node | null>(null);
 
     const netByID = useNetworksByID(rows.items.map((n) => n.network_id ?? 1));
+    const orgName = useWorkspaceNameOf(
+        [...netByID.values()].flatMap((net) => net.organization_id ?? []),
+        organizations,
+    );
 
     return (
         <LedgerLayout
@@ -124,7 +128,7 @@ export function NodesPage({ organizations = [] }: { organizations?: Organization
                                         className="focus-ring inline-flex max-w-full rounded-full"
                                         title={
                                             net.organization_id
-                                                ? `${orgByID.get(net.organization_id)?.name ?? `#${net.organization_id}`} · ${net.name}`
+                                                ? `${orgName(net.organization_id)} · ${net.name}`
                                                 : netKey
                                         }
                                     >

@@ -38,7 +38,7 @@ export const graphStageMessage = "flex h-full flex-col pt-[calc(var(--graph-head
 
 /** 右上角详情浮层卡片样式，避让页头（--graph-head）与右下角工具组。 */
 export const graphCard =
-    "popover-surface absolute top-[calc(var(--graph-head,4.5rem)+0.75rem)] right-5 z-20 flex max-h-[calc(100%-var(--graph-head,4.5rem)-6.25rem)] max-w-[calc(100%-2.5rem)] flex-col overflow-hidden rounded-xl";
+    "border border-border-strong bg-background absolute top-[calc(var(--graph-head,4.5rem)+0.75rem)] right-5 z-20 flex max-h-[calc(100%-var(--graph-head,4.5rem)-6.25rem)] max-w-[calc(100%-2.5rem)] flex-col overflow-hidden rounded-xl";
 
 /** 画布上方页头容器；floating 时透传指针仅控件响应，并将自身高度写入外框 --graph-head。 */
 export function GraphHead({ floating = true, children }: { floating?: boolean; children: React.ReactNode }) {
@@ -133,7 +133,7 @@ export function GraphTools({ hint, children }: { hint?: React.ReactNode; childre
             ) : null}
             <div
                 data-graph-tools=""
-                className="popover-surface absolute right-5 bottom-5 z-[5] flex divide-x divide-border overflow-hidden rounded-xl"
+                className="border border-border-strong bg-background absolute right-5 bottom-5 z-[5] flex divide-x divide-border overflow-hidden rounded-xl"
             >
                 {children}
             </div>

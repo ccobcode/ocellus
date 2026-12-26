@@ -212,6 +212,17 @@
 [data-bands="cards"] [data-list-line] > * {
     border-color: transparent;
 }
+/* A table on a card takes the card's surface: head, rows and the hovered row; only the line under the head stays. */
+[data-bands="cards"] [data-table] {
+    --color-background: var(--color-card);
+    --color-row-hover: color-mix(in oklab, var(--fg) 5%, var(--color-card));
+}
+[data-bands="cards"] [data-table] th {
+    background: var(--color-card);
+}
+[data-bands="cards"] [data-table] td {
+    border-color: transparent;
+}
 
 @layer base {
     * {

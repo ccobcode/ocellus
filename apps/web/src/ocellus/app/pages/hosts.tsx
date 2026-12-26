@@ -1,4 +1,5 @@
 import {
+    cellLink,
     ActionsCell,
     Button,
     cn,
@@ -30,13 +31,13 @@ import {
     TableRow,
     Textarea,
     TextCell,
-    textLink,
     TimeCell,
     useNow,
 } from "@ocellus/design";
 import { ChevronRight, Globe, HardDrive, LogOut, Plus, RefreshCw, Server } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import { useWorkspaceNameOf } from "@/agent";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { isNotFound } from "@/lib/use-fetch";
@@ -54,6 +55,7 @@ import {
     soleOrganization,
     withinOrganization,
 } from "@/ocellus/app/places";
+import { SurveyName } from "@/ocellus/app/record-names";
 import { useRecordAddress } from "@/ocellus/app/record-address";
 import {
     asnText,
@@ -161,7 +163,7 @@ function RelatedHostCell({ row, hrefOf }: { row: HostRow; hrefOf: (host: string)
             <Link
                 href={hrefOf(rel.host)}
                 onClick={(e) => e.stopPropagation()}
-                className={cn("min-w-0 truncate font-mono text-xs", textLink)}
+                className={cn("min-w-0 truncate font-mono text-xs", cellLink)}
             >
                 {rel.host}
             </Link>
@@ -249,7 +251,7 @@ export function HostsPage({
     const totals = useHostTotals(organizationID, query, "all", organizationID > 0 ? source : "", Number(netFilter) || 0)
         .data?.totals;
     const derivation = useHostDerivation(organizationID, view === "derivation");
-    const nameOf = (id: number) => organizations.find((o) => o.id === id)?.name ?? `#${id}`;
+    const nameOf = useWorkspaceNameOf([organizationID, ...list.items.flatMap((h) => h.organizations)], organizations);
     const orgName = nameOf(organizationID);
 
     const [formOpen, setFormOpen] = React.useState(false);
@@ -1231,7 +1233,7 @@ export function HostDetailPage({
                         {h.source_survey_id ? (
                             <Fact label={t("detail.kv.sourceSurvey")}>
                                 <FactLink href={withinOrganization(organizationID, `/surveys/${h.source_survey_id}`)}>
-                                    #{h.source_survey_id}
+                                    <SurveyName id={h.source_survey_id} />
                                 </FactLink>
                             </Fact>
                         ) : null}

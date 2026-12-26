@@ -36,10 +36,10 @@ const TONE_TEXT = {
 };
 const TONE_LABEL_TEXT = {
     ink: "text-muted-foreground",
-    live: "text-live",
-    warning: "text-warning",
+    live: "text-foreground",
+    warning: "text-foreground",
     danger: "text-danger",
-    success: "text-success",
+    success: "text-muted-foreground",
     muted: "text-muted-foreground",
 };
 export const toneText = (node) => TONE_LABEL_TEXT[lookOf(node).tone];

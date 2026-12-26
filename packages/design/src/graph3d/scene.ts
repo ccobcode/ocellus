@@ -37,7 +37,17 @@ import {
     Vector3,
     WebGLRenderer,
 } from "three";
-import { createLabel, disposeLabel, type LabelRecord, type LabelTheme, paintLabel, placeLabel } from "./labels.js";
+import {
+    createLabel,
+    disposeLabel,
+    LABEL_MARGIN,
+    LABEL_ROW_MIN,
+    type LabelRecord,
+    type LabelTheme,
+    labelShrink,
+    paintLabel,
+    placeLabel,
+} from "./labels.js";
 import { type BatchItem, NodeBatches } from "./node-batches.js";
 import { type PhysicsConfig, nodeRadius } from "./physics.js";
 import { PhysicsClient } from "./physics-client.js";
@@ -66,8 +76,8 @@ export interface GraphConfig extends PhysicsConfig {
     headOn?: boolean;
     /** 常驻标签上限（焦点，悬停，点亮与新节点另计），默认 40。 */
     labelBudget?: number;
-    /** 平面图缩放低于此值（屏幕像素/世界单位）时仅显示强调标签并隐藏边标签。 */
-    labelScale?: number;
+    /** 平面图的行距（世界单位）：缩小时标签随行距变小，镜头最远退到标签仍能逐行放下为止。 */
+    labelRow?: number;
     /** 配合 fixed 禁用自动缓动与自动跟镜，镜头仅响应显式取景与用户交互。 */
     still?: boolean;
     /** aria 为画布标签，fresh 为新节点徽标文案。 */
@@ -745,7 +755,7 @@ export class GraphScene {
                 this.orbit.r = clamp(
                     this.orbit.r * Math.exp(clamp(event.deltaY * unit, -240, 240) * 0.0012),
                     160,
-                    12000,
+                    this.farthest(),
                 );
                 if (this.framing?.key) this.framing.distance = this.orbit.r;
                 else this.framing = null;
@@ -864,11 +874,49 @@ export class GraphScene {
     }
 
     zoomBy(factor: number) {
-        this.orbit.r = clamp(this.orbit.r / factor, 160, 12000);
+        this.orbit.r = clamp(this.orbit.r / factor, 160, this.farthest());
         if (this.framing?.key) this.framing.distance = this.orbit.r;
         else this.framing = null;
         this.anim = null;
         this.invalidate();
+    }
+
+    /** 镜头最远距离：平面图退到标签仍能逐行放下为止，再远只剩认不出的色块。 */
+    private farthest() {
+        const row = this.config.planar && this.config.labelRow;
+        return row ? this.distanceAt(LABEL_ROW_MIN / row) : 12000;
+    }
+
+    /** 平面图达到给定缩放（屏幕像素/世界单位）的镜头距离。 */
+    private distanceAt(scale: number) {
+        return this.h / (2 * scale * Math.tan((this.camera.fov * Math.PI) / 360));
+    }
+
+    /** 平面全图取景：右边界按标签末端算（标签宽度是屏幕像素）；到最远仍放不下时从左上对齐。 */
+    private wholePlane(items: Item[], row: number) {
+        const inset = this.callbacks.insets?.() ?? { top: 0, right: 0, bottom: 0, left: 0 };
+        const width = Math.max(this.w * 0.3, this.w - inset.left - inset.right);
+        const height = Math.max(this.h * 0.3, this.h - inset.top - inset.bottom);
+        const [min, max] = [new Vector3(Infinity, Infinity), new Vector3(-Infinity, -Infinity)];
+        for (const item of items) {
+            const pad = nodeRadius(this.config, item.data) * 1.3;
+            min.min(this.tmp.copy(item.mesh.position).addScalar(-pad));
+            max.max(this.tmp.copy(item.mesh.position).addScalar(pad));
+        }
+        const tail = (item: Item) => Math.min(width / 2, item.label.w * 1.1);
+        const fits = Math.min(
+            height / Math.max(120, max.y - min.y),
+            ...items.map((item) => (width - tail(item)) / Math.max(120, item.mesh.position.x - min.x)),
+        );
+        const scale = Math.max(fits / 1.04, LABEL_ROW_MIN / row);
+        const right = Math.max(max.x, ...items.map((item) => item.mesh.position.x + tail(item) / scale));
+        const [w, h] = [width / scale, height / scale];
+        const center = new Vector3(
+            (right - min.x <= w ? (min.x + right) / 2 : min.x + w / 2) + (inset.right - inset.left) / 2 / scale,
+            (max.y - min.y <= h ? (min.y + max.y) / 2 : max.y - h / 2) + (inset.top - inset.bottom) / 2 / scale,
+            0,
+        );
+        return { center, r: Math.max(240, this.distanceAt(scale)) };
     }
 
     private framingTarget(key: string | null) {
@@ -879,6 +927,7 @@ export class GraphScene {
             ? [focus, ...[...(chain ?? [])].flatMap((k) => this.items.get(k) ?? [])]
             : [...this.items.values()];
         if (!items.length) return null;
+        if (!focus && this.config.planar && this.config.labelRow) return this.wholePlane(items, this.config.labelRow);
         const center = focus ? focus.mesh.position.clone() : new Vector3();
         if (!focus) {
             const box = new Box3();
@@ -902,9 +951,10 @@ export class GraphScene {
             const free = (size: number, a: number, b: number) => Math.max(0.3, (size - a - b) / size);
             const fx = free(this.w, inset.left, inset.right);
             const fy = free(this.h, inset.top, inset.bottom);
-            const r = Math.max(
-                240,
+            const r = clamp(
                 Math.max(halfX / (Math.tan(horizontal) * fx), halfY / (Math.tan(vertical) * fy)) * 1.08,
+                240,
+                this.farthest(),
             );
             const perPixel = (2 * r * Math.tan(vertical)) / Math.max(1, this.h);
             center.x += ((inset.right - inset.left) / 2) * perPixel;
@@ -1021,6 +1071,7 @@ export class GraphScene {
         this.renderer.setSize(this.w, this.h, false);
         this.camera.aspect = this.w / this.h;
         this.camera.updateProjectionMatrix();
+        this.orbit.r = Math.min(this.orbit.r, this.farthest());
         if (this.framing) {
             const target = this.framingTarget(this.framing.key);
             if (target) this.animateTo(target.center, target.r);
@@ -1098,37 +1149,50 @@ export class GraphScene {
         if (this.anim && !document.hidden) this.invalidate();
     }
 
-    /** 强调标签优先显示，其余受 budget 与 labelScale 限制；平面图按输入顺序去重防叠。 */
+    /** 强调标签优先显示，其余受 budget 限制；平面图随行距缩小标签，按输入顺序去重防叠。 */
     private placeLabels() {
         const view = this.view;
         let budget = this.config.labelBudget ?? LABEL_BUDGET;
         const strong = (key: string) => key === view.focus || key === this.hover || this.fresh.has(key);
         const emphasized = (key: string) => strong(key) || Boolean(view.focus && view.lit?.has(key));
         const pxPerUnit = this.h / (2 * this.orbit.r * Math.tan((this.camera.fov * Math.PI) / 360));
-        const small = Boolean(this.config.planar && this.config.labelScale && pxPerUnit < this.config.labelScale);
+        const row = this.config.planar ? this.config.labelRow : undefined;
+        const shrink = row ? labelShrink(pxPerUnit * row) : 1;
+        // 标签右侧到最近下级图形为止的位置
+        const until = new Map<string, number>();
+        if (row)
+            for (const link of this.links) {
+                const kid = this.items.get(link.target);
+                if (!kid || link.elbow == null) continue;
+                const left = kid.mesh.position.x - (kid.mesh.geometry.boundingSphere?.radius ?? 20);
+                until.set(link.source, Math.min(until.get(link.source) ?? Infinity, left));
+            }
         const taken: { l: number; r: number; t: number; b: number }[] = [];
-        const free = (label: LabelRecord) => {
+        const free = (label: LabelRecord, w = label.w, h = label.h) => {
             this.tmp.copy(label.mesh.position).project(this.camera);
             const x = ((this.tmp.x + 1) / 2) * this.w;
             const y = ((1 - this.tmp.y) / 2) * this.h;
             const box = {
-                l: x - label.w / 2,
-                r: x + label.w / 2,
-                t: y - label.h / 2,
-                b: y + label.h / 2,
+                l: x - w / 2,
+                r: x + w / 2,
+                t: y - h / 2,
+                b: y + h / 2,
             };
-            if (taken.some((o) => box.l < o.r + 2 && box.r + 2 > o.l && box.t < o.b + 2 && box.b + 2 > o.t))
+            const m = LABEL_MARGIN * shrink - 0.01;
+            if (taken.some((o) => box.l < o.r + m && box.r + m > o.l && box.t < o.b + m && box.b + m > o.t))
                 return false;
             taken.push(box);
             return true;
         };
         const ordered = [...this.items].sort(([a], [b]) => Number(strong(b)) - Number(strong(a)));
+        let named = 0;
         for (const [key, item] of ordered) {
             const priority = emphasized(key);
-            if (!priority && (budget <= 0 || small)) {
+            if (!priority && budget <= 0) {
                 item.label.mesh.visible = false;
                 continue;
             }
+            const k = strong(key) ? 1 : shrink;
             paintLabel(
                 item.label,
                 {
@@ -1138,6 +1202,10 @@ export class GraphScene {
                     focused: key === view.focus,
                     hovered: key === this.hover,
                     lit: item.lit,
+                    room:
+                        k < 1
+                            ? ((until.get(key) ?? Infinity) - item.mesh.position.x) * (pxPerUnit / k) - 16
+                            : undefined,
                 },
                 this.labelTheme,
             );
@@ -1146,17 +1214,30 @@ export class GraphScene {
                 item.label.mesh,
                 item.mesh.position,
                 radius,
-                item.label,
+                { w: item.label.w * k, h: item.label.h * k },
                 this.camera,
                 this.w,
                 this.h,
             );
-            if (placed && this.config.planar && !free(item.label) && !strong(key)) {
+            // 选中与悬停的标签保持原大小并浮在上层，占位仍按一行算，不挤掉上下行
+            if (placed && k > shrink) {
+                item.label.mesh.translateZ(1);
+                item.label.mesh.updateMatrixWorld();
+            }
+            if (
+                placed &&
+                this.config.planar &&
+                !free(item.label, item.label.w * k, item.label.h * shrink) &&
+                !strong(key)
+            ) {
                 item.label.mesh.visible = false;
                 continue;
             }
+            if (placed) named++;
             if (placed && !priority) budget--;
         }
+        const labels = `${named}/${this.items.size}`;
+        if (this.canvas.dataset.labels !== labels) this.canvas.dataset.labels = labels;
         for (const stub of this.stubs) {
             paintLabel(
                 stub.label,
@@ -1177,7 +1258,7 @@ export class GraphScene {
             if (!label) continue;
             const a = this.items.get(link.source);
             const b = this.items.get(link.target);
-            if (!a || !b || !link.label || small) {
+            if (!a || !b || !link.label || shrink < 1) {
                 label.mesh.visible = false;
                 continue;
             }

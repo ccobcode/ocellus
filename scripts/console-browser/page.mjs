@@ -164,13 +164,19 @@ export async function openPage() {
             );
         }
     };
-    // A page is as tall as its content and scrolls as a whole; one that fills the window (fill) ends with it
+    // A page is as tall as its content and scrolls as a whole; one that fills the window (fill) ends with it, less the 8px
+    // the window shows around the page where the sidebar stays
     const checkLayout = async (page, { fill = false } = {}) => {
         await sleep(300);
         const g = await evaluate(sampleLayout);
         assert.equal(g.mainCount, 1, `${page}: exactly one main surface is visible`);
         assert.ok(g.main.width > 0 && g.main.height > 0, `${page}: main has usable space`);
-        if (fill) near(g.main.bottom, g.viewport.height, `${page}: main ends at the window bottom`);
+        if (fill)
+            near(
+                g.main.bottom,
+                g.viewport.height - (g.viewport.width < 768 ? 0 : 8),
+                `${page}: main ends at the window bottom`,
+            );
         else assert.ok(g.main.bottom >= g.viewport.height - 0.5, `${page}: main reaches the window bottom`);
         assert.ok(g.pageOverflow <= 1, `${page}: no horizontal page overflow (${g.pageOverflow}px)`);
     };

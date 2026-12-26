@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CircleSlash, MessagesSquare, Plus } from "lucide-react";
+import { CircleSlash, MessageSquareText, Plus } from "lucide-react";
 import { toast } from "sonner";
 import {
     ActionsCell,
@@ -204,7 +204,7 @@ function TaskListTable({
                             task.session_id &&
                                 nav && {
                                     label: t("tasks.action.session"),
-                                    icon: MessagesSquare,
+                                    icon: MessageSquareText,
                                     onSelect: () => nav.openSession(task.session_id),
                                 },
                             (LIVE.has(rawStatus) || rawStatus === "failed") && {

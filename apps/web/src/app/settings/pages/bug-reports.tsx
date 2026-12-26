@@ -1,3 +1,4 @@
+import { SessionName } from "@/agent";
 import { sessionHref } from "@/lib/console";
 import {
     Archive,
@@ -334,8 +335,11 @@ function ReportRow({ b, onArchive, onDelete }: { b: AgentBugReport; onArchive: (
                 {b.evidence ? <Part label={t("settings.bugs.evidence")}>{b.evidence}</Part> : null}
                 {b.cause ? <Part label={t("settings.bugs.cause")}>{b.cause}</Part> : null}
                 <div className="flex items-center gap-2 pt-1">
-                    <Link href={sessionHref(b.session_id, b.workspace_id)} className={cn("text-xs", textLink)}>
-                        {t("settings.bugs.session", { id: b.session_id })}
+                    <Link
+                        href={sessionHref(b.session_id, b.workspace_id)}
+                        className={cn("text-xs", "max-w-80 truncate", textLink)}
+                    >
+                        <SessionName id={b.session_id} />
                     </Link>
                     <RelTime value={b.created_at} className="pointer-fine:hidden" />
                     <span className="flex-1" />

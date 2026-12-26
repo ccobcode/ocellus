@@ -3,7 +3,8 @@ import * as React from "react";
 import { type Status, StatusBadge } from "@ocellus/design";
 import { ChatMarkdown } from "@/agent/harness/workspace/chat-markdown";
 import { find, parseContext, textOf } from "@/agent/lib/context-xml";
-import { type EndReason, endReasonText, parseTaskId, sessionName } from "@/agent/lib/meta";
+import { type EndReason, endReasonText, parseTaskId } from "@/agent/lib/meta";
+import { useSessionName } from "@/agent/lib/names";
 import { HighlightedPre } from "@/components/highlighted";
 import { useOpenFile } from "@/editor";
 import { type T, useT } from "@/i18n";
@@ -72,7 +73,7 @@ export function ChildNoticeCard({ block, time }: ReminderCardProps) {
     const { sessions, onOpenSession } = useFeedEnv();
     const id = taskOf(block);
     const result = React.useMemo(() => noticeElement(block, "result"), [block]);
-    const name = sessionName(t, sessions.get(id) ?? { id, title: "" });
+    const name = useSessionName(id, sessions.get(id)?.title);
     // 子会话仍在后台运行时展示为阶段回复
     const label = stateField<boolean>(block, "running") ? (
         t("feed.reply", { name })
@@ -84,7 +85,7 @@ export function ChildNoticeCard({ block, time }: ReminderCardProps) {
             <div className="text-sm break-words text-muted-foreground">
                 {result ? <ChatMarkdown text={result} /> : <p>{t("feed.noResult")}</p>}
             </div>
-            <OpenLink onClick={() => onOpenSession(id)}>{t("session.openChild", { id })}</OpenLink>
+            <OpenLink onClick={() => onOpenSession(id)}>{t("session.openChild")}</OpenLink>
         </FeedRow>
     );
 }

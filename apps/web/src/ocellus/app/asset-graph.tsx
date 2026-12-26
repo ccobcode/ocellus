@@ -264,7 +264,7 @@ function Legend() {
             <PopoverTrigger asChild>
                 <HeaderAction icon={Info}>{t("graph.legend")}</HeaderAction>
             </PopoverTrigger>
-            <PopoverContent align="end" className="flex w-80 flex-col gap-3 rounded-xl px-4 py-3.5 text-xs">
+            <PopoverContent align="end" className="flex w-80 flex-col gap-3 px-4 py-3.5 text-xs">
                 <section className="flex flex-col gap-1.5">
                     <h4 className="font-medium">{t("graph.legend.shapes")}</h4>
                     {GRAPH_KINDS.map((kind) => (

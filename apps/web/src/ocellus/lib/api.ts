@@ -863,6 +863,8 @@ export interface HostTotals {
     domains: number;
     ips: number;
     with_assets: number;
+    /** 从未完成测绘的主机数 */
+    unsurveyed: number;
     assets: number;
     asns: HostFacet[];
     countries: HostFacet[];
@@ -1167,6 +1169,8 @@ export interface ExpkitIntake {
     source_organization_id: number;
     source_session_id: number;
     source_finding_id: number;
+    /** 来源漏洞的标题（漏洞已删除时仍在）。 */
+    source_finding_title?: string;
     source_asset_ids: number[];
     status: ExpkitIntakeStatus;
     form_session_id: number;

@@ -1,8 +1,8 @@
 import { Search, X } from "lucide-react";
-import { cn } from "@ocellus/design";
+import { cn, control } from "@ocellus/design";
 import { t } from "./i18n";
 
-/** Graph，目标与黑板共用搜索框（高 32px，空时显示 / 提示，有值时显示清空键，children 渲染下拉结果）。 */
+/** Graph 与黑板共用搜索框（高 32px，空时显示 / 提示，有值时显示清空键，children 渲染下拉结果）。 */
 export function SearchField({
     value,
     onChange,
@@ -36,7 +36,7 @@ export function SearchField({
                 onFocus={onFocus}
                 onChange={(event) => onChange(event.target.value)}
                 onKeyDown={onKeyDown}
-                className="h-8 w-full rounded-md border border-border bg-background px-[30px] text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-input"
+                className={cn(control, "h-8 w-full px-[30px]")}
             />
             {value ? (
                 <button

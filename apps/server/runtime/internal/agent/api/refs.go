@@ -16,7 +16,7 @@ import (
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
 
-// 引用标签（@{<kind>:<key>}）批量解析入口（见 @docs/internals/console.md#引用标签）：覆盖 workspace 与插件种类，会话与文件标签不经此处。
+// 引用标签（@{<kind>:<key>}）批量解析入口（见 @docs/internals/console.md#引用标签）：覆盖 workspace，session 与插件种类，文件标签不经此处。
 
 // RefEntry 为解析后的引用展示项；Meta 透传插件返回的扩展数据。
 type RefEntry struct {
@@ -89,9 +89,11 @@ func (h *Handler) resolveKind(ctx context.Context, workspaceID int64, kind strin
 			}
 			return &RefEntry{Label: ws.Name}, nil
 		})
+	case "session":
+		h.resolveSessions(ctx, keys, put)
 	default:
 		if !strings.Contains(kind, "/") {
-			return // 忽略会话与文件等宿主前端自解析种类
+			return // 忽略文件等宿主前端自解析种类
 		}
 		k, registered := h.Catalog.Mention(kind)
 		var entries map[string]*contrib.MentionEntry
@@ -130,7 +132,29 @@ func resolveIDs(ctx context.Context, keys []string, put func(key string, e *RefE
 	}
 }
 
-// refs 处理 GET /refs 批量引用解析；省略 workspace 时跳过插件种类，仅解析 workspace 种类。
+// resolveSessions 一次查询解析全部会话标题（含回收站；未命名会话的标题为空串），读取失败时整批跳过。
+func (h *Handler) resolveSessions(ctx context.Context, keys []string, put func(key string, e *RefEntry)) {
+	ids := make([]int64, 0, len(keys))
+	for _, key := range keys {
+		if id, err := strconv.ParseInt(key, 10, 64); err == nil && id > 0 {
+			ids = append(ids, id)
+		}
+	}
+	found, err := h.Harness.SessionsByID(ctx, ids)
+	if err != nil {
+		return
+	}
+	for _, key := range keys {
+		id, _ := strconv.ParseInt(key, 10, 64)
+		if s := found[id]; s != nil {
+			put(key, &RefEntry{Label: s.Title})
+		} else {
+			put(key, nil)
+		}
+	}
+}
+
+// refs 处理 GET /refs 批量引用解析；省略 workspace 时跳过插件种类，仅解析 workspace 与 session 种类。
 func (h *Handler) refs(w http.ResponseWriter, r *http.Request) {
 	q := httpx.Query(r)
 	workspaceID := q.Int("workspace", 0)

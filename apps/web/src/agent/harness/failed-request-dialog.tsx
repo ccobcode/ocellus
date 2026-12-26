@@ -1,3 +1,4 @@
+import { SessionName } from "@/agent/lib/names";
 import { sessionHref } from "@/lib/console";
 import { MessageSquare, Minimize2 } from "lucide-react";
 import { Link } from "@/navigation";
@@ -109,7 +110,7 @@ function Detail({ f, inSession }: { f: AgentFailedRequest; inSession: boolean })
                     {inSession ? null : (
                         <Row label={t("failure.session")}>
                             <Link href={sessionHref(f.session_id, f.workspace_id)} className={textLink}>
-                                {t("session.untitled", { id: f.session_id })}
+                                <SessionName id={f.session_id} />
                             </Link>
                         </Row>
                     )}

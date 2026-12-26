@@ -12,7 +12,7 @@ export {
     type Places,
     summarize,
 } from "./lib/notify-core";
-export { recall, recallFor, remember, rememberFor } from "./lib/local-memory";
+export { recallFor, rememberFor } from "./lib/local-memory";
 export { openHref, pick, searchOrder } from "./lib/quick-open";
 export { useWide } from "./lib/use-wide";
 export { useDeveloper, usePlatformWorkspace } from "./lib/user";
@@ -21,6 +21,7 @@ export {
     updateWorkspace,
     useWorkspaceDetail,
     useWorkspaceNames,
+    useWorkspaceOptions,
     useWorkspaceSearch,
     useWorkspaces,
 } from "./lib/workspace-list";
@@ -61,4 +62,4 @@ export {
     WorkspacePanelToggles,
 } from "./workspace-panels";
 export { useWorkspaceTabs } from "./workspace-tabs";
-export { PageTitle, usePageTitle } from "./page-title";
+export { type PageParent, PageTitle, usePageTitle } from "./page-title";

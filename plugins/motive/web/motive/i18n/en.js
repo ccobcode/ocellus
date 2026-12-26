@@ -65,7 +65,6 @@ export const en = {
     "search.clear": "Clear search",
 
     // 公共
-    "common.goal": "goal",
 
     // 三维图
     "graph.pin": "Pin selected node",
@@ -75,13 +74,11 @@ export const en = {
     "scene.aria":
         "Graph in 3D: drag to rotate, right-drag to pan, scroll to zoom, click a node to focus it, double-click for details; the list view is the same content as text",
     "scene.new": "New",
-    "scene.expandGoal": "Show this goal's nodes",
     "scene.contextLost": "The WebGL context was lost. Reload the page to restore the Graph view",
 
     // 关联链的读模型
     "who.you": "You",
     "who.session": "Session",
-    "who.withSession": "{who} (session #{id})",
     "chain.goalClosingBasis": "Basis for closing goal {no}",
     "chain.inAll": "{count} in all",
     "chain.basisCount.one": "Based on 1 library entry",
@@ -201,7 +198,6 @@ export const en = {
 
     // 黑板分区
     "who.system": "Team",
-    "who.sessionNo": "Session #{id}",
     "task.dispatches": "Dispatch {n}",
     "hypothesis.filter.unverified": "Unverified",
     "hypothesis.filter.supported": "Supported",
@@ -214,7 +210,6 @@ export const en = {
     "board.all": "All",
     "board.nodes": "nodes",
     "board.col.node": "Node",
-    "board.col.role": "Role",
     "board.col.type": "Kind",
     "board.col.source": "Source",
     "board.col.relation": "Relation",
@@ -241,7 +236,6 @@ export const en = {
     "graph.time": "Time",
     "legend.shapes": "Icon or shape is the kind",
     "legend.hidden": "Hidden by default",
-    "legend.logs": "Log checks",
     "legend.colors": "Color is only for status",
     "legend.inProgress": "In progress",
     "legend.failed": "Failed / invalid / does not hold",
@@ -260,21 +254,10 @@ export const en = {
     "graph.view": "View",
     "graph.dismiss": "Dismiss",
     "graph.foldedCount": "{count} folded",
-    "graph.look": "Look",
-    "graph.direction": "Direction",
-    "graph.up": "Sources",
-    "graph.both": "Both",
-    "graph.down": "Uses",
-    "graph.upDownHint": "Sources are where it came from; uses are what used it",
-    "graph.sources": "Sources",
-    "graph.uses": "Uses",
-    "graph.ofWhichFolded": "of which {count} are folded",
     "graph.kindNotDrawn": "This kind is not drawn in the overview",
     "graph.unfoldThem": "Unfold them",
     "graph.unfoldGoal": "Unfold this goal's nodes",
     "graph.foldGoal": "Fold this goal's nodes into a ring",
-    "graph.unfold": "Unfold",
-    "graph.fold": "Fold",
     "graph.detailsHint": "Open the node on the right (or double-click it)",
     "graph.details": "Details",
     "graph.locateHint": "Click to step through them in the graph",
@@ -300,9 +283,7 @@ export const en = {
     "graph.nodeDetails": "Node details",
 
     // 任务分区
-    "tasks.title": "Tasks",
     "tasks.nouns": "tasks",
-    "tasks.search": "Search tasks",
     "tasks.filter": "Filter tasks",
     "tasks.new": "New task",
     "tasks.create": "Create",
@@ -333,10 +314,8 @@ export const en = {
 
     // 目标分区
     "goals.title": "Goals",
-    "goals.subtitle": "What the team is set to achieve and how far it is",
     "goals.nouns": "goals",
     "goals.search": "Search goals",
-    "goals.searchPlaceholder": "Search goal titles, codes or summaries",
     "goals.filter": "Filter goals",
     "goals.filter.team": "Team",
     "goals.new": "New goal",

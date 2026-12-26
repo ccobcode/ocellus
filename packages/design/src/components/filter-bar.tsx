@@ -1,7 +1,8 @@
-import { Check, ChevronDownIcon, Search, X } from "lucide-react";
+import { ChevronDownIcon, Search, X } from "lucide-react";
 import * as React from "react";
 import { useDesignT } from "../provider.js";
 import { CommandItem } from "../ui/command.js";
+import { menuNote } from "../ui/dropdown-menu.js";
 import { control } from "../ui/input.js";
 import { Popover, PopoverTrigger } from "../ui/popover.js";
 import {
@@ -179,8 +180,8 @@ export function FilterSelect<T extends string>({
             <SelectContent className="min-w-64">
                 <SelectItem value={SELECT_EMPTY_VALUE}>{t("filter.allOf", { label })}</SelectItem>
                 {options.map((o) => (
-                    <SelectItem key={o.key} value={o.key}>
-                        {o.count != null ? `${o.label} ${o.count.toLocaleString("en-US")}` : o.label}
+                    <SelectItem key={o.key} value={o.key} note={o.count?.toLocaleString("en-US")}>
+                        {o.label}
                     </SelectItem>
                 ))}
             </SelectContent>
@@ -235,12 +236,15 @@ export function FilterSearchSelect({
         box.setOpen(false);
     };
     const item = (o: SearchOption) => (
-        <CommandItem key={o.key} value={`option:${o.key}`} disabled={o.disabled} onSelect={() => pick(o)}>
+        <CommandItem
+            key={o.key}
+            value={`option:${o.key}`}
+            checked={value === o.key}
+            disabled={o.disabled}
+            onSelect={() => pick(o)}
+        >
             <OptionText option={o} />
-            {o.count != null && (
-                <span className="text-xs tabular-nums text-subtle-foreground">{o.count.toLocaleString("en-US")}</span>
-            )}
-            {value === o.key && <Check className="size-3 text-brand-text" />}
+            {o.count != null && <span className={menuNote}>{o.count.toLocaleString("en-US")}</span>}
         </CommandItem>
     );
     return (
@@ -262,9 +266,8 @@ export function FilterSearchSelect({
             </PopoverTrigger>
             <SearchContent label={label} query={box.query} onQueryChange={box.changeQuery}>
                 {noAll ? null : (
-                    <CommandItem value="option:" onSelect={() => pick(null)}>
+                    <CommandItem value="option:" checked={!value} onSelect={() => pick(null)}>
                         <span className="min-w-0 flex-1 truncate">{all}</span>
-                        {!value && <Check className="size-3 text-brand-text" />}
                     </CommandItem>
                 )}
                 {leading.map(item)}

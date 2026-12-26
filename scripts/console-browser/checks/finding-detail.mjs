@@ -117,7 +117,7 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
                 return out;
             })()`);
         expect(
-            scrolled.by > 0 && scrolled.bar === 0 && scrolled.header < 100,
+            scrolled.by > 0 && scrolled.bar === (mobile ? 0 : 8) && scrolled.header < 100,
             `${at}: the page scrolls under the top bar (${JSON.stringify(scrolled)})`,
         );
         if (mobile) {

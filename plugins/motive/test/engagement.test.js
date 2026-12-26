@@ -263,7 +263,6 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
     });
     assert.ok(manifest.window.routes.every((route) => route.path.startsWith("workspaces/{id}/")));
     assert.deepEqual(manifest.window.panes, [
-        { key: "goals", label: { en: "Goals", "zh-CN": "目标" } },
         { key: "workbench", label: { en: "Blackboard", "zh-CN": "黑板" } },
         { key: "graph", label: "Graph" },
     ]);

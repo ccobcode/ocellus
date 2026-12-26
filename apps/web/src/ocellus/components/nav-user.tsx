@@ -112,11 +112,36 @@ function UserMenuItems({
     );
 }
 
-export function NavUser({ account, onNavigate }: { account: Account; onNavigate?: () => void }) {
+/** 账号菜单：窄栏底部只有头像（rail），抽屉里写出名字。 */
+export function NavUser({ account, rail, onNavigate }: { account: Account; rail?: boolean; onNavigate?: () => void }) {
     const t = useT();
     const name = account.username || t("user.operator");
     const initial = (name.trim()[0] || "A").toUpperCase();
     const { picked, onCloseAutoFocus } = usePicked();
+    const menu = <UserMenuItems onLogout={account.onLogout} onNavigate={onNavigate} picked={picked} />;
+    if (rail)
+        return (
+            <DropdownMenu modal={false}>
+                <DropdownMenuTrigger
+                    aria-label={name}
+                    title={name}
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-background text-xs font-semibold uppercase text-foreground outline-none transition-colors hover:bg-emphasis focus-ring data-[state=open]:bg-emphasis"
+                >
+                    {initial}
+                </DropdownMenuTrigger>
+                {/* 头像在 76px 的窄栏里居中，右缘到纸边 22px，再让 4px：菜单落在纸的左下角内，左与下留白相同，不压住窄栏的字 */}
+                <DropdownMenuContent
+                    side="right"
+                    sideOffset={26}
+                    align="end"
+                    className="w-56"
+                    onCloseAutoFocus={onCloseAutoFocus}
+                >
+                    <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
+                    {menu}
+                </DropdownMenuContent>
+            </DropdownMenu>
+        );
     return (
         <div className="mt-auto shrink-0 border-t border-border-subtle pt-1">
             <DropdownMenu modal={false}>
@@ -143,7 +168,7 @@ export function NavUser({ account, onNavigate }: { account: Account; onNavigate?
                     className="w-(--radix-dropdown-menu-trigger-width)"
                     onCloseAutoFocus={onCloseAutoFocus}
                 >
-                    <UserMenuItems onLogout={account.onLogout} onNavigate={onNavigate} picked={picked} />
+                    {menu}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

@@ -1,4 +1,5 @@
 import {
+    cellLink,
     ActionsCell,
     Checkbox,
     ConfirmDialog,
@@ -16,7 +17,6 @@ import {
     TextCell,
     TimeCell,
     TitleCell,
-    textLink,
 } from "@ocellus/design";
 import { GitMerge, Network as NetworkIcon, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
@@ -213,7 +213,7 @@ export function NetworksPage({
                             {n.cidr || n.owner_host || EMPTY_TEXT}
                         </TextCell>
                         <TableCell className="text-right">
-                            <Link href={hostsHref(n)} className={cn("text-xs tabular-nums", textLink)}>
+                            <Link href={hostsHref(n)} className={cn("text-xs tabular-nums", cellLink)}>
                                 {n.hosts}
                             </Link>
                         </TableCell>

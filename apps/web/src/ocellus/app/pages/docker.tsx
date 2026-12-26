@@ -1,3 +1,4 @@
+import { useWorkspaceNameOf } from "@/agent";
 import {
     ActionsCell,
     Button,
@@ -95,6 +96,8 @@ export function DockerPage() {
 
     const imagePage = useLocalList(filteredImages, `images:${query}`);
     const containerPage = useLocalList(filteredContainers, `containers:${query}:${stateFilter}`);
+
+    const workspaceName = useWorkspaceNameOf(containerPage.items.flatMap((ctr) => parseWorkspaceID(ctr.names) ?? []));
 
     const initialLoading = loading && !snapshot;
 
@@ -262,7 +265,7 @@ export function DockerPage() {
                                 <TitleCell
                                     title={<span className="font-mono text-xs">{ctr.names[0] ?? ctr.id}</span>}
                                     hint={ctr.names[0] ?? ctr.id}
-                                    facts={[ctr.id, wsID ? `#${wsID}` : undefined]}
+                                    facts={[ctr.id, wsID ? workspaceName(wsID) : undefined]}
                                 />
                                 <TextCell className="font-mono" hint={ctr.image}>
                                     {ctr.image}

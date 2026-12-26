@@ -1,5 +1,14 @@
 // Helpers the page hierarchy checks share: going somewhere by a link of the page, and an organization section's ledger.
 
+/** The pages under one item of the sidebar, tabs of the top bar there. */
+export const BLOCKS = {
+    assets: ["networks", "hosts", "assets", "paths", "resources"],
+    jobs: ["surveys", "probes", "exclusions"],
+    rules: ["fingerprints", "probe-rules", "expkit"],
+    infrastructure: ["nodes", "bridges", "browser-sessions", "docker"],
+    system: ["usage", "settings"],
+};
+
 /** The navigation helpers of a check. */
 export function navigation({ evaluate, wait }) {
     // Every way from page to page is a link: a step of the browser's history in the same document
@@ -12,22 +21,24 @@ export function navigation({ evaluate, wait }) {
         evaluate(
             `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e)=>e.getClientRects().length>0).click()`,
         );
-    // A section of organization 101: the organization's tab that holds it, then the page's link to it
-    const section = async (tab, page = tab) => {
-        const at = (kind) =>
-            `location.pathname==="/organizations/101/${kind}"&&!!document.querySelector('[data-organization-tab="${kind}"]')`;
-        await go(
-            `an organization's ${tab} tab`,
-            click(`[data-frame-tabs] a[href="/organizations/101/${tab}"]`),
-            at(tab),
-        );
-        if (page !== tab)
-            await go(
-                `an organization's ${page} from the ${tab} tab's links`,
-                click(`[data-section-tabs] a[href="/organizations/101/${page}"]`),
-                at(page),
-            );
+    // A page by the console's own links: its item of the sidebar, or its block's item and then its tab in the top bar
+    const page = (href) => async () => {
+        const block = Object.keys(BLOCKS).find((id) => BLOCKS[id].includes(href.split("/").at(-1)));
+        if (!block) return click(`[data-left-sidebar] a[href="${href}"]`)();
+        const tab = `[data-page-tabs] a[href="${href}"]`;
+        if (!(await evaluate(`!!document.querySelector('${tab}')`))) {
+            await click(`[data-left-sidebar] [data-nav-block="${block}"] a`)();
+            await wait(`!!document.querySelector('${tab}')`, `the tab of ${href}`);
+        }
+        await click(tab)();
     };
+    // A section of organization 101
+    const section = (page_) =>
+        go(
+            `an organization's ${page_}`,
+            page(`/organizations/101/${page_}`),
+            `location.pathname==="/organizations/101/${page_}"&&!!document.querySelector('[data-organization-tab="${page_}"]')`,
+        );
     // The ledger is as long as its rows and scrolls with the page: no box between it and the document scrolls down
     const orgLedger = (kind) =>
         evaluate(`(()=>{
@@ -42,5 +53,5 @@ export function navigation({ evaluate, wait }) {
                     nested,
                 };
             })()`);
-    return { go, click, section, orgLedger };
+    return { go, click, page, section, orgLedger };
 }

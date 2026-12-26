@@ -2,6 +2,7 @@ import { workspaceHref } from "@/lib/console";
 import { Link } from "@/navigation";
 import * as React from "react";
 import { fileName } from "@/agent/lib/mentions";
+import { useSessionName } from "@/agent/lib/names";
 import { useRefEntry } from "@/agent/lib/refs";
 import { cn } from "@ocellus/design";
 import { FeedOpenSession } from "./attachments";
@@ -32,18 +33,20 @@ export function CommandTag({ name }: { name: string }) {
 /** 会话引用标签 "@{session:ID}"，在时间线上下文内可点击跳转。 */
 export function SessionTag({ id }: { id: number }) {
     const t = useT();
+    const name = useSessionName(id);
+    const numbered = t("session.untitled", { id });
     const openSession = React.useContext(FeedOpenSession);
     const body = (
         <>
             <span aria-hidden className={refChipAtClass}>
                 @
             </span>
-            <span className={refChipLabelClass}>#{id}</span>
+            <span className={refChipLabelClass}>{name}</span>
         </>
     );
     if (!openSession) {
         return (
-            <span title={t("session.untitled", { id })} className={refChipClass}>
+            <span title={numbered} className={refChipClass}>
                 {body}
             </span>
         );
@@ -51,7 +54,7 @@ export function SessionTag({ id }: { id: number }) {
     return (
         <button
             type="button"
-            title={t("session.open", { id })}
+            title={`${t("session.open")}\n${numbered}`}
             onClick={() => openSession(id)}
             className={cn(refChipClass, chipLinkClass)}
         >

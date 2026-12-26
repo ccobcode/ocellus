@@ -1,9 +1,9 @@
 import type * as React from "react";
 import { cn } from "../utils.js";
 
-/** 输入类控件共用基础外观。 */
+/** 输入类控件共用基础外观。聚焦时边线换成品牌色；组合框（图标，按钮与输入框同在一个边框里）由里面的输入框带动。 */
 export const control =
-    "rounded-md border border-input bg-background text-sm transition-[color,box-shadow,border-color] outline-none placeholder:text-subtle-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
+    "rounded-md border border-input bg-background text-sm transition-[color,box-shadow,border-color] outline-none placeholder:text-subtle-foreground focus-visible:border-ring has-[input:focus-visible]:border-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
     return (

@@ -237,7 +237,8 @@ func newE2EWith(t *testing.T, o e2eOptions) *e2e {
 // noWorkspaces 是测试里的运行时工作空间回收（没有运行时）。
 type noWorkspaces struct{}
 
-func (noWorkspaces) WorkspaceDeleted(int64) {}
+func (noWorkspaces) WorkspaceDeleted(int64)              {}
+func (noWorkspaces) EgressChanged(context.Context) error { return nil }
 
 // do 发一个带登录令牌的 JSON 请求，2xx 时把信封里的 data 解到 out。
 func (e *e2e) do(t *testing.T, method, path string, body any, out any) int {

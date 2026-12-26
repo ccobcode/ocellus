@@ -1,5 +1,6 @@
-import { CountBadge, cn, TableCell, textLink } from "@ocellus/design";
+import { cellLink, CountBadge, cn, TableCell } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
+import { useWorkspaceName } from "@/agent";
 import { Link } from "@/navigation";
 import { type OrganizationSection, organizationHref } from "@/ocellus/app/places";
 
@@ -16,7 +17,7 @@ export function OrganizationCell({
     /** 多组织归属时其余组织名，计入 +N 并在悬浮中列出。 */
     others?: string[];
 }) {
-    const label = name ?? `#${id}`;
+    const label = useWorkspaceName(id ?? 0, name);
     return (
         <TableCell className="max-w-0">
             {id ? (
@@ -24,7 +25,7 @@ export function OrganizationCell({
                     <Link
                         data-organization-cell=""
                         href={organizationHref(id, tab)}
-                        className={cn("block min-w-0 truncate text-xs", textLink)}
+                        className={cn("block min-w-0 truncate text-xs", cellLink)}
                     >
                         {label}
                     </Link>

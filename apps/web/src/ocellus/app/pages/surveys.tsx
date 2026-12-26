@@ -27,6 +27,7 @@ import { useSearchParam, useSearchQuery } from "@/navigation";
 import { OrganizationCell } from "@/ocellus/app/cells";
 import { CancelJobDialog, type JobToCancel } from "@/ocellus/app/job-cancel";
 import { organizationHref, recordHref } from "@/ocellus/app/places";
+import { SurveyCreator } from "@/ocellus/app/record-names";
 import { parseTargets } from "@/ocellus/app/pages/hosts";
 import { CopyValue, hostPort } from "@/ocellus/components/asset-kit";
 import { LedgerLayout } from "@ocellus/design";
@@ -78,7 +79,7 @@ export function SurveysPage({
         [
             { key: "host", header: t("surveys.col.host") },
             { key: "organization", header: t("surveys.col.organization"), width: 150 },
-            { key: "createdBy", header: t("surveys.col.createdBy"), width: 130 },
+            { key: "createdBy", header: t("surveys.col.createdBy"), width: 160 },
             { key: "status", header: t("surveys.col.status"), width: 130 },
             { key: "summary", header: t("surveys.col.summary"), width: 270 },
             { key: "tasks", header: t("surveys.col.tasks"), width: 150 },
@@ -199,15 +200,8 @@ export function SurveysPage({
                                     tab="surveys"
                                 />
                             )}
-                            <TextCell className="font-mono">
-                                {t(
-                                    item.created_by_kind === "session"
-                                        ? "surveys.createdBy.session"
-                                        : "surveys.createdBy.user",
-                                    {
-                                        id: item.created_by_id,
-                                    },
-                                )}
+                            <TextCell>
+                                <SurveyCreator survey={item} />
                             </TextCell>
                             <TableCell>
                                 <SurveyStatus status={item.status} title={item.error || undefined} />

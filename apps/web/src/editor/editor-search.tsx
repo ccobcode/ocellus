@@ -27,7 +27,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { tNow } from "@/i18n";
-import { cn } from "@ocellus/design";
+import { cn, control } from "@ocellus/design";
 
 const MAX_COUNT = 9999;
 
@@ -82,8 +82,7 @@ function IconButton({
     );
 }
 
-const field =
-    "flex h-7 max-w-md min-w-0 flex-1 items-center gap-0.5 rounded-lg border border-border bg-background pr-0.5 focus-within:border-input";
+const field = cn(control, "flex h-7 max-w-md min-w-0 flex-1 items-center gap-0.5 pr-0.5");
 const input =
     "h-full min-w-0 flex-1 bg-transparent pl-2.5 font-mono text-xs text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground";
 const toggle = "size-6 [&_svg]:size-3.5";

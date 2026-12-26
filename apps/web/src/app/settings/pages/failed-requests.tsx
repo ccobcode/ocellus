@@ -1,4 +1,5 @@
 import { CircleCheck } from "lucide-react";
+import { SessionName } from "@/agent";
 import { useSearchParam, useSearchParams } from "@/navigation";
 import * as React from "react";
 import { EmptyState, ListEmpty } from "@ocellus/design";
@@ -97,8 +98,8 @@ export default function FailedRequestsPage() {
                                             <span className="w-8 shrink-0 text-right text-xs text-subtle-foreground tabular-nums">
                                                 {f.http_status || EMPTY_TEXT}
                                             </span>
-                                            <span className="w-14 shrink-0 text-right text-xs text-subtle-foreground tabular-nums max-sm:hidden">
-                                                #{f.session_id}
+                                            <span className="w-40 shrink-0 truncate text-xs text-subtle-foreground max-sm:hidden">
+                                                <SessionName id={f.session_id} />
                                             </span>
                                             <RelTime
                                                 value={f.created_at}

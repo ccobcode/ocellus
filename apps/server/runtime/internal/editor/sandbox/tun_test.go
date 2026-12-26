@@ -2,15 +2,21 @@ package sandbox
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
+
+	"github.com/ccobcode/ocellus/runtime/dockersock"
 )
 
 // 默认网桥为 TUN 模式的沙箱：不认代理的程序也经网桥出网，端口状态如实来自目标；容器改不了网卡，重启后重新建立；关闭 TUN 模式后换回普通容器。
@@ -71,6 +77,91 @@ PY`
 	pol = BridgePolicy{}
 	if got := sh("ls /sys/class/net"); strings.Contains(got, "tun0") || !strings.Contains(got, "eth0") {
 		t.Errorf("without TUN mode the container is on the sandbox network again, got %s", got)
+	}
+}
+
+// 打开 TUN 模式时，仍能直连的运行中容器立即停止，不等其中的后台进程结束；已经只走 TUN 网卡的、没有启用 TUN 模式的与没在运行的都不动。
+func TestStopOutsideTunStopsOnlyASandboxThatCanStillConnectDirectly(t *testing.T) {
+	dir := t.TempDir()
+	socket, daemon := newFakeDockerd(t, dir)
+	daemon.procs = append(daemon.procs, "python3 -m http.server 20000")
+	pol := BridgePolicy{HasDefault: true}
+	b, err := New(Config{Mode: ModeDocker, Dir: dir, Network: true, Name: "c", Image: "img", DockerSocket: socket,
+		Bridge: &BridgeHooks{Policy: func(context.Context) (BridgePolicy, error) { return pol, nil }}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect := func(when string, stop bool) {
+		t.Helper()
+		if stopped, err := b.StopOutsideTun(context.Background()); err != nil || stopped != stop {
+			t.Fatalf("%s: stopped = %v, want %v (%v)", when, stopped, stop, err)
+		}
+	}
+	expect("the default bridge is not in TUN mode", false)
+	pol.Tun = true
+	tun, err := json.Marshal([]container.DeviceMapping{dockersock.TunDevice})
+	if err != nil {
+		t.Fatal(err)
+	}
+	daemon.devices = string(tun)
+	expect("the container already goes out through its TUN card", false)
+	daemon.devices = ""
+	expect("the container can still connect directly", true)
+	expect("the container is stopped already", false)
+	if daemon.stops != 1 {
+		t.Fatalf("stopped %d times, want once", daemon.stops)
+	}
+}
+
+// 真容器：带着后台进程直连的沙箱在打开 TUN 模式时停止，下一条命令只剩 TUN 网卡；策略在容器启动期间变更时，第一条命令就已经在新策略下执行。
+func TestTurningTunOnCutsARunningSandboxOff(t *testing.T) {
+	if os.Getenv("AGENT_SANDBOX_DOCKER_TEST") == "" {
+		t.Skip("AGENT_SANDBOX_DOCKER_TEST 未设置")
+	}
+	var reads, tunFrom atomic.Int32
+	tunFrom.Store(math.MaxInt32)
+	box, err := New(Config{Mode: ModeDocker, Dir: t.TempDir(), Network: true, Name: fmt.Sprintf("ocellus-tun-switch-%d", os.Getpid()),
+		Image: "ocellus-sandbox:latest", DockerSocket: testSocket(), Bridge: &BridgeHooks{
+			ServeConn: fakeBridge,
+			Policy: func(context.Context) (BridgePolicy, error) {
+				return BridgePolicy{HasDefault: true, Tun: reads.Add(1) > tunFrom.Load()}, nil
+			},
+		}})
+	if err != nil {
+		t.Skipf("没有可用的 docker: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	t.Cleanup(func() { _ = box.Remove(context.Background()) })
+	cards := func(script string) string {
+		t.Helper()
+		var out strings.Builder
+		if res := box.Run(ctx, Exec{Command: script + "ls /sys/class/net", Out: &out}); res.Err != nil {
+			t.Fatal(res.Err)
+		}
+		return out.String()
+	}
+	if got := cards("setsid nohup sleep 600 >/dev/null 2>&1 & "); !strings.Contains(got, "eth0") {
+		t.Fatalf("without TUN mode the sandbox connects directly, got %s", got)
+	}
+	tunFrom.Store(0)
+	if stopped, err := box.StopOutsideTun(ctx); err != nil || !stopped {
+		t.Fatalf("stopped = %v, %v", stopped, err)
+	}
+	if info, err := box.api.inspect(ctx, box.cfg.Name); err != nil || info.State.Running {
+		t.Fatalf("the sandbox is still running (%v)", err)
+	}
+	if got := cards(""); strings.Contains(got, "eth0") || !strings.Contains(got, "tun0") {
+		t.Fatalf("the next command goes out through the TUN card only, got %s", got)
+	}
+
+	if err := box.Remove(ctx); err != nil {
+		t.Fatal(err)
+	}
+	reads.Store(0)
+	tunFrom.Store(1) // 只有启动前的那次读取是旧策略
+	if got := cards(""); strings.Contains(got, "eth0") || !strings.Contains(got, "tun0") {
+		t.Fatalf("a policy changed while the container starts holds from the first command, got %s", got)
 	}
 }
 

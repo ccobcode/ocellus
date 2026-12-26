@@ -24,7 +24,7 @@ export default async function ({ evaluate, wait, open, press }) {
         const rows = await evaluate(`(async()=>{
             const out={};
             for(const row of ${main}.querySelectorAll('[data-table] tbody tr')){
-                const id=row.querySelector('a[href*="/browser-sessions/"]')?.getAttribute("href")??row.textContent.match(/#(\\d+)/)?.[1];
+                const id=row.querySelector('a[href*="/browser-sessions/"]')?.getAttribute("href")??row.querySelector('[data-title]')?.title.match(/^#(\\d+)/)?.[1];
                 const cell=row.querySelector('[data-row-actions]');
                 const inline=cell?[...cell.querySelectorAll('a,button:not([aria-label="More"])')].map((b)=>b.textContent.trim()):[];
                 const more=cell?.querySelector('button[aria-label="More"]');
@@ -124,7 +124,7 @@ export default async function ({ evaluate, wait, open, press }) {
                 address:m.querySelector('[data-browser-address]').value,
                 crumbs:[...document.querySelectorAll('[data-breadcrumb] li')].slice(-2).map((li)=>li.querySelector('a,[aria-current]').textContent.trim()),
                 sidebar:[...document.querySelectorAll('[data-left-sidebar]')].some((e)=>e.getClientRects().length>0),
-                fills:Math.round(m.getBoundingClientRect().bottom)===innerHeight&&document.scrollingElement.scrollHeight<=innerHeight,
+                fills:Math.round(m.getBoundingClientRect().bottom)===innerHeight-8&&document.scrollingElement.scrollHeight<=innerHeight,
             }})()`),
             {
                 tabs: [
@@ -132,7 +132,7 @@ export default async function ({ evaluate, wait, open, press }) {
                     ["Portal sign-in", "true"],
                 ],
                 address: "https://portal.example.test/login",
-                crumbs: ["Browsers", "#41"],
+                crumbs: ["Browsers", "portal"],
                 sidebar: true,
                 fills: true,
             },

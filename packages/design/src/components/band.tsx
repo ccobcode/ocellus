@@ -76,7 +76,7 @@ export function Band({
                 <header data-band-head="" className="flex min-h-7 items-center gap-3">
                     {icon}
                     {title ? (
-                        <h2 className="flex min-w-0 items-baseline gap-2.5 text-sm font-medium text-foreground">
+                        <h2 className="flex min-w-0 items-baseline gap-2.5 text-sm font-semibold text-foreground">
                             {href ? (
                                 <DesignLink
                                     href={href}
@@ -120,7 +120,6 @@ export function Readout({
     value,
     sub,
     glyph,
-    live = false,
     empty = false,
     title,
     href,
@@ -132,7 +131,6 @@ export function Readout({
     value?: React.ReactNode;
     sub?: React.ReactNode;
     glyph?: React.ReactNode;
-    live?: boolean;
     empty?: boolean;
     title?: string;
     href?: string;
@@ -147,7 +145,7 @@ export function Readout({
                     href && "transition-colors group-hover:text-foreground",
                 )}
             >
-                {Icon ? <Icon aria-hidden className="size-3.5 shrink-0 text-brand" /> : null}
+                {Icon ? <Icon aria-hidden className="size-3.5 shrink-0" /> : null}
                 {label}
             </span>
             {loading ? (
@@ -159,7 +157,7 @@ export function Readout({
                 <span
                     className={cn(
                         "flex items-center gap-2.5 text-3xl leading-8 font-medium tracking-tight tabular-nums",
-                        live ? "text-live" : empty ? "text-muted-foreground" : "text-foreground",
+                        empty ? "text-muted-foreground" : "text-foreground",
                     )}
                 >
                     {value ?? EMPTY_TEXT}

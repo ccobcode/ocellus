@@ -1,6 +1,6 @@
 // - the networks section and the root networks ledger, the organization's profile, a ledger section's header, the
-//   organization's settings, filters that search as you type and clear at once, switching the organization from the
-//   breadcrumb, and an organization's sessions; settings not saved are asked about before any way off the page;
+//   organization's settings, filters that search as you type and clear at once, the organization switch and the
+//   keyboard focus, and an organization's sessions; settings not saved are asked about before any way off the page;
 import assert from "node:assert/strict";
 import { organization, organizationSearches } from "../fixtures/ocellus.mjs";
 import { motiveConfig, workspaceEnv, workspaceEnvironment } from "../fixtures/runtime.mjs";
@@ -14,7 +14,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await open("/organizations/101");
     // The networks section: the planes ledger (the root ledger without its organization column); a plane's title opens
     // the asset Graph centered on it
-    await section("hosts", "networks");
+    await section("networks");
     await wait(`!!document.querySelector('[data-organization-tab] tbody [data-title]')`, "its networks");
     const orgPlanes = await orgLedger("networks");
     const orgPlaneLinks = await evaluate(`(()=>{
@@ -192,7 +192,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await resize(1440, 900);
     // A section is edited in place: a change brings up Discard and Save under it, nothing above moves, and what the
     // server took is no longer a change
-    await open("/organizations/101/hosts");
+    await open("/organizations/101/usage");
     await section("settings");
     await wait(loaded, "the organization's settings");
     const control = (name) => `document.querySelector('[data-organization-tab="settings"] [aria-label="${name}"]')`;
@@ -251,7 +251,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
         );
     const kept = `location.pathname==="/organizations/101/settings"&&${control("Name")}.value==="Workspace B "`;
     for (const [how, leave] of [
-        ["a link", click('[data-frame-tabs] a[href="/organizations/101/hosts"]')],
+        ["a link", click('[data-left-sidebar] a[href="/organizations/101/findings"]')],
         ["Back", () => evaluate("history.back()")],
     ]) {
         await leave();
@@ -263,7 +263,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await wait(`!!${question}`, "Back asks again");
     await answer("Discard and leave");
     await wait(
-        `!${question}&&location.pathname==="/organizations/101/hosts"&&!!document.querySelector('[data-organization-tab="hosts"]')`,
+        `!${question}&&location.pathname==="/organizations/101/usage"&&!!document.querySelector('[data-organization-tab="usage"]')`,
         "leaving goes back to the page before",
     );
     await evaluate("history.forward()");
@@ -272,8 +272,8 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await wait(`!!${saveRow("Name")}`, "the new name offers Save again");
     await save("Name");
     await wait(
-        `!${saveRow("Name")}&&document.querySelector('[data-breadcrumb]').textContent.includes("Workspace B")&&document.querySelector('[data-organization-links]').textContent.includes("Workspace B")`,
-        "the saved name shows in the breadcrumb and the sidebar",
+        `!${saveRow("Name")}&&document.querySelector('[data-topbar] [data-scope] .truncate').textContent==="Workspace B"&&document.title.includes("Workspace B")`,
+        "the saved name shows in the top bar and the tab's title",
     );
     // The environment: a line that isn't NAME=value is refused in the section, the rest of the draft stays
     await evaluate(`${control("Environment variables")}.focus()`);
@@ -320,7 +320,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
                 const mid=(r)=>(r.top+r.bottom)/2;
                 const form=s.querySelector('[data-page-header] form[aria-label]');
                 return {readouts:s.querySelectorAll('[data-readout],[data-bands]').length,titles:s.querySelectorAll('h1').length,
-                    offset:form?Math.abs(mid(s.querySelector('[data-section-tabs],h1').getBoundingClientRect())-mid(form.getBoundingClientRect())):-1};
+                    offset:form?Math.abs(mid(s.querySelector('h1').getBoundingClientRect())-mid(form.getBoundingClientRect())):-1};
             })()`);
         expect(
             head.readouts === 0 && head.titles === 1 && head.offset >= 0 && head.offset < 4,
@@ -372,16 +372,22 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
         `location.search===""&&!!document.querySelector('[data-main-surface] tbody a[href$="/resources/701"]')&&document.querySelector('[data-main-surface] [data-page-header] input').value===""`,
         "clearing the filters empties the address and lists everything again",
     );
-    // The breadcrumb's organization is a switch: another organization opens on the same section
+    // The switch at the start of the top bar takes the focus and gives it back
     await open(`${WS}/findings`);
-    await evaluate(`document.querySelector('[data-breadcrumb] [role="combobox"],[data-breadcrumb] button').click()`);
-    await wait(`!!document.querySelector('[cmdk-input]')`, "the organization switch opens a search box");
+    await evaluate(`(()=>{const b=document.querySelector('[data-topbar] [data-scope]');b.focus();b.click()})()`);
+    await wait(
+        `document.activeElement===document.querySelector('[cmdk-input]')&&!!document.activeElement`,
+        "the organization switch opens on its search box",
+    );
     await press("Escape", "Escape", 27);
-    await wait(`!document.querySelector('[cmdk-input]')`, "the organization switch closes");
-    // An organization's sessions: its Sessions tab, and from one session to another by the list beside it
+    await wait(
+        `!document.querySelector('[cmdk-input]')&&document.activeElement?.hasAttribute("data-scope")`,
+        "the organization switch closes and has the focus again",
+    );
+    // An organization's sessions, by its sidebar, and from one session to another by the list beside it
     await go(
-        "an organization's sessions tab",
-        click(`[data-frame-tabs] a[href="${WS}/sessions"]`),
+        "an organization's sessions",
+        click(`[data-left-sidebar] a[href="${WS}/sessions"]`),
         `location.pathname.startsWith("${WS}/sessions")&&!!document.querySelector('[data-session-list] [data-session-row]')`,
     );
     await open(`${WS}/sessions/1011`);

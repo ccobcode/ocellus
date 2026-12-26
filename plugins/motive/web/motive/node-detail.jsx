@@ -30,12 +30,13 @@ import {
     useNode,
     useTeamState,
 } from "./data";
-import { GoalAbandonDialog, GoalEditDialog, GoalFinishDialog } from "./goals-pane";
+import { GoalAbandonDialog, GoalEditDialog, GoalFinishDialog } from "./goals";
 import { NewTaskDialog } from "./tasks-pane";
 import { connectionsByFlow, traceLabel } from "./graph-model";
 import { TraceButton } from "./trace-button";
 import { PAUSED, automatorOff, dispatchDisplayStatus, displayNodeOf, nodeDisplayState } from "./workbench-model";
-import { duration, goalsUsing, noteOf, readGraph, relName, seconds, whoLong, whoShort } from "./chain-model";
+import { Who } from "./bits";
+import { duration, goalsUsing, noteOf, readGraph, relName, seconds, whoShort } from "./chain-model";
 import { Shape, StatusCell, nodeStatus, toneText } from "./node-mark";
 import { stamp } from "./list-view";
 import { labels, t } from "./i18n";
@@ -438,8 +439,8 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
     const single = useNode(workspaceID, data && !inGraph ? current : null);
     const resolvedKind = (inGraph ?? single.data)?.kind ?? "";
     const named = inGraph ?? single.data;
-    // 浮在 Graph 上时页面仍是 Graph，不改页名
-    usePageTitle(named && !onNavigate ? nodeTitle(named) : "");
+    // 浮在 Graph 上时页面仍是 Graph，不改页名；目标的列表在组织概览上，上一级是概览
+    usePageTitle(named && !onNavigate ? nodeTitle(named) : "", resolvedKind === "goal" ? "overview" : undefined);
     const target = React.useMemo(() => ({ workspaceID, select: onNavigate ?? null }), [workspaceID, onNavigate]);
     const consolidation = useGoalConsolidation(workspaceID, resolvedKind === "goal" ? current : null);
     if (error && !data) return <ListEmpty kind="error" message={error} onRetry={reload} />;
@@ -473,7 +474,7 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
                         ? t("detail.tested", { outcome: OUTCOME[edge.outcome] })
                         : (REL_LABEL[edge.rel] ?? edge.rel),
                 note: edge.connected_by
-                    ? `${t("detail.connectedBy", { who: whoLong(m, edge.connected_by.kind, edge.connected_by.id) })}${edge.reason ? `${t("common.labelSeparator")}${edge.reason}` : ""}`
+                    ? `${t("detail.connectedBy", { who: whoShort(m, edge.connected_by.kind, edge.connected_by.id) })}${edge.reason ? `${t("common.labelSeparator")}${edge.reason}` : ""}`
                     : edge.reason,
             }))
             .filter((row) => row.node);
@@ -765,13 +766,9 @@ export function NodeDetail({ workspaceID, id, onNavigate }) {
                             model.by
                                 ? [
                                       t("board.col.source"),
-                                      model.by === "session" ? (
-                                          <SessionLink key="by" id={model.byId}>
-                                              {whoLong(m, model.by, model.byId)}
-                                          </SessionLink>
-                                      ) : (
-                                          whoLong(m, model.by, model.byId)
-                                      ),
+                                      <SessionLink key="by" id={model.by === "session" ? model.byId : 0}>
+                                          <Who m={m} by={model.by} id={model.byId} />
+                                      </SessionLink>,
                                   ]
                                 : null,
                             model.at ? [t("list.col.time"), stamp(model.at, m.now)] : null,

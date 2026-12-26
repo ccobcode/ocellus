@@ -65,7 +65,6 @@ export const zhCN = {
     "search.clear": "清空搜索",
 
     // 公共
-    "common.goal": "目标",
 
     // 三维图
     "graph.pin": "固定选中节点",
@@ -75,13 +74,11 @@ export const zhCN = {
     "scene.aria":
         "Graph 三维图：拖动旋转，右键平移，滚轮缩放，单击节点自动聚焦，双击看详情；列表视图是同样内容的文字版",
     "scene.new": "新",
-    "scene.expandGoal": "展开这个目标的节点",
     "scene.contextLost": "WebGL 上下文丢失，刷新页面以恢复 Graph 视图",
 
     // 关联链的读模型
     "who.you": "你",
     "who.session": "会话",
-    "who.withSession": "{who}（会话 #{id}）",
     "chain.goalClosingBasis": "目标 {no} 收尾的依据",
     "chain.inAll": "等 {count} 条",
     "chain.basisCount.other": "依据 {count} 条知识库",
@@ -200,7 +197,6 @@ export const zhCN = {
 
     // 黑板分区
     "who.system": "工作团队",
-    "who.sessionNo": "会话 #{id}",
     "task.dispatches": "第 {n} 次派发",
     "hypothesis.filter.unverified": "未检验",
     "hypothesis.filter.supported": "有支持",
@@ -213,7 +209,6 @@ export const zhCN = {
     "board.all": "全部",
     "board.nodes": "节点",
     "board.col.node": "节点",
-    "board.col.role": "角色",
     "board.col.type": "种类",
     "board.col.source": "来源",
     "board.col.relation": "关系",
@@ -240,7 +235,6 @@ export const zhCN = {
     "graph.time": "时间",
     "legend.shapes": "图标与形状是种类",
     "legend.hidden": "默认不画",
-    "legend.logs": "日志的核对结果",
     "legend.colors": "颜色只给状态",
     "legend.inProgress": "进行中",
     "legend.failed": "失败 / 无效 / 不成立",
@@ -259,21 +253,10 @@ export const zhCN = {
     "graph.view": "查看",
     "graph.dismiss": "关掉提示",
     "graph.foldedCount": "已折叠 {count}",
-    "graph.look": "看",
-    "graph.direction": "方向",
-    "graph.up": "来源",
-    "graph.both": "两边",
-    "graph.down": "用途",
-    "graph.upDownHint": "来源是它从哪来，用途是谁用了它",
-    "graph.sources": "来源",
-    "graph.uses": "用途",
-    "graph.ofWhichFolded": "其中 {count} 个已折叠",
     "graph.kindNotDrawn": "全局里没有画这一种",
     "graph.unfoldThem": "展开它们",
     "graph.unfoldGoal": "展开这个目标的节点",
     "graph.foldGoal": "把这个目标的节点收成一个环",
-    "graph.unfold": "展开",
-    "graph.fold": "折叠",
     "graph.detailsHint": "在右侧打开节点详情（双击节点也可以）",
     "graph.details": "详情",
     "graph.locateHint": "点一下在图里挨个定位",
@@ -299,9 +282,7 @@ export const zhCN = {
     "graph.nodeDetails": "节点详情",
 
     // 任务分区
-    "tasks.title": "任务",
     "tasks.nouns": "任务",
-    "tasks.search": "搜索任务",
     "tasks.filter": "筛选任务",
     "tasks.new": "新建任务",
     "tasks.create": "创建",
@@ -332,10 +313,8 @@ export const zhCN = {
 
     // 目标分区
     "goals.title": "目标",
-    "goals.subtitle": "工作团队要达成的目标与进展",
     "goals.nouns": "目标",
     "goals.search": "搜索目标",
-    "goals.searchPlaceholder": "搜索目标标题、编号或摘要",
     "goals.filter": "筛选目标",
     "goals.filter.team": "团队",
     "goals.new": "新建目标",

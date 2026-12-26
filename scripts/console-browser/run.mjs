@@ -48,6 +48,7 @@ import browserSessions from "./checks/browser-sessions.mjs";
 import orgOverview from "./checks/org-overview.mjs";
 import dialogs from "./checks/dialogs.mjs";
 import fingerprints from "./checks/fingerprints.mjs";
+import names from "./checks/names.mjs";
 
 const checks = {
     layout,
@@ -85,6 +86,7 @@ const checks = {
     "org-overview": orgOverview,
     dialogs,
     fingerprints,
+    names,
 };
 const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
 for (const name of only ?? [])

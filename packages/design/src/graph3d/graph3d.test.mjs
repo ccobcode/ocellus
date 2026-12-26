@@ -11,7 +11,7 @@ import {
     Vector2,
     Vector3,
 } from "three";
-import { placeLabel } from "./labels.ts";
+import { LABEL_MARGIN, LABEL_ROW_MIN, labelShrink, placeLabel } from "./labels.ts";
 import { GraphPhysics, linkDistance } from "./physics.ts";
 
 /** 一份配置：目标大，知识库中等，其余默认；三种引用关系各有长短松紧；目标是车道锚点。 */
@@ -238,6 +238,15 @@ test("3D node tags sit at their node's depth so foreground nodes occlude backgro
     assert.equal(placeLabel(bgLabel, new Vector3(0, 0, 0), 30, { w: 120, h: 20 }, camera, 1200, 800, 1), true);
     const leftEdgeX = bgLabel.position.x - bgLabel.scale.x / 2;
     assert.ok(leftEdgeX > 30);
+});
+
+test("labels shrink with the row pitch and still fit one per row at the farthest zoom", () => {
+    assert.equal(labelShrink(60), 1, "a roomy row keeps the label's size");
+    for (const row of [30, 22, 19, LABEL_ROW_MIN]) {
+        const k = labelShrink(row);
+        assert.ok((20 + LABEL_MARGIN) * k <= row + 1e-9, `a ${row}px row holds its label`);
+    }
+    assert.equal(labelShrink(4), labelShrink(LABEL_ROW_MIN), "never smaller than the readable floor");
 });
 
 test("a planar simulation keeps every node on z = 0", () => {

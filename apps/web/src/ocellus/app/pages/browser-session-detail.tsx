@@ -1,3 +1,4 @@
+import { WorkspaceName } from "@/agent";
 import {
     cn,
     ConfirmDialog,
@@ -17,7 +18,12 @@ import * as React from "react";
 import { toast } from "sonner";
 import { useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
-import { BrowserSessionStatus, browserSessionOperable, shortURL } from "@/ocellus/app/pages/browser-sessions";
+import {
+    browserSessionLabel,
+    BrowserSessionStatus,
+    browserSessionOperable,
+    shortURL,
+} from "@/ocellus/app/pages/browser-sessions";
 import { organizationHref, recordListHref } from "@/ocellus/app/places";
 import { useRecordAddress } from "@/ocellus/app/record-address";
 import { DetailUnavailable, Fact, FactLink } from "@/ocellus/components/detail";
@@ -209,7 +215,9 @@ function SessionInfo({
             </PopoverTrigger>
             <PopoverContent align="start" className="w-80">
                 <dl data-browser-facts="" className="flex flex-col gap-2 text-xs text-muted-foreground">
-                    <p className="truncate text-sm font-medium text-foreground">{s.name || `#${s.id}`}</p>
+                    <p title={`#${s.id}`} className="truncate text-sm font-medium text-foreground">
+                        {browserSessionLabel(s)}
+                    </p>
                     <Fact label={t("browsers.col.status")}>
                         <BrowserSessionStatus session={s} />
                     </Fact>
@@ -220,7 +228,7 @@ function SessionInfo({
                     </Fact>
                     <Fact label={t("browsers.col.organization")}>
                         <FactLink href={organizationHref(s.organization_id)}>
-                            {organization?.name ?? `#${s.organization_id}`}
+                            <WorkspaceName id={s.organization_id} name={organization?.name} />
                         </FactLink>
                     </Fact>
                     <Fact label={t("browsers.open.origin")}>
@@ -318,15 +326,17 @@ export function BrowserSessionView({
     const [pendingClose, setPendingClose] = React.useState(false);
     const takeover = useTakeover(sessionID, s ?? null, active && settled, live, reload);
     const frame = takeover.frame;
-    usePageTitle(
+    const label =
         s &&
-            (s.name?.trim() || frame?.title?.trim() || shortURL(frame?.url || s.current_url || s.origin) || `#${s.id}`),
-    );
+        (s.name?.trim() || frame?.title?.trim() || shortURL(frame?.url || s.current_url || s.origin) || `#${s.id}`);
+    usePageTitle(label);
 
     const leave = async (hibernate: boolean) => {
         const res = await (hibernate ? hibernateBrowserSession(sessionID) : closeBrowserSession(sessionID));
         if (!res.ok) return res.message;
-        toast.success(t(hibernate ? "browsers.hibernatedNotice" : "browsers.closedNotice", { id: sessionID }));
+        toast.success(
+            t(hibernate ? "browsers.hibernatedNotice" : "browsers.closedNotice", { name: label ?? `#${sessionID}` }),
+        );
         reload();
         onLeft(hibernate);
         return undefined;
@@ -397,7 +407,7 @@ export function BrowserSessionView({
                 confirmText={t("browsers.action.close")}
                 onConfirm={() => leave(false)}
             >
-                {t("browsers.close.desc", { id: sessionID })}
+                {t("browsers.close.desc", { name: label ?? `#${sessionID}` })}
             </ConfirmDialog>
         </div>
     );

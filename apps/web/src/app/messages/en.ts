@@ -98,7 +98,6 @@ export const appEn = {
     "settings.sessions.trashed": "Moved to the trash",
     "settings.sessions.trashedCount.one": "Moved 1 session to the trash",
     "settings.sessions.trashedCount.other": "Moved {count} sessions to the trash",
-    "settings.sessions.workspaceN": "Workspace #{id}",
     "settings.sessions.archivedAt": "archived {time}",
     "settings.sessions.deletedAt": "deleted {time}",
     "settings.sessions.purgeIn.one": "cleared in 1 day",

@@ -105,7 +105,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                         {/* 行高按提示词标签页的工具条 (min-h-8) 定死, 切换标签页时标签行不跳 */}
                         <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 pr-6">
                             <div className="flex min-w-0 items-center gap-2">
-                                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-fill text-muted-foreground">
                                     <Info className="size-4" />
                                 </span>
                                 <DialogTitle className="truncate text-sm">{sessionName(t, session)}</DialogTitle>
@@ -146,7 +146,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                 </p>
                             ) : isLoading ? (
                                 <div className="flex h-64 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                                    <Sparkles className="size-5 animate-pulse text-brand" />
+                                    <Sparkles className="size-5 animate-pulse" />
                                     <span>{t("meta.loading")}</span>
                                 </div>
                             ) : tab === "prompt" ? (
@@ -256,7 +256,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                             <span className="text-xs text-muted-foreground flex items-center gap-1">
                                                 <CheckCircle2 className="size-3 text-success" /> {t("meta.succeeded")}
                                             </span>
-                                            <span className="tabular-nums text-lg font-medium text-success">
+                                            <span className="tabular-nums text-lg font-medium text-foreground">
                                                 {okCalls}
                                             </span>
                                         </div>
@@ -318,7 +318,7 @@ export function SessionMetaDialog({ session, open, onClose }: SessionMetaDialogP
                                                                 <div
                                                                     className={cn(
                                                                         "h-full rounded-full transition-all duration-500",
-                                                                        failed > 0 ? "bg-warning-solid" : "bg-brand/80",
+                                                                        failed > 0 ? "bg-warning-solid" : "bg-chart-2",
                                                                     )}
                                                                     style={{ width: `${pct}%` }}
                                                                 />
@@ -419,7 +419,7 @@ function ContextSources({ context }: { context: SessionContext | null }) {
     if (!context) {
         return (
             <div className="flex h-64 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                <Sparkles className="size-5 animate-pulse text-brand" />
+                <Sparkles className="size-5 animate-pulse" />
                 <span>{t("meta.loading")}</span>
             </div>
         );

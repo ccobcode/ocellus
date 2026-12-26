@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, RotateCw, TriangleAlert } from "lucide-react";
+import { ChevronsUpDown, RotateCw, TriangleAlert } from "lucide-react";
 import * as React from "react";
 import { OverflowText } from "@ocellus/design";
 import { Alert, AlertDescription } from "@ocellus/design";
@@ -103,17 +103,26 @@ export function DockerImageSelect({
                         <CommandList>
                             <CommandEmpty />
                             {inherited !== undefined && (
-                                <CommandItem value={follow} keywords={[inherited]} onSelect={() => pick("")}>
+                                <CommandItem
+                                    value={follow}
+                                    keywords={[inherited]}
+                                    checked={!value}
+                                    onSelect={() => pick("")}
+                                >
                                     <span className="min-w-0 flex-1 truncate">
                                         <FollowLabel follow={follow} inherited={inherited} />
                                     </span>
-                                    {!value && <Check className="size-3 text-brand-text" />}
                                 </CommandItem>
                             )}
                             {images?.map((image) => (
-                                <CommandItem className="h-8" key={image} value={image} onSelect={() => pick(image)}>
+                                <CommandItem
+                                    className="h-8"
+                                    key={image}
+                                    value={image}
+                                    checked={value === image}
+                                    onSelect={() => pick(image)}
+                                >
                                     <OverflowText title={image} className="font-mono" />
-                                    {value === image && <Check className="size-3 text-brand-text" />}
                                 </CommandItem>
                             ))}
                         </CommandList>

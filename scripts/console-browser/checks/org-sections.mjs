@@ -11,7 +11,7 @@ export default async function ({ evaluate, wait, open }) {
     await open("/organizations/101");
     // Assets, surveys and probes are sections too: the root ledgers without their organization column and filter,
     // each row opening its record under the organization
-    await section("hosts", "assets");
+    await section("assets");
     await wait(
         `!!document.querySelector('[data-organization-tab] tbody a[href="/organizations/101/assets/9103"]')`,
         "its assets",
@@ -21,7 +21,7 @@ export default async function ({ evaluate, wait, open }) {
         orgAssets.orgs === 0 && orgAssets.nested === 0 && orgAssets.rows.length === 5,
         `the assets section is the assets ledger, each asset opening under the organization (${JSON.stringify(orgAssets)})`,
     );
-    await section("recon", "surveys");
+    await section("surveys");
     await wait(`!!document.querySelector('[data-organization-tab="surveys"] [data-table]')`, "its surveys");
     const orgSurveys = await orgLedger("surveys");
     const headActions = `[...document.querySelector('[data-organization-tab] [data-page-header]').querySelectorAll('[data-ledger-slot] [data-slot=button]')].map((b)=>b.textContent.trim())`;
@@ -33,7 +33,7 @@ export default async function ({ evaluate, wait, open }) {
             JSON.stringify(orgSurveyActions) === JSON.stringify(["Refresh", "Survey Derivation", "New Survey"]),
         `the surveys section is the surveys ledger without its organization column, its exclusions in their own section (${JSON.stringify(orgSurveys)}, ${JSON.stringify(orgSurveyActions)})`,
     );
-    await section("recon", "probes");
+    await section("probes");
     await wait(
         `!!document.querySelector('[data-organization-tab] tbody a[href="/organizations/101/probes/7201"]')`,
         "its probes",
@@ -70,7 +70,7 @@ export default async function ({ evaluate, wait, open }) {
     // The exclusions are a page of the Jobs tab: the root ledger scoped to the organization, under the root page's
     // header (title, search, refresh, testing, the More menu with batch import and syncing the global rules, adding), no
     // scope select
-    await section("recon", "exclusions");
+    await section("exclusions");
     await wait(
         `document.querySelectorAll('[data-organization-tab="exclusions"] tbody tr').length===2`,
         "its exclusions",
@@ -140,7 +140,7 @@ export default async function ({ evaluate, wait, open }) {
     );
     // The paths section is the root paths ledger scoped to the organization: no
     // organization column, a path's host opening under the organization, and registering a path fixes the organization
-    await section("hosts", "paths");
+    await section("paths");
     await wait(
         `document.querySelectorAll('[data-organization-tab="paths"] tbody tr').length===${pathRows.length}`,
         "its paths",
@@ -179,7 +179,7 @@ export default async function ({ evaluate, wait, open }) {
     // The browsers section (next to the bridges in the Infrastructure tab) is the root browser sessions ledger scoped to the
     // organization: no organization column, opening a session fixes the organization, and a takeover is a page of the
     // organization
-    await section("bridges", "browser-sessions");
+    await section("browser-sessions");
     await wait(
         `document.querySelectorAll('[data-organization-tab="browser-sessions"] tbody tr').length===3`,
         "its browser sessions",

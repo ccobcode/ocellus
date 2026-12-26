@@ -399,8 +399,8 @@ func TestWorkbenchGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The IPs' networks and countries, as a survey records them
-	if _, err := e.db.ExecContext(ctx, `UPDATE hosts SET asn = 64500, asn_name = 'Example Net', country = CASE key WHEN $1 THEN 'US' ELSE 'DE' END WHERE key = ANY($2)`, ip, []string{ip, lone}); err != nil {
+	// The IPs' networks and countries, as a survey records them; the domains stay unsurveyed
+	if _, err := e.db.ExecContext(ctx, `UPDATE hosts SET scanned_at = now(), asn = 64500, asn_name = 'Example Net', country = CASE key WHEN $1 THEN 'US' ELSE 'DE' END WHERE key = ANY($2)`, ip, []string{ip, lone}); err != nil {
 		t.Fatal(err)
 	}
 	var groups struct {
@@ -415,7 +415,7 @@ func TestWorkbenchGroups(t *testing.T) {
 		{Key: asset.ApexNone, Hosts: 1, IPs: 1, Assets: 1},
 	}
 	tot := groups.Totals
-	if !slices.Equal(groups.Items, want) || tot.Hosts != 4 || tot.Domains != 2 || tot.IPs != 2 || tot.WithAssets != 4 || tot.Assets != 5 {
+	if !slices.Equal(groups.Items, want) || tot.Hosts != 4 || tot.Domains != 2 || tot.IPs != 2 || tot.WithAssets != 4 || tot.Assets != 5 || tot.Unsurveyed != 2 {
 		t.Errorf("host groups = %+v / %+v, want %+v", groups.Items, groups.Totals, want)
 	}
 	if !slices.Equal(tot.ASNs, []asset.HostFacet{{Key: "AS64500", Label: "Example Net", Hosts: 2}}) ||

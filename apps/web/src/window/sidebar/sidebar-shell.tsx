@@ -7,7 +7,8 @@ import { useShortcut } from "@/keyboard";
 
 const PANEL = "flex min-h-0 flex-1 flex-col p-2";
 
-export const sidebarScroll = "-mx-2 flex min-h-0 flex-1 flex-col scroll-y-center";
+/** 抽屉的滚动区；relative 让徽标里绝对定位的读屏文本随它裁切，不撑高整页。 */
+export const sidebarScroll = "relative -mx-2 flex min-h-0 flex-1 flex-col scroll-y-center";
 
 const sidebarHeaderBand = "flex h-12 shrink-0 items-center gap-1.5 px-2 [&_[data-slot=button]]:h-6";
 
@@ -24,15 +25,14 @@ export function SidebarTitle({ children }: { children: React.ReactNode }) {
     return <span className="min-w-0 truncate text-sm font-medium tracking-tight text-foreground">{children}</span>;
 }
 
-/** 常驻左栏：整页滚动时停在原处。 */
-export function SidebarPanel({ header, children }: { header?: React.ReactNode; children: React.ReactNode }) {
+/** 常驻左栏，与窗口同底：图标加短名的一窄条，整页滚动时停在原处。 */
+export function SidebarPanel({ children }: { children: React.ReactNode }) {
     return (
         <aside
             data-left-sidebar
-            className="app-bg sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col border-r border-border md:flex"
+            className="sticky top-0 hidden h-dvh w-(--sidebar-width) shrink-0 flex-col items-center gap-4 py-3 md:flex"
         >
-            {header}
-            <div className={PANEL}>{children}</div>
+            {children}
         </aside>
     );
 }

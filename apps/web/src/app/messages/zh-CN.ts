@@ -94,7 +94,6 @@ export const appZhCN: ZhMessages<typeof appEn> = {
     "settings.sessions.restoredCount.other": "已恢复 {count} 个会话",
     "settings.sessions.trashed": "已移到回收站",
     "settings.sessions.trashedCount.other": "已将 {count} 个会话移到回收站",
-    "settings.sessions.workspaceN": "工作空间 #{id}",
     "settings.sessions.archivedAt": "{time} 归档",
     "settings.sessions.deletedAt": "{time} 删除",
     "settings.sessions.purgeIn.other": "{count} 天后清除",

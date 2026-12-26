@@ -348,3 +348,41 @@ target:
 		t.Fatalf("reject intake #2 status = %d, body = %s", rejRec.Code, rejRec.Body.String())
 	}
 }
+
+// 录入的读取与列表都带出来源漏洞的标题，漏洞删除后标题仍在；没有来源漏洞的录入不带。
+func TestExpkitIntakesNameTheirSourceFinding(t *testing.T) {
+	e := newE2E(t)
+	org := e.org(t, "intake-source")
+	var f wiring.FindingView
+	if code := e.do(t, http.MethodPost, "/api/v1/findings", map[string]any{
+		"organization_id": org.ID, "title": "Exposed admin panel", "severity": "medium", "category": "broken-access-control",
+	}, &f); code != http.StatusCreated {
+		t.Fatalf("create finding = %d", code)
+	}
+	var sourced, plain wiring.ExpkitIntakeView
+	if code := e.do(t, http.MethodPost, "/api/v1/expkit/intakes", expkit.CreateIntakeInput{
+		ExpkitRuleID: "admin-panel", Title: "Admin panel", Vulnerability: "Exposed admin panel",
+		SourceOrganizationID: org.ID, SourceFindingID: f.ID,
+	}, &sourced); code != http.StatusCreated || sourced.SourceFindingTitle != f.Title {
+		t.Fatalf("create intake = %d %+v", code, sourced)
+	}
+	if code := e.do(t, http.MethodPost, "/api/v1/expkit/intakes", expkit.CreateIntakeInput{
+		ExpkitRuleID: "no-source", Title: "No source", Vulnerability: "None",
+	}, &plain); code != http.StatusCreated || plain.SourceFindingTitle != "" {
+		t.Fatalf("create intake without a finding = %d %+v", code, plain)
+	}
+	if code := e.do(t, http.MethodDelete, fmt.Sprintf("/api/v1/findings/%d", f.ID), nil, nil); code != http.StatusOK {
+		t.Fatalf("delete finding = %d", code)
+	}
+	var page httpx.Page[wiring.ExpkitIntakeView]
+	if code := e.do(t, http.MethodGet, "/api/v1/expkit/intakes", nil, &page); code != http.StatusOK {
+		t.Fatalf("list intakes = %d", code)
+	}
+	listed := map[int64]string{}
+	for _, in := range page.Items {
+		listed[in.ID] = in.SourceFindingTitle
+	}
+	if title, ok := listed[plain.ID]; !ok || title != "" || listed[sourced.ID] != f.Title {
+		t.Errorf("the list names the source findings %v, want %d as %q and %d without", listed, sourced.ID, f.Title, plain.ID)
+	}
+}

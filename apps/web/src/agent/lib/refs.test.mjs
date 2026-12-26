@@ -52,6 +52,7 @@ beforeEach(() => {
         "kit/note:n1": { label: "笔记一", meta: { state: "open" } },
         "kit/note:n2": { label: "笔记二" },
         "kit/note:n6": null,
+        "session:4": { label: "会话四" },
         "workspace:7": { label: "工作空间七", meta: { system: false } },
     };
 });
@@ -60,7 +61,7 @@ after(() => {
     queryClient.clear();
 });
 
-test("the tags drawn in one frame are read in one request per workspace; workspaces are read without a workspace", async () => {
+test("the tags drawn in one frame are read in one request per workspace; workspaces and sessions are read without a workspace", async () => {
     const first = chip(3, "kit/note", "n1");
     const second = chip(3, "kit/note", "n2");
     const gone = chip(3, "kit/note", "n6");
@@ -70,7 +71,7 @@ test("the tags drawn in one frame are read in one request per workspace; workspa
     chip(0, "kit/note", "n1");
     await frame();
     assert.deepEqual(requests.sort(), [
-        "/api/v1/agent/refs?ref=workspace:7",
+        "/api/v1/agent/refs?ref=workspace:7&ref=session:4",
         "/api/v1/agent/refs?workspace=3&ref=kit/note:n1&ref=kit/note:n2&ref=kit/note:n6",
     ]);
     assert.deepEqual(first().data.data, { label: "笔记一", meta: { state: "open" } });
@@ -123,4 +124,12 @@ test("a fact re-reads only the refs it can touch, in one request", async () => {
     refetchWhere(refFacts.workspaces({ topic: "workspaces" }));
     await frame();
     assert.deepEqual(requests.sort(), ["/api/v1/agent/refs?ref=workspace:7"]);
+
+    chip(3, "session", "4");
+    await frame();
+    requests = [];
+    assert.equal(refFacts.session({ topic: "session", id: 4, what: ["round"] }), undefined);
+    refetchWhere(refFacts.session({ topic: "session", id: 4, what: ["row"] }));
+    await frame();
+    assert.deepEqual(requests, ["/api/v1/agent/refs?ref=session:4"], "a renamed session is read again");
 });

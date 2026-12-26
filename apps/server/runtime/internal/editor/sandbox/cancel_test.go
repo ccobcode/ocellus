@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -204,6 +205,7 @@ type fakeDockerd struct {
 	started chan struct{} // 第一条命令的 start 到了
 	once    sync.Once
 	procs   []string
+	devices string // 容器的 HostConfig.Devices（JSON）
 	stopped bool
 	stops   int
 }
@@ -214,7 +216,9 @@ func newFakeDockerd(t *testing.T, dir string) (socket string, d *fakeDockerd) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1.43/images/{img}/json", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"Id":"sha:1"}`) })
 	mux.HandleFunc("GET /v1.43/containers/{name}/json", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `{"Id":"c1","Image":"sha:1","State":{"Running":true},"Config":{"WorkingDir":%q},"HostConfig":{"NetworkMode":"none","CapDrop":["CAP_MKNOD","CAP_NET_RAW"],"SecurityOpt":["no-new-privileges"]},"Mounts":[{"Type":"bind","Destination":%q,"Source":%q,"RW":true}]}`, WorkspaceMountPath(dir), WorkspaceMountPath(dir), dir)
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		fmt.Fprintf(w, `{"Id":"c1","Image":"sha:1","State":{"Running":%t},"Config":{"WorkingDir":%q},"HostConfig":{"Devices":%s,"NetworkMode":"none","CapDrop":["CAP_MKNOD","CAP_NET_RAW"],"SecurityOpt":["no-new-privileges"]},"Mounts":[{"Type":"bind","Destination":%q,"Source":%q,"RW":true}]}`, !d.stopped, WorkspaceMountPath(dir), cmp.Or(d.devices, "null"), WorkspaceMountPath(dir), dir)
 	})
 	mux.HandleFunc("POST /v1.43/containers/{name}/exec", func(w http.ResponseWriter, r *http.Request) {
 		var body container.ExecCreateRequest

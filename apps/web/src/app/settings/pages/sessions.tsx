@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, MessageSquare, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, MessageSquareText, Trash2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@ocellus/design";
@@ -6,6 +6,7 @@ import { EmptyState, ListEmpty } from "@ocellus/design";
 import { ListLine, ListLineAction, ListLineFacts, ListLineRow } from "@ocellus/design";
 import { HeaderAction, LedgerLayout } from "@ocellus/design";
 import { Segmented } from "@ocellus/design";
+import { useWorkspaceNameOf } from "@/agent";
 import { NameList, SelectionActions, SelectMark, SelectStart, useSelection } from "@/components/selection";
 import { SkeletonLines } from "@ocellus/design";
 import { archiveSession, deleteSession, purgeSession, restoreSession, useSessions } from "@/agent/lib/client";
@@ -19,7 +20,6 @@ import { useSpotGuard } from "@/lib/use-spot-guard";
 import { useUndo } from "@/lib/use-triage";
 import { useSearchParam } from "@/navigation";
 import { openHref } from "@/window/lib/quick-open";
-import { useWorkspaceNames } from "@/window/lib/workspace-list";
 import { useNow } from "@ocellus/design";
 
 type Tab = "archived" | "trash";
@@ -64,7 +64,7 @@ export default function SessionsPage() {
     const trash = useSessions({ deleted: true, top_level: true, limit: 500 });
     const list = tab === "archived" ? archived : trash;
     const rows = list.data?.items ?? [];
-    const names = useWorkspaceNames();
+    const workspaceName = useWorkspaceNameOf(rows.map((s) => s.workspace_id));
     const { offer } = useUndo();
     const guard = useSpotGuard();
     const selection = useSelection(rows.map((s) => s.id));
@@ -124,8 +124,6 @@ export default function SessionsPage() {
     };
 
     const hrefOf = (s: AgentSession) => openHref("session", s.workspace_id, s.id);
-    const whereOf = (s: AgentSession) =>
-        names.get(s.workspace_id) ?? (s.workspace_name || t("settings.sessions.workspaceN", { id: s.workspace_id }));
     const whenOf = (s: AgentSession) => {
         if (tab === "archived")
             return [
@@ -208,14 +206,14 @@ export default function SessionsPage() {
                                         selection.selecting ? (
                                             <SelectMark picked={picked} />
                                         ) : (
-                                            <MessageSquare
+                                            <MessageSquareText
                                                 aria-hidden
                                                 className="size-3.5 shrink-0 text-muted-foreground"
                                             />
                                         )
                                     }
                                     title={<span className="truncate">{titleOf(s)}</span>}
-                                    sub={<ListLineFacts facts={[whereOf(s), roleLabel(s.role)]} />}
+                                    sub={<ListLineFacts facts={[workspaceName(s.workspace_id), roleLabel(s.role)]} />}
                                     meta={<ListLineFacts inline facts={whenOf(s)} />}
                                     actions={
                                         selection.selecting ? undefined : (

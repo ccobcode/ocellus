@@ -268,8 +268,6 @@ export function whoShort(m, by, byId) {
     if (m.planners.has(String(byId))) return "planner";
     return m.sessionDispatch.get(String(byId))?.role || t("who.session");
 }
-export const whoLong = (m, by, byId) =>
-    by === "session" ? t("who.withSession", { who: whoShort(m, by, byId), id: byId }) : whoShort(m, by, byId);
 
 export function noteOf(m, n) {
     if (n.kind === "library") {

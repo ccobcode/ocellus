@@ -96,7 +96,7 @@ function CardFace<T extends string>({
             {Icon ? (
                 <Icon
                     aria-hidden
-                    className="size-4 shrink-0 self-center text-muted-foreground group-data-[state=checked]/choice:text-brand-text"
+                    className="size-4 shrink-0 self-center text-muted-foreground group-data-[state=checked]/choice:text-foreground"
                 />
             ) : null}
             <span

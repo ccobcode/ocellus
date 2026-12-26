@@ -1,4 +1,4 @@
-import { Brain, Check, ChevronDown } from "lucide-react";
+import { Brain, ChevronDown } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { formatClock, OverflowText, StatusBadge } from "@ocellus/design";
@@ -61,6 +61,7 @@ export function ModelMenu({
                                     className="h-8"
                                     value={ref}
                                     keywords={[p.name, m.name || m.id]}
+                                    checked={!!current && modelRef(current) === ref}
                                     disabled={!p.has_key || disabled}
                                     onSelect={() => onSelect(ref)}
                                 >
@@ -70,9 +71,6 @@ export function ModelMenu({
                                         <span className="shrink-0 text-2xs text-subtle-foreground">
                                             {t("model.default")}
                                         </span>
-                                    )}
-                                    {current && modelRef(current) === ref && (
-                                        <Check className="size-3 text-brand-text" />
                                     )}
                                 </CommandItem>
                             );

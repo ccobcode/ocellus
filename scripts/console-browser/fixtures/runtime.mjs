@@ -256,7 +256,6 @@ export const teamSessionMessages = [
     },
 ];
 export const mockPluginPanes = [
-    { plugin: "motive", key: "goals", label: "Goals" },
     { plugin: "motive", key: "workbench", label: "Blackboard" },
     { plugin: "motive", key: "graph", label: "Graph" },
 ];
@@ -317,6 +316,28 @@ const events =
         summary: "Verify **scope** on `/api/v1`",
         body_markdown: `## Task\n\n- Inspect **auth**\n\n${longToken}\n\n${wideCode}`,
     }) +
+    "\n```";
+// A batch: several events in one block, with a list, nested objects and a value no line can hold
+const eventBatch =
+    "```events\n" +
+    [
+        {
+            seq: 41,
+            at: iso,
+            actor: "@{session:1012}",
+            event: "task.completed",
+            from: "@{session:1012}",
+            status: "completed",
+            title: "Map the login flow",
+            spent: "12 min",
+            summary: "Signs in through **/api/v1/session**",
+            products: ["one", "two", "three", "four", "five", "six", longToken],
+            hypotheses: [{ claim: "Not throttled", status: "open", basis: [{ claim: "Reveals accounts" }] }],
+        },
+        { seq: 42, event: "survey.batch", title: "Survey results reported", surveys: 3, observations: 14 },
+    ]
+        .map((event) => JSON.stringify(event))
+        .join("\n") +
     "\n```";
 const m = (seq, round, role, parts, extra = {}) => ({
     session_id: 1011,
@@ -401,7 +422,7 @@ export const messages = [
             kind: "synthetic",
         },
     ),
-    m(9, 2, "user", [t(`Automator push\n\n${events}`)], {
+    m(9, 2, "user", [t(`Automator push\n\n${events}\n\n${eventBatch}`)], {
         kind: "input",
         meta: { input: "external", sender: "automator" },
     }),

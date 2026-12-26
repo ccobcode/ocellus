@@ -13,7 +13,7 @@ import { ConsoleLayout } from "@/ocellus/app/console-layout";
 import { UsageView } from "@/agent/usage/usage-view";
 import { useT } from "@/i18n";
 import { LoginPage } from "@/ocellus/app/login-page";
-import { CONSOLE_PAGES, consolePageOf } from "@/ocellus/app/nav";
+import { CONSOLE_PAGES, consolePageOf, subpageOf } from "@/ocellus/app/nav";
 import { RecordPage } from "@/ocellus/app/record-pages";
 import { AssetsPage } from "@/ocellus/app/pages/assets";
 import { BrowserSessionsPage } from "@/ocellus/app/pages/browser-sessions";
@@ -152,8 +152,9 @@ function GlobalPage({
     const page = consolePageOf(pathname);
     if (page?.id === "settings") return <SettingsPage />;
     if (page?.id === "overview") return pages.overview;
-    if (!page || pathname !== page.url) return <PageMissing />;
-    switch (page.id) {
+    const shown = subpageOf(page, pathname) ?? page;
+    if (!shown || pathname !== shown.url) return <PageMissing />;
+    switch (shown.id) {
         case "organizations":
             return pages.organizations;
         case "findings":
@@ -254,12 +255,7 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
 
     return (
         <UserContext.Provider value={runtimeUser}>
-            <ConsoleLayout
-                overview={overview.data}
-                organizations={organizations}
-                organizationTotal={organizationsRes.total}
-                account={{ username: user.username, onLogout }}
-            >
+            <ConsoleLayout overview={overview.data} account={{ username: user.username, onLogout }}>
                 {page()}
                 <SessionsHost />
             </ConsoleLayout>
@@ -275,7 +271,7 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
             <CommandPalette
                 open={paletteOpen}
                 onOpenChange={setPaletteOpen}
-                pages={CONSOLE_PAGES.map((item) => ({
+                pages={CONSOLE_PAGES.flatMap((item) => [item, ...(item.pages ?? [])]).map((item) => ({
                     id: item.id,
                     title: t(item.title),
                     url: item.url,

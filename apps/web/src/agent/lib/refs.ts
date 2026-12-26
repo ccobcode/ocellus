@@ -1,10 +1,10 @@
 import { queryOptions, skipToken, useQueries } from "@tanstack/react-query";
 import * as React from "react";
 import { apiJSON, ok } from "@/lib/api";
-import { type Fact, onFact } from "@/lib/changes";
+import { type Fact, onFact, touches } from "@/lib/changes";
 import { type Loader, queryClient, type Refetch, useAsync } from "@/lib/use-fetch";
 
-/** 引用标签（@{种类:键}）批量解析与缓存（runtime/internal/agent/api/refs.go）：16ms 合批，按变更流前缀失效；覆盖 workspace 与插件种类。 */
+/** 引用标签（@{种类:键}）批量解析与缓存（runtime/internal/agent/api/refs.go）：16ms 合批，按变更流前缀失效；覆盖 workspace，session 与插件种类。 */
 
 const AGENT = "/api/v1/agent";
 const SHARE = "refs";
@@ -20,7 +20,7 @@ export interface RefEntry {
 export type RefMap = Record<string, RefEntry | null>;
 
 const scoped = (kind: string) => kind.includes("/");
-const readable = (kind: string) => scoped(kind) || kind === "workspace";
+const readable = (kind: string) => scoped(kind) || kind === "workspace" || kind === "session";
 
 function refKey(workspaceID: number, kind: string, key: string): string | null {
     if (!readable(kind)) return null;
@@ -165,9 +165,10 @@ export function rememberRefs(workspaceID: number, kind: string, items: readonly 
 
 export const refLabel = (kind: string, key: string): string | undefined => labels.get(`${kind}:${key}`);
 
-/** 变更流失效规则：插件数据变更失效该插件对应前缀，工作空间变更失效 workspace 引用。 */
+/** 变更流失效规则：插件数据变更失效该插件对应前缀，工作空间与会话行变更失效各自的引用。 */
 export const refFacts: Record<string, (f: Fact) => Refetch | undefined> = {
     plugin: (f) => (f.plugin ? [`${SHARE}/${f.workspace ?? "*"}/${f.plugin}`] : undefined),
     workspaces: () => [`${SHARE}/0/workspace`],
+    session: (f) => (touches(f, "row") ? [`${SHARE}/0/session/${f.id ?? ""}`] : undefined),
 };
 for (const [topic, prefixes] of Object.entries(refFacts)) onFact(topic, prefixes);

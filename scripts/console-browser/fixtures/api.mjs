@@ -8,9 +8,11 @@ import {
     hostDetail,
     hostRows,
     listOf,
+    organization,
     pathRows,
     reconHosts,
     reconRead,
+    ruleLab,
     surveyJob,
     surveyJobDetail,
 } from "./ocellus.mjs";
@@ -104,7 +106,8 @@ export const api = (p, q) => {
     if (p === "/api/v1/paths" && (global || q.get("organization_id") === "101")) return listOf(pathRows);
     if (p === "/api/v1/assets" && q.has("host")) return listOf(assetRows.filter((a) => a.host === q.get("host")));
     if (p === "/api/v1/assets" && global) return listOf(assetRows);
-    if (p === "/api/v1/assets" && q.get("organization_id") === "101") return listOf(assetRows);
+    if (p === "/api/v1/assets" && q.get("organization_id") === "101")
+        return listOf(assetRows.filter((a) => !q.has("kind") || a.kind === q.get("kind")));
     if (p === "/api/v1/hosts" && global) return listOf(hostRows);
     if (p === "/api/v1/assets/9103") return assetDetail;
     if (p === "/api/v1/assets/9001")
@@ -144,6 +147,7 @@ export const api = (p, q) => {
             domains: hosts.filter((h) => h.kind === "domain").length,
             ips: hosts.filter((h) => h.kind === "ip").length,
             with_assets: hosts.filter((h) => h.assets > 0).length,
+            unsurveyed: hosts.filter((h) => !h.scanned_at && !h.probed_at).length,
             assets: hosts.reduce((n, h) => n + h.assets, 0),
             asns: [{ key: "AS64500", label: "Example Net", hosts: 1 }],
             countries: [{ key: "US", hosts: 1 }],
@@ -191,6 +195,21 @@ export const api = (p, q) => {
     if (/\/sessions\/1018$/.test(p)) return colorSession;
     if (/\/sessions\/1019$/.test(p)) return fallbackSession;
     if (/\/sessions\/1301$/.test(p)) return authorSession;
+    // Names by number: a session's title, an organization's name; null for one that is gone
+    if (p === "/api/v1/agent/refs") {
+        const sessions = new Map([session, child, authorSession].map((s) => [`session:${s.id}`, s.title]));
+        const workspaces = new Map(
+            [organization, ruleLab, ...fixture.organizations].map((o) => [`workspace:${o.id}`, o.name]),
+        );
+        return {
+            refs: Object.fromEntries(
+                q.getAll("ref").map((ref) => {
+                    const label = sessions.get(ref) ?? workspaces.get(ref);
+                    return [ref, label === undefined ? null : { label }];
+                }),
+            ),
+        };
+    }
     if (/\/sessions\/1301\/messages$/.test(p)) return page(authorMessages);
     if (p === "/api/v1/agent/usage") return fixture.empty ? emptyUsage : usageReport;
     if (p === "/api/v1/agent/teams") return catalogTeams;
@@ -264,9 +283,15 @@ export const api = (p, q) => {
             q.get("top_level") === "true" &&
             !["workspace_id", "origin", "pinned", "archived", "deleted"].some((k) => q.has(k))
         ) {
-            const items = (fixture.empty ? [] : [liveSession, session]).filter(
-                (s) => !q.has("status") || q.get("status").split(",").includes(s.status),
-            );
+            const items = (
+                fixture.empty
+                    ? []
+                    : [
+                          liveSession,
+                          session,
+                          ...fixture.runningIn.map((id) => ({ ...liveSession, id: 5000 + id, workspace_id: id })),
+                      ]
+            ).filter((s) => !q.has("status") || q.get("status").split(",").includes(s.status));
             return { items, total: items.length };
         }
         if (q.get("pinned") === "true") return { items: [plannerSession, residentSession], total: 2 };
@@ -374,6 +399,16 @@ export const api = (p, q) => {
         ];
     if (p === "/api/v1/agent/providers" && fixture.teamModels) return teamModelProviders;
     if (p === "/api/v1/agent/providers" && fixture.modelFaults) return faultProviders;
+    if (p === "/api/v1/plugins/motive/workspaces/101/nodes/00000000-0000-4000-8000-0000000000a1")
+        return {
+            id: "00000000-0000-4000-8000-0000000000a1",
+            code: "g1",
+            kind: "goal",
+            title: "Map the external perimeter",
+            status: "open",
+            created_at: iso,
+            updated_at: iso,
+        };
     // Motive's goals: one open goal of the research team, so a new goal can pick it as its parent
     if (p === "/api/v1/plugins/motive/workspaces/101/goals")
         return {

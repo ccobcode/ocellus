@@ -250,6 +250,11 @@ func (h *Host) CallReadTool(ctx context.Context, workspaceID int64, name string,
 // WorkspaceDeleted 在宿主删除工作空间后同步调用，异步清理其会话，团队与沙箱。
 func (h *Host) WorkspaceDeleted(workspaceID int64) { h.module.WorkspaceDeleted(workspaceID) }
 
+// EgressChanged 在宿主的出口策略变更后调用：立即停止现行策略要求 TUN 模式而仍能直连的沙箱，可重复调用。
+func (h *Host) EgressChanged(ctx context.Context) error {
+	return h.module.Editor.Workspaces.StopOutsideTun(ctx)
+}
+
 // BeginShutdown 通知 Agent 模块停止接受新轮次。
 func (h *Host) BeginShutdown() { h.module.BeginShutdown() }
 

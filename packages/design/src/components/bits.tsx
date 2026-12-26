@@ -10,17 +10,21 @@ import { LiveEye } from "./eye.js";
 export const listItem =
     "flex min-w-0 max-w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-fill hover:text-foreground active:bg-fill-strong focus-ring focus-visible:ring-inset";
 export const listItemOn = "bg-fill-strong text-foreground hover:bg-fill-strong";
-/** 左栏导航项只有三态：平常淡墨字；悬停浅底正墨（按下同悬停）；当前页品牌色淡底与字，悬停按下不变，字重不变。 */
+/** 菜单里一行的导航项（窄屏的抽屉）只有三态：平常淡墨字（最常用的一块 navItemLead 用正墨）；悬停浅底正墨（按下同悬停）；当前页深一档的底与正墨，悬停按下不变，字重不变。当前页只说明在哪，不用品牌色。 */
 export const navItem =
     "flex min-w-0 max-w-full items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none transition-colors focus-ring focus-visible:ring-inset";
 export const navItemIdle = "text-muted-foreground hover:bg-fill hover:text-foreground";
-export const navItemOn = "bg-brand-subtle text-brand-text";
+export const navItemLead = "text-foreground hover:bg-fill";
+export const navItemOn = "bg-fill-strong text-foreground";
 export const itemHover = "transition-colors hover:bg-fill active:bg-fill-strong";
 /** 可点击主标题样式（台账标题格，详情入口）。 */
 export const titleLink = "rounded-xs text-foreground underline-offset-3 hover:underline focus-ring";
-/** 文内次级对象引用链接样式。 */
+/** 正文与事实里的链接：正墨加细下划线，不靠颜色区分。 */
 export const textLink =
-    "rounded-sm text-link underline-offset-3 transition-colors hover:text-foreground hover:underline focus-ring";
+    "rounded-xs text-foreground underline decoration-border-strong underline-offset-3 hover:decoration-current focus-ring";
+/** 台账单元格里指向其他记录的链接：每行都有，所以同次级文字，悬停才现下划线。 */
+export const cellLink =
+    "rounded-xs text-muted-foreground underline-offset-3 transition-colors hover:text-foreground hover:underline focus-ring";
 /** 页头搜索框的宽度（台账 FilterBar 与插件页头共用）：宽 20rem，与标题挤在一行时最多收窄到 10rem，窄屏占满一行。 */
 export const searchWidth = "max-md:w-full md:w-40 md:max-w-80 md:grow";
 /** 页面标题：单页的标题与同组页面的链接行同一样式。 */
@@ -59,9 +63,17 @@ const STATUS_TONE: Record<Status, StatusTone> = {
 };
 
 /** 将闭集词组隐形叠放于同一网格以锁定最大词宽，对齐后续列。 */
-export function WidestOf({ of, children }: { of: readonly string[]; children: React.ReactNode }) {
+export function WidestOf({
+    of,
+    align = "center",
+    children,
+}: {
+    of: readonly string[];
+    align?: "center" | "start";
+    children: React.ReactNode;
+}) {
     return (
-        <span className="inline-grid justify-items-center">
+        <span className={cn("inline-grid", align === "start" ? "justify-items-start" : "justify-items-center")}>
             {[...new Set(of)].map((word) => (
                 <span key={word} aria-hidden className="invisible col-start-1 row-start-1 select-none">
                     {word}
@@ -287,12 +299,12 @@ export function Tip({
 
 export const chipButton =
     "flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground ring-1 ring-border outline-none hover:text-foreground hover:ring-border-strong focus-ring";
-export const chipOn = "bg-brand-subtle text-brand-text ring-brand-line hover:text-brand-text hover:ring-brand-line";
+export const chipOn = "bg-fill-strong text-foreground ring-border-strong";
 
 export const choiceCard = (on: boolean) =>
     cn(
         "ring-1 ring-inset transition-colors focus-ring",
-        on ? "bg-brand-subtle ring-brand-line" : "ring-border hover:bg-fill-subtle active:bg-fill",
+        on ? "bg-fill ring-foreground/60" : "ring-border hover:bg-fill-subtle active:bg-fill",
     );
 
 export function Kbd({ children }: { children: React.ReactNode }) {

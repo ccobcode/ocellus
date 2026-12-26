@@ -210,3 +210,36 @@ func TestNodeReactionsRunAndRetryIndependently(t *testing.T) {
 		return fails == 1 && evicts == 2 && autoUnverified == 2 && autoAny == 2
 	})
 }
+
+type fakeWorkspaces struct{ egress int }
+
+func (*fakeWorkspaces) WorkspaceDeleted(int64)                {}
+func (w *fakeWorkspaces) EgressChanged(context.Context) error { w.egress++; return nil }
+
+// 默认网桥或 tun 变更后通知运行时停下仍能直连的沙箱；与出口策略无关的网桥修改不通知。
+func TestABridgePolicyChangeReachesTheSandboxes(t *testing.T) {
+	bridge := func(op journal.Op, detail map[string]any) journal.Entry {
+		return journal.Entry{Kind: journal.KindBridge, EntityID: "7", Op: op, Detail: detail}
+	}
+	for name, c := range map[string]struct {
+		entry journal.Entry
+		want  int
+	}{
+		"a default bridge is created":  {bridge(journal.OpCreated, map[string]any{"default_changed": true}), 1},
+		"TUN mode is switched":         {bridge(journal.OpUpdated, map[string]any{"fields": map[string]any{"tun": map[string]any{"from": false, "to": true}}}), 1},
+		"the default bridge is erased": {bridge(journal.OpDeleted, map[string]any{"default_changed": true}), 1},
+		"only the remark is edited":    {bridge(journal.OpUpdated, map[string]any{"fields": map[string]any{"remark": map[string]any{"from": "", "to": "x"}}}), 0},
+	} {
+		w := &fakeWorkspaces{}
+		for _, r := range reactions {
+			if r.Name == "bridge_sandbox" && r.match(c.entry) {
+				if err := r.Run(context.Background(), ReactionDeps{Workspaces: w}, journal.Committed{Entry: c.entry}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if w.egress != c.want {
+			t.Errorf("%s: notified %d times, want %d", name, w.egress, c.want)
+		}
+	}
+}

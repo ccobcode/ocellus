@@ -15,10 +15,7 @@ export function RelTime({ value, className }: { value?: string | null; className
             {/* 读屏直接朗读紧随其后的绝对时间, 避免为每个时间增加 Tab 停靠点 */}
             <time
                 dateTime={value ?? undefined}
-                className={cn(
-                    "cursor-default rounded-sm text-xs tabular-nums text-muted-foreground underline decoration-dotted underline-offset-[3px]",
-                    className,
-                )}
+                className={cn("cursor-default rounded-sm text-xs tabular-nums text-subtle-foreground", className)}
             >
                 {label}
                 <span className="sr-only"> ({formatTimeTZ(value)})</span>

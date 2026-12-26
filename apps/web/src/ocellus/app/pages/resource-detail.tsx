@@ -1,3 +1,4 @@
+import { WorkspaceName } from "@/agent";
 import {
     ChoiceGroup,
     Button,
@@ -29,6 +30,7 @@ import { errText } from "@/lib/use-fetch";
 import { Link, useRouter } from "@/navigation";
 import { ResourceLine, resourceLabel, ProbeTriggerDialog, toggleStatusWithUndo } from "@/ocellus/app/pages/resources";
 import { graphHref, organizationHref, recordListHref, withinOrganization } from "@/ocellus/app/places";
+import { ResourceName } from "@/ocellus/app/record-names";
 import { useRecordAddress } from "@/ocellus/app/record-address";
 import { hostHref } from "@/ocellus/components/asset-kit";
 import {
@@ -293,7 +295,7 @@ export function ResourceDetailPage({
                         </Fact>
                         <Fact label={t("resources.col.organization")}>
                             <FactLink href={organizationHref(c.organization_id)}>
-                                {organization?.name ?? `#${c.organization_id}`}
+                                <WorkspaceName id={c.organization_id} name={organization?.name} />
                             </FactLink>
                         </Fact>
                         {c.host_id && c.host_key ? (
@@ -332,7 +334,7 @@ export function ResourceDetailPage({
                                 <FactLink
                                     href={withinOrganization(organizationID, `/resources/${c.source_resource_id}`)}
                                 >
-                                    #{c.source_resource_id}
+                                    <ResourceName id={c.source_resource_id} />
                                 </FactLink>
                             </Fact>
                         ) : null}

@@ -5,7 +5,7 @@ import { formatTokens } from "@/agent/lib/meta";
 import type { AgentUsageReport, AgentUsageSummary } from "@/agent/lib/types";
 import { cn, formatPercent } from "@ocellus/design";
 
-/** 柱状图自下而上的堆叠序列与固定图表色序（--chart-1..4）。 */
+/** 柱状图自下而上的堆叠序列，按单价从低到高，颜色随之加重（--chart-1..4）。 */
 export const SERIES = [
     { key: "cache_read_tokens", label: "chart.series.cacheRead", color: "bg-chart-1" },
     { key: "input_tokens", label: "chart.series.input", color: "bg-chart-2" },
@@ -197,7 +197,7 @@ export function TokenChart({ series, hourly }: { series: Bucket[]; hourly: boole
                     )}
                     {h && hover !== null && (
                         <div
-                            className="pointer-events-none absolute top-1 z-10 w-48 rounded-lg bg-popover px-3 py-2 text-xs ring-1 ring-border"
+                            className="pointer-events-none absolute top-1 z-10 w-48 rounded-lg popover-surface px-3 py-2 text-xs"
                             style={
                                 hover < series.length / 2
                                     ? { left: `calc(${((hover + 1) / series.length) * 100}% + 6px)` }
@@ -271,7 +271,7 @@ function CacheHit({ total }: { total: AgentUsageSummary }) {
     const pct = formatPercent(hit);
     return (
         <span className="flex shrink-0 items-center gap-2.5">
-            <EyeGauge value={hit} size={40} label={t("chart.cacheHitPct", { pct })} className="text-brand" />
+            <EyeGauge value={hit} size={40} label={t("chart.cacheHitPct", { pct })} className="text-muted-foreground" />
             <span className="flex flex-col">
                 <span className="text-md font-medium tabular-nums text-foreground">{pct}</span>
                 <span className="text-xs text-muted-foreground">{t("chart.cacheHit")}</span>

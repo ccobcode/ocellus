@@ -86,6 +86,7 @@ export const expkitIntakes = [
         source_organization_id: 101,
         source_session_id: 1011,
         source_finding_id: 501,
+        source_finding_title: "SQL injection in search",
         source_asset_ids: [9001],
         status: "pending",
         form_session_id: 0,

@@ -478,18 +478,10 @@ func (p *Provider) StopIdle(ctx context.Context, idle func() time.Duration) {
 }
 
 func (p *Provider) stopIdleOnce(ctx context.Context, idle time.Duration) error {
-	_, _, socket := p.sandboxCfg(0)
-	ids, err := sandbox.RunningWorkspaces(ctx, socket, p.instance())
-	if err != nil {
-		return err
-	}
-	for _, id := range ids {
-		p.mu.Lock()
-		box, err := p.box(id)
-		p.mu.Unlock()
+	return p.eachRunning(ctx, func(id int64, box *sandbox.Box, err error) {
 		if err != nil {
 			slog.Warn("idle check: inspect the workspace sandbox", "workspace", id, "err", err)
-			continue
+			return
 		}
 		stopped, err := box.StopWhenIdle(ctx, idle)
 		if err != nil {
@@ -497,6 +489,36 @@ func (p *Provider) stopIdleOnce(ctx context.Context, idle time.Duration) error {
 		} else if stopped {
 			slog.Info("idle sandbox stopped, started again on the next command", "workspace", id, "idle", idle)
 		}
+	})
+}
+
+// StopOutsideTun 立即停止出口策略要求 TUN 模式而仍能直连的沙箱容器，单个失败不影响其余。
+func (p *Provider) StopOutsideTun(ctx context.Context) error {
+	var errs []error
+	err := p.eachRunning(ctx, func(id int64, box *sandbox.Box, err error) {
+		var stopped bool
+		if err == nil {
+			stopped, err = box.StopOutsideTun(ctx)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("stop the sandbox of workspace %d: %w", id, err))
+		} else if stopped {
+			slog.Info("sandbox outside the TUN bridge stopped, rebuilt on the next command", "workspace", id)
+		}
+	})
+	return errors.Join(append(errs, err)...)
+}
+
+// eachRunning 对本实例每个运行中的工作空间容器调用一次 do（按标签列出，含本进程尚未打开的工作空间）。
+func (p *Provider) eachRunning(ctx context.Context, do func(id int64, box *sandbox.Box, err error)) error {
+	_, _, socket := p.sandboxCfg(0)
+	ids, err := sandbox.RunningWorkspaces(ctx, socket, p.instance())
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		box, err := p.Box(id)
+		do(id, box, err)
 	}
 	return nil
 }

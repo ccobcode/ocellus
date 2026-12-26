@@ -29,9 +29,8 @@ export const GRAPH_KINDS: readonly Exclude<AssetGraphKind, "all" | "organization
 
 const RING = "ring:";
 
-/** 布局参考缩放（世界单位到屏幕像素）；缩放低于 LABEL_SCALE 时隐藏文字签。 */
+/** 布局参考缩放（世界单位到屏幕像素）。 */
 export const READABLE_SCALE = 0.5;
-const LABEL_SCALE = 0.4;
 /** 布局间距（世界单位）。 */
 export const ROW = 60;
 const COLUMN_ROOM = 140;
@@ -40,7 +39,7 @@ const FAMILY_GAP = 24;
 const SECTION_GAP = 2 * ROW;
 
 /** 资产拓扑与主机派生共用的平面图引擎配置。 */
-export function assetGraphConfig(text: GraphConfig["text"]): GraphConfig {
+export function assetGraphConfig(text: GraphConfig["text"], row = ROW): GraphConfig {
     return {
         planar: true,
         fixed: true,
@@ -83,7 +82,8 @@ export function assetGraphConfig(text: GraphConfig["text"]): GraphConfig {
             low: "--sev-low",
         },
         focusReach: 4000,
-        labelScale: LABEL_SCALE,
+        labelBudget: Infinity,
+        labelRow: row,
         text,
     };
 }
@@ -618,7 +618,17 @@ export function topologyScene(
         const s = slots.get(key) as Slot;
         const x = columnX[depth];
         const at = y.get(key) ?? 0;
-        nodes.push({ key, kind: s.kind, title: s.label, badge: s.badge, tone: s.tone, solid: s.solid, x, y: at, z: 0 });
+        nodes.push({
+            key,
+            kind: s.kind,
+            title: s.label,
+            badge: s.badge,
+            tone: s.tone,
+            solid: s.solid,
+            x,
+            y: at,
+            z: 0,
+        });
         const item = items.get(key);
         if (item) item.isolated = isolatedOf.get(key);
         minX = Math.min(minX, x);

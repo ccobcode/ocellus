@@ -192,7 +192,10 @@ export function SessionsSidebar({
                             }}
                             action={
                                 group.running > 0 ? (
-                                    <span data-team-running="" className="pr-1.5 text-2xs tabular-nums text-live">
+                                    <span
+                                        data-team-running=""
+                                        className="pr-1.5 text-2xs tabular-nums text-muted-foreground"
+                                    >
                                         {t("workspace.team.running", { count: group.running })}
                                     </span>
                                 ) : undefined

@@ -1,6 +1,7 @@
 // - on a phone (390px) no page is wider than the screen and the breadcrumb keeps its last two levels;
 // - its rows of links show the page they are on, however far along, and its search takes the full width;
-// - the navigation opens there as one layer over the whole viewport (not a half-width panel with a scrim); its
+// - the navigation lists every page of the console once, in blocks, each under a small title but the first;
+// - it opens there as one layer over the whole viewport (not a half-width panel with a scrim); its
 //   close button and Esc both fold it, Esc closes a menu opened inside it first, and Esc on a settings page folds the
 //   navigation and stays on the page;
 // - a ledger's switches (its tabs) are always in view, each a full row; only its dropdown filters fold behind one Filters
@@ -11,6 +12,7 @@
 // - the session offers its terminal and its side pane, and the pane its files, source control and browsers.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
+import { BLOCKS } from "../navigation.mjs";
 
 export default async function ({ evaluate, wait, open, resize, press, WS }) {
     const shown = `(e)=>e.getClientRects().length>0`;
@@ -43,8 +45,8 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
         "/fingerprints",
         "/probe-rules",
         "/expkit",
-        "/learning/fingerprints",
-        "/learning/expkit",
+        "/fingerprints/intakes",
+        "/expkit/intakes",
         "/nodes",
         "/bridges",
         "/browser-sessions",
@@ -71,16 +73,13 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
     }
     assert.deepEqual(spilling, [], "every page fits a phone, its breadcrumb the last two levels");
 
-    // A row of links scrolls to the page it is on, also when the plugins' tabs arrive after the page; the search is as wide
-    // as the page's text
-    for (const route of [`${WS}/plugins/motive/goals`, `${WS}/settings`, `${WS}/hosts`, "/learning/expkit"]) {
-        await open(route);
-        await wait(
-            `(()=>{const on=[...document.querySelectorAll('[data-frame-tabs] a[aria-current="page"],[data-section-tabs] a[aria-current="page"]')].filter(${shown});
-                return on.length>0&&on.every((a)=>{const r=a.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})})()`,
-            `${route}: the current link is in view`,
-        );
-    }
+    // The settings' row of tabs scrolls to the page it is on; the search is as wide as the page's text
+    await open("/settings/bug-reports");
+    await wait(
+        `(()=>{const r=document.querySelector('[data-frame-tabs] a[aria-current="page"]')?.getBoundingClientRect();return !!r&&r.left>=0&&r.right<=innerWidth})()`,
+        "/settings/bug-reports: the current tab is in view",
+    );
+    await open("/expkit/intakes");
     const search = await evaluate(
         `(()=>{const r=document.querySelector('[data-main-surface] [data-page-header] form').getBoundingClientRect();return [r.left,innerWidth-r.right]})()`,
     );
@@ -97,11 +96,37 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
         [0, 0, ...covered.view],
         `the navigation covers the whole viewport (${JSON.stringify(covered)})`,
     );
+    assert.deepEqual(
+        await evaluate(
+            `[...${drawer}.querySelectorAll('[data-nav-block]')].map((b)=>[b.querySelector('[data-nav-label]')?.textContent??null,...[...b.querySelectorAll('a')].map((a)=>a.getAttribute('href').slice(1))])`,
+        ),
+        [
+            [null, "overview", "sessions", "findings", "organizations"],
+            ["Assets", ...BLOCKS.assets],
+            ["Jobs", ...BLOCKS.jobs],
+            ["Rules", ...BLOCKS.rules],
+            ["Infrastructure", ...BLOCKS.infrastructure],
+            ["Manage", ...BLOCKS.system],
+        ],
+        "the navigation lists every page of the console once, in blocks",
+    );
     await click('[data-sidebar-drawer][data-open] button[aria-label="Close navigation"]');
     await folded("its close button");
     await openNav("the overview");
     await press("Escape", "Escape", 27);
     await folded("Esc");
+
+    // Taller than the screen, the navigation opens at the page it is on, an organization's too
+    for (const route of ["/docker", `${WS}/settings`]) {
+        await open(route);
+        await openNav(route);
+        await wait(
+            `(()=>{const a=${drawer}.querySelector('a[aria-current="page"]');if(!a)return false;const r=a.getBoundingClientRect(),v=a.closest('nav').parentElement.getBoundingClientRect();return a.getAttribute('href')==="${route}"&&r.top>=v.top&&r.bottom<=v.bottom})()`,
+            `the navigation opens with ${route} in view`,
+        );
+        await press("Escape", "Escape", 27);
+        await folded(`Esc on ${route}`);
+    }
 
     // A menu opened inside the navigation takes the first Esc, the navigation the second
     await openNav("the overview");
@@ -158,7 +183,7 @@ export default async function ({ evaluate, wait, open, resize, press, WS }) {
         "/probes",
         "/usage?view=tools",
         "/organizations/101/usage?view=skills",
-        "/learning/expkit",
+        "/expkit/intakes",
         "/settings/roles",
         "/settings/sessions",
         "/settings/memories",

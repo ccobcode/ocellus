@@ -20,6 +20,7 @@ import {
 } from "@ocellus/design";
 import { Boxes, Building2, Coins, Plus, SquareTerminal } from "lucide-react";
 import * as React from "react";
+import { useWorkspaceNameOf } from "@/agent";
 import { useSessions, useUsage } from "@/agent/lib/client";
 import { formatTokens } from "@/agent/lib/meta";
 import { TokenUsageBody } from "@/agent/token-usage-chart";
@@ -62,7 +63,7 @@ export function OverviewPage({
     const running = useSessions({
         top_level: true,
         status: ["running"],
-        limit: 100,
+        limit: 500,
     });
 
     const affected = useFindingSummary({}).data?.open_organizations ?? 0;
@@ -95,15 +96,18 @@ export function OverviewPage({
     const showWindowSwitch = organizationCount > 0 && !statLoading;
     const runningItems = running.data?.items ?? [];
     const runningCount = running.data?.total ?? 0;
-    const runningWhere = [...new Set(runningItems.map((s) => organizationName(s.workspace_id)))];
-    // 读数卡都能点进去：一个运行中的会话直接打开它，同在一个组织打开该组织的会话，不在组织里的进全局会话外框
+    // 读数卡都能点进去：一个运行中的会话直接打开它，同在一个组织打开该组织的会话，不在组织里的进全局会话外框，分散在多处的进组织页
     const runningSpaces = [...new Set(runningItems.map((s) => s.workspace_id))];
+    // 规则编写会话所在的平台工作空间不在组织目录里
+    const spaceName = useWorkspaceNameOf(runningSpaces, organizations);
     const runningHref =
         runningItems.length === 1
             ? sessionHref(runningItems[0].id)
             : runningSpaces.length === 1
               ? sessionHref(0, organizations.some((o) => o.id === runningSpaces[0]) ? runningSpaces[0] : 0)
-              : undefined;
+              : runningSpaces.length > 1
+                ? "/organizations"
+                : undefined;
 
     return (
         <div className={cn(page, "gap-8")}>
@@ -144,9 +148,8 @@ export function OverviewPage({
                         label={t("overview.readout.running")}
                         value={runningCount}
                         empty={runningCount === 0}
-                        live={runningCount > 0}
                         glyph={runningCount > 0 ? <LiveEye size={22} /> : <ClosedEye className="size-5" />}
-                        sub={<ListLineFacts wrap facts={runningWhere} />}
+                        sub={<RunningWhere names={runningSpaces.map(spaceName)} />}
                         href={runningHref}
                         loading={running.loading && !running.data}
                     />
@@ -292,6 +295,20 @@ export function OverviewPage({
                 </Band>
             </Bands>
         </div>
+    );
+}
+
+/** 会话在哪些组织运行：只占一行，写出第一个与其余的个数，悬停看全部，组织再多也不撑高读数卡。 */
+function RunningWhere({ names }: { names: string[] }) {
+    const t = useT();
+    if (names.length === 0) return null;
+    return (
+        <span data-running-where="" title={names.join(" · ")} className="flex min-w-0 gap-1.5 leading-4">
+            <span className="truncate">{names[0]}</span>
+            {names.length > 1 ? (
+                <span className="shrink-0">{t("overview.readout.runningMore", { count: names.length - 1 })}</span>
+            ) : null}
+        </span>
     );
 }
 

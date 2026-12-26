@@ -71,9 +71,10 @@ type ReactionExpkitIntakes interface {
 	CloseIntakeForm(ctx context.Context, id int64) error
 }
 
-// ReactionWorkspaces 通知运行时回收已删除组织的工作空间。
+// ReactionWorkspaces 通知运行时回收已删除组织的工作空间，并在出口策略变更后停止仍能直连的沙箱。
 type ReactionWorkspaces interface {
 	WorkspaceDeleted(workspaceID int64)
+	EgressChanged(ctx context.Context) error
 }
 
 type ReactionOrganizations interface {
@@ -103,6 +104,8 @@ var reactions = []Reaction{
 		When: bridgeRouted, Run: bridgeChanged},
 	{Name: "bridge_browser", Kind: journal.KindBridge, Ops: []journal.Op{journal.OpCreated, journal.OpUpdated, journal.OpDeleted},
 		When: bridgePolicyChanged, Run: bridgeBrowser},
+	{Name: "bridge_sandbox", Kind: journal.KindBridge, Ops: []journal.Op{journal.OpCreated, journal.OpUpdated, journal.OpDeleted},
+		When: bridgePolicyChanged, Run: bridgeSandbox},
 	{Name: "fingerprint_intake_form", Kind: journal.KindFingerprintIntake, Ops: []journal.Op{journal.OpRejected, journal.OpInstalled},
 		Run: closeFingerprintIntakeForm},
 	{Name: "expkit_intake_form", Kind: journal.KindExpkitIntake, Ops: []journal.Op{journal.OpRejected, journal.OpInstalled},
@@ -291,6 +294,10 @@ func bridgeBrowser(ctx context.Context, deps ReactionDeps, c journal.Committed) 
 		deps.Browser.RemoveContainer(ctx, org)
 	}
 	return nil
+}
+
+func bridgeSandbox(ctx context.Context, deps ReactionDeps, _ journal.Committed) error {
+	return deps.Workspaces.EgressChanged(ctx)
 }
 
 func closeFingerprintIntakeForm(ctx context.Context, deps ReactionDeps, c journal.Committed) error {

@@ -1,4 +1,4 @@
-import { CategoryTag, cn, CodeBlock, CopyButton, CountBadge, textLink, titleLink } from "@ocellus/design";
+import { CategoryTag, cellLink, cn, CodeBlock, CopyButton, CountBadge, titleLink } from "@ocellus/design";
 import { EMPTY_TEXT } from "@ocellus/design";
 import { Boxes, Globe, Radio } from "lucide-react";
 import type * as React from "react";
@@ -105,7 +105,7 @@ export function CopyValue({
                     href={href}
                     title={hint}
                     onClick={(e) => e.stopPropagation()}
-                    className={cn("truncate", asTitle ? titleLink : textLink)}
+                    className={cn("truncate", asTitle ? titleLink : cellLink)}
                 >
                     {text}
                 </Link>
@@ -136,16 +136,11 @@ export function StatusDot({ status }: { status: string }) {
 
 export function HttpStatus({ code }: { code?: number | null }) {
     if (code == null) return <span className="text-xs text-muted-foreground">{EMPTY_TEXT}</span>;
-    const tone =
-        code >= 500
-            ? "text-danger"
-            : code >= 400
-              ? "text-warning"
-              : code >= 300
-                ? "text-muted-foreground"
-                : "text-success";
     return (
-        <span className={cn("text-xs font-medium tabular-nums", tone)} title={`HTTP ${code}`}>
+        <span
+            className={cn("text-xs tabular-nums", code >= 500 ? "font-medium text-danger" : "text-muted-foreground")}
+            title={`HTTP ${code}`}
+        >
             {code}
         </span>
     );
@@ -345,7 +340,7 @@ export function TlsBlock({ o }: { o: AssetDetail }) {
 }
 
 const relatedLinkClass =
-    "focus-ring inline-flex h-5 items-center rounded-sm border border-border px-1.5 font-mono text-xs text-link transition-colors hover:bg-fill";
+    "focus-ring inline-flex h-5 items-center rounded-sm border border-border px-1.5 font-mono text-xs text-muted-foreground transition-colors hover:bg-fill hover:text-foreground";
 
 function relatedLabel(it: RelatedItem): string {
     return it.kind === "site" ? hostPort(it.hostname ?? "", it.port) : hostPort(it.ip ?? "", it.port);

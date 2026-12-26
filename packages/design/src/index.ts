@@ -57,7 +57,7 @@ export {
 
 // Radix UI primitives
 export { Alert, AlertDescription, AlertTitle } from "./ui/alert.js";
-export { Badge, CountBadge, TONE_TEXT, type BadgeProps, type BadgeVariant, type StatusTone } from "./ui/badge.js";
+export { Badge, CountBadge, type BadgeProps, type BadgeVariant, type StatusTone } from "./ui/badge.js";
 export { Button, type ButtonProps } from "./ui/button.js";
 export { Checkbox } from "./ui/checkbox.js";
 export { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible.js";
@@ -149,6 +149,7 @@ export {
     listItemOn,
     navItem,
     navItemIdle,
+    navItemLead,
     navItemOn,
     page,
     pane,
@@ -160,6 +161,7 @@ export {
     statusLabel,
     tabCloseFocus,
     tabFocus,
+    cellLink,
     textLink,
     titleLink,
     WidestOf,
@@ -210,13 +212,14 @@ export {
 export { LogoMark } from "./components/logo.js";
 export { Markdown, MarkdownBody, codeOf, type MdSize } from "./components/markdown.js";
 export { OverflowText } from "./components/overflow-text.js";
-export { HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps, PageSections } from "./components/page-header.js";
+export { HeaderAction, HeaderMenu, PageHeader, type PageHeaderProps } from "./components/page-header.js";
 export { CardRowsSkeleton, DividedRowsSkeleton, PageLoading, PaneSkeleton } from "./components/page-skeleton.js";
 export { type SectionTab, SectionTabs } from "./components/section-tabs.js";
 export { RelTime } from "./components/rel-time.js";
 export { RiskTicks, type RiskTick } from "./components/risk-ticks.js";
-export { SearchSelect, type SearchOption } from "./components/search-select.js";
+export { ListStatus, SearchSelect, type SearchOption } from "./components/search-select.js";
 export { Segmented, type SegmentedOption } from "./components/segmented.js";
+export { SeverityBar, SeverityLegend } from "./components/severity-bar.js";
 export { CheckGroup, ChoiceGroup, type ChoiceOption } from "./components/choice-group.js";
 export { SwitchField } from "./components/switch-field.js";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/tabs.js";

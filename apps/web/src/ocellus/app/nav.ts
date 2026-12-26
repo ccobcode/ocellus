@@ -1,5 +1,6 @@
 import {
     BarChart3,
+    Boxes,
     Building2,
     Cable,
     Compass,
@@ -10,25 +11,34 @@ import {
     HardDrive,
     House,
     KeyRound,
-    MessageSquare,
+    MessageSquareText,
     Network,
     Radar,
     Route,
     ScanSearch,
-    ScrollText,
     Search,
     Server,
     ShieldAlert,
     SlidersHorizontal,
 } from "lucide-react";
-import { type NavGroup, type NavItem, settingsItem } from "@/window/sidebar/sidebar-items";
+import type { T } from "@/i18n";
+import {
+    type NavBlock,
+    type NavEntry,
+    type NavGroup,
+    type NavItem,
+    settingsItem,
+} from "@/window/sidebar/sidebar-items";
 
 const under = (pathname: string, url: string) => pathname === url || pathname.startsWith(`${url}/`);
 
-/** 左栏导航：每组同类页面只占一项（组内各页的链接排在标题行），在任何页面上都不变。 */
+/**
+ * 看全部组织时的页面，相近的同在一块。左栏里首块的页面各占一项，其余每块一项，块内的页面在顶栏排成标签。
+ * 选定一个组织后（organization-nav.ts）左栏逐项同位：第四项那里是侦察，这里是组织；“规则”那里是插件。
+ */
 export const CONSOLE_NAV: NavGroup[] = [
     {
-        id: 1,
+        id: "work",
         items: [
             {
                 id: "overview",
@@ -37,85 +47,115 @@ export const CONSOLE_NAV: NavGroup[] = [
                 icon: House,
                 match: (pathname) => pathname === "/" || pathname === "/overview",
             },
-            { id: "organizations", title: "nav.organizations", url: "/organizations", icon: Building2 },
-            { id: "sessions", title: "nav.sessions", url: "/sessions", icon: MessageSquare },
+            { id: "sessions", title: "nav.sessions", url: "/sessions", icon: MessageSquareText },
             { id: "findings", title: "nav.findings", url: "/findings", icon: ShieldAlert },
+            {
+                id: "organizations",
+                title: "nav.organizations",
+                short: "nav.short.organizations",
+                url: "/organizations",
+                icon: Building2,
+            },
         ],
     },
     {
-        id: 2,
+        id: "assets",
+        title: "nav.group.assets",
+        icon: Boxes,
         items: [
+            { id: "networks", title: "nav.networks", url: "/networks", icon: Network },
             {
-                id: "inventory",
-                title: "nav.group.assets",
+                id: "hosts",
+                title: "nav.hosts",
                 url: "/hosts",
                 icon: HardDrive,
-                match: (pathname) => under(pathname, "/graph"),
-                sections: [
-                    { id: "networks", title: "nav.networks", url: "/networks", icon: Network },
-                    { id: "hosts", title: "nav.hosts", url: "/hosts", icon: HardDrive },
-                    { id: "assets", title: "nav.assets", url: "/assets", icon: Search },
-                    { id: "paths", title: "nav.paths", url: "/paths", icon: Route },
-                    { id: "resources", title: "nav.resources", url: "/resources", icon: KeyRound },
-                ],
+                match: (pathname) => under(pathname, "/hosts") || under(pathname, "/graph"),
             },
+            { id: "assets", title: "nav.assets", url: "/assets", icon: Search },
+            { id: "paths", title: "nav.paths", url: "/paths", icon: Route },
+            { id: "resources", title: "nav.resources", url: "/resources", icon: KeyRound },
+        ],
+    },
+    {
+        id: "jobs",
+        title: "nav.group.jobs",
+        icon: Radar,
+        items: [
+            { id: "surveys", title: "nav.surveys", url: "/surveys", icon: Compass },
+            { id: "probes", title: "nav.probes", url: "/probes", icon: Radar },
+            { id: "exclusions", title: "nav.exclusions", url: "/exclusions", icon: SlidersHorizontal },
+        ],
+    },
+    {
+        id: "rules",
+        title: "nav.group.rules",
+        icon: Fingerprint,
+        items: [
             {
-                id: "jobs",
-                title: "nav.group.jobs",
-                url: "/surveys",
-                icon: Radar,
-                sections: [
-                    { id: "surveys", title: "nav.surveys", url: "/surveys", icon: Compass },
-                    { id: "probes", title: "nav.probes", url: "/probes", icon: Radar },
-                    { id: "exclusions", title: "nav.exclusions", url: "/exclusions", icon: SlidersHorizontal },
-                ],
-            },
-            {
-                id: "rules",
-                title: "nav.rules",
+                id: "fingerprints",
+                title: "nav.fingerprints",
                 url: "/fingerprints",
-                icon: ScrollText,
-                sections: [
-                    { id: "fingerprints", title: "nav.fingerprints", url: "/fingerprints", icon: Fingerprint },
-                    { id: "probe-rules", title: "nav.probeRules", url: "/probe-rules", icon: ScanSearch },
-                    { id: "expkit", title: "nav.expkit", url: "/expkit", icon: FlaskConical },
+                icon: Fingerprint,
+                pages: [
                     {
                         id: "fingerprint-intakes",
                         title: "nav.fingerprintIntakes",
-                        url: "/learning/fingerprints",
+                        url: "/fingerprints/intakes",
                         icon: Fingerprint,
                     },
-                    { id: "expkit-intakes", title: "nav.expkitIntakes", url: "/learning/expkit", icon: FlaskConical },
                 ],
             },
+            { id: "probe-rules", title: "nav.probeRules", url: "/probe-rules", icon: ScanSearch },
             {
-                id: "infrastructure",
-                title: "nav.infrastructure",
-                url: "/nodes",
-                icon: Server,
-                sections: [
-                    { id: "nodes", title: "nav.nodes", url: "/nodes", icon: Server },
-                    { id: "bridges", title: "nav.bridges", url: "/bridges", icon: Cable },
-                    { id: "browser-sessions", title: "nav.browsers", url: "/browser-sessions", icon: Globe },
-                    { id: "docker", title: "nav.docker", url: "/docker", icon: Container },
+                id: "expkit",
+                title: "nav.expkit",
+                url: "/expkit",
+                icon: FlaskConical,
+                pages: [
+                    { id: "expkit-intakes", title: "nav.expkitIntakes", url: "/expkit/intakes", icon: FlaskConical },
                 ],
             },
         ],
     },
-    { id: 3, items: [{ id: "usage", title: "nav.usage", url: "/usage", icon: BarChart3 }, settingsItem] },
+    {
+        id: "infrastructure",
+        title: "nav.group.infrastructure",
+        short: "nav.short.infrastructure",
+        icon: Server,
+        items: [
+            { id: "nodes", title: "nav.nodes", url: "/nodes", icon: Server },
+            { id: "bridges", title: "nav.bridges", url: "/bridges", icon: Cable },
+            { id: "browser-sessions", title: "nav.browsers", url: "/browser-sessions", icon: Globe },
+            { id: "docker", title: "nav.docker", url: "/docker", icon: Container },
+        ],
+    },
+    {
+        id: "system",
+        title: "nav.group.manage",
+        icon: settingsItem.icon,
+        items: [{ id: "usage", title: "nav.usage", url: "/usage", icon: BarChart3 }, settingsItem],
+    },
 ];
 
-const ITEMS = CONSOLE_NAV.flatMap((group) => group.items);
+/** 一块在左栏里的名称与图标，配上该范围内的页面。 */
+export function navBlock(t: T, id: string, items: NavEntry[]): NavBlock {
+    const group = CONSOLE_NAV.find((g) => g.id === id);
+    return {
+        id,
+        label: group?.title && t(group.title),
+        short: group?.short && t(group.short),
+        icon: group?.icon,
+        items,
+    };
+}
 
-/** 控制台的全部一级页面（合成项拆成各页），命令面板逐页列出。 */
-export const CONSOLE_PAGES: NavItem[] = ITEMS.flatMap((item) => item.sections ?? [item]);
+/** 控制台的全部一级页面；命令面板逐页列出，连同其子页面。 */
+export const CONSOLE_PAGES: NavItem[] = CONSOLE_NAV.flatMap((group) => group.items);
 
-/** 地址所在的一级页面；详情地址归其列表页。 */
+/** 地址所在的一级页面；详情与子页面的地址归它。 */
 export const consolePageOf = (pathname: string): NavItem | undefined =>
     CONSOLE_PAGES.find((page) => (page.match ? page.match(pathname) : under(pathname, page.url)));
 
-/** 页面所在的合成项；单独成项的页面返回 undefined。 */
-export const consoleGroupOf = (pageID: string): (NavItem & { sections: NavItem[] }) | undefined =>
-    ITEMS.find(
-        (item): item is NavItem & { sections: NavItem[] } => item.sections?.some((page) => page.id === pageID) ?? false,
-    );
+/** 一级页面与地址相符的子页面。 */
+export const subpageOf = (page: NavItem | undefined, pathname: string): NavItem | undefined =>
+    page?.pages?.find((sub) => sub.url === pathname);

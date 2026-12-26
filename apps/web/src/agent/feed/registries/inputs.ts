@@ -51,13 +51,17 @@ export const externalSenders: Record<string, string> = { automator: "Automator" 
 export const externalSender = (sender: string | undefined): string => externalSenders[sender ?? ""] ?? sender ?? "";
 
 /** 格式化排队输入的来源标签与单行摘要（人工输入 source 为 null）。 */
-export function queuedInput(t: T, q: AgentInput): { source: string | null; text: string } {
+export function queuedInput(
+    t: T,
+    q: AgentInput,
+    sessionNameOf: (id: number) => string,
+): { source: string | null; text: string } {
     const flat = (text: string) => plainMentions(text, refLabel).replace(/\s+/g, " ").trim();
     if (q.role === "system" || q.role === "developer")
         return { source: t(instructions[q.role].label as TKey), text: flat(q.text) };
     if (q.kind === "peer") {
         const source = q.from_session_id
-            ? t("input.source.peer", { name: t("session.untitled", { id: q.from_session_id }) })
+            ? t("input.source.peer", { name: sessionNameOf(q.from_session_id) })
             : t("input.source.peerUnknown");
         return { source, text: flat(q.text) };
     }

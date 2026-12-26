@@ -10,6 +10,7 @@ export const {
     useLocale,
     useT,
     ArticleMarkdown,
+    SessionName,
     useWorkspaceTeams,
     useWorkspaceTeamOptions,
     useOptionSearch,

@@ -1,75 +1,38 @@
-import { Menu, Moon, Search, Sun } from "lucide-react";
+import { Bell, Menu, Moon, Search, Sun } from "lucide-react";
 import * as React from "react";
-import {
-    Button,
-    cn,
-    listItem,
-    LogoMark,
-    navItem,
-    navItemIdle,
-    navItemOn,
-    PageSections,
-    setThemePref,
-    THEME_PICKER_SHOWN,
-    THEMES,
-    useDark,
-} from "@ocellus/design";
+import { Button, cn, setThemePref, THEME_PICKER_SHOWN, THEMES, useDark } from "@ocellus/design";
 import { type TKey, useT } from "@/i18n";
 import { KeyHint } from "@/keyboard";
-import { sessionHref, workspaceIDOf } from "@/lib/console";
-import { pluginHref } from "@/lib/plugin-address";
-import type { Organization } from "@/lib/types";
-import { Link, usePathname, useRouter } from "@/navigation";
+import { workspaceIDOf } from "@/lib/console";
+import { Link, usePathname } from "@/navigation";
 import type { Crumb } from "@/ocellus/app/crumbs";
 import { crumbsOf } from "@/ocellus/app/crumbs";
-import { CONSOLE_NAV } from "@/ocellus/app/nav";
-import type { OrganizationRoute } from "@/ocellus/app/places";
-import { organizationHref, organizationRouteOf } from "@/ocellus/app/places";
-import { OrganizationTabs, SettingsTabs, usePageSections, usePluginName } from "@/ocellus/app/section-tabs";
+import { CONSOLE_NAV, consolePageOf, navBlock, subpageOf } from "@/ocellus/app/nav";
+import { useOrganizationNav } from "@/ocellus/app/organization-nav";
+import { organizationRouteOf } from "@/ocellus/app/places";
+import { ScopeMark, ScopeSwitcher } from "@/ocellus/app/scope-switcher";
+import { BlockTabs, RuleTabs, SettingsTabs, usePluginName } from "@/ocellus/app/section-tabs";
 import { nodeNeedsAttention } from "@/ocellus/components/status";
 import { usePluginPanes, useSessions } from "@/agent/lib/client";
 import { type OverviewData, useFindingSummary, useActiveNodes } from "@/ocellus/lib/client";
 import { type Account, NavUser } from "@/ocellus/components/nav-user";
 import {
+    type PageParent,
     PageTitle,
-    recall,
-    remember,
     SidebarCloseButton,
     SidebarDrawer,
     SidebarHeader,
     SidebarPanel,
-    SidebarTitle,
     sidebarScroll,
     useWorkspaceDetail,
     useWorkspaceNames,
-    WorkspaceSelect,
 } from "@/window";
 import { openCommandPalette } from "@/window/command-palette";
 import { NavMain } from "@/window/sidebar/nav-main";
-import type { NavBadge, NavItem } from "@/window/sidebar/sidebar-items";
+import { NavRail } from "@/window/sidebar/nav-rail";
+import type { NavBadge } from "@/window/sidebar/sidebar-items";
 
-/** 左栏里直接列出的组织数；其余从组织页，面包屑与快速搜索进入。 */
-const LISTED_ORGANIZATIONS = 8;
-const RECENT_ORGANIZATIONS = "recent-organizations";
-
-/** 左栏列出的组织：放得下就全列，否则取当前与最近进入的几个，不足的按目录补齐。次序始终是目录的，不随点击重排。 */
-function useListedOrganizations(organizations: Organization[], current: number): Organization[] {
-    const [recent, setRecent] = React.useState(() => {
-        const ids = recall(RECENT_ORGANIZATIONS);
-        return Array.isArray(ids) ? ids.filter((id): id is number => typeof id === "number") : [];
-    });
-    React.useEffect(() => {
-        if (current)
-            setRecent((ids) => [current, ...ids.filter((id) => id !== current)].slice(0, LISTED_ORGANIZATIONS));
-    }, [current]);
-    React.useEffect(() => remember(RECENT_ORGANIZATIONS, recent), [recent]);
-    const known = new Set(organizations.map((o) => o.id));
-    const wanted = [...new Set([current, ...recent, ...known])].filter((id) => known.has(id));
-    const listed = new Set(wanted.slice(0, LISTED_ORGANIZATIONS));
-    return organizations.filter((o) => listed.has(o.id));
-}
-
-/** 汇总左栏待处理，运行中与异常状态徽标（计数为 0 时省略）。 */
+/** 汇总各页待处理，运行中与异常状态徽标（计数为 0 时省略）。 */
 function useNavBadges(overview: OverviewData | null): Record<string, NavBadge | undefined> {
     const t = useT();
     const findings = useFindingSummary({});
@@ -81,8 +44,6 @@ function useNavBadges(overview: OverviewData | null): Record<string, NavBadge | 
     const nodesAttention = nodes.items.filter(nodeNeedsAttention).length;
     // 在册节点超出一页时只统计到前一页，徽标标成下限
     const nodesCapped = nodes.total > nodes.items.length;
-    const intakes = (overview?.fingerprint_intakes_open ?? 0) + (overview?.expkit_intakes_open ?? 0);
-    const jobs = (overview?.surveys_active ?? 0) + (overview?.probes_active ?? 0);
     const docker: NavBadge | undefined =
         overview && !overview.docker_available
             ? { value: "!", tone: "danger", hint: t("nav.badge.docker") }
@@ -96,103 +57,52 @@ function useNavBadges(overview: OverviewData | null): Record<string, NavBadge | 
               }
             : undefined
         : badge(nodesAttention, "warning", "nav.badge.nodes");
-    const sessions = badge(running, "live", "nav.badge.sessions");
     return {
-        sessions: sessions && { ...sessions, working: true },
+        sessions: badge(running, "live", "nav.badge.sessions"),
         findings: badge(findings.data?.statuses.draft, "warning", "nav.badge.findings"),
-        jobs: badge(jobs, "live", "nav.badge.jobs"),
-        rules: badge(intakes, "warning", "nav.badge.intakes"),
         surveys: badge(overview?.surveys_active, "live", "nav.badge.surveys"),
         probes: badge(overview?.probes_active, "live", "nav.badge.probes"),
-        "fingerprint-intakes": badge(overview?.fingerprint_intakes_open, "warning", "nav.badge.intakes"),
-        "expkit-intakes": badge(overview?.expkit_intakes_open, "warning", "nav.badge.intakes"),
-        infrastructure: docker ?? nodesBadge,
+        fingerprints: badge(overview?.fingerprint_intakes_open, "warning", "nav.badge.intakes"),
+        expkit: badge(overview?.expkit_intakes_open, "warning", "nav.badge.intakes"),
         nodes: nodesBadge,
         docker,
     };
 }
 
-/** 组织名单：挂在左栏“组织”之下，点名直达该组织。 */
-function OrganizationLinks({
-    organizations,
-    total,
-    current,
-    onNavigate,
-}: {
-    organizations: Organization[];
-    total: number;
-    current: number;
-    onNavigate?: () => void;
-}) {
-    const t = useT();
-    const listed = useListedOrganizations(organizations, current);
-    if (listed.length === 0) return null;
-    return (
-        <ul data-organization-links="" className="ml-4.5 flex flex-col gap-px border-l border-border py-0.5 pl-1.5">
-            {listed.map((o) => (
-                <li key={o.id}>
-                    <Link
-                        href={organizationHref(o.id)}
-                        onClick={onNavigate}
-                        title={o.name}
-                        aria-current={o.id === current ? "page" : undefined}
-                        className={cn(navItem, "h-7", o.id === current ? navItemOn : navItemIdle)}
-                    >
-                        <span className="truncate">{o.name}</span>
-                    </Link>
-                </li>
-            ))}
-            {total > listed.length ? (
-                <li>
-                    <Link
-                        href="/organizations"
-                        onClick={onNavigate}
-                        className={cn(listItem, "h-7 text-xs text-subtle-foreground")}
-                    >
-                        {t("nav.organizations.all", { count: total })}
-                    </Link>
-                </li>
-            ) : null}
-        </ul>
-    );
-}
-
-function Breadcrumb({ crumbs, onSwitch }: { crumbs: Crumb[]; onSwitch: (organizationID: number) => void }) {
+function Breadcrumb({ crumbs, className }: { crumbs: Crumb[]; className?: string }) {
     const t = useT();
     return (
-        <nav aria-label={t("nav.breadcrumb")} data-breadcrumb="" className="min-w-0 flex-1">
+        <nav aria-label={t("nav.breadcrumb")} data-breadcrumb="" className={cn("min-w-0 flex-1", className)}>
             {/* 窄屏只留末两级：上一级可点回，当前页看得见名字 */}
             <ol className="flex min-w-0 items-center text-sm max-md:[&>li:not(:nth-last-child(-n+2))]:hidden">
                 {crumbs.map((crumb, i) => {
                     const last = i === crumbs.length - 1;
                     return (
                         <li
-                            key={crumb.href ?? crumb.label}
-                            className={cn("flex min-w-0 items-center", last ? "shrink" : "max-w-48 shrink-0")}
+                            key={crumb.scope ? "scope" : (crumb.href ?? crumb.label)}
+                            className={cn(
+                                "flex min-w-0 items-center",
+                                last ? "shrink" : "max-w-48 shrink-0",
+                                crumb.scope && "md:hidden",
+                            )}
                         >
                             {i > 0 ? (
                                 <span
                                     aria-hidden
-                                    className={cn("px-1.5 text-subtle-foreground", !last && "max-md:hidden")}
+                                    className={cn(
+                                        "px-1.5 text-subtle-foreground",
+                                        !last && "max-md:hidden",
+                                        crumbs[i - 1].scope && "md:hidden",
+                                    )}
                                 >
                                     /
                                 </span>
                             ) : null}
-                            {crumb.organization ? (
-                                <WorkspaceSelect
-                                    label={t("nav.organizations")}
-                                    value={String(crumb.organization)}
-                                    onChange={(id) => onSwitch(Number(id))}
-                                    className={cn(
-                                        "-mx-1.5 h-7 w-auto max-w-none min-w-0 gap-1 border-0 bg-transparent px-1.5 shadow-none hover:bg-fill",
-                                        last ? "font-medium text-foreground" : "text-muted-foreground",
-                                    )}
-                                />
-                            ) : last || !crumb.href ? (
+                            {last || !crumb.href ? (
                                 <span
                                     aria-current={last ? "page" : undefined}
                                     title={crumb.label}
-                                    className="truncate font-medium text-foreground"
+                                    className="truncate text-foreground"
                                 >
                                     {crumb.label}
                                 </span>
@@ -233,60 +143,56 @@ function ThemeButton() {
     );
 }
 
-/** 切换组织时停在同一个分区；记录与会话属于原组织，落到它们所在的列表。 */
-function samePageIn(route: OrganizationRoute | null, id: number): string {
-    if (route?.kind === "section") return organizationHref(id, route.tab);
-    if (route?.kind === "detail") return organizationHref(id, route.section);
-    if (route?.kind === "sessions") return sessionHref(0, id);
-    if (route?.kind === "graph") return `${organizationHref(id)}/graph`;
-    if (route?.kind === "plugin" && !route.route.node) return pluginHref(id, route.route.plugin, route.route.key);
-    return organizationHref(id);
-}
-
 const APP = "Ocellus";
 
-/** 控制台外框：左栏，顶栏与面包屑在每个页面上都一样，只有正文随地址变化；整页滚动，左栏与顶栏吸附在原处。 */
+/** 只在全部组织里有的页面，故障在前；它们的待处理与故障在组织内另行提示。 */
+const PLATFORM_PAGES = ["docker", "nodes", "fingerprints", "expkit"];
+
+/**
+ * 控制台外框。宽屏：窄栏与窗口同底，正文是浮在上面的一张圆角纸；顶栏先写范围（全部组织或一个组织），再写位置：
+ * 列表页列出同一块的各页（标签），记录页写路径（面包屑）。窄屏：左栏收进抽屉，顶栏只有面包屑。
+ * 整页滚动，左栏与顶栏吸附在原处，纸的四边由最上层的一道边框遮住，正文从它下面滚过。
+ */
 export function ConsoleLayout({
     overview,
-    organizations,
-    organizationTotal,
     account,
     children,
 }: {
     overview: OverviewData | null;
-    organizations: Organization[];
-    organizationTotal: number;
     account: Account;
     children: React.ReactNode;
 }) {
     const t = useT();
     const pathname = usePathname();
-    const router = useRouter();
     const [navOpen, setNavOpen] = React.useState(false);
-    const [title, setTitle] = React.useState("");
+    const [{ title, parent }, setPage] = React.useState<{ title: string; parent?: PageParent }>({ title: "" });
+    const report = React.useCallback((title: string, parent?: PageParent) => setPage({ title, parent }), []);
     const badges = useNavBadges(overview);
     const names = useWorkspaceNames();
     const current = workspaceIDOf(pathname);
-    // 组织目录只读一页；当前组织不在其中时单独取来，左栏与面包屑照样认得它
+    // 组织目录只读一页；当前组织不在其中时单独取来，顶栏与标题照样写出它的名字
     const here = useWorkspaceDetail(current).data;
-    const directory = here && !organizations.some((o) => o.id === here.id) ? [...organizations, here] : organizations;
     const nameOf = (id: number) => names.get(id) ?? (here?.id === id ? here.name : undefined);
     const panes = usePluginPanes().data ?? [];
     const pluginName = usePluginName();
-    const sections = usePageSections(pathname, badges);
 
     const route = organizationRouteOf(pathname);
-    const tabs = route ? (
-        <OrganizationTabs key={route.id} route={route} />
-    ) : pathname.startsWith("/settings/") ? (
+    const consolePage = consolePageOf(pathname);
+    // 规则与录入两页带标签行，单条规则的详情页不带
+    const shown = subpageOf(consolePage, pathname) ?? consolePage;
+    const tabs = pathname.startsWith("/settings/") ? (
         <SettingsTabs pathname={pathname} />
+    ) : consolePage?.pages && shown?.url === pathname ? (
+        <RuleTabs page={consolePage} current={shown.id} badge={badges[consolePage.id]} />
     ) : null;
     const crumbs = crumbsOf(t, pathname, title, {
         organizationName: nameOf,
         plugins: { panes, name: pluginName },
+        parent,
     });
-    const organization = route && route.kind !== "root" ? nameOf(route.id) : undefined;
-    const documentTitle = [title || crumbs[crumbs.length - 1].label, organization, APP].filter(Boolean).join(" · ");
+    // 组织的概览以组织名为题
+    const page = route?.kind === "root" ? undefined : title || crumbs[crumbs.length - 1].label;
+    const documentTitle = [page, route && (nameOf(route.id) ?? `#${route.id}`), APP].filter(Boolean).join(" · ");
     React.useEffect(() => {
         document.title = documentTitle;
     }, [documentTitle]);
@@ -297,59 +203,85 @@ export function ConsoleLayout({
         [],
     );
 
-    const groups = CONSOLE_NAV.map((group) => ({
-        ...group,
-        items: group.items.map((item) => ({ ...item, badge: badges[item.id] })),
-    }));
+    const organization = useOrganizationNav(route, parent);
+    const everywhere = CONSOLE_NAV.map((group) =>
+        navBlock(
+            t,
+            group.id,
+            group.items.map(({ id, title, short, url, icon }) => ({
+                id,
+                label: t(title),
+                short: short && t(short),
+                url,
+                icon,
+                badge: badges[id],
+            })),
+        ),
+    );
+    // 组织内没有这几页，有事时在最后补一块，点开回到全部组织
+    const pages = everywhere.flatMap((b) => b.items);
+    const pending = PLATFORM_PAGES.flatMap((id) => pages.filter((page) => page.id === id && page.badge));
+    const { blocks, current: lit } = route
+        ? {
+              blocks: pending.length
+                  ? [
+                        ...organization.blocks,
+                        {
+                            id: "pending",
+                            label: t("nav.group.pending"),
+                            short: t("nav.short.pending"),
+                            icon: Bell,
+                            foot: true,
+                            items: pending,
+                        },
+                    ]
+                  : organization.blocks,
+              current: organization.current,
+          }
+        : { blocks: everywhere, current: consolePage?.id };
+    const navLabel = t(route ? "organization.tabs" : "nav.label");
+    const block = blocks.find((b) => b.items.some((item) => item.id === lit));
+    // 在一条记录里，不是块内的某一页（或它的子页面）自己
+    const inside =
+        !tabs && !block?.items.some((item) => item.url === pathname) && crumbs.filter((c) => !c.scope).length > 1;
+    const scope = { id: route?.id ?? 0, name: route ? nameOf(route.id) : undefined };
 
-    const header = (action?: React.ReactNode) => (
-        <SidebarHeader action={action}>
-            <Link href="/overview" className="flex min-w-0 items-center gap-2 rounded-md px-2.5 focus-ring">
-                <LogoMark className="size-5 shrink-0 rounded-xs" />
-                <SidebarTitle>{t("app.brand")}</SidebarTitle>
-            </Link>
-        </SidebarHeader>
-    );
-    const body = (onNavigate?: () => void) => (
-        <>
-            <div className={sidebarScroll}>
-                <NavMain
-                    label={t("nav.label")}
-                    groups={groups}
-                    near={current ? "organizations" : undefined}
-                    under={(item: NavItem) =>
-                        item.id === "organizations" ? (
-                            <OrganizationLinks
-                                organizations={directory}
-                                total={organizationTotal}
-                                current={current}
-                                onNavigate={onNavigate}
-                            />
-                        ) : null
-                    }
-                    onNavigate={onNavigate}
-                />
-            </div>
-            <NavUser account={account} onNavigate={onNavigate} />
-        </>
-    );
+    const close = () => setNavOpen(false);
 
     return (
         <div
-            style={{ "--topbar": tabs ? "89px" : "49px" } as React.CSSProperties}
-            className="flex min-h-dvh w-full [--page-h:calc(100dvh-var(--topbar))] [--sidebar-width:240px]"
+            className={cn(
+                "app-bg flex min-h-dvh w-full [--page-h:calc(100dvh-var(--topbar)-var(--sheet))] [--sheet:0px] [--sidebar-width:76px] md:[--sheet:8px]",
+                tabs ? "[--topbar:89px] md:[--topbar:101px]" : "[--topbar:49px] md:[--topbar:61px]",
+            )}
         >
-            <SidebarPanel header={header()}>{body()}</SidebarPanel>
+            <SidebarPanel>
+                <ScopeMark {...scope} />
+                <NavRail label={navLabel} blocks={blocks} current={lit} />
+                <NavUser account={account} rail />
+            </SidebarPanel>
             <SidebarDrawer
                 open={navOpen}
-                onClose={() => setNavOpen(false)}
-                header={header(<SidebarCloseButton onClick={() => setNavOpen(false)} />)}
+                onClose={close}
+                header={
+                    <SidebarHeader action={<SidebarCloseButton onClick={close} />}>
+                        <ScopeSwitcher {...scope} variant="row" onNavigate={close} />
+                    </SidebarHeader>
+                }
             >
-                {body(() => setNavOpen(false))}
+                <div className={sidebarScroll}>
+                    <NavMain label={navLabel} blocks={blocks} current={lit} onNavigate={close} />
+                </div>
+                <NavUser account={account} onNavigate={close} />
             </SidebarDrawer>
-            <div className="flex min-w-0 flex-1 flex-col">
-                <div data-topbar="" className="sticky top-0 z-30 border-b border-border bg-background">
-                    <div className="flex h-12 items-center gap-2 pr-3 pl-5 max-md:pl-2.5">
+            <div className="flex min-w-0 flex-1 flex-col md:py-(--sheet) md:pr-(--sheet)">
+                <div data-topbar="" className="sticky top-(--sheet) z-30 border-b border-border bg-background">
+                    <div
+                        className={cn(
+                            "flex h-12 items-center gap-2 pr-3 pl-5 max-md:pl-2.5 md:h-13",
+                            tabs && "md:border-b md:border-border-subtle",
+                        )}
+                    >
                         <Button
                             variant="ghost"
                             size="icon-md"
@@ -359,11 +291,21 @@ export function ConsoleLayout({
                         >
                             <Menu className="size-4" />
                         </Button>
-                        <Breadcrumb crumbs={crumbs} onSwitch={(id) => router.push(samePageIn(route, id))} />
+                        <div className="hidden min-w-0 shrink-0 md:flex">
+                            <ScopeSwitcher {...scope} variant="name" />
+                        </div>
+                        <Breadcrumb crumbs={crumbs} className={cn(!inside && "md:hidden")} />
+                        {inside ? null : (
+                            <div className="hidden h-full min-w-0 flex-1 pl-2 md:block">
+                                {block?.label && lit && block.items.length > 1 ? (
+                                    <BlockTabs block={block} current={lit} />
+                                ) : null}
+                            </div>
+                        )}
                         <button
                             type="button"
                             onClick={openCommandPalette}
-                            className="hidden h-8 w-56 shrink-0 items-center gap-2 rounded-md border border-input px-2.5 text-sm text-subtle-foreground transition-colors hover:border-border-strong hover:text-foreground focus-ring lg:flex"
+                            className="hidden h-8 w-56 shrink-0 items-center gap-2 rounded-md border border-input px-2.5 text-sm text-subtle-foreground transition-colors hover:text-foreground focus-ring lg:flex"
                         >
                             <Search aria-hidden className="size-3.5 shrink-0" />
                             <span className="min-w-0 flex-1 truncate text-left">{t("nav.quickSearch")}</span>
@@ -383,10 +325,14 @@ export function ConsoleLayout({
                     {tabs}
                 </div>
                 <main data-main-surface="" className="flex min-w-0 flex-1 flex-col bg-background">
-                    <PageTitle.Provider value={setTitle}>
-                        <PageSections.Provider value={sections}>{children}</PageSections.Provider>
-                    </PageTitle.Provider>
+                    <PageTitle.Provider value={report}>{children}</PageTitle.Provider>
                 </main>
+            </div>
+            <div
+                aria-hidden
+                className="pointer-events-none fixed inset-y-0 right-0 left-(--sidebar-width) z-30 hidden overflow-hidden md:block"
+            >
+                <div className="absolute inset-y-(--sheet) right-(--sheet) left-0 rounded-[14px] shadow-[0_0_0_100vmax_var(--app-bg)]" />
             </div>
         </div>
     );

@@ -6,6 +6,7 @@ import { useT } from "@/i18n";
 import { cancelInput, cutInInput, type SessionFeedState, useFeedLive } from "@/agent/lib/client";
 import { useFeedEnv } from "@/agent/feed/context";
 import { queuedInput } from "@/agent/feed/registries/inputs";
+import { useSessionNameOf } from "@/agent/lib/names";
 import { toolSpec, toolSummary } from "@/agent/feed/registries/tools";
 import { LiveOutputs } from "@/agent/feed/row";
 import type { FeedItem, ToolUse } from "@/agent/feed/types";
@@ -144,12 +145,13 @@ const ROW_KEY =
 /** 输入框上方的待发输入队列：插队项排在下一轮排队项之前，支持改插队与取消。 */
 export function QueueList({ queued, sessionId }: { queued: AgentInput[]; sessionId: number }) {
     const t = useT();
+    const sessionNameOf = useSessionNameOf(queued.flatMap((q) => q.from_session_id ?? []));
     if (queued.length === 0) return null;
     const rows = queued.toSorted((a, b) => Number(Boolean(a.next_round)) - Number(Boolean(b.next_round)));
     return (
         <ul aria-label={t("queue.label")} className="max-h-25 overflow-y-auto border-b border-border-subtle py-1">
             {rows.map((q) => {
-                const { source, text } = queuedInput(t, q);
+                const { source, text } = queuedInput(t, q, sessionNameOf);
                 const said = q.kind === "user" || q.kind === "external";
                 const status = said ? (q.next_round ? t("run.phase.queued") : t("run.cutIn")) : null;
                 const hint = said ? (q.next_round ? t("queue.afterRound") : t("queue.afterStep")) : null;

@@ -298,8 +298,8 @@ function TimeBar({ times, goals, at, playing, onScrub, onPlay }) {
             {/* 固定宽度避免实时与回放时间戳切换引起时间条抖动 */}
             <span
                 className={cn(
-                    "w-[8.5rem] shrink-0 truncate tabular-nums @max-2xl:w-auto",
-                    at == null ? "text-foreground" : "font-medium text-live",
+                    "w-[8.5rem] shrink-0 truncate tabular-nums text-foreground @max-2xl:w-auto",
+                    at != null && "font-medium",
                 )}
             >
                 {label}
@@ -317,7 +317,7 @@ function ToolbarPopover({ label, icon: Icon, children }) {
             <PopoverContent
                 align="end"
                 aria-label={label}
-                className="flex w-[360px] flex-col gap-3 overscroll-contain rounded-xl px-4 py-3.5 text-xs text-foreground [scrollbar-gutter:stable] [&>*]:shrink-0 [&_h4]:text-xs [&_h4]:font-medium"
+                className="flex w-[360px] flex-col gap-3 overscroll-contain px-4 py-3.5 text-xs text-foreground [scrollbar-gutter:stable] [&>*]:shrink-0 [&_h4]:text-xs [&_h4]:font-medium"
             >
                 {children}
             </PopoverContent>
@@ -481,7 +481,7 @@ function GraphSearch({ data, m, folded, onPick, inputRef }) {
                 <div
                     role="listbox"
                     aria-label={t("graph.results")}
-                    className="popover-surface absolute right-0 top-9 z-40 max-h-[340px] w-[min(380px,calc(100cqw-4rem))] overflow-y-auto rounded-xl p-1"
+                    className="popover-surface absolute right-0 top-9 z-40 max-h-[340px] w-[min(380px,calc(100cqw-4rem))] overflow-y-auto rounded-lg p-1"
                 >
                     {results.length ? (
                         results.map((node, i) => {
@@ -495,7 +495,7 @@ function GraphSearch({ data, m, folded, onPick, inputRef }) {
                                     role="option"
                                     aria-selected={i === at}
                                     onClick={() => pick(node)}
-                                    className="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-fill aria-selected:bg-fill"
+                                    className="flex w-full items-start gap-2.5 rounded-sm px-2.5 py-2 text-left hover:bg-fill aria-selected:bg-fill"
                                 >
                                     <Shape node={shown} className="mt-[3px]" />
                                     <span className="flex min-w-0 flex-col">
@@ -529,7 +529,7 @@ function ChangePill({ text, onGo, onClose }) {
     return (
         <div
             role="status"
-            className="popover-surface absolute bottom-3.5 left-1/2 z-[12] flex h-[34px] max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-full pl-3 pr-1.5 text-xs font-medium text-foreground"
+            className="border border-border-strong bg-background absolute bottom-3.5 left-1/2 z-[12] flex h-[34px] max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-full pl-3 pr-1.5 text-xs font-medium text-foreground"
         >
             <LiveEye size={14} />
             <span className="truncate">{text}</span>

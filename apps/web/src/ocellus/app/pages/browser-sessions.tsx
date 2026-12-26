@@ -112,7 +112,7 @@ export function BrowserSessionsPage({
             toast.error(res.message);
             return;
         }
-        toast.success(t("browsers.hibernatedNotice", { id: sess.id }));
+        toast.success(t("browsers.hibernatedNotice", { name: browserSessionLabel(sess) }));
     };
 
     const health = healthRes.data;
@@ -230,14 +230,14 @@ export function BrowserSessionsPage({
                 {list.items.map((sess) => {
                     const operable = browserSessionOperable(sess);
                     const sessionHolds = sess.controller !== "operator";
-                    const title = sess.name ? `${sess.name} (#${sess.id})` : `#${sess.id}`;
+                    const title = browserSessionLabel(sess);
                     const href = recordHref("browser", sess.id, sess.organization_id);
                     return (
                         <DataRow key={sess.id}>
                             <TitleCell
                                 title={title}
                                 href={operable ? href : undefined}
-                                hint={sess.origin}
+                                hint={`#${sess.id} ${title}`}
                                 facts={[
                                     sess.origin,
                                     sess.bridge_name
@@ -327,11 +327,11 @@ export function BrowserSessionsPage({
                     if (!pendingClose) return false;
                     const res = await closeBrowserSession(pendingClose.id);
                     if (!res.ok) return res.message;
-                    toast.success(t("browsers.closedNotice", { id: pendingClose.id }));
+                    toast.success(t("browsers.closedNotice", { name: browserSessionLabel(pendingClose) }));
                     return undefined;
                 }}
             >
-                {pendingClose ? t("browsers.close.desc", { id: pendingClose.id }) : null}
+                {pendingClose ? t("browsers.close.desc", { name: browserSessionLabel(pendingClose) }) : null}
             </ConfirmDialog>
         </LedgerLayout>
     );
@@ -421,7 +421,7 @@ export function OpenBrowserSessionDialog({
                 });
                 if (!res.ok) return res.message;
                 if (res.data) {
-                    toast.success(t("browsers.open.createdNotice", { id: res.data.id }));
+                    toast.success(t("browsers.open.createdNotice", { name: browserSessionLabel(res.data) }));
                     onOpened(res.data);
                 }
                 return undefined;

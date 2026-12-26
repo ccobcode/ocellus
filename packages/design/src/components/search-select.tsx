@@ -1,4 +1,4 @@
-import { Check, ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 import { formatNumber } from "../i18n.js";
 import { useDesignT } from "../provider.js";
@@ -58,13 +58,13 @@ export function ListStatus({
     const t = useDesignT();
     if (error)
         return (
-            <p role="alert" className="px-2 py-1.5 text-xs text-danger">
+            <p role="alert" className="px-1.5 py-1.5 text-xs text-danger">
                 {error}
             </p>
         );
     if (shown > 0 && total <= shown) return null;
     return (
-        <p role="status" className="px-2 py-1.5 text-xs text-muted-foreground">
+        <p role="status" className="px-1.5 py-1.5 text-xs text-muted-foreground">
             {shown > 0
                 ? t("filter.more", { shown, total: formatNumber(total) })
                 : loading
@@ -133,9 +133,14 @@ export function SearchSelect({
         box.setOpen(false);
     };
     const item = (o: SearchOption) => (
-        <CommandItem key={o.key} value={`option:${o.key}`} disabled={o.disabled} onSelect={() => pick(o)}>
+        <CommandItem
+            key={o.key}
+            value={`option:${o.key}`}
+            checked={value === o.key}
+            disabled={o.disabled}
+            onSelect={() => pick(o)}
+        >
             <OptionText option={o} />
-            {value === o.key && <Check className="size-3 text-brand-text" />}
         </CommandItem>
     );
     return (

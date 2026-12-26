@@ -12,6 +12,7 @@ import { writes } from "../server.mjs";
 export default async function ({ evaluate, wait, open }) {
     // Expkit rule catalog, dedicated rule detail subpage with syntax highlighting, and the two-gate intake workflow
     const main = `([...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0))`;
+    fixture.openIntakes = true;
     await open("/expkit");
     await wait(`${main}?.querySelectorAll('tbody tr').length === 2`, "expkit lists built-in and custom rules");
     assert.equal(
@@ -33,10 +34,10 @@ export default async function ({ evaluate, wait, open }) {
     );
     assert.equal(
         await evaluate(
-            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
+            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/expkit"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page")`,
         ),
         true,
-        "rule detail subpage keeps Rules highlighted in the left sidebar",
+        "rule detail subpage keeps ExpKit highlighted in the left sidebar",
     );
     assert.deepEqual(
         await evaluate(
@@ -62,21 +63,31 @@ export default async function ({ evaluate, wait, open }) {
         "the breadcrumb returns to /expkit",
     );
 
-    // Two-gate Expkit intake workflow: open the intakes from the link row of the Expkit page, approve intake #801, review
+    // Two-gate Expkit intake workflow: open the intakes from the catalog's tab, approve intake #801, review
     // the server's snapshot (highlighted diff, built-in collision), allow the override and install the reviewed sha256; the
     // first install answers that the draft changed since review, so the console reads the snapshot again before the second
     // succeeds
-    await evaluate(`${main}?.querySelector('[data-section-tabs] a[href="/learning/expkit"]')?.click()`);
-    await wait(
-        `location.pathname === "/learning/expkit" && ${main}?.querySelector('[data-expkit-view]')?.getAttribute('data-expkit-view') === 'intakes' && ${main}?.querySelectorAll('[data-intake-row]').length === 1`,
-        "the link row opens /learning/expkit with the pending intake",
+    const ruleTabs = `[...document.querySelectorAll('[data-frame-tabs] a')].map((a)=>[a.getAttribute("href"),a.getAttribute("aria-current")==="page",a.querySelector('[data-slot="badge"]')?.title??null])`;
+    await wait(`!!document.querySelector('[data-frame-tabs] [data-slot="badge"]')`, "the count of open intakes");
+    assert.deepEqual(
+        await evaluate(ruleTabs),
+        [
+            ["/expkit", true, null],
+            ["/expkit/intakes", false, "1 intake open"],
+        ],
+        "the catalog has its intakes on the tab beside it, the open ones counted",
     );
-    assert.equal(
+    await evaluate(`document.querySelector('[data-frame-tabs] a[href="/expkit/intakes"]').click()`);
+    await wait(
+        `location.pathname === "/expkit/intakes" && ${main}?.querySelector('[data-expkit-view]')?.getAttribute('data-expkit-view') === 'intakes' && ${main}?.querySelectorAll('[data-intake-row]').length === 1`,
+        "the tab opens /expkit/intakes with the pending intake",
+    );
+    assert.deepEqual(
         await evaluate(
-            `!![...document.querySelectorAll('[data-left-sidebar] a[href="/fingerprints"]')].find((e)=>e.getClientRects().length>0&&e.getAttribute("aria-current")==="page") && [...${main}.querySelectorAll('[data-section-tabs] a')].map((a)=>a.getAttribute('href')).join().endsWith("/learning/fingerprints,/learning/expkit")`,
+            `[...document.querySelectorAll('[data-page-tabs] a[href^="/expkit"]')].filter((e)=>e.getClientRects().length>0).map((e)=>[e.getAttribute("href"),e.getAttribute("aria-current"),e.querySelector('[data-nav-badge]')?.title??null])`,
         ),
-        true,
-        "/learning/expkit is a page of the sidebar's Rules: Rules highlighted, the two intakes last in the page's link row",
+        [["/expkit", "page", "1 intake open"]],
+        "the intakes belong to ExpKit, the one tab among the rules, which counts the open ones",
     );
     // The ledger's search and tab counts are the server's: a keyword nothing matches empties the list (the open tab asked with
     // that keyword), and searching again for one the row matches brings it back
@@ -156,7 +167,7 @@ export default async function ({ evaluate, wait, open }) {
     // into the sessions page (/sessions): its list has every workspace's top-level sessions (no organization grouping, each
     // row's hint names its workspace), and beside it is the chosen session's timeline
     fixture.developer = true;
-    await open("/learning/expkit");
+    await open("/expkit/intakes");
     // Intake #801 is installed by now: the All tab (the last) lists it
     await evaluate(`${main}?.querySelector('[data-filter-row] fieldset button:last-of-type')?.click()`);
     await wait(
@@ -201,7 +212,7 @@ export default async function ({ evaluate, wait, open }) {
     );
     await evaluate(`history.go(-2)`);
     // Each session opened is its own step: two back is the page they were opened from
-    await wait(`location.pathname === "/learning/expkit"`, "Back returns to the intakes the session was opened from");
+    await wait(`location.pathname === "/expkit/intakes"`, "Back returns to the intakes the session was opened from");
     await open("/sessions");
     await wait(
         `/^\\/sessions\\/\\d+$/.test(location.pathname) && !!document.querySelector('[data-session-list] [data-session-row] a[aria-current="page"]')`,
@@ -214,4 +225,5 @@ export default async function ({ evaluate, wait, open }) {
         "an organization's session opened under /sessions moves to its organization's address",
     );
     fixture.developer = false;
+    fixture.openIntakes = false;
 }

@@ -147,7 +147,7 @@ export default async function ({
         await evaluate(`document.scrollingElement.scrollWidth<=innerWidth+1`),
         "shrinking tabs do not overflow the page",
     );
-    // Beside an open pane the session list gives its width to the session unless all of them fit (1920px); the header's
+    // Beside an open pane the session list gives its width to the session unless all of them fit (1440px); the header's
     // button brings it back. Where the session and the pane cannot both be read, the pane covers the session; there is no
     // width to drag or fill
     const columns = async (width) => {
@@ -159,11 +159,11 @@ export default async function ({
         await sleep(300);
         return evaluate(`(()=>{const at=(s)=>[...document.querySelectorAll(s)].find((e)=>e.getClientRects().length>0)?.getBoundingClientRect();
             const [list,feed,handle,pane,nav]=['[data-session-list]','[data-feed-scroll]','[role=separator][aria-orientation=vertical]','[data-side-pane]','[data-left-sidebar]'].map(at);
-            return {list:!!list,feed:!!feed&&feed.width>=320,handle:!!handle,covers:Math.abs(pane.left-nav.right)<=1&&Math.abs(pane.right-document.documentElement.clientWidth)<=1}})()`);
+            return {list:!!list,feed:!!feed&&feed.width>=320,handle:!!handle,covers:Math.abs(pane.left-(nav?.right??0))<=1&&Math.abs(pane.right-document.querySelector('[data-topbar]').getBoundingClientRect().right)<=1}})()`);
     };
     const beside = { list: false, feed: true, handle: true, covers: false };
-    assert.deepEqual(await columns(1920), { ...beside, list: true }, "a wide window holds the list, session and pane");
-    assert.deepEqual(await columns(1440), beside, "at 1440px the list folds, the session and the pane share the width");
+    assert.deepEqual(await columns(1440), { ...beside, list: true }, "at 1440px the list, session and pane all fit");
+    assert.deepEqual(await columns(1280), beside, "at 1280px the list folds, the session and the pane share the width");
     const listButton = `[...document.querySelectorAll('button[aria-label="Sessions"][aria-expanded]')].find((e)=>e.getClientRects().length>0)`;
     await evaluate(`${listButton}.click()`);
     await wait(
@@ -173,7 +173,7 @@ export default async function ({
     await evaluate(`${listButton}.click()`);
     assert.deepEqual(await columns(1000), beside, "at 1000px the session and the pane still share the width");
     assert.deepEqual(
-        await columns(860),
+        await columns(620),
         { list: false, feed: false, handle: false, covers: true },
         "in a narrow window the side pane covers the session",
     );
@@ -278,24 +278,24 @@ export default async function ({
         await wait(`location.search===""`, `${other} is not opened under organization 101`);
         assert.equal(await evaluate(shown), null, "and the side pane stays folded");
     }
-    // Leaving for another page and coming back by the Sessions tab
+    // Leaving for another page and coming back by Sessions in the sidebar
     const kept = `${WS}/sessions/1014`;
     await open(`${kept}?side=${encodeURIComponent(finding)}`);
     await at(
         { tabs: 1, on: 0, side: finding, path: kept },
         "a session that is not the first of the list, its pane open",
     );
-    const frameTab = (href) => `document.querySelector('[data-frame-tabs] a[href="${href}"]')`;
-    await evaluate(`${frameTab(`${WS}/usage`)}.click()`);
+    const navItem = (href) => `document.querySelector('[data-left-sidebar] a[href="${href}"]')`;
+    await evaluate(`${navItem(`${WS}/usage`)}.click()`);
     await wait(`location.pathname==="${WS}/usage"`, "the organization's usage");
-    await evaluate(`${frameTab(`${WS}/sessions`)}.click()`);
-    await at({ tabs: 1, on: 0, side: finding, path: kept }, "the Sessions tab returns to that session and its pane");
+    await evaluate(`${navItem(`${WS}/sessions`)}.click()`);
+    await at({ tabs: 1, on: 0, side: finding, path: kept }, "Sessions returns to that session and its pane");
     await wait(
         `!!document.querySelector('[data-breadcrumb] a[href="${WS}/sessions"]')`,
         "the breadcrumb names the session",
     );
-    await evaluate(`${frameTab(`${WS}/sessions`)}.click()`);
-    await at(null, "on the sessions page itself the tab starts over");
+    await evaluate(`${navItem(`${WS}/sessions`)}.click()`);
+    await at(null, "on the sessions page itself it starts over");
     assert.equal(await evaluate(`location.pathname`), session, "with the first session of the list");
     // A file changed and not saved: other pages open without a question, the change waits in its tab
     const asks = `!window.dispatchEvent(new Event("beforeunload",{cancelable:true}))`;
@@ -308,10 +308,10 @@ export default async function ({
         `document.querySelector('[data-side-pane] .cm-content').focus();document.execCommand("insertText",false,"x")`,
     );
     await wait(`!!${unsaved}`, "the change marks the file's tab");
-    await evaluate(`${frameTab(`${WS}/usage`)}.click()`);
+    await evaluate(`${navItem(`${WS}/usage`)}.click()`);
     await wait(`location.pathname==="${WS}/usage"`, "another page opens at once");
     assert.ok(await evaluate(asks), "closing the browser's tab there asks about the file");
-    await evaluate(`${frameTab(`${WS}/sessions`)}.click()`);
+    await evaluate(`${navItem(`${WS}/sessions`)}.click()`);
     await wait(`!!${unsaved}?.getClientRects().length`, "the change is still there");
     await evaluate(`${unsaved}.click()`);
     await wait(`!${unsaved}`, "the file's tab closes");

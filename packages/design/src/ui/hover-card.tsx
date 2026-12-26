@@ -18,7 +18,7 @@ function HoverCardContent({
                 align={align}
                 sideOffset={sideOffset}
                 className={cn(
-                    "z-50 w-64 min-w-0 max-w-[calc(100vw-1rem)] max-h-[min(32rem,var(--radix-hover-card-content-available-height,calc(100dvh-2rem)))] overflow-x-hidden overflow-y-auto rounded-2xl popover-surface p-1 text-popover-foreground outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+                    "z-50 w-64 min-w-0 max-w-[calc(100vw-1rem)] max-h-[min(32rem,var(--radix-hover-card-content-available-height,calc(100dvh-2rem)))] overflow-x-hidden overflow-y-auto rounded-lg popover-surface p-1 text-popover-foreground outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
                     className,
                 )}
                 {...props}

@@ -1,5 +1,6 @@
 // - the overview opens on its readouts, then risk: a tick and a latest row per open finding, each opening that finding, and its token usage
-//   band spans the row (no session list); with one session running, the running readout opens that session;
+//   band spans the row (no session list); with one session running, the running readout opens that session; with sessions
+//   running in many organizations it names one and counts the rest on one line, no taller, and opens the organizations;
 // - the overview's bands, empty, loading and with data, at desktop and mobile widths: every band and readout a borderless
 //   card (a filled surface), its header 20px inside the card's top, the first row 32px under the page header with no rule
 //   between them, 16px between cards down and across, no line in the gutters, three rows of body beside a neighbour and
@@ -36,6 +37,29 @@ export default async function ({ evaluate, wait, open, resize }) {
         { ticks: openFindings, latest: openFindings, sessions: 0, running: ["/sessions/1016"], usageSpansRow: true },
         "the overview draws a tick and a latest row per open finding, each opening it, lists no sessions, opens the one running session from its readout and gives token usage the whole row",
     );
+
+    {
+        const readout = `[...document.querySelectorAll('[data-main-surface] [data-readout]')].find((e)=>e.textContent.startsWith("Running Sessions"))`;
+        const height = `${readout}.querySelector('[data-running-where]').getBoundingClientRect().height`;
+        const one = await evaluate(height);
+        const tenants = Array.from({ length: 12 }, (_, i) => ({
+            id: 1000 - i,
+            name: `Tenant ${1000 - i} with a rather long organization name`,
+        }));
+        fixture.organizations = tenants;
+        fixture.runningIn = tenants.slice(0, 11).map((o) => o.id);
+        await open("/overview");
+        await wait(`!!${readout}?.querySelector('[data-running-where]')`, "the running readout's organizations");
+        assert.deepEqual(
+            await evaluate(
+                `(()=>{const r=${readout};const w=r.querySelector('[data-running-where]');return [r.getAttribute('href'),w.textContent,w.title.split(" · ").length,${height}]})()`,
+            ),
+            ["/organizations", "Workspace A+11 more", 12, one],
+            "sessions running in many organizations take one line of the readout",
+        );
+        fixture.runningIn = [];
+        fixture.organizations = [];
+    }
 
     // Overview bands（@docs/internals/console.md#分段与空态）：every section is a borderless filled card（its header 20px
     // inside the card's top），the first row 32px under the page header，16px between cards down and across with nothing

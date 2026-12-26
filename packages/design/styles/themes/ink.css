@@ -1,37 +1,41 @@
 /*
- * 深色：墨。不用纯黑：窗口底色是暖深灰（#191917），内容面板和浮层逐级提一点亮度；浮层是实底加发丝边框，不做半透明模糊（与刮版画的锐利一致）。
- * 灰阶同浅色一样带一点暖（OKLCH h=85，彩度不超过 0.01）；品牌色是孔雀蓝（Ocellus 是眼点，取孔雀尾羽眼斑的蓝绿），状态色另成一组。
- * 按长时间阅读定对比，白要柔：正文是浅灰（在面板底色上约 9.5:1），次要文字约 6:1，最弱的说明约 4.6:1；整屏没有纯白的大块。
+ * 深色：墨。不用纯黑：窗口底色是最深的冷灰（#0f1114），面板、卡片、填充与浮层逐级提亮，卡片没有边框，相邻两档要看得出；浮层是实底加发丝边框与一层浅投影，不做半透明模糊（与刮版画的锐利一致）。
+ * 灰阶与浅色同一个冷灰色相（OKLCH h=250，彩度不超过 0.013），与品牌色同一个冷暖，红与陶土橙的信号因此更醒目；品牌色是孔雀蓝（Ocellus 是眼点，取孔雀尾羽眼斑的蓝绿），状态色另成一组。
+ * 按长时间阅读定对比，白要柔：正文是浅灰（在面板底色上约 9.9:1），次要文字约 7.1:1，最弱的说明约 5.7:1，在填充（--bg-muted）上也不低于 4.5:1；整屏没有纯白的大块。
  */
 [data-theme="ink"] {
     color-scheme: dark;
-    --bg: #201f1d;
-    --bg-subtle: #232220;
+    --bg: #1b1e21;
+    --bg-subtle: #1e2124;
     /* 卡片：比面板亮一档的实底，不画边框也不投影，只靠底色与面板分开 */
-    --bg-raised: #282725;
-    --bg-muted: #2a2926;
-    --bg-emphasis: #343330;
-    --bg-inverse: #c8c4be;
+    --bg-raised: #23262a;
+    --bg-muted: #2a2d31;
+    --bg-emphasis: #34383d;
+    --bg-inverse: #c1c5ca;
     --overlay: rgba(0, 0, 0, 0.6);
 
-    /* 浮层：实底 + 发丝边框 */
-    --popover: #22211f;
-    --popover-border: #3a3835;
+    /* 浮层（菜单，下拉，弹出层）：比卡片再亮一档的实底，投影只在四周压暗一点。底抬高了，里面的分隔线与最弱的字跟着抬一档，悬停的行上仍不低于 4.5:1 */
+    --popover: #282c30;
+    --popover-border: #41464b;
+    --popover-shadow:
+        0 8px 24px 8px rgba(0, 0, 0, 0.12), 0 6px 12px rgba(0, 0, 0, 0.12), 0 4px 8px -8px rgba(0, 0, 0, 0.2);
+    --popover-line: #393e42;
+    --popover-fg-subtle: #9aa1a8;
 
-    /* 窗口底色：深灰的墨、侧栏与登录页品牌区直接落在上面 */
-    --app-bg: #191917;
+    /* 窗口底色：最深的墨，左栏与登录页品牌区直接落在上面，内容是浮在其上的一张亮一档的面 */
+    --app-bg: #0f1114;
 
-    --border: #2f2e2b;
-    --border-strong: #3c3b38;
-    --fg: #c8c4be;
-    --fg-muted: #a09d96;
-    --fg-subtle: #898781;
-    --fg-on-inverse: #191917;
+    --border: #2e3136;
+    --border-strong: #3d4247;
+    --fg: #c3c7cc;
+    --fg-muted: #a4aab0;
+    --fg-subtle: #90979e;
+    --fg-on-inverse: #16191c;
 
-    /* 品牌色 孔雀蓝：主按钮（深字、6.2:1），当前导航，焦点环，链接（面板上 5.8:1）与图表的第一个序列 */
+    /* 品牌色 孔雀蓝：主按钮（深字、6.2:1），表单控件的选中与焦点环 */
     --accent: #2fa8b8;
     --accent-hover: #45b6c5;
-    --accent-fg: #191917;
+    --accent-fg: #16191c;
     --accent-text: #4fbfcc;
     --accent-subtle: #1f3337;
     --accent-line: rgba(47, 168, 184, 0.4);
@@ -60,7 +64,7 @@
     --sev-critical: #f85242;
     --sev-high: #c25a53;
     --sev-medium: #c99a45;
-    --sev-low: #6c6964;
+    --sev-low: #646a70;
     --sev-seal: #bc291f;
 
     --info: #7aa3e3;
@@ -88,7 +92,7 @@
     --term-magenta: #d08bb3;
     --term-cyan: #68b4bf;
     --term-white: var(--fg-muted);
-    --term-bright-black: #8f8c86;
+    --term-bright-black: #8a9097;
     --term-bright-red: #f39a94;
     --term-bright-green: #94d0a9;
     --term-bright-yellow: #edc986;
@@ -115,14 +119,14 @@
     --syn-macro: #b3ae60;
     --syn-meta: #b3ae60;
     --syn-heading: #cf8e6d;
-    --syn-link: #c8c4be;
+    --syn-link: #c3c7cc;
     --syn-inserted: #6aab73;
     --syn-deleted: #f75464;
     --syn-invalid: #f75464;
 
-    /* 数据色：分类的四个色相，顺序固定（孔雀蓝、紫、玫红、蓝），不借状态色；已按卡片底色 #252421 校验（明度带，彩度，相邻两色的色盲区分 ΔE ≥ 10，对比 3:1） */
-    --chart-1: #2fa8b8;
-    --chart-2: #8b7ae6;
-    --chart-3: #cf5f99;
-    --chart-4: #4f7fdf;
+    /* 数据色：同一色相的四档，越往后越亮；已按卡片底色 #23262a 校验（明度单调，相邻两档 ΔL ≥ 0.06，最弱一档对比 2:1 以上） */
+    --chart-1: #37626b;
+    --chart-2: #448c9a;
+    --chart-3: #65b9ca;
+    --chart-4: #aae3ef;
 }

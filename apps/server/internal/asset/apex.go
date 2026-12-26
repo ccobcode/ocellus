@@ -31,12 +31,13 @@ type HostGroup struct {
 	Assets  int64  `json:"assets"`
 }
 
-// HostTotals 为分组前的去重汇总计数及前 facetTop 个 ASN/国家分布。
+// HostTotals 为分组前的去重汇总计数及前 facetTop 个 ASN/国家分布；Unsurveyed 为从未完成测绘的主机数。
 type HostTotals struct {
 	Hosts      int         `json:"hosts"`
 	Domains    int         `json:"domains"`
 	IPs        int         `json:"ips"`
 	WithAssets int         `json:"with_assets"`
+	Unsurveyed int         `json:"unsurveyed"`
 	Assets     int64       `json:"assets"`
 	ASNs       []HostFacet `json:"asns"`
 	Countries  []HostFacet `json:"countries"`
@@ -60,14 +61,15 @@ func topFacets(m map[string]*HostFacet) []HostFacet {
 }
 
 type hostBrief struct {
-	id      int64
-	key     string
-	kind    string
-	assets  int64
-	asn     *int64
-	asnName string
-	country string
-	groups  []string
+	id       int64
+	key      string
+	kind     string
+	assets   int64
+	surveyed bool
+	asn      *int64
+	asnName  string
+	country  string
+	groups   []string
 }
 
 func (s *store) hostBriefs(ctx context.Context, f HostFilter) ([]hostBrief, error) {
@@ -79,7 +81,7 @@ func (s *store) hostBriefs(ctx context.Context, f HostFilter) ([]hostBrief, erro
 	if len(w.Conds) > 0 {
 		where = " WHERE " + strings.Join(w.Conds, " AND ")
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT h.id, h.key, h.kind, `+hostAssetCountSQL+`, h.asn, COALESCE(h.asn_name, ''), COALESCE(h.country, '') FROM hosts h`+where, w.Args...)
+	rows, err := s.db.QueryContext(ctx, `SELECT h.id, h.key, h.kind, `+hostAssetCountSQL+`, COALESCE(h.scanned_at, h.probed_at) IS NOT NULL, h.asn, COALESCE(h.asn_name, ''), COALESCE(h.country, '') FROM hosts h`+where, w.Args...)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +89,7 @@ func (s *store) hostBriefs(ctx context.Context, f HostFilter) ([]hostBrief, erro
 	ips := map[int64]int{}
 	for rows.Next() {
 		var b hostBrief
-		if err := rows.Scan(&b.id, &b.key, &b.kind, &b.assets, &b.asn, &b.asnName, &b.country); err != nil {
+		if err := rows.Scan(&b.id, &b.key, &b.kind, &b.assets, &b.surveyed, &b.asn, &b.asnName, &b.country); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -176,6 +178,9 @@ func (s *store) HostGroups(ctx context.Context, f HostFilter) ([]HostGroup, Host
 		totals.Assets += b.assets
 		if b.assets > 0 {
 			totals.WithAssets++
+		}
+		if !b.surveyed {
+			totals.Unsurveyed++
 		}
 		if b.kind == HostKindDomain {
 			totals.Domains++

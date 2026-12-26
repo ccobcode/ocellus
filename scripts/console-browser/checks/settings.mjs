@@ -1,6 +1,6 @@
-// - settings is laid out like an organization: its groups are the tabs under the top bar, a group's pages the link row that is
-//   the page's title, and each switch is one step of the browser's history; it lists the runtime's sections only, and Ocellus's infrastructure pages (nodes,
-//   Docker) are the sidebar's Infrastructure;
+// - settings has one level of navigation: every page is a tab under the top bar and writes its own title, and each switch is
+//   one step of the browser's history; it lists the runtime's sections only, and Ocellus's infrastructure pages (nodes,
+//   Docker) are pages of the console;
 // - list-line rows across an organization's settings and Settings (Plugins, Teams, Providers) share one
 //   primitive (data-list-line / data-list-line-row), whole-row interaction (data-list-line-trigger), and an 8px bleed that no
 //   scroller cuts;
@@ -8,46 +8,40 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fixture } from "../fixtures/ocellus.mjs";
 import { runtimeSettings } from "../fixtures/runtime.mjs";
+import { navigation } from "../navigation.mjs";
 import { writes } from "../server.mjs";
 
 export default async function ({ evaluate, wait, open, mod, press, WS, settles }) {
-    // Settings is a page like the others: the sidebar stays, a tab opens the first page of its group and the link row the
-    // others, each switch is a step of the browser's history, and Back walks them down to the page it was opened from.
-    const visibleNav = `[...document.querySelectorAll('[data-left-sidebar] a[href]')].filter((e)=>e.getClientRects().length>0).map((a)=>a.getAttribute('href')).join()`;
-    await open(`${WS}/sessions/1011`);
+    const { page } = navigation({ evaluate, wait });
+    // Settings is a page of the console: the console's sidebar beside it, every settings page a tab of one row,
+    // each switch is a step of the browser's history, and Back walks them down to the page it was opened from.
+    const visibleNav = `[...document.querySelectorAll('[data-left-sidebar] a[href]')].filter((e)=>e.getClientRects().length>0).map((a)=>a.querySelector('.truncate').textContent).join()`;
+    await open("/overview");
     const nav = await evaluate(visibleNav);
+    await open(`${WS}/sessions/1011`);
     await mod(",", "Comma", 188);
     await wait(
-        `location.pathname.startsWith("/settings/")&&!!document.querySelector('[data-section-tabs] a[aria-current="page"]')`,
+        `location.pathname.startsWith("/settings/")&&!!document.querySelector('[data-frame-tabs] a[aria-current="page"]')`,
         "Settings opened with its shortcut",
     );
     const opened = await evaluate(`location.pathname`);
-    assert.equal(await evaluate(visibleNav), nav, "the sidebar lists the same pages on Settings as on a session");
-    const GROUPS = {
-        appearance: ["appearance", "notifications", "shortcuts", "sessions"],
-        providers: ["providers", "runtime", "sandbox"],
-        "mcp-servers": ["mcp-servers", "plugins", "skills", "memories"],
-        teams: ["teams", "roles", "automators"],
-        "failed-requests": ["failed-requests", "bug-reports"],
-    };
-    const row = (kind) =>
-        `[...document.querySelectorAll('[data-${kind}-tabs] a')].filter((a)=>a.getClientRects().length>0).map((a)=>a.getAttribute('href').replace("/settings/",""))`;
-    for (const [group, page] of [
-        ["teams", "teams"],
-        ["teams", "automators"],
-        ["mcp-servers", "mcp-servers"],
-        ["mcp-servers", "skills"],
-    ]) {
-        const kind = group === page ? "frame" : "section";
-        await evaluate(`document.querySelector('[data-${kind}-tabs] a[href="/settings/${page}"]').click()`);
+    assert.equal(await evaluate(visibleNav), nav, "Settings opened from an organization has the console's sidebar");
+    const PAGES = [
+        ...["appearance", "notifications", "shortcuts", "sessions", "providers", "runtime", "sandbox", "mcp-servers"],
+        ...["plugins", "skills", "memories", "teams", "roles", "automators", "failed-requests", "bug-reports"],
+    ];
+    for (const page of ["teams", "automators", "mcp-servers", "skills"]) {
+        await evaluate(`document.querySelector('[data-frame-tabs] a[href="/settings/${page}"]').click()`);
         await wait(
-            `location.pathname==="/settings/${page}"&&["frame","section"].map((kind)=>document.querySelector('[data-'+kind+'-tabs] a[aria-current="page"]')?.getAttribute("href")).join()==="/settings/${group},/settings/${page}"`,
-            `${page} opens from its ${kind} link, its group lit`,
+            `location.pathname==="/settings/${page}"&&!!document.querySelector('[data-page-header] h1')&&document.querySelector('[data-frame-tabs] a[aria-current="page"]')?.getAttribute("href")==="/settings/${page}"`,
+            `${page} opens from its tab, the tab lit`,
         );
         assert.deepEqual(
-            [await evaluate(row("frame")), await evaluate(row("section"))],
-            [Object.keys(GROUPS), GROUPS[group]],
-            `${page}: the tabs are the groups, the link row the group's pages`,
+            await evaluate(
+                `[[...document.querySelectorAll('[data-frame-tabs] a')].map((a)=>a.getAttribute('href').replace("/settings/","")),document.querySelector('[data-page-header]').querySelectorAll('nav').length]`,
+            ),
+            [PAGES, 0],
+            `${page}: the tabs are all the settings pages, with no second row of links`,
         );
     }
     for (const at of [
@@ -492,21 +486,14 @@ export default async function ({ evaluate, wait, open, mod, press, WS, settles }
             `a switch between whole-page settings sections shows /settings/${section}`,
         );
     }
-    // Jobs (its first page is the surveys) and Infrastructure (the nodes) open from the sidebar, their other pages from the
-    // page's link row; the sidebar keeps the item highlighted on every one of its pages
+    // The jobs' and the infrastructure's pages each open from their block's item of the sidebar and their own tab
     await open("/overview");
-    for (const [route, from, item] of [
-        ["/surveys", "[data-left-sidebar]", "/surveys"],
-        ["/probes", "[data-main-surface] [data-section-tabs]", "/surveys"],
-        ["/nodes", "[data-left-sidebar]", "/nodes"],
-        ["/docker", "[data-main-surface] [data-section-tabs]", "/nodes"],
-    ]) {
-        const link = `[...document.querySelectorAll('${from} a[href="${route}"]')].find(e=>e.getClientRects().length>0)`;
-        await wait(`!!${link}`, `the link to ${route}`);
-        await evaluate(`${link}.click()`);
+    for (const route of ["/surveys", "/probes", "/nodes", "/docker"]) {
+        await wait(`!!document.querySelector('[data-left-sidebar] nav a')`, "the sidebar");
+        await page(route)();
         await wait(
-            `location.pathname==="${route}"&&[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"]')].some(e=>e.getClientRects().length>0&&e.getAttribute("href")==="${item}")`,
-            `${route} opens, the sidebar on ${item}`,
+            `location.pathname==="${route}"&&[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"]')].some(e=>e.getClientRects().length>0&&e.getAttribute("href")==="${route}")`,
+            `${route} opens, its block's item lit`,
         );
     }
 }

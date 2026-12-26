@@ -127,15 +127,18 @@ func (b *Box) Ensure(ctx context.Context) error {
 	if b == nil || b.cfg.Mode != ModeDocker {
 		return nil
 	}
-	pol, err := b.bridgePolicy(ctx)
-	if err != nil {
-		return err
+	var pol BridgePolicy
+	var run string
+	// 新启动的容器按现行策略再核对一遍：策略在启动期间变更时，StopOutsideTun 看不到还没运行的容器
+	for seen := false; !seen; seen = b.run.Swap(run) == run {
+		var err error
+		if pol, err = b.bridgePolicy(ctx); err != nil {
+			return err
+		}
+		if run, err = b.ensureContainer(ctx, pol.Tun); err != nil {
+			return err
+		}
 	}
-	run, err := b.ensureContainer(ctx, pol.Tun)
-	if err != nil {
-		return err
-	}
-	b.run.Store(run)
 	if err := b.ensureNetwork(ctx, run, pol.Tun); err != nil {
 		return err
 	}
@@ -330,6 +333,30 @@ func (b *Box) StopWhenIdle(ctx context.Context, idle time.Duration) (bool, error
 		if !resident(cmd) {
 			return false, nil
 		}
+	}
+	b.stopRelay()
+	if err := b.api.stop(ctx, b.cfg.Name); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// StopOutsideTun 在现行策略要求 TUN 模式而运行中的容器没有 TUN 网卡（仍能直连）时立即停止容器，其中的命令、终端与后台进程随之结束；
+// 下次使用时按现行策略重建。
+func (b *Box) StopOutsideTun(ctx context.Context) (bool, error) {
+	if b == nil || b.cfg.Mode != ModeDocker || !b.cfg.Network {
+		return false, nil
+	}
+	pol, err := b.bridgePolicy(ctx)
+	if err != nil || !pol.Tun {
+		return false, err
+	}
+	info, err := b.api.inspect(ctx, b.cfg.Name)
+	if cerrdefs.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil || info.State == nil || !info.State.Running || dockersock.HasTun(info.HostConfig) {
+		return false, err
 	}
 	b.stopRelay()
 	if err := b.api.stop(ctx, b.cfg.Name); err != nil {

@@ -20,7 +20,7 @@ import {
 } from "@ocellus/design";
 import { Pencil, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import * as React from "react";
-import { ArticleMarkdown } from "@/agent";
+import { ArticleMarkdown, WorkspaceName } from "@/agent";
 import { type T, useT } from "@/i18n";
 import type { Organization } from "@/lib/types";
 import { useRouter } from "@/navigation";
@@ -152,7 +152,7 @@ export function FindingDetailPage({
                         </Fact>
                         <Fact label={t("finding.fact.organization")}>
                             <FactLink href={organizationHref(f.organization_id)}>
-                                {organization?.name ?? `#${f.organization_id}`}
+                                <WorkspaceName id={f.organization_id} name={organization?.name} />
                             </FactLink>
                         </Fact>
                         <Fact label={t("findings.col.status")}>

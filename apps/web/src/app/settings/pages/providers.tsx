@@ -1,6 +1,5 @@
 import {
     ArrowDownAZ,
-    Check,
     CloudDownload,
     Copy,
     GripVertical,
@@ -725,7 +724,7 @@ function ModelSettings({
                     title={t("settings.providers.modelSettings")}
                     className={cn(
                         (model.context_window || model.max_tokens || model.images != null || model.pdf != null) &&
-                            "text-brand-text",
+                            "text-foreground",
                     )}
                 >
                     <SlidersHorizontal />
@@ -840,9 +839,9 @@ function AgentModels({
                         </Button>
                     </div>
                 ) : (
-                    <Command className="bg-transparent">
+                    <Command>
                         <CommandInput placeholder={t("settings.providers.searchModels")} />
-                        <div className="px-3 pt-2 text-xs text-subtle-foreground">
+                        <div className="px-2.5 pt-2 text-xs text-subtle-foreground">
                             {t("settings.providers.fetchedCount", {
                                 total: result.models?.length ?? 0,
                                 added: (result.models ?? []).filter((m) => added.has(m.id)).length,
@@ -855,14 +854,9 @@ function AgentModels({
                                     <CommandItem
                                         key={m.id}
                                         value={`${m.id} ${m.name ?? ""}`}
+                                        checked={added.has(m.id)}
                                         onSelect={() => onToggle(m)}
                                     >
-                                        <Check
-                                            className={cn(
-                                                "size-3.5",
-                                                added.has(m.id) ? "text-brand-text" : "opacity-0",
-                                            )}
-                                        />
                                         <span className="min-w-0 flex-1 truncate font-mono text-xs">{m.id}</span>
                                         {m.name && m.name !== m.id ? (
                                             <span className="max-w-[45%] truncate text-xs text-subtle-foreground">
@@ -876,7 +870,7 @@ function AgentModels({
                         <button
                             type="button"
                             onClick={onFetch}
-                            className="flex w-full items-center gap-1.5 border-t border-border-subtle px-3 py-2 text-xs text-muted-foreground hover:bg-fill active:bg-fill-strong"
+                            className="flex w-full items-center gap-1.5 border-t border-border-subtle px-2.5 py-2 text-xs text-muted-foreground hover:bg-fill active:bg-fill-strong"
                         >
                             <RotateCw className="size-3" /> {t("settings.providers.refetch")}
                         </button>

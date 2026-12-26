@@ -4,6 +4,7 @@
 //   detail on that record (a resource's from its More menu or reachability card); clicking a node highlights its live
 //   reachable route and separates discovery provenance in the card, clicking a ring expands more linked items in place,
 //   and each graph has its own address: an organization's under the organization, selecting a node replaces it;
+// - zooming out never leaves bare shapes: names shrink with their rows and the zoom stops while every row still holds its name;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { errors } from "../chrome.mjs";
@@ -166,6 +167,26 @@ export default async function ({ evaluate, wait, open }) {
             `location.pathname==="/organizations/101/graph/resource/701"&&${cardKind}==="resource"`,
             "the resource's menu opening its graph",
         );
+
+        // Zoomed all the way out by the wheel, one step out, and fitted: every shape in view keeps its name
+        await open("/organizations/101/graph");
+        const canvas = `${graph}?.querySelector('[data-asset-graph-canvas] canvas')`;
+        const named = `(()=>{const [n,of]=(${canvas}?.dataset.labels??"0/1").split("/").map(Number);return of>5&&n===of})()`;
+        const press = (label) =>
+            evaluate(
+                `[...${graph}.querySelectorAll('button')].find((b)=>b.getAttribute('aria-label')===${JSON.stringify(label)}).click()`,
+            );
+        await wait(`!!${canvas}?.dataset.labels`, "the organization's graph drawn");
+        await press("Fit all");
+        await wait(named, "fitted, every node is named");
+        await press("Zoom out");
+        await sleep(300);
+        assert.ok(await evaluate(named), "one step out of the fitted graph, every node is still named");
+        await evaluate(
+            `(()=>{for(let i=0;i<40;i++)${canvas}.dispatchEvent(new WheelEvent("wheel",{deltaY:240,bubbles:true,cancelable:true}))})()`,
+        );
+        await sleep(300);
+        assert.ok(await evaluate(named), "zoomed out as far as it goes, every node is still named");
 
         // An organization's graph: selecting updates the address in place, topology fetches stay scoped to the
         // organization, and the card opens the record within the organization

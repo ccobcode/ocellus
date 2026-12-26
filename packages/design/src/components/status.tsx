@@ -42,7 +42,7 @@ export function EnabledBadge({
 
 export function CategoryTag({ size = "sm", className, children, ...props }: Omit<BadgeProps, "variant">) {
     return (
-        <Badge variant="outline" size={size} className={cn("font-normal text-muted-foreground", className)} {...props}>
+        <Badge variant="outline" size={size} className={className} {...props}>
             {children}
         </Badge>
     );
@@ -77,32 +77,37 @@ export function SourceTag({
             size={size}
             icon={icon}
             title={name ? `${label}${t("common.labelSeparator")}${name}` : label}
-            className={cn("max-w-32 font-normal text-muted-foreground", className)}
+            className={cn("max-w-32", className)}
         >
             <span className="truncate">{name || label}</span>
         </Badge>
     );
 }
 
-const SEVERITY_STYLE: Record<Severity, { seal: string; label: string }> = {
+/** 极高是实底的印，其余是一个色块加文字，越轻字色越淡。 */
+const SEVERITY_STYLE: Record<Severity, { mark?: string; text: string; label: string }> = {
     critical: {
-        seal: "bg-sev-seal text-white",
+        text: "bg-sev-seal text-white",
         label: "severity.critical",
     },
     high: {
-        seal: "bg-sev-high/10 text-danger",
+        mark: "bg-sev-high",
+        text: "text-foreground",
         label: "severity.high",
     },
     medium: {
-        seal: "bg-sev-medium/14 text-warning",
+        mark: "bg-sev-medium",
+        text: "text-foreground",
         label: "severity.medium",
     },
     low: {
-        seal: "bg-sev-low/18 text-muted-foreground",
+        mark: "bg-sev-low",
+        text: "text-muted-foreground",
         label: "severity.low",
     },
     info: {
-        seal: "bg-fill-strong text-muted-foreground",
+        mark: "bg-border-strong",
+        text: "text-muted-foreground",
         label: "severity.info",
     },
 };
@@ -185,7 +190,7 @@ function Seal({
     );
 }
 
-/** 严重度标签：小号是淡色底的圆角标签（极高为实底）；even 按最宽级别锁定宽度对齐列，size="lg" 渲染双线大印，stamp 播放盖章动画。 */
+/** 严重度标签：小号是色块加文字（极高为实底）；even 按最宽级别锁定宽度对齐列，size="lg" 渲染双线大印，stamp 播放盖章动画。 */
 export function SeverityBadge({
     severity,
     size,
@@ -219,14 +224,26 @@ export function SeverityBadge({
         <span
             title={t("severity.title", { level: label })}
             className={cn(
-                "inline-flex w-fit shrink-0 items-center justify-center rounded-[5px] text-center font-medium whitespace-nowrap",
-                size === "sm" ? "h-4 px-1 text-2xs" : "h-5 px-1.5 text-xs",
-                style.seal,
+                "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-[5px] font-medium whitespace-nowrap",
+                size === "sm" ? "h-4 text-2xs" : "h-5 text-xs",
+                // 色块与间距合计 13px，实底的印左右内边距合计相同，两种写法一样宽
+                !style.mark && "px-[6.5px]",
+                style.text,
                 stamp && "animate-seal-stamp motion-reduce:animate-none",
                 className,
             )}
         >
-            {even ? <WidestOf of={Object.values(SEVERITY_STYLE).map((s) => t(s.label))}>{label}</WidestOf> : label}
+            {style.mark ? <i aria-hidden className={cn("size-[7px] shrink-0 rounded-[2px]", style.mark)} /> : null}
+            {even ? (
+                <WidestOf
+                    align={style.mark ? "start" : "center"}
+                    of={Object.values(SEVERITY_STYLE).map((s) => t(s.label))}
+                >
+                    {label}
+                </WidestOf>
+            ) : (
+                label
+            )}
         </span>
     );
 }

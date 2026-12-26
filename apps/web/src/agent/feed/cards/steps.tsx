@@ -167,7 +167,7 @@ export function SpawnCard({ entry: e }: { entry: ToolUse }) {
                     <button
                         type="button"
                         onClick={() => onOpenSession(childID)}
-                        title={t("session.openChild", { id: childID })}
+                        title={`${t("session.openChild")}\n${t("session.untitled", { id: childID })}`}
                         className="min-w-0 truncate text-left text-foreground underline-offset-3 outline-none hover:underline focus-ring"
                     >
                         {name}

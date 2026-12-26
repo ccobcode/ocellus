@@ -106,6 +106,39 @@ export default async function ({ evaluate, wait, open, mod, press, WS, box }) {
         },
         "pushed event cards render field values and body_markdown as xs Markdown",
     );
+    // A lone event is open; a batch is one line an event, and an open event's details keep one left edge however deep its
+    // values nest, with a long list cut to five
+    const batch = `${pushed}.querySelectorAll("[data-event-list]")[1]`;
+    const lines = `[...${batch}.querySelectorAll("[data-event]")]`;
+    assert.deepEqual(
+        await evaluate(
+            `[...${pushed}.querySelectorAll("[data-event] > div:first-child > button")].map((b)=>b.getAttribute("aria-expanded"))`,
+        ),
+        ["true", "false", "false"],
+        "a lone event opens by itself, a batch starts folded",
+    );
+    assert.deepEqual(
+        await evaluate(`${lines}.map((e)=>e.querySelector("[data-event-note]")?.textContent)`),
+        ["Signs in through /api/v1/session", "surveys 3 · observations 14"],
+        "a folded event sums itself up in one line",
+    );
+    await wait(`${lines}[0].textContent.includes("@Child checks")`, "an event names the session it came from");
+    await evaluate(`${lines}[0].querySelector("button[aria-expanded]").click()`);
+    await wait(`!!${batch}.querySelector("dl")`, "the event's details");
+    assert.deepEqual(
+        await evaluate(`(()=>{
+            const e=${lines}[0],left=(n)=>Math.round(n.getBoundingClientRect().left);
+            const lists=[...e.querySelectorAll("dd ul")];
+            return {
+                edges:new Set([e.querySelector("[data-event-facts]"),e.querySelector(".md"),...e.querySelectorAll("dt")].map(left)).size,
+                values:new Set([...e.querySelectorAll("dd li")].map(left)).size,
+                nested:e.querySelectorAll("dd dl, li li").length,items:lists.map((l)=>l.children.length),
+                over:e.lastElementChild.scrollWidth-e.lastElementChild.clientWidth,
+            };
+        })()`),
+        { edges: 1, values: 1, nested: 0, items: [5, 1], over: 0 },
+        "an open event has one level of details",
+    );
     // The user's input is the message box once sent: as wide as the message box, its text where it was typed
     await evaluate(`${quote}.scrollIntoView({block:"center"})`);
     await sleep(300);

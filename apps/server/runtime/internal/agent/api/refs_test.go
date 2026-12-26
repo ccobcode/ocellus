@@ -29,8 +29,16 @@ func (refsHarness) Session(context.Context, int64) (*session.Session, error) {
 	return &session.Session{ID: 9, WorkspaceID: 3}, nil
 }
 
+func (refsHarness) SessionsByID(_ context.Context, ids []int64) (map[int64]*session.Session, error) {
+	out := map[int64]*session.Session{}
+	if slices.Contains(ids, 4) {
+		out[4] = &session.Session{ID: 4, WorkspaceID: 3, Title: "会话四"}
+	}
+	return out, nil
+}
+
 // Workspace and plugin ref kinds resolve through one endpoint; missing entries return null,
-// errored plugins are omitted; session and file refs are skipped; without a workspace only workspaces resolve.
+// errored plugins are omitted; file refs are skipped; without a workspace only workspaces and sessions resolve.
 func TestRefsResolveHostAndPluginKindsInOneRead(t *testing.T) {
 	broken := contrib.MentionKind{Plugin: "bad", Kind: "bad/x", Resolve: func(context.Context, int64, []string) (map[string]*contrib.MentionEntry, error) {
 		return nil, errors.New("库坏了")
@@ -58,20 +66,22 @@ func TestRefsResolveHostAndPluginKindsInOneRead(t *testing.T) {
 		return body.Data.Refs
 	}
 	got := refs("/refs?workspace=3&ref=workspace:1&ref=workspace:8" +
-		"&ref=kit/note:n1&ref=kit/note:n2&ref=gone/x:1&ref=bad/x:1&ref=session:4&ref=file:a.go")
+		"&ref=kit/note:n1&ref=kit/note:n2&ref=gone/x:1&ref=bad/x:1&ref=session:4&ref=session:5&ref=file:a.go")
 	want := map[string]string{
 		"workspace:1": `{"label":"空间1"}`,
 		"workspace:8": `null`,
 		"kit/note:n1": `{"label":"笔记一","meta":{"state":"open"}}`,
 		"kit/note:n2": `null`,
 		"gone/x:1":    `null`,
+		"session:4":   `{"label":"会话四"}`,
+		"session:5":   `null`,
 	}
 	for ref, body := range want {
 		if string(got[ref]) != body {
 			t.Errorf("%s = %s, want %s", ref, got[ref], body)
 		}
 	}
-	for _, ref := range []string{"bad/x:1", "session:4", "file:a.go"} {
+	for _, ref := range []string{"bad/x:1", "file:a.go"} {
 		if _, in := got[ref]; in {
 			t.Errorf("%s should not be answered: %s", ref, got[ref])
 		}

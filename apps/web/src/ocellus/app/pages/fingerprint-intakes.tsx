@@ -57,6 +57,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
+import { SessionName, WorkspaceName } from "@/agent";
 import { useT } from "@/i18n";
 import { sessionHref } from "@/lib/console";
 import { Link, useRouter, useSearchParam, useSearchQuery } from "@/navigation";
@@ -78,10 +79,12 @@ import {
     useFingerprintIntakesList,
     useIntakeSnapshot,
 } from "@/ocellus/lib/client";
-import { useDeveloper } from "@/window";
+import { useDeveloper, usePageTitle } from "@/window";
 
 export function FingerprintIntakesPage() {
     const t = useT();
+    // 面包屑只写“录入”，窗口标题写明是哪一种
+    usePageTitle(t("fingerprints.intake.title"));
     const router = useRouter();
     const { draft, setDraft, query, setQuery } = useSearchQuery();
     const [filter, setFilter] = useSearchParam<IntakeScope>("scope", "open");
@@ -163,7 +166,7 @@ export function FingerprintIntakesPage() {
                     { key: "category", header: t("fingerprints.col.category"), width: 130 },
                     { key: "rationale", header: t("fingerprints.intake.col.rationale") },
                     { key: "status", header: t("fingerprints.intake.col.status"), width: 155 },
-                    { key: "source", header: t("fingerprints.intake.col.source"), width: 120 },
+                    { key: "source", header: t("fingerprints.intake.col.source"), width: 160 },
                     { key: "updated", header: t("fingerprints.intake.col.updated"), width: 120 },
                     { key: "action", header: t("common.actions"), width: 124, align: "right" },
                 ]}
@@ -207,14 +210,14 @@ export function FingerprintIntakesPage() {
                                 label={t(`fingerprints.intake.status.${r.status}`)}
                             />
                         </TableCell>
-                        <TableCell>
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <TableCell className="max-w-0">
+                            <div className="truncate text-xs text-muted-foreground">
                                 {r.source_organization_id > 0 ? (
                                     <Link
                                         href={`/organizations/${r.source_organization_id}`}
                                         className="hover:text-foreground hover:underline"
                                     >
-                                        {t("fingerprints.intake.origin.org", { id: r.source_organization_id })}
+                                        <WorkspaceName id={r.source_organization_id} />
                                     </Link>
                                 ) : (
                                     <SourceTag source="user" name={t("fingerprints.intake.origin.manual")} />
@@ -521,7 +524,7 @@ function FingerprintIntakeReviewDialog({
             setActionError(res.message);
             return;
         }
-        toast.success(t("fingerprints.intake.review.rejectedNotice", { id: intake.id }));
+        toast.success(t("fingerprints.intake.review.rejectedNotice", { name: intake.name }));
         onOpenChange(false);
     };
 
@@ -574,9 +577,9 @@ function FingerprintIntakeReviewDialog({
                             <Link
                                 href={`/organizations/${intake.source_organization_id}`}
                                 onClick={() => onOpenChange(false)}
-                                className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                                className="max-w-64 truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
                             >
-                                {t("fingerprints.intake.origin.org", { id: intake.source_organization_id })}
+                                <WorkspaceName id={intake.source_organization_id} />
                             </Link>
                         ) : null}
                         {developer && intake.form_session_id > 0 ? (
@@ -584,9 +587,9 @@ function FingerprintIntakeReviewDialog({
                                 href={sessionHref(intake.form_session_id)}
                                 data-intake-session=""
                                 onClick={() => onOpenChange(false)}
-                                className="font-mono text-xs text-subtle-foreground hover:text-foreground hover:underline"
+                                className="max-w-64 truncate text-xs text-subtle-foreground hover:text-foreground hover:underline"
                             >
-                                {t("fingerprints.intake.review.sessionId", { id: intake.form_session_id })}
+                                <SessionName id={intake.form_session_id} />
                             </Link>
                         ) : null}
                     </div>
@@ -630,7 +633,7 @@ function FingerprintIntakeReviewDialog({
                                             <LiveEye size={16} />
                                         </span>
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="text-sm font-medium text-live">
+                                            <span className="text-sm font-medium">
                                                 {t("fingerprints.intake.review.authoringTitle")}
                                             </span>
                                             <span className="text-xs text-muted-foreground">

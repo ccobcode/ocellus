@@ -1,10 +1,13 @@
 // - every picker of another table's records (in toolbars and in forms, Motive's among them) opens a search box and asks
 //   the server with q and a limit as you type, one row per picker in a table;
+// - a select, a search picker and a menu open the same surface: 4px off the trigger, the same corners, edge and row height,
+//   an option's text under the trigger's text, and the open trigger is outlined in the brand colour;
+// - a text field in focus is outlined the same way: a field, a text area and a search box alike;
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fixture, optionSearches } from "../fixtures/ocellus.mjs";
 
-export default async function ({ evaluate, wait, open, press }) {
+export default async function ({ evaluate, wait, open, press, near }) {
     // Every picker whose options come from another table（organizations、planes、nodes、resources、hosts、bridges、Roles，
     // Automators，teams，Motive's goals）is a search box（@docs/internals/console.md、视觉）：opening it shows a search input，
     // and typing asks the server with q and a limit of at most 20, never listing the whole table. One row per picker, in
@@ -108,14 +111,14 @@ export default async function ({ evaluate, wait, open, press }) {
         { page: "/settings/failed-requests", label: "Role", path: "/api/v1/agent/roles" },
         { page: "/resources", label: "Organization", path: "/api/v1/organizations" },
         {
-            page: `${ORG}/plugins/motive/goals`,
+            page: ORG,
             motive: true,
             button: "New goal",
             label: "Team",
             path: "/api/v1/agent/workspaces/101/teams",
         },
         {
-            page: `${ORG}/plugins/motive/goals`,
+            page: ORG,
             motive: true,
             button: "New goal",
             label: "Parent goal",
@@ -167,4 +170,70 @@ export default async function ({ evaluate, wait, open, press }) {
     }
     fixture.realMotive = false;
     assert.deepEqual(missed, [], "every picker of another table's records searches the server as you type");
+
+    const surface = async (label, slot, trigger) => {
+        await wait(`!!${trigger}`, `${label}: its trigger`);
+        // a search picker's trigger is a plain button, which a synthetic key does not press
+        if (slot === "popover-content") await evaluate(`${trigger}.click()`);
+        else {
+            await evaluate(`${trigger}.focus()`);
+            await press("Enter", "Enter", 13);
+        }
+        const row = `document.querySelector('[data-slot="${slot}"] :is([role=option],[role=menuitem])')`;
+        await wait(`!!${row}`, `${label}: its rows`);
+        await sleep(200); // the trigger's border colour eases in
+        const got = await evaluate(`(()=>{
+            const trigger=${trigger},row=${row},panel=row.closest('[data-slot="${slot}"]');
+            const box=(el)=>el.getBoundingClientRect(),style=(el)=>getComputedStyle(el);
+            const brand=document.body.appendChild(document.createElement("i"));brand.style.color="var(--accent)";
+            const accent=style(brand).color;brand.remove();
+            const text=(el)=>{const n=document.createTreeWalker(el,NodeFilter.SHOW_TEXT).nextNode();if(!n)return null;const r=document.createRange();r.selectNode(n);return r.getBoundingClientRect().left};
+            return {shared:{gap:box(panel).top-box(trigger).bottom,radius:style(panel).borderRadius,edge:style(panel).borderColor,
+                    row:box(row).height,rowRadius:style(row).borderRadius,inset:box(row).left-box(panel).left},
+                shift:text(row)-text(trigger),outlined:style(trigger).borderColor===accent};
+        })()`);
+        await press("Escape", "Escape", 27);
+        return got;
+    };
+    const named = (name) => `document.querySelector('[data-main-surface] [role="combobox"][aria-label="${name}"]')`;
+    await open("/findings");
+    const select = await surface("select", "select-content", named("Category"));
+    const search = await surface("search picker", "popover-content", named("Organization"));
+    await open(`${ORG}/networks`);
+    const menu = await surface(
+        "menu",
+        "dropdown-menu-content",
+        `document.querySelector('[data-organization-tab="networks"] [data-page-header] button[aria-label="More"]')`,
+    );
+    assert.equal(select.shared.gap, 4, "a select opens 4px off its trigger");
+    assert.equal(select.shared.row, 32, "an option is as tall as the trigger");
+    assert.deepEqual(search.shared, select.shared, "a search picker opens the same surface as a select");
+    assert.deepEqual(menu.shared, select.shared, "a menu opens the same surface as a select");
+    for (const [name, got] of Object.entries({ select, search })) {
+        near(got.shift, 0, `${name}: an option's text sits under the trigger's text`);
+        assert.ok(got.outlined, `${name}: the open trigger is outlined in the brand colour`);
+    }
+
+    const outline = async (label, field, frame = field) => {
+        await wait(`!!${field}`, `${label}: the field`);
+        await evaluate(`document.activeElement?.blur()`);
+        await sleep(200);
+        const read = `(()=>{
+            const brand=document.body.appendChild(document.createElement("i"));brand.style.color="var(--accent)";
+            const accent=getComputedStyle(brand).color;brand.remove();
+            return getComputedStyle(${frame}).borderColor===accent;
+        })()`;
+        assert.ok(!(await evaluate(read)), `${label}: a field at rest keeps the grey edge`);
+        await evaluate(`${field}.focus()`);
+        await sleep(200);
+        assert.ok(await evaluate(read), `${label}: a field in focus is outlined in the brand colour`);
+    };
+    await open("/findings");
+    const searchBox = `document.querySelector('[data-main-surface] header form input')`;
+    await outline("page search", searchBox, `${searchBox}.closest("form")`);
+    await evaluate(
+        `[...document.querySelectorAll('[data-main-surface] button')].find((b)=>b.textContent.trim()==="Record Finding").click()`,
+    );
+    await outline("input", `document.querySelector('[role="dialog"] [data-slot="input"]')`);
+    await outline("textarea", `document.querySelector('[role="dialog"] [data-slot="textarea"]')`);
 }

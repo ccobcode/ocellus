@@ -1,6 +1,10 @@
-// - the site's frame is one and the same on every page: ten sidebar items at one place, the item the page belongs to lit
-//   (an organization lights its own row under Organizations), a top bar with the page's breadcrumb, and on an organization's
-//   pages and in Settings a row of tabs under it; the tab title names the page, its organization and the site;
+// - outside an organization the site's frame is one and the same on every page: the sidebar is a narrow column of icons
+//   over short names, the first four pages an item each and every other block of pages one item, the item the page
+//   belongs to lit and in view; an organization chosen at its top narrows it to that one (org-frame.mjs);
+// - the top bar says whose pages these are and where one is: on a page of a block the block's pages as tabs, on a record
+//   the path to it instead, and nothing on a page of its own; Settings and a rule catalog with its intakes have a row of
+//   tabs of their own under it; the tab title names the page, its organization and the site;
+// - a block's item leads back to the page of it one was last on;
 // - a page has one address: a record belongs under its organization, an address outside moves there without a step to go
 //   back through; Back returns to the list as it was left, its filter and its place; a link can open in a new tab;
 // - input that arrives while a page is opening goes on to where it leads; an address with no page says so; opening a dialog
@@ -10,119 +14,132 @@
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { findings } from "../fixtures/ocellus.mjs";
-import { navigation } from "../navigation.mjs";
+import { BLOCKS, navigation } from "../navigation.mjs";
 
 export default async function ({ evaluate, wait, open, press, resize, WS }) {
     // Misses are collected and reported together
     const misses = [];
     const expect = (ok, message) => ok || misses.push(message);
-    const { go, click } = navigation({ evaluate, wait });
+    const { go, click, page } = navigation({ evaluate, wait });
     const frame = `(()=>{
             const shown=(e)=>e.getClientRects().length>0;
             const side=[...document.querySelectorAll('[data-left-sidebar]')].find(shown),bar=document.querySelector('[data-topbar]');
-            const items=[...side.querySelectorAll('nav a')].filter((a)=>!a.closest('ul'));
-            const link=(a)=>a.textContent.trim();
+            const items=[...side.querySelectorAll('nav [data-nav-block]:not([data-nav-block="pending"]) a')];
+            const nav=side.querySelector('nav'),view=nav.getBoundingClientRect();
+            const lit=(a)=>a.getAttribute('aria-current')==='page';
             return {
                 items:items.map((a)=>[a.querySelector('.truncate').textContent.trim(),a.getAttribute('href'),Math.round(a.getBoundingClientRect().top)]),
-                on:[...side.querySelectorAll('a[aria-current="page"]')].map((a)=>a.getAttribute('href')),
+                hidden:items.filter(lit).filter((a)=>{const r=a.getBoundingClientRect();return r.top<view.top||r.bottom>view.bottom}).length,
+                on:items.filter(lit).map((a)=>a.getAttribute('href')),
                 box:[side,bar].map((e)=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width]}),
-                crumbs:[...bar.querySelectorAll('[data-breadcrumb] li')].map((li)=>li.querySelector('a,button,[aria-current]')).map((e)=>[link(e),e.getAttribute('href')]),
-                tabs:[...bar.querySelectorAll('[data-frame-tabs] a')].map((a)=>[a.firstChild.textContent,a.getAttribute('aria-current')==='page']),
+                crumbs:[...bar.querySelectorAll('[data-breadcrumb] li')].filter(shown).map((li)=>li.querySelector('a,button,[aria-current]')).map((e)=>[e.textContent.trim(),e.getAttribute('href')]),
+                pages:[...bar.querySelectorAll('[data-page-tabs] a')].filter(shown).map((a)=>[a.getAttribute('href'),lit(a)]),
+                tabs:[...bar.querySelectorAll('[data-frame-tabs] a')].map((a)=>[a.firstChild.textContent,lit(a)]),
                 title:document.title,
             };
         })()`;
+    // The sidebar's items and where each leads when no page of its block has been opened yet
     const ITEMS = [
         ["Overview", "/overview"],
-        ["Organizations", "/organizations"],
         ["Sessions", "/sessions"],
         ["Findings", "/findings"],
-        ["Assets", "/hosts"],
+        ["Orgs", "/organizations"],
+        ["Assets", "/networks"],
         ["Jobs", "/surveys"],
         ["Rules", "/fingerprints"],
-        ["Infrastructure", "/nodes"],
-        ["Usage", "/usage"],
-        ["Settings", "/settings"],
+        ["Infra", "/nodes"],
+        ["Manage", "/usage"],
     ];
     const NAME = "Workspace A";
-    const inOrganization = [
-        ["Organizations", "/organizations"],
-        [NAME, null],
-    ];
     const finding = findings[0].title.trim();
-    // [address, what the page shows once it is there, the lit sidebar link, the breadcrumb, the lit organization tab, title]
+    // [address, what the page shows once it is there, the page the sidebar and the tabs light, the path to a record, the
+    // lit tab of the row under the top bar, title]
     const pages = [
-        ["/overview", "", "/overview", [["Overview", null]], null, "Overview · Ocellus"],
-        ["/organizations", "table", "/organizations", [["Organizations", null]], null, "Organizations · Ocellus"],
-        [WS, "[data-organization-profile]", WS, inOrganization, "Overview", `${NAME} · Ocellus`],
-        [
-            `${WS}/findings`,
-            "table",
-            WS,
-            [...inOrganization, ["Findings", null]],
-            "Findings",
-            `Findings · ${NAME} · Ocellus`,
-        ],
+        ["/overview", "", "/overview", null, null, "Overview · Ocellus"],
+        ["/organizations", "table", "/organizations", null, null, "Organizations · Ocellus"],
+        [WS, "[data-organization-profile]", WS, null, null, `${NAME} · Ocellus`],
+        [`${WS}/findings`, "table", `${WS}/findings`, null, null, `Findings · ${NAME} · Ocellus`],
         [
             `${WS}/findings/501`,
             "[data-detail-facts]",
-            WS,
-            [...inOrganization, ["Findings", `${WS}/findings`], ["#501", null]],
-            "Findings",
+            `${WS}/findings`,
+            [
+                ["Findings", `${WS}/findings`],
+                [finding, null],
+            ],
+            null,
             `${finding} · ${NAME} · Ocellus`,
         ],
         [
             `${WS}/sessions/1011`,
             "[data-feed-scroll]",
-            WS,
-            [...inOrganization, ["Sessions", `${WS}/sessions`], ["Console checks", null]],
-            "Sessions",
+            `${WS}/sessions`,
+            [
+                ["Sessions", `${WS}/sessions`],
+                ["Console checks", null],
+            ],
+            null,
             `Console checks · ${NAME} · Ocellus`,
         ],
-        ["/hosts", "table", "/hosts", [["Hosts", null]], null, "Hosts · Ocellus"],
-        ["/graph", "canvas", "/hosts", [["Asset Graph", null]], null, "Asset Graph · Ocellus"],
-        ["/probe-rules", "table", "/fingerprints", [["Probe Rules", null]], null, "Probe Rules · Ocellus"],
-        ["/docker", "[data-section-tabs]", "/nodes", [["Docker", null]], null, "Docker · Ocellus"],
+        ["/hosts", "table", "/hosts", null, null, "Hosts · Ocellus"],
         [
-            "/settings/appearance",
-            "[data-section-tabs]",
-            "/settings",
+            "/graph",
+            "canvas",
+            "/hosts",
             [
-                ["Settings", "/settings"],
-                ["Appearance", null],
+                ["Hosts", "/hosts"],
+                ["Asset Graph", null],
             ],
-            "General",
-            "Appearance · Ocellus",
+            null,
+            "Asset Graph · Ocellus",
         ],
-        ["/no-such-page", "[data-page-missing]", null, [["Page not found", null]], null, "Page not found · Ocellus"],
+        ["/probe-rules", "table", "/probe-rules", null, null, "Probe Rules · Ocellus"],
+        ["/fingerprints/intakes", "table", "/fingerprints", null, "Intakes", "Fingerprint Intake · Ocellus"],
+        ["/expkit", "table", "/expkit", null, "Rules", "ExpKit · Ocellus"],
+        ["/expkit/intakes", "table", "/expkit", null, "Intakes", "Expkit Intake · Ocellus"],
+        ["/docker", "[data-page-header] h1", "/docker", null, null, "Docker · Ocellus"],
+        ["/settings/appearance", "[data-page-header] h1", "/settings", null, "Appearance", "Appearance · Ocellus"],
+        ["/no-such-page", "[data-page-missing]", null, null, null, "Page not found · Ocellus"],
     ];
     let first = null;
     for (const [route, shows, lit, crumbs, tab, title] of pages) {
         await open(route);
         await wait(
-            `document.title===${JSON.stringify(title)}&&!!document.querySelector('[data-organization-links] a')&&${shows ? `!!document.querySelector(${JSON.stringify(`[data-main-surface] ${shows}`)})` : "true"}`,
+            `document.title===${JSON.stringify(title)}&&!!document.querySelector('[data-left-sidebar] nav a')&&${shows ? `!!document.querySelector(${JSON.stringify(`[data-main-surface] ${shows}`)})` : "true"}`,
             `${route} titled ${title}`,
         );
         const got = await evaluate(frame);
         first ??= got;
+        const own = lit?.startsWith(WS) ? WS : "";
+        const block = Object.values(BLOCKS)
+            .find((pages) => lit && pages.includes(lit.split("/").at(-1)))
+            ?.filter((page) => !own || !["nodes", "docker"].includes(page))
+            .map((page) => `${own}/${page}`);
         expect(
-            JSON.stringify(got.items.map(([label, href]) => [label, href])) === JSON.stringify(ITEMS) &&
-                JSON.stringify(got.items.slice(0, 2)) === JSON.stringify(first.items.slice(0, 2)) &&
-                JSON.stringify(got.items) === JSON.stringify(first.items) &&
-                JSON.stringify(got.box) === JSON.stringify(first.box),
-            `${route}: the sidebar's ten items and the top bar keep their place (${JSON.stringify([got.items, got.box])})`,
+            JSON.stringify([got.box, got.items.map(([, , top]) => top)]) ===
+                JSON.stringify([first.box, first.items.map(([, , top]) => top)]) &&
+                (route.startsWith(WS) ||
+                    JSON.stringify(got.items.map(([label, href]) => [label, href])) ===
+                        JSON.stringify(ITEMS.map(([label, href]) => [label, block?.includes(href) ? lit : href]))),
+            `${route}: the sidebar's items and the top bar keep their place (${JSON.stringify([got.items, got.box])})`,
         );
         expect(
-            JSON.stringify(got.on) === JSON.stringify(lit ? [lit] : []),
-            `${route}: the sidebar lights ${lit ?? "nothing"} (got ${JSON.stringify(got.on)})`,
+            JSON.stringify(got.on) === JSON.stringify(lit ? [lit] : []) && got.hidden === 0,
+            `${route}: the sidebar lights ${lit ?? "nothing"}, in view (got ${JSON.stringify([got.on, got.hidden])})`,
         );
         expect(
-            JSON.stringify(got.crumbs) === JSON.stringify(crumbs),
-            `${route}: the breadcrumb (got ${JSON.stringify(got.crumbs)})`,
+            JSON.stringify(got.crumbs) === JSON.stringify(crumbs ?? []),
+            `${route}: the path to a record, nothing on a page (got ${JSON.stringify(got.crumbs)})`,
+        );
+        const pagesShown = crumbs || !block ? [] : block.map((href) => [href, href === lit]);
+        expect(
+            JSON.stringify(got.pages) === JSON.stringify(pagesShown),
+            `${route}: the pages of its block as tabs, but not on a record (got ${JSON.stringify(got.pages)})`,
         );
         expect(
             JSON.stringify(got.tabs.filter(([, on]) => on).map(([label]) => label)) ===
                 JSON.stringify(tab ? [tab] : []) && got.tabs.length > 0 === (tab !== null),
-            `${route}: the organization's tabs light ${tab ?? "nothing"} (got ${JSON.stringify(got.tabs)})`,
+            `${route}: the row of tabs lights ${tab ?? "nothing"} (got ${JSON.stringify(got.tabs)})`,
         );
     }
     expect(
@@ -132,6 +149,19 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await open("/overview");
     await go(
         "a sidebar item",
+        click('[data-left-sidebar] a[href="/organizations"]'),
+        `location.pathname==="/organizations"&&!!document.querySelector('[data-main-surface] a[href="/organizations/101"]')`,
+    );
+    // A block's item goes back to the page of the block one was last on
+    await go("the hosts", page("/hosts"), `location.pathname==="/hosts"`);
+    await go("the jobs", click('[data-nav-block="jobs"] a'), `location.pathname==="/surveys"`);
+    await go(
+        "the assets' item, back on the hosts",
+        click('[data-nav-block="assets"] a'),
+        `location.pathname==="/hosts"`,
+    );
+    await go(
+        "the organizations again",
         click('[data-left-sidebar] a[href="/organizations"]'),
         `location.pathname==="/organizations"&&!!document.querySelector('[data-main-surface] a[href="/organizations/101"]')`,
     );
@@ -158,6 +188,25 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
             organizationsLedger.facts === 0,
         `/organizations: the description is its own column, the name has no line under it and the status says it is working (${JSON.stringify(organizationsLedger)})`,
     );
+    // Posture is a bar cut by severity over a legend of the levels present: one segment per level, as wide as its count
+    await wait(
+        `!!document.querySelector('[data-main-surface] [data-severity-bar] i')`,
+        "the posture bar of the organization",
+    );
+    const posture =
+        await evaluate(`(()=>{const main=[...document.querySelectorAll('[data-main-surface]')].find((e)=>e.getClientRects().length>0);
+            const bar=main.querySelector('[data-severity-bar]');
+            return {widths:[...bar.children].map((e)=>e.getBoundingClientRect().width),
+                counts:[...main.querySelectorAll('[data-severity-legend] > span')].map((e)=>Number(e.lastChild.textContent)),
+                inside:bar.getBoundingClientRect().right<=bar.closest('td').getBoundingClientRect().right}})()`);
+    const perFinding = posture.widths.map((w, i) => w / posture.counts[i]);
+    expect(
+        posture.widths.length > 0 &&
+            posture.widths.length === posture.counts.length &&
+            Math.max(...perFinding) - Math.min(...perFinding) <= 1 &&
+            posture.inside,
+        `/organizations: the posture bar has one segment per severity, as wide as its count (${JSON.stringify(posture)})`,
+    );
     // A title with no facts line centres on its lead
     expect(
         organizationsLedger.centred.length > 0 && organizationsLedger.centred.every((d) => d <= 1),
@@ -166,11 +215,11 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     await go(
         "an organization from the ledger",
         click('[data-main-surface] a[href="/organizations/101"]'),
-        `location.pathname==="${WS}"&&!!document.querySelector('[data-frame-tabs]')`,
+        `location.pathname==="${WS}"&&!!document.querySelector('[data-left-sidebar] [data-scope="101"]')`,
     );
     await go(
-        "the organization's findings tab",
-        click(`[data-frame-tabs] a[href="${WS}/findings"]`),
+        "the organization's findings",
+        click(`[data-left-sidebar] a[href="${WS}/findings"]`),
         `location.pathname==="${WS}/findings"&&!!document.querySelector('[data-organization-tab="findings"] a[href="${WS}/findings/501"]')`,
     );
     await go(
@@ -244,18 +293,18 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
     const remove = `[...document.querySelectorAll('[data-main-surface] [data-band] button')].find((e)=>e.textContent.trim()==="Delete"&&e.dataset.variant==="destructive")`;
     await wait(`!!${remove}`, "the organization's settings");
     await evaluate(`window.scrollTo(0,60)`);
-    const page = [await evaluate(still)];
+    const settings = [await evaluate(still)];
     expect((await evaluate(`window.scrollY`)) === 60, "the settings scroll with the page");
     await evaluate(`${remove}.click()`);
     await wait(dialog, "a dialog on the scrolled page");
     await sleep(300);
-    page.push(await evaluate(still));
+    settings.push(await evaluate(still));
     await press("Escape", "Escape", 27);
     await wait(`!(${dialog})`, "the page's dialog closes");
-    page.push(await evaluate(still));
+    settings.push(await evaluate(still));
     expect(
-        page.every((s) => s === page[0]),
-        `a dialog on a scrolled page moves nothing (${JSON.stringify(page)})`,
+        settings.every((s) => s === settings[0]),
+        `a dialog on a scrolled page moves nothing (${JSON.stringify(settings)})`,
     );
     await resize(1440, 900);
 
@@ -273,7 +322,7 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
 
     // A link is the browser's to open: with ⌘ or Ctrl held, or the middle button, the page stays
     const left = await evaluate(`(()=>{
-            const link=[...document.querySelectorAll('[data-left-sidebar] a[href="/hosts"]')].find((e)=>e.getClientRects().length>0);
+            const link=[...document.querySelectorAll('[data-left-sidebar] a[href="/findings"]')].find((e)=>e.getClientRects().length>0);
             const out=[];
             const stop=(e)=>{out.push(e.defaultPrevented);e.preventDefault()};
             window.addEventListener("click",stop);
@@ -295,9 +344,9 @@ export default async function ({ evaluate, wait, open, press, resize, WS }) {
         () =>
             evaluate(`(()=>{const visible=(s)=>[...document.querySelectorAll(s)].find((e)=>e.getClientRects().length>0);
                 visible('[data-main-surface] a[href="${WS}/findings/501"]').click();
-                visible('[data-left-sidebar] a[href="/hosts"]').click();
+                visible('[data-left-sidebar] a[href="/organizations"]').click();
             })()`),
-        `location.pathname==="/hosts"&&!!document.querySelector('[data-main-surface] table')`,
+        `location.pathname==="/organizations"&&!!document.querySelector('[data-main-surface] table')`,
     );
     assert.deepEqual(misses, [], "page hierarchy: frames");
 }

@@ -30,6 +30,7 @@ import {
     matchesOf,
     ringOwner,
     ringsHiding,
+    ROW,
 } from "@/ocellus/graph/derivation";
 import { assetGraphConfig, readableBox } from "@/ocellus/graph/model";
 import type { Derivation } from "@/ocellus/lib/client";
@@ -370,16 +371,12 @@ function DerivationCanvas({
         const { t } = latest.current;
         let created: GraphScene;
         try {
-            created = new GraphScene(
-                host,
-                { ...assetGraphConfig({ aria: t("hosts.derivation.aria") }), headOn: true, labelBudget: Infinity },
-                {
-                    onSelect: (key) => latest.current.onSelect(key),
-                    onOpen: (key) => latest.current.onOpen(key),
-                    onError: () => setFailure(latest.current.t("graph.contextLost")),
-                    insets,
-                },
-            );
+            created = new GraphScene(host, assetGraphConfig({ aria: t("hosts.derivation.aria") }, ROW), {
+                onSelect: (key) => latest.current.onSelect(key),
+                onOpen: (key) => latest.current.onOpen(key),
+                onError: () => setFailure(latest.current.t("graph.contextLost")),
+                insets,
+            });
         } catch (err) {
             setFailure(t("graph.sceneFailed", { error: err instanceof Error ? err.message : String(err) }));
             return undefined;

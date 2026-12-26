@@ -6,6 +6,7 @@ import (
 
 	"github.com/ccobcode/ocellus/internal/asset"
 	"github.com/ccobcode/ocellus/internal/expkit"
+	"github.com/ccobcode/ocellus/internal/wiring"
 	"github.com/ccobcode/ocellus/runtime/httpx"
 )
 
@@ -36,7 +37,12 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 			expkitErrors.Fail(w, err)
 			return
 		}
-		httpx.OK(w, page)
+		views, err := d.ExpkitIntakeViews(r.Context(), page.Items)
+		if err != nil {
+			httpx.Internal(w, err)
+			return
+		}
+		httpx.OK(w, httpx.Page[wiring.ExpkitIntakeView]{Items: views, Total: page.Total})
 	})
 
 	mux.HandleFunc("GET /api/v1/expkit/intakes/counts", func(w http.ResponseWriter, r *http.Request) {
@@ -58,7 +64,7 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 			expkitErrors.Fail(w, err)
 			return
 		}
-		httpx.Created(w, intake)
+		writeExpkitIntake(w, r, d, intake, http.StatusCreated)
 	})
 
 	mux.HandleFunc("GET /api/v1/expkit/intakes/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -71,7 +77,7 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 			expkitErrors.Fail(w, err)
 			return
 		}
-		httpx.OK(w, intake)
+		writeExpkitIntake(w, r, d, intake, http.StatusOK)
 	})
 
 	mux.HandleFunc("POST /api/v1/expkit/intakes/{id}/approve", func(w http.ResponseWriter, r *http.Request) {
@@ -88,7 +94,7 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 			expkitErrors.Fail(w, err)
 			return
 		}
-		httpx.OK(w, intake)
+		writeExpkitIntake(w, r, d, intake, http.StatusOK)
 	})
 
 	mux.HandleFunc("POST /api/v1/expkit/intakes/{id}/reject", func(w http.ResponseWriter, r *http.Request) {
@@ -105,7 +111,7 @@ func mountExpkit(mux *http.ServeMux, d Deps) {
 			expkitErrors.Fail(w, err)
 			return
 		}
-		httpx.OK(w, intake)
+		writeExpkitIntake(w, r, d, intake, http.StatusOK)
 	})
 
 	mux.HandleFunc("GET /api/v1/expkit/intakes/{id}/snapshot", func(w http.ResponseWriter, r *http.Request) {

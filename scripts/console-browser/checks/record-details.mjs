@@ -145,13 +145,13 @@ export default async function ({ evaluate, wait, open, resize, checkLayout }) {
             const d = await evaluate(`(()=>{const m=${main};return {
                 bands:[...m.querySelectorAll('[data-band-head] h2')].map((h)=>h.firstChild.textContent.trim()),
                 solid:[...m.querySelectorAll('header button:not(h1 button), header a:not(dl a)')].filter((b)=>b.getClientRects().length>0&&b.textContent.trim()).map((b)=>b.textContent.trim()),
-                nav:[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"], [data-frame-tabs] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href')),
+                nav:[...document.querySelectorAll('[data-left-sidebar] a[aria-current="page"]')].filter((e)=>e.getClientRects().length>0).map((e)=>e.getAttribute('href')),
                 text:m.innerText,
             }})()`);
             assert.deepEqual(
                 { bands: d.bands, solid: d.solid, nav: d.nav, text: text.filter((x) => !d.text.includes(x)) },
-                { bands, solid, nav: ["/organizations/101", "/organizations/101/recon"], text: [] },
-                `${href}: the job's bands, its one action, its organization and the Jobs tab highlighted, and the job's values`,
+                { bands, solid, nav: [`/organizations/101${list}`], text: [] },
+                `${href}: the job's bands, its one action, its list highlighted in the organization's sidebar, and the job's values`,
             );
             await evaluate(`history.back()`);
             await wait(`location.pathname==="${list}"`, `${href}: Back returns to ${list}`);

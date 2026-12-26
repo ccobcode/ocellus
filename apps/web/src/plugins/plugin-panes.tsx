@@ -142,6 +142,13 @@ function usePluginStates(): ReadonlyMap<string, PluginState> | null {
     return React.useMemo(() => (installed ? new Map(installed.map((p) => [p.id, p.state])) : null), [installed]);
 }
 
+/** 宿主页面里由插件渲染的一段（组织概览的目标），取自插件的分区表；插件没有运行时不占位置。 */
+export function PluginBand({ plugin, name, workspaceID }: { plugin: string; name: string; workspaceID: number }) {
+    const t = useT();
+    if (usePluginStates()?.get(plugin) !== "running") return null;
+    return <PluginSurface plugin={plugin} entryKey={name} workspaceID={workspaceID} noun={t("plugin.pane.noun")} />;
+}
+
 /** 按需加载运行中插件的前端产物（状态未就绪时乐观加载）。 */
 function useEnsureRunningPlugins(ids: readonly string[] | undefined): void {
     const states = usePluginStates();

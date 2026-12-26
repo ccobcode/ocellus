@@ -107,7 +107,7 @@ export function MentionMenu({
                         i === 0 || !sameSection(sectionOf(t, rows[i - 1], kinds), section) ? (
                             <div
                                 role="presentation"
-                                className="flex items-baseline gap-2 px-2 pt-1.5 pb-1 text-2xs text-subtle-foreground [&:not(:first-child)]:mt-1"
+                                className="flex items-baseline gap-2 px-1.5 pt-1.5 pb-1 text-2xs text-subtle-foreground [&:not(:first-child)]:mt-1"
                             >
                                 <span>{section.label}</span>
                                 {section.plugin ? <span className="font-mono">{section.plugin}</span> : null}
