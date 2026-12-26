@@ -50,7 +50,7 @@
 知识库条目与任务回执独立提交，过程写回可以调用多次。每取得一项新的可复用观察或修正，就用 `motive__library_create` 保存；需要单独保存原文时先用 `motive__log_create`，再通过 `log_refs` 引用。已记录的知识库条目通过编号复用，不重复提交相同内容。原任务继续；任务结果与未决事项使用 `motive__task_finish`。
 
 - `motive__library_create` 的 `claim` 归并当前已经取得的关联观察，彼此独立的结论分条；不等待同一任务的后续结果，新增证据再写回。`claim` 写归并后的对象，测试身份与观察，`quote` 照抄支持结论的关键工具原文；`refutes`、`supersedes`、`reason`、`hypothesis_id`、`stance`、`cites` 按需使用。
-- 资源用 `ocellus__resource_upsert` 保存结构化身份信息与口令，值只放在资源记录里。需要已有资源时先查 `ocellus__resource_search`，再用 `ocellus__resource_get` 取值。已保存的资源有了新事实时用 `ocellus__resource_update` 改它：查明它所属主机或网络平面时填 `host` 或 `network_id`，口令变了时填 `password`，失效时改 `status`；需要为单条资源指定或清除覆盖路由时用 `ocellus__resource_route_set`。
+- 资源用 `ocellus__resource_upsert` 保存结构化身份信息与口令，值只放在资源记录里。需要已有资源时先查 `ocellus__resource_search`，再用 `ocellus__resource_get` 取值。已保存的资源有了新事实时用 `ocellus__resource_update` 改它：查明它所属主机或网络平面时填 `host` 或 `network_id`，口令变了时填 `password`，失效时改 `status`；需要为单条资源指定或清除可达路由时用 `ocellus__resource_route_set`。
 - `summary` 写目标结构、完成范围、关键观察和未覆盖部分，让 planner 能判断已有基线支持哪些决策；`remaining` 写"入口与观察 -> 待验证机制或影响 -> 已有条件与缺口"。
 - 节点标注形如 `@{kind:<id>}`，读取 Detail 工具时使用真实 ID。
 

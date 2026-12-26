@@ -200,8 +200,7 @@ test("icons: the manifest gives an icon per function, every key is in the plugin
         assert.ok(component, `icons 表里有 ${role.icon}`);
         assert.ok(lucide[component], `lucide 导出里有 ${component}`);
     }
-    for (const key of ["brain-circuit", "telescope", "hammer", "shield-check", "combine"])
-        assert.ok(table.has(key), key);
+    for (const key of ["compass", "telescope", "crosshair", "shield-check", "layers"]) assert.ok(table.has(key), key);
 });
 
 test("rolesFrom: overwrite fully replaces the function and resident add-on prompts with the body; by default they still stack", () => {

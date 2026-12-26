@@ -37,11 +37,11 @@ export const FUNCTION_HINTS = {
 };
 /** 职能图标键（对应插件前端 web/motive/index.jsx 导出的 icons 表，宿主原样透传）。 */
 export const FUNCTION_ICONS = {
-    planner: "brain-circuit",
+    planner: "compass",
     recon: "telescope",
-    executor: "hammer",
+    executor: "crosshair",
     reviewer: "shield-check",
-    curator: "combine",
+    curator: "layers",
     writer: "file-pen",
 };
 export const TEMPLATE_FILE = "template.yaml";

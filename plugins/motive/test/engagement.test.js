@@ -213,7 +213,7 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
     const iconOf = Object.fromEntries(manifest.agent.roles.map((role) => [role.name, role.icon]));
     assert.deepEqual(
         [iconOf["cp-planner"], iconOf["cp-recon"], iconOf["cp-assignee"], iconOf["cp-reviewer"]],
-        ["brain-circuit", "telescope", "hammer", "shield-check"],
+        ["compass", "telescope", "crosshair", "shield-check"],
     );
     for (const [name, icon] of [
         ["res-planner", iconOf["cp-planner"]],
@@ -224,10 +224,10 @@ test("manifest: tools, roles, Automator rules (including host domain events), ro
     ])
         assert.equal(iconOf[name], icon, `${name} 与同职能共用图标`);
     assert.deepEqual([...new Set(Object.values(iconOf))].sort(), [
-        "brain-circuit",
-        "combine",
+        "compass",
+        "crosshair",
         "file-pen",
-        "hammer",
+        "layers",
         "shield-check",
         "telescope",
     ]);

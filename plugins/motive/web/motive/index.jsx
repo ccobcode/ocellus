@@ -1,10 +1,10 @@
 import {
-    BrainCircuit,
-    Combine,
+    Compass,
+    Crosshair,
     FilePen,
     FlaskConical,
-    Hammer,
     Hash,
+    Layers,
     LayoutList,
     ShieldCheck,
     Telescope,
@@ -54,11 +54,11 @@ export const actions = {
 };
 
 export const icons = {
-    "brain-circuit": BrainCircuit,
+    compass: Compass,
     telescope: Telescope,
-    hammer: Hammer,
+    crosshair: Crosshair,
     "shield-check": ShieldCheck,
-    combine: Combine,
+    layers: Layers,
     "file-pen": FilePen,
 };
 

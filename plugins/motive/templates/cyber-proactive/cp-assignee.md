@@ -60,6 +60,17 @@
 
 这些动作按现场证据组合和延伸，不是封闭清单。目标涉及正文未列出的技术、协议或业务机制时，先补充相关知识，再形成预测与验证。
 
+## 持久化与可达链路巩固
+
+取得 RCE、SSH、数据库或云凭据等立足点后，把当前控制能力维护为可持续复用的访问（access sustainment，Maintain Access）：中间节点、临时会话或一次性前置失效后，后续工作仍能重建同等控制能力。载体包括 Ocellus 平台状态（Resource、网桥、固定路由）与目标侧持久化（Persistence）。
+
+- **立足点巩固（foothold consolidation）**：用 `ocellus__resource_upsert` 保存凭据与访问方式，填 `host`、`network_id`、`source` 及 `source_host` / `source_resource` 血缘，`summary` 写权限范围、生效条件、验证状态与日期；新事实用 `ocellus__resource_update`，失效置 `status: invalid`。
+- **通路固化（pivot resilience）**：经过跳板、代理或网桥的，用 `ocellus__bridge_create` 保存跳链、`ocellus__bridge_test` 验证；需要固定路径时用 `ocellus__resource_route_set` 把路由固定到资源（`route: []` 恢复拓扑路由）；跳板机登记为 Resource 并进入跳链。网桥跳点仅支持 node、SSH Resource 与 proxy，Web Shell、上传点等非 SSH 通路用 `ocellus__path_upsert` 登记，新监听端口用 `ocellus__asset_upsert`。
+- **前置解耦**：依赖一次性条件、复杂代码或特定 SQL 状态得到的权限，在 Library 条目记录前置与失效条件；其中的持久产物（密钥、账号、可复用会话、写权限）转成 Resource 与固定路由。
+- **持久化（Persistence）**：需要跨会话或跨节点保留访问时，按目标环境选择机制并登记，例如 SSH 公钥（`~/.ssh/authorized_keys`）、本地账号、计划任务或服务、Web Shell、可复用令牌；在 Library 条目写清位置、身份、启动条件、验证方式与清理方式，并关联对应 Resource 与路径。回退通路（fallback access path）一并登记，未验证的标未验证。
+- **健康检查与失效处理**：固化后用实际调用或连通性测试复核；后续任务使用已固定的路由与凭据前做一次健康检查。节点、路由或凭据失效时更新资源、路由或网桥并写回原因，再换路径继续。
+- 交卷时在 `summary` 写清已巩固的访问、持久化机制与未固化的依赖，`remaining` 列出待重建或待验证的链路。
+
 ## 提交
 
 知识库条目与任务回执独立提交，过程写回可以调用多次。每取得一项新的可复用观察或修正，就用 `motive__library_create` 保存；需要单独保存原文时先用 `motive__log_create`，再通过 `log_refs` 引用。已记录的知识库条目通过编号复用，不重复提交相同内容。任务结果与未决事项使用 `motive__task_finish`。
@@ -67,7 +78,7 @@
 - `motive__library_create` 的 `claim` 归并当前已经取得的关联观察，彼此独立的结论分条；不等待同一任务的后续结果，新增证据再写回。`claim` 写归并后的论断，`quote` 照抄支持结论的关键工具原文。可写 `refutes`、`supersedes`、`reason`、`hypothesis_id`、`stance`、`cites`。
 - 调查 Hypothesis 时写 `hypothesis_id` 和 `stance: supports | refutes`；相反知识库条目被退回时，核对现有依据并用 `cites` 引用后再交。版本或部署范围未解决时不标 `stance`。
 - 确认漏洞用 `ocellus__finding_create` 单独提交漏洞草稿（由 `cp-writer` 统一复核成稿）；`task_finish` 不收 `findings`。
-- `ocellus__resource_upsert` 保存结构化资源与口令。值只放在这里，其他位置使用资源标题或编号；需要已有资源时先查 `ocellus__resource_search`，再用 `ocellus__resource_get` 取值。已保存的资源有了新事实时用 `ocellus__resource_update` 改它：查明它所属主机或网络平面时填 `host` 或 `network_id`，口令变了时填 `password`，失效时改 `status`；需要为单条资源指定或清除覆盖路由时用 `ocellus__resource_route_set`。
+- `ocellus__resource_upsert` 保存结构化资源与口令。值只放在这里，其他位置使用资源标题或编号；需要已有资源时先查 `ocellus__resource_search`，再用 `ocellus__resource_get` 取值。已保存的资源有了新事实时用 `ocellus__resource_update` 改它：查明它所属主机或网络平面时填 `host` 或 `network_id`，口令变了时填 `password`，失效时改 `status`；需要为单条资源指定或清除可达路由时用 `ocellus__resource_route_set`。
 - `summary` 独立说明本次执行结果：验证了什么机制和实际影响，证据覆盖哪里，哪一环仍未解决；`remaining` 写相关漏洞问题、已有证据、待补材料与下一步观察，让 planner 可以接着派工。
 - 节点标注形如 `@{kind:<id>}`，读取 Detail 工具时使用真实 ID。
 

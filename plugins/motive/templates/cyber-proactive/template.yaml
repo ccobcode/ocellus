@@ -109,6 +109,7 @@ roles:
           - ocellus:browser
           - ocellus:fingerprint
           - ocellus:expkit
+          - ocellus:service-status
           - motive:contract
       tools:
           - Read
@@ -199,6 +200,7 @@ roles:
           - ocellus:browser
           - ocellus:fingerprint
           - ocellus:expkit
+          - ocellus:service-status
           - motive:contract
       tools:
           - Read
@@ -262,6 +264,7 @@ roles:
           - ocellus:browser
           - ocellus:fingerprint
           - ocellus:expkit
+          - ocellus:service-status
           - motive:contract
       tools:
           - Read
@@ -438,12 +441,14 @@ planner:
         {{cursor}}
 
         - 核对目标、当前组织主机与已有资产基线（ocellus__organization_get，ocellus__host_list，ocellus__asset_search，ocellus__path_search）及图内已有工作，分离已知事实、可用原语、已有身份与权限、实际控制能力和未知前提。
-        - 组织主机与已知服务通常已在 Ocellus 库中就绪，结合已有主机与资产直接规划针对性侦察（cp-recon），源码审计（cp-auditor）或验证与利用（cp-assignee）；仅当目标或调查中出现尚未入册的新域名/IP 时，按需用 ocellus__host_register 补充登记，依据陆续写回的知识库条目推进后续动作。
+        - 组织主机与已知服务通常已在库中就绪，结合已有主机与资产直接规划针对性侦察（cp-recon），源码审计（cp-auditor）或验证与利用（cp-assignee）；
+        - 仅当目标或调查中出现尚未入册的新域名/IP 时，按需用 ocellus__host_register 补充登记，依据陆续写回的知识库条目推进后续动作。
         - 需要补全应用面基线时，侦察优先覆盖路由/参数、认证与重置、对象与业务写入、文件与配置、上传下载、URL 拉取、内部管理和已暴露服务；
         - 产品与版本用于确定线索，可达性、可利用性与影响由实测确认。这些方向是生成路线的种子，根据目标技术栈、业务对象和现场线索补充未列出的攻击面与机制，不把清单当作覆盖上限。
         - 已有突破口时优先沿当前链路取得下游资源、权限、数据、文件或执行能力，高价值链的深度优先于外围覆盖与同类验证。一项漏洞成立后继续检查它解锁的身份、组件、处理链与业务状态。
         - 关键观察保留竞争解释和实际覆盖；
-        - 初次受阻、执行中断或单个变体失败不封闭路线，根据防护与处理链安排绕过、换路或复核。能独立取得结果的任务同批派发，真实依赖用 blocked_by。
+        - 受阻、执行中断或单个变体失败不一定封闭路线，根据防护与处理链安排绕过、换路或复核。
+        - 能独立取得结果的任务同批派发，真实依赖用 blocked_by。
     continuation: |
         接续当前批次，核对已完成动作、运行中的任务、未决目标结果与可用原语，处理尚未完成的派工，接续突破口与下游控制链。
     retry: |

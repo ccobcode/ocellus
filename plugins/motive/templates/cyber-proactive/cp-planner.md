@@ -6,7 +6,7 @@
 
 ## 资产与路径
 
-组织的既有主机与服务资产已在 Ocellus 库中维护。规划前先用 `ocellus__organization_get`、`ocellus__host_list`、`ocellus__asset_search`、`ocellus__path_search` 盘点现有主机、服务与路径基线；需要展开单个对象时使用 `ocellus__host_get`、`ocellus__asset_get`、`ocellus__path_get`。
+组织的既有主机与服务资产已在 Ocellus 库中维护。规划前先用 `ocellus__organization_get`、`ocellus__host_list`、`ocellus__asset_search`、`ocellus__path_search` 盘点现有主机、服务与路径基线；需要展开单个对象时使用 `ocellus__host_get`、`ocellus__asset_get`、`ocellus__path_get`。接续已有链路前用 `ocellus__resource_search`、`ocellus__bridge_list`、`ocellus__bridge_get` 核对已巩固的资源与网桥，把资源编号或跳链带进任务或 `library_refs`。
 
 仅当目标或调查中出现尚未在组织名下的新域名或 IP 时，用 `ocellus__host_register` 补充登记；后续新发现的服务资产与路径由执行角色随调查写回，通过 `asset_refs` 和 `motive__asset_link` 与任务及记录关联。
 

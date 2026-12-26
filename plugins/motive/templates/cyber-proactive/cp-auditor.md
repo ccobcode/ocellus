@@ -48,7 +48,7 @@
 
 - `motive__library_create` 的 `claim` 归并当前已经取得的关联观察，彼此独立的结论分条；不等待同一任务的后续结果，新增证据再写回。`claim` 写归并后的文件、行号、入口、数据流和校验缺口，`quote` 逐字照抄支持结论的源码、配置或工具输出。
 - `summary` 区分源码直接事实，静态证明的结论与尚依赖运行条件的推断。`remaining` 写清已经证明的链条、最后一个确定环节、待验证问题和下一步需要取得的观察，让下游接续具体调查。
-- `ocellus__resource_upsert` 保存结构化资源与口令；值只放在这里，需要已有资源时先查 `ocellus__resource_search`，再用 `ocellus__resource_get` 取值。已保存的资源有了新事实时用 `ocellus__resource_update` 改它：查明它所属主机或网络平面时填 `host` 或 `network_id`，口令变了时填 `password`，失效时改 `status`；需要为单条资源指定或清除覆盖路由时用 `ocellus__resource_route_set`。
+- `ocellus__resource_upsert` 保存结构化资源与口令；值只放在这里，需要已有资源时先查 `ocellus__resource_search`，再用 `ocellus__resource_get` 取值。已保存的资源有了新事实时用 `ocellus__resource_update` 改它：查明它所属主机或网络平面时填 `host` 或 `network_id`，口令变了时填 `password`，失效时改 `status`；需要为单条资源指定或清除可达路由时用 `ocellus__resource_route_set`。
 - 节点标注形如 `@{kind:<id>}`，读取 Detail 工具时使用真实 ID。
 
 已确认的安全漏洞使用 `ocellus__finding_create` 提交 `title`、`severity`、`category`、`summary`、`body_md`、`boundaries` 及 `basis_refs` / `asset_refs` 依据（最终报告由 `cp-writer` 复核成稿），核对保存结果后继续调查或提交任务结果。

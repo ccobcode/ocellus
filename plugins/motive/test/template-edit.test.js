@@ -165,7 +165,7 @@ test("save team: rename, add and remove experts, change functions and bodies; se
     ]);
     assert.match(
         yaml,
-        /\n {4}- name: docs-assignee\n(?: {6}.*\n)*? {6}skills:\n {10}- ocellus:browser\n {10}- ocellus:fingerprint\n {10}- ocellus:expkit\n {10}- motive:contract\n/,
+        /\n {4}- name: docs-assignee\n(?: {6}.*\n)*? {6}skills:\n {10}- ocellus:browser\n {10}- ocellus:fingerprint\n {10}- ocellus:expkit\n {10}- ocellus:service-status\n {10}- motive:contract\n/,
     );
 
     // 新建：不给 id 时由团名生成（中文团名用 team）

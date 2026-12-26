@@ -22,7 +22,7 @@ Automator 按黑板事实与宿主会话快照机械对账: 有开放目标或�
 
 ### 团队模板
 
-内置模板 `cyber-proactive` (主动安全测试团队) 搭配插件 Skill `motive:contract` 及 Ocellus 领域 Skill (`ocellus:browser`, `ocellus:fingerprint`, `ocellus:expkit`). 模板目录名即模板 id, 包含 `template.yaml`, 各专家同名提示文件 `<name>.md` 及可选 `skills/<skill>/SKILL.md`:
+内置模板 `cyber-proactive` (主动安全测试团队) 搭配插件 Skill `motive:contract` 及 Ocellus 领域 Skill (`ocellus:browser`, `ocellus:fingerprint`, `ocellus:expkit`, `ocellus:service-status`). 模板目录名即模板 id, 包含 `template.yaml`, 各专家同名提示文件 `<name>.md` 及可选 `skills/<skill>/SKILL.md`:
 
 ```yaml
 label: 调研团队
