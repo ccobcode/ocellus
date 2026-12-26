@@ -184,6 +184,15 @@ func (s *Store) TeamWorkspaces(ctx context.Context) ([]int64, error) {
 	return store.Collect([]int64{}, rows, err, store.ScanValue[int64])
 }
 
+// RetryingWorkspaces 列出有团队会话正在退避重试的工作空间 id；超出退避上限的慢速重试与逾期未执行的计划不算。
+func (s *Store) RetryingWorkspaces(ctx context.Context) ([]int64, error) {
+	rows, err := s.st.QueryContext(ctx, `
+SELECT DISTINCT tm.workspace_id `+ownedSessions+`
+WHERE (a.retry_plan->>'attempt')::int <= (a.retry_plan->>'max')::int
+  AND (a.retry_plan->>'next_at')::timestamptz > now() - interval '5 minutes'`)
+	return store.Collect([]int64{}, rows, err, store.ScanValue[int64])
+}
+
 // TemplateWorkspaces 按模板 id 返回已产生过团队会话的工作空间 id 集合。
 func (s *Store) TemplateWorkspaces(ctx context.Context, automatorID string) (map[string][]int64, error) {
 	rows, err := s.st.QueryContext(ctx, `

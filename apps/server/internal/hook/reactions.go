@@ -8,8 +8,10 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/ccobcode/ocellus/internal/finding"
 	"github.com/ccobcode/ocellus/internal/journal"
 	ocnode "github.com/ccobcode/ocellus/internal/node"
+	"github.com/ccobcode/ocellus/internal/notification"
 	"github.com/ccobcode/ocellus/internal/probe"
 )
 
@@ -33,6 +35,7 @@ type ReactionDeps struct {
 	Expkit        ReactionExpkitIntakes
 	Workspaces    ReactionWorkspaces
 	Organizations ReactionOrganizations
+	Notifications ReactionNotifications
 }
 
 type ReactionNodes interface {
@@ -81,6 +84,11 @@ type ReactionOrganizations interface {
 	WorkspaceIDs(ctx context.Context) ([]int64, error)
 }
 
+// ReactionNotifications 按漏洞现值把一次变化交给通知渠道。
+type ReactionNotifications interface {
+	FindingChanged(ctx context.Context, c notification.FindingChange) error
+}
+
 // reactions 为全部领域反应登记表，服务端与 CLI 均据此生成订阅路由。
 var reactions = []Reaction{
 	{Name: "node_routes", Kind: journal.KindNode, Ops: []journal.Op{journal.OpCreated, journal.OpUpdated, journal.OpRevoked, journal.OpDeleted},
@@ -113,6 +121,8 @@ var reactions = []Reaction{
 	{Name: "organization_workspace", Kind: journal.KindOrganization, Ops: []journal.Op{journal.OpDeleted}, Run: deleteWorkspace},
 	{Name: "organization_browser", Kind: journal.KindOrganization, Ops: []journal.Op{journal.OpDeleted}, Run: removeOrganizationBrowser},
 	{Name: "organization_pool", Kind: journal.KindOrganization, Ops: []journal.Op{journal.OpDeleted}, Run: closeOrganizationPool},
+	{Name: "finding_notice", Kind: journal.KindFinding, Ops: []journal.Op{journal.OpCreated, journal.OpUpdated, journal.OpStatusChanged},
+		When: findingNotable, Run: notifyFinding},
 }
 
 func cause(e journal.Entry) string { return string(e.Kind) + "." + string(e.Op) }
@@ -321,6 +331,40 @@ func removeOrganizationBrowser(ctx context.Context, deps ReactionDeps, c journal
 func closeOrganizationPool(ctx context.Context, deps ReactionDeps, c journal.Committed) error {
 	_, err := deps.Bridges.CloseOrganizationPool(ctx, entityID(c))
 	return err
+}
+
+// findingEvents 返回漏洞流水带来的通知事由：新建与等级改动按 "发现" 处理（已通知过的渠道不重复），状态改动取确认、修复与重新打开。
+func findingEvents(e journal.Entry) []notification.FindingEvent {
+	var out []notification.FindingEvent
+	if e.Op == journal.OpCreated || slices.Contains(changedFields(e), "severity") {
+		out = append(out, notification.FindingFound)
+	}
+	if e.Op != journal.OpStatusChanged {
+		return out
+	}
+	from, _ := e.Detail["from"].(string)
+	to, _ := e.Detail["to"].(string)
+	switch {
+	case !finding.Open(from) && finding.Open(to):
+		out = append(out, notification.FindingReopened)
+	case to == "confirmed":
+		out = append(out, notification.FindingConfirmed)
+	case to == "fixed":
+		out = append(out, notification.FindingFixed)
+	}
+	return out
+}
+
+func findingNotable(e journal.Entry) bool { return len(findingEvents(e)) > 0 }
+
+func notifyFinding(ctx context.Context, deps ReactionDeps, c journal.Committed) error {
+	for _, what := range findingEvents(c.Entry) {
+		err := deps.Notifications.FindingChanged(ctx, notification.FindingChange{FindingID: entityID(c), What: what, JournalID: c.ID, At: c.CreatedAt})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 const (

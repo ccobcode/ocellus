@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -201,35 +202,12 @@ func (m *motiveSync) gone(ctx context.Context, organizationID int64) (bool, erro
 
 // post 通过进程内插件路由投递批次：404 时按组织是否存在区分 ErrOrganizationGone 与 ErrMotiveAbsent。
 func (m *motiveSync) post(ctx context.Context, organizationID int64, req motiveRequest) (motiveAnswer, error) {
-	var h http.Handler
-	if m.plugins != nil {
-		h = m.plugins()
-	}
-	if h == nil {
-		return motiveAnswer{}, ErrMotiveAbsent
-	}
 	raw, err := json.Marshal(req)
 	if err != nil {
 		return motiveAnswer{}, err
 	}
-	r, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		"/plugins/motive/workspaces/"+strconv.FormatInt(organizationID, 10)+"/"+motivePath, bytes.NewReader(raw))
-	if err != nil {
-		return motiveAnswer{}, err
-	}
-	r.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, r)
-	switch rec.Code {
-	case http.StatusOK:
-		var env struct {
-			Data motiveAnswer `json:"data"`
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
-			return motiveAnswer{}, fmt.Errorf("decode the motive answer: %w", err)
-		}
-		return env.Data, nil
-	case http.StatusNotFound:
+	answer, err := callMotive[motiveAnswer](ctx, m.plugins, http.MethodPost, organizationID, motivePath, bytes.NewReader(raw))
+	if errors.Is(err, errMotiveNotFound) {
 		gone, err := m.gone(ctx, organizationID)
 		switch {
 		case err != nil:
@@ -239,11 +217,48 @@ func (m *motiveSync) post(ctx context.Context, organizationID int64, req motiveR
 		}
 		return motiveAnswer{}, ErrMotiveAbsent
 	}
-	body := strings.TrimSpace(rec.Body.String())
-	if len(body) > 500 {
-		body = strings.ToValidUTF8(body[:500], "")
+	return answer, err
+}
+
+// errMotiveNotFound 为 Motive 路由回答 404：插件未运行，或组织已不存在。
+var errMotiveNotFound = errors.New("motive answered 404")
+
+// callMotive 在进程内调用组织的 Motive 路由并解出回答；插件处理器未就绪时返回 ErrMotiveAbsent。
+func callMotive[T any](ctx context.Context, plugins func() http.Handler, method string, organizationID int64, path string, body io.Reader) (T, error) {
+	var env struct {
+		Data T `json:"data"`
 	}
-	return motiveAnswer{}, fmt.Errorf("motive answered %d: %s", rec.Code, body)
+	var h http.Handler
+	if plugins != nil {
+		h = plugins()
+	}
+	if h == nil {
+		return env.Data, ErrMotiveAbsent
+	}
+	r, err := http.NewRequestWithContext(ctx, method, "/plugins/motive/workspaces/"+strconv.FormatInt(organizationID, 10)+"/"+path, body)
+	if err != nil {
+		return env.Data, err
+	}
+	if r.Body == nil {
+		r.Body = http.NoBody // 直接交给服务端处理器，服务端请求的 Body 恒非空
+	}
+	r.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	switch rec.Code {
+	case http.StatusOK:
+		if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
+			return env.Data, fmt.Errorf("decode the motive answer: %w", err)
+		}
+		return env.Data, nil
+	case http.StatusNotFound:
+		return env.Data, errMotiveNotFound
+	}
+	text := strings.TrimSpace(rec.Body.String())
+	if len(text) > 500 {
+		text = strings.ToValidUTF8(text[:500], "")
+	}
+	return env.Data, fmt.Errorf("motive answered %d: %s", rec.Code, text)
 }
 
 func missing(err error) bool {

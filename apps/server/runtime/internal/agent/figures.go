@@ -3,9 +3,12 @@ package agent
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 
 	"github.com/ccobcode/ocellus/runtime/internal/agent/api"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/automator"
+	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/harness"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
 )
@@ -27,6 +30,26 @@ type overviewFacts struct {
 	failed     map[int64]int
 }
 
+// liveSessions 按工作空间统计 running 与 idle 会话数；hidden 为不计入的 Role。
+func liveSessions(ctx context.Context, h *harness.Harness, hidden []string) (map[int64]int, error) {
+	return h.SessionCounts(ctx, harness.ListFilter{Statuses: []session.Status{session.Running, session.Idle}, ExcludeRoles: hidden})
+}
+
+// WorkingWorkspaces 返回仍在工作的工作空间编号（升序）：有 running 或 idle 会话，或有会话在退避上限内等待重试。
+func (m *Module) WorkingWorkspaces(ctx context.Context) ([]int64, error) {
+	live, err := liveSessions(ctx, m.Harness, contrib.FormRoles(m.catalog.Roles()))
+	if err != nil {
+		return nil, err
+	}
+	out, err := m.Engine.RetryingWorkspaces(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out = slices.AppendSeq(out, maps.Keys(live))
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
 func (p *overviewFigures) read(ctx context.Context) (*overviewFacts, error) {
 	if p.engine == nil || p.harness == nil {
 		return nil, errors.New("the overview figures are not ready yet")
@@ -42,7 +65,7 @@ func (p *overviewFigures) read(ctx context.Context) (*overviewFacts, error) {
 	if p.hidden != nil {
 		hidden = p.hidden()
 	}
-	active, err := p.harness.SessionCounts(ctx, harness.ListFilter{Statuses: []session.Status{session.Running, session.Idle}, ExcludeRoles: hidden})
+	active, err := liveSessions(ctx, p.harness, hidden)
 	if err != nil {
 		return nil, err
 	}

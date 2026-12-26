@@ -14,6 +14,7 @@ import {
     fixture,
     graphReads,
     listOf,
+    notificationChannels,
     ocellusOverview,
     organization,
     organizationDeletePreview,
@@ -81,6 +82,7 @@ export const ocellusAPI = (p, q) => {
     if (p === "/api/v1/organizations/101/delete-preview") return organizationDeletePreview;
     if (p === "/api/v1/organizations/101/mcp-tokens")
         return listOf([{ id: 1, organization_id: 101, name: "claude-code", created_at: iso }]);
+    if (p === "/api/v1/notification-channels") return listOf(notificationChannels);
     if (p === "/api/v1/findings/summary") return findingSummary(q);
     if (p === "/api/v1/findings/groups") return findingGroups(q);
     if (p === "/api/v1/findings") {

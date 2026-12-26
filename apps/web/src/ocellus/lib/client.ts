@@ -75,6 +75,8 @@ import type {
     NetworkMergePreview,
     Node,
     NodeCreated,
+    NotificationChannel,
+    NotificationChannelInput,
     OrganizationActivity,
     OrganizationDeletePreview,
     OrganizationProbeSettings,
@@ -108,6 +110,7 @@ import {
     FINDING_CATEGORIES,
     isProbeableResourceKind,
     networkOwnerless,
+    NOTIFICATION_SCOPES,
     PROBE_RULE_CATEGORIES,
     PROBE_RULE_KINDS,
     RESOURCE_KINDS,
@@ -124,6 +127,7 @@ export {
     FINDING_CATEGORIES,
     isProbeableResourceKind,
     networkOwnerless,
+    NOTIFICATION_SCOPES,
     PROBE_RULE_CATEGORIES,
     PROBE_RULE_KINDS,
     RESOURCE_KINDS,
@@ -146,6 +150,7 @@ const REFETCH_PROBE_SETTINGS = readsOf(["probe_settings"]);
 const REFETCH_SURVEY_DERIVATION = readsOf(["survey_derivation"]);
 const REFETCH_EXCLUSIONS = readsOf(["exclusion"]);
 const REFETCH_MCP_TOKENS = readsOf(["mcp_token"]);
+const REFETCH_NOTIFICATION_CHANNELS = readsOf(["notification_channel"]);
 const REFETCH_DOCKER: Refetch = ["/api/v1/docker", "/api/v1/overview"];
 const REFETCH_BROWSERS = readsOf(["browser_session"]);
 const REFETCH_EXPKIT = readsOf(["expkit_rule", "expkit_intake"]);
@@ -220,6 +225,28 @@ export const createMCPToken = (organizationID: number, name: string) =>
 
 export const deleteMCPToken = (organizationID: number, id: number) =>
     deleteRow(`/api/v1/organizations/${organizationID}/mcp-tokens/${id}`, { refetch: REFETCH_MCP_TOKENS });
+
+const NOTIFICATION_CHANNELS = "/api/v1/notification-channels";
+
+/** 全局通知渠道，取接口一页的上限（200 个）。 */
+export function useNotificationChannels() {
+    return useFetch<Page<NotificationChannel>>(`${NOTIFICATION_CHANNELS}?limit=200`);
+}
+
+export const saveNotificationChannel = (id: number | null, body: NotificationChannelInput) =>
+    saveRow<NotificationChannel>(
+        id ? `${NOTIFICATION_CHANNELS}/${id}` : NOTIFICATION_CHANNELS,
+        id ? "PUT" : "POST",
+        body,
+        { refetch: REFETCH_NOTIFICATION_CHANNELS },
+    );
+
+export const deleteNotificationChannel = (id: number) =>
+    deleteRow(`${NOTIFICATION_CHANNELS}/${id}`, { refetch: REFETCH_NOTIFICATION_CHANNELS });
+
+/** 按表单发送一条测试消息，不保存；secret 留空时用 id 对应渠道已存的凭据。 */
+export const testNotificationChannel = (id: number | null, body: NotificationChannelInput) =>
+    command(`${NOTIFICATION_CHANNELS}/test`, "POST", { id: id ?? 0, ...body });
 
 const mcpEndpoint = (origin: string) => `${origin}/api/v1/mcp`;
 
@@ -464,7 +491,7 @@ export function useOrganizationAssetCounts(organizationID: number) {
     };
 }
 
-/** 活跃测绘（执行中与排队）按状态取总数，不受分页截断；items 为各状态最近的样本，存在活跃作业时轮询。 */
+/** 活跃测绘（执行中与排队）按状态取总数，不受分页截断；total 为两者之和，读取失败时为 undefined；items 为各状态最近的样本，存在活跃作业时轮询。 */
 export function useActiveSurveys(organizationID: number) {
     const url = (status: "running" | "queued") => {
         const sp = new URLSearchParams({ status, limit: "20" });
@@ -477,6 +504,7 @@ export function useActiveSurveys(organizationID: number) {
     return {
         running: running.data?.total ?? 0,
         queued: queued.data?.total ?? 0,
+        total: running.data && queued.data ? running.data.total + queued.data.total : undefined,
         items: [...(running.data?.items ?? []), ...(queued.data?.items ?? [])],
         loading: [running, queued].some((r) => r.loading && !r.data),
     };
@@ -488,6 +516,7 @@ export function useOrganizationSurveys(organizationID: number) {
     return {
         running: active.running,
         queued: active.queued,
+        active: active.total,
         latest: recent.data?.items[0] ?? null,
         loading: active.loading || (recent.loading && !recent.data),
     };

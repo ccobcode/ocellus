@@ -44,6 +44,7 @@ var expectedPackages = map[string]string{
 	"internal/bridge":        "domain",
 	"internal/expkit":        "domain",
 	"internal/browser":       "domain",
+	"internal/notification":  "domain",
 	"internal/hook":          "adapter",
 	"internal/plugin":        "adapter",
 	"internal/router":        "adapter",
@@ -98,6 +99,7 @@ var sqlAllowedPackages = map[string]bool{
 	"internal/bridge":        true,
 	"internal/expkit":        true,
 	"internal/browser":       true,
+	"internal/notification":  true,
 	"internal/wiring":        true, // 组装各领域 Service 时传递库连接（*sql.DB），自己不执行 SQL
 }
 

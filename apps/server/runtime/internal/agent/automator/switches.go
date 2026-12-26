@@ -355,6 +355,11 @@ func (e *Engine) TeamWorkspaces(ctx context.Context) ([]int64, error) {
 	return e.rs.TeamWorkspaces(ctx)
 }
 
+// RetryingWorkspaces 返回有团队会话正在退避重试的工作空间 id。
+func (e *Engine) RetryingWorkspaces(ctx context.Context) ([]int64, error) {
+	return e.rs.RetryingWorkspaces(ctx)
+}
+
 // ForgetWorkspace 在工作空间存在团队时幂等写入 workspace.deleted 事件以触发清理。
 func (e *Engine) ForgetWorkspace(ctx context.Context, workspaceID int64) error {
 	has, err := e.rs.HasTeams(ctx, workspaceID)

@@ -20,6 +20,7 @@ import (
 	"github.com/ccobcode/ocellus/internal/hook"
 	"github.com/ccobcode/ocellus/internal/journal"
 	"github.com/ccobcode/ocellus/internal/node"
+	"github.com/ccobcode/ocellus/internal/notification"
 	"github.com/ccobcode/ocellus/internal/organization"
 	"github.com/ccobcode/ocellus/internal/probe"
 	"github.com/ccobcode/ocellus/internal/resource"
@@ -47,6 +48,8 @@ type Infra struct {
 	BridgeListenAddr                                           string
 	Browser                                                    browser.Config
 	BrowserEngine                                              browser.Engine
+	// Sealer 加解密通知渠道的服务凭据。
+	Sealer notification.Sealer
 }
 
 // Services 持有已装配的各领域 Service；跨领域适配器在调用期解引用字段以解开双向依赖。
@@ -62,6 +65,7 @@ type Services struct {
 	Bridges       *bridge.Service
 	Expkit        *expkit.Service
 	Browser       *browser.Service
+	Notifications *notification.Service
 }
 
 // NewServices 按依赖顺序装配全部领域 Service（organization 置后以挂载各删除参与方），不启动后台循环。
@@ -124,6 +128,12 @@ func NewServices(in Infra) *Services {
 	browserCfg.BridgePolicy = bridgePolicy{s}.Policy
 	s.Browser = browser.NewService(db, in.BrowserEngine, browserCfg, orgPorts{s}, browserBridges{s}, w)
 
+	var facts notification.Facts
+	if in.Deliverer != nil {
+		facts = in.Deliverer
+	}
+	s.Notifications = notification.NewService(db, w, in.Sealer, facts)
+
 	s.Organizations = organization.NewService(db, w, []organization.DeletionParticipant{
 		s.Surveys, s.Probes, s.Bridges, s.Resources, s.Findings, nodeOrgDeletion{s}, s.Assets,
 	})
@@ -145,7 +155,7 @@ func (hostMembership) HostOrganizationsTx(ctx context.Context, tx *journal.Tx, h
 	return asset.HostOrganizationsTx(ctx, tx, hostIDs)
 }
 
-// Run 在启动期规整资源地址与平面后并行运行测绘，探针，网桥连接池与浏览器后台循环直至 ctx 结束。
+// Run 在启动期规整资源地址与平面后并行运行测绘，探针，网桥连接池，浏览器与通知投递后台循环直至 ctx 结束。
 func (s *Services) Run(ctx context.Context) {
 	if n, err := s.Resources.ReconcileAddresses(ctx, journal.System("startup")); err != nil && ctx.Err() == nil {
 		slog.Warn("reconcile the addresses of resources failed", "normalized", n, "err", err)
@@ -158,6 +168,7 @@ func (s *Services) Run(ctx context.Context) {
 	wg.Go(func() { s.Probes.RunMaintenance(ctx) })
 	wg.Go(func() { s.Bridges.RunPoolJanitor(ctx) })
 	wg.Go(func() { s.Browser.Run(ctx) })
+	wg.Go(func() { s.Notifications.Run(ctx) })
 	wg.Wait()
 }
 
@@ -183,6 +194,7 @@ func (s *Services) Reactions(workspaces hook.ReactionWorkspaces) hook.ReactionDe
 		Expkit:        s.Expkit,
 		Workspaces:    workspaces,
 		Organizations: s.Organizations,
+		Notifications: findingNotices{s},
 	}
 }
 

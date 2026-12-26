@@ -34,6 +34,11 @@ func (d *Deliverer) publish(entries []journal.Committed) {
 	}
 }
 
+// NotificationChannelsChanged 广播通知渠道投递状态的变化，用于不经流水的发送结果。
+func (d *Deliverer) NotificationChannelsChanged() {
+	d.changes.Publish(rt.ChangeFact{Topic: TopicOcellus, What: []string{string(journal.KindNotificationChannel)}})
+}
+
 // BridgesChanged 广播指定组织（0 为全局）的网桥就绪变更事实，用于非落库隧道状态变化。
 func (d *Deliverer) BridgesChanged(organizationID int64) {
 	d.changes.Publish(rt.ChangeFact{Topic: TopicOcellus, Workspace: organizationID, What: []string{string(journal.KindBridge)}})

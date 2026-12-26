@@ -154,15 +154,20 @@ type stack struct {
 	svc       *wiring.Services
 	deliverer *hook.Deliverer
 	rtHost    *rt.Host
+	hub       *rt.ChangesHub
 	handler   http.Handler
 	closing   chan struct{}
 }
 
 // assemble 按依赖顺序装配进程：流水投递 -> 领域 Service -> 内置插件与运行时 -> 表单端口与路由；失败时关闭已打开的运行时。
 func assemble(ctx context.Context, cfg config.Config, pgDB *sql.DB, hub *rt.ChangesHub) (*stack, error) {
-	st := &stack{deliverer: hook.NewDeliverer(journal.NewQueue(pgDB), hub), closing: make(chan struct{})}
+	st := &stack{deliverer: hook.NewDeliverer(journal.NewQueue(pgDB), hub), hub: hub, closing: make(chan struct{})}
 	forms := &wiring.RuntimeForms{}
 	dockerClient := docker.NewClient(cfg.DockerSocket)
+	sealer, err := rt.NewSealer(rt.Secrets{AuthSecret: cfg.AuthSecret, AgentSecretKey: cfg.AgentSecretKey})
+	if err != nil {
+		return nil, err
+	}
 	svc := wiring.NewServices(wiring.Infra{
 		DB:                 pgDB,
 		Deliverer:          st.deliverer,
@@ -185,6 +190,7 @@ func assemble(ctx context.Context, cfg config.Config, pgDB *sql.DB, hub *rt.Chan
 			Helper:        rt.WorkspaceHelper,
 		},
 		BrowserEngine: dockerClient,
+		Sealer:        sealer,
 	})
 	st.svc = svc
 
@@ -284,6 +290,17 @@ func (st *stack) start(ctx context.Context, loops *sync.WaitGroup) {
 	loops.Go(func() { svc.Run(ctx) })
 	loops.Go(func() {
 		st.deliverer.Run(ctx, hook.NewMotiveSync(svc.MotiveReaders(), st.rtHost.PluginsHandler), svc.Reactions(st.rtHost))
+	})
+	loops.Go(func() {
+		hook.NewNoticeWatch(hook.NoticePorts{
+			Notifications: svc.Notifications,
+			Organizations: svc.Organizations,
+			Surveys:       svc.Surveys,
+			Probes:        svc.Probes,
+			Workspaces:    st.rtHost,
+			Plugins:       st.rtHost.PluginsHandler,
+			Changes:       st.hub,
+		}).Run(ctx)
 	})
 	loops.Go(func() { svc.Journal.RunRetention(ctx) })
 	cleanCtx, cancelClean := context.WithTimeout(ctx, 5*time.Second)

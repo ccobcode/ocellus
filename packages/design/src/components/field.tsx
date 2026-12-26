@@ -28,7 +28,9 @@ export function Field({
                     {label}
                 </Label>
                 {right ? (
-                    <span className="min-w-0 max-w-[50%] truncate text-xs text-muted-foreground">{right}</span>
+                    <span className="min-w-0 max-w-[50%] truncate text-xs leading-4 text-muted-foreground">
+                        {right}
+                    </span>
                 ) : null}
             </div>
             {children}

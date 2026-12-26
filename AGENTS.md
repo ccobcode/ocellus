@@ -6,7 +6,7 @@ Ocellus 是私有化安全审计与持续验证平台: 管理目标组织的网�
 
 - `apps/server`: Go 后端 (独立 `go.mod`, go 命令一律使用 `go -C apps/server ...`).
     - `cmd/ocellus`: 服务端主程序与组装根; `cmd/ocellus-node`: 扫描节点程序; `cmd/ocellus-workspace`: 沙箱与浏览器容器辅助程序.
-    - `internal/`: Ocellus 领域包, 按单向分层组织: 基础设施叶子层 (`config`, `auth`, `pgdb`, `journal`, `docker`, `rule`, `nodeapi`, `dialer`, `prober`, `scanner`), 核心治理层 (`organization`, `node`), 业务领域层 (`asset`, `survey`, `resource`, `finding`, `probe`, `bridge`, `expkit`, `browser`), 入口与适配层 (`hook`, `plugin`, `router`, `wiring`), 节点执行端 `nodeexec`, 架构守卫 `arch`.
+    - `internal/`: Ocellus 领域包, 按单向分层组织: 基础设施叶子层 (`config`, `auth`, `pgdb`, `journal`, `docker`, `rule`, `nodeapi`, `dialer`, `prober`, `scanner`), 核心治理层 (`organization`, `node`), 业务领域层 (`asset`, `survey`, `resource`, `finding`, `probe`, `bridge`, `expkit`, `browser`, `notification`), 入口与适配层 (`hook`, `plugin`, `router`, `wiring`), 节点执行端 `nodeexec`, 架构守卫 `arch`.
     - `runtime/`: 独立运行时, 含门面 `runtime.go`, 共用叶子包 `httpx`, `procenv`, `dockersock`, 容器入口 `workspace` 与内部实现 `internal/` (`agent`, `editor`, `plugin`, `arch` 等).
 - `apps/web`: React 单页控制台, 分为下层运行时界面 (`base ← window ← editor ← agent ← plugins ← app`) 与上层 Ocellus 界面 (`src/ocellus/`).
 - `packages/design`: 共享设计系统 `@ocellus/design` 与 `/plugin-runtime` 浏览器转发层, 控制台与插件前端共用.

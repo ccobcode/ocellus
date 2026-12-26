@@ -18,6 +18,7 @@ import (
 	agentcfg "github.com/ccobcode/ocellus/runtime/internal/agent/config"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/contrib"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/harness"
+	"github.com/ccobcode/ocellus/runtime/internal/agent/secret"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/tool"
 	"github.com/ccobcode/ocellus/runtime/internal/changes"
 	"github.com/ccobcode/ocellus/runtime/internal/editor/sandbox"
@@ -90,6 +91,21 @@ func PrepareSecrets(homeDir string, seed Secrets) (Secrets, error) {
 	}
 	return s, nil
 }
+
+// Sealer 用运行时的主密钥（同供应商 API Key）加解密宿主落库的凭据。
+type Sealer struct{ key []byte }
+
+func NewSealer(s Secrets) (*Sealer, error) {
+	key, err := agentcfg.MasterKey(s.AuthSecret, s.AgentSecretKey)
+	if err != nil {
+		return nil, err
+	}
+	return &Sealer{key: key}, nil
+}
+
+func (s *Sealer) Seal(plain string) (string, error) { return secret.Encrypt(s.key, plain) }
+
+func (s *Sealer) Open(sealed string) (string, error) { return secret.Decrypt(s.key, sealed) }
 
 func LockHome(ctx context.Context, homeDir string, interval time.Duration) (func(), error) {
 	return home.Lock(ctx, homeDir, interval)
@@ -253,6 +269,11 @@ func (h *Host) WorkspaceDeleted(workspaceID int64) { h.module.WorkspaceDeleted(w
 // EgressChanged 在宿主的出口策略变更后调用：立即停止现行策略要求 TUN 模式而仍能直连的沙箱，可重复调用。
 func (h *Host) EgressChanged(ctx context.Context) error {
 	return h.module.Editor.Workspaces.StopOutsideTun(ctx)
+}
+
+// WorkingWorkspaces 返回仍在工作的工作空间编号：有执行中或等待子会话、后台命令的会话，或有会话在等退避重试。
+func (h *Host) WorkingWorkspaces(ctx context.Context) ([]int64, error) {
+	return h.module.WorkingWorkspaces(ctx)
 }
 
 // BeginShutdown 通知 Agent 模块停止接受新轮次。

@@ -40,6 +40,8 @@ const (
 	KindExpkitRule        Kind = "expkit_rule"
 	KindExpkitIntake      Kind = "expkit_intake"
 	KindBrowserSession    Kind = "browser_session"
+
+	KindNotificationChannel Kind = "notification_channel"
 )
 
 var kinds = map[Kind]bool{
@@ -47,7 +49,7 @@ var kinds = map[Kind]bool{
 	KindFingerprint: true, KindFingerprintIntake: true, KindSurvey: true, KindSurveyDerivation: true, KindNode: true,
 	KindProbe: true, KindProbeRule: true,
 	KindProbeSettings: true, KindBridge: true, KindResource: true, KindFinding: true, KindExpkitRule: true,
-	KindExpkitIntake: true, KindBrowserSession: true,
+	KindExpkitIntake: true, KindBrowserSession: true, KindNotificationChannel: true,
 }
 
 // Op 为流水操作词（<Kind>.<Op>）；动作类操作仅审计留痕，状态变更类驱动订阅投递。

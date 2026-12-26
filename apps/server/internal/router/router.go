@@ -355,6 +355,7 @@ func New(d Deps) (http.Handler, error) {
 	mountHosts(mux, d)
 	mountExclusions(mux, d)
 	mountMCP(mux, d)
+	mountNotifications(mux, d)
 	mountFindingGroups(mux, d)
 	mountGroups(mux, d)
 	mountNodes(mux, d)

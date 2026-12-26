@@ -86,3 +86,25 @@ func TestOpenRegistersBuiltinPluginAndServesHandlers(t *testing.T) {
 		}
 	}
 }
+
+func TestSealerKeepsHostCredentialsWithTheRuntimeKey(t *testing.T) {
+	const credential = "123456789:AAE"
+	a, err := runtime.NewSealer(runtime.Secrets{AuthSecret: "one-auth-secret-0123456789abcdef"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed, err := a.Seal(credential)
+	if err != nil || strings.Contains(sealed, credential) {
+		t.Fatalf("got %q %v", sealed, err)
+	}
+	if plain, err := a.Open(sealed); err != nil || plain != credential {
+		t.Fatalf("got %q %v", plain, err)
+	}
+	b, err := runtime.NewSealer(runtime.Secrets{AuthSecret: "two-auth-secret-0123456789abcdef"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain, err := b.Open(sealed); err == nil {
+		t.Fatalf("another key opens it as %q", plain)
+	}
+}

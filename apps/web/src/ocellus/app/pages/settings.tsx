@@ -3,8 +3,12 @@ import * as React from "react";
 import { settingsPages } from "@/app/settings/pages";
 import SettingsLayout from "@/app/settings/settings-layout";
 import { usePathname, useRouter } from "@/navigation";
+import { NotificationChannelsBand } from "@/ocellus/components/notification-channels-band";
 import { settingsPageOf, settingsSections } from "@/window/sidebar/sidebar-items";
 import { PageMissing } from "./missing";
+
+/** 排在运行时设置页内容之前的 Ocellus 分区。 */
+const LEADS: Record<string, React.ComponentType> = { notifications: NotificationChannelsBand };
 
 const SLUG = /^\/settings\/([^/]+)\/?$/;
 
@@ -18,11 +22,14 @@ export function SettingsPage() {
     }, [bare, router]);
     if (bare) return <PageLoading />;
     const page = settingsPageOf(pathname);
-    const Page = settingsPages[SLUG.exec(pathname)?.[1] ?? ""];
+    const slug = SLUG.exec(pathname)?.[1] ?? "";
+    const Page = settingsPages[slug];
+    const Lead = LEADS[slug];
     if (!page || !Page) return <PageMissing />;
     return (
         <React.Suspense fallback={<PageLoading />}>
             <SettingsLayout page={page}>
+                {Lead ? <Lead /> : null}
                 <Page />
             </SettingsLayout>
         </React.Suspense>

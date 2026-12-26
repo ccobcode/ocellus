@@ -2,9 +2,12 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ccobcode/ocellus/runtime/internal/agent/config"
 	"github.com/ccobcode/ocellus/runtime/internal/agent/session"
@@ -63,5 +66,49 @@ func TestTheOverviewCountsWorkspacesAndFailedSessions(t *testing.T) {
 	}
 	if code, data := req("GET", "/sessions?failed=true&top_level=true", nil); code != http.StatusOK || !strings.Contains(string(data), `"total":2`) {
 		t.Fatalf("失败的会话同会话列表的筛选: %d %s", code, data)
+	}
+}
+
+// 仍在工作的工作空间：有会话在跑或空闲等待，或团队会话正在退避重试；慢速重试与逾期未执行的计划不算。
+func TestWorkingWorkspacesCountLiveAndRetryingSessions(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	cfg := &config.Config{SecretKey: make([]byte, 32), Home: t.TempDir()}
+	lookup := func(context.Context, int64) (WorkspaceInfo, error) { return WorkspaceInfo{Exists: true}, nil }
+	m, err := New(ctx, Deps{DB: db, Config: cfg, WorkspaceIDs: listedWorkspaces, Source: plugin.NewSource([]plugin.Plugin{acmePlugin{}}, nil), LookupWorkspace: lookup})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close(ctx)
+	mk := func(ws int64, status session.Status, plan string) {
+		t.Helper()
+		s := &session.Session{WorkspaceID: ws, Role: "agent", Status: status}
+		if err := m.Store.CreateSession(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+		if plan == "" {
+			return
+		}
+		if _, err := db.ExecContext(ctx, `
+WITH tm AS (INSERT INTO agent_teams (workspace_id, name, automator_id) VALUES ($1, 'Review', 'acme:review') RETURNING id)
+INSERT INTO agent_team_sessions (team_id, session_id, label, retry_plan) SELECT id, $2, 'lead', $3::json FROM tm`, ws, s.ID, plan); err != nil {
+			t.Fatal(err)
+		}
+	}
+	plan := func(attempt int, next time.Duration) string {
+		return fmt.Sprintf(`{"attempt":%d,"max":3,"next_at":%q}`, attempt, time.Now().Add(next).Format(time.RFC3339Nano))
+	}
+	mk(7, session.Stopped, plan(2, time.Minute)) // 退避中
+	mk(8, session.Running, "")
+	mk(8, session.Idle, "")
+	mk(9, session.Stopped, "")
+	mk(10, session.Stopped, plan(4, time.Minute)) // 超出退避上限的慢速重试
+	mk(11, session.Stopped, plan(2, -time.Hour))  // 逾期未执行
+	got, err := m.WorkingWorkspaces(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []int64{7, 8}; !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }

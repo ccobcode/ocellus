@@ -13,6 +13,7 @@ import {
     browserSession,
     browserSessions,
     fixture,
+    notificationChannels,
     optionSearches,
     organization,
     overviewRead,
@@ -135,6 +136,39 @@ export const server = http.createServer(async (req, res) => {
             res.statusCode = 201;
             res.setHeader("Content-Type", "application/json");
             res.end(JSON.stringify({ code: 201, data: reconRead() }));
+            return;
+        }
+        // Notification channels are kept without their credential, as the server keeps them; a test goes nowhere, and a
+        // chat the bot is not in is refused by the service
+        const channelWrite = url.pathname.match(/^\/api\/v1\/notification-channels(?:\/(\d+|test))?$/);
+        if (channelWrite) {
+            const { secret: _, ...input } = body ? JSON.parse(body) : {};
+            const at = notificationChannels.findIndex((c) => c.id === Number(channelWrite[1]));
+            const refused = channelWrite[1] === "test" && input.settings.chat_id === "-100404";
+            let data = { status: "sent" };
+            if (req.method === "DELETE") notificationChannels.splice(at, 1);
+            else if (channelWrite[1] !== "test") {
+                data =
+                    at < 0
+                        ? { id: 90 + notificationChannels.length, last_sent_at: null, created_at: iso }
+                        : notificationChannels[at];
+                Object.assign(data, input, { last_error: "" });
+                if (at < 0) notificationChannels.push(data);
+            }
+            res.statusCode = refused ? 422 : 200;
+            res.setHeader("Content-Type", "application/json");
+            res.end(
+                JSON.stringify(
+                    refused
+                        ? {
+                              code: 422,
+                              key: "notification.sendFailed",
+                              args: { reason: "Bad Request: chat not found" },
+                              message: "send failed: Bad Request: chat not found",
+                          }
+                        : { code: 200, data },
+                ),
+            );
             return;
         }
         if (req.method === "POST" && url.pathname === "/api/v1/bridges/1/test") {
@@ -371,6 +405,12 @@ export const server = http.createServer(async (req, res) => {
                 q: url.searchParams.get("q"),
                 limit: Number(url.searchParams.get("limit")),
             });
+        if (fixture.failing.includes(url.pathname)) {
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ code: 500, message: "the database is down" }));
+            return;
+        }
         const data = api(url.pathname, url.searchParams);
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify({ code: 200, data, message: "", total: Array.isArray(data) ? data.length : 0 }));

@@ -16,7 +16,7 @@ export const windowEn = {
     "settings.shortcuts": "Shortcuts",
     "settings.sessions": "Sessions",
     "settings.appearance.description": "Theme, code colors, language and fonts, kept in this browser only",
-    "settings.notifications.description": "What raises a notification, kept in this browser only",
+    "settings.notifications.description": "Channels to outside services, and what pops up in this browser",
     "settings.sessions.description": "Archived sessions, and deleted ones that can be restored for 7 days",
     "settings.providers.description": "Anthropic and OpenAI-compatible protocols",
     "settings.runtime.description": "The assistant's name, and the limits on requests, sessions, tools and commands",
@@ -45,9 +45,9 @@ export const windowEn = {
     "settings.failedRequests": "Request diagnostics",
     "settings.bugReports": "Feedback",
 
-    "notify.kinds": "Notification types",
+    "notify.kinds": "Browser notifications",
     "notify.kinds.note":
-        "Notices appear at the bottom right of the window. With permission, Ocellus can show system notifications in the background.",
+        "Notices appear at the bottom right of the window. With permission, Ocellus can show system notifications in the background. Kept in this browser only.",
     "notify.kind.finding": "New findings",
     "notify.kind.finding.note": "Findings recorded in any workspace",
     "notify.system": "System notifications",

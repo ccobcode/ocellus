@@ -19,6 +19,7 @@ var writerPackages = []string{
 	"internal/organization", "internal/node",
 	"internal/asset", "internal/survey", "internal/resource", "internal/finding",
 	"internal/probe", "internal/bridge", "internal/expkit", "internal/browser",
+	"internal/notification",
 }
 
 // parsePackage 解析一个包目录里的非测试文件。
@@ -306,14 +307,19 @@ var nodeProtocol = map[string]bool{
 	"internal/node.Service.NoteVersion": true,
 }
 
-// unrecordedWrites 是有意不记流水，也就不收发起人的写方法。它们都在别人开的事务里执行，发起人在那个事务自己的条目上：观测时间的刷新
+// unrecordedWrites 是有意不记流水，也就不收发起人的写方法。前四个都在别人开的事务里执行，发起人在那个事务自己的条目上：观测时间的刷新
 // 不算变化（MarkScannedTx、MarkProbedTx），删除平面时彻底删掉早已软删的行（PurgeDeletedTx），平面归并时改节点所在的平面
-// （RebindNetworkTx，节点行不逐行记）。
+// （RebindNetworkTx，节点行不逐行记）。其余是通知的消息队列与工作起止记录：由已记流水的变化或巡检引出，不是业务变化。
 var unrecordedWrites = map[string]bool{
 	"internal/asset.Service.MarkScannedTx":  true,
 	"internal/asset.Service.MarkProbedTx":   true,
 	"internal/node.Service.PurgeDeletedTx":  true,
 	"internal/node.Service.RebindNetworkTx": true,
+
+	"internal/notification.Service.NotifyFinding": true,
+	"internal/notification.Service.NotifyGoal":    true,
+	"internal/notification.Service.ObserveWork":   true,
+	"internal/notification.Service.CloseWork":     true,
 }
 
 var sqlCalls = map[string]bool{"ExecContext": true, "QueryContext": true, "QueryRowContext": true}

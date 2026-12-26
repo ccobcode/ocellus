@@ -537,6 +537,35 @@ export const assetDetail = {
     ].map(([ip, asn, asn_name, country]) => ({ ip, asn, asn_name, country, first_seen_at: iso, last_seen_at: iso })),
     related: { by_certificate: [], by_icon: [], by_asn: [] },
 };
+/** The global notification channels: one that delivers, and one Telegram turned away. */
+export const notificationChannels = [
+    {
+        id: 1,
+        name: "Security team",
+        kind: "telegram",
+        settings: { chat_id: "-1001234567890", topic_id: "7" },
+        locale: "en",
+        enabled: true,
+        events: ["finding_found", "finding_changed", "goal_met", "work_stopped"],
+        min_severity: "low",
+        last_sent_at: iso,
+        last_error: "",
+        created_at: iso,
+    },
+    {
+        id: 2,
+        name: "On call",
+        kind: "telegram",
+        settings: { chat_id: "@oncall" },
+        locale: "zh-CN",
+        enabled: false,
+        events: ["finding_found"],
+        min_severity: "critical",
+        last_sent_at: null,
+        last_error: "Forbidden: bot was kicked from the supergroup chat",
+        created_at: iso,
+    },
+];
 // The overview's empty variant: no organizations, findings, assets, usage or sessions (switched on by the band checks)
 export const fixture = {
     empty: false,

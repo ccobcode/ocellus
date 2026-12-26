@@ -1460,6 +1460,38 @@ export interface MCPTokenCreated {
     token: string;
 }
 
+export type NotificationKind = "telegram";
+
+export type NotificationEvent = "finding_found" | "finding_changed" | "goal_met" | "work_stopped";
+
+/** 漏洞通知的最低等级，low 即所有等级。 */
+export type NotificationScope = "low" | "medium" | "high" | "critical";
+
+export const NOTIFICATION_SCOPES: NotificationScope[] = ["low", "medium", "high", "critical"];
+
+/** 通知渠道的可编辑字段；settings 为各通知服务自己的接收配置。 */
+export interface NotificationChannelFields {
+    name: string;
+    kind: NotificationKind;
+    settings: Record<string, string>;
+    /** 消息语言。 */
+    locale: "en" | "zh-CN";
+    enabled: boolean;
+    events: NotificationEvent[];
+    min_severity: NotificationScope;
+}
+
+/** 全局通知渠道；服务凭据只写不读。 */
+export interface NotificationChannel extends NotificationChannelFields {
+    id: number;
+    last_sent_at: string | null;
+    last_error: string;
+    created_at: string;
+}
+
+/** 已有渠道的 secret 留空表示沿用已存凭据。 */
+export type NotificationChannelInput = NotificationChannelFields & { secret: string };
+
 export type BrowserSessionStatus = "active" | "hibernated" | "closed";
 
 export interface BrowserViewportSize {
@@ -1579,6 +1611,7 @@ const READ = {
     graph: "/api/v1/graph",
     probes: "/api/v1/probes",
     probeRules: "/api/v1/probe-rules",
+    notificationChannels: "/api/v1/notification-channels",
     probeSettings: "/api/v1/probe-settings",
     surveyDerivation: "/api/v1/survey-derivation",
     expkit: "/api/v1/expkit",
@@ -1648,6 +1681,7 @@ export const KIND_READS: Readonly<Record<string, readonly string[]>> = {
     node: [READ.nodes, READ.bridges, READ.surveys, READ.probes, READ.graph, READ.deletePreview],
     probe: [READ.probes, READ.resources, READ.nodes, READ.overview, READ.deletePreview],
     probe_rule: [READ.probeRules],
+    notification_channel: [READ.notificationChannels],
     probe_settings: [READ.probeSettings, READ.organizationProbeSettings],
     bridge: [
         READ.bridges,

@@ -185,9 +185,15 @@ func newE2EWith(t *testing.T, o e2eOptions) *e2e {
 	t.Cleanup(e.hub.Close)
 	e.deliverer = hook.NewDeliverer(journal.NewQueue(db), e.hub)
 	dockerClient := docker.NewClient("")
+	secret := "test-ocellus-secret-0123456789abcdef"
+	sealer, err := rt.NewSealer(rt.Secrets{AuthSecret: secret})
+	if err != nil {
+		t.Fatalf("new sealer: %v", err)
+	}
 	infra := wiring.Infra{
 		DB:               db,
 		Deliverer:        e.deliverer,
+		Sealer:           sealer,
 		Docker:           dockerClient,
 		Forms:            e.forms,
 		Home:             t.TempDir(),
@@ -198,7 +204,6 @@ func newE2EWith(t *testing.T, o e2eOptions) *e2e {
 		o.infra(&infra)
 	}
 	e.svc = wiring.NewServices(infra)
-	secret := "test-ocellus-secret-0123456789abcdef"
 	deps := Deps{
 		Services: e.svc,
 		Config: config.Config{
@@ -214,7 +219,6 @@ func newE2EWith(t *testing.T, o e2eOptions) *e2e {
 	if o.deps != nil {
 		o.deps(&deps)
 	}
-	var err error
 	if e.h, err = New(deps); err != nil {
 		t.Fatalf("router.New: %v", err)
 	}

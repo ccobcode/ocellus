@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"reflect"
 	"slices"
@@ -196,6 +197,20 @@ type motiveRecorder struct {
 	paths  []string
 	reqs   []motiveRequest
 	status int
+}
+
+// 插件路由处理前一律读完请求体：不带请求体的调用（读目标与任务）也要给它可读的 Body。
+func TestCallMotiveWithoutABodyGivesTheHandlerOneToRead(t *testing.T) {
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<10)); err != nil || len(body) != 0 {
+			t.Errorf("body = %q, %v", body, err)
+		}
+		httpx.OK(w, motiveItems[motiveGoal]{Items: []motiveGoal{{Code: "G1"}}})
+	})
+	got, err := callMotive[motiveItems[motiveGoal]](context.Background(), func() http.Handler { return h }, http.MethodGet, 1, "goals", nil)
+	if err != nil || len(got.Items) != 1 || got.Items[0].Code != "G1" {
+		t.Fatalf("goals = %+v, %v", got, err)
+	}
 }
 
 func (m *motiveRecorder) ServeHTTP(w http.ResponseWriter, r *http.Request) {

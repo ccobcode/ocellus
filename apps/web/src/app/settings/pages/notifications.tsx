@@ -1,6 +1,6 @@
+import { Band, Button, ListLine, ListLineRow, Switch } from "@ocellus/design";
+import { BellRing, Lightbulb, type LucideIcon } from "lucide-react";
 import * as React from "react";
-import { Band, Button } from "@ocellus/design";
-import { SwitchField } from "@ocellus/design";
 import { useT } from "@/i18n";
 import {
     requestSystemPermission,
@@ -9,37 +9,41 @@ import {
     systemState,
     useNotifyPrefs,
 } from "@/window/lib/notify";
-import { NOTIFY_KINDS } from "@/window/lib/notify-core";
+import { NOTIFY_KINDS, type NotifyKind } from "@/window/lib/notify-core";
+
+const KIND_ICON: Record<NotifyKind, LucideIcon> = { finding: Lightbulb };
+
+const lead = (Icon: LucideIcon) => <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />;
+const note = (text: string) => <span className="text-xs text-muted-foreground">{text}</span>;
 
 export default function NotificationsPage() {
     const t = useT();
+    const uid = React.useId();
     const prefs = useNotifyPrefs();
-    const [state, setState] = React.useState<SystemState | null>(null);
-    React.useEffect(() => setState(systemState()), []);
+    const [state, setState] = React.useState<SystemState>(systemState);
     return (
-        <>
-            <Band title={t("notify.kinds")} note={t("notify.kinds.note")}>
-                <div className="flex flex-col">
-                    {NOTIFY_KINDS.map((kind) => (
-                        <div
-                            key={kind}
-                            className="flex min-h-12 items-center gap-3 border-t border-border-subtle py-2.5 first:border-t-0"
-                        >
-                            <SwitchField
-                                label={t(`notify.kind.${kind}` as const)}
-                                hint={t(`notify.kind.${kind}.note` as const)}
+        <Band title={t("notify.kinds")} note={t("notify.kinds.note")}>
+            <ListLine topBorder>
+                {NOTIFY_KINDS.map((kind) => (
+                    <ListLineRow
+                        key={kind}
+                        lead={lead(KIND_ICON[kind])}
+                        title={<label htmlFor={`${uid}-${kind}`}>{t(`notify.kind.${kind}` as const)}</label>}
+                        sub={note(t(`notify.kind.${kind}.note` as const))}
+                        meta={
+                            <Switch
+                                id={`${uid}-${kind}`}
                                 checked={prefs[kind]}
                                 onCheckedChange={(next) => setNotifyPref(kind, next)}
                             />
-                        </div>
-                    ))}
-                </div>
-            </Band>
-            {state ? (
-                <Band
+                        }
+                    />
+                ))}
+                <ListLineRow
+                    lead={lead(BellRing)}
                     title={t("notify.system")}
-                    note={t(`notify.system.${state}` as const)}
-                    actions={
+                    sub={note(t(`notify.system.${state}` as const))}
+                    meta={
                         state === "default" ? (
                             <Button
                                 size="xs"
@@ -48,10 +52,10 @@ export default function NotificationsPage() {
                             >
                                 {t("notify.system.allow")}
                             </Button>
-                        ) : null
+                        ) : undefined
                     }
                 />
-            ) : null}
-        </>
+            </ListLine>
+        </Band>
     );
 }
