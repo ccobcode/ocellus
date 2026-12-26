@@ -18,13 +18,12 @@ const KindTelegram = "telegram"
 
 // 渠道可订阅的事件。
 const (
-	EventFindingFound   = "finding_found"   // 发现漏洞
 	EventFindingChanged = "finding_changed" // 漏洞被确认、修复或重新打开
 	EventGoalMet        = "goal_met"        // 目标达成
 	EventWorkStopped    = "work_stopped"    // 组织的工作停止
 )
 
-var Events = []string{EventFindingFound, EventFindingChanged, EventGoalMet, EventWorkStopped}
+var Events = []string{EventFindingChanged, EventGoalMet, EventWorkStopped}
 
 // Severities 为渠道接收范围的取值，由低到高；low 即所有等级。
 var Severities = []string{"low", "medium", "high", "critical"}

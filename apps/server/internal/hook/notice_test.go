@@ -24,8 +24,8 @@ func TestFindingEventsReadTheJournal(t *testing.T) {
 		entry journal.Entry
 		want  []notification.FindingEvent
 	}{
-		"created":            {journal.Entry{Op: journal.OpCreated}, []notification.FindingEvent{notification.FindingFound}},
-		"severity raised":    {journal.Entry{Op: journal.OpUpdated, Detail: map[string]any{"fields": []any{"severity", "title"}}}, []notification.FindingEvent{notification.FindingFound}},
+		"created":            {journal.Entry{Op: journal.OpCreated}, []notification.FindingEvent{notification.FindingConfirmed}},
+		"severity raised":    {journal.Entry{Op: journal.OpUpdated, Detail: map[string]any{"fields": []any{"severity", "title"}}}, []notification.FindingEvent{notification.FindingConfirmed}},
 		"title edited":       {journal.Entry{Op: journal.OpUpdated, Detail: map[string]any{"fields": []any{"title"}}}, nil},
 		"confirmed":          {status("draft", "confirmed"), []notification.FindingEvent{notification.FindingConfirmed}},
 		"fixed":              {status("confirmed", "fixed"), []notification.FindingEvent{notification.FindingFixed}},

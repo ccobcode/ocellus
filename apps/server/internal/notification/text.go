@@ -18,7 +18,6 @@ const (
 var words = map[string][2]string{
 	"organization": {"组织", "Organization"},
 	"code":         {"编号", "ID"},
-	"severity":     {"等级", "Severity"},
 	"status":       {"状态", "Status"},
 	"targets":      {"目标", "Targets"},
 
@@ -47,7 +46,6 @@ var words = map[string][2]string{
 	"succeeded":   {"完成", "Done"},
 	"failed":      {"失败", "Failed"},
 
-	"notice.found":     {"发现漏洞", "Finding"},
 	"notice.confirmed": {"漏洞已确认", "Finding confirmed"},
 	"notice.fixed":     {"漏洞已修复", "Finding fixed"},
 	"notice.reopened":  {"漏洞重新打开", "Finding reopened"},
@@ -82,6 +80,14 @@ func titled(locale, lead, title string) string {
 	return lead + ": " + title
 }
 
+// severityMarks 为页眉里表示漏洞等级的 emoji。
+var severityMarks = map[string]string{"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🔵"}
+
+// headed 拼接消息标题：首行为页眉 "🔴 [等级] · Ocellus"，次行为标题。
+func headed(locale, mark, label, title string) string {
+	return fmt.Sprintf("%s [%s] · Ocellus\n%s", mark, say(locale, label), title)
+}
+
 func oneLine(s string, n int) string { return clip(strings.Join(strings.Fields(s), " "), n) }
 
 const (
@@ -108,7 +114,6 @@ func (f Finding) message(locale string, what FindingEvent) Message {
 	lines := []string{
 		titled(locale, say(locale, "organization"), f.Organization),
 		titled(locale, say(locale, "code"), f.Key),
-		titled(locale, say(locale, "severity"), say(locale, f.Severity)),
 		titled(locale, say(locale, "status"), say(locale, f.Status)),
 	}
 	if n := len(f.Targets); n > 0 {
@@ -121,7 +126,8 @@ func (f Finding) message(locale string, what FindingEvent) Message {
 	if s := strings.TrimSpace(f.Summary); s != "" {
 		lines = append(lines, "", clip(s, maxSummary))
 	}
-	return Message{Title: titled(locale, say(locale, "notice."+string(what)), oneLine(f.Title, maxTitle)), Body: strings.Join(lines, "\n")}
+	title := titled(locale, say(locale, "notice."+string(what)), oneLine(f.Title, maxTitle))
+	return Message{Title: headed(locale, severityMarks[f.Severity], f.Severity, title), Body: strings.Join(lines, "\n")}
 }
 
 // Goal 为 Motive 目标在通知中的读数。
@@ -138,7 +144,7 @@ func (g Goal) message(locale, organization string) Message {
 	if s := strings.TrimSpace(g.Conclusion); s != "" {
 		lines = append(lines, "", clip(s, maxSummary))
 	}
-	return Message{Title: titled(locale, say(locale, "notice.goal"), oneLine(g.Title, maxTitle)), Body: strings.Join(lines, "\n")}
+	return Message{Title: headed(locale, "✅", "notice.goal", oneLine(g.Title, maxTitle)), Body: strings.Join(lines, "\n")}
 }
 
 // Task 为 Motive 任务在通知中的读数。
@@ -184,7 +190,7 @@ func (r Report) message(locale, organization string) Message {
 	for _, g := range goals {
 		lines = append(lines, item(g.Status, g.Code, g.Title))
 	}
-	return Message{Title: titled(locale, say(locale, "notice.stopped"), organization), Body: strings.Join(lines, "\n")}
+	return Message{Title: headed(locale, "⏹️", "notice.stopped", organization), Body: strings.Join(lines, "\n")}
 }
 
 func closedRank(g Goal) int {
@@ -195,5 +201,5 @@ func closedRank(g Goal) int {
 }
 
 func testMessage(locale, channel string) Message {
-	return Message{Title: titled(locale, say(locale, "notice.test"), channel), Body: say(locale, "notice.testBody")}
+	return Message{Title: headed(locale, "🔔", "notice.test", channel), Body: say(locale, "notice.testBody")}
 }

@@ -85,7 +85,7 @@ const SERVICES: Record<
 
 const KINDS = Object.keys(SERVICES) as NotificationKind[];
 
-const EVENTS: NotificationEvent[] = ["finding_found", "finding_changed", "goal_met", "work_stopped"];
+const EVENTS: NotificationEvent[] = ["finding_changed", "goal_met", "work_stopped"];
 
 /** 渠道的可编辑字段；凭据不随渠道返回，留空即沿用。 */
 const formOf = (c: NotificationChannel): NotificationChannelInput => ({
@@ -362,6 +362,7 @@ function ChannelDialog({ target, onClose }: { target: NotificationChannel | "new
                         key={key}
                         label={t(`notifications.event.${key}`)}
                         hint={t(`notifications.event.${key}.hint`)}
+                        className={key === "finding_changed" ? full : undefined}
                         checked={form.events.includes(key)}
                         onCheckedChange={(on) =>
                             set({ events: EVENTS.filter((e) => (e === key ? on : form.events.includes(e))) })
@@ -371,7 +372,7 @@ function ChannelDialog({ target, onClose }: { target: NotificationChannel | "new
                 <Field label={t("notifications.scope")} right={t("notifications.scope.hint")}>
                     <Select
                         value={form.min_severity}
-                        disabled={!form.events.includes("finding_found") && !form.events.includes("finding_changed")}
+                        disabled={!form.events.includes("finding_changed")}
                         onValueChange={(v) => set({ min_severity: v as NotificationScope })}
                     >
                         <SelectTrigger aria-label={t("notifications.scope")}>

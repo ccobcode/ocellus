@@ -8,7 +8,7 @@ import (
 	"unicode/utf16"
 )
 
-// Message 为渠道无关的一条消息，标题与正文均为纯文本，排版由 sender 决定。
+// Message 为渠道无关的一条消息，标题（首行为页眉，见 headed）与正文均为纯文本，排版由 sender 决定。
 type Message struct {
 	Title, Body string
 }

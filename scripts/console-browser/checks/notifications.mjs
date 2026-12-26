@@ -100,7 +100,7 @@ export default async function ({ evaluate, wait, open }) {
     );
     assert.deepEqual(
         created.events,
-        ["finding_found", "finding_changed", "goal_met", "work_stopped"],
+        ["finding_changed", "goal_met", "work_stopped"],
         "a new channel covers every event",
     );
     await wait(`!${dialog}&&!!${row("Night shift")}`, "the new channel joins the list");
@@ -117,7 +117,7 @@ export default async function ({ evaluate, wait, open }) {
     const edited = await sent("PUT", `${CHANNELS}/${id}`);
     assert.deepEqual(
         [edited.secret, edited.events],
-        ["", ["finding_found", "finding_changed", "work_stopped"]],
+        ["", ["finding_changed", "work_stopped"]],
         "an edit sends what changed and leaves the credential alone",
     );
     await wait(`!${dialog}`, "the edit form closes");

@@ -8,12 +8,13 @@ import (
 	"github.com/ccobcode/ocellus/internal/notification"
 )
 
-// findingNotices 以漏洞现值（含组织名与关联资产、主机）通知一次变化；漏洞已删除，或待通知 "发现" 时已了结，则不通知。
+// findingNotices 以漏洞现值（含组织名与关联资产、主机）通知一次变化；漏洞已删除，或待通知 "确认" 时仍是草稿或已了结，则不通知。
 type findingNotices struct{ s *Services }
 
 func (n findingNotices) FindingChanged(ctx context.Context, c notification.FindingChange) error {
 	f, err := n.s.Findings.Get(ctx, 0, c.FindingID)
-	if errors.Is(err, finding.ErrNotFound) || err == nil && c.What == notification.FindingFound && !finding.Open(f.Status) {
+	if errors.Is(err, finding.ErrNotFound) ||
+		err == nil && c.What == notification.FindingConfirmed && (f.Status == "draft" || !finding.Open(f.Status)) {
 		return nil
 	}
 	if err != nil {

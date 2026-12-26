@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/ccobcode/ocellus/internal/finding"
 	"github.com/ccobcode/ocellus/internal/journal"
@@ -333,11 +334,12 @@ func closeOrganizationPool(ctx context.Context, deps ReactionDeps, c journal.Com
 	return err
 }
 
-// findingEvents 返回漏洞流水带来的通知事由：新建与等级改动按 "发现" 处理（已通知过的渠道不重复），状态改动取确认、修复与重新打开。
+// findingEvents 返回漏洞流水带来的通知事由，取确认、修复与重新打开。新建与等级改动也按 "确认" 处理：漏洞可以直接登记为已确认，
+// 等级上调会让它进入更多渠道的接收范围；是否已确认由投递时的现值判断，已通知过的渠道不重复。
 func findingEvents(e journal.Entry) []notification.FindingEvent {
 	var out []notification.FindingEvent
 	if e.Op == journal.OpCreated || slices.Contains(changedFields(e), "severity") {
-		out = append(out, notification.FindingFound)
+		out = append(out, notification.FindingConfirmed)
 	}
 	if e.Op != journal.OpStatusChanged {
 		return out
@@ -358,8 +360,12 @@ func findingEvents(e journal.Entry) []notification.FindingEvent {
 func findingNotable(e journal.Entry) bool { return len(findingEvents(e)) > 0 }
 
 func notifyFinding(ctx context.Context, deps ReactionDeps, c journal.Committed) error {
+	var at time.Time // 只有状态改动以此刻为准，改动等级不算新近确认
+	if c.Entry.Op == journal.OpStatusChanged {
+		at = c.CreatedAt
+	}
 	for _, what := range findingEvents(c.Entry) {
-		err := deps.Notifications.FindingChanged(ctx, notification.FindingChange{FindingID: entityID(c), What: what, JournalID: c.ID, At: c.CreatedAt})
+		err := deps.Notifications.FindingChanged(ctx, notification.FindingChange{FindingID: entityID(c), What: what, JournalID: c.ID, At: at})
 		if err != nil {
 			return err
 		}

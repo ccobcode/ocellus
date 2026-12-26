@@ -169,7 +169,7 @@ func TestTheSecretIsWriteOnly(t *testing.T) {
 	if err := s.Test(ctx, c.ID, in); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(f.titles(), "\n"); got != "2 token 测试通知：Security\n2 rotated 测试通知：Security" {
+	if got := strings.Join(f.titles(), "\n"); got != "2 token 🔔 [测试通知] · Ocellus\nSecurity\n2 rotated 🔔 [测试通知] · Ocellus\nSecurity" {
 		t.Fatalf("sent:\n%s", got)
 	}
 	if err := s.Test(ctx, 0, in); errorKey(err) != "notification.telegram.chatInvalid" {
@@ -209,14 +209,14 @@ func TestInvalidFormsAreRejected(t *testing.T) {
 	}
 }
 
-// 渠道只收到自己订阅的事件与接收范围内的等级；发现通知至多一次，等级上调后补发。
+// 渠道只收到自己订阅的事件与接收范围内的等级；确认通知至多一次，等级上调后补发。
 func TestFindingsFollowTheChannelsScope(t *testing.T) {
 	s, f := newTestService(t)
 	ctx := context.Background()
 	org := testOrg(t)
 	mustCreate(t, s, form("all"))
 	high := form("high")
-	high.MinSeverity, high.Events, high.Locale = "high", []string{EventFindingFound}, "en"
+	high.MinSeverity, high.Events, high.Locale = "high", []string{EventFindingChanged}, "en"
 	mustCreate(t, s, high)
 	off := form("off")
 	off.Enabled = false
@@ -229,27 +229,29 @@ func TestFindingsFollowTheChannelsScope(t *testing.T) {
 		}
 	}
 	fd := finding(org, "medium")
-	notify(fd, FindingFound, 1)
-	notify(fd, FindingFound, 1)
-	fd.Severity = "critical"
-	notify(fd, FindingFound, 2)
 	fd.Status = "confirmed"
-	notify(fd, FindingConfirmed, 3)
-	notify(fd, FindingConfirmed, 3)
+	notify(fd, FindingConfirmed, 1)
+	notify(fd, FindingConfirmed, 1)
+	fd.Severity = "critical"
+	notify(fd, FindingConfirmed, 2)
+	fd.Status = "fixed"
+	notify(fd, FindingFixed, 3)
+	notify(fd, FindingFixed, 3)
 	drain(t, s)
 	got := map[string]int{}
 	for _, sent := range f.titles() {
 		got[sent]++
 	}
 	want := map[string]int{
-		"all token 发现漏洞：SQL injection":      1,
-		"high token Finding: SQL injection": 1,
-		"all token 漏洞已确认：SQL injection":     1,
+		"all token 🟡 [中危] · Ocellus\n漏洞已确认：SQL injection":                     1,
+		"high token 🔴 [Critical] · Ocellus\nFinding confirmed: SQL injection": 1,
+		"high token 🔴 [Critical] · Ocellus\nFinding fixed: SQL injection":     1,
+		"all token 🔴 [严重] · Ocellus\n漏洞已修复：SQL injection":                     1,
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("sent %v, want %v", got, want)
 	}
-	if body := f.bodies[0]; !strings.Contains(body, "等级：") && !strings.Contains(body, "Severity: ") {
+	if body := f.bodies[0]; !strings.Contains(body, "状态：") && !strings.Contains(body, "Status: ") {
 		t.Fatalf("body: %s", body)
 	}
 }
@@ -263,7 +265,7 @@ func TestAChannelStartsFromNow(t *testing.T) {
 		return Goal{ID: id, Code: "G1", Title: id, Status: "met", ClosedAt: time.Now().Add(-ago)}
 	}
 	in := form("1")
-	in.Events = []string{EventFindingFound}
+	in.Events = []string{EventFindingChanged}
 	c := mustCreate(t, s, in)
 	if _, err := testDB.Exec(`UPDATE notification_channels SET since = now() - interval '1 hour' WHERE id = $1`, c.ID); err != nil {
 		t.Fatal(err)
@@ -290,7 +292,7 @@ func TestAChannelStartsFromNow(t *testing.T) {
 		t.Fatal(err)
 	}
 	drain(t, s)
-	if got := f.titles(); len(got) != 1 || got[0] != "1 token 目标已达成：after" {
+	if got := f.titles(); len(got) != 1 || got[0] != "1 token ✅ [目标已达成] · Ocellus\nafter" {
 		t.Fatalf("sent %v", got)
 	}
 }
@@ -322,7 +324,7 @@ func TestDeliveriesRetryInOrder(t *testing.T) {
 		t.Fatalf("after a failure: %q %v", e, sent)
 	}
 	drain(t, s)
-	if got := strings.Join(f.titles(), ","); got != "1 token 目标已达成：0,1 token 目标已达成：2" {
+	if got := strings.Join(f.titles(), ","); got != "1 token ✅ [目标已达成] · Ocellus\n0,1 token ✅ [目标已达成] · Ocellus\n2" {
 		t.Fatalf("sent %s", got)
 	}
 	if e, sent := channelState(t, c.ID); e != "" || !sent {
@@ -434,7 +436,7 @@ func TestWorkStopsAfterTheGracePeriod(t *testing.T) {
 	}
 	drain(t, s)
 	want := "最新任务（2）\n• [失败] T2 Log in\n• [完成] T1 Scan\n\n目标（2）\n• [进行中] G2 Map the DMZ\n• [已达成] G1 Reach the DC"
-	if titles := f.titles(); len(titles) != 1 || titles[0] != "1 token 工作停止：Acme" || f.bodies[0] != want {
+	if titles := f.titles(); len(titles) != 1 || titles[0] != "1 token ⏹️ [工作停止] · Ocellus\nAcme" || f.bodies[0] != want {
 		t.Fatalf("sent %v:\n%s", titles, f.bodies)
 	}
 }

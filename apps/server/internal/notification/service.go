@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -303,7 +304,6 @@ func (s *Service) notify(ctx context.Context, n notice) error {
 type FindingEvent string
 
 const (
-	FindingFound     FindingEvent = "found"
 	FindingConfirmed FindingEvent = "confirmed"
 	FindingFixed     FindingEvent = "fixed"
 	FindingReopened  FindingEvent = "reopened"
@@ -314,17 +314,18 @@ type FindingChange struct {
 	FindingID int64
 	What      FindingEvent
 	JournalID int64
-	At        time.Time
+	// At 为变化的时刻；零值取漏洞的登记时刻。
+	At time.Time
 }
 
-// NotifyFinding 按漏洞现值通知一次变化。发现通知每个漏洞每个渠道至多一次，等级上调后才进入接收范围的漏洞由此补发。
+// NotifyFinding 按漏洞现值通知一次变化。确认通知每个漏洞每个渠道至多一次，等级上调后才进入接收范围的漏洞由此补发。
 func (s *Service) NotifyFinding(ctx context.Context, c FindingChange, f Finding) error {
-	n := notice{event: EventFindingChanged, key: fmt.Sprintf("finding:%d:%d", f.ID, c.JournalID), org: f.OrganizationID, at: c.At,
-		severity: f.Severity, message: func(locale string) Message { return f.message(locale, c.What) }}
-	if c.What == FindingFound {
-		n.event, n.key, n.at = EventFindingFound, fmt.Sprintf("finding:%d:found", f.ID), f.CreatedAt
+	key := fmt.Sprintf("finding:%d:%d", f.ID, c.JournalID)
+	if c.What == FindingConfirmed {
+		key = fmt.Sprintf("finding:%d:confirmed", f.ID)
 	}
-	return s.notify(ctx, n)
+	return s.notify(ctx, notice{event: EventFindingChanged, key: key, org: f.OrganizationID, at: cmp.Or(c.At, f.CreatedAt),
+		severity: f.Severity, message: func(locale string) Message { return f.message(locale, c.What) }})
 }
 
 // NotifyGoal 通知目标达成；同一目标重新打开后再次达成会再通知。

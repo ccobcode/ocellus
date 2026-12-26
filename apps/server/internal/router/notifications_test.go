@@ -80,7 +80,7 @@ func TestNotificationChannelsAreGlobalAndKeepTheirCredential(t *testing.T) {
 	}
 }
 
-// 漏洞的登记与状态变化经流水反应排入各渠道，等级与事由按渠道的接收范围筛选。
+// 漏洞的确认与其后的状态变化经流水反应排入各渠道，草稿不通知，等级与事由按渠道的接收范围筛选。
 func TestFindingsReachTheChannelsThatWantThem(t *testing.T) {
 	e := newE2E(t)
 	for name, change := range map[string]map[string]any{
@@ -94,7 +94,7 @@ func TestFindingsReachTheChannelsThatWantThem(t *testing.T) {
 	}
 	org := e.org(t, "Notices")
 	var f finding.Finding
-	if code := e.do(t, "POST", "/api/v1/findings", map[string]any{"organization_id": org.ID, "title": "Anonymous bucket", "severity": "high", "category": "broken-access-control"}, &f); code != http.StatusCreated {
+	if code := e.do(t, "POST", "/api/v1/findings", map[string]any{"organization_id": org.ID, "title": "Anonymous bucket", "severity": "high", "category": "broken-access-control", "status": "draft"}, &f); code != http.StatusCreated {
 		t.Fatalf("create finding = %d", code)
 	}
 	e.settle(t)
@@ -117,9 +117,8 @@ func TestFindingsReachTheChannelsThatWantThem(t *testing.T) {
 		}
 		return out
 	}
-	found := queued()
-	if len(found) != 1 || !strings.HasPrefix(found[0], fmt.Sprintf("all finding:%d:found ", f.ID)) || !strings.Contains(found[0], "Anonymous bucket") {
-		t.Fatalf("a high finding reaches the channel for every severity alone, got %q", found)
+	if got := queued(); len(got) != 0 {
+		t.Fatalf("a draft reaches nobody, got %q", got)
 	}
 
 	patch := func(body map[string]any) {
@@ -129,14 +128,28 @@ func TestFindingsReachTheChannelsThatWantThem(t *testing.T) {
 		}
 		e.settle(t)
 	}
-	patch(map[string]any{"severity": "critical"})
+	patch(map[string]any{"status": "confirmed"})
 	got := queued()
-	if len(got) != 2 || !strings.HasPrefix(got[1], fmt.Sprintf("critical finding:%d:found ", f.ID)) {
+	if len(got) != 1 || !strings.HasPrefix(got[0], fmt.Sprintf("all finding:%d:confirmed ", f.ID)) || !strings.Contains(got[0], "Anonymous bucket") {
+		t.Fatalf("a confirmed high finding reaches the channel for every severity alone, got %q", got)
+	}
+	patch(map[string]any{"severity": "critical"})
+	got = queued()
+	if len(got) != 2 || !strings.HasPrefix(got[1], fmt.Sprintf("critical finding:%d:confirmed ", f.ID)) {
 		t.Fatalf("a finding raised to critical reaches the channel it now concerns, once each, got %q", got)
 	}
 	patch(map[string]any{"status": "fixed"})
 	got = queued()[2:]
 	if len(got) != 2 || slices.ContainsFunc(got, func(s string) bool { return strings.HasPrefix(s, "goals ") }) {
 		t.Fatalf("a fix reaches the two channels that follow findings, got %q", got)
+	}
+
+	// 控制台登记的漏洞直接就是已确认，登记时即通知
+	if code := e.do(t, "POST", "/api/v1/findings", map[string]any{"organization_id": org.ID, "title": "Open relay", "severity": "low"}, &f); code != http.StatusCreated {
+		t.Fatalf("create finding = %d", code)
+	}
+	e.settle(t)
+	if got = queued()[4:]; len(got) != 1 || !strings.HasPrefix(got[0], fmt.Sprintf("all finding:%d:confirmed ", f.ID)) {
+		t.Fatalf("a finding recorded as confirmed is told once, got %q", got)
 	}
 }

@@ -201,8 +201,6 @@ export const ocellusEn = {
     "notifications.telegram.setup": "First add the bot to the group or channel, or message it from your own account",
     "notifications.test": "Send Test",
     "notifications.test.sent": "Sent, check that it arrived",
-    "notifications.event.finding_found": "New findings",
-    "notifications.event.finding_found.hint": "As soon as recorded, drafts included",
     "notifications.event.finding_changed": "Finding changes",
     "notifications.event.finding_changed.hint": "When confirmed, fixed or reopened",
     "notifications.event.goal_met": "Goals met",

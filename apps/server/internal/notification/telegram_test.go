@@ -37,7 +37,7 @@ func TestTelegramSettings(t *testing.T) {
 	}
 }
 
-// 消息以 HTML 发出且转义，关闭链接预览（正文含目标地址）。
+// 消息以 HTML 发出且转义，只有标题加粗、页眉不加粗，关闭链接预览（正文含目标地址）。
 func TestTelegramSendsOneMessage(t *testing.T) {
 	var path string
 	var body map[string]any
@@ -50,7 +50,7 @@ func TestTelegramSendsOneMessage(t *testing.T) {
 	tg := newTelegram()
 	tg.base = srv.URL
 	settings := map[string]string{"chat_id": "-100", "topic_id": "7"}
-	if err := tg.send(context.Background(), settings, botToken, Message{Title: "XSS <script>", Body: "a & b"}); err != nil {
+	if err := tg.send(context.Background(), settings, botToken, Message{Title: "🔴 [High] · Ocellus\nXSS <script>", Body: "a & b"}); err != nil {
 		t.Fatal(err)
 	}
 	if path != "/bot"+botToken+"/sendMessage" {
@@ -58,7 +58,7 @@ func TestTelegramSendsOneMessage(t *testing.T) {
 	}
 	preview, _ := body["link_preview_options"].(map[string]any)
 	if body["chat_id"] != "-100" || body["message_thread_id"] != float64(7) || body["parse_mode"] != "HTML" ||
-		body["text"] != "<b>XSS &lt;script&gt;</b>\n\na &amp; b" || preview["is_disabled"] != true {
+		body["text"] != "🔴 [High] · Ocellus\n<b>XSS &lt;script&gt;</b>\na &amp; b" || preview["is_disabled"] != true {
 		t.Errorf("body %v", body)
 	}
 }

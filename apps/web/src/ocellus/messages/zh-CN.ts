@@ -193,8 +193,6 @@ export const ocellusZhCN: ZhMessages<typeof ocellusEn> = {
     "notifications.telegram.setup": "须先把机器人加入群组或频道，或用自己的账号给它发一条消息",
     "notifications.test": "发送测试消息",
     "notifications.test.sent": "已发送，请确认是否收到",
-    "notifications.event.finding_found": "发现后立即发送",
-    "notifications.event.finding_found.hint": "漏洞一经登记就发送，含草稿",
     "notifications.event.finding_changed": "漏洞状态变化",
     "notifications.event.finding_changed.hint": "漏洞被确认、修复或重新打开时发送",
     "notifications.event.goal_met": "目标达成",

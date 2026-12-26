@@ -1462,7 +1462,7 @@ export interface MCPTokenCreated {
 
 export type NotificationKind = "telegram";
 
-export type NotificationEvent = "finding_found" | "finding_changed" | "goal_met" | "work_stopped";
+export type NotificationEvent = "finding_changed" | "goal_met" | "work_stopped";
 
 /** 漏洞通知的最低等级，low 即所有等级。 */
 export type NotificationScope = "low" | "medium" | "high" | "critical";

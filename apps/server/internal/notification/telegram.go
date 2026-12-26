@@ -24,7 +24,7 @@ const (
 
 const (
 	telegramAPI = "https://api.telegram.org"
-	// telegramLimit 低于 Bot API 的 4096，为标题与正文间的空行留余量。
+	// telegramLimit 低于 Bot API 的 4096，为标题与正文间的换行留余量。
 	telegramLimit   = 4000
 	telegramTimeout = 20 * time.Second
 )
@@ -89,9 +89,11 @@ type telegramAnswer struct {
 }
 
 func (t *telegram) send(ctx context.Context, settings map[string]string, secret string, m Message) error {
-	req := telegramRequest{ChatID: settings[telegramChat], ParseMode: "HTML", Text: "<b>" + html.EscapeString(m.Title) + "</b>"}
+	head := strings.IndexByte(m.Title, '\n') + 1 // 页眉不加粗；没有页眉时为 0
+	req := telegramRequest{ChatID: settings[telegramChat], ParseMode: "HTML",
+		Text: html.EscapeString(m.Title[:head]) + "<b>" + html.EscapeString(m.Title[head:]) + "</b>"}
 	if m.Body != "" {
-		req.Text += "\n\n" + html.EscapeString(m.Body)
+		req.Text += "\n" + html.EscapeString(m.Body)
 	}
 	req.TopicID, _ = strconv.ParseInt(settings[telegramTopic], 10, 64)
 	// 正文含目标地址：关闭链接预览，避免 Telegram 的服务器去抓取目标。
