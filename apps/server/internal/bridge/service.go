@@ -80,7 +80,7 @@ type Ports struct {
 	Facts      Facts
 }
 
-// Service 管理网桥与单资源覆盖路由的读写，事务流水记录及进程内路由缓存，连接池与网关连接回收。
+// Service 管理网桥与可达路由的读写，事务流水记录及进程内路由缓存，连接池与网关连接回收。
 type Service struct {
 	*state
 	journal     *journal.Writer
@@ -184,7 +184,7 @@ func (s *Service) Create(ctx context.Context, actor journal.Actor, in CreateInpu
 }
 
 // checkFirstHop 阻断非操作员写入的首跳（代理或 SSH 资源，由本机直拨）指向宿主机回环，局部或云元数据地址；节点首跳经远端出网。
-// 全部点链写入口（网桥创建与更新，资源覆盖路由）共用；拨号期由 dialer.OpenChain 对首跳域名单次解析防 DNS 重绑定。
+// 全部点链写入口（网桥创建与更新，资源可达路由）共用；拨号期由 dialer.OpenChain 对首跳域名单次解析防 DNS 重绑定。
 func (s *Service) checkFirstHop(ctx context.Context, actor journal.Actor, hops []Hop) error {
 	if actor.Operator() || len(hops) == 0 {
 		return nil
@@ -652,7 +652,7 @@ func (s *Service) RoutedResources(ctx context.Context, organizationID int64) ([]
 	return s.store.routedResources(ctx, organizationID)
 }
 
-// ResourceRoutes 批量返回已脱敏的单资源覆盖路由。
+// ResourceRoutes 批量返回已脱敏的可达路由。
 func (s *Service) ResourceRoutes(ctx context.Context, ids []int64) (map[int64][]Hop, error) {
 	raw, err := s.store.resourceRoutesRaw(ctx, ids)
 	if err != nil {
@@ -726,7 +726,7 @@ func (s *Service) saveResourceRoute(ctx context.Context, actor journal.Actor, or
 	})
 }
 
-// PinResourceRoute 为资源设置单资源覆盖路由，返回脱敏后的规范化点链。
+// PinResourceRoute 为资源设置可达路由，返回脱敏后的规范化点链。
 func (s *Service) PinResourceRoute(ctx context.Context, actor journal.Actor, scope, resourceID int64, hops []Hop) ([]Hop, error) {
 	res, err := s.resourceTarget(ctx, scope, resourceID)
 	if err != nil {
@@ -745,7 +745,7 @@ func (s *Service) PinResourceRoute(ctx context.Context, actor journal.Actor, sco
 	return RedactHops(out), nil
 }
 
-// CopyBridgeToResource 复制存活网桥当前点链（含原始代理口令）作为资源的独立覆盖路由副本，返回脱敏后的点链。
+// CopyBridgeToResource 复制存活网桥当前点链（含原始代理口令）作为资源的独立可达路由副本，返回脱敏后的点链。
 func (s *Service) CopyBridgeToResource(ctx context.Context, actor journal.Actor, scope, resourceID, bridgeID int64) ([]Hop, error) {
 	res, err := s.resourceTarget(ctx, scope, resourceID)
 	if err != nil {
@@ -768,7 +768,7 @@ func (s *Service) CopyBridgeToResource(ctx context.Context, actor journal.Actor,
 	return RedactHops(out), nil
 }
 
-// ClearResourceRoute 清除资源的覆盖路由；未配置时为空操作。
+// ClearResourceRoute 清除资源的可达路由；未配置时为空操作。
 func (s *Service) ClearResourceRoute(ctx context.Context, actor journal.Actor, scope, resourceID int64) error {
 	res, err := s.resourceTarget(ctx, scope, resourceID)
 	if err != nil {
@@ -796,7 +796,7 @@ func (s *Service) ClearResourceRoute(ctx context.Context, actor journal.Actor, s
 }
 
 // RebindResourceTx 在资源归并事务内将 bridges 与 resource_routes 中对 fromID 的引用改写为 toID 并剪环。
-// 若 toID 无覆盖路由则继承改写后的 fromID 路由；若改写后指向自身则清除并记 route_cleared。
+// 若 toID 无可达路由则继承改写后的 fromID 路由；若改写后指向自身则清除并记 route_cleared。
 func (s *Service) RebindResourceTx(ctx context.Context, tx *journal.Tx, actor journal.Actor, fromID, toID int64) error {
 	if fromID <= 0 || toID <= 0 || fromID == toID {
 		return nil

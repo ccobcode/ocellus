@@ -710,7 +710,7 @@ func TestTunDefaultIsTheOnlyPublicRoute(t *testing.T) {
 }
 
 // TestTunRoutesOpenNoPublicConnectionOfTheirOwn：TUN 模式下去私网的路线从私网进入，或以默认网桥的点链开头；会话把公网主机登记到私网
-// 平面后建的网桥与覆盖路由不可用，现算路线经默认网桥到达公网上的立足点。
+// 平面后建的网桥与可达路由不可用，现算路线经默认网桥到达公网上的立足点。
 func TestTunRoutesOpenNoPublicConnectionOfTheirOwn(t *testing.T) {
 	org, lan := int64(10), int64(1001)
 	tor := func(user string) Hop { return Hop{Kind: HopProxy, ProxyURL: "socks5h://" + user + ":x@127.0.0.1:9050"} }

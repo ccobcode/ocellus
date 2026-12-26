@@ -333,7 +333,7 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 		})
 	}
 
-	// 3. 资源集合（平面首页，跳板，覆盖路由，网桥引用，聚焦与未定位样本）
+	// 3. 资源集合（平面首页，跳板，可达路由，网桥引用，聚焦与未定位样本）
 	for _, id := range netIDs {
 		wantRes.add(placed.Pages[id]...)
 	}
@@ -392,7 +392,7 @@ func (s *Services) Topology(ctx context.Context, organizationID int64, focus str
 	if err := readResources(wantRes.list); err != nil {
 		return TopologyView{}, err
 	}
-	// 补全覆盖路由引用的资源及聚焦资源的一层来源
+	// 补全可达路由引用的资源及聚焦资源的一层来源
 	var more idSet
 	for _, id := range wantRes.list {
 		v, ok := views[id]

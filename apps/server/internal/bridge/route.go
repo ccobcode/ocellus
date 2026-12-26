@@ -87,7 +87,7 @@ func (c candidate) matches(netID int64) bool { return Covers(RoutingCoverage(c.r
 
 // planResource 按三层确定性优先级为资源选路：
 //  1. 显式 bridgeID（校验作用域，覆盖目标平面与就绪状态）；
-//  2. 资源覆盖路由 res.Route（失败关闭）；
+//  2. 资源可达路由 res.Route（失败关闭）；
 //  3. 按网络平面匹配：公网走生效默认网桥或直连；私网/局部平面依次匹配网桥，驻场节点，SSH 立足点。
 //
 // 目标平面仅取 res.NetworkID，缺失时返回不可达并附同址候选主机；所有可达计划最终落至在线执行节点。
@@ -705,7 +705,7 @@ func (pf *pathFinder) throughFoothold(f ResourceInfo) (route, bool) {
 	return route{label: sshRouteName(f, hop), hops: hops, planes: slices.Clone(pre.planes)}, true
 }
 
-// reachFoothold 解析到达立足点 f 自身地址的前缀路线；配置了固定覆盖路由时仅校验该路由（失败关闭）。
+// reachFoothold 解析到达立足点 f 自身地址的前缀路线；配置了可达路由时仅校验该路由（失败关闭）。
 func (pf *pathFinder) reachFoothold(f ResourceInfo) (route, bool) {
 	if f.NetworkID <= 0 {
 		pf.note(fmt.Sprintf("the address space of foothold SSH resource #%d is unknown", f.ID))

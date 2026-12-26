@@ -166,7 +166,7 @@ func (s *Service) ReachInScope(ctx context.Context, bs []Bridge) (map[int64][]in
 }
 
 // RoutingCoverage 用于按平面自动匹配网桥：链可达私网平面时排除公网，避免覆盖默认网桥/直连策略。
-// 显式指定网桥与资源覆盖路由直接校验完整 reach。
+// 显式指定网桥与资源可达路由直接校验完整 reach。
 func RoutingCoverage(reach []int64) []int64 {
 	private := slices.ContainsFunc(reach, func(id int64) bool { return id > PublicNetworkID })
 	if !private {

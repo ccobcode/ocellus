@@ -766,7 +766,7 @@ func TestServicePinAndClearResourceRouteAndRebindOnMerge(t *testing.T) {
 		t.Fatalf("cleared route = %+v (%v), want empty", routes, err)
 	}
 
-	// 资源归并：drop 合并进 keep -> keep 继承 drop 的覆盖路由，via 引用 drop 改到 keep 并剪圈，keep 自身若经由 drop 则清空。
+	// 资源归并：drop 合并进 keep -> keep 继承 drop 的可达路由，via 引用 drop 改到 keep 并剪圈，keep 自身若经由 drop 则清空。
 	keep := h.insertTestResource(t, h.org, ResourceInfo{Kind: "ssh", Status: "valid", Address: "198.51.100.51:22"})
 	drop := h.insertTestResource(t, h.org, ResourceInfo{Kind: "ssh", Status: "valid", Address: "198.51.100.52:22"})
 	via := h.insertTestResource(t, h.org, ResourceInfo{Kind: "mysql", Status: "valid", Address: "10.0.0.9:3306"})
